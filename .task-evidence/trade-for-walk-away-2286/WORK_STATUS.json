@@ -1,5 +1,6 @@
 {
-  "state": "HELD_LOCAL_ADMISSION",
+  "state": "HELD_LOCAL_VALIDATION",
+  "recorded_at": "2026-11-28T23:18:05.986061+00:00",
   "source": {
     "candidate": "3f3a19689b70beb01b1b5e9eb8e885917a83a094",
     "tree": "9f5d965fe9b0e513e1d200de0e7e0bb1fcb2cceb",
@@ -11,18 +12,36 @@
     "expected_test_count": 4699,
     "pr": 375
   },
+  "local_tests": 4699,
+  "local_errors": [
+    {
+      "event": "error",
+      "test": "test_rebuild_roster_space_browser.RebuildRosterSpaceBrowserTests.test_full_rosters_unseeded_strategies_and_qualified_zero_states_at_four_sizes",
+      "time": 1795906070.7795765,
+      "pid": 32,
+      "rss": 972926976,
+      "cgroup": 1199124480,
+      "error_type": "TimeoutError",
+      "error_text": "Page.wait_for_function: Timeout 10000ms exceeded."
+    },
+    {
+      "event": "failure",
+      "test": "test_sparse_historical_market.SparseHistoricalResolverTests.test_replay_of_faab_only_trade_is_idempotent",
+      "time": 1795906700.330577,
+      "pid": 32,
+      "rss": 1126055936,
+      "cgroup": 1342189568,
+      "error_type": "AssertionError",
+      "error_text": "Trade[813 chars]resolution_batches': 0, 'historical_resolution_elapsed_ms': 1}) != Trade[813 chars]resolution_batches': 0, 'historical_resolution_elapsed_ms': 0})"
+    }
+  ],
+  "local_passed": false,
+  "local_exit_code": 1,
+  "duration_seconds": 5481.70120382309,
+  "memory_cap_bytes": 2147483648,
+  "kernel_peak_bytes": 2030755840,
+  "oom_kills": 0,
   "hosted_checks_passed": 13,
-  "hosted_canonical_run": 46086945006,
-  "hosted_canonical_attempt": 2,
-  "local_container": "7c5de12b5ba87fdbb6237ecb54683bf92281752f1c06c3b7a89be7d28db4983c",
-  "transport": "Same verified Python/Chromium toolchain on read-only mounts. Ten gates, 2 GiB, two CPUs, no network, original assertions and application reserve.",
-  "source_unchanged": true,
-  "mandatory_local_pending": true,
-  "publication_not_started": true,
-  "local_attempts": 4,
-  "last_local_result": "Interrupted after existing Rebuild browser failure. Trade headroom 365006848 bytes versus 402653184 required.",
-  "approved_alternate_local_executor_available": false,
-  "production_version": "1.22.70",
-  "production_build": 2285,
-  "publisher_dispatched": false
+  "publisher_run": false,
+  "deployed": false
 }

@@ -28,3 +28,7 @@ The draft held because the full local gate did not pass. The initial isolated pu
 Resume from the draft’s exact tree on an approved local executor that can complete the canonical run at 2 GiB. Reuse the hosted receipts only while the tree remains identical and the original evidence is valid. Follow the repository’s publisher and production verification after a full local pass. Keep the old attempts separate.
 
 The downloadable archives preserve original file bytes and include checksums. Each canonical attempt’s embedded manifest describes its original native artifact and can also list outputs outside the curated download. [Published file checksums](SHA256SUMS) · [Scout acceptance route](SCOUT_HANDOFF.md)
+
+## Clean-runner follow-up
+
+Both existing Rebuild journeys passed individually with the preview unopened. The complete local run hit a roster-space admission deferral and an independent FAAB replay timing assertion. The draft and production status are unchanged. [Exact-source replay, matched memory evidence, and original consoles](clean-runner-replay/README.md)

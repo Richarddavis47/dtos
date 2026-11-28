@@ -15,3 +15,7 @@ The phone checks use responsive Chromium and prepared data. A signed-in observat
 The proposed v1.22.71 / build 2286 release is held. Production is still on 2285. Inspect the fixture from the draft PR or recorded responses. Confirm the smaller addition passes both sides, the larger addition fails on the manager’s side, and the three Burrow packages remain counterparty limited. A search with no results alone does not demonstrate that the original package and both revisions were evaluated.
 
 Check the two screenshots and their exact-tree receipt. Compare the decision trace with the original focused console, canonical attempt 2 on GitHub, and records of the four local attempts. The latest local Rebuild request had 365,006,848 bytes of headroom versus the unchanged 402,653,184-byte reserve. The final publisher remains pending a valid full local pass. [Decision trace](DECISION_TRACE.md) · [Exact source receipt](exact-source-fixtures/receipt.json) · [Original logs and release hold](RELEASE_HOLD.md) · [Checksums](SHA256SUMS)
+
+## Clean-runner follow-up
+
+Both existing Rebuild journeys passed individually with the preview unopened. The complete local run hit a roster-space admission deferral and an independent FAAB replay timing assertion. The draft and production status are unchanged. [Exact-source replay, matched memory evidence, and original consoles](clean-runner-replay/README.md)
