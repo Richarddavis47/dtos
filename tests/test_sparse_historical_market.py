@@ -7,6 +7,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from threading import Thread
+from unittest.mock import patch
 
 from src.core.intelligence_memory.historical_resolver import (
     HistoricalMarketResolver, HistoricalProviderCache,
@@ -558,9 +559,14 @@ class SparseHistoricalResolverTests(unittest.TestCase):
                     },
                 }]
         service = HistoricalTradeResolutionService(HistoricalMarketResolver(self.store))
-        first = service.run(History(), "L")
-        second = service.run(History(), "L")
+        with patch(
+            "src.core.intelligence_memory.trade_resolution.perf_counter",
+            side_effect=(10.0, 10.003, 20.0, 20.003),
+        ):
+            first = service.run(History(), "L")
+            second = service.run(History(), "L")
         self.assertEqual(first, second)
+        self.assertEqual(first.counters["historical_resolution_elapsed_ms"], 3)
         health = self.store.market_memory_health()
         self.assertEqual(health["observation_count"], 0)
         self.assertEqual(health["reference_count"], 0)
