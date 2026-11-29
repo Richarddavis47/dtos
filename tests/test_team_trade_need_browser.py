@@ -15,6 +15,24 @@ from src.core.intelligence.roster_diagnostics import diagnose_league
 from src.core.intelligence.team_strength import prepare_for_data
 
 
+def _saved_search_receipt(page):
+    # Compare the entire snapshot without copying it into the driver and test
+    # process while the next admitted search shares the same 2 GiB cgroup.
+    return page.evaluate("""async () => {
+        const key = 'dtos-trade-workspace:'
+            + document.querySelector('meta[name=dtos-navigation-scope]').content;
+        const search = JSON.parse(sessionStorage.getItem(key))?.recommendedSearch;
+        if (!search) return null;
+        const bytes = new TextEncoder().encode(JSON.stringify(search));
+        const hash = await crypto.subtle.digest('SHA-256', bytes);
+        return {
+            digest: Array.from(new Uint8Array(hash)),
+            offers: search.offers.length,
+            position: search.position,
+        };
+    }""")
+
+
 class TeamTradeNeedBrowserTests(unittest.TestCase):
     def fixture(self, *, superflex=False, depth=False):
         helper = back.ContextualBackTests()
@@ -321,8 +339,8 @@ class TeamTradeNeedBrowserTests(unittest.TestCase):
         page.wait_for_function(
             "document.querySelector('#trade-result').innerText.includes('Search position: all positions')"
         )
-        prior = helper.draft(page)["recommendedSearch"]
-        self.assertGreater(len(prior["offers"]), 0)
+        prior = _saved_search_receipt(page)
+        self.assertGreater(prior["offers"], 0)
         posts = len([r for r in requests if r[0] == "POST"])
         page.locator("#recommendation-position").select_option("QB")
         self.assertTrue(page.locator("#trade-result").is_hidden())
@@ -336,14 +354,22 @@ class TeamTradeNeedBrowserTests(unittest.TestCase):
         page.wait_for_function(
             "document.querySelector('#trade-context') && !document.querySelector('#trade-context').textContent.includes('Loading')"
         )
-        self.assertEqual(helper.draft(page)["recommendedSearch"], prior)
+        self.assertEqual(_saved_search_receipt(page), prior)
         self.assertEqual(len([r for r in requests if r[0] == "POST"]), posts)
         self.assertEqual(page.locator("#recommendation-position").input_value(), "QB")
+        # The previous document and the test's snapshot serialization are
+        # retired. Release their unreachable renderer objects before the
+        # next request shares the validator's cgroup with Chromium.
+        devtools = page.context.new_cdp_session(page)
+        try:
+            devtools.send("HeapProfiler.collectGarbage")
+        finally:
+            devtools.detach()
         page.locator("#trade-find").click()
         page.wait_for_function(
             "document.querySelector('#trade-result').innerText.includes('Search position: QB')"
         )
-        self.assertEqual(helper.draft(page)["recommendedSearch"]["position"], "QB")
+        self.assertEqual(_saved_search_receipt(page)["position"], "QB")
         before_reset_posts = len([r for r in requests if r[0] == "POST"])
         page.once("dialog", lambda dialog: dialog.accept())
         page.locator("#trade-start-new").click()
@@ -351,8 +377,8 @@ class TeamTradeNeedBrowserTests(unittest.TestCase):
         page.wait_for_function(
             "document.querySelector('#trade-context') && !document.querySelector('#trade-context').textContent.includes('Loading')"
         )
-        self.assertFalse(
-            helper.draft(page).get("recommendedSearch") is not None,
+        self.assertIsNone(
+            _saved_search_receipt(page),
             "Explicit reset retained a prior search snapshot",
         )
         page.goto(
@@ -372,7 +398,7 @@ class TeamTradeNeedBrowserTests(unittest.TestCase):
             "real-search-and-prior-context",
             {
                 "real_evaluations": True,
-                "prior_contexts": len(prior["offers"]),
+                "prior_contexts": prior["offers"],
                 "position_applied_only_on_generate": True,
                 "old_results_separate": True,
                 "explicit_reset_clears_prior_context": True,
