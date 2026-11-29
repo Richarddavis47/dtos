@@ -14,3 +14,16 @@ The matched replay used the existing canonical fixture, Python and Chromium tool
 The complete browser assertions and real route responses remain. The final matched cases passed without changing the Trade reserve, cap, or application. Another 41 focused tests passed, including both Rebuild journeys, history and waiver replay, and the walk-away feature.
 
 Full release gates were still in progress when this diagnostic was sealed. [Original requests and process readings](original-diagnostics.zip) · [Selected per-request fields](comparison-summary.json) · [Focused console](focused-original.log) · [Exact source](source-final.json)
+
+## Full local release gate
+
+The unchanged full local validator ran all 4,699 tests at 2 GiB. All four repaired browser cases, Rebuild roster-space, and waiver replay passed in the full suite. The unit and regression gate still exited 1 with two errors. Six preceding gates passed. Route and OpenAPI, tracked HTTP smoke, and process-cleanup gates did not run downstream of the failed unit gate. Peak cgroup use was 2,059,014,144 bytes, with zero OOM kills.
+
+| Remaining local blocker | Recorded request and diagnosis |
+| --- | --- |
+| Analysis Goal at desktop width | Real Generate returned HTTP 503 after headroom reached 392,282,112 bytes. The browser timed out awaiting the no-goal completion state. |
+| Strategy State | The matched Trade admission reading was 313,532,416 bytes before the browser timed out. The original matched HTTP log does not record a 503 for this case. |
+
+The 402,653,184-byte Trade reserve remains intact. The user-facing app, qualification, and timeouts were unchanged. A passing isolated replay of the original four cases does not clear this full local gate. Production stays on build 2285 and the guarded publisher has not been dispatched.
+
+[Original local consoles and checksum manifest](final-validation/local-originals.zip) · [Actual request and admission windows](final-validation/local-requests-and-admission.json) · [Local receipt](final-validation/local-result.json)
