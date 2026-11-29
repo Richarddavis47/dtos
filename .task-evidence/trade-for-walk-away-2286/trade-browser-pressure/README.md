@@ -27,3 +27,11 @@ The unchanged full local validator ran all 4,699 tests at 2 GiB. All four repair
 The 402,653,184-byte Trade reserve remains intact. The user-facing app, qualification, and timeouts were unchanged. A passing isolated replay of the original four cases does not clear this full local gate. Production stays on build 2285 and the guarded publisher has not been dispatched.
 
 [Original local consoles and checksum manifest](final-validation/local-originals.zip) · [Actual request and admission windows](final-validation/local-requests-and-admission.json) · [Local receipt](final-validation/local-result.json)
+
+## Hosted and production verification
+
+All 13 required hosted checks passed on this candidate. The hosted canonical run completed all 4,699 tests and all ten gates under 2 GiB without OOM kills. The 15 hosted originals matched their source-bound checksums and passed their native verifiers. The two remaining local browser cases also completed successfully in the matched hosted windows.
+
+The failed full local gate still blocks guarded publication. The PR is open and unmerged. The public production readiness response reports v1.22.70 / build 2285. Signed-in production and physical iPhone Safari remain unverified. The browser cases used responsive Chromium fixtures.
+
+[Hosted canonical](https://github.com/Richarddavis47/dtos/actions/runs/46230480677) · [Hosted originals](final-validation/hosted-original-consoles.zip) · [Artifact receipts](final-validation/hosted-artifacts-verified.json) · [Exact local and hosted request windows](final-validation/local-and-hosted-request-windows.json) · [Final status](final-validation/final-status.json)

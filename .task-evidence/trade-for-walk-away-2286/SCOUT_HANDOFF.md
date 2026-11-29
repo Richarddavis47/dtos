@@ -1,5 +1,11 @@
 # Scout acceptance for Trade For walk-away price
 
+## Latest candidate
+
+Build 2286 is held on `d90133d8b561a8187dd86ec2318e955b847313c2` (tree `3ea50891afef8c7aaf4380bf69444bea6817f4ef`). The four Trade browser fixes passed in targeted and full-suite runs. Two other Trade browser cases still block full local validation. Hosted passed all 13 checks. [Root-cause evidence and exact final gate results](trade-browser-pressure/README.md)
+
+## Earlier evidence
+
 PR #375. Candidate 3f3a19689b70beb01b1b5e9eb8e885917a83a094. Candidate tree 9f5d965fe9b0e513e1d200de0e7e0bb1fcb2cceb. Production baseline v1.22.70 / build 2285 at db4e7ea43bc3106502132b26841ddf520fe29dae. Proposed release v1.22.71 / build 2286.
 
 1. In the disposable Dynasty Best Ball Win Now fixture with supported rebuild direction for Crayon Eaters, open Trade For Joe Burrow. Generate explicitly, then Review trade. Confirm the price check has made no request.

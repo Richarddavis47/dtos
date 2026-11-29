@@ -1,5 +1,11 @@
 # Trade For walk-away evidence
 
+## Latest candidate
+
+Build 2286 is held on `d90133d8b561a8187dd86ec2318e955b847313c2` (tree `3ea50891afef8c7aaf4380bf69444bea6817f4ef`). The four Trade browser fixes passed in targeted and full-suite runs. Two other Trade browser cases still block full local validation. Hosted passed all 13 checks. [Root-cause evidence and exact final gate results](trade-browser-pressure/README.md)
+
+## Earlier evidence
+
 **Release held.** [PR #375](https://github.com/Richarddavis47/dtos/pull/375) contains candidate `3f3a19689b70beb01b1b5e9eb8e885917a83a094`, tree `9f5d965fe9b0e513e1d200de0e7e0bb1fcb2cceb`. All 13 hosted checks passed. The clean-runner replay completed all 4,699 local tests with one error and one failure. Four earlier local attempts are also preserved. Production remains v1.22.70 / build 2285. [Gate outcomes and exact blocker](RELEASE_HOLD.md)
 
 - [Decision trace](DECISION_TRACE.md) · [Machine-readable cases](walk-away-decision-trace.json)
