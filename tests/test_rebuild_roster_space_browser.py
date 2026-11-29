@@ -1,62 +1,14 @@
 """Actual authorized HTTP and unchanged client over disposable full rosters."""
-from contextlib import contextmanager
 from copy import deepcopy
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-import re
-from threading import Thread
-from urllib.parse import urlsplit
 import unittest
 
 from playwright.sync_api import sync_playwright
 from tests import test_00_trade_workflow_experience as workflow
+from tests.trade_browser_transport import trade_http, trade_page
 from tools.validation.browser_runtime import launch_chromium
-
-
-@contextmanager
-def _trade_http(fixture):
-    """Send fixture responses over loopback, outside Playwright's driver heap."""
-    records = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *_):
-            pass
-
-        def serve(self):
-            path = urlsplit(self.path).path
-            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-            headers = {key: value for key, value in self.headers.items()
-                       if key.lower() in {"content-type", "x-csrf-token"}}
-            response = fixture.f.client.request(
-                self.command, self.path, content=body, headers=headers, follow_redirects=False,
-            )
-            if response.status_code == 404 and path.startswith("/static/"):
-                response = fixture.static.get(path)
-            if self.command == "POST" and path.startswith("/api/trades/"):
-                records.append(dict(path=path, payload=json.loads(body), body=response.json()))
-            self.send_response(response.status_code)
-            for key, value in response.headers.items():
-                if key.lower() not in {"connection", "content-encoding", "content-length", "transfer-encoding"}:
-                    self.send_header(key, value)
-            self.send_header("Content-Length", str(len(response.content)))
-            self.end_headers()
-            try:
-                self.wfile.write(response.content)
-            except (BrokenPipeError, ConnectionResetError):
-                pass
-
-        do_GET = do_POST = serve
-
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        worker = Thread(target=server.serve_forever)
-        worker.start()
-        try:
-            yield f"http://127.0.0.1:{server.server_port}", records
-        finally:
-            server.shutdown()
-            worker.join()
 
 
 class RebuildRosterSpaceBrowserTests(unittest.TestCase):
@@ -74,7 +26,7 @@ class RebuildRosterSpaceBrowserTests(unittest.TestCase):
             original_rankings = list(connection.execute('SELECT * FROM account_personal_rankings'))
         measurements = []
         output = Path(os.environ['DTOS_REBUILD_SPACE_EVIDENCE']) if os.getenv('DTOS_REBUILD_SPACE_EVIDENCE') else None
-        with _trade_http(f) as (origin, records), sync_playwright() as pw:
+        with trade_http(f.f.client, f.static) as (origin, records), sync_playwright() as pw:
             for width, height in ((320, 432), (375, 667), (390, 844), (1280, 900)):
                 # Each width is an independent browser journey. Close Chromium
                 # before the next one so its previous renderer and browser
@@ -82,16 +34,10 @@ class RebuildRosterSpaceBrowserTests(unittest.TestCase):
                 browser = launch_chromium(pw, headless=True)
                 try:
                     workflow._collect_retired_fixture_objects('before_viewport')
-                    page = browser.new_page(viewport={'width': width, 'height': height})
-                    page.set_default_timeout(10000)
-                    errors = []
-                    page.on('pageerror', lambda error: errors.append(str(error)))
-                    page.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"),
-                               lambda route: route.fulfill(status=200, body=""))
+                    page, errors = trade_page(browser, origin, width, height)
                     records.clear()
                     try:
-                        page.goto(origin + '/trades/recommended?front_office=1')
-                        page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
+                        helper.ready(page, origin=origin)
                         self.assertEqual(records, [])
                         for strategy in ('WIN NOW', 'RETOOL', 'REBUILD'):
                             page.select_option('#trade-strategy', strategy)

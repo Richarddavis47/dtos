@@ -1,0 +1,16 @@
+# Trade browser resource replay
+
+Candidate `d90133d8b561a8187dd86ec2318e955b847313c2`, tree `3ea50891afef8c7aaf4380bf69444bea6817f4ef`. The repair changes only test files relative to the preceding build 2286 candidate.
+
+The matched replay used the existing canonical fixture, Python and Chromium toolchain, two CPUs, isolated network, actual 2 GiB cgroup and original relative test order. It included the affected tests and their selected immediate controls. A bounded anonymous allocation represented earlier suite residency in the targeted diagnostic runs. It was absent from the full release validation. Pre-request records show per-process PSS, Python RSS, cgroup usage and the unchanged Trade admission result. No walk-away preview was opened. Earlier preliminary runs are retained with their separate invocations. The high-cardinality comparison used a separate matched start level to reproduce the original cutoff.
+
+| Journey | Earlier build 2285 and 2286 replay | Final intervention and measured result |
+| --- | --- | --- |
+| Source Evidence | Both builds returned 503 at the tighter matched starting pressure. Direct HTTP alone left the driver around 193 MB, comparable to the original. | Independent browser and driver lifetime per viewport. The final replay completed all ten Evaluate requests. Peak driver PSS fell from 195,586,048 to 134,093,824 bytes. |
+| Team Need | Already used loopback HTTP. Between the two requests, a full saved-search copy passed through the test driver and the Chromium working set grew. Fingerprint alone left 374,839,296 bytes of headroom on the second request. | Whole-snapshot fingerprint stays in the browser. Collect unreachable renderer objects after testing reload preservation. Headroom reached 455,931,904 bytes and both Generate requests completed. |
+| Actionability | The existing fixture relayed full HTTP response bodies through the driver. Both builds reproduced capacity deferrals while replaying offer review and evaluation. | Reuse Rebuild's direct HTTP fixture. Peak driver PSS fell from 229,350,400 to 135,576,576 bytes and all 12 requests completed across the four widths. |
+| Trade Response | The existing fixture also relayed the held response through the driver. Both builds reproduced capacity deferrals. | Reuse direct HTTP with the real response held by the fixture. Peak driver PSS fell from 248,821,760 to 146,463,744 bytes. All nine requests completed, including the authenticated fixture setup. |
+
+The complete browser assertions and real route responses remain. The final matched cases passed without changing the Trade reserve, cap, or application. Another 41 focused tests passed, including both Rebuild journeys, history and waiver replay, and the walk-away feature.
+
+Full release gates were still in progress when this diagnostic was sealed. [Original requests and process readings](original-diagnostics.zip) · [Selected per-request fields](comparison-summary.json) · [Focused console](focused-original.log) · [Exact source](source-final.json)
