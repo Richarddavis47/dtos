@@ -19,3 +19,7 @@ Check the two screenshots and their exact-tree receipt. Compare the decision tra
 ## Clean-runner follow-up
 
 Both existing Rebuild journeys passed individually with the preview unopened. The complete local run hit a roster-space admission deferral and an independent FAAB replay timing assertion. The draft and production status are unchanged. [Exact-source replay, matched memory evidence, and original consoles](clean-runner-replay/README.md)
+
+## Revised build 2286 candidate
+
+The matched Rebuild comparison reproduced the memory deferral on both builds. The corrected transport and FAAB timing control passed both focused and full-suite execution. Other Trade browser deferrals blocked the mandatory local gate. The publisher remains pending a passing final local run. [Reproducible diagnosis, final gate results, original logs and checksums](guarded-rebuild-repair/README.md)
