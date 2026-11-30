@@ -22,12 +22,17 @@
     typeof entry.summary === 'object' && entry.summary !== null && !Array.isArray(entry.summary) &&
     typeof entry.summary.verdict === 'string' && ['neutral', 'custom'].includes(entry.summary.mode) &&
     ['sent', 'received'].every(side => Array.isArray(entry.assets?.[side]) && entry.assets[side].length <= 32 &&
-      entry.assets[side].every(row => typeof row?.id === 'string' && row.id.length <= 256 && typeof row.label === 'string' && row.label.length <= 512));
+      entry.assets[side].every(row => typeof row?.id === 'string' && row.id.length <= 256 && typeof row.label === 'string' && row.label.length <= 512)) &&
+    (entry.target === undefined || (typeof entry.target?.id === 'string' &&
+      entry.assets.received.some(row => row.id === entry.target.id && row.label === entry.target.label)));
   const keys = {
     league: 'league', roster: 'franchise', ownership: 'roster baseline', lineup: 'prepared roster baseline',
     season: 'season', week: 'projection week', scoring: 'scoring context', projection: 'projection generation', provider: 'projection source'
   };
-  function compatibility(entries, current) {
+  const windows = [['current_week', 'Selected week'], ['next_n', 'Next scheduled weeks'],
+    ['rest_of_regular_season', 'Rest of regular season'], ['playoff_window', 'Fantasy playoffs']];
+  const selectedPeriod = (entry, window) => window === 'current_week' ? entry.summary.lineup : entry.summary.windows?.[window];
+  function compatibility(entries, current, window = 'current_week') {
     const stop = (state, reason) => ({supported: false, state, reason});
     if (!entries.length || entries.length > 2) return stop('missing', 'Choose one or two completed offers.');
     for (const entry of entries) {
@@ -58,14 +63,19 @@
       const key = Object.keys(keys).find(key => entries.some(entry => entry.baseline[key] !== first.baseline[key]));
       return stop('incompatible', 'Offers use different ' + keys[key] + '; they cannot share a lineup comparison.');
     }
-    if (entries.every(entry => number(entry.summary?.lineup?.pre_total)) &&
-        entries.some(entry => entry.summary.lineup.pre_total !== first.summary.lineup.pre_total))
+    const periods = entries.map(entry => selectedPeriod(entry, window) || {});
+    const weeks = periods[0].weeks;
+    if (periods.some(row => JSON.stringify(row.weeks) !== JSON.stringify(weeks)))
+      return stop('incompatible', 'The offers cover different weeks. Evaluate both for the same projection window.');
+    if (periods.every(row => number(row.pre_total)) && periods.some(row => row.pre_total !== periods[0].pre_total))
       return stop('incompatible', 'The recorded before-trade lineup totals differ; keeping the roster is not the same baseline.');
-    for (const entry of entries) {
-      const row = entry.summary?.lineup || {};
+    for (const [index, entry] of entries.entries()) {
+      const row = periods[index];
       if (row.state !== 'supported' || ![row.pre_total, row.post_total, row.delta].every(number))
         return {...stop('incomplete', 'A complete, nonprovisional legal-lineup comparison is not supported for every offer. Supported individual effects remain separate; missing evidence is not zero.'), shared_identity: true};
-      if (!Array.isArray(row.weeks) || row.weeks.length !== 1 || String(row.weeks[0]) !== String(entry.baseline.week) ||
+      if (!Array.isArray(weeks) || !weeks.length || weeks.some(w => !Number.isInteger(w) || w < 1 || w > 22) ||
+          new Set(weeks).size !== weeks.length ||
+          (window === 'current_week' && (weeks.length !== 1 || String(weeks[0]) !== String(entry.baseline.week))) ||
           Math.abs(row.post_total - row.pre_total - row.delta) > 1e-8)
         return stop('unknown', 'The recorded lineup totals, week and change cannot be reconciled.');
     }
@@ -74,7 +84,15 @@
       reason: 'Same recorded roster baseline, scoring, week and projection generation. ' +
         (retained ? 'Retained evidence · NOT REVALIDATED. ' : '') +
         'These are projections at assessment time, not a new evaluation or a guarantee of current availability.',
-      baseline: first.summary.lineup.pre_total, week: first.baseline.week, season: first.baseline.season};
+      baseline: periods[0].pre_total, week: first.baseline.week, season: first.baseline.season, weeks};
+  }
+
+  function targetCompatibility(entries, current, basis, window) {
+    if (entries.some(entry => entry.summary.mode !== basis.mode))
+      return {state: 'incompatible', reason: 'Valuation modes differ. Evaluate both offers again in the selected Neutral or Custom mode to compare.'};
+    if (entries.some(entry => (entry.summary.strategy || '') !== basis.goal))
+      return {state: 'incompatible', reason: 'Analysis goals differ. Evaluate both offers again with the selected goal to compare.'};
+    return compatibility(entries, current, window);
   }
 
   function readCapital(record, scope) {
@@ -162,7 +180,9 @@
   }
   function create(options) {
     const {node, points, market, panel, tray, getEntries, setEntries, environment, details} = options;
-    let returnFocus = null, returnScroll = 0;
+    let returnFocus = null, returnScroll = 0, comparisonWindow = 'current_week';
+    const targetLabel = row => row.target?.label;
+    const targetComparison = rows => rows.some(targetLabel);
     const entries = () => getEntries().filter(row => wellFormed(row) && sameScope(row, environment().scope)).slice(0, 2);
     const button = (text, action) => { const b = node('button', text); b.type = 'button'; b.onclick = action; return b; };
     const signed = value => number(value) ? (value > 0 ? '+' : '') + points(value) : 'Unavailable';
@@ -198,7 +218,7 @@
         if (material.test(sentence) && !entry.summary.cost?.includes(sentence)) cautions.add('Recorded warning: ' + sentence);
       return [...cautions];
     }
-    function offer(entry, index, comparison) {
+    function offer(entry, index, comparison, condensed = false) {
       const out = node('article', null, 'tw-comparison-offer'); out.dataset.comparisonSlot = String(index + 1);
       const capital = node('details'); capital.append(node('summary', 'Draft capital · picks before and after'), capitalView(entry.context?.draft_capital_record, node, environment().scope, true));
       acquisitionView(out, entry.summary.acquisition, node, market, entry.retained || entry.context?.restored);
@@ -243,7 +263,7 @@
       if (s.limitation) disclosure.append(node('p', 'Evidence limit: ' + s.limitation, 'tw-drawback'));
       details(entry, disclosure); out.append(disclosure);
       out.append(capital);
-      out.append(button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
+      if (!condensed) out.append(button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
       return out;
     }
     function close() {
@@ -252,9 +272,74 @@
       const focus = returnFocus?.isConnected ? returnFocus : tray.querySelector('button');
       focus?.focus({preventScroll: true});
     }
+    function renderTargets(rows, heading) {
+      const basis = options.selectedBasis();
+      const result = targetCompatibility(rows, environment(), basis, comparisonWindow);
+      panel.dataset.comparisonState = result.state;
+      const controls = node('div', null, 'tw-comparison-controls');
+      const select = node('select'); select.id = 'trade-comparison-window';
+      for (const [id, title] of windows) {
+        const option = node('option', title); option.value = id; select.append(option);
+      }
+      select.value = comparisonWindow;
+      select.onchange = () => { comparisonWindow = select.value; render(); panel.querySelector('#trade-comparison-window').focus({preventScroll: true}); };
+      const windowLabel = node('label', 'Projection window'); windowLabel.htmlFor = select.id;
+      controls.append(node('p', 'Goal: ' + (basis.goal === 'WIN NOW' ? 'Win Now' : basis.goal || 'No selected goal')), windowLabel, select);
+      panel.append(heading, button('Return to my offer or draft', close), controls,
+        node('p', result.supported ? 'Season ' + result.season + ' · Weeks ' + result.weeks.join(', ') + ' · Same prepared roster and projection basis.' :
+          result.reason + (result.state === 'stale' ? ' Evaluate both exact offers again after the league evidence is ready.' : ''), result.supported ? '' : 'tw-drawback'));
+      if (result.state === 'retained') panel.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
+      if (rows.length === 2 && result.supported && rows.every(row => selectedPeriod(row, comparisonWindow).delta < 0))
+        panel.append(node('p', 'Keeping your roster projects more starting-lineup points than either offer for these weeks.', 'tw-comparison-gain'));
+      if (result.supported) {
+        const gains = node('ul', null, 'tw-target-gains');
+        const noTrade = node('li');
+        noTrade.append(node('span', 'Keep your roster'), node('strong', '0.00'));
+        gains.append(noTrade);
+        for (const [index, row] of rows.entries()) {
+          const line = node('li');
+          line.append(node('span', targetLabel(row) || 'Offer ' + (index + 1)),
+            node('strong', signed(selectedPeriod(row, comparisonWindow).delta)));
+          gains.append(line);
+        }
+        panel.append(node('h4', 'Projected starting-lineup points vs keeping your roster'), gains);
+      }
+      const cards = node('div', null, 'tw-comparison-grid');
+      const keep = node('section', null, 'tw-comparison-keep');
+      keep.append(node('h4', 'Keep your roster'), node('p', result.supported ?
+        points(result.baseline) + ' projected starting-lineup points' :
+        'Shared starting-lineup baseline unavailable.'), node('p', 'Keep your depth and all draft picks.'));
+      cards.append(keep);
+      rows.forEach((row, index) => {
+        const summary = row.summary, period = selectedPeriod(row, comparisonWindow);
+        const card = node('section', null, 'tw-comparison-offer tw-target-comparison-offer');
+        card.append(node('h4', targetLabel(row) || 'Offer ' + (index + 1)));
+        // Partial or conditional figures describe only their original window.
+        // They never drive the shared comparison or a claim about holding.
+        const impact = period?.state === 'provisional' && number(period.delta)
+            ? signed(period.delta) + ' projected points · provisional, recorded weeks ' + (period.weeks || []).join(', ')
+            : number(period?.subtotal) && period.comparable_weeks?.length && !number(period?.delta)
+              ? signed(period.subtotal) + ' projected points across recorded weeks ' + period.comparable_weeks.join(', ') + ' only'
+              : 'A direct starting-lineup comparison is unavailable for this offer.';
+        if (!result.supported) card.append(node('p', impact, 'tw-comparison-gain'));
+        card.append(node('p', 'Depth in the recorded assessment: ' + customerText(summary.depth?.active || 'Backup impact unavailable.')),
+          node('p', 'Draft picks spent: ' + (row.assets.sent.filter(a => a.kind === 'pick' || /^(?:\d{4}-R\d+-\d+|pick:\d{4}:\d+:\d+)$/.test(a.id))
+            .map(a => a.label + ' · ' + a.id).join(', ') || 'None in this offer.')));
+        const custom = summary.mode === 'custom';
+        card.append(node('p', price(custom ? summary.personal : summary.neutral, custom ? 'Custom DTOS' : 'Neutral Market')),
+          node('p', 'Offer verdict: ' + summary.verdict),
+          node('p', summary.partner + ' · ' + customerText(summary.partnerVerdict || 'Counterparty benefit unverified.')));
+        const original = node('details'); original.append(node('summary', 'Exact offer and original assessment'), offer(row, index, compatibility([row], environment()), true));
+        card.append(original, button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
+        cards.append(card);
+      });
+      panel.append(cards);
+      if (rows.length === 1) panel.append(node('p', 'Choose another target, then pin a completed offer to compare both.'));
+    }
     function render() {
       const rows = entries(), result = compatibility(rows, environment()); panel.replaceChildren();
       const heading = node('h3', 'Compare with keeping your roster'); heading.tabIndex = -1; heading.id = 'trade-comparison-heading';
+      if (targetComparison(rows)) { renderTargets(rows, heading); return; }
       panel.append(heading, button('Return to my offer or draft', close), node('p', result.reason, result.supported ? '' : 'tw-drawback'));
       panel.dataset.comparisonState = result.state;
       panel.append(node('p', 'No search, reevaluation or refresh runs here. Each original decision and counterparty case remains attached to its own offer.'));
@@ -279,6 +364,10 @@
     function refresh() {
       const rows = entries(); tray.hidden = !rows.length; tray.replaceChildren();
       tray.append(node('span', rows.length + ' of 2 offers selected. '), button('Compare selected offers', open));
+      if (targetComparison(rows)) {
+        tray.append(node('p', 'Pinned: ' + rows.map(row => targetLabel(row) || row.summary.partner).join(' · ')),
+          options.targetChooser());
+      }
       if (!panel.hidden) {
         const focused = panel.contains(document.activeElement);
         render(); if (focused) panel.querySelector('h3').focus({preventScroll: true});
@@ -291,7 +380,12 @@
         const action = button('Open comparison', open); action.className = 'tw-compare-open'; source.after(action);
       };
       const rows = entries();
-      if (rows.some(row => row.id === entry.id)) { open(); return true; }
+      const selected = rows.findIndex(row => row.id === entry.id);
+      if (selected !== -1) {
+        if (entry.target && !rows[selected].target) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
+        else open();
+        return true;
+      }
       if (rows.length < 2) { save([...rows, entry]); nearby(); return true; }
       source.parentElement.querySelector('.tw-comparison-replace')?.remove();
       const choices = node('div', null, 'tw-comparison-replace'); choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', 'Replace selected comparison offer');
@@ -302,7 +396,7 @@
     refresh();
     return {add, refresh};
   }
-  const api = {recordedPeriod, customerText, acquisitionView, compatibility, sameScope, wellFormed, create, readCapital, capitalView};
+  const api = {recordedPeriod, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.DTOSOfferComparison = api;
 })();

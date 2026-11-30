@@ -91,6 +91,7 @@
   const tabOwner = tradeTabOwner();
   const replacePage = url => window.dtosNavigation ? window.dtosNavigation.replace(url) : location.replace(url);
   const el = id => document.getElementById(id), active = Number(root.dataset.frontOffice);
+  const comparisonTargetEntry = new URL(location.href).searchParams.get('choose_target') === '1';
   const calculator = root.dataset.tradeWorkflow === 'calculator';
   const marketEditor = calculator || root.dataset.tradeWorkflow === 'create';
   const flow = calculator ? 'create' : root.dataset.tradeWorkflow.replace('-', '_');
@@ -943,10 +944,47 @@
         baseline: workspace.personalization?.baseline_generation, method: workspace.personalization?.method},
       observed: latestEvidence, personalStale: personalRevisionStale};
   }
-  function addComparisonControl(target, row, context) {
+  function comparisonTargetChooser() {
+    const form = node('details', null, 'tw-comparison-target');
+    form.append(node('summary', 'Choose another Trade For target'));
+    const input = node('input'); input.type = 'search'; input.placeholder = 'Search players or picks';
+    input.setAttribute('aria-label', 'Search other Trade For targets');
+    const choices = node('ul');
+    const render = () => {
+      choices.replaceChildren();
+      const query = input.value.trim().toLowerCase();
+      if (!query) { choices.append(node('li', 'Enter a player or pick name.')); return; }
+      const matches = [];
+      owners: for (const owner of workspace.teams) {
+        if (owner.roster_id === active) continue;
+        for (const a of owner.assets) {
+          if (a.asset_id !== session.requiredIncomingAsset && label(a).toLowerCase().includes(query))
+            matches.push({a, owner});
+          if (matches.length > 12) break owners;
+        }
+      }
+      for (const {a, owner} of matches.slice(0, 12)) {
+        const url = new URL('/trades/trade-for', location.origin);
+        url.search = new URLSearchParams({front_office: active, asset_id: a.asset_id, choose_target: '1'});
+        const original = a.kind === 'pick' ? ' · Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unverified') : '';
+        const link = node('a', label(a) + ' · ' + owner.team_name + original);
+        link.href = url.pathname + url.search;
+        const item = node('li'); item.append(link); choices.append(item);
+      }
+      if (!matches.length) choices.append(node('li', 'No matching assets on other teams.'));
+      if (matches.length > 12) choices.append(node('li', 'Enter a more specific name to narrow the results.'));
+    };
+    input.oninput = render;
+    render(); form.append(node('p', 'Pins stay with this league and franchise.'), input, choices);
+    return form;
+  }
+  function addComparisonControl(target, row, context, pin = false) {
     const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
     if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return;
-    const button = node('button', 'Add to comparison'); button.type = 'button'; button.className = 'tw-compare-add';
+    const targetId = context?.identity?.tradeForTarget;
+    if (pin && (!targetId || !p.assets_received.includes(targetId))) return;
+    const button = node('button', pin ? 'Pin for another target' : 'Add to comparison');
+    button.type = 'button'; button.className = pin ? 'tw-cross-pin' : 'tw-compare-add';
     button.onclick = () => {
       if (!comparison) return;
       const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
@@ -966,7 +1004,7 @@
             return {id, label: packageText([id], presented, true).slice(0,512)};
           }
           const a = asset(id), pick = a?.kind === 'pick' ? ` · ${a.season} round ${a.round} · Original franchise: ${team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'}` : '';
-          return {id, label: String((a ? label(a) : id) + pick).slice(0,512)};
+          return {id, label: String((a ? label(a) : id) + pick).slice(0,512), ...(pin && a?.kind === 'pick' ? {kind: 'pick'} : {})};
         });
       }
       const depth = {}, capacity = {};
@@ -1003,6 +1041,16 @@
           partnerReason: d.partner_summary || 'Supported counterparty motivation is unavailable.',
           conditions: d.decision_conditions || 'Manager motivation and acceptance are not established by this comparison.',
           limitation: d.limitation || d.qualification || null}};
+      if (pin) {
+        entry.target = assets.received.find(row => row.id === targetId);
+        entry.summary.partnerVerdict = e.dimensions?.counterparty_plausibility?.assessment || null;
+        entry.summary.windows = Object.fromEntries(window.DTOSOfferComparison.windows.map(([key]) => {
+          const row = d.lineup_comparisons[key] || {};
+          return [key, {state: row.state, weeks: row.weeks?.slice(0, 32), pre_total: row.pre_total,
+            post_total: row.post_total, delta: row.delta, subtotal: row.subtotal,
+            comparable_weeks: row.comparable_weeks?.slice(0, 32)}];
+        }));
+      }
       // Later draft edits must not mutate an original selected assessment.
       const snapshot = JSON.parse(JSON.stringify(entry));
       if (!window.DTOSOfferComparison.sameScope(snapshot, comparisonScope()) || !comparison.add(snapshot, button))
@@ -1024,6 +1072,7 @@
       opportunity: boundedEvidence(row.opportunity || null),
       identity: {personalization: JSON.stringify(personalPayload()), package: packageIdentity(row.proposal || selected), strategy: row.home_assessment_strategy ?? el('trade-strategy').value,
         source: row.home_source_identity || row.assessment_source_identity || null,
+        tradeForTarget: (row.workflow || session.originWorkflow) === 'trade_for' ? session.requiredIncomingAsset : null,
         workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
         ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
         captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
@@ -1225,9 +1274,12 @@
     out.append(capitalDisclosure(context?.draft_capital_record || e.draft_capital_record, retained));
     const attemptState = context?.attempt_state || e.assessment_state?.state || 'fresh_incomplete';
     out.dataset.assessmentState = retained ? 'retained' : attemptState;
-    if (!previousContainer) addComparisonControl(out, {evaluation: e, proposal: {
-      active_roster_id: active, partner_roster_id: selected.partner,
-      assets_sent: [...selected.sent], assets_received: [...selected.received]}}, context);
+    if (!previousContainer) {
+      const row = {evaluation: e, proposal: {active_roster_id: active, partner_roster_id: selected.partner,
+        assets_sent: [...selected.sent], assets_received: [...selected.received]}};
+      addComparisonControl(out, row, context);
+      addComparisonControl(out, row, context, true);
+    }
     const incomplete = !retained && attemptState === 'fresh_incomplete';
     if (incomplete) {
       out.append(node('p', 'Current evaluation completed · incomplete evidence. ' + (e.assessment_state?.limitation || e.decision_context?.blocker || e.decision_context?.limitation || 'A complete supported recommendation is unavailable; review the evidence and reevaluate.'), 'tw-assessment-status'));
@@ -1868,6 +1920,7 @@
     if (e.provenance?.evaluation_id) sources.append(node('small', 'Assessment: ' + e.provenance.evaluation_id));
     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
     const actions = node('div', null, 'tw-review-actions'); addComparisonControl(actions, row, context);
+    addComparisonControl(actions, row, context, true);
     for (const id of [...row.proposal.assets_sent, ...row.proposal.assets_received]) { const protection = lockDetail(id); if (protection) actions.append(protection); }
     card.append(actions);
     if (row.variants?.length) {
@@ -2241,7 +2294,7 @@
   });
   root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = b.dataset.side; root.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); });
   el('trade-partner').onchange = () => { if (flow === 'shop') { session.shopSearchPartner = Number(el('trade-partner').value || 0); if (!selected.received.length) selected.partner = session.shopSearchPartner; changed(); if (session.requiredOutgoingAsset) run('generate'); return; } if (session.requiredIncomingAsset) { el('trade-partner').value = String(partner()); return message('The required target stays with its actual owner. Choose Build My Own to change the objective.', true); } setPartner(el('trade-partner').value); selected.received = []; changed(); if (flow === 'shop' && session.requiredOutgoingAsset) run('generate'); };
-  el('trade-strategy').onchange = () => { el('trade-evaluation-retained')?.remove(); session.currentAssessment = null; cancelBalance(); revision++; session.previewProposal = null; lastOffers = null; lastOffersIsBalance = false; hasDiscovered = false; displayedFamilies = []; if (workspace) paint(); excludedFamilies.clear(); searchExhausted = false; el('trade-result').hidden = true; searchStatus('Strategy changed. Generate or evaluate again to use this goal; your assets are unchanged.', 'ready'); persist(); };
+  el('trade-strategy').onchange = () => { el('trade-evaluation-retained')?.remove(); session.currentAssessment = null; cancelBalance(); revision++; session.previewProposal = null; lastOffers = null; lastOffersIsBalance = false; hasDiscovered = false; displayedFamilies = []; if (workspace) paint(); excludedFamilies.clear(); searchExhausted = false; el('trade-result').hidden = true; searchStatus('Strategy changed. Generate or evaluate again to use this goal; your assets are unchanged.', 'ready'); persist(); comparison?.refresh(); };
   // A document restored from browser history must not accept a response from
   // work started before leaving it. Normal navigation loads fresh server context.
   function retainNavigationView() {
@@ -2330,6 +2383,7 @@
         activeRequest?.abort(); activeRequest = null; balanceRequest = null; revision++; runSequence++; busy = false;
         valuationMode = select.value; paintValuationHelp(); clearBalancePreview(); lastOffers = null; excludedFamilies.clear(); searchExhausted = false; hasDiscovered = false; displayedFamilies = [];
         if (session.currentAssessment) staleAssessment('Valuation mode changed. Reevaluate this exact proposal.');
+        comparison?.refresh();
         el('trade-result').hidden = true;
         persist(); paint(); message('Valuation mode changed. Your exact offer is unchanged; reevaluate or run an explicit search.');
       };
@@ -2429,7 +2483,7 @@
         const compatible = session.originWorkflow === flow && (flow === 'shop'
           ? session.requiredOutgoingAsset === preload && !session.requiredIncomingAsset && selected.sent.includes(preload)
           : session.requiredIncomingAsset === preload && !session.requiredOutgoingAsset && selected.received.includes(preload));
-        startTargetSearch = freshNavigation && (flow !== 'shop' || !compatible);
+        startTargetSearch = !comparisonTargetEntry && freshNavigation && (flow !== 'shop' || !compatible);
         if (!compatible) {
           const replaced = selected.sent.length || selected.received.length;
           // Explicit entry targets outrank unrelated restored intent. Exact
@@ -2502,14 +2556,19 @@
     comparison = window.DTOSOfferComparison.create({node, points: displayPoints, market: displayMarket,
       tray: el('trade-comparison-tray'), panel: el('trade-comparison'),
       getEntries: () => session.comparisonOffers || [], setEntries: rows => {session.comparisonOffers = rows; persist();},
-      environment: comparisonEnvironment, details: (entry, target) => {
+      environment: comparisonEnvironment,
+      targetChooser: comparisonTargetChooser,
+      selectedBasis: () => ({mode: valuationMode, goal: el('trade-strategy').value}),
+      details: (entry, target) => {
         const e = entry.context?.evaluation || {}, d = decisionPresentation(e);
         appendDecisionSummary(target, d);
         appendLineupComparisons(target, e, d.lineup_comparisons, 'Your team', true);
         appendLineupComparisons(target, e, d.partner_lineup_comparisons, 'Their team', true);
         for (const text of e.major_limitations || []) target.append(node('p', text));
       }});
-    if (flow === 'trade_for') searchStatus('Choose an opponent-owned target below to find acquisition options.', 'ready');
+    if (flow === 'trade_for') searchStatus(comparisonTargetEntry && session.requiredIncomingAsset
+      ? 'New target ready. Choose Find offers or evaluate an exact package when ready.'
+      : 'Choose an opponent-owned target below to find acquisition options.', 'ready');
     if (flow === 'shop') { el('trade-find').textContent = 'Find offers'; searchStatus('Not started. Find offers searches the selected teams; a goal does not fill missing projections.', 'not_started'); }
     if (session.currentAssessment && !entryBlocked) showEvaluation(session.currentAssessment.evaluation || {}, session.currentAssessment.opportunity, session.currentAssessment);
     if (session.previewProposal && !entryBlocked) previewOffer({proposal: session.previewProposal});

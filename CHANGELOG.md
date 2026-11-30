@@ -1,3 +1,8 @@
+## v1.22.72 / build 2287 — Compare Trade For targets
+
+- Pin evaluated offers across two targets and compare their projected lineup effects with keeping your roster.
+- Review backup impact, exact draft picks, recorded values and the counterparty verdict. Choose a shared projection window or see why a direct comparison needs updated evidence.
+
 ## v1.22.71 / build 2286 — Trade For walk-away price
 
 - Check up to two exact outgoing additions from Trade For Review. Preview the added cost, projected lineup and depth changes, and whether both teams still pass the trade checks.

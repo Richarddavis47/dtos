@@ -21,14 +21,14 @@ class OfferComparisonTests(unittest.TestCase):
         current = dict(baseline, scope=scope, market='market-a', observed={}, personalStale=False)
         return [entry, deepcopy(entry)], current
 
-    def compare(self, entries, current):
+    def compare(self, entries, current, *, basis=None, window=None):
         bundled = Path(playwright.__file__).parent / 'driver' / ('node.exe' if os.name == 'nt' else 'node')
         node = shutil.which('node') or (str(bundled) if bundled.is_file() else None)
         self.assertIsNotNone(node, 'The required browser runtime must include Node')
         module = Path(__file__).resolve().parents[1] / 'static/js/trade_comparison.js'
-        source = "const api=require(process.argv[1]);let d=JSON.parse(process.argv[2]);const before=JSON.stringify(d);let r=api.compatibility(d.entries,d.current);if(JSON.stringify(d)!==before)throw Error('mutated evidence');console.log(JSON.stringify(r));"
+        source = "const api=require(process.argv[1]);let d=JSON.parse(process.argv[2]);const before=JSON.stringify(d);let r=d.basis?api.targetCompatibility(d.entries,d.current,d.basis,d.window):api.compatibility(d.entries,d.current);if(JSON.stringify(d)!==before)throw Error('mutated evidence');console.log(JSON.stringify(r));"
         result = subprocess.check_output([node, '-e', source, str(module),
-                                          json.dumps(dict(entries=entries, current=current))], text=True)
+                                          json.dumps(dict(entries=entries, current=current, basis=basis, window=window))], text=True)
         return json.loads(result)
 
     def test_complete_and_explicit_zero_use_the_same_recorded_roster(self):
@@ -102,3 +102,27 @@ const entry={id:'evaluated-id',summary:{verdict:'Limited',mode:'neutral'},assets
 assert(api.wellFormed(entry));for(const value of [null,{}, {...entry,summary:[]},{...entry,assets:{sent:[null],received:[]}}, {...entry,assets:{sent:new Array(33).fill({id:'a',label:'a'}),received:[]}}])assert(!api.wellFormed(value));
 assert.equal(entry.assets.sent[0].id,'pick:2028:1:4');console.log('bounded stored state verified');"""
         self.assertIn('verified', subprocess.check_output([node, '-e', code, str(module)], text=True))
+
+    def test_target_comparison_requires_matching_goal_mode_and_complete_weeks(self):
+        entries, current = self.fixture()
+        basis = dict(mode='neutral', goal='WIN NOW')
+        for entry in entries:
+            entry['summary']['strategy'] = 'WIN NOW'
+            entry['summary']['windows'] = dict(next_n=dict(
+                state='supported', weeks=[9, 10], pre_total=220, post_total=220, delta=0))
+        def result():
+            return self.compare(entries, current, basis=basis, window='next_n')
+
+        self.assertEqual(result()['weeks'], [9, 10])
+        self.assertEqual(result()['baseline'], 220)
+        basis['mode'] = 'custom'
+        self.assertIn('Valuation modes differ', result()['reason'])
+        basis.update(mode='neutral', goal='REBUILD')
+        self.assertIn('Analysis goals differ', result()['reason'])
+        basis['goal'] = 'WIN NOW'
+        entries[1]['summary']['windows']['next_n']['weeks'] = [9, 11]
+        self.assertIn('different weeks', result()['reason'])
+        entries[1]['summary']['windows']['next_n'].update(weeks=[9, 10], state='unavailable', delta=None)
+        self.assertEqual(result()['state'], 'incomplete')
+        current['projection'] = 'projected-b'
+        self.assertEqual(result()['state'], 'stale')

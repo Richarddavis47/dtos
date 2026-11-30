@@ -177,3 +177,14 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
   .tw-workspace .tw-side-tabs{margin:8px 0}
   .tw-workspace .tw-owner-header{margin-bottom:6px}
 }
+
+.tw-comparison-target,.tw-comparison-controls{margin-top:12px}
+.tw-comparison-target input,.tw-comparison-controls select{max-width:100%;min-height:44px}
+.tw-comparison-target li{overflow-wrap:anywhere}
+.tw-comparison-target a,.tw-comparison-target summary,.tw-target-comparison-offer summary{display:flex;align-items:center;min-height:44px}
+.tw-comparison-target summary::after,.tw-target-comparison-offer summary::after{content:"+";margin-left:auto;padding-left:8px}
+.tw-comparison-target[open]>summary::after,.tw-target-comparison-offer details[open]>summary::after{content:"−"}
+.tw-comparison-controls label{display:block}
+.tw-cross-pin,.tw-compare-open{min-height:44px;white-space:normal;max-width:100%}
+.tw-target-gains{list-style:none;margin:8px 0 14px;padding:0;overflow-wrap:anywhere}
+.tw-target-gains li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:6px 0;border-bottom:1px solid #4f6259}
