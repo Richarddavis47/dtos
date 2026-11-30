@@ -1,0 +1,78 @@
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_cross_target_holding_projects_more_than_either_trade (tests.test_cross_target_comparison.CrossTargetComparisonTests.test_cross_target_holding_projects_more_than_either_trade) ... ERROR
+test_cross_target_win_now_larger_gain_costs_an_exact_pick (tests.test_cross_target_comparison.CrossTargetComparisonTests.test_cross_target_win_now_larger_gain_costs_an_exact_pick) ... ERROR
+test_complete_and_explicit_zero_use_the_same_recorded_roster (tests.test_offer_comparison.OfferComparisonTests.test_complete_and_explicit_zero_use_the_same_recorded_roster) ... ok
+test_each_required_identity_and_current_baseline_is_checked (tests.test_offer_comparison.OfferComparisonTests.test_each_required_identity_and_current_baseline_is_checked) ... ok
+test_stale_provisional_missing_and_conflicting_numbers_are_withheld (tests.test_offer_comparison.OfferComparisonTests.test_stale_provisional_missing_and_conflicting_numbers_are_withheld) ... ok
+test_untrusted_stored_entries_are_bounded_before_rendering (tests.test_offer_comparison.OfferComparisonTests.test_untrusted_stored_entries_are_bounded_before_rendering) ... ok
+test_valuation_modes_do_not_blend_and_retention_does_not_claim_currentness (tests.test_offer_comparison.OfferComparisonTests.test_valuation_modes_do_not_blend_and_retention_does_not_claim_currentness) ... ok
+
+======================================================================
+ERROR: test_cross_target_holding_projects_more_than_either_trade (tests.test_cross_target_comparison.CrossTargetComparisonTests.test_cross_target_holding_projects_more_than_either_trade)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_cross_target_comparison.py", line 104, in test_cross_target_holding_projects_more_than_either_trade
+    self.journey(hold=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^
+  File "/app/tests/test_cross_target_comparison.py", line 17, in journey
+    source, helper, fixture = fixtures.fixture()
+                              ~~~~~~~~~~~~~~~~^^
+  File "/app/tests/test_offer_comparison_browser.py", line 20, in fixture
+    helper, f = source.fixture(superflex=superflex)
+                ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_team_trade_need_browser.py", line 40, in fixture
+    f = helper.fixture()
+  File "/app/tests/test_contextual_back.py", line 45, in fixture
+    f.setUp()
+    ~~~~~~~^^
+  File "/app/tests/test_personal_rankings.py", line 321, in setUp
+    self.capital.setUp()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/app/tests/test_capital_strategy_reconciliation.py", line 29, in setUp
+    self.tmp = tempfile.TemporaryDirectory()
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/tempfile.py", line 907, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/tempfile.py", line 385, in mkdtemp
+    _os.mkdir(file, 0o700)
+    ~~~~~~~~~^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device: '/tmp/tmpjl0yvabe'
+
+======================================================================
+ERROR: test_cross_target_win_now_larger_gain_costs_an_exact_pick (tests.test_cross_target_comparison.CrossTargetComparisonTests.test_cross_target_win_now_larger_gain_costs_an_exact_pick)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_cross_target_comparison.py", line 101, in test_cross_target_win_now_larger_gain_costs_an_exact_pick
+    self.journey()
+    ~~~~~~~~~~~~^^
+  File "/app/tests/test_cross_target_comparison.py", line 17, in journey
+    source, helper, fixture = fixtures.fixture()
+                              ~~~~~~~~~~~~~~~~^^
+  File "/app/tests/test_offer_comparison_browser.py", line 20, in fixture
+    helper, f = source.fixture(superflex=superflex)
+                ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/app/tests/test_team_trade_need_browser.py", line 40, in fixture
+    f = helper.fixture()
+  File "/app/tests/test_contextual_back.py", line 45, in fixture
+    f.setUp()
+    ~~~~~~~^^
+  File "/app/tests/test_personal_rankings.py", line 321, in setUp
+    self.capital.setUp()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/app/tests/test_capital_strategy_reconciliation.py", line 29, in setUp
+    self.tmp = tempfile.TemporaryDirectory()
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/tempfile.py", line 907, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/tempfile.py", line 385, in mkdtemp
+    _os.mkdir(file, 0o700)
+    ~~~~~~~~~^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device: '/tmp/tmpx0_rp115'
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.646s
+
+FAILED (errors=2)

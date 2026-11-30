@@ -1,0 +1,39 @@
+2147483648
+F401 [*] `json` imported but unused
+ --> tests/test_cross_target_comparison.py:3:8
+  |
+1 | """Evaluate exact offers in Trade For and compare the recorded results."""
+2 | from copy import deepcopy
+3 | import json
+  |        ^^^^
+4 | import os
+5 | from pathlib import Path
+  |
+help: Remove unused import: `json`
+  |
+2 | from copy import deepcopy
+  - import json
+3 | import os
+  |
+
+E731 Do not assign a `lambda` expression, use a `def`
+  --> tests/test_cross_target_comparison.py:28:9
+   |
+26 |         self.addCleanup(browser.close)
+27 |         page, requests, _, _, errors = helper.page(browser, fixture, 320, 432)
+28 |         mutations = lambda: [r for r in requests if r[0] == 'POST' and r[1].startswith('/api/trades/')]
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+29 |         helper.ready(page, '/trades/trade-for?front_office=1&asset_id=d&choose_target=1')
+30 |         self.assertEqual(mutations(), [])
+   |
+help: Rewrite `mutations` as a `def`
+
+Found 2 errors.
+[*] 1 fixable with the `--fix` option (1 hidden fix can be enabled with the `--unsafe-fixes` option).
+12001280
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
