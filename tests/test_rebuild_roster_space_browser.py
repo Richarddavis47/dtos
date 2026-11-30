@@ -7,6 +7,7 @@ import unittest
 
 from playwright.sync_api import sync_playwright
 from tests import test_00_trade_workflow_experience as workflow
+from tests.trade_browser_transport import trade_http, trade_page
 from tools.validation.browser_runtime import launch_chromium
 
 
@@ -25,16 +26,19 @@ class RebuildRosterSpaceBrowserTests(unittest.TestCase):
             original_rankings = list(connection.execute('SELECT * FROM account_personal_rankings'))
         measurements = []
         output = Path(os.environ['DTOS_REBUILD_SPACE_EVIDENCE']) if os.getenv('DTOS_REBUILD_SPACE_EVIDENCE') else None
-        with sync_playwright() as pw:
+        with trade_http(f.f.client, f.static) as (origin, records), sync_playwright() as pw:
             for width, height in ((320, 432), (375, 667), (390, 844), (1280, 900)):
                 # Each width is an independent browser journey. Close Chromium
                 # before the next one so its previous renderer and browser
                 # caches cannot compete with Trade under the same 2 GiB cap.
                 browser = launch_chromium(pw, headless=True)
                 try:
-                    page, records, _, errors, _ = helper.page(browser, f, width, height)
+                    workflow._collect_retired_fixture_objects('before_viewport')
+                    page, errors = trade_page(browser, origin, width, height)
+                    records.clear()
                     try:
-                        helper.ready(page)
+                        helper.ready(page, origin=origin)
+                        self.assertEqual(records, [])
                         for strategy in ('WIN NOW', 'RETOOL', 'REBUILD'):
                             page.select_option('#trade-strategy', strategy)
                             generate = page.locator('#trade-find')
@@ -42,6 +46,7 @@ class RebuildRosterSpaceBrowserTests(unittest.TestCase):
                             self.assertNotEqual(generate.evaluate('e=>getComputedStyle(e).outlineStyle'), 'none')
                             generate.press('Enter')
                             helper.complete(page)
+                            self.assertEqual([row['path'] for row in records], ['/api/trades/generate'])
                             request, response = records[-1]['payload'], records[-1]['body']
                             self.assertIsNone(request['asset_id'])
                             self.assertEqual(request['assets_sent'], [])
@@ -83,6 +88,7 @@ class RebuildRosterSpaceBrowserTests(unittest.TestCase):
                         else:
                             button.click()
                         helper.complete(page)
+                        self.assertEqual([row['path'] for row in records], ['/api/trades/generate'])
                         zero = records[-1]['body']
                         self.assertEqual(zero['count'], 0)
                         self.assertEqual(zero['search_evidence']['full_evaluations'], 0)

@@ -86,8 +86,8 @@ class TradeWorkflowExperienceTests(unittest.TestCase):
         page.route('**/*', transport)
         return page, records, held, errors, control
 
-    def ready(self, page, flow='recommended'):
-        page.goto('https://dtos.test/trades/' + flow + '?front_office=1')
+    def ready(self, page, flow='recommended', *, origin='https://dtos.test'):
+        page.goto(origin + '/trades/' + flow + '?front_office=1')
         page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
 
     def complete(self, page):

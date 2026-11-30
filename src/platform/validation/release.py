@@ -83,7 +83,7 @@ def default_steps() -> tuple[ValidationStep, ...]:
         ValidationStep("Python compilation", (python, "-m", "compileall", "-q", ".")),
         ValidationStep("Ruff", (python, "-m", "ruff", "check", ".")),
         ValidationStep("Dependency integrity", (python, "-m", "pip", "check")),
-        ValidationStep("Unit and regression tests", (python, "-m", "unittest", "discover", "-s", "tests")),
+        ValidationStep("Unit and regression tests", (python, "-m", "tools.validation.regression_batches", "discover", "-s", "tests")),
         ValidationStep("Route and OpenAPI validation", (python, "-m", "tools.validation.validate_routes")),
         ValidationStep("Tracked HTTP smoke validation", (python, "-m", "tools.validation.run_http_validation")),
         ValidationStep("Process cleanup", (python, "-m", "tools.validation.process_check")),

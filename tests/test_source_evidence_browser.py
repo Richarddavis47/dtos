@@ -137,13 +137,15 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
         captures = json.loads(
             Path("tests/fixtures/dynamic_league_settings.json").read_text()
         )["leagues"]
-        with sync_playwright() as pw:
-            browser = launch_chromium(pw, headless=True)
+        for count, capture in zip((238, 200), captures):
+            f = fixtures.high_cardinality(count, capture)
             try:
-                for count, capture in zip((238, 200), captures):
-                    f = fixtures.high_cardinality(count, capture)
-                    try:
-                        for width in (320, 375, 390, 1280):
+                for width in (320, 375, 390, 1280):
+                    # Each viewport is independent. The provenance reads use
+                    # DevTools as well as HTTP, so retire both browser and driver.
+                    with sync_playwright() as pw:
+                        browser = launch_chromium(pw, headless=True)
+                        try:
                             page = f.f.f.browser_page(browser, width, 844)
                             with patch.object(
                                 diagnostics, "_now", return_value=f.observed
@@ -205,8 +207,8 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
                                     ),
                                     width,
                                 )
-                            page.close()
-                    finally:
-                        f.doCleanups()
+                                page.close()
+                        finally:
+                            browser.close()
             finally:
-                browser.close()
+                f.doCleanups()

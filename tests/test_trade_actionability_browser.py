@@ -8,6 +8,7 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from services.trade_intelligence import evaluate_trade_request
 from tests import test_00_trade_workflow_experience as workflows
+from tests.trade_browser_transport import trade_http, trade_page
 from tools.validation.browser_runtime import launch_chromium
 
 
@@ -33,11 +34,12 @@ class TradeActionabilityBrowserTests(unittest.TestCase):
         h = workflows.TradeWorkflowExperienceTests()
         try:
             f = h.fixture()
-            with sync_playwright() as pw:
+            with trade_http(f.f.client, f.static) as (origin, records), sync_playwright() as pw:
                 browser = launch_chromium(pw, headless=True)
                 try:
-                    page, records, _, errors, _ = h.page(browser, f, width, height)
-                    h.ready(page)
+                    workflows._collect_retired_fixture_objects('before_viewport')
+                    page, errors = trade_page(browser, origin, width, height)
+                    h.ready(page, origin=origin)
                     self.assertEqual(records, [])  # navigation is not discovery
                     page.select_option('#trade-strategy', 'REBUILD')
                     page.locator('#trade-find').click()

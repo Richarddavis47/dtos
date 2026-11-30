@@ -2,10 +2,13 @@
 import json
 import os
 from pathlib import Path
+from queue import Queue
+from threading import Event
 import unittest
 
 from playwright.sync_api import sync_playwright
 from tests import test_00_trade_workflow_experience as workflow
+from tests.trade_browser_transport import trade_http, trade_page
 from tools.validation.browser_runtime import launch_chromium
 
 
@@ -20,11 +23,23 @@ class TradeResponseBrowserTests(unittest.TestCase):
             rankings = list(connection.execute('SELECT * FROM account_personal_rankings'))
         output = Path(os.environ['DTOS_TRADE_RESPONSE_EVIDENCE']) if os.getenv('DTOS_TRADE_RESPONSE_EVIDENCE') else None
         observations = []
-        with sync_playwright() as pw:
+        hold = Event()
+        pending = Queue()
+
+        def delay_generate(path):
+            if path == '/api/trades/generate' and hold.is_set():
+                release = Event()
+                pending.put(release)
+                release.wait(15)
+
+        with trade_http(f.f.client, f.static, before_send=delay_generate) as (origin, records), sync_playwright() as pw:
             browser = launch_chromium(pw, headless=True)
             try:
                 for width, height in ((320, 432), (375, 667), (390, 844), (1280, 900)):
-                    page, records, held, errors, control = helper.page(browser, f, width, height)
+                    workflow._collect_retired_fixture_objects('before_viewport')
+                    page, errors = trade_page(browser, origin, width, height)
+                    records.clear()
+                    release = None
                     try:
                         page.add_init_script('''(() => {
                           const original = window.setTimeout.bind(window);
@@ -37,25 +52,28 @@ class TradeResponseBrowserTests(unittest.TestCase):
                             }).observe(status,{attributes:true,childList:true,subtree:true});
                           });
                         })();''')
-                        helper.ready(page)
+                        helper.ready(page, origin=origin)
                         page.select_option('#trade-strategy', 'REBUILD')
                         page.evaluate('window.__tradeTimeoutControl=true')
-                        control['hold'] = True
+                        hold.set()
                         page.locator('#trade-find').press('Enter')
                         page.wait_for_function("document.querySelector('#recommendation-status').dataset.state==='error'")
                         self.assertIn('timed out', page.locator('#recommendation-status').inner_text())
                         self.assertTrue(page.locator('#trade-find').is_enabled())
+                        # The browser timeout and the real server computation
+                        # now progress independently on the HTTP connection.
+                        release = pending.get(timeout=10)
                         self.assertEqual(len(records), 1)
                         if output:
                             output.mkdir(parents=True, exist_ok=True)
                             page.screenshot(path=str(output / f'timeout-{width}.png'))
-                        route, response = held.pop()
-                        route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
+                        release.set()
                         page.wait_for_timeout(150)
                         self.assertEqual(len(records), 1)
                         self.assertEqual(page.locator('.tw-offer').count(), 0)
                         self.assertEqual(page.input_value('#trade-strategy'), 'REBUILD')
-                        control['hold'] = False
+                        hold.clear()
+                        del records[0]['body']
                         page.evaluate('window.__tradeTimeoutControl=false')
                         button = page.locator('#trade-find')
                         button.scroll_into_view_if_needed()
@@ -94,6 +112,8 @@ class TradeResponseBrowserTests(unittest.TestCase):
                         if output:
                             page.screenshot(path=str(output / f'retry-ready-{width}.png'))
                     finally:
+                        if release is not None:
+                            release.set()
                         page.close()
             finally:
                 browser.close()
