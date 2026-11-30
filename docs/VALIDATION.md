@@ -10,6 +10,13 @@ It executes exactly these gates in order: committed, working-tree, and staged wh
 
 The runner stops on the first failure and prints elapsed time for every completed gate. `run_http_validation.py` allocates a port, tracks the spawned PID, verifies port ownership, runs smoke tests, and cleans up in `finally`. `process_check.py` confirms no genuine DTOS Python/Uvicorn host remains.
 
+The unit and regression gate runs the complete unittest discovery sequence in
+fresh subprocesses. Batches keep whole discovery groups and shared module
+fixtures together. The runner checks each batch against the planned test
+identities and propagates assertion failures. This releases earlier fixture
+memory before the next batch shares the validation cgroup with Chromium. The
+canonical 2 GiB limit, Trade reserves, and test assertions apply throughout.
+
 Individual supported entry points also use module execution: `python -m tools.validation.validate_routes`, `python -m tools.validation.smoke_http --base-url <url>`, `python -m tools.validation.run_http_validation`, and `python -m tools.validation.process_check`. Direct execution by file path is not a supported contract.
 
 Release-specific tests belong in `tests/`; do not weaken shared validation to accommodate a feature. See `VALIDATION_REPORT.md` for the v1.0.0 results.
