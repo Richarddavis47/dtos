@@ -59,6 +59,9 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False,
     retained = ('<p class="evidence-unavailable">The league refresh did not complete. These are retained observations, not newly revalidated results.</p>' if refresh_failed else '')
     rows = []
     for window in production.get('windows') or []:
+        if window['label'] == 'Previous Season Average' and window.get('fantasy_points') is None:
+            # The dossier reports the specific prior-season gap above.
+            continue
         points = actual_display(window["fantasy_points"]) if window.get('fantasy_points') is not None else 'Withheld: incomplete or missing evidence'
         total = actual_display(window["observed_total"]) if window.get('observed_total') is not None else 'Withheld'
         rows.append('<tr><th scope="row">' + escape(window['label']) + '</th><td>'

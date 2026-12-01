@@ -292,7 +292,7 @@ def prepare_actual_results(data: dict, *, expected_league_id: str) -> dict:
     return result
 
 
-def player_context(snapshot: dict, player_id: str):
+def player_context(snapshot: dict, player_id: str, *, previous: dict | None = None):
     from .models import DataStatus, ProductionContext, ProductionWindow
 
     rows = (snapshot.get("players") or {}).get(str(player_id)) or []
@@ -333,6 +333,18 @@ def player_context(snapshot: dict, player_id: str):
                 observed_total=total,
             )
         )
+    # Maintain the existing prior-window contract for callers that consume only
+    # the current publication. The dossier binds the retained History sample.
+    prior = previous or {}
+    average = prior.get("points_per_observation")
+    windows.append(ProductionWindow(
+        "Previous Season Average", average, None, None, None, None, None,
+        season=prior.get("season"),
+        observation_count=prior.get("observation_count", 0),
+        scored_count=prior.get("scored_observation_count", 0),
+        weeks=tuple(prior.get("weeks") or ()),
+        observed_total=prior.get("observed_total") if average is not None else None,
+    ))
     notes = [
         "Averages and totals describe retained completed-week score observations, not games played or full-season acquisition.",
         "An explicit zero does not prove participation. Byes, DNPs, absent matchup records and taxi/IR membership do not supply scores.",
