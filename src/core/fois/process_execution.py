@@ -232,7 +232,7 @@ def compact_fois_input(data: dict[str, Any]) -> dict[str, Any]:
         for name in ("league", "league_settings", "scoring_settings", "roster_positions", "teams", "brain_semantic_metrics", "season_matchups")
         if name in data
     }
-    if 'season_matchups' in compact:
+    if 'pregame' in compact.get('season_matchups', {}):
         compact['season_matchups'] = {key: value for key, value in compact['season_matchups'].items() if key != 'pregame'}
     # The history store resolves eligibility from normalized identities, not
     # current team rows. Keep the minimal complete global identity projection:

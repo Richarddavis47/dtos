@@ -14,6 +14,7 @@ from routes.accounts import create_accounts_router
 from routes.matchups import create_matchups_router
 from services.matchup_projections import capture_pregame
 from services.matchup_season import prepare_season_matchups, season_week_view
+from src.core.fois.process_execution import compact_fois_input
 from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD
 from src.core.projection_intelligence.service import ProjectionService
 from src.platform.account_context import current_account
@@ -115,6 +116,9 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
         data, rows, _ = fixture(editor.temp.name, DAY)
         rows[0]['custom_points'] = 0
         finish(data, rows)
+        compact = compact_fois_input(data)['season_matchups']
+        self.assertNotIn('pregame', compact)
+        self.assertIs(compact['weeks'], data['season_matchups']['weeks'])
         source = SimpleNamespace(snapshot=Mock(side_effect=AssertionError('historical render cannot read the live snapshot')))
         def blurb():
             return season_week_view(data, WEEK, source)['groups']['1'][0]
