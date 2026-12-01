@@ -24,6 +24,35 @@ VIEWPORTS = ((320, 432), (375, 667), (390, 844), (1280, 900))
 
 
 class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
+    def test_exact_pick_price_remains_visible_without_ownership_or_neutral_rank(self):
+        fixture = self.fixture()
+        saved = self.saved(fixture)
+        fixture.data['teams'][0]['picks_owned'].clear()
+        price_row = next(row for row in fixture.market.rows if row['asset_id'] == 'pick:2028:1:1')
+        price_row['values']['market_value'] = 0
+        with sync_playwright() as engine:
+            browser = launch_chromium(engine, headless=True)
+            try:
+                for width, height in VIEWPORTS:
+                    with self.subTest(width=width):
+                        page = fixture.browser_page(browser, width, height)
+                        page.goto('https://dtos.test/account/my-dtos')
+                        self.loaded(page)
+                        page.locator('#personal-position').select_option('PICK')
+                        pick = page.locator('[data-asset-id="pick:2028:1:1"]')
+                        self.evidence('pick-unconfirmed-owner', page, fixture.client.get('/api/my-dtos').json(), width, height)
+                        self.assertIn('Market 0', pick.inner_text())
+                        self.assertIn('Ownership unconfirmed', pick.inner_text())
+                        self.assertIn('Original franchise 1', pick.inner_text())
+                        self.assertIn('Market 80', page.locator('[data-asset-id="pick:2028:1:2"]').inner_text())
+                        page.locator('#personal-neutral').click()
+                        self.loaded(page)
+                        self.assertTrue(pick.locator('strong').inner_text().startswith('Unranked '))
+                        page.close()
+            finally:
+                browser.close()
+        self.assertEqual(self.saved(fixture)['order'], saved['order'])
+
     def test_priced_inactive_asset_survives_read_retry_and_keeps_playing_qualification(self):
         with sync_playwright() as engine:
             browser = launch_chromium(engine, headless=True)

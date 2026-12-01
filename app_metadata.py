@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 APPLICATION_NAME = "DTOS"
-VERSION = "1.22.76"
-PRODUCT_VERSION = "1.22.76"
-BUILD_NUMBER = 2291
+VERSION = "1.22.77"
+PRODUCT_VERSION = "1.22.77"
+BUILD_NUMBER = 2292
 RELEASE_CODENAME = "Trade Evidence Coverage"
 APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
 

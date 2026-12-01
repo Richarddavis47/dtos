@@ -158,6 +158,14 @@ class PersonalCompatibilityRecoveryTests(unittest.TestCase):
         issue = self.issue('pick:2028:1:4')
         self.assertEqual(issue['code'], 'pick_ownership_unavailable')
         self.assertIn('exact pick', issue['reason'])
+        rows = {row['asset_id']: row for row in self.state()['rows']}
+        saved_pick = rows['pick:2028:1:4']
+        self.assertEqual(saved_pick['market_value'], 500)
+        self.assertEqual(saved_pick['unavailable_code'], 'pick_ownership_unavailable')
+        for field in ('market_rank', 'personal_value', 'owner_roster_id'):
+            self.assertIsNone(saved_pick[field])
+        self.assertEqual(saved_pick['personal_rank'], saved['order'].index('pick:2028:1:4') + 1)
+        self.assertEqual(rows['pick:2028:1:5']['market_value'], 250)
         self.assertEqual(self.saved(), saved)
 
     def test_multiple_blockers_single_asset_recovery_preserves_intent_and_other_tiers(self):
