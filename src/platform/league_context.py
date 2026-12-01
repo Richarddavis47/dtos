@@ -71,6 +71,11 @@ def _source_independent(path: str) -> bool:
     Authentication/CSRF stays in the outer account boundary. Account actions
     explicitly prepare their intended league before committing user intent.
     """
+    route = path.rstrip("/")
+    if route in {"/front-offices/shortlist", "/front-offices/shortlist/remove", "/api/trade-shortlist"} or (
+        route.startswith("/api/trade-shortlist/") and "/" not in route.removeprefix("/api/trade-shortlist/")
+    ):
+        return True
     return path in {"/favicon.ico", "/account", "/api/account", "/health", "/health/", "/health/live", "/health/live/", "/health/ready", "/health/ready/", "/api/status", "/api/status/", "/welcome", "/welcome/"} or path.startswith(
         ("/account/", "/api/account/", "/static/")
     )

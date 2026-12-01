@@ -30,7 +30,8 @@ def create_front_offices_router(*, ensure_fresh: Callable[[], Awaitable[None]], 
         await ensure_fresh()
         return page(
             "Front Office Intelligence",
-            front_office_center(await view(front_office)),
+            '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
+            + front_office_center(await view(front_office)),
         )
 
     @router.get("/api/front-offices", response_class=JSONResponse)

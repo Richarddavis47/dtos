@@ -382,7 +382,7 @@
       const rows = entries();
       const selected = rows.findIndex(row => row.id === entry.id);
       if (selected !== -1) {
-        if (entry.target && !rows[selected].target) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
+        if (entry.context?.stale_reason || (entry.target && !rows[selected].target)) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
         else open();
         return true;
       }
@@ -394,7 +394,7 @@
       choices.append(button('Keep both selected offers', () => choices.remove())); source.after(choices); return true;
     }
     refresh();
-    return {add, refresh};
+    return {add, refresh, open};
   }
   const api = {recordedPeriod, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
