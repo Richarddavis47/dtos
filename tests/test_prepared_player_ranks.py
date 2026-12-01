@@ -106,5 +106,6 @@ class PreparedPlayerRankTests(unittest.TestCase):
         from components.asset_intelligence import _scoped_rank_summary
         html = _scoped_rank_summary({"roster_dynasty": {"overall": {"rank": 1}},
             "league_universe_intrinsic": {"overall": {"rank": 1}}})
-        self.assertIn("Global DTOS intrinsic dynasty:</b> Overall rank unavailable", html)
+        self.assertIn("Global DTOS intrinsic dynasty:</b> No supported ranking is published for this measure.", html)
+        self.assertIn("No compatible full-catalog Market ranking is prepared for this snapshot.", html)
         self.assertNotIn("#1", html)
