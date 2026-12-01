@@ -12,7 +12,7 @@ PLAYER_GAPS = {
     'duplicate': 'This player appears in more than one submitted slot. Verify the lineup in Sleeper.',
     'missing': 'No projection for this player is prepared for this week.',
     'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
-    'conflict': 'This player’s projection does not match the selected player, week, season or scoring rules.',
+    'conflict': 'This player’s projection does not match the selected week, season, player or scoring rules.',
     'NO_SCORING_STATISTICS': 'Sleeper supplied a record without usable scoring statistics.',
     'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
     'no_points': 'The prepared Sleeper record does not establish projected points.',
