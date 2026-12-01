@@ -1006,7 +1006,10 @@
       if (entry.tradeProtections && JSON.stringify(entry.tradeProtections) !== JSON.stringify(recordedTradeProtections()))
         changes.push('Trade protections or exclusions differ from the evaluation.');
       if (prior.settingsRevision != null && prior.settingsRevision !== workspace.personalization?.revision)
-        changes.push('Saved rankings or personal protections changed.');
+        changes.push('Saved trade settings changed since evaluation.');
+      if (prior.protectionGeneration && workspace.personalization?.protection_generation &&
+          prior.protectionGeneration !== workspace.personalization.protection_generation)
+        changes.push('Saved asset protections changed since evaluation.');
       if (entry.summary.mode !== valuationMode || prior.settingsMode !== workspace.personalization?.mode ||
           (entry.summary.mode === 'custom' && entry.summary.method !== workspace.personalization?.method))
         changes.push('Valuation mode or method differs from the evaluation.');
@@ -1154,6 +1157,7 @@
         tradeProtections: recordedTradeProtections(),
         settingsRevision: workspace.personalization?.revision ?? null,
         settingsMode: workspace.personalization?.mode ?? null,
+        protectionGeneration: workspace.personalization?.protection_generation ?? null,
         workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
         ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
         captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
