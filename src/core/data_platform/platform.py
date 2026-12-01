@@ -152,6 +152,10 @@ class DataPlatform:
         player_details = player_context(player_id, data)
         for family in ('Production', 'Usage'):
             player_details['availability'][family.lower()] = health[family]['reason']
+        from src.core.trade_intelligence.market.positional_rank import rostered_market_position
+        from src.core.valuation.ranking import current_global_player_ranks
+        player_details['rostered_market_position'] = rostered_market_position(data, player_id, fact)
+        player_details['global_market_rank'] = (current_global_player_ranks(data).get(f'player:{player_id}') or {}).get('global_market')
         return {"normalized_player": asdict(player), "provider_values": tuple(asdict(row) for row in values), "provider_details": details, "consensus": canonical, "market_fact": fact.to_dict(), "market_trend": asdict(self.trend(player_id, "market")), "provider_availability": availability, "provider_health": health, "attribution": market_data.get("attribution") or {}, "player_context": player_details, "normalization": {"identity": "canonical DTOS player", "contract": "NormalizedPlayer + DataEnvelope", "provider_ids": player.provider_ids}, "unavailable_reasons": tuple(sorted({row.limitations[0] for row in values if row.value is None and row.limitations}))}
 
     def refresh(self, category: str, context: dict[str, Any], keys: tuple[str, ...], *, provider_name: str | None = None) -> tuple[RefreshResult, ...]:

@@ -27,18 +27,30 @@ PageRenderer = Callable[[str, str], HTMLResponse]
 
 
 def _player_season_card(season: str, summary: dict) -> str:
-    if summary.get('availability') == 'unavailable' or summary.get('season_total') is None:
-        production = '<p>Historical scoring unavailable for this season; no production total is inferred.</p>'
+    from src.core.player_value_projection.sleeper_actuals import actual_display
+    coverage = (f'{summary["scored_observation_count"]} of {summary["observation_count"]} '
+                'retained observations with scores.')
+    if summary.get('availability') == 'incompatible':
+        production = '<p>The retained observations use different scoring rules or source leagues. The average and total are withheld.</p>'
+    elif summary.get('season_total') is None:
+        reason = ('The retained scoring rules could not be verified.'
+                  if 'unavailable_or_incompatible' in summary.get('source_reasons', ()) else
+                  'No verified individual Sleeper scores are recorded in this sample.')
+        production = '<p>' + escape(reason) + '</p>'
     else:
         def metric(name):
             value = summary.get(name)
-            return escape(str(value)) if value is not None else 'Unavailable'
+            return escape(str(value)) if value is not None else 'Not established from this sample'
+        value = summary.get('points_per_observation')
+        average = (f'{actual_display(value)} fantasy points per score observation' if value is not None
+                   else 'Average withheld because some observations have no verified score')
         production = (
-            f'<p><b>{metric("season_total")}</b> observed points · {metric("points_per_observation")} points per score observation</p>'
-            f'<p>Supported scores {metric("scored_observation_count")} / {metric("observation_count")} retained observations. Missing scores are not zero; this is an observed subtotal, not a complete season total.</p>'
+            f'<p><b>{actual_display(summary["season_total"])}</b> observed points · {average}</p>'
             f'<p>Retained historical analysis: floor {metric("floor")} · ceiling {metric("ceiling")} · Consistency {metric("consistency_score")}. Score observations do not establish games played or complete season acquisition; historical grades are not revalidated here.</p>'
         )
-    return f'<article class="card"><h3>{escape(str(season))}</h3>{production}</article>'
+    return (f'<article class="card"><h3>{escape(str(season))}</h3>{production}<p>{coverage} '
+            'These scores use the retained season’s own rules. Missing weeks do not count toward the average. '
+            'The sample subtotal does not establish a complete season total.</p></article>')
 
 
 def create_history_router(

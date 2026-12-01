@@ -1,3 +1,8 @@
+## v1.22.74 / build 2289 — Player results and rank context
+
+- Show supported prior-season Sleeper scoring samples on Player Details with the season, sample size and scoring limits.
+- Show the same rostered Neutral Market positional rank used by the Trade picker and distinguish it from full-catalog provider rankings.
+
 ## v1.22.73 / build 2288 — Trade For shortlist
 
 - Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.

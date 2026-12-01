@@ -5,6 +5,7 @@ from typing import Any
 
 from src.core.asset_intelligence import AssetContext, evaluate_pick, evaluate_player
 from src.core.trade_intelligence.models import TradeAsset
+from src.core.trade_intelligence.market.positional_rank import TRADE_POSITIONS
 from src.core.valuation import CalibrationStatus
 
 
@@ -112,6 +113,13 @@ def _pick_asset(pick: dict[str, Any], context: AssetContext, source_roster_id: i
     )
 
 
+def eligible_market_players(data: dict[str, Any], team: dict[str, Any]):
+    database = data.get("players") or {}
+    return ({**(database.get(str(player.get("id")), {}) or {}), **player}
+            for player in team.get("players") or []
+            if str(player.get("position") or "") in TRADE_POSITIONS)
+
+
 def build_asset_pool(
     data: dict[str, Any],
     team: dict[str, Any],
@@ -120,16 +128,14 @@ def build_asset_pool(
     *, market_facts: dict | None = None,
 ) -> tuple[TradeAsset, ...]:
     roster_id = int(team.get("roster_id") or 0)
-    database = data.get("players") or {}
     players = tuple(
         _player_asset(
-            {**(database.get(str(player.get("id")), {}) or {}), **player},
+            player,
             recipient_context,
             roster_id,
             market_values or {},
         )
-        for player in team.get("players") or []
-        if str(player.get("position") or "") in {"QB", "RB", "WR", "TE"}
+        for player in eligible_market_players(data, team)
     )
     picks = tuple(
         _pick_asset(_pick_context(pick, data), recipient_context, roster_id, data.get('market_data'))

@@ -55,16 +55,21 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
     """Label global/league comparisons explicitly; never promote a roster rank."""
     lines = []
     for key, label in (("global_intrinsic", "Global DTOS intrinsic dynasty"),
-                       ("global_market", "Global provider Market"),
+                       ("global_market", "Global provider Market (full player catalog)"),
                        ("league_adjusted", "League-adjusted dynasty")):
         pair = scoped_ranks.get(key) or {}
         overall = pair.get("overall") or {}
         positional = pair.get("position") or {}
         rank = exact_rank(overall.get("rank"))
         position_rank = exact_rank(positional.get("rank"))
-        parts = [f'{rank} overall' if rank.startswith('#') else 'Overall rank unavailable']
+        if not pair:
+            reason = ('No compatible full-catalog Market ranking is prepared for this snapshot.'
+                      if key == 'global_market' else 'No supported ranking is published for this measure.')
+            lines.append(f'<p><b>{escape(label)}:</b> {escape(reason)}</p>')
+            continue
+        parts = [f'{rank} overall' if rank.startswith('#') else 'Overall rank unavailable because this sample does not support it']
         parts.append(f"{positional.get('position') or 'Position'} {position_rank}" if position_rank.startswith('#')
-                     else 'Position rank unavailable')
+                     else 'Position rank unavailable because this sample does not support it')
         count = overall.get('ranked_count')
         parts.append(f'{count} ranked players' if count is not None else 'Ranked-universe coverage unavailable')
         display = ' · '.join(parts)
@@ -72,7 +77,9 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
     return "".join(lines)
 
 
-def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *, weekly_projection_html: str | None = None, ownership: dict | None = None) -> str:
+def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *,
+                   weekly_projection_html: str | None = None, ownership: dict | None = None,
+                   market_position: dict | None = None, global_market_rank: dict | None = None) -> str:
     profile = report.profile
     options = "".join(
         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
@@ -93,6 +100,14 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
     concern = weaknesses_text(report)[0]
     nfl_team_label = "NFL team not listed" if profile.nfl_team in {"Free Agent", "Unknown"} else profile.nfl_team
     market_availability = 'unavailable' if report.core_values.market.score is None else 'available'
+    market_value = (str(report.core_values.market.score) if market_availability == 'available' else
+                    'No supported Neutral Market price')
+    market_rank = ''
+    if market_position:
+        rank = market_position.get('rank')
+        text = (f'{rank} among {market_position["priced"]} priced players at this position on league rosters'
+                if rank else market_position['reason'])
+        market_rank = '<p class="ai-market-position"><b>League rostered Neutral Market rank</b> · ' + escape(text) + '</p>'
     risk_evidence = "".join(f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in report.risk.evidence)
     supported_opportunity = [(label, value) for label, value in report.opportunity.items() if value.score is not None]
     opportunity = "".join(f"<li><b>{escape(label)}:</b> {_number(value.score)} — {escape(outlook_text(value.summary))}</li>" for label, value in supported_opportunity)
@@ -109,7 +124,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
                    "Compare this player's assessed team fit with the price and any lineup or depth tradeoff.")
     primary_recommendation = recommendation_panel(title=report.recommendation.action, recommendation=recommendation_text(report.recommendation), confidence=report.recommendation.confidence, primary_reason=recommendation_evidence[0] if recommendation_evidence else report.executive_summary, evidence=recommendation_evidence, expected_impact=impact_text, action_label=trade_action, action_href=trade_href, limitations=tuple(report.risk.limitations))
     value = report.value_profile
-    integrated = ""
+    integrated = _scoped_rank_summary({'global_market': global_market_rank}) if value is None and global_market_rank else ""
     if value is not None:
         card = value.intelligence_card
         market_range = f"{value.market_range[0]:.0f}–{value.market_range[1]:.0f}" if value.market_range else "No enabled market provider returned a value."
@@ -119,7 +134,10 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
         calibration = f'{escape(card.calibration_status.value)} · {card.confidence_score}% confidence' if card else "insufficient_data"
         warning = "" if card and card.calibration_status.value == "calibrated" else "Experimental — market calibration incomplete."
         weekly_outlook = '' if weekly_projection_html is not None else f'''<article class="ai-card"><h3>Weekly Outlook · {escape(projection.status.value)}</h3><ul><li><b>Projection:</b> {_number(projection.projected_points)}</li><li><b>Floor / Median / Ceiling:</b> {_number(projection.floor)} / {_number(projection.median)} / {_number(projection.ceiling)}</li><li><b>Role:</b> {escape(value.lineup.role)}</li><li><b>Above Replacement:</b> {_number(value.lineup.points_above_replacement, signed=True)}</li><li><b>Above Current Starter:</b> {_number(value.lineup.points_above_current_starter, signed=True)}</li><li><b>Source:</b> {escape(projection.source)}</li></ul></article>'''
-        integrated = f'''<p class="muted"><b>Calibration:</b> {calibration}. {escape(warning)}</p><section class="ai-sections"><article class="ai-card"><h3>Independent Evidence · Market price 0–1000</h3><ul><li><b>DTOS Intrinsic:</b> {_number(value.dtos_dynasty.value)}</li><li><b>Market Consensus:</b> {value.market_consensus.value if value.market_consensus.value is not None else "Unavailable"} ({escape(value.market_consensus.status.value)})</li><li><b>Normalized Market Range:</b> {escape(market_range)}</li><li><b>Canonical Value Gap:</b> {value.value_gap if value.value_gap is not None else "Unavailable"}</li><li><b>Win-Now / Rebuild:</b> {_number(value.contender.value)} / {_number(value.rebuilder.value)}</li><li><b>Liquidity (0–100):</b> {_number(value.trade_liquidity.value)}</li><li><b>Posture:</b> {escape(value.market_posture)}</li><li><b>Provider Evidence:</b> {escape(providers)}</li></ul></article>{weekly_outlook}<article class="ai-card"><h3>Production</h3><ul><li><b>Season Average:</b> {production if production is not None else "Unavailable"}</li><li><b>Consistency:</b> {value.production.consistency if value.production.consistency is not None else "Unavailable"}</li><li><b>Trend:</b> {escape(value.production.trend)}</li><li><b>Status:</b> {escape(value.production.status.value)}</li></ul></article><article class="ai-card"><h3>Positional Context</h3>{_scoped_rank_summary(value.positional.scoped_ranks)}<ul><li><b>Roster Dynasty Position Rank:</b> {_number(value.positional.dynasty_rank)}</li><li><b>Roster Weekly Position Rank:</b> {value.positional.weekly_rank if value.positional.weekly_rank is not None else "Unavailable"}</li><li><b>Tier:</b> {escape(value.positional.tier)}</li><li><b>Scarcity:</b> {_number(value.positional.scarcity)}</li><li><b>Replacement Gap:</b> {_number(value.positional.replacement_gap, signed=True)}</li></ul><details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in value.evidence)}</ul></details></article></section>'''
+        scoped = value.positional.scoped_ranks
+        if market_position is not None:
+            scoped = {**scoped, "global_market": global_market_rank}
+        integrated = f'''<p class="muted"><b>Calibration:</b> {calibration}. {escape(warning)}</p><section class="ai-sections"><article class="ai-card"><h3>Independent Evidence · Market price 0–1000</h3><ul><li><b>DTOS Intrinsic:</b> {_number(value.dtos_dynasty.value)}</li><li><b>Market Consensus:</b> {value.market_consensus.value if value.market_consensus.value is not None else "Unavailable"} ({escape(value.market_consensus.status.value)})</li><li><b>Normalized Market Range:</b> {escape(market_range)}</li><li><b>Canonical Value Gap:</b> {value.value_gap if value.value_gap is not None else "Unavailable"}</li><li><b>Win-Now / Rebuild:</b> {_number(value.contender.value)} / {_number(value.rebuilder.value)}</li><li><b>Liquidity (0–100):</b> {_number(value.trade_liquidity.value)}</li><li><b>Posture:</b> {escape(value.market_posture)}</li><li><b>Provider Evidence:</b> {escape(providers)}</li></ul></article>{weekly_outlook}<article class="ai-card"><h3>Production</h3><ul><li><b>Season Average:</b> {production if production is not None else "Unavailable"}</li><li><b>Consistency:</b> {value.production.consistency if value.production.consistency is not None else "Unavailable"}</li><li><b>Trend:</b> {escape(value.production.trend)}</li><li><b>Status:</b> {escape(value.production.status.value)}</li></ul></article><article class="ai-card"><h3>Positional Context</h3>{_scoped_rank_summary(scoped)}<ul><li><b>Roster Dynasty Position Rank:</b> {value.positional.dynasty_rank if value.positional.dynasty_rank is not None else "No supported roster dynasty rank is published"}</li><li><b>Roster Weekly Position Rank:</b> {value.positional.weekly_rank if value.positional.weekly_rank is not None else "No verified weekly rank for this player on the selected roster"}</li><li><b>Tier:</b> {escape(value.positional.tier)}</li><li><b>Scarcity:</b> {_number(value.positional.scarcity)}</li><li><b>Replacement Gap:</b> {_number(value.positional.replacement_gap, signed=True)}</li></ul><details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in value.evidence)}</ul></details></article></section>'''
         production_reason = value.production.limitations[0] if value.production.limitations else "No supported production-stat provider is configured."
         integrated = integrated.replace("Season Average:</b> Unavailable", f"Season Average:</b> {escape(production_reason)}")
         integrated = integrated.replace("Consistency:</b> Unavailable", f"Consistency:</b> {escape(production_reason)}")
@@ -130,7 +148,8 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
 <section class="card ai-context" aria-label="Player details">
 <div class="ai-player-identity">{player_summary(player_id=player_id, name=profile.name, position=profile.position, nfl_team=nfl_team_label)}</div>
 {actions_html}
-<div class="ai-summary-market" data-availability="{market_availability}"><b>Market:</b> <strong>{_number(report.core_values.market.score)}</strong><small>Neutral Market value</small></div>
+<div class="ai-summary-market" data-availability="{market_availability}"><b>Market:</b> <strong>{escape(market_value)}</strong><small>Neutral Market value</small></div>
+{market_rank}
 </section>
 {weekly_projection_html or ""}
 </div>
