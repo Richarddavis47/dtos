@@ -1,0 +1,907 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7cc6f41..a97d437 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.74 / build 2289 — Player results and rank context
++
++- Show supported prior-season Sleeper scoring samples on Player Details with the season, sample size and scoring limits.
++- Show the same rostered Neutral Market positional rank used by the Trade picker and distinguish it from full-catalog provider rankings.
++
+ ## v1.22.73 / build 2288 — Trade For shortlist
+ 
+ - Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 3621fff..229eba2 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.74 / build 2289 — Player results and rank context
++
++- Player Details and History use the same retained Sleeper scores. Withheld averages explain missing scores or incompatible scoring rules, and recorded zeroes count.
++- The rostered Neutral Market rank matches Trade's priced player pool. Global provider ranks use their own prepared catalog and Custom rankings remain private.
++
+ ## v1.22.73 / build 2288 — Trade For shortlist
+ 
+ - Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.
+diff --git a/app_metadata.py b/app_metadata.py
+index 9b92de5..1c8334d 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.73"
+-PRODUCT_VERSION = "1.22.73"
+-BUILD_NUMBER = 2288
+-RELEASE_CODENAME = "Trade For Shortlist"
++VERSION = "1.22.74"
++PRODUCT_VERSION = "1.22.74"
++BUILD_NUMBER = 2289
++RELEASE_CODENAME = "Player Results and Rank Context"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/asset_intelligence.py b/components/asset_intelligence.py
+index 11e93d8..bdd5872 100644
+--- a/components/asset_intelligence.py
++++ b/components/asset_intelligence.py
+@@ -55,16 +55,21 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
+     """Label global/league comparisons explicitly; never promote a roster rank."""
+     lines = []
+     for key, label in (("global_intrinsic", "Global DTOS intrinsic dynasty"),
+-                       ("global_market", "Global provider Market"),
++                       ("global_market", "Global provider Market (full player catalog)"),
+                        ("league_adjusted", "League-adjusted dynasty")):
+         pair = scoped_ranks.get(key) or {}
+         overall = pair.get("overall") or {}
+         positional = pair.get("position") or {}
+         rank = exact_rank(overall.get("rank"))
+         position_rank = exact_rank(positional.get("rank"))
+-        parts = [f'{rank} overall' if rank.startswith('#') else 'Overall rank unavailable']
++        if not pair:
++            reason = ('No compatible full-catalog Market ranking is prepared for this snapshot.'
++                      if key == 'global_market' else 'No supported ranking is published for this measure.')
++            lines.append(f'<p><b>{escape(label)}:</b> {escape(reason)}</p>')
++            continue
++        parts = [f'{rank} overall' if rank.startswith('#') else 'Overall rank unavailable because this sample does not support it']
+         parts.append(f"{positional.get('position') or 'Position'} {position_rank}" if position_rank.startswith('#')
+-                     else 'Position rank unavailable')
++                     else 'Position rank unavailable because this sample does not support it')
+         count = overall.get('ranked_count')
+         parts.append(f'{count} ranked players' if count is not None else 'Ranked-universe coverage unavailable')
+         display = ' · '.join(parts)
+@@ -72,7 +77,9 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
+     return "".join(lines)
+ 
+ 
+-def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *, weekly_projection_html: str | None = None, ownership: dict | None = None) -> str:
++def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *,
++                   weekly_projection_html: str | None = None, ownership: dict | None = None,
++                   market_position: dict | None = None, global_market_rank: dict | None = None) -> str:
+     profile = report.profile
+     options = "".join(
+         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
+@@ -93,6 +100,14 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+     concern = weaknesses_text(report)[0]
+     nfl_team_label = "NFL team not listed" if profile.nfl_team in {"Free Agent", "Unknown"} else profile.nfl_team
+     market_availability = 'unavailable' if report.core_values.market.score is None else 'available'
++    market_value = (str(report.core_values.market.score) if market_availability == 'available' else
++                    'No supported Neutral Market price')
++    market_rank = ''
++    if market_position:
++        rank = market_position.get('rank')
++        text = (f'{rank} among {market_position["priced"]} priced players at this position on league rosters'
++                if rank else market_position['reason'])
++        market_rank = '<p class="ai-market-position"><b>League rostered Neutral Market rank</b> · ' + escape(text) + '</p>'
+     risk_evidence = "".join(f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in report.risk.evidence)
+     supported_opportunity = [(label, value) for label, value in report.opportunity.items() if value.score is not None]
+     opportunity = "".join(f"<li><b>{escape(label)}:</b> {_number(value.score)} — {escape(outlook_text(value.summary))}</li>" for label, value in supported_opportunity)
+@@ -109,7 +124,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+                    "Compare this player's assessed team fit with the price and any lineup or depth tradeoff.")
+     primary_recommendation = recommendation_panel(title=report.recommendation.action, recommendation=recommendation_text(report.recommendation), confidence=report.recommendation.confidence, primary_reason=recommendation_evidence[0] if recommendation_evidence else report.executive_summary, evidence=recommendation_evidence, expected_impact=impact_text, action_label=trade_action, action_href=trade_href, limitations=tuple(report.risk.limitations))
+     value = report.value_profile
+-    integrated = ""
++    integrated = _scoped_rank_summary({'global_market': global_market_rank}) if value is None and global_market_rank else ""
+     if value is not None:
+         card = value.intelligence_card
+         market_range = f"{value.market_range[0]:.0f}–{value.market_range[1]:.0f}" if value.market_range else "No enabled market provider returned a value."
+@@ -119,7 +134,10 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+         calibration = f'{escape(card.calibration_status.value)} · {card.confidence_score}% confidence' if card else "insufficient_data"
+         warning = "" if card and card.calibration_status.value == "calibrated" else "Experimental — market calibration incomplete."
+         weekly_outlook = '' if weekly_projection_html is not None else f'''<article class="ai-card"><h3>Weekly Outlook · {escape(projection.status.value)}</h3><ul><li><b>Projection:</b> {_number(projection.projected_points)}</li><li><b>Floor / Median / Ceiling:</b> {_number(projection.floor)} / {_number(projection.median)} / {_number(projection.ceiling)}</li><li><b>Role:</b> {escape(value.lineup.role)}</li><li><b>Above Replacement:</b> {_number(value.lineup.points_above_replacement, signed=True)}</li><li><b>Above Current Starter:</b> {_number(value.lineup.points_above_current_starter, signed=True)}</li><li><b>Source:</b> {escape(projection.source)}</li></ul></article>'''
+-        integrated = f'''<p class="muted"><b>Calibration:</b> {calibration}. {escape(warning)}</p><section class="ai-sections"><article class="ai-card"><h3>Independent Evidence · Market price 0–1000</h3><ul><li><b>DTOS Intrinsic:</b> {_number(value.dtos_dynasty.value)}</li><li><b>Market Consensus:</b> {value.market_consensus.value if value.market_consensus.value is not None else "Unavailable"} ({escape(value.market_consensus.status.value)})</li><li><b>Normalized Market Range:</b> {escape(market_range)}</li><li><b>Canonical Value Gap:</b> {value.value_gap if value.value_gap is not None else "Unavailable"}</li><li><b>Win-Now / Rebuild:</b> {_number(value.contender.value)} / {_number(value.rebuilder.value)}</li><li><b>Liquidity (0–100):</b> {_number(value.trade_liquidity.value)}</li><li><b>Posture:</b> {escape(value.market_posture)}</li><li><b>Provider Evidence:</b> {escape(providers)}</li></ul></article>{weekly_outlook}<article class="ai-card"><h3>Production</h3><ul><li><b>Season Average:</b> {production if production is not None else "Unavailable"}</li><li><b>Consistency:</b> {value.production.consistency if value.production.consistency is not None else "Unavailable"}</li><li><b>Trend:</b> {escape(value.production.trend)}</li><li><b>Status:</b> {escape(value.production.status.value)}</li></ul></article><article class="ai-card"><h3>Positional Context</h3>{_scoped_rank_summary(value.positional.scoped_ranks)}<ul><li><b>Roster Dynasty Position Rank:</b> {_number(value.positional.dynasty_rank)}</li><li><b>Roster Weekly Position Rank:</b> {value.positional.weekly_rank if value.positional.weekly_rank is not None else "Unavailable"}</li><li><b>Tier:</b> {escape(value.positional.tier)}</li><li><b>Scarcity:</b> {_number(value.positional.scarcity)}</li><li><b>Replacement Gap:</b> {_number(value.positional.replacement_gap, signed=True)}</li></ul><details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in value.evidence)}</ul></details></article></section>'''
++        scoped = value.positional.scoped_ranks
++        if market_position is not None:
++            scoped = {**scoped, "global_market": global_market_rank}
++        integrated = f'''<p class="muted"><b>Calibration:</b> {calibration}. {escape(warning)}</p><section class="ai-sections"><article class="ai-card"><h3>Independent Evidence · Market price 0–1000</h3><ul><li><b>DTOS Intrinsic:</b> {_number(value.dtos_dynasty.value)}</li><li><b>Market Consensus:</b> {value.market_consensus.value if value.market_consensus.value is not None else "Unavailable"} ({escape(value.market_consensus.status.value)})</li><li><b>Normalized Market Range:</b> {escape(market_range)}</li><li><b>Canonical Value Gap:</b> {value.value_gap if value.value_gap is not None else "Unavailable"}</li><li><b>Win-Now / Rebuild:</b> {_number(value.contender.value)} / {_number(value.rebuilder.value)}</li><li><b>Liquidity (0–100):</b> {_number(value.trade_liquidity.value)}</li><li><b>Posture:</b> {escape(value.market_posture)}</li><li><b>Provider Evidence:</b> {escape(providers)}</li></ul></article>{weekly_outlook}<article class="ai-card"><h3>Production</h3><ul><li><b>Season Average:</b> {production if production is not None else "Unavailable"}</li><li><b>Consistency:</b> {value.production.consistency if value.production.consistency is not None else "Unavailable"}</li><li><b>Trend:</b> {escape(value.production.trend)}</li><li><b>Status:</b> {escape(value.production.status.value)}</li></ul></article><article class="ai-card"><h3>Positional Context</h3>{_scoped_rank_summary(scoped)}<ul><li><b>Roster Dynasty Position Rank:</b> {value.positional.dynasty_rank if value.positional.dynasty_rank is not None else "No supported roster dynasty rank is published"}</li><li><b>Roster Weekly Position Rank:</b> {value.positional.weekly_rank if value.positional.weekly_rank is not None else "No verified weekly rank for this player on the selected roster"}</li><li><b>Tier:</b> {escape(value.positional.tier)}</li><li><b>Scarcity:</b> {_number(value.positional.scarcity)}</li><li><b>Replacement Gap:</b> {_number(value.positional.replacement_gap, signed=True)}</li></ul><details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in value.evidence)}</ul></details></article></section>'''
+         production_reason = value.production.limitations[0] if value.production.limitations else "No supported production-stat provider is configured."
+         integrated = integrated.replace("Season Average:</b> Unavailable", f"Season Average:</b> {escape(production_reason)}")
+         integrated = integrated.replace("Consistency:</b> Unavailable", f"Consistency:</b> {escape(production_reason)}")
+@@ -130,7 +148,8 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+ <section class="card ai-context" aria-label="Player details">
+ <div class="ai-player-identity">{player_summary(player_id=player_id, name=profile.name, position=profile.position, nfl_team=nfl_team_label)}</div>
+ {actions_html}
+-<div class="ai-summary-market" data-availability="{market_availability}"><b>Market:</b> <strong>{_number(report.core_values.market.score)}</strong><small>Neutral Market value</small></div>
++<div class="ai-summary-market" data-availability="{market_availability}"><b>Market:</b> <strong>{escape(market_value)}</strong><small>Neutral Market value</small></div>
++{market_rank}
+ </section>
+ {weekly_projection_html or ""}
+ </div>
+diff --git a/routes/history.py b/routes/history.py
+index e1d0a46..2e63be1 100644
+--- a/routes/history.py
++++ b/routes/history.py
+@@ -27,18 +27,30 @@ PageRenderer = Callable[[str, str], HTMLResponse]
+ 
+ 
+ def _player_season_card(season: str, summary: dict) -> str:
+-    if summary.get('availability') == 'unavailable' or summary.get('season_total') is None:
+-        production = '<p>Historical scoring unavailable for this season; no production total is inferred.</p>'
++    from src.core.player_value_projection.sleeper_actuals import actual_display
++    coverage = (f'{summary["scored_observation_count"]} of {summary["observation_count"]} '
++                'retained observations with scores.')
++    if summary.get('availability') == 'incompatible':
++        production = '<p>The retained observations use different scoring rules or source leagues. The average and total are withheld.</p>'
++    elif summary.get('season_total') is None:
++        reason = ('The retained scoring rules could not be verified.'
++                  if 'unavailable_or_incompatible' in summary.get('source_reasons', ()) else
++                  'No verified individual Sleeper scores are recorded in this sample.')
++        production = '<p>' + escape(reason) + '</p>'
+     else:
+         def metric(name):
+             value = summary.get(name)
+-            return escape(str(value)) if value is not None else 'Unavailable'
++            return escape(str(value)) if value is not None else 'Not established from this sample'
++        value = summary.get('points_per_observation')
++        average = (f'{actual_display(value)} fantasy points per score observation' if value is not None
++                   else 'Average withheld because some observations have no verified score')
+         production = (
+-            f'<p><b>{metric("season_total")}</b> observed points · {metric("points_per_observation")} points per score observation</p>'
+-            f'<p>Supported scores {metric("scored_observation_count")} / {metric("observation_count")} retained observations. Missing scores are not zero; this is an observed subtotal, not a complete season total.</p>'
++            f'<p><b>{actual_display(summary["season_total"])}</b> observed points · {average}</p>'
+             f'<p>Retained historical analysis: floor {metric("floor")} · ceiling {metric("ceiling")} · Consistency {metric("consistency_score")}. Score observations do not establish games played or complete season acquisition; historical grades are not revalidated here.</p>'
+         )
+-    return f'<article class="card"><h3>{escape(str(season))}</h3>{production}</article>'
++    return (f'<article class="card"><h3>{escape(str(season))}</h3>{production}<p>{coverage} '
++            'These scores use the retained season’s own rules. Missing weeks do not count toward the average. '
++            'The sample subtotal does not establish a complete season total.</p></article>')
+ 
+ 
+ def create_history_router(
+diff --git a/routes/transactions.py b/routes/transactions.py
+index cb08bc2..376aa9b 100644
+--- a/routes/transactions.py
++++ b/routes/transactions.py
+@@ -479,7 +479,8 @@ def create_transactions_router(
+             if projection_view['value'] is not None else projection_view['reason']
+         )
+         selected_league = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
+-        history = historical_graph(canonical_history_store, selected_league, data).player_dossier(player_id)
++        history_graph = historical_graph(canonical_history_store, selected_league, data)
++        history = history_graph.player_dossier(player_id)
+         history_league_name = escape(str((data.get("league") or {}).get("name") or "Active League"))
+         consensus = live["consensus"]
+         from services.asset_explanations import player_profile_explanation
+@@ -498,12 +499,14 @@ def create_transactions_router(
+         from dataclasses import asdict
+         from src.core.player_value_projection.canonical_production import prepared_production_context
+         from src.ui.canonical_production import production_panel, production_summary
++        from services.history import previous_season_player_scores
++        previous = previous_season_player_scores(data, history_graph, player_id)
+         canonical = data.get('canonical_player_production')
+-        production = (asdict(prepared_production_context(canonical, league_id=selected_league, player_id=player_id, data=data))
++        production = (asdict(prepared_production_context(canonical, league_id=selected_league, player_id=player_id, data=data, previous=previous))
+                       if canonical else None)
+         if production_summary(production):
+             reasons['production'] = production_summary(production)
+-        canonical_panel = production_panel(production, refresh_failed=bool(state.get('last_error')))
++        canonical_panel = production_panel(production, refresh_failed=bool(state.get('last_error')), previous=previous)
+         from services.global_evidence import player_usage_evidence
+         from src.ui.recent_workload import workload_panel
+         usage = await asyncio.to_thread(player_usage_evidence, player_id, data, expected_league_id=selected_league)
+@@ -538,7 +541,6 @@ def create_transactions_router(
+             for row in history["season_summaries"]
+         ) or '<tr><td colspan="10">No supported annual observations are available.</td></tr>'
+         from src.ui.trade_timeline import render_ownership_events
+-        history_graph = historical_graph(canonical_history_store, selected_league, data)
+         original = validated_trade_origin(history_graph, from_trade)
+         origin_query = '?from_trade=' + quote(original['transaction_id'], safe='') if original else ''
+         ownership_history = render_ownership_events(history['ownership_timeline'], graph=history_graph, from_trade=original['transaction_id'] if original else None) or f'<li>No verified {history_league_name} ownership event is available.</li>'
+@@ -573,7 +575,7 @@ def create_transactions_router(
+         body = f"""
+ {TRANSACTIONS_CSS}
+ {market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
+-{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership)}
++{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'))}
+ <p class="player-reported-status">Sleeper reported status: {escape(str(player.get("injury_status") or player.get("status") or "Unavailable"))}</p>
+ {shortcuts}
+ {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}
+diff --git a/services/history.py b/services/history.py
+index e1b2595..359892e 100644
+--- a/services/history.py
++++ b/services/history.py
+@@ -825,17 +825,13 @@ def player_career(league_id: str, player_id: str) -> dict[str, Any]:
+     count, rows = reader(league_id, "player_week", player_id=player_id, limit=1000)
+     by_season: dict[int, list[dict[str, Any]]] = {}
+     for row in rows:
+-        payload = dict(row["payload"])
+-        # Older derived analyses must not become Sleeper actual results.
+-        if str(row.get('provider') or '').casefold() != 'sleeper':
+-            payload['fantasy_points'] = None
+-        by_season.setdefault(int(row["season"]), []).append(payload)
++        by_season.setdefault(int(row["season"]), []).append(row)
+     return {
+         "schema_version": PLAYER_HISTORY_SCHEMA_VERSION, "player_id": player_id,
+         "weekly_record_count": count,
+         "seasons": {
+-            str(season): _score_observation_summary(payloads)
+-            for season, payloads in sorted(by_season.items())
++            str(season): player_score_summary(records)
++            for season, records in sorted(by_season.items())
+         },
+         "usage": {
+             "availability": "provider_not_supported",
+@@ -844,28 +840,76 @@ def player_career(league_id: str, player_id: str) -> dict[str, Any]:
+     }
+ 
+ 
+-def _score_observation_summary(payloads: list[dict]) -> dict:
+-    """Public historical results use observations; legacy grade inputs stay intact."""
++def player_score_summary(records: list[dict]) -> dict:
++    """Summarize native scores from the same retained observations on both player pages."""
+     from decimal import Decimal
+-    from src.core.player_value_projection.sleeper_actuals import score_number
+-    values = [score_number(row.get('fantasy_points')) for row in payloads]
++    from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
++    native = [row['payload'] for row in records if str(row.get('provider') or '').casefold() == 'sleeper']
++    # Non-Sleeper observations can describe coverage, never a fantasy score.
++    values = [score_number(row.get('fantasy_points')) for row in native] + [None] * (len(records) - len(native))
+     known = [value for value in values if value is not None]
+-    total = float(sum((Decimal(str(value)) for value in known), Decimal(0))) if known else None
+-    complete_sample = bool(known) and len(known) == len(values)
++    settings = [row.get('scoring_settings') for row in native]
++    fingerprints = [scoring_identity(rule) if isinstance(rule, dict) and rule
++                    and all(score_number(value) is not None for value in rule.values()) else None
++                    for rule in settings]
++    verified = {item for item in fingerprints if item is not None}
++    sources = {str(row['source_league_id']) for row in native if row.get('source_league_id')}
++    incompatible = len(verified) > 1 or len(sources) > 1
++    total = float(sum((Decimal(str(value)) for value in known), Decimal(0))) if known and not incompatible else None
++    complete_sample = total is not None and len(known) == len(values)
+     # Keep retained statistical analysis separate; this does not change the
+     # aggregate function used by existing historical grading/valuation models.
+-    legacy = aggregate_production([{'fantasy_points': value} for value in values])
++    legacy = aggregate_production([{'fantasy_points': value} for value in values] if not incompatible else [])
+     return {**legacy, 'source': 'Sleeper retained historical matchup observations',
+             'games_played': None, 'points_per_game': None, 'active_game_average': None,
+             'observation_count': len(values), 'scored_observation_count': len(known),
+             'observed_total': total, 'season_total': total,
+             'points_per_observation': total / len(values) if complete_sample else None,
+-            'availability': 'calculated' if complete_sample else 'partial' if known else 'unavailable',
++            'availability': 'incompatible' if incompatible else 'calculated' if complete_sample else 'partial' if known else 'unavailable',
++            'scoring_fingerprint': next(iter(verified)) if len(verified) == 1 and all(fingerprints) else None,
++            'source_league_id': next(iter(sources)) if len(sources) == 1 and all(row.get('source_league_id') for row in native) else None,
++            'weeks': sorted({row['week'] for row in records if type(row.get('week')) is int}),
++            'source_reasons': sorted({reason for row in native for reason in (
++                row.get('score_reason'), row.get('scoring_conflict_reason'), row.get('scoring_context_availability')
++                if row.get('scoring_context_availability') == 'unavailable_or_incompatible' else None) if reason}),
+             'total_scope': 'retained score observations only; not complete season acquisition',
+             'participation': 'unknown; a zero does not establish a game played',
+             'qualification': 'Missing observations are not zero; an incomplete sample withholds its average. Retained historical grades are not revalidated.'}
+ 
+ 
++def previous_season_player_scores(data: dict, graph, player_id: str) -> dict:
++    """Bind a retained season sample to the active league's scoring rules."""
++    from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
++
++    league = data.get('league') or {}
++    season = str(league.get('season') or '')
++    if not season.isdecimal() or int(season) <= 1 or str(league.get('league_id')) != graph.league_id:
++        return {'reason': 'The active league season could not be verified.'}
++    season = int(season) - 1
++    rows = graph.player_score_observations(player_id, season)
++    sample = player_score_summary(rows)
++    result = {**sample, 'season': season, 'reason': None}
++    current_scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
++    if not rows:
++        result['reason'] = f'No {season} scores retained for this player in this league.'
++    elif sample['availability'] == 'incompatible' or not sample['scoring_fingerprint'] or not sample['source_league_id']:
++        result['reason'] = f'The retained {season} observations could not be verified under one set of Sleeper scoring rules.'
++    elif league.get('previous_league_id') and str(league['previous_league_id']) != sample['source_league_id']:
++        result['reason'] = f'The retained {season} scores are from a different Sleeper season league.'
++    elif (not isinstance(current_scoring, dict) or not current_scoring
++            or not all(score_number(value) is not None for value in current_scoring.values())
++            or (league.get('scoring_settings') and league['scoring_settings'] != current_scoring)):
++        result['reason'] = 'The active league’s scoring rules could not be verified.'
++    elif scoring_identity(current_scoring) != sample['scoring_fingerprint']:
++        result['reason'] = f'The {season} scoring rules differ from this season’s rules. History shows results under the original rules.'
++    elif sample['points_per_observation'] is None:
++        result['reason'] = (f'Some {season} observations have no verified score. The average is withheld.'
++                            if sample['scored_observation_count'] else f'No individual Sleeper scores were recorded in the retained {season} observations.')
++    if result['reason']:
++        result['points_per_observation'] = None
++    return result
++
++
+ def player_history_evidence(league_id: str, player_id: str) -> dict[str, Any]:
+     count, rows = historical_store.records(
+         league_id, "player_week", player_id=player_id, limit=1000,
+diff --git a/src/core/data_platform/platform.py b/src/core/data_platform/platform.py
+index 5e47df1..348b1ec 100644
+--- a/src/core/data_platform/platform.py
++++ b/src/core/data_platform/platform.py
+@@ -152,6 +152,10 @@ class DataPlatform:
+         player_details = player_context(player_id, data)
+         for family in ('Production', 'Usage'):
+             player_details['availability'][family.lower()] = health[family]['reason']
++        from src.core.trade_intelligence.market.positional_rank import rostered_market_position
++        from src.core.valuation.ranking import current_global_player_ranks
++        player_details['rostered_market_position'] = rostered_market_position(data, player_id, fact)
++        player_details['global_market_rank'] = (current_global_player_ranks(data).get(f'player:{player_id}') or {}).get('global_market')
+         return {"normalized_player": asdict(player), "provider_values": tuple(asdict(row) for row in values), "provider_details": details, "consensus": canonical, "market_fact": fact.to_dict(), "market_trend": asdict(self.trend(player_id, "market")), "provider_availability": availability, "provider_health": health, "attribution": market_data.get("attribution") or {}, "player_context": player_details, "normalization": {"identity": "canonical DTOS player", "contract": "NormalizedPlayer + DataEnvelope", "provider_ids": player.provider_ids}, "unavailable_reasons": tuple(sorted({row.limitations[0] for row in values if row.value is None and row.limitations}))}
+ 
+     def refresh(self, category: str, context: dict[str, Any], keys: tuple[str, ...], *, provider_name: str | None = None) -> tuple[RefreshResult, ...]:
+diff --git a/src/core/historical_memory/graph.py b/src/core/historical_memory/graph.py
+index 66b5e13..84e44be 100644
+--- a/src/core/historical_memory/graph.py
++++ b/src/core/historical_memory/graph.py
+@@ -473,6 +473,14 @@ class HistoricalAssetGraph:
+             summaries.append(summary_row)
+         return summaries
+ 
++    def player_score_observations(self, player_id: str, season: int) -> list[dict[str, Any]]:
++        """Use the same retained index as the dossier without decoding another archive."""
++        raw_id = player_id.removeprefix("DTOS-P-")
++        with self._index_lock:
++            self._ensure_player_indexes(raw_id)
++            return [row for row in self._player_rows_by_id.get(raw_id, ())
++                    if row.get("season") == season]
++
+     def _ensure_player_indexes(self, player_id: str) -> None:
+         from src.core.history_context.recovery import HistoricalRecoveryUnavailable
+         with self._index_lock:
+diff --git a/src/core/player_value_projection/canonical_production.py b/src/core/player_value_projection/canonical_production.py
+index 3442d95..8d6ce83 100644
+--- a/src/core/player_value_projection/canonical_production.py
++++ b/src/core/player_value_projection/canonical_production.py
+@@ -140,7 +140,8 @@ def prepared_analysis_context(snapshot: dict[str, Any], *, league_id: str,
+ 
+ 
+ def prepared_production_context(snapshot: dict[str, Any], *, league_id: str,
+-                                player_id: str, data: dict | None = None) -> ProductionContext:
++                                player_id: str, data: dict | None = None,
++                                previous: dict | None = None) -> ProductionContext:
+     """Only explicitly admitted Sleeper scores are actual fantasy production.
+ 
+     Legacy reconstructed values remain separate analysis; never relabel them.
+@@ -165,7 +166,7 @@ def prepared_production_context(snapshot: dict[str, Any], *, league_id: str,
+         return ProductionContext((), None, None, 'Unavailable', 'Sleeper league matchup results',
+             DataStatus.UNAVAILABLE, None, ('Compatible Sleeper actual results are not prepared. Retained non-Sleeper calculations are separate analysis, not authoritative fantasy results.',))
+     from dataclasses import replace
+-    context = player_context(actuals, player_id)
++    context = player_context(actuals, player_id, previous=previous)
+     analysis = ((snapshot.get('players') or {}).get(str(player_id)) or {}).get('non_sleeper_analysis') or {}
+     usage = tuple({key: window.get(key) for key in ('label', 'season', 'observation_count', 'weeks',
+                         'opportunities', 'targets', 'carries', 'receptions', 'touchdowns')}
+diff --git a/src/core/player_value_projection/sleeper_actuals.py b/src/core/player_value_projection/sleeper_actuals.py
+index ed22a6f..0c5fec5 100644
+--- a/src/core/player_value_projection/sleeper_actuals.py
++++ b/src/core/player_value_projection/sleeper_actuals.py
+@@ -292,7 +292,7 @@ def prepare_actual_results(data: dict, *, expected_league_id: str) -> dict:
+     return result
+ 
+ 
+-def player_context(snapshot: dict, player_id: str):
++def player_context(snapshot: dict, player_id: str, *, previous: dict | None = None):
+     from .models import DataStatus, ProductionContext, ProductionWindow
+ 
+     rows = (snapshot.get("players") or {}).get(str(player_id)) or []
+@@ -306,7 +306,7 @@ def player_context(snapshot: dict, player_id: str):
+             ("Last 5 Observations", 5),
+         )
+     ]
+-    groups += [("Season Average", completed), ("Previous Season Average", [])]
++    groups.append(("Season Average", completed))
+     for label, sample in groups:
+         values = [row["points"] for row in sample]
+         exact = bool(values) and all(v is not None for v in values)
+@@ -323,9 +323,7 @@ def player_context(snapshot: dict, player_id: str):
+                 None,
+                 None,
+                 season=int(snapshot["season"])
+-                if label != "Previous Season Average"
+-                and str(snapshot.get("season")).isdigit()
+-                else None,
++                if str(snapshot.get("season")).isdigit() else None,
+                 observation_count=len(sample),
+                 scored_count=sum(v is not None for v in values),
+                 weeks=tuple(row["week"] for row in sample),
+@@ -335,11 +333,23 @@ def player_context(snapshot: dict, player_id: str):
+                 observed_total=total,
+             )
+         )
++    # Maintain the existing prior-window contract for callers that consume only
++    # the current publication. The dossier binds the retained History sample.
++    prior = previous or {}
++    average = prior.get("points_per_observation")
++    windows.append(ProductionWindow(
++        "Previous Season Average", average, None, None, None, None, None,
++        season=prior.get("season"),
++        observation_count=prior.get("observation_count", 0),
++        scored_count=prior.get("scored_observation_count", 0),
++        weeks=tuple(prior.get("weeks") or ()),
++        observed_total=prior.get("observed_total") if average is not None else None,
++    ))
+     notes = [
+         "Averages and totals describe retained completed-week score observations, not games played or full-season acquisition.",
+         "An explicit zero does not prove participation. Byes, DNPs, absent matchup records and taxi/IR membership do not supply scores.",
+         "Live or unconfirmed weeks are separate from completed-week windows. Team custom-point adjustments are never allocated to players.",
+-        "Previous-season results require their own admitted Sleeper league-season publication; another season is never substituted.",
++        "Results for prior seasons are sourced separately from the league’s retained History and never fill a current-season window.",
+     ]
+     notes.append(
+         "A saved observation boundary is the batch preparation clock, not an exact HTTP receipt or provider publication time. Unretained receipt times remain unknown."
+diff --git a/src/core/trade_intelligence/market/positional_rank.py b/src/core/trade_intelligence/market/positional_rank.py
+index 43f7d6e..54ee8c9 100644
+--- a/src/core/trade_intelligence/market/positional_rank.py
++++ b/src/core/trade_intelligence/market/positional_rank.py
+@@ -5,20 +5,50 @@ from dataclasses import replace
+ 
+ from src.core.trade_intelligence.models import TradeAsset
+ 
++TRADE_POSITIONS = ("QB", "RB", "WR", "TE")
++
++
++def _ordered_prices(rows):
++    return sorted((row for row in rows if row[2] is not None),
++                  key=lambda row: (-row[2], row[1].casefold(), row[0]))
++
+ 
+ def apply_positional_ranks(
+     pools: dict[int, tuple[TradeAsset, ...]],
+ ) -> dict[int, tuple[TradeAsset, ...]]:
+     """Apply one deterministic league-wide rank contract without persistence."""
+-    players = [asset for pool in pools.values() for asset in pool if asset.kind == "player" and asset.trade_value is not None]
++    players = [asset for pool in pools.values() for asset in pool if asset.kind == "player"]
+     ranked: dict[str, str] = {}
+-    for position in ("QB", "RB", "WR", "TE"):
+-        rows = sorted(
+-            (asset for asset in players if asset.position == position),
+-            key=lambda asset: (-asset.trade_value, asset.label.casefold(), asset.asset_id),
+-        )
+-        ranked.update({asset.asset_id: f"{position}{index}" for index, asset in enumerate(rows, 1)})
++    for position in TRADE_POSITIONS:
++        rows = _ordered_prices((asset.asset_id, asset.label, asset.trade_value)
++                               for asset in players if asset.position == position)
++        ranked.update({player_id: f"{position}{index}" for index, (player_id, _, _) in enumerate(rows, 1)})
+     return {
+         roster_id: tuple(replace(asset, positional_rank=ranked.get(asset.asset_id)) for asset in pool)
+         for roster_id, pool in pools.items()
+     }
++
++
++def rostered_market_position(data: dict, player_id: str, fact) -> dict:
++    """Read the Trade picker’s Neutral cohort without constructing or evaluating offers."""
++    from src.core.asset_intelligence.players.player_profile import build_player_profile
++    from src.core.trade_intelligence.market.trade_market import eligible_market_players
++    from src.core.valuation.calibration import cached_market_results
++
++    profiles = [build_player_profile(row) for team in data.get('teams') or ()
++                for row in eligible_market_players(data, team)]
++    target = [row for row in profiles if row.player_id == player_id]
++    if not target:
++        return {'reason': 'This player is outside this league’s rostered Trade ranking.'}
++    if len(target) != 1:
++        return {'reason': 'This player’s rostered Trade identity appears more than once.'}
++    if fact.value is None:
++        return {'reason': fact.unavailability_reason or 'No compatible Neutral Market price for this player.'}
++    position = target[0].position
++    peers = [row for row in profiles if row.position == position]
++    prices = cached_market_results(data.get('market_data') or {}, (row.player_id for row in peers))
++    if len(prices) != len(peers) or prices[player_id].market_consensus != fact.value:
++        return {'reason': 'The rostered Trade prices could not be matched to one compatible Market snapshot.'}
++    ordered = _ordered_prices((row.player_id, row.name, prices[row.player_id].market_consensus) for row in peers)
++    rank = next(index for index, (key, _, _) in enumerate(ordered, 1) if key == player_id)
++    return {'rank': f'{position}{rank}', 'priced': len(ordered), 'eligible': len(peers)}
+diff --git a/src/core/trade_intelligence/market/trade_market.py b/src/core/trade_intelligence/market/trade_market.py
+index 3ecff01..bbc76b2 100644
+--- a/src/core/trade_intelligence/market/trade_market.py
++++ b/src/core/trade_intelligence/market/trade_market.py
+@@ -5,6 +5,7 @@ from typing import Any
+ 
+ from src.core.asset_intelligence import AssetContext, evaluate_pick, evaluate_player
+ from src.core.trade_intelligence.models import TradeAsset
++from src.core.trade_intelligence.market.positional_rank import TRADE_POSITIONS
+ from src.core.valuation import CalibrationStatus
+ 
+ 
+@@ -112,6 +113,13 @@ def _pick_asset(pick: dict[str, Any], context: AssetContext, source_roster_id: i
+     )
+ 
+ 
++def eligible_market_players(data: dict[str, Any], team: dict[str, Any]):
++    database = data.get("players") or {}
++    return ({**(database.get(str(player.get("id")), {}) or {}), **player}
++            for player in team.get("players") or []
++            if str(player.get("position") or "") in TRADE_POSITIONS)
++
++
+ def build_asset_pool(
+     data: dict[str, Any],
+     team: dict[str, Any],
+@@ -120,16 +128,14 @@ def build_asset_pool(
+     *, market_facts: dict | None = None,
+ ) -> tuple[TradeAsset, ...]:
+     roster_id = int(team.get("roster_id") or 0)
+-    database = data.get("players") or {}
+     players = tuple(
+         _player_asset(
+-            {**(database.get(str(player.get("id")), {}) or {}), **player},
++            player,
+             recipient_context,
+             roster_id,
+             market_values or {},
+         )
+-        for player in team.get("players") or []
+-        if str(player.get("position") or "") in {"QB", "RB", "WR", "TE"}
++        for player in eligible_market_players(data, team)
+     )
+     picks = tuple(
+         _pick_asset(_pick_context(pick, data), recipient_context, roster_id, data.get('market_data'))
+diff --git a/src/ui/canonical_production.py b/src/ui/canonical_production.py
+index 2250335..c711c81 100644
+--- a/src/ui/canonical_production.py
++++ b/src/ui/canonical_production.py
+@@ -37,13 +37,31 @@ def production_summary(production: dict | None) -> str | None:
+     return coverage + ' The dependent fantasy-point average and total are withheld because Sleeper score evidence is missing or contradictory.'
+ 
+ 
+-def production_panel(production: dict | None, *, refresh_failed: bool = False) -> str:
++def production_panel(production: dict | None, *, refresh_failed: bool = False,
++                     previous: dict | None = None) -> str:
+     summary = production_summary(production)
+-    if not summary:
++    if not summary and previous is None:
+         return ''
++    production = production or {}
++    summary = summary or 'No compatible current-season Sleeper results are prepared.'
++    prior = ''
++    if previous is not None:
++        season = previous.get('season')
++        count, scored = previous.get('observation_count', 0), previous.get('scored_observation_count', 0)
++        value = previous.get('points_per_observation')
++        text = (f'{actual_display(value)} fantasy points per score observation.'
++                if value is not None else previous['reason'])
++        coverage = f' {scored} of {count} retained observations with scores.' if count else ''
++        qualification = (' The average describes this retained sample; missing weeks are not zero.'
++                         if value is not None else '')
++        prior = ('<p class="previous-season-actuals"><b>' + (f'{season} season average' if season else 'Previous season')
++                 + '</b> · ' + escape(text + coverage + qualification) + '</p>')
+     retained = ('<p class="evidence-unavailable">The league refresh did not complete. These are retained observations, not newly revalidated results.</p>' if refresh_failed else '')
+     rows = []
+     for window in production.get('windows') or []:
++        if window['label'] == 'Previous Season Average' and window.get('fantasy_points') is None:
++            # The dossier reports the specific prior-season gap above.
++            continue
+         points = actual_display(window["fantasy_points"]) if window.get('fantasy_points') is not None else 'Withheld: incomplete or missing evidence'
+         total = actual_display(window["observed_total"]) if window.get('observed_total') is not None else 'Withheld'
+         rows.append('<tr><th scope="row">' + escape(window['label']) + '</th><td>'
+@@ -75,7 +93,7 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False) -
+         + usage + '</ul></details>') if usage else ''
+     notes = ''.join('<li>' + escape(str(note)) + '</li>' for note in production.get('limitations') or ())
+     return ('<section class="card canonical-production" style="min-width:0;overflow-wrap:anywhere">'
+-            '<h3>Sleeper actual fantasy results · selected league</h3><p>' + escape(summary) + '</p>' + retained
++            '<h3>Sleeper actual fantasy results · selected league</h3><p>' + escape(summary) + '</p>' + prior + retained
+             + '<details class="cx-evidence"><summary>Results, weekly coverage and sources</summary>'
+             + '<p>Updated: ' + escape(readable_time(production.get('updated_at'))) + '</p>'
+             + '<p>Source: ' + escape(str(production.get('source') or 'Sleeper league matchup results'))
+diff --git a/tests/test_historical_retained_admission_browser.py b/tests/test_historical_retained_admission_browser.py
+index f324123..84b1f75 100644
+--- a/tests/test_historical_retained_admission_browser.py
++++ b/tests/test_historical_retained_admission_browser.py
+@@ -75,14 +75,14 @@ class HistoricalRetainedAdmissionBrowserTests(unittest.TestCase):
+                             self.assertNotIn('999', text)
+                             self.assertNotIn('None', text)
+                             if case == 'supported':
+-                                self.assertIn(f'{expected} points', text)
++                                self.assertIn(f'{expected:.2f} fantasy points per score observation', text)
+                             elif case == 'zero_scoring':
+-                                self.assertIn('0.0 observed points · 0.0 points per score observation', text)
+-                                self.assertIn('Consistency Unavailable', text)
++                                self.assertIn('0.00 observed points · 0.00 fantasy points per score observation', text)
++                                self.assertIn('Consistency Not established from this sample', text)
+                             else:
+-                                self.assertNotIn(f'{expected} points', text)
++                                self.assertNotIn(f'{expected:.2f} fantasy points per score observation', text)
+                             if case == 'missing_scoring':
+-                                self.assertIn('Historical scoring unavailable for this season', text)
++                                self.assertIn('The retained scoring rules could not be verified', text)
+                             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                             action = main.get_by_role('link', name='Back to connected Player Dossier')
+                             action.focus()
+diff --git a/tests/test_historical_snapshot_integrity.py b/tests/test_historical_snapshot_integrity.py
+index 9df50e9..36b03ef 100644
+--- a/tests/test_historical_snapshot_integrity.py
++++ b/tests/test_historical_snapshot_integrity.py
+@@ -122,7 +122,7 @@ class HistoricalSnapshotIntegrityTests(unittest.TestCase):
+                 self.assertEqual(response.status_code, 200)
+                 self.assertIn('Bo Nix', response.text)
+                 self.assertIn('2026', response.text)
+-                self.assertIn('Historical scoring unavailable for this season', response.text)
++                self.assertIn('The retained scoring rules could not be verified', response.text)
+                 self.assertNotIn('None', response.text)
+                 self.assertNotIn('7.92 points', response.text)
+                 self.assertIn('Back to connected Player Dossier', response.text)
+@@ -137,11 +137,11 @@ class HistoricalSnapshotIntegrityTests(unittest.TestCase):
+                 with self.http(data) as client:
+                     response = client.get('/history/player/11563')
+                 self.assertEqual(response.status_code, 200)
+-                self.assertIn(f'{float(score)} observed points', response.text.replace('</b>', ''))
++                self.assertIn(f'{score:.2f} observed points', response.text.replace('</b>', ''))
+                 self.assertNotIn('None', response.text)
+-                self.assertNotIn('Historical scoring unavailable for this season', response.text)
++                self.assertNotIn('The retained scoring rules could not be verified', response.text)
+                 if score == 0:
+-                    self.assertIn('Consistency Unavailable', response.text)
++                    self.assertIn('Consistency Not established from this sample', response.text)
+ 
+ 
+ if __name__ == '__main__':
+diff --git a/tests/test_roadmap_player_evidence.py b/tests/test_roadmap_player_evidence.py
+new file mode 100644
+index 0000000..ceed8b3
+--- /dev/null
++++ b/tests/test_roadmap_player_evidence.py
+@@ -0,0 +1,235 @@
++"""Replay exact retained score observations through account-scoped player surfaces."""
++from datetime import datetime, timezone
++import os
++from pathlib import Path
++from types import SimpleNamespace
++from urllib.parse import urlsplit
++import unittest
++from unittest.mock import AsyncMock, patch
++
++from playwright.sync_api import sync_playwright
++
++from routes.accounts import create_accounts_router
++from routes.history import create_history_router
++from routes.trades import create_trades_router
++from routes.transactions import create_transactions_router
++from services.history import player_career
++from src.core.history_context.season_cache import SleeperSeasonCache
++from src.core.history_context.store import CanonicalHistoryStore
++from src.core.valuation.ranking import RANK_METHODOLOGY
++from src.platform.account_context import current_account
++from tests import test_personal_rankings as personal
++from tests.test_sleeper_actual_results import actual_data
++from tools.validation.browser_runtime import launch_chromium
++
++DANIELS = '11566'
++DAY = '1313066632158924800'
++GRANITE = '1314695233040052224'
++PREVIOUS = {DAY: '1180090396074209280', GRANITE: '1212886823953506304'}
++# Native public Sleeper player scores, replayed in disposable league accounts.
++DAY_SCORES = (20.12, 19.7, 0, 0, 17.14, 21.64, 17.74, 0, 15.22, 0, 0, 0, 0, 2.72, 0, 0, 0, 0)
++GRANITE_SCORES = DAY_SCORES[:5] + (19.64, 16.74) + DAY_SCORES[7:]
++
++
++class PlayerEvidenceFixture:
++    def __init__(self, case):
++        import dtos_app
++        editor = personal.PersonalRankingsHTTPTests()
++        editor.setUp()
++        case.addCleanup(editor.doCleanups)
++        self.editor = editor
++        self.cache = SleeperSeasonCache(Path(editor.temp.name) / 'history')
++        self.history = CanonicalHistoryStore()
++        case.enterContext(patch('src.core.history_context.store.sleeper_season_cache', self.cache))
++        case.enterContext(patch('services.history.historical_store', self.history))
++        case.enterContext(patch('routes.transactions.canonical_history_store', self.history))
++        case.enterContext(patch.object(dtos_app, 'account_store', editor.store))
++        case.enterContext(patch('services.sleeper.sync_sleeper', side_effect=AssertionError('player reads cannot sync')))
++        self.datasets = {
++            DAY: self.dataset(DAY, 'Day Traders', 7, superflex=True),
++            GRANITE: self.dataset(GRANITE, 'Granite Gridiron', 2, superflex=False),
++        }
++        for league, data in self.datasets.items():
++            self.history.update_current(league, data)
++            self.archive(league, DAY_SCORES if league == DAY else GRANITE_SCORES)
++            for account, roster in (('account-a', 1), ('account-b', 2)):
++                editor.store.upsert_membership(account, data['league'], account, roster, f'Fixture Team {roster}', 'active')
++        for account in ('account-a', 'account-b'):
++            editor.store.activate(account, DAY)
++        def current_league():
++            return current_account().membership.league_id
++
++        def current_data():
++            return self.datasets[current_league()]
++
++        self.runtime = SimpleNamespace(get=AsyncMock(side_effect=lambda league: self.datasets[league]))
++        editor.app.include_router(create_accounts_router(service=editor.service, runtime_manager=self.runtime))
++        editor.app.include_router(create_transactions_router(
++            ensure_fresh=AsyncMock(), refresh_transactions=AsyncMock(side_effect=AssertionError('player reads cannot refresh')),
++            require_data=current_data, state={}, page=dtos_app.page))
++        editor.app.include_router(create_history_router(league_id=DAY, require_data=current_data,
++                                                       league_resolver=current_league, page=dtos_app.page))
++        editor.app.include_router(create_trades_router(ensure_fresh=AsyncMock(), require_data=current_data, page=dtos_app.page))
++        self.set_editor_data(DAY)
++
++    def dataset(self, league, name, above, *, superflex):
++        scoring = {'pass_td': 4, 'pass_yd': 0.04, 'rec': 1} if superflex else {'pass_td': 6, 'pass_yd': 0.04, 'rec': 0.5}
++        data = actual_data(league, player=DANIELS, scores=(18,), scoring=scoring)
++        definition = data['league']
++        definition['name'], definition['previous_league_id'] = name, PREVIOUS[league]
++        if superflex:
++            definition['roster_positions'] = [*definition['roster_positions'], 'SUPER_FLEX']
++        peers = [f'qb-{n}' for n in range(above)]
++        data['players'] = {DANIELS: {'full_name': 'Jayden Daniels', 'position': 'QB', 'team': 'WAS'},
++                           **{key: {'full_name': f'Fixture {key}', 'position': 'QB', 'team': 'BUF'}
++                              for key in [*peers, 'unpriced']}}
++        data['teams'] = [
++            {'roster_id': 1, 'owner_id': 'account-a', 'team_name': 'Fixture Team 1',
++             'players': [{'id': DANIELS, 'name': 'Jayden Daniels', 'position': 'QB', 'roster_slot': 'Starter'}]},
++            {'roster_id': 2, 'owner_id': 'account-b', 'team_name': 'Fixture Team 2',
++             'players': [{'id': key, 'name': key, 'position': 'QB'} for key in [*peers, 'unpriced']]},
++        ]
++        market_receipt = datetime.now(timezone.utc).isoformat()
++        data['market_data'] = {'generation': league + '-market', 'generated_at': market_receipt,
++            'providers': {'FantasyCalc': {key: {'value': price, 'confidence': 90, 'format': 'dynasty_2qb',
++                'retrieved_at': market_receipt, 'updated_at': market_receipt}
++                for key, price in [(DANIELS, 1000), *((key, 2000 + 1000 * index) for index, key in enumerate(peers))]}}}
++        from services.player_evidence import attach_sleeper_actuals
++        from src.core.player_value_projection.sleeper_actuals import scoring_identity
++        production = {'league_id': league, 'season': '2026', 'players': {},
++                      'scoring_fingerprint': scoring_identity(scoring)}
++        attach_sleeper_actuals(data, production)
++        data['canonical_player_production'] = production
++        return data
++
++    def archive(self, league, scores, *, scoring=None):
++        data = self.datasets[league]
++        rules = data['league']['scoring_settings'] if scoring is None else scoring
++        archive = self.cache.normalize(league, 2025, {
++            'league': {'league_id': PREVIOUS[league], 'season': '2025', 'status': 'complete',
++                       'scoring_settings': rules, 'roster_positions': data['league']['roster_positions']},
++            'matchups': {str(week): [{'roster_id': 1, 'players': [DANIELS], 'starters': [DANIELS],
++                                      'players_points': {DANIELS: points} if points is not None else {}}]
++                         for week, points in enumerate(scores, 1)},
++        })
++        self.cache.write(archive)
++
++    def set_editor_data(self, league):
++        editor = self.editor
++        editor.data = self.datasets[league]
++        market = personal.PreparedMarket(editor.data)
++        market.rows = [market.row('player:' + key, value, 'QB', row['full_name'])
++                       for (key, row), value in zip(editor.data['players'].items(), range(500, 0, -20))]
++        editor.market = market
++
++    def switch(self, league):
++        editor = self.editor
++        result = editor.client.post(f'/account/leagues/{league}/activate', data={'csrf_token': editor.csrf},
++                                    follow_redirects=False)
++        if result.status_code == 303:
++            self.set_editor_data(league)
++        return result.status_code
++
++    def asset(self):
++        response = self.editor.client.get('/api/trades/workspace?mode=calculator')
++        assert response.status_code == 200, response.text
++        return next(row for team in response.json()['teams'] for row in team['assets']
++                    if row['asset_id'] == DANIELS)
++
++    def page(self, browser, width, height):
++        page = browser.new_page(viewport={'width': width, 'height': height})
++
++        def transport(route):
++            url = urlsplit(route.request.url)
++            if url.netloc != 'fixture':
++                route.fulfill(status=404)
++                return
++            path = Path(url.path.lstrip('/'))
++            if url.path.startswith('/static/') and path.is_file():
++                route.fulfill(path=str(path))
++                return
++            response = self.editor.client.get(url.path + (f'?{url.query}' if url.query else ''))
++            route.fulfill(status=response.status_code, body=response.content,
++                          content_type=response.headers.get('content-type', 'text/html'))
++
++        page.route('**/*', transport)
++        return page
++
++
++class RoadmapPlayerEvidenceTests(unittest.TestCase):
++    def test_rendered_daniels_history_and_trade_ranks_across_leagues_and_accounts(self):
++        f = PlayerEvidenceFixture(self)
++        editor = f.editor
++        first = editor.initialize()
++        self.assertEqual(editor.post('reorder', asset_id='player:' + DANIELS,
++                                     to_position=3, state=first).status_code, 200)
++        self.assertEqual(editor.post('mode', mode='custom').status_code, 200)
++        self.assertEqual(next(row['personal_rank'] for row in editor.state()['rows']
++                              if row['asset_id'] == 'player:' + DANIELS), 3)
++        expected = [(DAY, 'Day Traders', '6.35', 'QB8'), (GRANITE, 'Granite Gridiron', '6.18', 'QB3')]
++        engine = self.enterContext(sync_playwright())
++        browser = launch_chromium(engine, headless=True)
++        self.addCleanup(browser.close)
++        for league, name, average, rank in expected:
++            if league != DAY:
++                self.assertEqual(f.switch(league), 303)
++                self.assertFalse(editor.state()['initialized'])
++            self.assertEqual(f.asset()['positional_rank'], rank)
++            sample = player_career(league, DANIELS)['seasons']['2025']
++            self.assertEqual(sample['scored_observation_count'], 18)
++            self.assertEqual(f'{sample["points_per_observation"]:.2f}', average)
++            for width, height in ((320, 432), (390, 844)):
++                page = f.page(browser, width, height)
++                self.assertEqual(page.goto(f'http://fixture/players/{DANIELS}').status, 200)
++                self.assertIn(name, page.locator('.account-context').inner_text())
++                prior = page.locator('.previous-season-actuals')
++                self.assertIn(f'{average} fantasy points per score observation', prior.inner_text())
++                self.assertIn('18 of 18 retained observations with scores', prior.inner_text())
++                self.assertIn(rank, page.locator('.ai-market-position').inner_text())
++                self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):
++                    page.screenshot(path=str(Path(folder)/f'dossier-{league}-{width}.png'), full_page=True)
++                self.assertEqual(page.goto(f'http://fixture/history/player/{DANIELS}').status, 200)
++                self.assertIn(f'{average} fantasy points per score observation', page.locator('main').inner_text())
++                page.close()
++        editor.use_account('account-b')
++        f.set_editor_data(DAY)
++        self.assertFalse(editor.state()['initialized'])
++        self.assertEqual(f.asset()['positional_rank'], 'QB8')
++        page = f.page(browser, 390, 844)
++        self.assertEqual(page.goto(f'http://fixture/players/{DANIELS}').status, 200)
++        self.assertIn('6.35 fantasy points per score observation', page.locator('.previous-season-actuals').inner_text())
++        self.assertIn('QB8', page.locator('.ai-market-position').inner_text())
++        if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):
++            page.screenshot(path=str(Path(folder)/'dossier-second-account-390.png'), full_page=True)
++        self.assertEqual(len(f.runtime.get.call_args_list), 1)
++
++    def test_missing_partial_incompatible_and_zero_evidence_remain_distinct(self):
++        f = PlayerEvidenceFixture(self)
++        data = f.datasets[DAY]
++        path = f'/players/{DANIELS}'
++        history = f'/history/player/{DANIELS}'
++        get = f.editor.client.get
++        f.archive(DAY, (0,))
++        self.assertIn('0.00 fantasy points per score observation', get(path).text)
++        self.assertIn('0.00 fantasy points per score observation', get(history).text)
++        f.archive(DAY, (0, None))
++        self.assertIn('Some 2025 observations have no verified score', get(path).text)
++        self.assertIn('1 of 2 retained observations with scores', get(history).text)
++        f.archive(DAY, DAY_SCORES, scoring={'pass_td': 6})
++        self.assertIn('2025 scoring rules differ from this season', get(path).text)
++        self.assertIn('6.35 fantasy points per score observation', get(history).text)
++        f.archive(DAY, ())
++        self.assertIn('No 2025 scores retained for this player in this league', get(path).text)
++
++        data['global_player_ranks'] = {'methodology': RANK_METHODOLOGY, 'market_source_generation': 'foreign',
++                                      'players': {'player:' + DANIELS: {'global_market': {'overall': {'rank': 19}}}}}
++        self.assertNotIn('#19 overall', get(path).text)
++        data['global_player_ranks']['market_source_generation'] = data['market_data']['generation']
++        self.assertIn('#19 overall', get(path).text)
++        # The rostered neutral rank retains its separate comparison universe.
++        self.assertIn('QB8 among 8 priced players', get(path).text)
++        data['market_data']['providers']['FantasyCalc'].pop(DANIELS)
++        self.assertIsNone(f.asset()['positional_rank'])
++        self.assertIn('No supported Market evidence is available for this player', get(path).text)
++        self.assertEqual(f.switch('9999999999999999999'), 403)
+diff --git a/tests/test_sleeper_actual_results.py b/tests/test_sleeper_actual_results.py
+index b58de64..d90a75a 100644
+--- a/tests/test_sleeper_actual_results.py
++++ b/tests/test_sleeper_actual_results.py
+@@ -712,8 +712,8 @@ class HistoricalActualObservationContractTests(unittest.TestCase):
+         self.assertIsNone(result["points_per_observation"])
+         self.assertEqual(result["availability"], "partial")
+         html = _player_season_card("2026", result)
+-        self.assertIn("Supported scores 2 / 3", html)
+-        self.assertIn("not a complete season total", html)
++        self.assertIn("2 of 3 retained observations with scores", html)
++        self.assertIn("does not establish a complete season total", html)
+         self.assertNotIn(" PPG", html)
+ 
+     def test_old_non_sleeper_calculation_cannot_fill_retained_actual_results(self):
