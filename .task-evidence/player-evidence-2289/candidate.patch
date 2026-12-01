@@ -597,6 +597,48 @@ index 2250335..c711c81 100644
              + '<details class="cx-evidence"><summary>Results, weekly coverage and sources</summary>'
              + '<p>Updated: ' + escape(readable_time(production.get('updated_at'))) + '</p>'
              + '<p>Source: ' + escape(str(production.get('source') or 'Sleeper league matchup results'))
+diff --git a/tests/test_batch6_player_active_pages.py b/tests/test_batch6_player_active_pages.py
+index 3948519..9f46187 100644
+--- a/tests/test_batch6_player_active_pages.py
++++ b/tests/test_batch6_player_active_pages.py
+@@ -29,7 +29,8 @@ class ActivePlayerPagesTests(unittest.TestCase):
+             'players': {pid: {'canonical_projection': 27.335, 'sleeper_web_display_projection': '27.33'}}}
+         service = SimpleNamespace(snapshot=lambda: snapshot,
+             week_snapshot=lambda week, **kw: {**snapshot, 'week': week})
+-        history = SimpleNamespace(player_dossier=lambda player: {'season_summaries': [], 'ownership_timeline': [],
++        history = SimpleNamespace(league_id=data['league']['league_id'], player_score_observations=lambda player, season: [],
++            player_dossier=lambda player: {'season_summaries': [], 'ownership_timeline': [],
+             'league_origin': {}, 'identity': {'canonical_id': pid, 'resolution_status': 'resolved'}},
+             franchise_history=lambda rid: {'standings': [], 'transactions': [], 'identities': [],
+                                            'roster_snapshots': [], 'franchise_id': f'league-1:{rid}'})
+diff --git a/tests/test_current_production_coverage.py b/tests/test_current_production_coverage.py
+index d0967de..dadc011 100644
+--- a/tests/test_current_production_coverage.py
++++ b/tests/test_current_production_coverage.py
+@@ -296,7 +296,9 @@ class ProductionRenderedCoverageTests(unittest.TestCase):
+         history['season_summaries']=[dict(season=2026,status='in_progress',games_observed=8,starts=8,
+             bench_appearances=0,unknown_role_appearances=0,fantasy_points=183.82,overall_rank=None,
+             positional_rank=None,completeness_percentage=44.4)]
+-        with patch('routes.transactions.historical_graph',return_value=SimpleNamespace(player_dossier=lambda _:history)):
++        with patch('routes.transactions.historical_graph', return_value=SimpleNamespace(
++                league_id=f.f.data['league']['league_id'], player_score_observations=lambda player, season: [],
++                player_dossier=lambda _: history)):
+             response=f.f.client.get('/players/1?front_office=4')
+         self.assertEqual(response.status_code,200)
+         self.assertIn('183.82',response.text)
+diff --git a/tests/test_historical_player_evidence_browser.py b/tests/test_historical_player_evidence_browser.py
+index a48a039..9f46ebc 100644
+--- a/tests/test_historical_player_evidence_browser.py
++++ b/tests/test_historical_player_evidence_browser.py
+@@ -54,7 +54,7 @@ class HistoricalPlayerEvidenceBrowserTests(unittest.TestCase):
+                         self.assertEqual(response.status, 200)
+                         main = page.locator('main')
+                         self.assertIn('Bo Nix', main.inner_text())
+-                        self.assertIn(f'{expected} points', main.inner_text())
++                        self.assertIn(f'{expected:.2f} fantasy points per score observation', main.inner_text())
+                         self.assertIn('Weekly gaps are not connected or converted to zero', main.inner_text())
+                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                         action = main.get_by_role('link', name='Back to connected Player Dossier')
 diff --git a/tests/test_historical_retained_admission_browser.py b/tests/test_historical_retained_admission_browser.py
 index f324123..84b1f75 100644
 --- a/tests/test_historical_retained_admission_browser.py
@@ -649,6 +691,20 @@ index 9df50e9..36b03ef 100644
  
  
  if __name__ == '__main__':
+diff --git a/tests/test_my_team_final.py b/tests/test_my_team_final.py
+index 8fdf96c..e6b74cf 100644
+--- a/tests/test_my_team_final.py
++++ b/tests/test_my_team_final.py
+@@ -100,7 +100,8 @@ class MyTeamFinalTests(TestCase):
+                     return rows
+                 data['season_matchups'] = asyncio.run(prepare_season_matchups(data['league'], 1, rows, fetch, observed_at='fixture'))
+                 engine = IntelligenceOrchestrator(cache=IntelligenceCache())
+-                history = SimpleNamespace(player_dossier=lambda pid: {'season_summaries': [], 'ownership_timeline': [], 'league_origin': {}, 'identity': {'canonical_id': pid, 'resolution_status': 'resolved'}}, franchise_history=lambda rid: {'standings': [], 'transactions': [], 'identities': [], 'roster_snapshots': [], 'franchise_id': f'{league_id}:{rid}'})
++                history = SimpleNamespace(league_id=league_id, player_score_observations=lambda player, season: [],
++                    player_dossier=lambda pid: {'season_summaries': [], 'ownership_timeline': [], 'league_origin': {}, 'identity': {'canonical_id': pid, 'resolution_status': 'resolved'}}, franchise_history=lambda rid: {'standings': [], 'transactions': [], 'identities': [], 'roster_snapshots': [], 'franchise_id': f'{league_id}:{rid}'})
+                 for name in ('routes.transactions', 'routes.teams', 'routes.matchups'):
+                     stack.enter_context(patch(name + '.current_league_context', return_value=SimpleNamespace(league_id=league_id, projection=service)))
+                 stack.enter_context(patch('src.core.projection_intelligence.projection_service.snapshot', side_effect=service.snapshot))
 diff --git a/tests/test_roadmap_player_evidence.py b/tests/test_roadmap_player_evidence.py
 new file mode 100644
 index 0000000..ceed8b3
@@ -905,3 +961,16 @@ index b58de64..d90a75a 100644
          self.assertNotIn(" PPG", html)
  
      def test_old_non_sleeper_calculation_cannot_fill_retained_actual_results(self):
+diff --git a/tools/validation/projection_display_cross_version.py b/tools/validation/projection_display_cross_version.py
+index a7d9bff..a580724 100644
+--- a/tools/validation/projection_display_cross_version.py
++++ b/tools/validation/projection_display_cross_version.py
+@@ -198,6 +198,8 @@ def route_checks(data, service, view, bodies):
+     )
+     engine = IntelligenceOrchestrator(cache=IntelligenceCache())
+     history = SimpleNamespace(
++        league_id=data["league"]["league_id"],
++        player_score_observations=lambda player_id, season: [],
+         player_dossier=lambda pid: {
+             "season_summaries": [],
+             "ownership_timeline": [],

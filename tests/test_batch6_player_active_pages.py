@@ -29,7 +29,8 @@ class ActivePlayerPagesTests(unittest.TestCase):
             'players': {pid: {'canonical_projection': 27.335, 'sleeper_web_display_projection': '27.33'}}}
         service = SimpleNamespace(snapshot=lambda: snapshot,
             week_snapshot=lambda week, **kw: {**snapshot, 'week': week})
-        history = SimpleNamespace(player_dossier=lambda player: {'season_summaries': [], 'ownership_timeline': [],
+        history = SimpleNamespace(league_id=data['league']['league_id'], player_score_observations=lambda player, season: [],
+            player_dossier=lambda player: {'season_summaries': [], 'ownership_timeline': [],
             'league_origin': {}, 'identity': {'canonical_id': pid, 'resolution_status': 'resolved'}},
             franchise_history=lambda rid: {'standings': [], 'transactions': [], 'identities': [],
                                            'roster_snapshots': [], 'franchise_id': f'league-1:{rid}'})

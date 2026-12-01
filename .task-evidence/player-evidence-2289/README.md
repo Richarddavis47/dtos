@@ -1,6 +1,6 @@
 # Player Details scoring and rank evidence
 
-PR #378 · candidate `51c3f7bfcc1cb7424581c289b032d32211ad984b` · validated source target `43e69de6e9d6c4f73041bd3ee5a2fe4cd234119d`.
+PR #378 · candidate `d2fa80ae307e475d24fc1d39916d2e5c7c21b31c` · validated source target `06e7eaa41749fa7c86e047d288e782592a074f1d`.
 
 [Native Sleeper score observations](native-daniels-summary.json) record Jayden Daniels’ retained 2025 rows. The Day Traders source supports 6.35 from 18 scores and the Granite Gridiron source supports 6.18 from 18. League scoring settings matched their own predecessor at the independent source check. The screenshots use disposable authenticated accounts and controlled prices. Trade rank QB8 in Day Traders and QB3 in Granite are replay values.
 

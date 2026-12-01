@@ -54,7 +54,7 @@ class HistoricalPlayerEvidenceBrowserTests(unittest.TestCase):
                         self.assertEqual(response.status, 200)
                         main = page.locator('main')
                         self.assertIn('Bo Nix', main.inner_text())
-                        self.assertIn(f'{expected} points', main.inner_text())
+                        self.assertIn(f'{expected:.2f} fantasy points per score observation', main.inner_text())
                         self.assertIn('Weekly gaps are not connected or converted to zero', main.inner_text())
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                         action = main.get_by_role('link', name='Back to connected Player Dossier')
