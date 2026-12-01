@@ -44,8 +44,9 @@ class TradeShortlistTests(unittest.TestCase):
         with first.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
             first.locator('#trade-run').click()
         self.assertEqual(response.value.status, 200)
-        evaluation = response.value.json()['evaluation']
-        original_date = evaluation['evaluated_at'][:16]
+        original = response.value.json()
+        evaluation = original['evaluation']
+        original_date = original['evaluated_at'][:16]
         self.assertGreater(len(evaluation['explanation_html']), 12_000)
         before = deepcopy(helper.draft(first)['currentProposal'])
         with first.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as response:

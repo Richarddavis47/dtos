@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 from hashlib import sha256
@@ -534,7 +533,6 @@ def evaluate_trade_request(
     }
     evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
     evaluation["provenance"]["inputs"] = identity_input
-    evaluation['evaluated_at'] = datetime.now(timezone.utc).isoformat()
     from services.trade_decision import assessment_state, decision_context, selected_player_facts
     from services.trade_capital_inventory import capital_record, inventory_baseline
     evaluation['draft_capital_record'] = capital_record(workspace.get('capital_inventory') or inventory_baseline(data, active_id), proposal)
