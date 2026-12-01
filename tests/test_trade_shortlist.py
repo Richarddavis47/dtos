@@ -97,6 +97,14 @@ class TradeShortlistTests(unittest.TestCase):
             self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
             if folder := os.environ.get('DTOS_SHORTLIST_EVIDENCE'):
                 page.screenshot(path=str(Path(folder) / f'shortlist-{width}.png'), full_page=True)
+            action = page.get_by_role('button', name='Remove saved offer')
+            self.assertTrue(action.evaluate("""element => {
+                element.scrollIntoView({block: 'center'});
+                const box = element.getBoundingClientRect();
+                return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+            }"""))
+            if folder:
+                page.screenshot(path=str(Path(folder) / f'shortlist-actions-{width}.png'))
         page.get_by_role('link', name='Open in Trade For comparison').click()
         panel = page.locator('#trade-comparison')
         panel.get_by_role('heading', name='Compare with keeping your roster').wait_for()

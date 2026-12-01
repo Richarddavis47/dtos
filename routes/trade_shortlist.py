@@ -97,7 +97,7 @@ def create_trade_shortlist_router(*, store, page):
                     '<style>.shortlist-offer{overflow-wrap:anywhere}.shortlist-offer summary{min-height:44px;'
                     'padding:10px 0}.shortlist-offer .ds-action{min-height:44px;margin:4px 0}'
                     '.shortlist-offer form{margin-top:6px}</style>'
-                    '<header class="card"><h1>Trade shortlist</h1><p>Original evaluations and dates. '
+                    '<header class="card"><p>Original evaluations and dates. '
                     'Open an offer to check current evidence and decide whether to evaluate it again.</p>'
                     '<a class="ds-action" href="/front-offices">Front Office</a></header>'
                     + (cards or '<p>No saved offers in this league. Save a completed offer from Trade For.</p>'))
