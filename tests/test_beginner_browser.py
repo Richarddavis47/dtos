@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from unittest.mock import AsyncMock, patch
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from fastapi.testclient import TestClient
 
 from routes.navigation import create_navigation_router
@@ -71,7 +71,11 @@ class BeginnerBrowserTests(unittest.TestCase):
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                     player = page.locator('#full-roster a[href^="/players/"]').first
                     player.click()
-                    page.locator('#dtos-back').click()
+                    back = page.locator('#dtos-back')
+                    # Its initial link goes to Home until contextual navigation
+                    # binds the origin from this browser tab.
+                    expect(back).to_have_attribute('href', '/teams/1', timeout=8000)
+                    back.click()
                     page.wait_for_url('**/teams/1')
                     self.assertTrue(page.locator('#my-team-roster').evaluate('e=>e.open'))
                     page.goto('https://dtos.test/trades/create')
