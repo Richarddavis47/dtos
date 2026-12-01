@@ -1,0 +1,553 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e589837..75fa99a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.78 / build 2293 — Pick and transaction evidence
++
++- Transactions distinguish a retrieved empty week from unverified coverage, include restored current-season periods, and honor status filters in current activity.
++- Pick Details distinguish the last recorded holder from current ownership and use retained season names for documented draft selections.
++
+ ## v1.22.77 / build 2292 — Market evidence in My DTOS
+ 
+ - Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 05ea56a..fcd2d2c 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.78 / build 2293 — Pick and transaction evidence
++
++- Pick Details show the last supported holder when current ownership is unconfirmed. A converted pick keeps its exact draft selection and the original franchise's retained season name.
++- The Transactions archive uses the same prepared periods as Franchise History. Selected weeks distinguish observed empty records from unqueried or unavailable periods. Current activity respects status filters and lists identical transactions once.
++
+ ## v1.22.77 / build 2292 — Market evidence in My DTOS
+ 
+ - Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.
+diff --git a/app_metadata.py b/app_metadata.py
+index 2038efe..0dd5e8e 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.77"
+-PRODUCT_VERSION = "1.22.77"
+-BUILD_NUMBER = 2292
+-RELEASE_CODENAME = "Trade Evidence Coverage"
++VERSION = "1.22.78"
++PRODUCT_VERSION = "1.22.78"
++BUILD_NUMBER = 2293
++RELEASE_CODENAME = "Pick and Transaction Evidence"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/historical_assets.py b/routes/historical_assets.py
+index 10f6ac8..7ad0109 100644
+--- a/routes/historical_assets.py
++++ b/routes/historical_assets.py
+@@ -171,10 +171,10 @@ def create_historical_assets_router(
+                 franchise_names[roster_id] = name
+                 franchise_names[f'{selected_league()}:franchise:{roster_id}'] = name
+         raw_owner = str(dossier.get('current_owner') or '')
+-        owner_name = ('Pick used in draft' if dossier.get('exercised')
+-                      else franchise_names.get(raw_owner, 'Current ownership unavailable'))
+         original_identity = str(dossier.get('original_franchise_id') or '')
+-        original_name = franchise_names.get(original_identity, 'Original franchise name unavailable')
++        original_name = (dossier.get('original_franchise_season_label')
++                         or franchise_names.get(original_identity, 'Original franchise name unavailable'))
++        original_label = 'Original franchise · season record' if dossier.get('original_franchise_season_label') else 'Original franchise'
+         account = current_account()
+         active_id = int(account.membership.roster_id or 0) if account and account.membership else int(front_office or 0)
+         original_id = original_identity.removeprefix(f'{selected_league()}:franchise:')
+@@ -214,20 +214,30 @@ def create_historical_assets_router(
+         details = technical_details((("Canonical pick identity", pick_id), ("Current owner identity", raw_owner or 'Unavailable'), ("Original franchise identity", dossier.get('original_franchise_id')), ("Slot status", dossier.get("slot_status"))))
+         holding = dossier.get('current_owner_observation') or {}
+         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
+-        transition_note = '<p role="status">The current source owner differs from the last historical holder; the intervening transition is unresolved. No intermediate trade is inferred.</p>' if dossier.get('current_owner_transition_unresolved') else ''
++        transition_note = '<p role="status">The transition from recorded transfers to the current owner could not be verified.</p>' if dossier.get('current_owner_transition_unresolved') else ''
+         last_note = '<p>Last historical holder: ' + escape(dossier.get('last_observed_holder_name') or 'Unavailable') + ' · ' + escape(str(dossier.get('reconciliation_status')).replace('_', ' ')) + '</p>'
+         endpoint = dossier.get('selected_player_observation') or {}
+         endpoint_note = ('<p>Drafted player current observed owner: ' + escape(endpoint.get('current_observed_owner_name') or 'Unavailable')
+                          + ' · as of ' + escape(str(endpoint.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation. This does not establish uninterrupted ownership.</p>') if dossier.get('selected_player_id') else ''
+         status_label = ('Pick used in draft' if dossier.get('exercised') else
+                         'Future draft pick' if current_pick else 'Historical or unconfirmed pick right')
+-        owner_label = 'Current owner' if current_pick else 'Latest observed holder'
++        last_holder = dossier.get('last_observed_holder_name')
++        if dossier.get('exercised'):
++            owner_name, owner_label = 'Pick used in draft', 'Pick status'
++        elif raw_owner:
++            owner_name = franchise_names.get(raw_owner, 'Current franchise name unavailable')
++            owner_label = 'Current owner' if current_pick else 'Current owner observation'
++        elif last_holder:
++            owner_name, owner_label = last_holder, 'Last recorded holder'
++        else:
++            owner_name, owner_label = 'No holder confirmed', 'Ownership'
++        ownership_gap = '<p class="muted">Current ownership could not be confirmed.</p>' if not dossier.get('exercised') and not raw_owner else ''
+         observed = ('<p class="muted">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''
+         context_details = source_details(history_explanation + observation_note + last_note + endpoint_note + details,
+                                          summary='Ownership dates, exact identity and sources')
+         body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
+-<div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>Original franchise</span></article></div>
+-{observed}{transition_note}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">Future draft positions stay unknown until confirmed by draft results.</p></div>
++<div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
++{observed}{ownership_gap}{transition_note}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">Future draft positions stay unknown until confirmed by draft results.</p></div>
+ <details class="card"><summary>Recorded ownership movements</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Pick ownership history"><table class="pick-history-table"><caption>Verified ownership events for this exact pick</caption><thead><tr><th>Season</th><th>Event</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div></details>{context_details}</section>'''
+         trade_return = f'<a class="back" href="/trades/history/{quote(origin["transaction_id"], safe="")}">← Back to original trade timeline</a>' if origin else ''
+         market_origin = market_return(from_market, market_league, selected_league())
+diff --git a/routes/transactions.py b/routes/transactions.py
+index 376aa9b..4afe2c5 100644
+--- a/routes/transactions.py
++++ b/routes/transactions.py
+@@ -178,6 +178,24 @@ def _historical_archive_row(row: dict[str, Any]) -> str:
+     )
+ 
+ 
++def _archive_period_note(coverage: dict, season: int | None, week: int | None) -> str:
++    if season is None or week is None:
++        return ''
++    periods = next((row.get('transactions') or {} for row in coverage.get('seasons', [])
++                    if row['season'] == season), {})
++    if week in periods.get('observed', []):
++        return ''
++    if week in periods.get('observed_empty', []):
++        message = f'Sleeper returned no transactions for Week {week}.'
++    elif week in periods.get('unacquired', []):
++        message = f'DTOS has not retrieved transactions for Week {week}.'
++    elif week in periods.get('unavailable', []) or week in periods.get('malformed', []):
++        message = f'DTOS could not verify the transaction records for Week {week}.'
++    else:
++        message = f'DTOS cannot confirm whether Week {week} was retrieved.'
++    return f'<p class="muted">{escape(message)}</p>'
++
++
+ def _transactions_table(view: dict[str, Any], filters: dict[str, Any]) -> str:
+     rows = []
+     for transaction in view["transactions"]:
+@@ -350,7 +368,12 @@ def create_transactions_router(
+         archive_table_body = archive_rows or '<tr><td colspan="6">No archived transactions match these filters.</td></tr>'
+         from src.ui.trade_timeline import render_source_coverage
+         coverage = canonical_history_store.source_coverage(selected_league) if scope != 'current_activity' and hasattr(canonical_history_store, 'source_coverage') else {}
+-        archive_panel = (f'<section class="card"><h2>Historical Archive</h2><p>{archive["total_filtered"]} archived transactions match this scope. Source: retained Sleeper observations.</p><p>{escape(archive["qualification"])}</p><p>Archive page {archive["page"]} of {archive["page_count"]} · {len(archive["rows"])} shown · {archive["per_page"]} per page. Only acquired source periods are included.</p><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Historical transactions"><table class="tx-archive-table"><thead><tr><th>Season</th><th>Timestamp</th><th>Type</th><th>Status</th><th>Consideration</th><th>Details</th></tr></thead><tbody>{archive_table_body}</tbody></table></div>{_pagination({**archive, "transactions": archive["rows"]}, filters)}{render_source_coverage(coverage)}</section>') if scope != 'current_activity' else ''
++        selected_season = season
++        if selected_season is None and scope == 'current_season':
++            active_season = str((data.get('league') or {}).get('season') or '')
++            selected_season = int(active_season) if active_season.isdecimal() else None
++        period_note = _archive_period_note(coverage, selected_season, week)
++        archive_panel = (f'<section class="card"><h2>Historical Archive</h2><p>{archive["total_filtered"]} archived transactions match this scope. Source: retained Sleeper observations.</p>{period_note}<p>{escape(archive["qualification"])}</p><p>Archive page {archive["page"]} of {archive["page_count"]} · {len(archive["rows"])} shown · {archive["per_page"]} per page. Only acquired source periods are included.</p><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Historical transactions"><table class="tx-archive-table"><thead><tr><th>Season</th><th>Timestamp</th><th>Type</th><th>Status</th><th>Consideration</th><th>Details</th></tr></thead><tbody>{archive_table_body}</tbody></table></div>{_pagination({**archive, "transactions": archive["rows"]}, filters)}{render_source_coverage(coverage)}</section>') if scope != 'current_activity' else ''
+         activity = _transactions_table(view, filters) + _pagination(view, filters) if scope == 'current_activity' else ''
+         scopes = {"all_history": "All league history", "current_season": "Current season",
+                   "current_activity": "Current-week activity"}
+diff --git a/services/historical_archive.py b/services/historical_archive.py
+index 486e041..1764ebd 100644
+--- a/services/historical_archive.py
++++ b/services/historical_archive.py
+@@ -6,7 +6,7 @@ from collections import defaultdict
+ from math import ceil
+ from datetime import datetime
+ 
+-from services.transactions import PAGE_SIZES, filter_transactions, normalize_transactions, sort_transactions
++from services.transactions import PAGE_SIZES, filter_transactions, normalize_transactions, sort_transactions, transaction_status
+ 
+ 
+ def archive_view(graph, data: dict, filters: dict) -> dict:
+@@ -19,7 +19,7 @@ def archive_view(graph, data: dict, filters: dict) -> dict:
+     rows = [r for r in rows if
+             (filters.get('season') is None or r['season'] == filters['season'])
+             and (filters.get('week') is None or r['week'] == filters['week'])
+-            and (not filters.get('status') or str(r['status']).casefold().replace('completed', 'complete') == str(filters['status']).casefold().replace('completed', 'complete'))]
++            and (not filters.get('status') or transaction_status(r['status']) == transaction_status(filters['status']))]
+     by_season = defaultdict(list)
+     for row in rows:
+         by_season[row['season']].append(row)
+diff --git a/services/transactions.py b/services/transactions.py
+index 3100484..59e1a11 100644
+--- a/services/transactions.py
++++ b/services/transactions.py
+@@ -13,6 +13,11 @@ SORT_FIELDS = {"date", "type", "teams", "assets", "id"}
+ PAGE_SIZES = {10, 25, 50}
+ 
+ 
++def transaction_status(value: Any) -> str:
++    status = str(value or "").casefold()
++    return {"completed": "complete", "failure": "failed", "rejected": "failed", "canceled": "cancelled"}.get(status, status)
++
++
+ def _player_name(player_id: str, players: dict[str, Any]) -> str:
+     player = players.get(player_id) or {}
+     return (
+@@ -91,8 +96,15 @@ def normalize_transactions(data: dict[str, Any]) -> list[dict[str, Any]]:
+         str(team.get("roster_id")): team for team in (data.get("teams") or [])
+     }
+     normalized: list[dict[str, Any]] = []
++    observed_rows: dict[str, list[dict[str, Any]]] = {}
+ 
+     for raw in data.get("transactions") or []:
++        transaction_id = str(raw.get("transaction_id") or "")
++        if transaction_id:
++            copies = observed_rows.setdefault(transaction_id, [])
++            if raw in copies:
++                continue
++            copies.append(raw)
+         adds = {str(key): str(value) for key, value in (raw.get("adds") or {}).items()}
+         drops = {
+             str(key): str(value) for key, value in (raw.get("drops") or {}).items()
+@@ -146,7 +158,6 @@ def normalize_transactions(data: dict[str, Any]) -> list[dict[str, Any]]:
+         )
+         transaction_type = str(raw.get("type") or "transaction")
+         type_label = transaction_type.replace("_", " ").title()
+-        transaction_id = str(raw.get("transaction_id") or "")
+         player_ids = sorted(set(adds) | set(drops))
+         player_names = [_player_name(player_id, players) for player_id in player_ids]
+         pick_labels = [asset["label"] for asset in assets if asset["kind"] == "pick"]
+@@ -245,6 +256,7 @@ def filter_transactions(
+     team = str(filters.get("team") or "")
+     owner = str(filters.get("owner") or "").casefold()
+     transaction_type = str(filters.get("type") or "")
++    status = transaction_status(filters.get("status"))
+     player = str(filters.get("player") or "").casefold()
+     draft_pick = str(filters.get("draft_pick") or "")
+     start_date = _parse_date(str(filters.get("date_from") or ""))
+@@ -260,6 +272,8 @@ def filter_transactions(
+             continue
+         if transaction_type and transaction_type != transaction["type"]:
+             continue
++        if status and status != transaction_status(transaction["status"]):
++            continue
+         if player and not any(
+             player in value.casefold()
+             for value in transaction["player_ids"] + transaction["player_names"]
+diff --git a/src/core/historical_memory/graph.py b/src/core/historical_memory/graph.py
+index 84e44be..8696c6c 100644
+--- a/src/core/historical_memory/graph.py
++++ b/src/core/historical_memory/graph.py
+@@ -706,11 +706,13 @@ class HistoricalAssetGraph:
+         # deduplication destroys A -> B -> A and conceals incomplete transfers.
+         owners: list[str] = []
+         chain_gaps: list[str] = []
+-        for event in events:
+-            if event["event_type"] in {"pick_snapshot", "pick_exercise"}:
+-                continue
+-            if event["event_status"].casefold() not in COMPLETED_STATUSES:
+-                continue
++        transfers = [event for event in events if event['event_type'] == 'pick_transfer'
++                     and event['event_status'].casefold() in COMPLETED_STATUSES]
++        clocks = [event.get('occurred_at') for event in transfers]
++        uncertain_chronology = None in clocks or len(clocks) != len(set(clocks))
++        if not uncertain_chronology:
++            transfers.sort(key=lambda event: event['occurred_at'])
++        for event in transfers:
+             outgoing = event.get("from_franchise_id")
+             incoming = event.get("to_franchise_id")
+             if outgoing and not owners:
+@@ -721,11 +723,13 @@ class HistoricalAssetGraph:
+                 owners.append(incoming)
+         current = self.current_asset_observation(pick_id) if not exercise else {}
+         owner = current.get('current_observed_owner')
+-        uncertain_chronology = any(not e.get('occurred_at') for e in events
+-                                   if e['event_type'] not in {'pick_snapshot', 'pick_exercise'}
+-                                   and e['event_status'].casefold() in COMPLETED_STATUSES)
+-        last_holder = owners[-1] if owners and not uncertain_chronology else None
++        last_transfer = transfers[-1] if transfers and not uncertain_chronology else None
++        last_holder = last_transfer.get('to_franchise_id') if last_transfer else None
+         transition_unresolved = bool(owner and (chain_gaps or uncertain_chronology or last_holder and owner != last_holder))
++        original_franchise = franchise_id(self.league_id, parts.get('original_roster'))
++        def historical_label(franchise, season):
++            reader = getattr(self.store, 'retained_franchise_label', None)
++            return (reader(self.league_id, season, franchise) if reader else None) or self.franchise_label(franchise, season)
+         readable_events = [{**event,
+                             'from_franchise_name': self.franchise_label(event.get('from_franchise_id'), event.get('season')),
+                             'to_franchise_name': self.franchise_label(event.get('to_franchise_id'), event.get('season'))}
+@@ -734,22 +738,24 @@ class HistoricalAssetGraph:
+             "schema_version": HISTORICAL_ASSET_GRAPH_SCHEMA_VERSION,
+             "pick_id": pick_id,
+             "season": parts.get("season"), "round": parts.get("round"),
+-            "original_franchise_id": franchise_id(self.league_id, parts.get("original_roster")),
++            "original_franchise_id": original_franchise,
++            "original_franchise_season_label": historical_label(original_franchise, exercise['season']) if exercise else None,
+             "owner_chain": owners,
+             "ownership_chain_gaps": chain_gaps,
+             "current_owner": owner,
+             "current_owner_observation": current,
+             "current_owner_transition_unresolved": transition_unresolved,
+             "last_observed_holder": last_holder,
+-            "last_observed_holder_name": self.franchise_label(last_holder, events[-1].get('season')) if events and last_holder else None,
++            "last_observed_holder_name": historical_label(last_holder, last_transfer['season']) if last_holder else None,
+             "events": readable_events,
+             "exercised": bool(exercise), "conversion_state": "confirmed" if exercise else "not_confirmed_from_available_evidence", "selected_player_id": selected_player,
+             "selected_player_url": f"/players/{selected_player.removeprefix('DTOS-P-')}" if selected_player else None,
+             "selected_player_name": self.player_identity(selected_player)['display_label'] if selected_player else None,
+             "selected_player_observation": self.current_asset_observation(selected_player) if selected_player else None,
+             "slot_status": "determined" if exercise else "unknown",
+-            "reconciliation_status": ("current_source_transition_unresolved" if transition_unresolved else "ownership_chain_gap" if chain_gaps else
+-                                      "uncertain_chronology" if any(not e.get("occurred_at") for e in events if e["event_type"] not in {"pick_snapshot", "pick_exercise"}) else "verified" if owners else "no_historical_events"),
++            "reconciliation_status": ("current_source_transition_unresolved" if transition_unresolved else
++                                      "uncertain_chronology" if uncertain_chronology else "ownership_chain_gap" if chain_gaps else
++                                      "verified" if owners else "no_historical_events"),
+             "provenance": ["Sleeper drafts", "Sleeper traded-pick transaction snapshots"],
+         }
+ 
+diff --git a/src/core/history_context/store.py b/src/core/history_context/store.py
+index 4acdbff..662934c 100644
+--- a/src/core/history_context/store.py
++++ b/src/core/history_context/store.py
+@@ -238,6 +238,31 @@ class CanonicalHistoryStore:
+             families.add('playoff_result')
+         return families
+ 
++    @staticmethod
++    def _current_transaction_periods(current, league_id, season, retained):
++        from .transaction_periods import compatible
++
++        active = current.get('league') or {}
++        buckets = current.get('season_transactions')
++        retained_league = retained.get('league') or active
++        if (not compatible(current, league_id, season)
++                or str(retained_league.get('league_id')) != str(league_id) or not isinstance(buckets, dict)):
++            return None, []
++        old_buckets = retained.get('transactions')
++        merged = dict(old_buckets) if isinstance(old_buckets, dict) else {}
++        last_valid = []
++        found = False
++        for key, value in buckets.items():
++            if not str(key).isdigit() or not 0 <= int(key) <= 18:
++                continue
++            found = True
++            key = str(int(key))
++            if not isinstance(value, list) and isinstance(merged.get(key), list):
++                last_valid.append(int(key))
++            else:
++                merged[key] = value
++        return (merged if found else None), last_valid
++
+     def source_coverage(self, league_id: str, *, season: int | None = None) -> dict[str, Any]:
+         """Bounded retained acquisition facts, without provider access or writes."""
+         from .recovery import HistoricalCheckpoints
+@@ -251,10 +276,14 @@ class CanonicalHistoryStore:
+         for year in selected:
+             cached = sleeper_season_cache.read(league_id, year)
+             weeks, context = self._current_matchup_source(current, league_id, year)
+-            if cached or weeks:
+-                facts = dict(cached.facts) if cached else {'league': current.get('league') or {}}
++            facts = dict(cached.facts) if cached else {}
++            transactions, _ = self._current_transaction_periods(current, league_id, year, facts)
++            if cached or weeks or transactions is not None:
++                facts.setdefault('league', current.get('league') or {})
+                 if weeks:
+                     facts['matchups'] = {**(facts.get('matchups') or {}), **weeks}
++                if transactions is not None:
++                    facts['transactions'] = transactions
+                 coverage = season_coverage(facts, year)
+                 if weeks:
+                     coverage['active_matchup_source'] = context
+@@ -288,24 +317,12 @@ class CanonicalHistoryStore:
+             # A current activity list is not proof that weekly buckets were acquired.
+             if not league and str(current_year) == str(year):
+                 league = current.get('league') or {}
+-            retained_periods = []
+-            used_current = False
+             active = current.get('league') or {}
+-            buckets = current.get('season_transactions')
+-            if (str(current_year) == str(year) and str(active.get('league_id')) == str(league_id)
+-                    and str(league.get('league_id')) == str(league_id) and isinstance(buckets, dict) and buckets):
+-                merged = dict(facts.get('transactions') or {})
+-                for key, value in buckets.items():
+-                    if not str(key).isdigit() or not 0 <= int(key) <= 18:
+-                        continue
+-                    key = str(int(key))
+-                    if not isinstance(value, list) and isinstance(merged.get(key), list):
+-                        retained_periods.append(int(key))
+-                    else:
+-                        merged[key] = value
++            merged, retained_periods = self._current_transaction_periods(current, league_id, year, facts)
++            used_current = merged is not None
++            if used_current:
+                 facts = {'league': active, 'transactions': merged}
+                 league = active
+-                used_current = True
+             reference = next((r for r in chain.get('seasons') or [] if r.get('season') == year), {})
+             declared_season = league.get('season', reference.get('season'))
+             source_identity_compatible = (str(declared_season) == str(year) and bool(league.get('league_id') or reference.get('league_id'))
+@@ -349,6 +366,22 @@ class CanonicalHistoryStore:
+         return {'league_id': league_id, 'seasons': rows, 'provider_requests': 0,
+                 'scope': 'Retained transaction acquisition only; no weekly scoring reconstruction.'}
+ 
++    def retained_franchise_label(self, league_id: str, season: int, franchise: str | None) -> str | None:
++        prefix = f'{league_id}:franchise:'
++        if not franchise or not franchise.startswith(prefix):
++            return None
++        source = sleeper_season_cache.sections(league_id, season, ('league', 'rosters', 'users'))
++        if str((source.get('league') or {}).get('season')) != str(season):
++            return None
++        matches = [row for row in object_rows(source.get('rosters'))
++                   if str(row.get('roster_id')) == franchise.removeprefix(prefix)]
++        owner = matches[0].get('owner_id') if len(matches) == 1 else None
++        users = [row for row in object_rows(source.get('users')) if owner and str(row.get('user_id')) == str(owner)]
++        if len(users) == 1:
++            user = users[0]
++            return mapping(user.get('metadata')).get('team_name') or user.get('display_name')
++        return None
++
+     def historical_availability(self, league_id: str, season: int) -> dict[str, Any]:
+         from .recovery import HistoricalCheckpoints
+         cached = sleeper_season_cache.read(league_id, season)
+diff --git a/tests/test_current_season_franchise_history.py b/tests/test_current_season_franchise_history.py
+index 4e8ca4d..d5d5dd0 100644
+--- a/tests/test_current_season_franchise_history.py
++++ b/tests/test_current_season_franchise_history.py
+@@ -156,6 +156,27 @@ class CurrentSeasonRuntimeHistoryTests(unittest.IsolatedAsyncioTestCase):
+         self.assertIn('Not retrieved: weeks 0',html)
+         self.assertNotIn('No completed transaction activity in the fully acquired',html)
+ 
++    async def test_transactions_archive_matches_restored_periods_and_distinguishes_empty_from_unqueried(self):
++        from routes.transactions import create_transactions_router
++        refresh = Mock(side_effect=AssertionError('No transaction refresh on read'))
++        async def prepared():
++            pass
++        self.client.app.include_router(create_transactions_router(
++            ensure_fresh=prepared, refresh_transactions=refresh,
++            require_data=lambda: self.runtime.state['data'], state={}, page=lambda _, body: HTMLResponse(body)))
++        with patch('routes.transactions.canonical_history_store', self.store):
++            await self.restore()
++            for week, text in ((2, '1 archived transactions'), (3, 'Sleeper returned no transactions'),
++                               (0, 'DTOS has not retrieved transactions')):
++                with self.subTest(week=week):
++                    response = self.client.get(f'/transactions?scope=current_season&week={week}')
++                    self.assertEqual(response.status_code, 200)
++                    self.assertIn(text, response.text)
++                    self.assertIn('observed: 2', response.text)
++                    self.assertIn('observed empty: 1, 3, 4, 5, 6, 7, 8', response.text)
++        refresh.assert_not_called()
++        self.sync.assert_not_called()
++
+     async def test_stale_context_close_cannot_release_newer_publication(self):
+         await self.restore()
+         first = self.runtime
+diff --git a/tests/test_historical_tracker_phase2.py b/tests/test_historical_tracker_phase2.py
+index 276b2b7..de3afbc 100644
+--- a/tests/test_historical_tracker_phase2.py
++++ b/tests/test_historical_tracker_phase2.py
+@@ -145,6 +145,45 @@ class TrackerPhase2Tests(unittest.TestCase):
+         self.assertIsNone(dossier["current_owner"])
+         self.assertIsNone(self.graph().pick_dossier("PICK-2027-R1-ORIG4")["current_owner"])
+ 
++    def test_pick_keeps_historical_franchise_name_and_last_holder_without_current_ledger(self):
++        dossier = self.graph().pick_dossier(PICK)
++        historic = self.graph().franchise_label(dossier['original_franchise_id'], 2026)
++        self.assertNotEqual(historic, 'Franchise 7')
++        self.data['teams'][6]['team_name'] = 'New franchise name after the documented draft'
++        converted = self.client.get('/picks/' + PICK)
++        self.assertEqual(converted.status_code, 200)
++        self.assertIn(historic + '</b><span>Original franchise', converted.text)
++        self.assertNotIn('New franchise name after the documented draft</b>', converted.text)
++        self.assertIn(dossier['selected_player_name'], converted.text)
++
++        facts = copy.deepcopy(self.fixture.sources[0])
++        first_leg = dict(type='trade', status='complete', transaction_id='known-pick-leg',
++            created=1773000000000, roster_ids=[7, 3], draft_picks=[
++                dict(season='2028', round=3, roster_id=7, previous_owner_id=7, owner_id=3)])
++        second_leg = dict(type='trade', status='complete', transaction_id='second-pick-leg',
++            created=1773100000000, roster_ids=[3, 4], draft_picks=[
++                dict(season='2028', round=3, roster_id=7, previous_owner_id=3, owner_id=4)])
++        facts['transactions']['5'].extend([first_leg, copy.deepcopy(first_leg)])
++        facts['transactions']['4'] = [second_leg]
++        facts['transactions']['6'] = [{**second_leg, 'status': 'pending', 'transaction_id': 'pending-pick-leg'}]
++        self.publish(facts)
++        right = 'PICK-2028-R3-ORIG7'
++        unbound = self.client.get('/picks/' + right)
++        graph = self.graph()
++        last = graph.franchise_label(DAY + ':franchise:4', 2026)
++        pick = graph.pick_dossier(right)
++        self.assertEqual(pick['owner_chain'], [DAY+':franchise:'+str(i) for i in (7, 3, 4)])
++        self.assertEqual(sum(r['source_record_id'] == 'known-pick-leg' for r in pick['events']), 1)
++        self.assertIn(last + '</b><span>Last recorded holder', unbound.text)
++        self.assertIn('Current ownership could not be confirmed', unbound.text)
++        self.assertNotIn('>Trade For</a>', unbound.text)
++        second_leg['created'] = first_leg['created']
++        self.publish(facts)
++        ambiguous = self.graph().pick_dossier(right)
++        self.assertEqual(ambiguous['reconciliation_status'], 'uncertain_chronology')
++        self.assertIsNone(ambiguous['last_observed_holder'])
++        self.assertIn('No holder confirmed', self.client.get('/picks/' + right).text)
++
+     def test_known_completed_trade_survives_unavailable_other_bucket(self):
+         facts = copy.deepcopy(self.fixture.cache.read(DAY, 2023).facts)
+         facts["transactions"]["2"] = None
+diff --git a/tests/test_history_followthrough_browser.py b/tests/test_history_followthrough_browser.py
+index a23ec82..984e7b0 100644
+--- a/tests/test_history_followthrough_browser.py
++++ b/tests/test_history_followthrough_browser.py
+@@ -86,6 +86,9 @@ class HistoryFollowThroughBrowserTests(unittest.TestCase):
+                                 p.locator('.timeline-sides a[href="'+pick+'"]').first.click()
+                                 checked(pick)
+                                 self.assertIn('Pick used in draft',p.locator('body').inner_text())
++                                self.assertIn('Denzel Boston',p.locator('.pick-dossier').inner_text())
++                                if destination:
++                                    p.screenshot(path=str(destination/f'Day-exercised-pick-{width}.png'))
+                                 p.locator('a[href="'+player+'"]').first.click()
+                                 checked(player)
+                                 career = p.get_by_text('Day Traders Career History', exact=True)
+@@ -134,10 +137,29 @@ class HistoryFollowThroughBrowserTests(unittest.TestCase):
+                                 p.reload()
+                                 checked(history+'?events_page=2')
+                                 self.assertEqual(p.locator('#dtos-back').get_attribute('href'),history)
++                                p.select_option('#fh-season', '2026')
++                                p.get_by_role('button', name='Show period').click()
++                                checked(history+'?season=2026')
++                                filtered_page = history+'?events_page=2&season=2026'
++                                p.locator('a[href="'+filtered_page+'"]').click()
++                                checked(filtered_page)
++                                p.locator('.franchise-timeline a[href="'+root+'"]').click()
++                                checked(root)
++                                back = p.locator('#dtos-back')
++                                self.assertEqual(back.get_attribute('href'), filtered_page)
++                                back.click()
++                                checked(filtered_page)
++                                self.assertEqual(p.locator('#fh-season').input_value(), '2026')
++                                activities = '/transactions?scope=current_season&week=2'
++                                p.goto(origin+activities)
++                                checked(activities)
++                                if destination:
++                                    p.screenshot(path=str(destination/f'Day-archive-period-{width}.png'))
++                                self.assertIn('DTOS has not retrieved transactions for Week 2', p.locator('body').inner_text())
+                                 records.append(dict(control='Day retained chain plus disposable pagination',width=width,height=height,
+                                     chain=trace,original=fixtures.ROOT,pick=fixtures.PICK,later=fixtures.LATER,
+                                     keyboard=True,touch_emulated=width<500,overflow=False,extra_disclosure_requests=0,
+-                                    pagination_return=True,forward_reload=True))
++                                    pagination_return=True,season_filter_return=True,forward_reload=True))
+                                 # A genuine selected-membership change cannot replay Day history.
+                                 old_scope=p.locator('meta[name="dtos-navigation-scope"]').get_attribute('content')
+                                 f.accounts.activate('account-a',fixtures.source.ARK)
+diff --git a/tests/test_transactions.py b/tests/test_transactions.py
+index 1cadc57..7bf3e19 100644
+--- a/tests/test_transactions.py
++++ b/tests/test_transactions.py
+@@ -99,6 +99,8 @@ class TransactionsCenterTests(unittest.TestCase):
+             ({"date_to": "2026-01-01"}, 1),
+             ({"q": "trade-1"}, 1),
+             ({"q": "2027 round 2"}, 1),
++            ({"status": "completed"}, 3),
++            ({"status": "pending"}, 0),
+         )
+         for filters, expected in cases:
+             with self.subTest(filters=filters):
+@@ -118,6 +120,18 @@ class TransactionsCenterTests(unittest.TestCase):
+         self.assertEqual(view["total_filtered"], 3)
+         self.assertEqual(view["transactions"][0]["id"], "trade-1")
+ 
++    def test_exact_duplicate_and_pending_status_keep_results_and_counts_consistent(self) -> None:
++        trade = self.data["transactions"][0]
++        pending = {**trade, "transaction_id": "pending-trade", "status": "pending"}
++        rejected = {**trade, "transaction_id": "rejected-trade", "status": "rejected"}
++        self.data["transactions"] = [trade, dict(trade), pending, rejected]
++        for status, identity in (("complete", "trade-1"), ("pending", "pending-trade"), ("failed", "rejected-trade")):
++            with self.subTest(status=status):
++                view = transaction_center(self.data, {"status": status})
++                self.assertEqual([row["id"] for row in view["transactions"]], [identity])
++                self.assertEqual(view["total"], 3)
++                self.assertEqual(view["summary"]["trades"], 1)
++
+ 
+ class TransactionSyncTests(unittest.IsolatedAsyncioTestCase):
+     def setUp(self) -> None:
