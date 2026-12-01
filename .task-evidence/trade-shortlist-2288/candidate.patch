@@ -1,0 +1,752 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e2954ba..7cc6f41 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.73 / build 2288 — Trade For shortlist
++
++- Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.
++- Review the original date and evidence, compare the package or load it for explicit reevaluation.
++
+ ## v1.22.72 / build 2287 — Compare Trade For targets
+ 
+ - Pin evaluated offers across two targets and compare their projected lineup effects with keeping your roster.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index a947472..3621fff 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.73 / build 2288 — Trade For shortlist
++
++- Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.
++- Review the original date and evidence, compare the package or load it for explicit reevaluation.
++
+ ## v1.22.72 / build 2287 — Compare Trade For targets
+ 
+ - Pin evaluated offers across two targets and compare their projected lineup effects with keeping your roster.
+diff --git a/app_metadata.py b/app_metadata.py
+index 1252ef1..9b92de5 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.72"
+-PRODUCT_VERSION = "1.22.72"
+-BUILD_NUMBER = 2287
+-RELEASE_CODENAME = "Trade For Cross-Target Comparison"
++VERSION = "1.22.73"
++PRODUCT_VERSION = "1.22.73"
++BUILD_NUMBER = 2288
++RELEASE_CODENAME = "Trade For Shortlist"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/dtos_app.py b/dtos_app.py
+index f7cef21..be429c8 100644
+--- a/dtos_app.py
++++ b/dtos_app.py
+@@ -48,6 +48,7 @@ from routes.public_entry import create_public_entry_router
+ from routes.settings import create_settings_router
+ from routes.teams import create_teams_router
+ from routes.trades import create_trades_router
++from routes.trade_shortlist import create_trade_shortlist_router
+ from routes.transactions import create_transactions_router
+ from routes.valuation import create_valuation_router
+ from routes.projections import create_projections_router
+@@ -1139,6 +1140,8 @@ app.include_router(
+     )
+ )
+ 
++app.include_router(create_trade_shortlist_router(store=lambda: account_store, page=page))
++
+ app.include_router(
+     create_fois_router(
+         service=fois_service,
+diff --git a/routes/front_offices.py b/routes/front_offices.py
+index fff1b2b..0fad874 100644
+--- a/routes/front_offices.py
++++ b/routes/front_offices.py
+@@ -30,7 +30,8 @@ def create_front_offices_router(*, ensure_fresh: Callable[[], Awaitable[None]],
+         await ensure_fresh()
+         return page(
+             "Front Office Intelligence",
+-            front_office_center(await view(front_office)),
++            '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
++            + front_office_center(await view(front_office)),
+         )
+ 
+     @router.get("/api/front-offices", response_class=JSONResponse)
+diff --git a/routes/trade_shortlist.py b/routes/trade_shortlist.py
+new file mode 100644
+index 0000000..eb3e050
+--- /dev/null
++++ b/routes/trade_shortlist.py
+@@ -0,0 +1,138 @@
++"""Private shortlist reads reuse recorded evidence, with explicit writes only."""
++from html import escape
++import hmac
++import json
++import re
++from urllib.parse import parse_qs, urlencode
++
++from fastapi import APIRouter, HTTPException, Request
++from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
++
++from services.trade_workspace_context import workspace_binding
++from src.core.accounts import trade_shortlist as saved
++from src.core.request_execution import run_manager_read
++from src.platform.account_context import current_account
++
++
++def _account():
++    account = current_account()
++    if not account or not account.csrf_token:
++        raise HTTPException(401, "Sign in to view your saved offers.")
++    if not account.membership or not account.membership.roster_id:
++        raise HTTPException(403, "Choose a connected league and franchise.")
++    return account
++
++
++def _binding(account):
++    member = account.membership
++    return workspace_binding(member.league_id, member.roster_id)
++
++
++def _check_binding(account, supplied):
++    if not isinstance(supplied, str) or not hmac.compare_digest(_binding(account), supplied):
++        raise HTTPException(409, "Your league or session changed. Reopen the shortlist.")
++
++
++async def _body(request):
++    raw = bytearray()
++    async for chunk in request.stream():
++        if len(raw) + len(chunk) > saved.MAX_BYTES + 4096:
++            raise HTTPException(413, "This assessment exceeds the saved-offer size limit.")
++        raw.extend(chunk)
++    return bytes(raw)
++
++
++def _card(record, account):
++    entry = record['snapshot']
++    s = entry['summary']
++    lineup = s.get('lineup') or {}
++    delta = lineup.get('delta')
++    impact = "Projected lineup change unavailable in this assessment."
++    if type(delta) in (int, float) and lineup.get('state') in ('supported', 'provisional'):
++        qualifier = ' · provisional' if lineup['state'] == 'provisional' else ''
++        impact = f"Week {entry['baseline'].get('week', 'unverified')} · {delta:+.2f} projected starting-lineup points{qualifier}"
++    assets = "".join(
++        f"<h3>{title}</h3><ul>" + "".join(
++            f"<li>{escape(a['label'])} <small>{escape(a['id'])}</small></li>" for a in entry['assets'][side]
++        ) + "</ul>" for side, title in (('sent', 'You send'), ('received', 'You receive'))
++    )
++    mode = 'Custom DTOS' if s['mode'] == 'custom' else 'Neutral Market'
++    quote = s.get('personal' if s['mode'] == 'custom' else 'neutral') or {}
++    prices = "Package value unavailable in this assessment."
++    if quote.get('availability') == 'full' and all(type(quote.get(k)) in (int, float) for k in ('sent', 'received')):
++        prices = f"{quote['sent']:g} sent / {quote['received']:g} received"
++    identifier = escape(record['offer_id'])
++    url = "/trades/trade-for?" + urlencode(dict(front_office=account.membership.roster_id, shortlist=record['offer_id']))
++    # Print the stored ISO UTC instant in readable UTC with an exact time element.
++    when = record['evaluated_at']
++    return (f'<article class="card shortlist-offer"><h2>{escape(entry["target"]["label"])}</h2>'
++            f'<p><strong>{escape(impact)}</strong></p><p>{escape(str(s.get("cost") or "Key cost unverified."))}</p>'
++            f'<p>Evaluated <time datetime="{escape(when)}">{escape(when[:16].replace("T", " "))} UTC</time></p>'
++            f'{assets}<details><summary>Original assessment breakdown</summary>'
++            f'<p>{mode} · {escape(prices)}</p><p>{escape(s["verdict"])} · {escape(s["partner"])}</p>'
++            f'<p>{escape(str(s.get("partnerReason") or "Counterparty benefit unverified."))}</p></details>'
++            f'<a class="ds-action" href="{escape(url)}">Open in Trade For comparison</a>'
++            f'<form action="/front-offices/shortlist/remove" method="post">'
++            f'<input type="hidden" name="csrf_token" value="{escape(account.csrf_token)}">'
++            f'<input type="hidden" name="binding" value="{_binding(account)}">'
++            f'<input type="hidden" name="offer_id" value="{identifier}">'
++            '<button type="submit" class="ds-action">Remove saved offer</button></form></article>')
++
++
++def create_trade_shortlist_router(*, store, page):
++    router = APIRouter()
++
++    async def scoped(fn, account, *args):
++        try:
++            return await run_manager_read(lambda: fn(store(), account, *args))
++        except PermissionError as exc:
++            raise HTTPException(403, "This saved offer is outside your active franchise.") from exc
++
++    @router.get("/front-offices/shortlist", response_class=HTMLResponse)
++    async def shortlist_page():
++        account = _account()
++        rows = await scoped(saved.read, account)
++        cards = "".join(_card(row, account) for row in rows)
++        return page("Trade shortlist",
++                    '<style>.shortlist-offer{overflow-wrap:anywhere}.shortlist-offer summary{min-height:44px;'
++                    'padding:10px 0}.shortlist-offer .ds-action{min-height:44px;margin:4px 0}'
++                    '.shortlist-offer form{margin-top:6px}</style>'
++                    '<header class="card"><p>Original evaluations and dates. '
++                    'Open an offer to check current evidence and decide whether to evaluate it again.</p>'
++                    '<a class="ds-action" href="/front-offices">Front Office</a></header>'
++                    + (cards or '<p>No saved offers in this league. Save a completed offer from Trade For.</p>'))
++
++    @router.post("/api/trade-shortlist", status_code=201)
++    async def save_offer(request: Request):
++        account = _account()
++        try:
++            body = json.loads(await _body(request))
++            _check_binding(account, body["scope"]["binding"])
++            identifier = await scoped(saved.save, account, body)
++        except OverflowError as exc:
++            raise HTTPException(409, "Your shortlist is full. Remove an offer before saving another.") from exc
++        except (KeyError, TypeError, ValueError, AttributeError, RecursionError) as exc:
++            raise HTTPException(422, "This completed assessment cannot be saved in the shortlist.") from exc
++        return JSONResponse({"offer_id": identifier}, status_code=201, headers={"Cache-Control": "no-store, private"})
++
++    @router.get("/api/trade-shortlist/{offer_id}")
++    async def read_offer(offer_id: str):
++        account = _account()
++        rows = await scoped(saved.read, account, offer_id)
++        if not rows:
++            raise HTTPException(404, "Saved offer unavailable in this league.")
++        row = rows[0]
++        row["snapshot"]["scope"]["binding"] = _binding(account)
++        return JSONResponse(row, headers={"Cache-Control": "no-store, private"})
++
++    @router.post("/front-offices/shortlist/remove")
++    async def remove_offer(request: Request):
++        account = _account()
++        body = parse_qs((await _body(request)).decode("utf-8", errors="replace"))
++        _check_binding(account, body.get("binding", [None])[0])
++        identifier = body.get("offer_id", [""])[0]
++        if not re.fullmatch(r"[a-f0-9]{32}", identifier) or not await scoped(saved.remove, account, identifier):
++            raise HTTPException(404, "Saved offer unavailable in this league.")
++        return RedirectResponse("/front-offices/shortlist", status_code=303)
++
++    return router
+diff --git a/src/core/accounts/store.py b/src/core/accounts/store.py
+index cefb221..f488e7a 100644
+--- a/src/core/accounts/store.py
++++ b/src/core/accounts/store.py
+@@ -12,7 +12,7 @@ from typing import Any, Iterator
+ 
+ from .models import AccountContext, LeagueMembership
+ 
+-ACCOUNT_SCHEMA_VERSION = 4
++ACCOUNT_SCHEMA_VERSION = 5
+ 
+ 
+ def _now() -> str:
+@@ -97,6 +97,15 @@ CREATE TABLE IF NOT EXISTS account_franchise_goals(
+   revision INTEGER NOT NULL CHECK(revision>0), updated_at TEXT NOT NULL,
+   PRIMARY KEY(account_id,league_id,roster_id)
+ );
++CREATE TABLE IF NOT EXISTS account_trade_shortlist(
++  account_id TEXT NOT NULL, league_id TEXT NOT NULL,
++  roster_id INTEGER NOT NULL CHECK(roster_id>0),
++  offer_id TEXT NOT NULL, evaluation_id TEXT NOT NULL, evaluated_at TEXT NOT NULL,
++  document_json TEXT NOT NULL CHECK(length(CAST(document_json AS BLOB))<=65536),
++  PRIMARY KEY(account_id,league_id,roster_id,offer_id),
++  UNIQUE(account_id,league_id,roster_id,evaluation_id),
++  FOREIGN KEY(account_id,league_id) REFERENCES account_league_memberships(account_id,league_id) ON DELETE CASCADE
++);
+ """
+ 
+ 
+diff --git a/src/core/accounts/trade_shortlist.py b/src/core/accounts/trade_shortlist.py
+new file mode 100644
+index 0000000..af17782
+--- /dev/null
++++ b/src/core/accounts/trade_shortlist.py
+@@ -0,0 +1,124 @@
++"""Bounded private snapshots of completed Trade For offers."""
++from contextlib import closing
++from datetime import datetime, timezone
++import json
++from uuid import uuid4
++
++MAX_OFFERS = 8
++MAX_BYTES = 65_536
++
++
++def _scope(db, account):
++    member = account.membership
++    if not member or not member.roster_id or not account.csrf_token:
++        raise PermissionError
++    scope = account.account_id, member.league_id, member.roster_id
++    if not db.execute(
++        """SELECT 1 FROM account_league_memberships m JOIN accounts a USING(account_id)
++           WHERE m.account_id=? AND m.league_id=? AND m.roster_id=? AND m.status='active'
++           AND a.active_league_id=m.league_id AND a.status='active'""", scope
++    ).fetchone():
++        raise PermissionError
++    return scope
++
++
++def _snapshot(entry, scope):
++    assets, proposal = entry["assets"], entry["proposal"]
++    target, summary, context = entry["target"], entry["summary"], entry["context"]
++    if entry["schema"] != 1 or entry["scope"]["league"] != scope[1] or entry["scope"]["roster"] != scope[2]:
++        raise ValueError
++    if proposal["active_roster_id"] != scope[2] or type(proposal["partner_roster_id"]) is not int or proposal["partner_roster_id"] <= 0 or proposal["partner_roster_id"] == scope[2]:
++        raise ValueError
++    clean_assets = {}
++    for side in ("sent", "received"):
++        items = assets[side]
++        if not isinstance(items, list) or not 1 <= len(items) <= 32:
++            raise ValueError
++        if any(not isinstance(a["id"], str) or not 1 <= len(a["id"]) <= 256
++               or not isinstance(a["label"], str) or not 1 <= len(a["label"]) <= 512 for a in items):
++            raise ValueError
++        ids = [a["id"] for a in items]
++        if len(set(ids)) != len(ids) or ids != proposal["assets_" + side]:
++            raise ValueError
++        clean_assets[side] = [{k: a[k] for k in ("id", "label", "kind") if k in a} for a in items]
++    if any(not isinstance(entry[key], dict) for key in ("baseline", "proposal", "summary", "context", "target")):
++        raise ValueError
++    if any(summary.get(key) is not None and not isinstance(summary[key], dict)
++           for key in ("lineup", "depth", "capacity", "neutral", "personal", "windows", "personalContext")):
++        raise ValueError
++    if set(proposal["assets_sent"]) & set(proposal["assets_received"]):
++        raise ValueError
++    if not isinstance(summary["verdict"], str) or not isinstance(summary["partner"], str) or summary["mode"] not in {"neutral", "custom"}:
++        raise ValueError
++    if not any(target["id"] == a["id"] and target["label"] == a["label"] for a in clean_assets["received"]):
++        raise ValueError
++    identity = context["identity"]
++    evaluation = context["evaluation"]
++    evaluation_id = evaluation["provenance"]["evaluation_id"]
++    if not isinstance(evaluation_id, str) or not 1 <= len(evaluation_id) <= 256 or identity["tradeForTarget"] != target["id"]:
++        raise ValueError
++    captured = datetime.fromisoformat(identity["captured_at"])
++    if captured.tzinfo is None:
++        raise ValueError
++    clean = {k: entry[k] for k in ("schema", "baseline", "proposal", "summary", "id", "target", "tradeProtections")}
++    if not isinstance(clean["id"], str) or len(clean["id"]) > 17_000:
++        raise ValueError
++    clean["assets"] = clean_assets
++    if clean["tradeProtections"] is not None and (
++        not isinstance(clean["tradeProtections"], dict)
++        or set(clean["tradeProtections"]) != {"protectedAssets", "excludedAssets", "overrideSavedProtections"}
++        or any(not isinstance(ids, list) or len(ids) > 128 or not all(isinstance(x, str) and len(x) <= 256 for x in ids)
++               for ids in clean["tradeProtections"].values())
++    ):
++        raise ValueError
++    clean["scope"] = {"league": scope[1], "roster": scope[2]}
++    clean["context"] = {k: context[k] for k in ("identity", "recorded_lineup_text",
++        "acquisition_comparison", "draft_capital_record", "exploration", "proposal_presentation", "stale_reason") if k in context}
++    clean["context"]["identity"] = {k: v for k, v in identity.items() if k not in {"binding", "personalization"}}
++    # The comparison consumes recorded structured evidence. Raw HTML and
++    # session-bound metadata never become part of the durable record.
++    clean["context"]["evaluation"] = {k: evaluation[k] for k in ("provenance", "decision_context",
++        "dimensions", "major_risks", "major_limitations") if k in evaluation}
++    raw = json.dumps(clean, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
++    if len(raw.encode()) > MAX_BYTES:
++        raise ValueError
++    return evaluation_id, captured.astimezone(timezone.utc).isoformat(), raw
++
++
++def save(store, account, entry):
++    with store.transaction() as db:
++        scope = _scope(db, account)
++        evaluation, captured, raw = _snapshot(entry, scope)
++        where = "account_id=? AND league_id=? AND roster_id=?"
++        previous = db.execute("SELECT offer_id FROM account_trade_shortlist WHERE "
++                              + where + " AND evaluation_id=?", (*scope, evaluation)).fetchone()
++        if previous:
++            return previous["offer_id"]
++        if (db.execute("SELECT count(*) FROM account_trade_shortlist WHERE " + where, scope).fetchone()[0] >= MAX_OFFERS
++                or db.execute("SELECT count(*) FROM account_trade_shortlist WHERE account_id=?", scope[:1]).fetchone()[0] >= 48):
++            raise OverflowError
++        identifier = uuid4().hex
++        db.execute("INSERT INTO account_trade_shortlist VALUES(?,?,?,?,?,?,?)",
++                   (*scope, identifier, evaluation, captured, raw))
++        return identifier
++
++
++def read(store, account, identifier=None):
++    with closing(store.connect()) as db:
++        db.execute("BEGIN")
++        scope = _scope(db, account)
++        sql = """SELECT offer_id,evaluated_at,document_json FROM account_trade_shortlist
++                 WHERE account_id=? AND league_id=? AND roster_id=?"""
++        if identifier is not None:
++            sql += " AND offer_id=?"
++            scope = (*scope, identifier)
++        rows = db.execute(sql + " ORDER BY evaluated_at DESC,offer_id LIMIT ?", (*scope, MAX_OFFERS)).fetchall()
++    return [dict(offer_id=r["offer_id"], evaluated_at=r["evaluated_at"],
++                 snapshot=json.loads(r["document_json"])) for r in rows]
++
++
++def remove(store, account, identifier):
++    with store.transaction() as db:
++        scope = _scope(db, account)
++        return db.execute("""DELETE FROM account_trade_shortlist
++            WHERE account_id=? AND league_id=? AND roster_id=? AND offer_id=?""", (*scope, identifier)).rowcount == 1
+diff --git a/src/platform/league_context.py b/src/platform/league_context.py
+index 922229b..14dfcb6 100644
+--- a/src/platform/league_context.py
++++ b/src/platform/league_context.py
+@@ -71,6 +71,11 @@ def _source_independent(path: str) -> bool:
+     Authentication/CSRF stays in the outer account boundary. Account actions
+     explicitly prepare their intended league before committing user intent.
+     """
++    route = path.rstrip("/")
++    if route in {"/front-offices/shortlist", "/front-offices/shortlist/remove", "/api/trade-shortlist"} or (
++        route.startswith("/api/trade-shortlist/") and "/" not in route.removeprefix("/api/trade-shortlist/")
++    ):
++        return True
+     return path in {"/favicon.ico", "/account", "/api/account", "/health", "/health/", "/health/live", "/health/live/", "/health/ready", "/health/ready/", "/api/status", "/api/status/", "/welcome", "/welcome/"} or path.startswith(
+         ("/account/", "/api/account/", "/static/")
+     )
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index b3c3ea0..ace335a 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -382,7 +382,7 @@
+       const rows = entries();
+       const selected = rows.findIndex(row => row.id === entry.id);
+       if (selected !== -1) {
+-        if (entry.target && !rows[selected].target) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
++        if (entry.context?.stale_reason || (entry.target && !rows[selected].target)) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
+         else open();
+         return true;
+       }
+@@ -394,7 +394,7 @@
+       choices.append(button('Keep both selected offers', () => choices.remove())); source.after(choices); return true;
+     }
+     refresh();
+-    return {add, refresh};
++    return {add, refresh, open};
+   }
+   const api = {recordedPeriod, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 793ac41..ad9209c 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -91,6 +91,7 @@
+   const tabOwner = tradeTabOwner();
+   const replacePage = url => window.dtosNavigation ? window.dtosNavigation.replace(url) : location.replace(url);
+   const el = id => document.getElementById(id), active = Number(root.dataset.frontOffice);
++  const savedOfferId = new URL(location.href).searchParams.get('shortlist');
+   const comparisonTargetEntry = new URL(location.href).searchParams.get('choose_target') === '1';
+   const calculator = root.dataset.tradeWorkflow === 'calculator';
+   const marketEditor = calculator || root.dataset.tradeWorkflow === 'create';
+@@ -978,14 +979,75 @@
+     render(); form.append(node('p', 'Pins stay with this league and franchise.'), input, choices);
+     return form;
+   }
+-  function addComparisonControl(target, row, context, pin = false) {
++  const recordedTradeProtections = () => Object.fromEntries(['protectedAssets', 'excludedAssets', 'overrideSavedProtections']
++    .map(key => [key, [...session[key]].sort()]));
++  async function openSavedOffer(identifier) {
++    const box = node('section', null, 'tw-trade-essentials');
++    box.append(node('h3', 'Saved Trade For offer'));
++    const status = node('p'); status.setAttribute('role', 'status'); box.append(status);
++    el('trade-comparison-tray').before(box);
++    try {
++      if (!/^[a-f0-9]{32}$/.test(identifier)) throw new Error('Saved offer unavailable in this league.');
++      const response = await fetch('/api/trade-shortlist/' + identifier, {credentials: 'same-origin'});
++      if (!response.ok) throw new Error('Saved offer unavailable in this league.');
++      const record = await response.json(), entry = record.snapshot;
++      if (!window.DTOSOfferComparison.wellFormed(entry) || !window.DTOSOfferComparison.sameScope(entry, comparisonScope()))
++        throw new Error('This saved offer belongs to different league evidence.');
++      entry.retained = true;
++      entry.context = restoreContext(entry.context);
++      const changes = [], prior = entry.context.identity, proposal = entry.proposal;
++      const pool = (owner, ids) => ids.filter(id => !team(owner)?.assets.some(a => a.asset_id === id));
++      const unavailable = [...pool(active, proposal.assets_sent), ...pool(proposal.partner_roster_id, proposal.assets_received)];
++      if (unavailable.length) {
++        const labels = [...entry.assets.sent, ...entry.assets.received];
++        changes.push('These exact assets are no longer tradeable by the original owners: ' +
++          unavailable.map(id => labels.find(a => a.id === id)?.label || id).join(', ') + '.');
++      } else if (entry.baseline.ownership !== comparisonEnvironment().ownership) changes.push('Roster ownership changed since evaluation.');
++      if (entry.tradeProtections && JSON.stringify(entry.tradeProtections) !== JSON.stringify(recordedTradeProtections()))
++        changes.push('Trade protections or exclusions differ from the evaluation.');
++      if (prior.settingsRevision != null && prior.settingsRevision !== workspace.personalization?.revision)
++        changes.push('Saved rankings or personal protections changed.');
++      if (entry.summary.mode !== valuationMode || prior.settingsMode !== workspace.personalization?.mode ||
++          (entry.summary.mode === 'custom' && entry.summary.method !== workspace.personalization?.method))
++        changes.push('Valuation mode or method differs from the evaluation.');
++      if (entry.baseline.projection !== comparisonEnvironment().projection)
++        changes.push('The prepared projection basis changed or is unavailable.');
++      if (changes.length) entry.context.stale_reason = changes.join(' ');
++      status.textContent = 'Evaluated ' + record.evaluated_at.slice(0, 16).replace('T', ' ') +
++        ' UTC · Original evaluation · NOT REVALIDATED.';
++      for (const change of changes) box.append(node('p', change, 'tw-drawback'));
++      const add = node('button', 'Open saved offer in comparison', 'ds-action'); add.type = 'button';
++      add.onclick = () => {
++        if (comparison.add(entry, add) && el('trade-comparison').hidden && session.comparisonOffers.some(row => row.id === entry.id)) comparison.open();
++      };
++      box.append(add); add.click();
++      const load = node('button', 'Load exact draft to reevaluate', 'ds-action'); load.type = 'button';
++      load.disabled = unavailable.length > 0;
++      load.onclick = () => {
++        // Only this explicit action replaces the editable proposal.
++        const row = {proposal, evaluation: entry.context.evaluation, opportunity: null,
++          proposal_presentation: entry.context.proposal_presentation};
++        const conflict = offerConflict(row, entry.target.id);
++        if (conflict) { status.textContent = conflict; return; }
++        session.requiredIncomingAsset = entry.target.id; session.requiredOutgoingAsset = null;
++        session.originWorkflow = 'trade_for';
++        setPartner(proposal.partner_roster_id); selected.sent = [...proposal.assets_sent]; selected.received = [...proposal.assets_received];
++        changed(); el('trade-comparison').hidden = true; review();
++        operationStatus('Exact saved package loaded. Choose Evaluate offer to refresh the assessment.', 'ready');
++        el('trade-run').focus();
++      };
++      box.append(load);
++    } catch (_) { status.textContent = 'Saved offer unavailable in this league. Your draft is intact.'; }
++  }
++  function addComparisonControl(target, row, context, pin = false, save = false) {
+     const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
+     if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return;
+     const targetId = context?.identity?.tradeForTarget;
+     if (pin && (!targetId || !p.assets_received.includes(targetId))) return;
+-    const button = node('button', pin ? 'Pin for another target' : 'Add to comparison');
++    if (save && !workspace.csrf_token) return;
++    const button = node('button', save ? 'Save to Trade shortlist' : pin ? 'Pin for another target' : 'Add to comparison');
+     button.type = 'button'; button.className = pin ? 'tw-cross-pin' : 'tw-compare-add';
+-    button.onclick = () => {
++    button.onclick = async () => {
+       if (!comparison) return;
+       const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
+       // Keep exact source order and names; no current quote is substituted for
+@@ -1053,6 +1115,22 @@
+       }
+       // Later draft edits must not mutate an original selected assessment.
+       const snapshot = JSON.parse(JSON.stringify(entry));
++      if (save) {
++        snapshot.tradeProtections = context.identity?.tradeProtections || null;
++        button.disabled = true;
++        const feedback = node('span'); feedback.setAttribute('role', 'status'); button.after(feedback);
++        try {
++          const response = await fetch('/api/trade-shortlist', {method: 'POST', credentials: 'same-origin',
++            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': workspace.csrf_token}, body: JSON.stringify(snapshot)});
++          if (!response.ok) {
++            const {detail} = await response.json();
++            throw new Error(typeof detail === 'string' ? detail : 'Could not save this offer.');
++          }
++          feedback.textContent = 'Saved. ';
++          const link = node('a', 'Open Trade shortlist'); link.href = '/front-offices/shortlist'; feedback.append(link);
++        } catch (error) { feedback.textContent = error.message; button.disabled = false; }
++        return;
++      }
+       if (!window.DTOSOfferComparison.sameScope(snapshot, comparisonScope()) || !comparison.add(snapshot, button))
+         button.after(node('p', 'The completed evidence cannot fit safely in this scoped comparison. Your offer remains unchanged.'));
+     };
+@@ -1073,6 +1151,9 @@
+       identity: {personalization: JSON.stringify(personalPayload()), package: packageIdentity(row.proposal || selected), strategy: row.home_assessment_strategy ?? el('trade-strategy').value,
+         source: row.home_source_identity || row.assessment_source_identity || null,
+         tradeForTarget: (row.workflow || session.originWorkflow) === 'trade_for' ? session.requiredIncomingAsset : null,
++        tradeProtections: recordedTradeProtections(),
++        settingsRevision: workspace.personalization?.revision ?? null,
++        settingsMode: workspace.personalization?.mode ?? null,
+         workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
+         ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
+         captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
+@@ -1279,6 +1360,7 @@
+         assets_sent: [...selected.sent], assets_received: [...selected.received]}};
+       addComparisonControl(out, row, context);
+       addComparisonControl(out, row, context, true);
++      addComparisonControl(out, row, context, true, true);
+     }
+     const incomplete = !retained && attemptState === 'fresh_incomplete';
+     if (incomplete) {
+@@ -1519,11 +1601,11 @@
+     (verdict || result).scrollIntoView({block: verdict ? 'center' : 'start', behavior: 'instant'});
+   }
+   const newRecommendedObjective = row => (row.workflow || row.proposal.preview_origin_workflow) === 'recommended' && session.originWorkflow !== 'recommended';
+-  function offerConflict(row) {
++  function offerConflict(row, nextTarget = null) {
+     const p = row.proposal;
+     if (!team(active) || !team(p.partner_roster_id) || p.assets_sent.some(id => !team(active).assets.some(a => a.asset_id === id)) || p.assets_received.some(id => !team(p.partner_roster_id).assets.some(a => a.asset_id === id))) return 'Ownership changed or unavailable. Your proposal is unchanged; review current assets before adopting.';
+     if (p.assets_sent.some(id => session.protectedAssets.includes(id) || session.excludedAssets.includes(id)) || p.assets_received.some(id => session.excludedAssets.includes(id))) return 'This offer violates an exact asset lock. Your proposal is unchanged.';
+-    if (!newRecommendedObjective(row)) {
++    if (!nextTarget && !newRecommendedObjective(row)) {
+       if ((session.requiredOutgoingAsset && !p.assets_sent.includes(session.requiredOutgoingAsset)) || (session.requiredIncomingAsset && !p.assets_received.includes(session.requiredIncomingAsset))) return 'This offer removes the required trade target. Your proposal is unchanged.';
+       if (session.requiredIncomingAsset && !team(p.partner_roster_id)?.assets.some(a => a.asset_id === session.requiredIncomingAsset)) return 'The required target belongs to a different owner. Your proposal is unchanged.';
+     }
+@@ -1921,6 +2003,7 @@
+     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
+     const actions = node('div', null, 'tw-review-actions'); addComparisonControl(actions, row, context);
+     addComparisonControl(actions, row, context, true);
++    addComparisonControl(actions, row, context, true, true);
+     for (const id of [...row.proposal.assets_sent, ...row.proposal.assets_received]) { const protection = lockDetail(id); if (protection) actions.append(protection); }
+     card.append(actions);
+     if (row.variants?.length) {
+@@ -2597,7 +2680,8 @@
+         previewOffer(row);
+       }).catch(error => { if (!departed && revision === navigationRevision) message(error.message, true); });
+     }
+-    if (startTargetSearch && !entryBlocked && !departed && !manualMarketEntry) { run('generate', {}, {focusOnCompletion: flow !== 'shop'}); if (flow === 'shop') searchStatus('Searching automatically for this newly selected asset… Your proposal stays intact.', 'loading'); }
++    if (flow === 'trade_for' && savedOfferId && !departed) openSavedOffer(savedOfferId);
++    if (!savedOfferId && startTargetSearch && !entryBlocked && !departed && !manualMarketEntry) { run('generate', {}, {focusOnCompletion: flow !== 'shop'}); if (flow === 'shop') searchStatus('Searching automatically for this newly selected asset… Your proposal stays intact.', 'loading'); }
+     else if (startTargetSearch && !entryBlocked && !departed && manualMarketEntry) searchStatus('Market target ready. Edit the controls, then explicitly choose Generate to search. No search has run for this new Market entry.', 'ready');
+   }).catch(error => {
+     operationStatus('Current league assets could not be prepared. Your saved workspace has not been reset.', 'error');
+diff --git a/tests/test_accounts_v11059.py b/tests/test_accounts_v11059.py
+index d410e75..9cb58e6 100644
+--- a/tests/test_accounts_v11059.py
++++ b/tests/test_accounts_v11059.py
+@@ -127,7 +127,7 @@ class AccountFoundationTests(unittest.TestCase):
+         AccountStore(self.store.path)
+         AccountStore(self.store.path)
+         health = self.store.health()
+-        self.assertEqual(health["schema_version"], 4)
++        self.assertEqual(health["schema_version"], 5)
+         self.assertEqual(health["counts"]["accounts"], 1)
+         self.assertEqual(health["counts"]["sleeper_links"], 1)
+         self.assertEqual(health["counts"]["memberships"], 1)
+diff --git a/tests/test_accounts_v11060.py b/tests/test_accounts_v11060.py
+index 7b0de33..87666c6 100644
+--- a/tests/test_accounts_v11060.py
++++ b/tests/test_accounts_v11060.py
+@@ -137,7 +137,7 @@ class LeagueSeriesAndScaleTests(unittest.IsolatedAsyncioTestCase):
+             AccountStore(path)
+             with closing(AccountStore(path).connect()) as connection:
+                 versions = [row[0] for row in connection.execute("SELECT version FROM account_schema_migrations ORDER BY version")]
+-            self.assertEqual(versions, [1, 2, 3, 4])
++            self.assertEqual(versions, [1, 2, 3, 4, 5])
+ 
+     def test_continuing_six_seasons_form_one_series_without_name_matching(self) -> None:
+         rows = [_league(str(year), year, previous=str(year - 1) if year > 2021 else None, name="Day Traders") for year in range(2021, 2027)]
+diff --git a/tests/test_personal_rankings_store.py b/tests/test_personal_rankings_store.py
+index 1fd8934..a8b2f9f 100644
+--- a/tests/test_personal_rankings_store.py
++++ b/tests/test_personal_rankings_store.py
+@@ -276,7 +276,7 @@ class PersonalRankingsStoreTests(unittest.TestCase):
+         self.store = AccountStore(self.path)
+         self.assertEqual(self.load()["revision"], 1)
+         with closing(self.store.connect()) as connection:
+-            self.assertEqual([row[0] for row in connection.execute("SELECT version FROM account_schema_migrations ORDER BY version")], [1, 2, 3, 4])
++            self.assertEqual([row[0] for row in connection.execute("SELECT version FROM account_schema_migrations ORDER BY version")], [1, 2, 3, 4, 5])
+             self.assertEqual(connection.execute("SELECT count(*) FROM account_personal_rankings").fetchone()[0], 1)
+ 
+ 
+diff --git a/tests/test_trade_shortlist.py b/tests/test_trade_shortlist.py
+new file mode 100644
+index 0000000..34ea9b0
+--- /dev/null
++++ b/tests/test_trade_shortlist.py
+@@ -0,0 +1,122 @@
++"""Authenticated shortlist writes and responsive read-only reopening."""
++from contextlib import closing
++from copy import deepcopy
++import os
++from pathlib import Path
++import unittest
++
++from playwright.sync_api import sync_playwright
++
++from routes.trade_shortlist import create_trade_shortlist_router
++from tests import test_offer_comparison_browser as comparison
++from tools.validation.browser_runtime import launch_chromium
++
++
++class TradeShortlistTests(unittest.TestCase):
++    def test_save_reopen_and_remove_across_sessions(self):
++        import dtos_app
++
++        cases = comparison.OfferComparisonBrowserTests()
++        self.addCleanup(cases.doCleanups)
++        source, helper, fixture = cases.fixture()
++        editor = fixture.editor
++        editor.app.include_router(create_trade_shortlist_router(store=lambda: editor.store, page=dtos_app.page))
++
++        engine = self.enterContext(sync_playwright())
++        browser = launch_chromium(engine, headless=True)
++        self.addCleanup(browser.close)
++        first, _, _, _, _ = helper.page(browser, fixture, 320, 432)
++        helper.ready(first, '/trades/trade-for?front_office=1&asset_id=d&choose_target=1')
++        first.select_option('#trade-strategy', 'WIN NOW')
++        first.locator('[data-side=sent]').click()
++        first.locator('#trade-sent-board button[data-asset-id="2028-R1-3"]').click()
++        first.locator('#trade-sent-board button[data-asset-id=a]').click()
++        with first.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
++            first.locator('#trade-run').click()
++        self.assertEqual(response.value.status, 200)
++        before = deepcopy(helper.draft(first)['currentProposal'])
++        with first.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as response:
++            first.get_by_role('button', name='Save to Trade shortlist').click()
++        self.assertEqual(response.value.status, 201)
++        first.get_by_role('link', name='Open Trade shortlist').wait_for()
++        with closing(editor.store.connect()) as db:
++            identifier = db.execute('SELECT offer_id FROM account_trade_shortlist').fetchone()['offer_id']
++        self.assertEqual(helper.draft(first)['currentProposal'], before)
++        record_path = '/api/trade-shortlist/' + identifier
++        first.close()
++
++        editor.use_account('account-b')
++        self.assertEqual(editor.client.get(record_path).status_code, 404)
++        self.assertIn('No saved offers', editor.client.get('/front-offices/shortlist').text)
++        editor.use_account('account-a')
++        editor.store.upsert_membership('account-a', {'league_id': 'league-2', 'season': '2026'},
++                                       'account-a', 1, 'Second league', 'active')
++        editor.store.activate('account-a', 'league-2')
++        self.assertEqual(editor.client.get(record_path).status_code, 404)
++        editor.store.activate('account-a', 'league-1')
++        editor.tokens['account-a'] = editor.service.new_session('account-a')
++        editor.use_account('account-a')
++        persisted = editor.client.get(record_path).json()
++        self.assertEqual(persisted['snapshot']['proposal']['assets_sent'], ['2028-R1-3', 'a'])
++        self.assertNotIn('binding', persisted['snapshot']['context']['identity'])
++        self.assertEqual(editor.client.post('/api/trade-shortlist', json=persisted['snapshot'],
++                                            headers={'X-CSRF-Token': 'wrong'}).status_code, 403)
++
++        page, requests, _, _, errors = helper.page(browser, fixture, 390, 844)
++        target_url = '/trades/trade-for?front_office=1&shortlist=' + identifier
++        helper.ready(page, target_url)
++        panel = page.locator('#trade-comparison')
++        panel.get_by_role('heading', name='Compare with keeping your roster').wait_for()
++        self.assertEqual(helper.draft(page)['currentProposal']['sent'], [])
++        self.assertFalse(any(r[0] == 'POST' for r in requests))
++        page.get_by_role('button', name='Load exact draft to reevaluate').click()
++        self.assertEqual(helper.draft(page)['currentProposal']['sent'], ['2028-R1-3', 'a'])
++        self.assertFalse(any(r[0] == 'POST' for r in requests))
++        with page.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
++            page.locator('#trade-run').click()
++        self.assertEqual(response.value.status, 200)
++        self.assertEqual(editor.client.get(record_path).json(), persisted)
++        self.assertEqual(editor.post('mode', mode='neutral').status_code, 200)
++        requests.clear()
++
++        # A later session sees the recorded result and why it needs reevaluation.
++        outgoing = next(p for p in editor.data['teams'][1]['players'] if p['id'] == 'd')
++        editor.data['teams'][1]['players'].remove(outgoing)
++        editor.data['teams'][0]['players'].append(outgoing)
++        for row in source.rows:
++            if row['player_id'] == 'a':
++                row['stats'] = {'pass_yd': 21}
++        source.publish(fixture)
++
++        for width, height in ((320, 432), (390, 844)):
++            page.set_viewport_size(dict(width=width, height=height))
++            page.goto(helper.origin + '/front-offices/shortlist')
++            self.assertIn('Evaluated', page.locator('.shortlist-offer').inner_text())
++            page.get_by_text('Original assessment breakdown').press('Enter')
++            self.assertIn('2028-R1-3', page.locator('.shortlist-offer').inner_text())
++            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++            if folder := os.environ.get('DTOS_SHORTLIST_EVIDENCE'):
++                page.screenshot(path=str(Path(folder) / f'shortlist-{width}.png'), full_page=True)
++            action = page.get_by_role('button', name='Remove saved offer')
++            self.assertTrue(action.evaluate("""element => {
++                element.scrollIntoView({block: 'center'});
++                const box = element.getBoundingClientRect();
++                return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
++            }"""))
++            if folder:
++                page.screenshot(path=str(Path(folder) / f'shortlist-actions-{width}.png'))
++        page.get_by_role('link', name='Open in Trade For comparison').click()
++        panel = page.locator('#trade-comparison')
++        panel.get_by_role('heading', name='Compare with keeping your roster').wait_for()
++        self.assertIn('no longer tradeable', page.locator('body').inner_text())
++        self.assertIn('projection basis changed', page.locator('body').inner_text())
++        self.assertIn('Saved rankings or personal protections changed', page.locator('body').inner_text())
++        self.assertTrue(page.get_by_role('button', name='Load exact draft to reevaluate').is_disabled())
++        self.assertIn('Original evaluation · NOT REVALIDATED', page.locator('body').inner_text())
++        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
++        self.assertFalse(errors, errors)
++
++        page.goto(helper.origin + '/front-offices/shortlist')
++        page.get_by_role('button', name='Remove saved offer').click()
++        page.get_by_text('No saved offers in this league.', exact=False).wait_for()
++        self.assertEqual(editor.client.get(record_path).status_code, 404)

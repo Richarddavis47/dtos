@@ -1,0 +1,158 @@
+2147483648
+All checks passed!
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_save_reopen_and_remove_across_sessions (tests.test_trade_shortlist.TradeShortlistTests.test_save_reopen_and_remove_across_sessions) ... {"timestamp":"2026-12-01T00:21:14.690906+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:14.700565+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:14.740061+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 9032445952, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T00:21:15.654026+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=d&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:15.725524+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:15.803627+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:15.806376+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:15.810441+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:15.817285+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:15.823367+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:16.027296+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":348864512,"limit_bytes":2147483648,"raw_headroom_bytes":1798619136,"clean_inactive_file_bytes":0,"conditional_file_credit_bytes":0,"admission_headroom_bytes":1798619136,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-01T00:21:16.032363+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:16.637086+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":393719808,"limit_bytes":2147483648,"raw_headroom_bytes":1753763840,"clean_inactive_file_bytes":0,"conditional_file_credit_bytes":0,"admission_headroom_bytes":1753763840,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-01T00:21:16.776889+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":148.707,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-01T00:21:16.778673+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:16.949111+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trade-shortlist \"HTTP/1.1 201 Created\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:17.048378+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/60959212022d4200903939789d65e9ee \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:17.053243+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/shortlist \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:17.059178+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/60959212022d4200903939789d65e9ee \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:17.066096+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/60959212022d4200903939789d65e9ee \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:17.070442+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trade-shortlist \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+ERROR
+test_all_10000_ranked_assets_fit_without_truncation (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_all_10000_ranked_assets_fit_without_truncation) ... ok
+test_baseline_source_identity_roundtrips_without_allowing_source_payloads (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_baseline_source_identity_roundtrips_without_allowing_source_payloads) ... ok
+test_commit_failure_rolls_back_and_later_retry_succeeds (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_commit_failure_rolls_back_and_later_retry_succeeds) ... ok
+test_concurrent_edits_have_one_winner_and_no_partial_account_mutation (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_concurrent_edits_have_one_winner_and_no_partial_account_mutation) ... ok
+test_corrupt_persisted_document_is_not_admitted (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_corrupt_persisted_document_is_not_admitted) ... ok
+test_full_order_and_sparse_intent_roundtrip_without_source_facts (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_full_order_and_sparse_intent_roundtrip_without_source_facts) ... ok
+test_invalid_types_identities_permutations_and_contradictions_fail_closed (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_invalid_types_identities_permutations_and_contradictions_fail_closed) ... ok
+test_mutable_results_and_inputs_are_independent (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_mutable_results_and_inputs_are_independent) ... ok
+test_over_budget_or_too_many_assets_fail_whole_document (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_over_budget_or_too_many_assets_fail_whole_document) ... ok
+test_restart_can_preserve_unresolved_exact_preferences (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_restart_can_preserve_unresolved_exact_preferences) ... ok
+test_restart_reopen_and_migration_are_idempotent (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_restart_reopen_and_migration_are_idempotent) ... ok
+test_revoked_or_changed_membership_is_checked_at_commit (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_revoked_or_changed_membership_is_checked_at_commit) ... ok
+test_separate_account_league_and_franchise_scopes (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_separate_account_league_and_franchise_scopes) ... ok
+test_session_revocation_expiry_and_foreign_identity_fail_at_commit (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_session_revocation_expiry_and_foreign_identity_fail_at_commit) ... ok
+test_stale_create_and_update_leave_durable_state_unchanged (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_stale_create_and_update_leave_durable_state_unchanged) ... ok
+test_unchanged_reads_do_not_create_rows_or_write_files (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_unchanged_reads_do_not_create_rows_or_write_files) ... ok
+test_500_continuing_series_remain_500_front_offices (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_500_continuing_series_remain_500_front_offices) ... ok
+test_500_memberships_are_rows_not_eager_runtimes (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_500_memberships_are_rows_not_eager_runtimes) ... ok
+test_account_migration_records_v1_and_v2_idempotently (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_account_migration_records_v1_and_v2_idempotently) ... ok
+test_broken_chain_is_not_guessed (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_broken_chain_is_not_guessed) ... ok
+test_continuing_six_seasons_form_one_series_without_name_matching (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_continuing_six_seasons_form_one_series_without_name_matching) ... ok
+test_future_rollover_is_indefinite_and_year_agnostic (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_future_rollover_is_indefinite_and_year_agnostic) ... ok
+test_league_configuration_and_pick_state_are_runtime_scoped (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_league_configuration_and_pick_state_are_runtime_scoped) ... ok
+test_rollover_promotes_current_without_exposing_historical_front_offices (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_rollover_promotes_current_without_exposing_historical_front_offices) ... ok
+test_connected_league_switch_uses_local_membership_without_provider_calls (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_connected_league_switch_uses_local_membership_without_provider_calls) ... {"timestamp":"2026-12-01T00:21:18.238868+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200/activate \"HTTP/1.1 303 See Other\"","request_id":"system"}
+ok
+test_discovered_nonmember_persists_nothing (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_discovered_nonmember_persists_nothing) ... {"timestamp":"2026-12-01T00:21:18.329256+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_discovered_second_league_reaches_handler_and_becomes_authorized (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_discovered_second_league_reaches_handler_and_becomes_authorized) ... {"timestamp":"2026-12-01T00:21:18.426193+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200 \"HTTP/1.1 303 See Other\"","request_id":"system"}
+ok
+test_duplicate_import_is_idempotent (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_duplicate_import_is_idempotent) ... {"timestamp":"2026-12-01T00:21:18.511981+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200 \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:18.516663+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200 \"HTTP/1.1 303 See Other\"","request_id":"system"}
+ok
+test_nonmember_candidate_reaches_verifier_but_persists_nothing (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_nonmember_candidate_reaches_verifier_but_persists_nothing) ... {"timestamp":"2026-12-01T00:21:18.579247+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/import \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_ordinary_unconnected_league_route_remains_denied (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_ordinary_unconnected_league_route_remains_denied) ... {"timestamp":"2026-12-01T00:21:18.662175+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/fois/leagues/200 \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+ok
+test_same_canonical_league_supports_independent_account_franchises (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_same_canonical_league_supports_independent_account_franchises) ... ok
+test_static_import_is_not_parsed_as_a_league_id (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_static_import_is_not_parsed_as_a_league_id) ... {"timestamp":"2026-12-01T00:21:19.015622+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/import \"HTTP/1.1 303 See Other\"","request_id":"system"}
+ok
+test_cross_target_holding_projects_more_than_either_trade (tests.test_cross_target_comparison.CrossTargetComparisonTests.test_cross_target_holding_projects_more_than_either_trade) ... {"timestamp":"2026-12-01T00:21:19.108470+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:19.117935+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:19.137954+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 9032409088, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T00:21:20.304548+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=d&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.415985+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.424913+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.431478+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.435214+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.436260+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.436584+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:20.659403+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":369848320,"limit_bytes":2147483648,"raw_headroom_bytes":1777635328,"clean_inactive_file_bytes":139264,"conditional_file_credit_bytes":69632,"admission_headroom_bytes":1777704960,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-01T00:21:20.663254+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.291943+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":410267648,"limit_bytes":2147483648,"raw_headroom_bytes":1737216000,"clean_inactive_file_bytes":139264,"conditional_file_credit_bytes":69632,"admission_headroom_bytes":1737285632,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-01T00:21:21.404745+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":124.74,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-01T00:21:21.406530+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.735686+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=c&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.825880+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.828226+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.832813+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.836215+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.839360+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.840708+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:21.931299+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":448409600,"limit_bytes":2147483648,"raw_headroom_bytes":1699074048,"clean_inactive_file_bytes":172032,"conditional_file_credit_bytes":86016,"admission_headroom_bytes":1699160064,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-01T00:21:21.934768+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:22.397384+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":477077504,"limit_bytes":2147483648,"raw_headroom_bytes":1670406144,"clean_inactive_file_bytes":172032,"conditional_file_credit_bytes":86016,"admission_headroom_bytes":1670492160,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-01T00:21:22.498426+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":101.479,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-01T00:21:22.500680+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_cross_target_win_now_larger_gain_costs_an_exact_pick (tests.test_cross_target_comparison.CrossTargetComparisonTests.test_cross_target_win_now_larger_gain_costs_an_exact_pick) ... {"timestamp":"2026-12-01T00:21:23.506247+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:23.514326+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:23.535815+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 9032409088, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T00:21:24.513173+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=d&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.634956+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.637845+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.638026+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.646025+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.653101+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.653404+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:24.940828+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":393871360,"limit_bytes":2147483648,"raw_headroom_bytes":1753612288,"clean_inactive_file_bytes":45056,"conditional_file_credit_bytes":22528,"admission_headroom_bytes":1753634816,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-01T00:21:24.945111+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:25.615036+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":428969984,"limit_bytes":2147483648,"raw_headroom_bytes":1718513664,"clean_inactive_file_bytes":45056,"conditional_file_credit_bytes":22528,"admission_headroom_bytes":1718536192,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-01T00:21:25.719950+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":105.512,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-01T00:21:25.721543+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.045787+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=c&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.126731+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.128630+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.128867+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.131393+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.134361+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.135942+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.215259+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":463802368,"limit_bytes":2147483648,"raw_headroom_bytes":1683681280,"clean_inactive_file_bytes":45056,"conditional_file_credit_bytes":22528,"admission_headroom_bytes":1683703808,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-01T00:21:26.219178+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:26.633009+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":495009792,"limit_bytes":2147483648,"raw_headroom_bytes":1652473856,"clean_inactive_file_bytes":45056,"conditional_file_credit_bytes":22528,"admission_headroom_bytes":1652496384,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-01T00:21:26.730735+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":98.158,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-01T00:21:26.732551+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.636291+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=c&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.699006+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.699633+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.701114+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.702277+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.703480+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.711674+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T00:21:27.814765+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":552599552,"limit_bytes":2147483648,"raw_headroom_bytes":1594884096,"clean_inactive_file_bytes":45056,"conditional_file_credit_bytes":22528,"admission_headroom_bytes":1594906624,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-01T00:21:27.818479+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+
+======================================================================
+ERROR: test_save_reopen_and_remove_across_sessions (tests.test_trade_shortlist.TradeShortlistTests.test_save_reopen_and_remove_across_sessions)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_trade_shortlist.py", line 68, in test_save_reopen_and_remove_across_sessions
+    editor.data['teams'][2]['players'].append(outgoing)
+    ~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
+
+----------------------------------------------------------------------
+Ran 35 tests in 14.415s
+
+FAILED (errors=1)
+565989376
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
