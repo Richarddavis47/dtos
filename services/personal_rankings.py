@@ -466,6 +466,10 @@ def method_preview(document, universe, target, *, account, context):
             'disclosure': 'Relative uses your order among compatible priced saved assets. Unpriced rows stay saved without a value or numerical price slot. New or lost compatible quotes can reprice other assets without an NFL performance change. Neutral prices do not change. Example packages compare personal totals only; they are not recommendations.'}
 
 
+def _protection_generation(preferences):
+    return _digest(sorted(key for key, flags in preferences.items() if flags.get('protect')))
+
+
 def view_state(store, data, market_reader, account):
     from src.core.accounts.personal_store import load_personal
     membership = _scope(data, account)
@@ -501,6 +505,7 @@ def view_state(store, data, market_reader, account):
     priced_ids = set((document or {}).get('order') or ()) & set(current)
     reviewed_ids = set(review.get('priced_ids') or ())
     return {'initialized': document is not None, 'revision': (document or {}).get('revision', 0),
+            'protection_generation': _protection_generation(preferences),
             'mode': (document or {}).get('mode', 'neutral'), 'generation': universe['generation'],
             'baseline_generation': ((document or {}).get('baseline') or {}).get('generation'),
             'baseline_source_generation': ((document or {}).get('baseline') or {}).get('source_generation'),
@@ -699,12 +704,13 @@ def personal_bootstrap(data, active_id, *, store=None, market_reader=None, accou
         membership = _scope(data, account)
         doc = load_personal(store, account.account_id, membership.league_id, membership.roster_id)
         return {'mode': 'neutral', 'revision': (doc or {}).get('revision', 0),
+                'protection_generation': _protection_generation((doc or {}).get('preferences') or {}),
                 'initialized': doc is not None, 'available': False, 'personal_available': False,
                 'method': valuation_method(doc), 'method_label': METHOD_LABELS[valuation_method(doc)],
                 'readiness_code': exc.code, 'limitations': [str(exc)]}
     if state['context']['roster_id'] != active_id:
         raise PersonalRankingError('unauthorized_franchise', 'Only your franchise can use your personal rankings.', 403)
-    result = {key: state[key] for key in ('mode', 'revision', 'initialized', 'generation', 'baseline_generation', 'personal_available', 'personal_partial_available', 'personal_value_count', 'limitations', 'compatibility_issues', 'recovery_url', 'method', 'method_label', 'method_review')}
+    result = {key: state[key] for key in ('mode', 'revision', 'protection_generation', 'initialized', 'generation', 'baseline_generation', 'personal_available', 'personal_partial_available', 'personal_value_count', 'limitations', 'compatibility_issues', 'recovery_url', 'method', 'method_label', 'method_review')}
     result.update(market_generation=state['generation'],
                   available=state['personal_available'] or state['personal_partial_available'], values={})
     if result['available']:

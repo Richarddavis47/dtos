@@ -77,6 +77,10 @@ class TradeShortlistTests(unittest.TestCase):
         self.assertEqual(response.value.status, 200)
         self.assertEqual(editor.client.get(record_path).json(), persisted)
         self.assertEqual(editor.post('mode', mode='neutral').status_code, 200)
+        helper.ready(page, target_url)
+        page.get_by_text('Valuation mode or method differs from the evaluation.').wait_for()
+        self.assertNotIn('Saved asset protections changed', page.locator('body').inner_text())
+        self.assertEqual(editor.post('preferences', asset_id='player:a', preferences={'protect': True}).status_code, 200)
         requests.clear()
 
         # A later session sees the recorded result and why it needs reevaluation.
@@ -110,7 +114,7 @@ class TradeShortlistTests(unittest.TestCase):
         panel.get_by_role('heading', name='Compare with keeping your roster').wait_for()
         self.assertIn('no longer tradeable', page.locator('body').inner_text())
         self.assertIn('projection basis changed', page.locator('body').inner_text())
-        self.assertIn('Saved rankings or personal protections changed', page.locator('body').inner_text())
+        self.assertIn('Saved asset protections changed since evaluation', page.locator('body').inner_text())
         self.assertTrue(page.get_by_role('button', name='Load exact draft to reevaluate').is_disabled())
         self.assertIn('Original evaluation · NOT REVALIDATED', page.locator('body').inner_text())
         self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))

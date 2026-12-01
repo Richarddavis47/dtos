@@ -1,0 +1,13 @@
+686f0e736c0dbe227243a711e766105a95e7055fdee95db9be5ed75d40f24314
+Traceback (most recent call last):
+  File "/workspace/2288-shortlist/run-canonical.py", line 78, in <module>
+    save(out / "container-state.json", json.loads(run("docker", "inspect", "--format", "{{json .State}}", identity)))
+  File "/workspace/2288-shortlist/run-canonical.py", line 30, in save
+    path.write_text(json.dumps(data, indent=2) + "\n")
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/dev/shm/dtos-2288-canonical/full/container-state.json'

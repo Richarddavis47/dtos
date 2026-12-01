@@ -1,6 +1,6 @@
 # Scout acceptance for the private Trade For shortlist
 
-Candidate d38ff584af8eb296a2412b851a94afa525c846ef, tree 2749638bc10d4de6c666844b36da5f1fb407f346. The verified starting release is v1.22.72 / build 2287.
+Candidate b0d966e3c156dcba4a808990dcef21953ba668f0, tree a6b7e3944f0938c6ed8e27f2f03e7508d3e7877b. The verified starting release is v1.22.72 / build 2287.
 
 1. In the disposable prepared league, evaluate an exact Trade For offer for player d. The recorded package sends an owned player and exact pick 2028-R1-3. Save it from Review. Check that the draft still has the same exact terms and that the saved link opens Front Office’s Trade shortlist.
 2. Reload, then sign in with a new session on the same fixture account and league. Check the target, exact assets, projection delta, key cost and recorded evaluation time. Expand the original breakdown with Enter or touch. Confirm the original full evidence is available in the shared Trade comparison. Record no Trade search or evaluation POST across these reads.

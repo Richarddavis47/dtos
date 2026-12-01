@@ -222,6 +222,44 @@ index 0000000..eb3e050
 +        return RedirectResponse("/front-offices/shortlist", status_code=303)
 +
 +    return router
+diff --git a/services/personal_rankings.py b/services/personal_rankings.py
+index ebae4d4..26eef04 100644
+--- a/services/personal_rankings.py
++++ b/services/personal_rankings.py
+@@ -466,6 +466,10 @@ def method_preview(document, universe, target, *, account, context):
+             'disclosure': 'Relative uses your order among compatible priced saved assets. Unpriced rows stay saved without a value or numerical price slot. New or lost compatible quotes can reprice other assets without an NFL performance change. Neutral prices do not change. Example packages compare personal totals only; they are not recommendations.'}
+ 
+ 
++def _protection_generation(preferences):
++    return _digest(sorted(key for key, flags in preferences.items() if flags.get('protect')))
++
++
+ def view_state(store, data, market_reader, account):
+     from src.core.accounts.personal_store import load_personal
+     membership = _scope(data, account)
+@@ -501,6 +505,7 @@ def view_state(store, data, market_reader, account):
+     priced_ids = set((document or {}).get('order') or ()) & set(current)
+     reviewed_ids = set(review.get('priced_ids') or ())
+     return {'initialized': document is not None, 'revision': (document or {}).get('revision', 0),
++            'protection_generation': _protection_generation(preferences),
+             'mode': (document or {}).get('mode', 'neutral'), 'generation': universe['generation'],
+             'baseline_generation': ((document or {}).get('baseline') or {}).get('generation'),
+             'baseline_source_generation': ((document or {}).get('baseline') or {}).get('source_generation'),
+@@ -699,12 +704,13 @@ def personal_bootstrap(data, active_id, *, store=None, market_reader=None, accou
+         membership = _scope(data, account)
+         doc = load_personal(store, account.account_id, membership.league_id, membership.roster_id)
+         return {'mode': 'neutral', 'revision': (doc or {}).get('revision', 0),
++                'protection_generation': _protection_generation((doc or {}).get('preferences') or {}),
+                 'initialized': doc is not None, 'available': False, 'personal_available': False,
+                 'method': valuation_method(doc), 'method_label': METHOD_LABELS[valuation_method(doc)],
+                 'readiness_code': exc.code, 'limitations': [str(exc)]}
+     if state['context']['roster_id'] != active_id:
+         raise PersonalRankingError('unauthorized_franchise', 'Only your franchise can use your personal rankings.', 403)
+-    result = {key: state[key] for key in ('mode', 'revision', 'initialized', 'generation', 'baseline_generation', 'personal_available', 'personal_partial_available', 'personal_value_count', 'limitations', 'compatibility_issues', 'recovery_url', 'method', 'method_label', 'method_review')}
++    result = {key: state[key] for key in ('mode', 'revision', 'protection_generation', 'initialized', 'generation', 'baseline_generation', 'personal_available', 'personal_partial_available', 'personal_value_count', 'limitations', 'compatibility_issues', 'recovery_url', 'method', 'method_label', 'method_review')}
+     result.update(market_generation=state['generation'],
+                   available=state['personal_available'] or state['personal_partial_available'], values={})
+     if result['available']:
 diff --git a/src/core/accounts/store.py b/src/core/accounts/store.py
 index cefb221..f488e7a 100644
 --- a/src/core/accounts/store.py
@@ -420,7 +458,7 @@ index b3c3ea0..ace335a 100644
    const api = {recordedPeriod, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
    if (typeof module !== 'undefined' && module.exports) module.exports = api;
 diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
-index 793ac41..ad9209c 100644
+index 793ac41..976f19c 100644
 --- a/static/js/trade_workspace.js
 +++ b/static/js/trade_workspace.js
 @@ -91,6 +91,7 @@
@@ -431,7 +469,7 @@ index 793ac41..ad9209c 100644
    const comparisonTargetEntry = new URL(location.href).searchParams.get('choose_target') === '1';
    const calculator = root.dataset.tradeWorkflow === 'calculator';
    const marketEditor = calculator || root.dataset.tradeWorkflow === 'create';
-@@ -978,14 +979,75 @@
+@@ -978,14 +979,78 @@
      render(); form.append(node('p', 'Pins stay with this league and franchise.'), input, choices);
      return form;
    }
@@ -463,7 +501,10 @@ index 793ac41..ad9209c 100644
 +      if (entry.tradeProtections && JSON.stringify(entry.tradeProtections) !== JSON.stringify(recordedTradeProtections()))
 +        changes.push('Trade protections or exclusions differ from the evaluation.');
 +      if (prior.settingsRevision != null && prior.settingsRevision !== workspace.personalization?.revision)
-+        changes.push('Saved rankings or personal protections changed.');
++        changes.push('Saved trade settings changed since evaluation.');
++      if (prior.protectionGeneration && workspace.personalization?.protection_generation &&
++          prior.protectionGeneration !== workspace.personalization.protection_generation)
++        changes.push('Saved asset protections changed since evaluation.');
 +      if (entry.summary.mode !== valuationMode || prior.settingsMode !== workspace.personalization?.mode ||
 +          (entry.summary.mode === 'custom' && entry.summary.method !== workspace.personalization?.method))
 +        changes.push('Valuation mode or method differs from the evaluation.');
@@ -510,7 +551,7 @@ index 793ac41..ad9209c 100644
        if (!comparison) return;
        const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
        // Keep exact source order and names; no current quote is substituted for
-@@ -1053,6 +1115,22 @@
+@@ -1053,6 +1118,22 @@
        }
        // Later draft edits must not mutate an original selected assessment.
        const snapshot = JSON.parse(JSON.stringify(entry));
@@ -533,17 +574,18 @@ index 793ac41..ad9209c 100644
        if (!window.DTOSOfferComparison.sameScope(snapshot, comparisonScope()) || !comparison.add(snapshot, button))
          button.after(node('p', 'The completed evidence cannot fit safely in this scoped comparison. Your offer remains unchanged.'));
      };
-@@ -1073,6 +1151,9 @@
+@@ -1073,6 +1154,10 @@
        identity: {personalization: JSON.stringify(personalPayload()), package: packageIdentity(row.proposal || selected), strategy: row.home_assessment_strategy ?? el('trade-strategy').value,
          source: row.home_source_identity || row.assessment_source_identity || null,
          tradeForTarget: (row.workflow || session.originWorkflow) === 'trade_for' ? session.requiredIncomingAsset : null,
 +        tradeProtections: recordedTradeProtections(),
 +        settingsRevision: workspace.personalization?.revision ?? null,
 +        settingsMode: workspace.personalization?.mode ?? null,
++        protectionGeneration: workspace.personalization?.protection_generation ?? null,
          workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
          ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
          captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
-@@ -1279,6 +1360,7 @@
+@@ -1279,6 +1364,7 @@
          assets_sent: [...selected.sent], assets_received: [...selected.received]}};
        addComparisonControl(out, row, context);
        addComparisonControl(out, row, context, true);
@@ -551,7 +593,7 @@ index 793ac41..ad9209c 100644
      }
      const incomplete = !retained && attemptState === 'fresh_incomplete';
      if (incomplete) {
-@@ -1519,11 +1601,11 @@
+@@ -1519,11 +1605,11 @@
      (verdict || result).scrollIntoView({block: verdict ? 'center' : 'start', behavior: 'instant'});
    }
    const newRecommendedObjective = row => (row.workflow || row.proposal.preview_origin_workflow) === 'recommended' && session.originWorkflow !== 'recommended';
@@ -565,7 +607,7 @@ index 793ac41..ad9209c 100644
        if ((session.requiredOutgoingAsset && !p.assets_sent.includes(session.requiredOutgoingAsset)) || (session.requiredIncomingAsset && !p.assets_received.includes(session.requiredIncomingAsset))) return 'This offer removes the required trade target. Your proposal is unchanged.';
        if (session.requiredIncomingAsset && !team(p.partner_roster_id)?.assets.some(a => a.asset_id === session.requiredIncomingAsset)) return 'The required target belongs to a different owner. Your proposal is unchanged.';
      }
-@@ -1921,6 +2003,7 @@
+@@ -1921,6 +2007,7 @@
      card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
      const actions = node('div', null, 'tw-review-actions'); addComparisonControl(actions, row, context);
      addComparisonControl(actions, row, context, true);
@@ -573,7 +615,7 @@ index 793ac41..ad9209c 100644
      for (const id of [...row.proposal.assets_sent, ...row.proposal.assets_received]) { const protection = lockDetail(id); if (protection) actions.append(protection); }
      card.append(actions);
      if (row.variants?.length) {
-@@ -2597,7 +2680,8 @@
+@@ -2597,7 +2684,8 @@
          previewOffer(row);
        }).catch(error => { if (!departed && revision === navigationRevision) message(error.message, true); });
      }
@@ -624,10 +666,10 @@ index 1fd8934..a8b2f9f 100644
  
 diff --git a/tests/test_trade_shortlist.py b/tests/test_trade_shortlist.py
 new file mode 100644
-index 0000000..34ea9b0
+index 0000000..2167770
 --- /dev/null
 +++ b/tests/test_trade_shortlist.py
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,126 @@
 +"""Authenticated shortlist writes and responsive read-only reopening."""
 +from contextlib import closing
 +from copy import deepcopy
@@ -707,6 +749,10 @@ index 0000000..34ea9b0
 +        self.assertEqual(response.value.status, 200)
 +        self.assertEqual(editor.client.get(record_path).json(), persisted)
 +        self.assertEqual(editor.post('mode', mode='neutral').status_code, 200)
++        helper.ready(page, target_url)
++        page.get_by_text('Valuation mode or method differs from the evaluation.').wait_for()
++        self.assertNotIn('Saved asset protections changed', page.locator('body').inner_text())
++        self.assertEqual(editor.post('preferences', asset_id='player:a', preferences={'protect': True}).status_code, 200)
 +        requests.clear()
 +
 +        # A later session sees the recorded result and why it needs reevaluation.
@@ -740,7 +786,7 @@ index 0000000..34ea9b0
 +        panel.get_by_role('heading', name='Compare with keeping your roster').wait_for()
 +        self.assertIn('no longer tradeable', page.locator('body').inner_text())
 +        self.assertIn('projection basis changed', page.locator('body').inner_text())
-+        self.assertIn('Saved rankings or personal protections changed', page.locator('body').inner_text())
++        self.assertIn('Saved asset protections changed since evaluation', page.locator('body').inner_text())
 +        self.assertTrue(page.get_by_role('button', name='Load exact draft to reevaluate').is_disabled())
 +        self.assertIn('Original evaluation · NOT REVALIDATED', page.locator('body').inner_text())
 +        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
