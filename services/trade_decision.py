@@ -110,6 +110,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
             "Choose WIN NOW, RETOOL or REBUILD to resolve the future-capital strategy trade-off; the supported competitive window has not established a direction."
         )
     strategies = dimensions.get('strategic_fit') or {}
+    prior_blockers = len(blockers)
     for side, name in (('active', 'Your team'), ('partner', 'Their team')):
         side_strategy = strategies.get(side) or {}
         requested = sorted({w for h in (side_strategy.get('horizons') or {}).values()
@@ -123,8 +124,8 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
             blockers.append(f'{name}: {weeks_label}{", ".join(map(str, missing))} lack comparable before-and-after starters.')
         elif any(h.get('weeks_requested') is None for h in (side_strategy.get('horizons') or {}).values()):
             blockers.append(f'{name}: the required regular-season or playoff weeks could not be established.')
-    if not blockers and strategy.get("projection_coverage_complete") is False:
-        blockers.append("The required lineup comparison could not be completed from the prepared evidence.")
+    if len(blockers) == prior_blockers and strategy.get("projection_coverage_complete") is False:
+        blockers.append("Required lineup coverage is incomplete. Review whether the prepared evidence includes the applicable weeks and players.")
     if (strategy.get("roster_capacity") or {}).get("additional_spots_to_resolve"):
         blockers.append(
             "The full package requires roster-space decisions; cut cost is unresolved."

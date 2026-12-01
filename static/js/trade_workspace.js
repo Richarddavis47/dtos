@@ -2115,7 +2115,8 @@
             link.href = '/matchups?week=' + firstWeek;
             detail.append(link);
           }
-          if (!gaps.length || gaps.some(gap => gap.cause === 'exchanged_asset_market_price')) {
+          if (row.evaluation?.market_evidence?.availability !== 'full' ||
+              gaps.some(gap => gap.cause === 'exchanged_asset_market_price')) {
             const market = node('a', 'Review current Market evidence'); market.href = '/market';
             detail.append(market);
           }
