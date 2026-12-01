@@ -1,0 +1,1254 @@
+diff --git a/.github/workflows/product-browser.yml b/.github/workflows/product-browser.yml
+index ed974a8..57ce45a 100644
+--- a/.github/workflows/product-browser.yml
++++ b/.github/workflows/product-browser.yml
+@@ -192,10 +192,12 @@ jobs:
+       - run: python -m pip install -r requirements-validation.txt
+       - name: Install browser dependencies and Chromium
+         run: |
+-          # Keep the same signed packages; Azure transfers repeatedly exhausted setup time.
+-          if [ -f /etc/apt/apt-mirrors.txt ]; then
+-            sudo sed -E -i 's|https?://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+-          fi
++          # Use the same signed-package archive as the historical timeline check.
++          for sources in /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
++            if [ -f "$sources" ]; then
++              sudo sed -E -i 's#https?://(azure\.|[a-z0-9-]+\.ec2\.)archive\.ubuntu\.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' "$sources"
++            fi
++          done
+           python -m playwright install --with-deps chromium
+       - name: Real prior publisher and isolated current reader
+         run: python -m tools.validation.projection_display_cross_version --browser
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0bc4251..709ac8f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.76 / build 2291 — Trade evidence coverage
++
++- Explain missing starter and reserve evidence by team, week and eligible slot in Trade and Front Office.
++- Keep a bounded original lineup and backup summary when saving a Trade For offer.
++- Verify historical pregame projection timing through the capture record or recorded observation dates.
++
+ ## v1.22.75 / build 2290 — Matchup projection evidence
+ 
+ - Keep final Sleeper scores visible and show a dated pregame projection when it matches the recorded lineup and league scoring.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index f6972fe..ca854fb 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.76 / build 2291 — Trade evidence coverage
++
++- Trade shows which team and weeks are missing comparable starters, and names the missing player projection or backup evidence when it can locate the gap. Front Office shows weekly coverage from the same prepared roster data.
++- Saved Trade For offers retain original starter and backup totals by team and week. Reopening keeps the recorded package and evaluation date, and says which individual details were omitted.
++- Historical Matchups accept a saved projection with a verified pregame capture even when its display timestamp is missing. An unverified projection leaves the final score visible.
++
+ ## v1.22.75 / build 2290 — Matchup projection evidence
+ 
+ - A saved Sleeper pregame projection appears beside the final score when the timestamp, lineup and scoring rules match. Matchups without a verified snapshot explain why the projection is withheld.
+diff --git a/app_metadata.py b/app_metadata.py
+index b8b91c4..419be07 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.75"
+-PRODUCT_VERSION = "1.22.75"
+-BUILD_NUMBER = 2290
+-RELEASE_CODENAME = "Matchup Projection Evidence"
++VERSION = "1.22.76"
++PRODUCT_VERSION = "1.22.76"
++BUILD_NUMBER = 2291
++RELEASE_CODENAME = "Trade Evidence Coverage"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index 7296637..af250a9 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -23,6 +23,43 @@ def _profile_summary(active) -> str:
+     return f"{active.team_name}: roster and completed-trade observations are shown separately."
+ 
+ 
++def _lineup_evidence(coverage):
++    if not coverage or not coverage['weeks']:
++        return '<p>Compatible lineup and backup evidence is not prepared. <a href="/matchups">Review Matchups</a>.</p>'
++    from services.lineup_coverage import coverage_reason
++    from services.trade_lineup_evidence import number
++    from src.ui.intelligence_presentation import manager_points
++
++    records = []
++    incomplete = []
++    for row in coverage['weeks']:
++        week = row['week']
++        if not row['complete']:
++            incomplete.append(str(week))
++        facts = []
++        if not row['compatible']:
++            facts.append('No compatible weekly lineup and backup publication was verified.')
++        if number(row['known_subtotal']):
++            label = 'Projected backup points' if row['complete'] else 'Known backup subtotal'
++            facts.append(f"{label}: {manager_points(row['known_subtotal'])} across {row['covered']} covered slots.")
++        if row['starting_slots']:
++            facts.append('Starting slots without projected cover: ' + ', '.join(row['starting_slots']) + '.')
++        if row['reserve_slots']:
++            qualifier = 'Open backup slots' if row['complete'] else 'Backup cover not confirmed'
++            facts.append(qualifier + ': ' + ', '.join(row['reserve_slots']) + '.')
++        facts.extend(coverage_reason(gap) for gap in row['gaps'])
++        if row['state'] == 'provisional':
++            facts.append('Availability or projection freshness is provisional.')
++        dates = sorted({clock[:10] for clock in row['observed']})
++        if dates:
++            facts.append('Recorded Sleeper projection dates: ' + ' to '.join(dict.fromkeys([dates[0], dates[-1]])) + '.')
++        records.append(f'<li><b>Week {week}</b><ul>' + ''.join(f'<li>{escape(fact)}</li>' for fact in facts) + '</ul></li>')
++    notice = ('Full backup cover is unconfirmed in weeks ' + ', '.join(incomplete) + '. The known points are still shown.'
++              if incomplete else f"Backup projection coverage is supported for {len(records)} prepared weeks.")
++    return (f'<p>{escape(notice)}</p>' + source_details('<ul>' + ''.join(records) + '</ul>',
++            summary='Lineup and backup evidence'))
++
++
+ def front_office_center(view: dict) -> str:
+     active = view["active"]
+     unified = view["unified_recommendation"]
+@@ -58,7 +95,8 @@ def front_office_center(view: dict) -> str:
+             + f'<section class="foi-grid"><article class="foi-card"><h3>{escape(window_label)}</h3>'
+             + outlook_limit + source_details(f'<ul>{reasons}</ul>', summary="Outlook evidence") + '</article>'
+             + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p></article>'
+-            + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p></article></section>'
++            + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p>'
++            + _lineup_evidence(view.get('lineup_coverage')) + '</article></section>'
+             + source_details(profile_details, summary="Profile calculations and sources")
+             + '<h2>Potential trade partners</h2><p>Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.</p>'
+             + '<section class="foi-grid">' + ''.join(compatibility) + '</section>')
+diff --git a/routes/trades.py b/routes/trades.py
+index ac4b8c5..7b0810f 100644
+--- a/routes/trades.py
++++ b/routes/trades.py
+@@ -2,6 +2,7 @@
+ from __future__ import annotations
+ 
+ from dataclasses import asdict
++from datetime import datetime, timezone
+ from html import escape
+ from services.trade_intelligence import validate_targeted_player_action
+ import logging
+@@ -143,6 +144,21 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+         # Serialize under the Trade resource lease. PersonalTradeResponse repeats
+         # the source/preference fence under publication locks at async handoff.
+         encoded = jsonable_encoder(result)
++        # The response clock describes the completed attempt. Keeping it
++        # outside the evaluation preserves determinism across Trade workflows.
++        clock = datetime.now(timezone.utc).isoformat()
++        pending = [encoded]
++        while pending:
++            row = pending.pop()
++            if not isinstance(row, dict):
++                continue
++            if isinstance(row.get('evaluation'), dict):
++                row['evaluated_at'] = clock
++            for key in ('results', 'near_misses', 'exploratory_results', 'other_trade_ideas',
++                        'variants', 'markets', 'returns'):
++                children = row.get(key)
++                if isinstance(children, list):
++                    pending.extend(children)
+         context = payload.get('_personal_context')
+         response = PersonalTradeResponse(encoded, context=context, verify=lambda: fence(payload))
+         fence(payload)
+diff --git a/services/front_office_intelligence.py b/services/front_office_intelligence.py
+index dcd90da..4a08ef8 100644
+--- a/services/front_office_intelligence.py
++++ b/services/front_office_intelligence.py
+@@ -12,6 +12,57 @@ from src.core.fois.models import FOIS_MODEL_VERSION
+ from src.core.fois.identity import canonical_league_identity, identity_from_team
+ 
+ 
++def prepared_lineup_coverage(data, roster_id):
++    """Use the same admitted before-trade lineup and backup facts as Trade."""
++    from services.lineup_coverage import missing_cover
++    from src.core.intelligence.roster_diagnostics import _projection_service
++    from src.core.intelligence.team_strength import compatible_profile
++    from src.core.projection_intelligence.service import projection_row_compatible
++
++    reader = _projection_service(data)
++    pinned = reader.snapshot() or {}
++    prepared = compatible_profile(data, pinned)
++    if not prepared:
++        return None
++    team = next((team for team in data.get('teams', []) if team['roster_id'] == roster_id), {})
++    identities = {str(p.get('id') or p.get('player_id')): p.get('full_name') or p.get('name')
++                  for p in team.get('players', [])}
++    weekly = (prepared['teams'].get(str(roster_id)) or {}).get('weekly') or {}
++    coverage = []
++    for week, row in sorted(weekly.items(), key=lambda item: int(item[0])):
++        week = int(week)
++        expected = pinned.get('projection_snapshot_id') if week == pinned.get('week') else (
++            pinned.get('horizon_snapshot_ids') or {}).get(str(week))
++        slots = (row.get('coverage') or {}).get('unsupported_slots') or []
++        reserve = row.get('reserve_capacity') or {}
++        qualification = reserve.get('qualification') or {}
++        missing = [pid for pid in reserve.get('missing_player_ids') or [] if pid in identities]
++        compatible = bool(expected and row.get('projection_snapshot_id') == expected
++                          and qualification.get('projection_snapshot_id') == expected
++                          and qualification.get('scoring_profile_id') == pinned.get('scoring_profile_id'))
++        values = {}
++        if compatible and missing:
++            leaf = reader.week_snapshot(week, generation_snapshot=pinned) or {}
++            if (leaf.get('projection_snapshot_id') == expected and leaf.get('league_id') == pinned.get('league_id')
++                    and leaf.get('season') == pinned.get('season') and leaf.get('week') == week
++                    and leaf.get('scoring_profile_id') == pinned.get('scoring_profile_id')):
++                published = leaf.get('players') or {}
++                values = {pid: {**published[pid], 'compatible': projection_row_compatible(leaf, pid, published[pid])}
++                          for pid in missing if pid in published}
++        reserve_slots = reserve.get('unsupported_slots') or []
++        coverage.append({
++            'week': week, 'compatible': compatible, 'starting_slots': slots if compatible else [],
++            'reserve_slots': reserve_slots if compatible else [],
++            'known_subtotal': reserve.get('known_subtotal') if compatible else None,
++            'covered': reserve.get('supported_slots') if compatible else None,
++            'complete': compatible and qualification.get('calculation_supported') is True,
++            'state': qualification.get('conclusion_state') if compatible else None,
++            'observed': [clock for clock in qualification.get('source_timestamps') or [] if clock] if compatible else [],
++            'gaps': list(missing_cover(missing, values, identities, list(dict.fromkeys(slots + reserve_slots)))) if compatible else [],
++        })
++    return {'week': pinned['week'], 'weeks': coverage}
++
++
+ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None) -> dict[str, Any]:
+     teams = data.get("teams") or []
+     if not teams:
+@@ -35,6 +86,7 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+     )
+     return {
+         "active": reports[selected],
++        "lineup_coverage": prepared_lineup_coverage(data, selected),
+         "reports": tuple(reports[key] for key in sorted(reports)),
+         "compatibilities": tuple(model.compatibility(selected, key) for key in sorted(model.reports) if key != selected),
+         "relationships": model.relationships,
+diff --git a/services/lineup_coverage.py b/services/lineup_coverage.py
+new file mode 100644
+index 0000000..7ef1d18
+--- /dev/null
++++ b/services/lineup_coverage.py
+@@ -0,0 +1,44 @@
++"""Read facts about a prepared lineup without filling missing projections."""
++
++from services.trade_lineup_evidence import number
++from src.core.intelligence import lineup_eligible_positions, lineup_slot_eligible
++
++
++_PROJECTION_GAPS = {
++    'NO_PLAYER_RECORD': 'Sleeper supplied no projection for this player and week',
++    'NO_SCORING_STATISTICS': 'Sleeper supplied no usable scoring statistics',
++    'UNSUPPORTED_SCORING': 'The retained statistics could not be scored under this league’s rules',
++}
++
++
++def player_gap(row):
++    if not row:
++        return 'No player-week projection is prepared'
++    if row.get('compatible') is False:
++        return 'The recorded player, week or scoring does not match'
++    if row.get('missing_projection_reason') in _PROJECTION_GAPS:
++        return _PROJECTION_GAPS[row['missing_projection_reason']]
++    if not number(row.get('canonical_projection')):
++        return 'The prepared record has no numerical projection'
++    if not lineup_eligible_positions(row):
++        return 'The prepared record has no verified lineup eligibility'
++    return 'The recorded lineup calculation could not verify cover for this player'
++
++
++def missing_cover(missing, players, identities, slots):
++    """Name the missing input and candidate slots, without assigning a player."""
++    for player_id in missing:
++        row = players.get(player_id) or {}
++        name = identities.get(player_id) or 'Player identity not resolved'
++        positions = lineup_eligible_positions(row)
++        eligible = tuple(dict.fromkeys(slot for slot in slots
++                                       if any(lineup_slot_eligible(pos, slot) for pos in positions)))
++        yield {
++            'player_id': player_id, 'name': name, 'eligible_slots': eligible,
++            'reason': player_gap(row),
++        }
++
++
++def coverage_reason(gap):
++    slots = ', '.join(gap['eligible_slots'])
++    return gap['name'] + (f' ({slots})' if slots else '') + ' — ' + gap['reason'] + '.'
+diff --git a/services/matchup_projections.py b/services/matchup_projections.py
+index caf66b0..7285394 100644
+--- a/services/matchup_projections.py
++++ b/services/matchup_projections.py
+@@ -1,11 +1,14 @@
+ """Compact Sleeper projection evidence for exact submitted weekly lineups."""
+ from collections import Counter
++from hashlib import sha256
++import json
+ 
+ from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD, player_kickoff, timestamp
+ from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
+ from src.core.projection_intelligence.service import projection_row_compatible, snapshot_compatibility
+ 
+ ARCHIVE_METHOD = 'sleeper-submitted-pregame-v1'
++CAPTURE_METHOD = 'verified-before-kickoff-v1'
+ 
+ PLAYER_GAPS = {
+     'empty': 'Empty submitted slot. No player is assigned.',
+@@ -63,6 +66,28 @@ def _clocks(record):
+     return (projection, lineup, kickoff) if projection and lineup and kickoff and max(projection, lineup) < kickoff else None
+ 
+ 
++def _capture_digest(archive, matchup, record):
++    # This receipt is emitted only by the admitted pregame writer. Bind the
++    # same published rows and kickoff to the receipt even if clocks are retired.
++    fields = ('league_id', 'season', 'week', 'scoring_fingerprint', 'method', 'slots')
++    evidence = ('first_kickoff', 'projection_id', 'source_reference', 'teams')
++    value = [[archive.get(key) for key in fields], matchup, [record.get(key) for key in evidence]]
++    return sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
++
++
++def _verified_pregame(archive, matchup, record):
++    receipt = record.get('capture_receipt')
++    if receipt is None:
++        return _clocks(record) is not None  # Previously retained stamped records.
++    if (not isinstance(receipt, dict) or receipt.get('method') != CAPTURE_METHOD
++            or receipt.get('digest') != _capture_digest(archive, matchup, record)):
++        return False
++    kickoff = timestamp(record.get('first_kickoff'))
++    return bool(kickoff and all(record.get(key) is None
++        or (timestamp(record[key]) is not None and timestamp(record[key]) < kickoff)
++        for key in ('projection_observed_at', 'lineup_observed_at')))
++
++
+ def capture_pregame(data, snapshot):
+     """Use the already prepared source lineup, source publication and kickoff facts.
+ 
+@@ -139,12 +164,15 @@ def capture_pregame(data, snapshot):
+         return None
+     archive = dict(league_id=league_id, season=season, week=week, scoring_fingerprint=fingerprint,
+                    method=ARCHIVE_METHOD, slots=slots, matchups=records)
++    for mid, record in records.items():
++        record['capture_receipt'] = {'method': CAPTURE_METHOD, 'digest': _capture_digest(archive, mid, record)}
+     previous = (prepared.get('pregame') or {}).get(str(week)) or {}
+     if all(previous.get(key) == archive[key] for key in ('league_id', 'season', 'week', 'scoring_fingerprint', 'method', 'slots')):
+         for mid, record in (previous.get('matchups') or {}).items():
+             prior = _clocks(record)
+             current = _clocks(records[mid]) if mid in records else None
+-            if prior and ((current is None and len(records) < 16) or (current and prior[:2] > current[:2])):
++            if _verified_pregame(previous, mid, record) and (
++                    current is None and len(records) < 16 or current and prior and prior[:2] > current[:2]):
+                 records[mid] = record
+     return archive
+ 
+@@ -161,8 +189,9 @@ def historical_lineup_projection(data, prepared, rows, row, week, slots):
+         return None, f'No pregame projection was saved for Week {week}.'
+     if (archive.get('method') != ARCHIVE_METHOD or archive.get('league_id') != str(league.get('league_id'))
+             or archive.get('season') != str(league.get('season')) or archive.get('week') != week
+-            or not _clocks(saved) or not saved.get('projection_id') or not saved.get('source_reference')):
+-        return None, 'The saved projection could not be verified as pregame evidence for this matchup.'
++            or not _verified_pregame(archive, str(mid), saved)
++            or not saved.get('projection_id') or not saved.get('source_reference')):
++        return None, 'DTOS couldn’t verify that the saved projection was from before kickoff for this matchup.'
+     fingerprint = _scoring(data)
+     if not fingerprint or archive.get('scoring_fingerprint') != fingerprint:
+         return None, 'The saved projection used different or unverified league scoring rules.'
+@@ -177,8 +206,8 @@ def historical_lineup_projection(data, prepared, rows, row, week, slots):
+             or not isinstance(points, list) or len(points) != len(ids)
+             or any(value is not None and (pid == '0' or score_number(value) is None) for pid, value in zip(ids, points))):
+         return None, 'The saved projection does not match the submitted lineup or starting slots on record.'
+-    return {'points': dict(zip(ids, points)), 'observed_at': saved['projection_observed_at'],
+-            'lineup_observed_at': saved['lineup_observed_at']}, None
++    return {'points': dict(zip(ids, points)), 'observed_at': saved.get('projection_observed_at'),
++            'lineup_observed_at': saved.get('lineup_observed_at')}, None
+ 
+ 
+ def lineup_gaps(lineup, expected):
+diff --git a/services/trade_decision.py b/services/trade_decision.py
+index ed961ea..ac4432c 100644
+--- a/services/trade_decision.py
++++ b/services/trade_decision.py
+@@ -109,10 +109,22 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
+         blockers.append(
+             "Choose WIN NOW, RETOOL or REBUILD to resolve the future-capital strategy trade-off; the supported competitive window has not established a direction."
+         )
+-    if strategy.get("projection_coverage_complete") is False:
+-        blockers.append(
+-            "Projection or legal-lineup coverage is incomplete for one or more requested periods."
+-        )
++    strategies = dimensions.get('strategic_fit') or {}
++    for side, name in (('active', 'Your team'), ('partner', 'Their team')):
++        side_strategy = strategies.get(side) or {}
++        requested = sorted({w for h in (side_strategy.get('horizons') or {}).values()
++                            for w in h.get('weeks_requested') or []})
++        missing = [week for week in requested
++                   if (admissions[side]['weekly'].get(week) or {}).get('delta') is None]
++        if admissions[side]['identity_state'] == 'incompatible':
++            blockers.append(f'{name}: the recorded league, week, scoring or projection version does not match.')
++        elif missing:
++            weeks_label = 'Week ' if len(missing) == 1 else 'Weeks '
++            blockers.append(f'{name}: {weeks_label}{", ".join(map(str, missing))} lack comparable before-and-after starters.')
++        elif any(h.get('weeks_requested') is None for h in (side_strategy.get('horizons') or {}).values()):
++            blockers.append(f'{name}: the required regular-season or playoff weeks could not be established.')
++    if not blockers and strategy.get("projection_coverage_complete") is False:
++        blockers.append("The required lineup comparison could not be completed from the prepared evidence.")
+     if (strategy.get("roster_capacity") or {}).get("additional_spots_to_resolve"):
+         blockers.append(
+             "The full package requires roster-space decisions; cut cost is unresolved."
+@@ -239,7 +251,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
+         "qualification": qualification or final["qualification"],
+         "summary": context,
+         "blocker": " ".join(blockers)
+-        if not result.get("recommendation") or market_incomplete else None,
++        if not result.get("recommendation") or market_incomplete or final['classification'] == 'MISSING REQUIRED EVIDENCE' else None,
+         "strategy": {
+             "resolved": resolved,
+             "source": intent.get("source") or "unavailable",
+diff --git a/services/trade_evidence_limits.py b/services/trade_evidence_limits.py
+index 83b8768..9fc3e57 100644
+--- a/services/trade_evidence_limits.py
++++ b/services/trade_evidence_limits.py
+@@ -2,7 +2,7 @@
+ from services.trade_lineup_evidence import completed_lineup_admissions
+ 
+ 
+-def evidence_limitations(result, *, admissions=None):
++def evidence_limitations(result, *, admissions=None, lineup_view=None):
+     admissions = admissions or completed_lineup_admissions(result)
+     impact = result.get('multi_horizon_impact') or {}
+     dimensions = result.get('dimensions') or {}
+@@ -25,23 +25,31 @@ def evidence_limitations(result, *, admissions=None):
+         for week in expected:
+             admitted = view['weekly'].get(week) or {}
+             row = observed.get(week) or observed.get(str(week)) or {}
++            detail = (((lineup_view or {}).get('sides') or {}).get(side) or {}).get(week) or {}
+             if admitted.get('delta') is None:
+                 missing, slots = set(), set()
+                 for phase in ('pre', 'post'):
+                     phase_row = row.get(phase) or {}
+                     missing.update((phase_row.get('coverage') or {}).get('missing_player_ids') or [])
+                     slots.update((phase_row.get('optimal') or {}).get('unsupported_slots') or [])
++                phases = detail.get('phases') or {}
+                 blocking.append({'cause': 'current_week_lineup' if week == current else 'future_week_lineup',
+                     'side': side, 'week': week, 'missing_player_ids': sorted(missing),
+                     'unsupported_slots': sorted(slots),
++                    'source_gaps': {phase: info['starter_gaps'] for phase, info in phases.items()}
++                        if phases else None,
++                    'publication_time': detail.get('published_at'),
+                     'message': 'Compatible before/after legal-lineup evidence is incomplete for this week.',
+                     'upstream_absence': 'not established by this completed evaluation'})
+             for phase in ('pre', 'post'):
+                 reserve = (row.get(phase) or {}).get('reserve_capacity') or {}
+                 q = reserve.get('qualification') or {}
+                 if q.get('calculation_supported') is not True:
++                    reserve_detail = (((detail.get('phases') or {}).get(phase) or {}).get('reserve_evidence') or {})
+                     qualifications.append({'cause': 'reserve_depth', 'side': side, 'week': week, 'phase': phase,
+                         'missing_player_ids': reserve.get('missing_player_ids') or [],
++                        'unfilled_slots': reserve_detail.get('unfilled_cover_slots'),
++                        'known_subtotal': reserve_detail.get('known_subtotal'),
+                         'message': 'Complete compatible reserve projections or eligibility are not established; missing replacement effects are not zero.'})
+                 for limitation in q.get('limitations') or []:
+                     qualifications.append({'cause': 'availability_or_freshness', 'side': side, 'week': week,
+diff --git a/services/trade_explanation.py b/services/trade_explanation.py
+index 14e8a31..19cf5fb 100644
+--- a/services/trade_explanation.py
++++ b/services/trade_explanation.py
+@@ -281,12 +281,12 @@ def trade_explanation(result: dict, *, league_id: str, _admissions=None) -> Expl
+                        tuple(why[:3]), tuple(risks[:3]), confidence_rows, tuple(limits), tuple(advanced))
+ 
+ 
+-def render_trade_explanation(result: dict, *, league_id: str, _slot_details=True) -> str:
++def render_trade_explanation(result: dict, *, league_id: str, _slot_details=True, _slot_view=None) -> str:
+     """Use the shared renderer; weekly rows are optional presentation detail."""
+     from src.ui.explanations import explanation_panel
+     admissions = completed_lineup_admissions(result)
+     from services.trade_lineup_detail import lineup_detail_view, render_lineup_details, render_lineup_risks
+-    slot_view = lineup_detail_view(result, admissions=admissions) if _slot_details else None
++    slot_view = (_slot_view or lineup_detail_view(result, admissions=admissions)) if _slot_details else None
+     slot_detail = render_lineup_details(result, admissions=admissions, view=slot_view) if _slot_details else ''
+     slot_risks = render_lineup_risks(result, slot_view) if _slot_details else ''
+     view = trade_explanation(result, league_id=league_id, _admissions=admissions)
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index 6cbf832..da04d76 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -545,10 +545,7 @@ def evaluate_trade_request(
+     if not deferred_detail:
+         from services.trade_lineup_detail import bind_lineup_details
+         bind_lineup_details(data, evaluation, projections, proposal)
+-        from services.trade_evidence_limits import evidence_limitations
+-        evaluation['evidence_limitations'] = evidence_limitations(evaluation)
+-    from services.trade_explanation import render_trade_explanation
+-    evaluation['explanation_html'] = render_trade_explanation(evaluation, league_id=identity_input['league_id'], _slot_details=not deferred_detail)
++    _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail)
+     evaluation["actions"] = ["EDIT TRADE", "ADJUST OFFER"]
+     if not evaluation["generated_trade_eligible"]:
+         evaluation["repair_paths"] = ["MAKE THIS TRADE WORK", "ALTERNATIVE CONSTRUCTION", "ALTERNATIVE TARGET"]
+@@ -1550,6 +1547,21 @@ def _trade_projection_service(data):
+     return runtime.projection if runtime is not None else projection_service
+ 
+ 
++def _record_offer_evidence(evaluation, league_id, *, slot_details=True):
++    from services.trade_evidence_limits import evidence_limitations
++    from services.trade_explanation import render_trade_explanation
++    from services.trade_lineup_detail import lineup_detail_view, recorded_lineup_summary
++
++    view = None
++    if slot_details:
++        view = lineup_detail_view(evaluation)
++        evaluation['evidence_limitations'] = evidence_limitations(evaluation, lineup_view=view)
++        if (summary := recorded_lineup_summary(evaluation, view)) is not None:
++            evaluation['recorded_lineup_summary'] = summary
++    evaluation['explanation_html'] = render_trade_explanation(
++        evaluation, league_id=league_id, _slot_details=slot_details, _slot_view=view)
++
++
+ def _with_lineup_details(data, response, reader):
+     """Materialize only returned assessments, never all 180 searched packages.
+ 
+@@ -1558,8 +1570,6 @@ def _with_lineup_details(data, response, reader):
+     """
+     from types import SimpleNamespace
+     from services.trade_lineup_detail import bind_lineup_details
+-    from services.trade_evidence_limits import evidence_limitations
+-    from services.trade_explanation import render_trade_explanation
+     seen = set()
+ 
+     pending = [response]
+@@ -1584,8 +1594,7 @@ def _with_lineup_details(data, response, reader):
+                     assets_sent=tuple(SimpleNamespace(asset_id=pid, kind=kinds[pid]) for pid in proposal['assets_sent']),
+                     assets_received=tuple(SimpleNamespace(asset_id=pid, kind=kinds[pid]) for pid in proposal['assets_received']))
+                 bind_lineup_details(data, e, reader, p)
+-            e['evidence_limitations'] = evidence_limitations(e)
+-            e['explanation_html'] = render_trade_explanation(e, league_id=lid)
++            _record_offer_evidence(e, lid)
+         for key in ('results', 'near_misses', 'exploratory_results', 'other_trade_ideas', 'variants', 'markets', 'returns'):
+             pending.extend(row.get(key) or [])
+     return response
+diff --git a/services/trade_lineup_detail.py b/services/trade_lineup_detail.py
+index c5ea5f4..85d9eac 100644
+--- a/services/trade_lineup_detail.py
++++ b/services/trade_lineup_detail.py
+@@ -2,6 +2,7 @@
+ from collections import Counter
+ from html import escape
+ 
++from services.lineup_coverage import coverage_reason, missing_cover, player_gap
+ from services.trade_lineup_evidence import completed_lineup_admissions, number, same_number, total
+ from src.core.intelligence import (
+     lineup_bench_slots as BENCH_SLOTS,
+@@ -52,9 +53,10 @@ def bind_lineup_details(data, result, reader, proposal):
+         rows = published.get('players') or {}
+         publications[str(week)] = {
+             **{k: published.get(k) for k in ('league_id', 'season', 'week', 'scoring_profile_id',
+-                                            'horizon_generation', 'projection_snapshot_id')},
++                                            'horizon_generation', 'projection_snapshot_id', 'generated_at')},
+             'players': {pid: {**{k: rows[pid].get(k) for k in (
+-                'position', 'fantasy_positions', 'canonical_projection', 'availability', 'source_timestamp')},
++                'position', 'fantasy_positions', 'canonical_projection', 'availability', 'source_timestamp',
++                'missing_projection_reason')},
+                 'compatible': projection_row_compatible(published, pid, rows[pid])}
+                 for pid in identities if pid in rows},
+         }
+@@ -109,13 +111,13 @@ def lineup_detail_view(result, *, admissions=None):
+                 entries = optimal.get('entries') or []
+                 coverage = row.get('coverage') or {}
+                 unsupported = optimal.get('unsupported_slots') or []
+-                valid = bool(week_compatible and row.get('projection_snapshot_id') == expected
+-                             and entries and len(entries) <= len(required))
+-                valid &= all(row.get(k) is None or str(row[k]) == str(v) for k, v in (
++                phase_bound = bool(week_compatible and row.get('projection_snapshot_id') == expected)
++                phase_bound &= all(row.get(k) is None or str(row[k]) == str(v) for k, v in (
+                     ('week', week), ('season', projection.get('season')),
+                     ('scoring_profile_id', projection.get('scoring_profile_id'))))
+                 qualification = (row.get('reserve_capacity') or {}).get('qualification') or {}
+-                valid &= qualification.get('scoring_profile_id') in (None, projection.get('scoring_profile_id'))
++                phase_bound &= qualification.get('scoring_profile_id') in (None, projection.get('scoring_profile_id'))
++                valid = phase_bound and bool(entries) and len(entries) <= len(required)
+                 seen, slots, displayed = set(), [], []
+                 for entry in entries:
+                     pid, slot = str(entry.get('asset_id') or ''), entry.get('slot')
+@@ -156,8 +158,8 @@ def lineup_detail_view(result, *, admissions=None):
+                     elif eligible_positions(evidence) and not any(_eligible(position, slot)
+                             for position in eligible_positions(evidence) for slot in required):
+                         reason = 'No eligible starting slot under this league’s rules; not usable replacement cover'
+-                    elif not number(evidence.get('canonical_projection')):
+-                        reason = 'No compatible projection recorded; not a zero-point replacement'
++                    elif evidence.get('compatible') is not True or not number(evidence.get('canonical_projection')):
++                        reason = player_gap(evidence) + '; no replacement points were assumed'
+                     elif state != 'active':
+                         reason = 'Availability ' + state + '; projected participation is not confirmed'
+                     else:
+@@ -200,13 +202,17 @@ def lineup_detail_view(result, *, admissions=None):
+                     'reserve_limitations': (reserve.get('qualification') or {}).get('limitations') or [],
+                     'reserve_evidence': reserve_evidence,
+                     'warnings': warnings if week_compatible else [],
++                    'starter_gaps': list(missing_cover(coverage.get('missing_player_ids') or [],
++                        source.get('players') or {}, context.get('identities') or {}, unsupported))
++                        if phase_bound and unsupported else [],
+                     'missing_player_count': len(coverage.get('missing_player_ids') or []) if week_compatible else None}
+             before = {e['asset_id'] for e in phases['pre']['entries']}
+             after = {e['asset_id'] for e in phases['post']['entries']}
+             weeks[week] = {'phases': phases, 'entered': sorted(after - before), 'left': sorted(before - after),
+-                           'projection_snapshot_id': expected, 'state': (admitted['weekly'].get(week) or {}).get('state')}
++                           'projection_snapshot_id': expected, 'published_at': source.get('generated_at') if week_compatible else None,
++                           'state': (admitted['weekly'].get(week) or {}).get('state')}
+         sides[side] = weeks
+-    return {'sides': sides, **expected_context, 'identities': context.get('identities') or {}}
++    return {'sides': sides, **expected_context, 'required_slots': required, 'identities': context.get('identities') or {}}
+ 
+ 
+ def render_lineup_risks(result, view):
+@@ -227,6 +233,39 @@ def render_lineup_risks(result, view):
+     return ''.join('<p class="tw-lineup-warning">' + escape(line) + '</p>' for line in dict.fromkeys(lines))
+ 
+ 
++def recorded_lineup_summary(result, view):
++    """Small typed record of original coverage, independent of rendered HTML size."""
++    from src.core.intelligence.lineup_review import timestamp
++
++    identity = ((result.get('provenance') or {}).get('inputs') or {}).get('projection_evidence') or {}
++    week = identity.get('week')
++    if type(week) is not int or not 1 <= week <= 18 or not any(view['sides'].values()):
++        return None
++
++    def phase(record):
++        reserve = record['reserve_evidence']
++        return [
++            record['known_subtotal'], record['state'], len(record['entries']),
++            reserve['known_subtotal'], reserve['state'], reserve['supported_slots'],
++            reserve['missing_player_count'], reserve['qualification'],
++        ]
++
++    sides = {}
++    for side, weekly in view['sides'].items():
++        records = []
++        for covered_week, row in sorted(weekly.items()):
++            published = timestamp(row.get('published_at'))
++            records.append([covered_week, published.isoformat() if published else None, row['state'],
++                            phase(row['phases']['pre']), phase(row['phases']['post'])])
++        selected = weekly.get(week) or {}
++        names = view['identities']
++        changes = {direction: [(names.get(pid) or 'Player identity not resolved')[:96]
++                               for pid in (selected.get(direction) or [])[:6]]
++                   for direction in ('entered', 'left')}
++        sides[side] = {'weeks': records, 'changes': changes}
++    return {'version': 1, 'week': week, 'slots': len(view['required_slots']), 'sides': sides}
++
++
+ def render_lineup_details(result, *, admissions=None, view=None):
+     view = view or lineup_detail_view(result, admissions=admissions)
+     sections = []
+@@ -261,6 +300,8 @@ def render_lineup_details(result, *, admissions=None, view=None):
+                         html += '<p>Known subtotal: ' + manager_points(p['known_subtotal']) + '; incomplete lineup, not a comparable team total. Missing eligible starters: ' + text(', '.join(p['unsupported_slots'])) + '.</p>'
+                     if p['missing_player_count']:
+                         html += '<p>' + str(p['missing_player_count']) + ' rostered player projections are missing; optimal among supported eligible players.</p>'
++                    html += ''.join('<p class="tw-lineup-warning">' + text(coverage_reason(gap)) + '</p>'
++                                    for gap in p['starter_gaps'] if gap['eligible_slots'])
+                     if p['reserves']:
+                         html += table(p['reserves'], title + ' · disjoint projected reserve cover')
+                     reserve = p['reserve_evidence']
+@@ -279,7 +320,8 @@ def render_lineup_details(result, *, admissions=None, view=None):
+             timestamps = sorted({str(e['source_timestamp']) for p in row['phases'].values()
+                                  for e in p['entries'] if e.get('source_timestamp')})
+             observation = ('Source observation: ' + timestamps[0] + (' through ' + timestamps[-1] if len(timestamps) > 1 else '')
+-                           if timestamps else 'Source observation time is not recorded in this detail; publication qualifications remain in the full evidence.')
++                           if timestamps else 'Projection publication: ' + row['published_at'] if row['published_at']
++                           else 'Source observation time is not recorded in this detail; publication qualifications remain in the full evidence.')
+             weeks.append('<section class="tw-lineup-week"><h4>' + label + ' · Season ' + text(view['season']) + ' · Week ' + str(week) + '</h4><p>Selected league scoring · ' + text(row.get('state') or 'unsupported') + ' comparison.</p>'
+                          + ''.join('<p>' + text(c) + '</p>' for c in changes)
+                          + '<div class="tw-lineup-phases">' + ''.join(phases) + '</div><p class="tw-lineup-source">Compatible projection generation: ' + text(view['projection_generation']) + ' · weekly snapshot: ' + text(row['projection_snapshot_id']) + '</p><p class="tw-lineup-source">' + text(observation) + '</p></section>')
+diff --git a/services/trade_reserve_evidence.py b/services/trade_reserve_evidence.py
+index 93a039a..b82bc76 100644
+--- a/services/trade_reserve_evidence.py
++++ b/services/trade_reserve_evidence.py
+@@ -1,4 +1,5 @@
+ """Presentation of pinned, already-solved reserve evidence; never a valuation guard."""
++from services.lineup_coverage import missing_cover
+ from services.trade_lineup_evidence import number
+ 
+ 
+@@ -11,20 +12,14 @@ def reserve_phase_evidence(reserve, *, valid, complete_starters, source, identit
+     if not valid:
+         reasons.append('Reserve rows cannot be verified against the owned roster and this week’s scoring publication.')
+     else:
+-        for pid in missing:
+-            row = (source.get('players') or {}).get(pid) or {}
+-            name = identities.get(pid) or 'Player identity not resolved'
+-            if not row:
+-                reason = 'no compatible player-week record in the prepared publication'
+-            elif row.get('compatible') is not True:
+-                reason = 'player-week/scoring evidence is incompatible'
+-            elif not number(row.get('canonical_projection')):
+-                reason = 'no numerical projection in the compatible prepared publication'
+-            elif not (row.get('fantasy_positions') or row.get('position')):
+-                reason = 'fantasy-position eligibility is missing'
+-            else:
+-                reason = 'recorded reserve eligibility or projection coverage is incomplete'
+-            reasons.append(name + ': ' + reason + '; not a zero-point replacement.')
++        for gap in missing_cover(missing, source.get('players') or {}, identities,
++                                 reserve.get('unsupported_slots') or []):
++            slots = ', '.join(gap['eligible_slots'])
++            qualifier = f' Eligible for {slots} cover.' if slots else ''
++            row = (source.get('players') or {}).get(gap['player_id']) or {}
++            prefix = 'no numerical projection. ' if row and row.get('compatible') is True and not number(
++                row.get('canonical_projection')) and row.get('missing_projection_reason') else ''
++            reasons.append(gap['name'] + ': ' + prefix + gap['reason'] + '.' + qualifier)
+         if not complete_starters:
+             reasons.append('The starting lineup is incomplete; the full disjoint replacement effect cannot be established.')
+         if qualification.get('calculation_supported') is not True and not reasons:
+diff --git a/src/core/accounts/trade_shortlist.py b/src/core/accounts/trade_shortlist.py
+index af17782..4346d6c 100644
+--- a/src/core/accounts/trade_shortlist.py
++++ b/src/core/accounts/trade_shortlist.py
+@@ -2,10 +2,58 @@
+ from contextlib import closing
+ from datetime import datetime, timezone
+ import json
++from math import isfinite
+ from uuid import uuid4
+ 
+ MAX_OFFERS = 8
+ MAX_BYTES = 65_536
++LINEUP_SUMMARY_BYTES = 12_000
++
++
++def _lineup_summary(record, selected_week):
++    """Keep only the versioned record from the completed evaluation."""
++    if (not isinstance(record, dict) or set(record) != {'version', 'week', 'slots', 'sides'}
++            or record['version'] != 1 or type(record['week']) is not int
++            or record['week'] != selected_week or not 1 <= record['week'] <= 18
++            or type(record['slots']) is not int or not 0 <= record['slots'] <= 32
++            or not isinstance(record['sides'], dict) or set(record['sides']) != {'active', 'partner'}):
++        raise ValueError
++    for side in record['sides'].values():
++        if not isinstance(side, dict) or set(side) != {'weeks', 'changes'}:
++            raise ValueError
++        if not isinstance(side['weeks'], list) or len(side['weeks']) > 18:
++            raise ValueError
++        changes = side['changes']
++        if not isinstance(changes, dict) or set(changes) != {'entered', 'left'} or any(
++                not isinstance(names, list) or len(names) > 6
++                or any(not isinstance(name, str) or len(name) > 96 for name in names) for names in changes.values()):
++            raise ValueError
++        last = 0
++        for row in side['weeks']:
++            if not isinstance(row, list) or len(row) != 5:
++                raise ValueError
++            week, clock, state, before, after = row
++            if (type(week) is not int or not last < week <= 18
++                    or state not in (None, 'supported', 'provisional', 'unavailable', 'incompatible')
++                    or clock is not None and (not isinstance(clock, str) or len(clock) > 40
++                                               or datetime.fromisoformat(clock).tzinfo is None)):
++                raise ValueError
++            last = week
++            for phase in (before, after):
++                if not isinstance(phase, list) or len(phase) != 8:
++                    raise ValueError
++                starting, lineup, starters, depth, cover, covered, missing, quality = phase
++                if (lineup not in ('complete', 'partial', 'unavailable')
++                        or cover not in ('supported', 'partial', 'unavailable')
++                        or quality not in (None, 'current', 'provisional', 'unavailable')
++                        or any(v is not None and (type(v) not in (int, float) or not isfinite(v)) for v in (starting, depth))
++                        or type(starters) is not int or not 0 <= starters <= record['slots']
++                        or covered is not None and (type(covered) is not int or not 0 <= covered <= record['slots'])
++                        or missing is not None and (type(missing) is not int or not 0 <= missing <= 128)):
++                    raise ValueError
++    if len(json.dumps(record, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()) > LINEUP_SUMMARY_BYTES:
++        raise ValueError
++    return record
+ 
+ 
+ def _scope(db, account):
+@@ -74,6 +122,10 @@ def _snapshot(entry, scope):
+     clean["scope"] = {"league": scope[1], "roster": scope[2]}
+     clean["context"] = {k: context[k] for k in ("identity", "recorded_lineup_text",
+         "acquisition_comparison", "draft_capital_record", "exploration", "proposal_presentation", "stale_reason") if k in context}
++    if context.get('recorded_lineup_summary') is not None:
++        clean['context']['recorded_lineup_summary'] = _lineup_summary(context['recorded_lineup_summary'],
++                                                                   clean['baseline'].get('week'))
++        clean['context'].pop('recorded_lineup_text', None)
+     clean["context"]["identity"] = {k: v for k, v in identity.items() if k not in {"binding", "personalization"}}
+     # The comparison consumes recorded structured evidence. Raw HTML and
+     # session-bound metadata never become part of the durable record.
+diff --git a/src/core/intelligence/roster_diagnostics.py b/src/core/intelligence/roster_diagnostics.py
+index 1221935..83e2141 100644
+--- a/src/core/intelligence/roster_diagnostics.py
++++ b/src/core/intelligence/roster_diagnostics.py
+@@ -43,14 +43,14 @@ def diagnostic_qualification(diagnostic):
+     state = evidence.get("conclusion_state")
+     if state == "current" or not state:
+         return ""
+-    freshness = ", ".join(evidence.get("projection_freshness") or [])
++    freshness = evidence.get("projection_date_note")
+     return (
+         (
+             "Provisional roster diagnostics"
+             if state == "provisional"
+             else "Roster diagnostics unavailable"
+         )
+-        + (" · projection evidence " + freshness if freshness else "")
++        + (f". {freshness}" if freshness else "")
+         + ". Review source, scoring and availability limitations."
+     )
+ 
+@@ -154,12 +154,24 @@ def _qualification(data, snapshot, slots, *, projection_reader=None):
+             "Mixed projection generations; no compatible diagnostic conclusion."
+         )
+     retained = any(state != "Fresh" for state in states) or not states
++    numeric_rows = [row for row in rows.values() if _number(row.get('canonical_projection')) is not None]
++    date_notes = []
++    if 'Stale' in states:
++        date_notes.append('Stale roster projections need a refresh')
++    elif 'Aging' in states:
++        date_notes.append('Some dated roster projections have aged')
++    if 'Retained' in publication_states:
++        date_notes.append('Retained projections are from an earlier publication')
++    if 'Fallback' in publication_states:
++        date_notes.append('Fallback projections were used for some players')
++    if any(freshness_state(row.get('source_timestamp'), now=now) == 'Unavailable' for row in numeric_rows):
++        date_notes.append('Unavailable source dates limit verification of some numerical projections')
++    if len(numeric_rows) < len(rows) or not rows:
++        date_notes.append('Some rostered players have no numerical projection')
++    date_note = '. '.join(date_notes) or 'Check whether the prepared projection publication is current'
+     if retained:
+-        limitations.append(
+-            "Projection evidence is "
+-            + ", ".join(states or ["Unavailable"])
+-            + "; retained numerical evidence is provisional, not freshly verified."
+-        )
++        limitations.append(date_note + ('. The retained numerical evidence is provisional, not freshly verified.'
++                                        if numeric_rows else '.'))
+     if refresh.get("retained_publication"):
+         limitations.append(
+             "Using retained projection evidence; latest refresh did not complete."
+@@ -168,6 +180,7 @@ def _qualification(data, snapshot, slots, *, projection_reader=None):
+         "scoring": "supported" if valid else "unavailable / incomplete",
+         "calculation_supported": valid and supported_slots and not mixed,
+         "projection_freshness": states,
++        "projection_date_note": date_note if retained else None,
+         "retained": retained,
+         "refresh": refresh,
+         "source_observations": sorted(
+diff --git a/src/ui/matchup_season.py b/src/ui/matchup_season.py
+index 82d8484..46a2e89 100644
+--- a/src/ui/matchup_season.py
++++ b/src/ui/matchup_season.py
+@@ -72,7 +72,7 @@ def _team_identity(side, *, linked=False):
+ def lineup_projection_summary(side, period, *, pregame=False):
+     """Label full and partial projections separately, with actionable coverage."""
+     total, known = side['projection'], side['known_subtotal']
+-    label = 'Saved pregame projection · Sleeper' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
++    label = 'Pregame projection' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
+     if period == 'future':
+         label = 'Source-listed lineup projection · Sleeper'
+     elif pregame:
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 976f19c..86f2cd1 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -917,7 +917,49 @@
+     if (text.length > 12000) return {omitted: 'Recorded lineup details exceed the bounded saved-view limit. No current lineup is inferred.'};
+     return {chunks: text.match(/[\s\S]{1,1200}/g) || []};
+   }
++  function boundedLineupSummary(record) {
++    if (record?.version !== 1 || !Number.isInteger(record.week) || record.week < 1 || record.week > 18 ||
++        !record.sides?.active || !record.sides?.partner) return null;
++    const raw = JSON.stringify(record);
++    if (new TextEncoder().encode(raw).length > 12000) return null;
++    return JSON.parse(raw);
++  }
+   function appendRecordedLineups(out, context) {
++    const summary = boundedLineupSummary(context?.recorded_lineup_summary);
++    if (summary) {
++      const body = node('div');
++      body.append(node('p', 'Original analytical starters and eligible backup estimates. Individual assignments, projections and availability details are not retained in this summary.'));
++      for (const [side, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
++        const group = node('section');
++        group.append(node('h4', title));
++        const {weeks, changes} = summary.sides[side];
++        if (!Array.isArray(weeks) || !weeks.length) group.append(node('p', 'No lineup comparison was retained for this team.'));
++        for (const [key, label] of [['entered', 'Into the optimal lineup'], ['left', 'Out of the optimal lineup']]) {
++          if (changes?.[key]?.length) group.append(node('p', 'Week ' + summary.week + ' · ' + label + ': ' + changes[key].join(', ') + '.'));
++        }
++        for (const [week, date, state, before, after] of weeks || []) {
++          const period = node('div');
++          period.append(node('h5', 'Week ' + week + (state === 'provisional' ? ' · Provisional' : '')));
++          for (const [label, phase] of [['Before trade', before], ['After trade', after]]) {
++            const [starter, lineup, filled, reserve, cover, bench, missing, quality] = phase;
++            const starterText = starter == null ? 'starter points not established' :
++              (lineup === 'complete' ? 'projected starters ' : 'known starter subtotal ') + Number(starter).toFixed(2) +
++              ' points (' + filled + '/' + summary.slots + ' slots)';
++            const reserveText = reserve == null ? 'backup points not established' :
++              (cover === 'supported' ? 'projected backups ' : 'known backup subtotal ') + Number(reserve).toFixed(2) +
++              ' points (' + bench + ' covered slots)';
++            const gaps = missing ? ' · ' + missing + ' missing player projection or eligibility records' : '';
++            period.append(node('p', label + ' · ' + starterText + ' · ' + reserveText + gaps +
++              (quality === 'provisional' ? ' · backup evidence provisional' : '') + '.'));
++          }
++          if (date) period.append(node('small', 'Sleeper projection publication ' + date.slice(0, 10)));
++          group.append(period);
++        }
++        body.append(group);
++      }
++      out.append(disclosure('Recorded before-and-after lineups · NOT REVALIDATED', body, 'tw-lineup-details'));
++      return;
++    }
+     const record = context?.recorded_lineup_text;
+     if (!record) return;
+     if (record.omitted) { out.append(node('p', record.omitted)); return; }
+@@ -926,7 +968,7 @@
+     out.append(disclosure('Recorded before-and-after lineups · NOT REVALIDATED', body, 'tw-lineup-details'));
+   }
+   function restoreContext(value, includePrevious = true) {
+-    return {schema: 1, recorded_lineup_text: boundedEvidence(value.recorded_lineup_text), acquisition_comparison: boundedEvidence(value.acquisition_comparison), draft_capital_record: boundedEvidence(value.draft_capital_record), identity: boundedEvidence(value.identity || {}), exploration: value.exploration === true,
++    return {schema: 1, recorded_lineup_summary: boundedLineupSummary(value.recorded_lineup_summary), recorded_lineup_text: boundedEvidence(value.recorded_lineup_text), acquisition_comparison: boundedEvidence(value.acquisition_comparison), draft_capital_record: boundedEvidence(value.draft_capital_record), identity: boundedEvidence(value.identity || {}), exploration: value.exploration === true,
+       search_result_type: boundedEvidence(value.search_result_type), stale_reason: boundedEvidence(value.stale_reason), restored: true,
+       attempt_state: value.attempt_state || value.evaluation?.assessment_state?.state || 'fresh_incomplete',
+       previous_assessment: includePrevious && value.previous_assessment ? restoreContext(value.previous_assessment, false) : null,
+@@ -1147,7 +1189,8 @@
+     // Independently bounded ownership evidence must survive even when the
+     // existing 512-node analytical disclosure is full. The 64k context and
+     // 100k offer limits remain unchanged; truncation never implies zero.
+-    const context = {schema: 1, recorded_lineup_text: boundedEvidence(recordedLineupText(e)), acquisition_comparison: boundedEvidence(row.acquisition_comparison), draft_capital_record: boundedEvidence(e.draft_capital_record), evaluation: recordedEvaluation(Object.fromEntries(keys.filter(key => key in e).map(key => [key, e[key]]))),
++    const lineupSummary = boundedLineupSummary(e.recorded_lineup_summary);
++    const context = {schema: 1, recorded_lineup_summary: lineupSummary, recorded_lineup_text: lineupSummary ? null : boundedEvidence(recordedLineupText(e)), acquisition_comparison: boundedEvidence(row.acquisition_comparison), draft_capital_record: boundedEvidence(e.draft_capital_record), evaluation: recordedEvaluation(Object.fromEntries(keys.filter(key => key in e).map(key => [key, e[key]]))),
+       proposal_presentation: recordedPresentation(row),
+       exploration: row.exploration === true, search_result_type: row.search_result_type || null,
+       opportunity: boundedEvidence(row.opportunity || null),
+@@ -1160,7 +1203,7 @@
+         protectionGeneration: workspace.personalization?.protection_generation ?? null,
+         workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
+         ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
+-        captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
++        captured_at: row.evaluated_at || new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
+     if (JSON.stringify(context).length > 64000) {
+       // Retain primary meaning and provenance even for unusually deep evidence.
+       context.evaluation.dimensions = boundedEvidence({confidence: {assessment: e.dimensions?.confidence?.assessment, explanation: e.dimensions?.confidence?.explanation}, counterparty_plausibility: {assessment: e.dimensions?.counterparty_plausibility?.assessment, explanation: e.dimensions?.counterparty_plausibility?.explanation}});
+@@ -1169,7 +1212,7 @@
+       context.identity.package = context.identity.package.slice(0, 16000);
+       context.evaluation.major_limitations = [...(context.evaluation.major_limitations || []), 'Additional evidence omitted from temporary preview; reevaluate for full details.'].slice(-32);
+     }
+-    if (JSON.stringify(context).length > 64000) context.recorded_lineup_text = {omitted: 'Detailed lineups were too large to save with this offer. Recorded comparisons remain qualified, not revalidated.'};
++    if (JSON.stringify(context).length > 64000 && !lineupSummary) context.recorded_lineup_text = {omitted: 'Detailed lineups were too large to save with this offer. Recorded comparisons remain qualified, not revalidated.'};
+     return context;
+   }
+   function contextQualification(context, proposal = selected) {
+@@ -2065,8 +2108,17 @@
+         }
+         if (row.evaluation?.decision_context?.strategy?.selection_required) strategyAction(detail);
+         if (row.blocker_type === 'MISSING REQUIRED EVIDENCE') {
+-          const market = node('a', 'Review current Market evidence'); market.href = '/market';
+-          detail.append(market);
++          const gaps = row.evaluation.evidence_limitations?.blocking_requirements || [];
++          const firstWeek = gaps.find(gap => Number.isInteger(gap.week))?.week;
++          if (firstWeek) {
++            const link = node('a', 'Review Week ' + firstWeek + ' matchup projections');
++            link.href = '/matchups?week=' + firstWeek;
++            detail.append(link);
++          }
++          if (!gaps.length || gaps.some(gap => gap.cause === 'exchanged_asset_market_price')) {
++            const market = node('a', 'Review current Market evidence'); market.href = '/market';
++            detail.append(market);
++          }
+         }
+       }
+       out.append(detail);
+@@ -2651,6 +2703,7 @@
+         appendDecisionSummary(target, d);
+         appendLineupComparisons(target, e, d.lineup_comparisons, 'Your team', true);
+         appendLineupComparisons(target, e, d.partner_lineup_comparisons, 'Their team', true);
++        appendRecordedLineups(target, entry.context);
+         for (const text of e.major_limitations || []) target.append(node('p', text));
+       }});
+     if (flow === 'trade_for') searchStatus(comparisonTargetEntry && session.requiredIncomingAsset
+diff --git a/tests/test_roadmap_matchup_evidence.py b/tests/test_roadmap_matchup_evidence.py
+index 67082b3..29aaaa6 100644
+--- a/tests/test_roadmap_matchup_evidence.py
++++ b/tests/test_roadmap_matchup_evidence.py
+@@ -150,6 +150,12 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
+         granite, granite_rows, granite_service = fixture(editor.temp.name, GRANITE)
+         historical_day = copy.deepcopy(day)
+         finish(historical_day, copy.deepcopy(day_rows))
++        proof_without_clocks = copy.deepcopy(historical_day)
++        saved_without_clocks = proof_without_clocks['season_matchups']['pregame'][str(WEEK)]['matchups']['1']
++        saved_without_clocks.pop('projection_observed_at')
++        saved_without_clocks.pop('lineup_observed_at')
++        unverified_day = copy.deepcopy(proof_without_clocks)
++        unverified_day['season_matchups']['pregame'][str(WEEK)]['matchups']['1'].pop('capture_receipt')
+         finish(granite, granite_rows, preserve_archive=False)
+         datasets = {DAY: day, GRANITE: granite}
+         sources = {DAY: day_service, GRANITE: granite_service}
+@@ -175,10 +181,16 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
+         for case, league_id, team, expected in (
+             ('partial', DAY, 'Day Traders', 'Known submitted-starter subtotal'),
+             ('saved', DAY, 'Day Traders', 'Recorded Nov 19, 2026 13:00 UTC'),
++            ('proof-without-clock', DAY, 'Day Traders', 'Pregame projection'),
++            ('unverified-capture', DAY, 'Day Traders', 'DTOS couldn’t verify that the saved projection was from before kickoff'),
+             ('missing', GRANITE, 'Granite Gridiron', 'No pregame projection was saved for Week 11.'),
+         ):
+             if case == 'saved':
+                 datasets[DAY] = historical_day
++            elif case == 'proof-without-clock':
++                datasets[DAY] = proof_without_clocks
++            elif case == 'unverified-capture':
++                datasets[DAY] = unverified_day
+             if league_id == GRANITE:
+                 self.assertEqual(editor.client.post(f'/account/leagues/{league_id}/activate', data={'csrf_token': editor.csrf},
+                                                     follow_redirects=False).status_code, 303)
+@@ -205,6 +217,12 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
+                     self.assertIn(team, page.locator('.account-context').inner_text())
+                     card = page.locator('.season-matchup').first
+                     self.assertIn(expected, card.inner_text())
++                    if case == 'proof-without-clock':
++                        self.assertNotIn('Recorded Nov', card.inner_text())
++                        self.assertIn('8.00', card.inner_text())
++                    elif case == 'unverified-capture':
++                        self.assertIn('158.56', card.inner_text())
++                        self.assertNotIn('8.00', card.inner_text())
+                     self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                     if case == 'partial':
+                         self.assertIn('8.00', card.inner_text())
+@@ -216,7 +234,7 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
+                     elif case == 'saved':
+                         self.assertIn('158.56', card.inner_text())
+                         self.assertIn('2/4 slots projected · 1 empty · 1 missing a player projection', card.inner_text())
+-                    else:
++                    elif case == 'missing':
+                         self.assertIn('122.28', card.inner_text())
+                     if folder := os.environ.get('DTOS_MATCHUP_EVIDENCE'):
+                         page.screenshot(path=str(Path(folder) / f'{league_id}-{case}-{view}-{width}.png'), full_page=True)
+diff --git a/tests/test_roadmap_trade_evidence.py b/tests/test_roadmap_trade_evidence.py
+new file mode 100644
+index 0000000..1b2aa1e
+--- /dev/null
++++ b/tests/test_roadmap_trade_evidence.py
+@@ -0,0 +1,134 @@
++"""Week 12 Trade and Front Office over the same disposable Sleeper publication."""
++from datetime import datetime, timedelta, timezone
++import json
++import os
++from pathlib import Path
++import unittest
++from unittest.mock import AsyncMock, patch
++
++from routes.front_offices import create_front_offices_router
++from src.core.intelligence.team_strength import prepare_for_data
++from tests import test_trade_decision_http_browser as browser_fixture
++
++
++class RoadmapTradeEvidenceTests(unittest.TestCase):
++    def fixture(self):
++        import dtos_app
++
++        fixture = browser_fixture.DecisionHTTPBrowserTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        data = fixture.data
++        league = data['league']
++        league.update(name='Day Traders fixture', roster_positions=['QB', 'SUPER_FLEX', 'WR'] + ['BN'] * 10)
++        league['settings'].update(leg=12, last_scored_leg=11, playoff_week_start=13)
++        league['scoring_settings']['rec_yd'] = 1
++        data.update(week=12, roster_positions=league['roster_positions'],
++                    scoring_settings=league['scoring_settings'])
++        fixture.f.points.update(b=10, e=0, d=15, f=0)
++        for team, receivers in zip(data['teams'], (
++                [('a-wr', 'Fixture starter receiver'), ('a-backup', 'Fixture reserve receiver')],
++                [('c-wr', 'Fixture partner receiver')])):
++            for pid, name in receivers:
++                player = {'id': pid, 'name': name, 'position': 'WR', 'fantasy_positions': ['WR'],
++                          'status': 'Active', 'team': 'BUF', 'roster_slot': 'Bench'}
++                team['players'].append(player)
++                data['players'][pid] = player.copy()
++        fixture.auth.client.app.include_router(create_front_offices_router(
++            ensure_fresh=AsyncMock(), require_data=lambda: data, page=dtos_app.page))
++        return fixture
++
++    def publish(self, fixture, *, missing, age=0):
++        stamp = (datetime.now(timezone.utc) - timedelta(hours=age)).isoformat()
++        payloads = {}
++        for week in (12, 13, 14, 15):
++            rows = [{'player_id': pid, 'season': 2026, 'week': week, 'updated_at': stamp,
++                     'player': {'position': 'QB'}, 'stats': {'pass_yd': points}}
++                    for pid, points in fixture.f.points.items()]
++            for pid, stats in (('a-wr', {'rec_yd': 12}), ('c-wr', {'rec_yd': 8}),
++                               ('a-backup', {'adp_dd_ppr': 300} if missing else {'rec_yd': 0})):
++                if missing and week == 13 and pid == 'a-wr':
++                    continue
++                rows.append({'player_id': pid, 'season': 2026, 'week': week, 'updated_at': stamp,
++                             'player': {'position': 'WR'}, 'stats': stats})
++            payloads[week] = rows
++        fixture.f.reader.publish_horizon(payloads, data=fixture.data, league_id='league-1',
++                                         season=2026, current_week=12)
++        with patch('services.global_evidence.retained_global_evidence', return_value=None):
++            prepare_for_data(fixture.f.reader, fixture.data)
++
++    def test_daniels_for_allen_trade_for_and_front_office_at_phone_sizes(self):
++        fixture = self.fixture()
++        self.publish(fixture, missing=True)
++        before = os.environ.get('DTOS_TRADE_EVIDENCE_BASELINE') == '1'
++        folder = os.environ.get('DTOS_TRADE_EVIDENCE_CAPTURE')
++        records = []
++        for width in (320, 390):
++            with self.subTest(width=width), fixture.browser(width, 720) as page:
++                fixture.ready(page, '/trades/trade-for?front_office=1&asset_id=c&choose_target=1')
++                page.select_option('#trade-strategy', 'WIN NOW')
++                fixture.select(page, 'sent', 'a')
++                with page.expect_response(lambda response: response.url.endswith('/api/trades/evaluate')) as request:
++                    page.locator('#trade-run').click()
++                self.assertEqual(request.value.status, 200)
++                evaluation = request.value.json()['evaluation']
++                self.assertEqual(evaluation['assessment_state']['attempt'], 'completed')
++                self.assertEqual(evaluation['market_evidence']['availability'], 'full')
++                decision = evaluation['decision_context']
++                self.assertAlmostEqual(decision['lineup_comparisons']['current_week']['delta'], 7.7)
++                self.assertAlmostEqual(decision['partner_lineup_comparisons']['current_week']['delta'], -7.7)
++                self.assertFalse(evaluation['generated_trade_eligible'])
++                card = page.locator('#trade-result')
++                card.locator('.tw-lineup-details > summary').first.press('Enter')
++                if not before:
++                    self.assertIn('Your team: Week 13', decision['blocker'])
++                    self.assertIn('Sleeper supplied no usable scoring statistics', card.inner_text())
++                    self.assertIn('Fixture reserve receiver', card.inner_text())
++                    self.assertIn('Fixture starter receiver', card.inner_text())
++                    backup = evaluation['recorded_lineup_summary']['sides']['active']['weeks'][0][3]
++                    self.assertEqual((backup[3], backup[4]), (0, 'partial'))
++                    named = next(gap for gap in evaluation['evidence_limitations']['blocking_requirements']
++                                 if gap.get('side') == 'active' and gap.get('week') == 13)
++                    self.assertIn('WR', named['unsupported_slots'])
++                    self.assertTrue(any(gap['name'] == 'Fixture starter receiver' for gap in named['source_gaps']['pre']))
++                self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                if folder:
++                    page.screenshot(path=str(Path(folder) / f'day-evaluate-{width}.png'), full_page=True)
++                page.locator('#trade-edit').click()
++                with page.expect_response(lambda response: response.url.endswith('/api/trades/generate')) as search:
++                    page.locator('#trade-find').click()
++                self.assertEqual(search.value.status, 200)
++                searched = search.value.json()
++                self.assertGreater(searched['search_evidence']['evaluated'], 0)
++                if folder:
++                    page.screenshot(path=str(Path(folder) / f'day-trade-for-{width}.png'), full_page=True)
++                self.assertEqual(page.goto('https://dtos.test/front-offices?front_office=1').status, 200)
++                if not before:
++                    page.get_by_text('Lineup and backup evidence', exact=True).press('Enter')
++                    self.assertIn('Known backup subtotal: 0', page.locator('body').inner_text())
++                    self.assertIn('Fixture reserve receiver', page.locator('body').inner_text())
++                    self.assertIn('Starting slots without projected cover: WR', page.locator('body').inner_text())
++                self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                if folder:
++                    page.screenshot(path=str(Path(folder) / f'day-front-office-{width}.png'), full_page=True)
++                records.append({'width': width, 'market': evaluation['market_evidence']['availability'],
++                                'neutral_totals': [evaluation['market_evidence'][side]['total'] for side in ('sent', 'received')],
++                                'recommendation': evaluation['recommendation'], 'rule_reasons': evaluation['recommendation_trace']['rule_reasons'],
++                                'delta': [decision['lineup_comparisons']['current_week']['delta'],
++                                          decision['partner_lineup_comparisons']['current_week']['delta']]})
++        if folder:
++            (Path(folder) / 'trade-replay.json').write_text(json.dumps(records, indent=2) + '\n')
++
++    def test_prepared_coverage_keeps_aging_zero_and_rejects_wrong_scoring(self):
++        from services.front_office_intelligence import prepared_lineup_coverage
++
++        fixture = self.fixture()
++        self.publish(fixture, missing=False, age=72)
++        coverage = prepared_lineup_coverage(fixture.data, 1)
++        current = next(row for row in coverage['weeks'] if row['week'] == 12)
++        self.assertTrue(current['complete'])
++        self.assertEqual(current['known_subtotal'], 0)
++        self.assertEqual(current['state'], 'provisional')
++        self.assertTrue(current['observed'])
++        fixture.data['league']['scoring_settings']['rec_yd'] = 2
++        self.assertIsNone(prepared_lineup_coverage(fixture.data, 1))
+diff --git a/tests/test_trade_shortlist.py b/tests/test_trade_shortlist.py
+index 2167770..97e1959 100644
+--- a/tests/test_trade_shortlist.py
++++ b/tests/test_trade_shortlist.py
+@@ -1,6 +1,7 @@
+ """Authenticated shortlist writes and responsive read-only reopening."""
+ from contextlib import closing
+ from copy import deepcopy
++import json
+ import os
+ from pathlib import Path
+ import unittest
+@@ -21,6 +22,15 @@ class TradeShortlistTests(unittest.TestCase):
+         source, helper, fixture = cases.fixture()
+         editor = fixture.editor
+         editor.app.include_router(create_trade_shortlist_router(store=lambda: editor.store, page=dtos_app.page))
++        for team in editor.data['teams']:
++            for index in range(5):
++                pid = f"shortlist-depth-{team['roster_id']}-{index}"
++                name = f"Fixture reserve {pid} with recorded identity and incomplete projection coverage"
++                row = {'id': pid, 'name': name, 'full_name': name, 'position': 'QB',
++                       'fantasy_positions': ['QB'], 'status': 'Active', 'roster_slot': 'Bench'}
++                team['players'].append(row)
++                editor.data['players'][pid] = row.copy()
++        source.publish(fixture)
+ 
+         engine = self.enterContext(sync_playwright())
+         browser = launch_chromium(engine, headless=True)
+@@ -34,6 +44,10 @@ class TradeShortlistTests(unittest.TestCase):
+         with first.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
+             first.locator('#trade-run').click()
+         self.assertEqual(response.value.status, 200)
++        original = response.value.json()
++        evaluation = original['evaluation']
++        original_date = original['evaluated_at'][:16]
++        self.assertGreater(len(evaluation['explanation_html']), 12_000)
+         before = deepcopy(helper.draft(first)['currentProposal'])
+         with first.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as response:
+             first.get_by_role('button', name='Save to Trade shortlist').click()
+@@ -58,6 +72,10 @@ class TradeShortlistTests(unittest.TestCase):
+         editor.use_account('account-a')
+         persisted = editor.client.get(record_path).json()
+         self.assertEqual(persisted['snapshot']['proposal']['assets_sent'], ['2028-R1-3', 'a'])
++        self.assertEqual(persisted['evaluated_at'][:16], original_date)
++        original_summary = persisted['snapshot']['context']['recorded_lineup_summary']
++        self.assertEqual(original_summary, evaluation['recorded_lineup_summary'])
++        self.assertNotIn('recorded_lineup_text', persisted['snapshot']['context'])
+         self.assertNotIn('binding', persisted['snapshot']['context']['identity'])
+         self.assertEqual(editor.client.post('/api/trade-shortlist', json=persisted['snapshot'],
+                                             headers={'X-CSRF-Token': 'wrong'}).status_code, 403)
+@@ -117,9 +135,41 @@ class TradeShortlistTests(unittest.TestCase):
+         self.assertIn('Saved asset protections changed since evaluation', page.locator('body').inner_text())
+         self.assertTrue(page.get_by_role('button', name='Load exact draft to reevaluate').is_disabled())
+         self.assertIn('Original evaluation · NOT REVALIDATED', page.locator('body').inner_text())
++        panel.get_by_text('Exact offer and original assessment', exact=True).press('Enter')
++        panel.get_by_text('Original assessment · both teams and evidence limits', exact=True).press('Enter')
++        before_after = panel.get_by_text('Recorded before-and-after lineups · NOT REVALIDATED', exact=True)
++        before_after.press('Enter')
++        details = before_after.locator('..').inner_text()
++        self.assertIn('Your team', details)
++        self.assertIn('Their team', details)
++        self.assertIn('known backup subtotal', details)
++        self.assertIn('Individual assignments', details)
++        for width, height in ((320, 432), (390, 844)):
++            page.set_viewport_size(dict(width=width, height=height))
++            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++            if folder:
++                before_after.scroll_into_view_if_needed()
++                page.screenshot(path=str(Path(folder) / f'shortlist-recorded-evidence-{width}.png'))
+         self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
+         self.assertFalse(errors, errors)
+ 
++        # Older rows may have only text from an original evaluation. Keep
++        # that evidence visible and do not replace it with today's lineup.
++        older = deepcopy(persisted['snapshot'])
++        older['context'].pop('recorded_lineup_summary')
++        older['context']['recorded_lineup_text'] = {'chunks': ['Week 2 · original recorded starter evidence.']}
++        with editor.store.transaction() as db:
++            db.execute('UPDATE account_trade_shortlist SET document_json=? WHERE offer_id=?',
++                       (json.dumps(older), identifier))
++        page.evaluate('sessionStorage.clear()')
++        helper.ready(page, target_url)
++        panel.get_by_text('Exact offer and original assessment', exact=True).press('Enter')
++        panel.get_by_text('Original assessment · both teams and evidence limits', exact=True).press('Enter')
++        before_after.press('Enter')
++        self.assertIn('original recorded starter evidence', before_after.locator('..').inner_text())
++        self.assertNotIn('known backup subtotal', before_after.locator('..').inner_text())
++        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
++
+         page.goto(helper.origin + '/front-offices/shortlist')
+         page.get_by_role('button', name='Remove saved offer').click()
+         page.get_by_text('No saved offers in this league.', exact=False).wait_for()
