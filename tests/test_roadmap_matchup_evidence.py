@@ -102,6 +102,11 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
         pinned = service.snapshot()
         captured = capture_pregame(data, pinned)
         self.assertEqual(captured['matchups']['1']['teams']['2']['points'], [8, 0, 0, 0])
+        no_prepared_row = {**pinned, 'players': {pid: row for pid, row in pinned['players'].items() if pid != '23'}}
+        with patch.object(service, 'snapshot', return_value=no_prepared_row):
+            starter = season_week_view(data, WEEK, service)['groups']['1'][0]['lineup'][2]
+        self.assertIsNone(starter['projection'])
+        self.assertEqual(starter['availability_reason'], 'No projection for this player is prepared for this week.')
         self.assertIsNone(capture_pregame(data, {**pinned, 'generated_at': KICKOFF}))
         self.assertIsNone(capture_pregame(data, {**pinned, 'league_id': GRANITE}))
         original = copy.deepcopy(data['season_matchups'])

@@ -10,7 +10,8 @@ ARCHIVE_METHOD = 'sleeper-submitted-pregame-v1'
 PLAYER_GAPS = {
     'empty': 'Empty submitted slot. No player is assigned.',
     'duplicate': 'This player appears in more than one submitted slot. Verify the lineup in Sleeper.',
-    'missing': 'Sleeper did not supply a projection for this player and week.',
+    'missing': 'No projection for this player is prepared for this week.',
+    'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
     'conflict': 'This player’s projection does not match the selected player, week, season or scoring rules.',
     'NO_SCORING_STATISTICS': 'Sleeper supplied a record without usable scoring statistics.',
     'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
@@ -37,7 +38,7 @@ def player_projection(snapshot, pid):
             or (row.get('league_id') is not None and str(row['league_id']) != str(snapshot.get('league_id')))):
         return None, {}, 'conflict'
     if row.get('missing_projection_reason') == 'NO_PLAYER_RECORD':
-        return None, row, 'missing'
+        return None, row, 'NO_PLAYER_RECORD'
     value = score_number(row.get('canonical_projection'))
     if value is not None:
         return value, row, None
@@ -184,5 +185,5 @@ def lineup_gaps(lineup, expected):
     """Separate slots, source gaps and absent submitted assignments."""
     counts = Counter(player['projection_gap'] for player in lineup if player['projection_gap'])
     return {'empty': counts['empty'], 'missing': sum(counts[key] for key in
-            ('missing', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'no_points')),
+            ('missing', 'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'no_points')),
             'conflict': counts['conflict'] + counts['duplicate'], 'unrecorded': max(0, expected - len(lineup))}
