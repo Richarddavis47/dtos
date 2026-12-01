@@ -473,6 +473,14 @@ class HistoricalAssetGraph:
             summaries.append(summary_row)
         return summaries
 
+    def player_score_observations(self, player_id: str, season: int) -> list[dict[str, Any]]:
+        """Use the same retained index as the dossier without decoding another archive."""
+        raw_id = player_id.removeprefix("DTOS-P-")
+        with self._index_lock:
+            self._ensure_player_indexes(raw_id)
+            return [row for row in self._player_rows_by_id.get(raw_id, ())
+                    if row.get("season") == season]
+
     def _ensure_player_indexes(self, player_id: str) -> None:
         from src.core.history_context.recovery import HistoricalRecoveryUnavailable
         with self._index_lock:

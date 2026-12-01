@@ -140,7 +140,8 @@ def prepared_analysis_context(snapshot: dict[str, Any], *, league_id: str,
 
 
 def prepared_production_context(snapshot: dict[str, Any], *, league_id: str,
-                                player_id: str, data: dict | None = None) -> ProductionContext:
+                                player_id: str, data: dict | None = None,
+                                previous: dict | None = None) -> ProductionContext:
     """Only explicitly admitted Sleeper scores are actual fantasy production.
 
     Legacy reconstructed values remain separate analysis; never relabel them.
@@ -165,7 +166,7 @@ def prepared_production_context(snapshot: dict[str, Any], *, league_id: str,
         return ProductionContext((), None, None, 'Unavailable', 'Sleeper league matchup results',
             DataStatus.UNAVAILABLE, None, ('Compatible Sleeper actual results are not prepared. Retained non-Sleeper calculations are separate analysis, not authoritative fantasy results.',))
     from dataclasses import replace
-    context = player_context(actuals, player_id)
+    context = player_context(actuals, player_id, previous=previous)
     analysis = ((snapshot.get('players') or {}).get(str(player_id)) or {}).get('non_sleeper_analysis') or {}
     usage = tuple({key: window.get(key) for key in ('label', 'season', 'observation_count', 'weeks',
                         'opportunities', 'targets', 'carries', 'receptions', 'touchdowns')}

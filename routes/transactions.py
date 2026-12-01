@@ -479,7 +479,8 @@ def create_transactions_router(
             if projection_view['value'] is not None else projection_view['reason']
         )
         selected_league = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
-        history = historical_graph(canonical_history_store, selected_league, data).player_dossier(player_id)
+        history_graph = historical_graph(canonical_history_store, selected_league, data)
+        history = history_graph.player_dossier(player_id)
         history_league_name = escape(str((data.get("league") or {}).get("name") or "Active League"))
         consensus = live["consensus"]
         from services.asset_explanations import player_profile_explanation
@@ -498,12 +499,14 @@ def create_transactions_router(
         from dataclasses import asdict
         from src.core.player_value_projection.canonical_production import prepared_production_context
         from src.ui.canonical_production import production_panel, production_summary
+        from services.history import previous_season_player_scores
+        previous = previous_season_player_scores(data, history_graph, player_id)
         canonical = data.get('canonical_player_production')
-        production = (asdict(prepared_production_context(canonical, league_id=selected_league, player_id=player_id, data=data))
+        production = (asdict(prepared_production_context(canonical, league_id=selected_league, player_id=player_id, data=data, previous=previous))
                       if canonical else None)
         if production_summary(production):
             reasons['production'] = production_summary(production)
-        canonical_panel = production_panel(production, refresh_failed=bool(state.get('last_error')))
+        canonical_panel = production_panel(production, refresh_failed=bool(state.get('last_error')), previous=previous)
         from services.global_evidence import player_usage_evidence
         from src.ui.recent_workload import workload_panel
         usage = await asyncio.to_thread(player_usage_evidence, player_id, data, expected_league_id=selected_league)
@@ -538,7 +541,6 @@ def create_transactions_router(
             for row in history["season_summaries"]
         ) or '<tr><td colspan="10">No supported annual observations are available.</td></tr>'
         from src.ui.trade_timeline import render_ownership_events
-        history_graph = historical_graph(canonical_history_store, selected_league, data)
         original = validated_trade_origin(history_graph, from_trade)
         origin_query = '?from_trade=' + quote(original['transaction_id'], safe='') if original else ''
         ownership_history = render_ownership_events(history['ownership_timeline'], graph=history_graph, from_trade=original['transaction_id'] if original else None) or f'<li>No verified {history_league_name} ownership event is available.</li>'
@@ -573,7 +575,7 @@ def create_transactions_router(
         body = f"""
 {TRANSACTIONS_CSS}
 {market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
-{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership)}
+{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'))}
 <p class="player-reported-status">Sleeper reported status: {escape(str(player.get("injury_status") or player.get("status") or "Unavailable"))}</p>
 {shortcuts}
 {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}

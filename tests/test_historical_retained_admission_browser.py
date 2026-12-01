@@ -75,14 +75,14 @@ class HistoricalRetainedAdmissionBrowserTests(unittest.TestCase):
                             self.assertNotIn('999', text)
                             self.assertNotIn('None', text)
                             if case == 'supported':
-                                self.assertIn(f'{expected} points', text)
+                                self.assertIn(f'{expected:.2f} fantasy points per score observation', text)
                             elif case == 'zero_scoring':
-                                self.assertIn('0.0 observed points · 0.0 points per score observation', text)
-                                self.assertIn('Consistency Unavailable', text)
+                                self.assertIn('0.00 observed points · 0.00 fantasy points per score observation', text)
+                                self.assertIn('Consistency Not established from this sample', text)
                             else:
-                                self.assertNotIn(f'{expected} points', text)
+                                self.assertNotIn(f'{expected:.2f} fantasy points per score observation', text)
                             if case == 'missing_scoring':
-                                self.assertIn('Historical scoring unavailable for this season', text)
+                                self.assertIn('The retained scoring rules could not be verified', text)
                             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                             action = main.get_by_role('link', name='Back to connected Player Dossier')
                             action.focus()

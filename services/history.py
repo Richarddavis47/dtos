@@ -825,17 +825,13 @@ def player_career(league_id: str, player_id: str) -> dict[str, Any]:
     count, rows = reader(league_id, "player_week", player_id=player_id, limit=1000)
     by_season: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
-        payload = dict(row["payload"])
-        # Older derived analyses must not become Sleeper actual results.
-        if str(row.get('provider') or '').casefold() != 'sleeper':
-            payload['fantasy_points'] = None
-        by_season.setdefault(int(row["season"]), []).append(payload)
+        by_season.setdefault(int(row["season"]), []).append(row)
     return {
         "schema_version": PLAYER_HISTORY_SCHEMA_VERSION, "player_id": player_id,
         "weekly_record_count": count,
         "seasons": {
-            str(season): _score_observation_summary(payloads)
-            for season, payloads in sorted(by_season.items())
+            str(season): player_score_summary(records)
+            for season, records in sorted(by_season.items())
         },
         "usage": {
             "availability": "provider_not_supported",
@@ -844,26 +840,74 @@ def player_career(league_id: str, player_id: str) -> dict[str, Any]:
     }
 
 
-def _score_observation_summary(payloads: list[dict]) -> dict:
-    """Public historical results use observations; legacy grade inputs stay intact."""
+def player_score_summary(records: list[dict]) -> dict:
+    """Summarize native scores from the same retained observations on both player pages."""
     from decimal import Decimal
-    from src.core.player_value_projection.sleeper_actuals import score_number
-    values = [score_number(row.get('fantasy_points')) for row in payloads]
+    from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
+    native = [row['payload'] for row in records if str(row.get('provider') or '').casefold() == 'sleeper']
+    # Non-Sleeper observations can describe coverage, never a fantasy score.
+    values = [score_number(row.get('fantasy_points')) for row in native] + [None] * (len(records) - len(native))
     known = [value for value in values if value is not None]
-    total = float(sum((Decimal(str(value)) for value in known), Decimal(0))) if known else None
-    complete_sample = bool(known) and len(known) == len(values)
+    settings = [row.get('scoring_settings') for row in native]
+    fingerprints = [scoring_identity(rule) if isinstance(rule, dict) and rule
+                    and all(score_number(value) is not None for value in rule.values()) else None
+                    for rule in settings]
+    verified = {item for item in fingerprints if item is not None}
+    sources = {str(row['source_league_id']) for row in native if row.get('source_league_id')}
+    incompatible = len(verified) > 1 or len(sources) > 1
+    total = float(sum((Decimal(str(value)) for value in known), Decimal(0))) if known and not incompatible else None
+    complete_sample = total is not None and len(known) == len(values)
     # Keep retained statistical analysis separate; this does not change the
     # aggregate function used by existing historical grading/valuation models.
-    legacy = aggregate_production([{'fantasy_points': value} for value in values])
+    legacy = aggregate_production([{'fantasy_points': value} for value in values] if not incompatible else [])
     return {**legacy, 'source': 'Sleeper retained historical matchup observations',
             'games_played': None, 'points_per_game': None, 'active_game_average': None,
             'observation_count': len(values), 'scored_observation_count': len(known),
             'observed_total': total, 'season_total': total,
             'points_per_observation': total / len(values) if complete_sample else None,
-            'availability': 'calculated' if complete_sample else 'partial' if known else 'unavailable',
+            'availability': 'incompatible' if incompatible else 'calculated' if complete_sample else 'partial' if known else 'unavailable',
+            'scoring_fingerprint': next(iter(verified)) if len(verified) == 1 and all(fingerprints) else None,
+            'source_league_id': next(iter(sources)) if len(sources) == 1 and all(row.get('source_league_id') for row in native) else None,
+            'weeks': sorted({row['week'] for row in records if type(row.get('week')) is int}),
+            'source_reasons': sorted({reason for row in native for reason in (
+                row.get('score_reason'), row.get('scoring_conflict_reason'), row.get('scoring_context_availability')
+                if row.get('scoring_context_availability') == 'unavailable_or_incompatible' else None) if reason}),
             'total_scope': 'retained score observations only; not complete season acquisition',
             'participation': 'unknown; a zero does not establish a game played',
             'qualification': 'Missing observations are not zero; an incomplete sample withholds its average. Retained historical grades are not revalidated.'}
+
+
+def previous_season_player_scores(data: dict, graph, player_id: str) -> dict:
+    """Bind a retained season sample to the active league's scoring rules."""
+    from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
+
+    league = data.get('league') or {}
+    season = str(league.get('season') or '')
+    if not season.isdecimal() or int(season) <= 1 or str(league.get('league_id')) != graph.league_id:
+        return {'reason': 'The active league season could not be verified.'}
+    season = int(season) - 1
+    rows = graph.player_score_observations(player_id, season)
+    sample = player_score_summary(rows)
+    result = {**sample, 'season': season, 'reason': None}
+    current_scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
+    if not rows:
+        result['reason'] = f'No {season} scores retained for this player in this league.'
+    elif sample['availability'] == 'incompatible' or not sample['scoring_fingerprint'] or not sample['source_league_id']:
+        result['reason'] = f'The retained {season} observations could not be verified under one set of Sleeper scoring rules.'
+    elif league.get('previous_league_id') and str(league['previous_league_id']) != sample['source_league_id']:
+        result['reason'] = f'The retained {season} scores are from a different Sleeper season league.'
+    elif (not isinstance(current_scoring, dict) or not current_scoring
+            or not all(score_number(value) is not None for value in current_scoring.values())
+            or (league.get('scoring_settings') and league['scoring_settings'] != current_scoring)):
+        result['reason'] = 'The active league’s scoring rules could not be verified.'
+    elif scoring_identity(current_scoring) != sample['scoring_fingerprint']:
+        result['reason'] = f'The {season} scoring rules differ from this season’s rules. History shows results under the original rules.'
+    elif sample['points_per_observation'] is None:
+        result['reason'] = (f'Some {season} observations have no verified score. The average is withheld.'
+                            if sample['scored_observation_count'] else f'No individual Sleeper scores were recorded in the retained {season} observations.')
+    if result['reason']:
+        result['points_per_observation'] = None
+    return result
 
 
 def player_history_evidence(league_id: str, player_id: str) -> dict[str, Any]:

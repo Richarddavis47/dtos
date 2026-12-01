@@ -198,6 +198,8 @@ def route_checks(data, service, view, bodies):
     )
     engine = IntelligenceOrchestrator(cache=IntelligenceCache())
     history = SimpleNamespace(
+        league_id=data["league"]["league_id"],
+        player_score_observations=lambda player_id, season: [],
         player_dossier=lambda pid: {
             "season_summaries": [],
             "ownership_timeline": [],

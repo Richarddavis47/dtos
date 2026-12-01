@@ -122,7 +122,7 @@ class HistoricalSnapshotIntegrityTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn('Bo Nix', response.text)
                 self.assertIn('2026', response.text)
-                self.assertIn('Historical scoring unavailable for this season', response.text)
+                self.assertIn('The retained scoring rules could not be verified', response.text)
                 self.assertNotIn('None', response.text)
                 self.assertNotIn('7.92 points', response.text)
                 self.assertIn('Back to connected Player Dossier', response.text)
@@ -137,11 +137,11 @@ class HistoricalSnapshotIntegrityTests(unittest.TestCase):
                 with self.http(data) as client:
                     response = client.get('/history/player/11563')
                 self.assertEqual(response.status_code, 200)
-                self.assertIn(f'{float(score)} observed points', response.text.replace('</b>', ''))
+                self.assertIn(f'{score:.2f} observed points', response.text.replace('</b>', ''))
                 self.assertNotIn('None', response.text)
-                self.assertNotIn('Historical scoring unavailable for this season', response.text)
+                self.assertNotIn('The retained scoring rules could not be verified', response.text)
                 if score == 0:
-                    self.assertIn('Consistency Unavailable', response.text)
+                    self.assertIn('Consistency Not established from this sample', response.text)
 
 
 if __name__ == '__main__':

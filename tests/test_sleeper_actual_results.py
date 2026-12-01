@@ -712,8 +712,8 @@ class HistoricalActualObservationContractTests(unittest.TestCase):
         self.assertIsNone(result["points_per_observation"])
         self.assertEqual(result["availability"], "partial")
         html = _player_season_card("2026", result)
-        self.assertIn("Supported scores 2 / 3", html)
-        self.assertIn("not a complete season total", html)
+        self.assertIn("2 of 3 retained observations with scores", html)
+        self.assertIn("does not establish a complete season total", html)
         self.assertNotIn(" PPG", html)
 
     def test_old_non_sleeper_calculation_cannot_fill_retained_actual_results(self):

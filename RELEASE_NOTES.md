@@ -1,3 +1,8 @@
+## v1.22.74 / build 2289 — Player results and rank context
+
+- Player Details and History use the same retained Sleeper scores. Withheld averages explain missing scores or incompatible scoring rules, and recorded zeroes count.
+- The rostered Neutral Market rank matches Trade's priced player pool. Global provider ranks use their own prepared catalog and Custom rankings remain private.
+
 ## v1.22.73 / build 2288 — Trade For shortlist
 
 - Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.

@@ -292,7 +292,7 @@ def prepare_actual_results(data: dict, *, expected_league_id: str) -> dict:
     return result
 
 
-def player_context(snapshot: dict, player_id: str):
+def player_context(snapshot: dict, player_id: str, *, previous: dict | None = None):
     from .models import DataStatus, ProductionContext, ProductionWindow
 
     rows = (snapshot.get("players") or {}).get(str(player_id)) or []
@@ -306,7 +306,7 @@ def player_context(snapshot: dict, player_id: str):
             ("Last 5 Observations", 5),
         )
     ]
-    groups += [("Season Average", completed), ("Previous Season Average", [])]
+    groups.append(("Season Average", completed))
     for label, sample in groups:
         values = [row["points"] for row in sample]
         exact = bool(values) and all(v is not None for v in values)
@@ -323,9 +323,7 @@ def player_context(snapshot: dict, player_id: str):
                 None,
                 None,
                 season=int(snapshot["season"])
-                if label != "Previous Season Average"
-                and str(snapshot.get("season")).isdigit()
-                else None,
+                if str(snapshot.get("season")).isdigit() else None,
                 observation_count=len(sample),
                 scored_count=sum(v is not None for v in values),
                 weeks=tuple(row["week"] for row in sample),
@@ -335,11 +333,23 @@ def player_context(snapshot: dict, player_id: str):
                 observed_total=total,
             )
         )
+    # Maintain the existing prior-window contract for callers that consume only
+    # the current publication. The dossier binds the retained History sample.
+    prior = previous or {}
+    average = prior.get("points_per_observation")
+    windows.append(ProductionWindow(
+        "Previous Season Average", average, None, None, None, None, None,
+        season=prior.get("season"),
+        observation_count=prior.get("observation_count", 0),
+        scored_count=prior.get("scored_observation_count", 0),
+        weeks=tuple(prior.get("weeks") or ()),
+        observed_total=prior.get("observed_total") if average is not None else None,
+    ))
     notes = [
         "Averages and totals describe retained completed-week score observations, not games played or full-season acquisition.",
         "An explicit zero does not prove participation. Byes, DNPs, absent matchup records and taxi/IR membership do not supply scores.",
         "Live or unconfirmed weeks are separate from completed-week windows. Team custom-point adjustments are never allocated to players.",
-        "Previous-season results require their own admitted Sleeper league-season publication; another season is never substituted.",
+        "Results for prior seasons are sourced separately from the league’s retained History and never fill a current-season window.",
     ]
     notes.append(
         "A saved observation boundary is the batch preparation clock, not an exact HTTP receipt or provider publication time. Unretained receipt times remain unknown."

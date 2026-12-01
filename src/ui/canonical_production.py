@@ -37,13 +37,31 @@ def production_summary(production: dict | None) -> str | None:
     return coverage + ' The dependent fantasy-point average and total are withheld because Sleeper score evidence is missing or contradictory.'
 
 
-def production_panel(production: dict | None, *, refresh_failed: bool = False) -> str:
+def production_panel(production: dict | None, *, refresh_failed: bool = False,
+                     previous: dict | None = None) -> str:
     summary = production_summary(production)
-    if not summary:
+    if not summary and previous is None:
         return ''
+    production = production or {}
+    summary = summary or 'No compatible current-season Sleeper results are prepared.'
+    prior = ''
+    if previous is not None:
+        season = previous.get('season')
+        count, scored = previous.get('observation_count', 0), previous.get('scored_observation_count', 0)
+        value = previous.get('points_per_observation')
+        text = (f'{actual_display(value)} fantasy points per score observation.'
+                if value is not None else previous['reason'])
+        coverage = f' {scored} of {count} retained observations with scores.' if count else ''
+        qualification = (' The average describes this retained sample; missing weeks are not zero.'
+                         if value is not None else '')
+        prior = ('<p class="previous-season-actuals"><b>' + (f'{season} season average' if season else 'Previous season')
+                 + '</b> · ' + escape(text + coverage + qualification) + '</p>')
     retained = ('<p class="evidence-unavailable">The league refresh did not complete. These are retained observations, not newly revalidated results.</p>' if refresh_failed else '')
     rows = []
     for window in production.get('windows') or []:
+        if window['label'] == 'Previous Season Average' and window.get('fantasy_points') is None:
+            # The dossier reports the specific prior-season gap above.
+            continue
         points = actual_display(window["fantasy_points"]) if window.get('fantasy_points') is not None else 'Withheld: incomplete or missing evidence'
         total = actual_display(window["observed_total"]) if window.get('observed_total') is not None else 'Withheld'
         rows.append('<tr><th scope="row">' + escape(window['label']) + '</th><td>'
@@ -75,7 +93,7 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False) -
         + usage + '</ul></details>') if usage else ''
     notes = ''.join('<li>' + escape(str(note)) + '</li>' for note in production.get('limitations') or ())
     return ('<section class="card canonical-production" style="min-width:0;overflow-wrap:anywhere">'
-            '<h3>Sleeper actual fantasy results · selected league</h3><p>' + escape(summary) + '</p>' + retained
+            '<h3>Sleeper actual fantasy results · selected league</h3><p>' + escape(summary) + '</p>' + prior + retained
             + '<details class="cx-evidence"><summary>Results, weekly coverage and sources</summary>'
             + '<p>Updated: ' + escape(readable_time(production.get('updated_at'))) + '</p>'
             + '<p>Source: ' + escape(str(production.get('source') or 'Sleeper league matchup results'))
