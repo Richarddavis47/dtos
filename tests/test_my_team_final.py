@@ -100,7 +100,8 @@ class MyTeamFinalTests(TestCase):
                     return rows
                 data['season_matchups'] = asyncio.run(prepare_season_matchups(data['league'], 1, rows, fetch, observed_at='fixture'))
                 engine = IntelligenceOrchestrator(cache=IntelligenceCache())
-                history = SimpleNamespace(player_dossier=lambda pid: {'season_summaries': [], 'ownership_timeline': [], 'league_origin': {}, 'identity': {'canonical_id': pid, 'resolution_status': 'resolved'}}, franchise_history=lambda rid: {'standings': [], 'transactions': [], 'identities': [], 'roster_snapshots': [], 'franchise_id': f'{league_id}:{rid}'})
+                history = SimpleNamespace(league_id=league_id, player_score_observations=lambda player, season: [],
+                    player_dossier=lambda pid: {'season_summaries': [], 'ownership_timeline': [], 'league_origin': {}, 'identity': {'canonical_id': pid, 'resolution_status': 'resolved'}}, franchise_history=lambda rid: {'standings': [], 'transactions': [], 'identities': [], 'roster_snapshots': [], 'franchise_id': f'{league_id}:{rid}'})
                 for name in ('routes.transactions', 'routes.teams', 'routes.matchups'):
                     stack.enter_context(patch(name + '.current_league_context', return_value=SimpleNamespace(league_id=league_id, projection=service)))
                 stack.enter_context(patch('src.core.projection_intelligence.projection_service.snapshot', side_effect=service.snapshot))

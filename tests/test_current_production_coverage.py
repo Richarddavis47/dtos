@@ -296,7 +296,9 @@ class ProductionRenderedCoverageTests(unittest.TestCase):
         history['season_summaries']=[dict(season=2026,status='in_progress',games_observed=8,starts=8,
             bench_appearances=0,unknown_role_appearances=0,fantasy_points=183.82,overall_rank=None,
             positional_rank=None,completeness_percentage=44.4)]
-        with patch('routes.transactions.historical_graph',return_value=SimpleNamespace(player_dossier=lambda _:history)):
+        with patch('routes.transactions.historical_graph', return_value=SimpleNamespace(
+                league_id=f.f.data['league']['league_id'], player_score_observations=lambda player, season: [],
+                player_dossier=lambda _: history)):
             response=f.f.client.get('/players/1?front_office=4')
         self.assertEqual(response.status_code,200)
         self.assertIn('183.82',response.text)
