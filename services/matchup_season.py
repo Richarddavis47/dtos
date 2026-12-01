@@ -11,6 +11,10 @@ import math
 from decimal import Decimal
 from typing import Any
 
+from services.matchup_projections import (
+    ARCHIVE_METHOD, PLAYER_GAPS, historical_lineup_projection, lineup_gaps,
+    player_projection, starter_ids, starting_slots,
+)
 from src.core.intelligence.season_calendar import matchup_calendar
 from src.core.history_context.playoffs import playoff_facts
 from src.core.intelligence.team_strength import compatible_profile
@@ -133,6 +137,13 @@ async def prepare_season_matchups(league: dict, current_week: int, current_rows:
     semantic = {**result, 'weeks': {key: {k: v for k, v in row.items() if k not in {'observed_at', 'last_attempt_at'}} for key, row in evidence.items()}}
     result["semantic_generation"] = hashlib.sha256(json.dumps(semantic, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     result["observed_at"] = observed_at
+    if (previous.get('league_id') == result['league_id'] and previous.get('season') == result['season']
+            and previous.get('methodology') == METHOD):
+        archives = previous.get('pregame') or {}
+        retained = {str(week): archives[str(week)] for week in range(1, 19) if str(week) in archives
+                    and archives[str(week)].get('method') == ARCHIVE_METHOD}
+        if retained:
+            result['pregame'] = retained
     return result
 
 
@@ -275,12 +286,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
     # concrete IDs are withheld until all preceding rounds have completed.
     postseason = _postseason(prepared, calendar, week, completed) if compatible else {"pairs": {}, "byes": []}
     locked = not component or bool(postseason["pairs"] or postseason["byes"])
-    pinned = projection_service.snapshot() if projection_service is not None else None
+    pinned = projection_service.snapshot() if projection_service is not None and not historical else None
     snapshot = None
+    projection_reason = 'No prepared Sleeper projections cover this league and week. Check the league refresh status.'
     scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
-    if (not historical and pinned and str(pinned.get("league_id")) == league_id
-            and str(pinned.get("season")) == season and pinned.get("horizon_generation")
-            and pinned.get('scoring_settings', {}) == scoring):
+    if pinned and (str(pinned.get('league_id')) != league_id or str(pinned.get('season')) != season
+                   or pinned.get('scoring_settings', {}) != scoring):
+        projection_reason = 'The prepared projections do not match this league, season or scoring rules. Check the league refresh status.'
+    elif pinned and pinned.get('horizon_generation'):
         candidate = projection_service.week_snapshot(week, generation_snapshot=pinned)
         if (candidate and str(candidate.get("league_id")) == league_id
                 and str(candidate.get("season")) == season and candidate.get("week") == week
@@ -292,13 +305,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                        else pinned['horizon_snapshot_ids'].get(str(week)))))
                 and candidate.get('scoring_settings', {}) == scoring):
             snapshot = candidate
+        elif candidate:
+            projection_reason = 'The prepared projection snapshot does not match the selected week or scoring publication. Check the league refresh status.'
     teams = {int(t["roster_id"]): t for t in data.get("teams") or [] if str(t.get("roster_id")).isdecimal()}
     preview = preview_roster_id is not None
     strength = compatible_profile(data, pinned) if snapshot and not historical and not preview else None
     refresh = (projection_service.refresh_evidence(pinned) if not preview and pinned and hasattr(projection_service, 'refresh_evidence') else {})
     players = data.get("players") or {}
-    slots = [slot for slot in data.get("roster_positions") or league.get('roster_positions') or []
-             if slot not in {"BN", "BENCH", "IR", "TAXI", "RESERVE"}]
+    slots = starting_slots(league, data)
     groups: dict[str, list] = {}
     rows = evidence.get("rows") or []
     if preview:
@@ -315,29 +329,31 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         if review_roster_id is not None and rid != review_roster_id:
             continue
         team = teams.get(rid, {})
-        starter_ids = [str(pid) for pid in row.get("starters") or []]
-        def player_row(pid, slot, actual):
+        submitted_ids = starter_ids(row)
+        duplicates = {pid for pid in submitted_ids if pid not in ('', '0') and submitted_ids.count(pid) > 1}
+        saved, saved_reason = historical_lineup_projection(data, prepared, rows, row, week, slots) if historical else (None, None)
+        def player_row(pid, slot, actual, *, submitted=False):
             player = players.get(pid) or {}
-            projection = ((snapshot or {}).get("players") or {}).get(pid) or {}
-            from src.core.projection_intelligence.service import projection_row_compatible
             from src.core.intelligence.lineup_review import player_identity
             identity = player_identity(players, pid, season=season, league_id=league_id)
-            admitted = snapshot is not None and projection_row_compatible(snapshot, pid, projection)
-            value = number(projection.get("canonical_projection")) if admitted else None
-            reason = None
+            value, projection, gap, reason = None, {}, None, None
             if pid == '0':
-                reason = 'Empty submitted slot; no player projection is assigned.'
+                gap = 'empty'
+            elif submitted and pid in duplicates:
+                gap = 'duplicate'
+            elif not pid:
+                gap = 'conflict'
             elif historical:
-                reason = 'Historical pregame projections are not retained for this matchup; current projections are not substituted.'
+                if saved and submitted:
+                    value = number(saved['points'].get(pid))
+                    if value is None:
+                        reason = 'The saved pregame snapshot did not include a verified projection for this starter.'
+                        gap = 'no_points'
             elif snapshot is None:
-                reason = 'Compatible weekly projections are not prepared for this league and scoring setup. Retry after the league refresh.'
-            elif not admitted:
-                reason = 'This player’s projection does not match the selected week, season or scoring publication. Retry after the league refresh.'
-            elif value is None:
-                reasons = {'NO_PLAYER_RECORD': 'No matching player-week projection record was supplied.',
-                           'NO_SCORING_STATISTICS': 'A player-week record was supplied without usable scoring statistics.',
-                           'UNSUPPORTED_SCORING': 'The supplied statistics cannot establish points in this league’s scoring setup.'}
-                reason = reasons.get(projection.get('missing_projection_reason')) or 'No compatible projection is prepared for this player and week. Missing evidence is not zero.'
+                reason = projection_reason
+            else:
+                value, projection, gap = player_projection(snapshot, pid)
+            reason = reason or PLAYER_GAPS.get(gap)
             return {"player_id": pid, "name": "Empty slot" if pid == '0' else identity['name'],
                            "position": identity['position'], "nfl_team": player.get("team"),
                            "status": player.get("injury_status") or player.get("status"),
@@ -345,26 +361,35 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                            "actual": actual, "projection": value,
                            "projection_display": projection.get("sleeper_web_display_projection") if value is not None else None,
                            "projection_display_reason": reason or projection.get("display_reason"),
-                           "availability_reason": reason}
+                           "availability_reason": reason, "projection_gap": gap,
+                           "show_projection": not historical or (saved is not None and submitted)}
         lineup = []
-        for index, pid in enumerate(starter_ids):
+        for index, pid in enumerate(submitted_ids):
             actual = source_player_actual(row, pid, index)
-            lineup.append(player_row(pid, slots[index] if index < len(slots) else "Source starter", actual))
+            lineup.append(player_row(pid, slots[index] if index < len(slots) else "Source starter", actual, submitted=True))
         supported = [p["projection"] for p in lineup if p["projection"] is not None]
         total = float(sum((Decimal(str(value)) for value in supported), Decimal(0))) if supported else None
         complete = bool(slots) and len(lineup) == len(slots) and len(supported) == len(slots)
+        gap_counts = lineup_gaps(lineup, len(slots))
+        gap_counts['conflict'] += max(0, len(lineup) - len(slots))
+        projection_fields = {
+            'projection': total if complete else None, 'known_subtotal': total,
+            'supported_slots': len(supported), 'expected_slots': len(slots), 'empty_slots': gap_counts['empty'],
+            'projection_gaps': gap_counts, 'projection_reason': saved_reason if historical else (None if snapshot else projection_reason),
+            'pregame_observed_at': saved['observed_at'] if saved else None,
+            'pregame_lineup_observed_at': saved['lineup_observed_at'] if saved else None,
+        }
         score = number(row.get("custom_points"))
         if score is None:
             score = number(row.get("points"))
         if preview:
             groups.setdefault(str(row["matchup_id"]), []).append({
                 "roster_id": rid, "team": team.get("team_name") or f"Franchise {rid}",
-                "actual": score, "projection": total if complete else None,
-                "known_subtotal": total, "supported_slots": len(supported), "expected_slots": len(slots),
+                "actual": score, **projection_fields,
             })
             continue
         bench = [player_row(str(pid), "Non-starter", source_player_actual(row, str(pid)))
-                 for pid in row.get("players") or [] if str(pid) not in starter_ids]
+                 for pid in row.get("players") or [] if str(pid) not in submitted_ids]
         # Weekly sources do not retain historical IR/taxi assignments. Current
         # roster facts may classify only the current selected week, never history.
         reserve, taxi = [], []
@@ -387,9 +412,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         side = {"roster_id": rid, "team": team.get("team_name") or f"Franchise {rid}", "lineup": lineup, "bench": bench,
                 "owner": team.get("owner"), "avatar": team.get("avatar"),
                 "reserve": reserve, "taxi": taxi, "roster_sections_available": roster_sections_available,
-                "actual": score, "projection": total if complete else None,
-                "known_subtotal": total, "supported_slots": len(supported), "empty_slots": empty, "expected_slots": len(slots),
-                "lineup_review_baseline": review_baseline,
+                "actual": score, **projection_fields,
+                "lineup_review_baseline": review_baseline if not historical else None,
                 "coverage": "complete" if complete else "partial" if supported else "unavailable"}
         weekly_strength = (((strength or {}).get('teams') or {}).get(str(rid), {}).get('weekly') or {})
         weekly_strength = weekly_strength.get(week, weekly_strength.get(str(week))) or {}

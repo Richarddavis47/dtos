@@ -1,3 +1,8 @@
+## v1.22.75 / build 2290 — Matchup projection evidence
+
+- Keep final Sleeper scores visible and show a dated pregame projection when it matches the recorded lineup and league scoring.
+- Show supported submitted-starter subtotals, slot coverage, and the reason a player or full lineup projection is missing.
+
 ## v1.22.74 / build 2289 — Player results and rank context
 
 - Show supported prior-season Sleeper scoring samples on Player Details with the season, sample size and scoring limits.

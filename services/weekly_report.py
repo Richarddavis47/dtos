@@ -56,7 +56,8 @@ def weekly_facts(data, week, projection_service=None, *, cached_season=None):
         for side in sides:
             rid = side['roster_id']
             participation[rid] = {'matchup_reference': identity, 'actual': side['actual'],
-                'projection': side['projection'], 'projection_coverage': side['coverage'],
+                'projection': side['projection'] if state != 'completed' else None,
+                'projection_coverage': side['coverage'] if state != 'completed' else 'unavailable',
                 'submitted_players': [{k: p[k] for k in ('player_id', 'actual')} for p in side['lineup']],
                 'status': 'weekly_tie' if final and tie else 'weekly_win' if final and rid == winner else 'weekly_loss' if final else view['states'][mid]}
     byes = {b['roster_id'] for b in view['byes']} if valid else set()

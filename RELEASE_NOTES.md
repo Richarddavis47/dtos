@@ -1,3 +1,8 @@
+## v1.22.75 / build 2290 — Matchup projection evidence
+
+- A saved Sleeper pregame projection appears beside the final score when the timestamp, lineup and scoring rules match. Matchups without a verified snapshot explain why the projection is withheld.
+- Incomplete submitted lineups show the supported projected subtotal and count empty slots separately from missing projections. Official scores and optimal lineup projections remain separate.
+
 ## v1.22.74 / build 2289 — Player results and rank context
 
 - Player Details and History use the same retained Sleeper scores. Withheld averages explain missing scores or incompatible scoring rules, and recorded zeroes count.

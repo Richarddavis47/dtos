@@ -79,7 +79,7 @@ class MatchupPortraitBrowserTests(unittest.TestCase):
                         self.geometry(page)
                         for section in ('lineup','bench','reserve','taxi'):
                             self.assertTrue(page.locator('[data-roster-section="'+section+'"]').is_visible())
-                        self.assertIn('Projection unavailable', page.locator('.matchup-roster').all_inner_texts()[0])
+                        self.assertIn('Empty submitted slot', page.locator('.matchup-roster').all_inner_texts()[0])
                         self.assertGreater(page.locator('.matchup-player-points small').filter(has_text='Actual').count(), 0)
                         self.assertGreater(page.locator('.matchup-player [data-dtos-availability="available"]').count(), 0)
                         self.assertIn(names[0], page.locator('.matchup-player').all_inner_texts()[0])
