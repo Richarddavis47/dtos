@@ -705,6 +705,18 @@ index 8fdf96c..e6b74cf 100644
                  for name in ('routes.transactions', 'routes.teams', 'routes.matchups'):
                      stack.enter_context(patch(name + '.current_league_context', return_value=SimpleNamespace(league_id=league_id, projection=service)))
                  stack.enter_context(patch('src.core.projection_intelligence.projection_service.snapshot', side_effect=service.snapshot))
+diff --git a/tests/test_prepared_player_ranks.py b/tests/test_prepared_player_ranks.py
+index 874d74e..e21e2a2 100644
+--- a/tests/test_prepared_player_ranks.py
++++ b/tests/test_prepared_player_ranks.py
+@@ -106,5 +106,6 @@ class PreparedPlayerRankTests(unittest.TestCase):
+         from components.asset_intelligence import _scoped_rank_summary
+         html = _scoped_rank_summary({"roster_dynasty": {"overall": {"rank": 1}},
+             "league_universe_intrinsic": {"overall": {"rank": 1}}})
+-        self.assertIn("Global DTOS intrinsic dynasty:</b> Overall rank unavailable", html)
++        self.assertIn("Global DTOS intrinsic dynasty:</b> No supported ranking is published for this measure.", html)
++        self.assertIn("No compatible full-catalog Market ranking is prepared for this snapshot.", html)
+         self.assertNotIn("#1", html)
 diff --git a/tests/test_roadmap_player_evidence.py b/tests/test_roadmap_player_evidence.py
 new file mode 100644
 index 0000000..ceed8b3

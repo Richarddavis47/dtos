@@ -1,6 +1,6 @@
 # Player scoring and Market rank acceptance
 
-Candidate `d2fa80ae307e475d24fc1d39916d2e5c7c21b31c`, tree `06e7eaa41749fa7c86e047d288e782592a074f1d`. The verified baseline was v1.22.73 / build 2288 on commit `06baa59ef90254037a150adc20c25e6be9875f59`.
+Candidate `46e9262b135cf3701d33031e8937c01bd94c2c60`, tree `21f3dd2e8191113bc600b182f4045f8aaa4eb860`. The verified baseline was v1.22.73 / build 2288 on commit `06baa59ef90254037a150adc20c25e6be9875f59`.
 
 1. Use the disposable prepared Day Traders fixture and open Jayden Daniels’ dossier at 320px or 390px. The 2025 row shows 6.35 fantasy points per score observation from 18 of 18 retained Sleeper records, including recorded zeroes. Open History and confirm the same sample and average. The build 2288 capture shows the empty prior-season window with the same archive.
 2. Check that the dossier’s league rostered Neutral Market rank matches the Trade picker. The controlled Day Traders prices produce QB8. They reproduce the reported rank shape and are not a live quote. Global provider Market rank is separately labeled and appears only for a matching full-catalog ranking publication.
