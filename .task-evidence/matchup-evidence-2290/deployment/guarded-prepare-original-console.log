@@ -1,0 +1,974 @@
+guarded-release-publisher	Set up job	﻿2026-12-01T10:45:22.1873853Z Current runner version: '2.338.2'
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1896333Z ##[group]Runner Image Provisioner
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1897332Z Hosted Compute Agent
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1897949Z Version: 20261111.635
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1898720Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1899688Z Build Date: 2026-11-11T01:49:01Z
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1900548Z Worker ID: {dcec068f-2f30-4b30-9000-34e60cf8ade3}
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1901577Z Region: eastus2
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1902273Z Cloud: Azure
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1902967Z ##[endgroup]
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1904624Z ##[group]Operating System
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1905365Z Ubuntu
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1906057Z 24.04.5
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1906715Z LTS
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1907382Z ##[endgroup]
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1908110Z ##[group]Runner Image
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1908827Z Image: ubuntu-24.04
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1909451Z Version: 20261122.23.1
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1910780Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1913266Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1914468Z ##[endgroup]
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1916258Z ##[group]GITHUB_TOKEN Permissions
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1918738Z Actions: read
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1919813Z Checks: read
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1920509Z Contents: write
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1921337Z Metadata: read
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1922134Z PullRequests: read
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1922825Z ##[endgroup]
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1925571Z Secret source: Actions
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1926695Z Cache mode: write
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.1927536Z Prepare workflow directory
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.2359180Z Prepare all required actions
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.2416416Z Getting action download info
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.5464196Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.6772729Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+guarded-release-publisher	Set up job	2026-12-01T10:45:22.8121589Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+guarded-release-publisher	Set up job	2026-12-01T10:45:23.0768099Z Complete job name: guarded-release-publisher
+guarded-release-publisher	Run actions/checkout@v4	﻿2026-12-01T10:45:23.1593660Z ##[group]Run actions/checkout@v4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1594817Z with:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1595564Z   ref: 8d76cf2016802a9fbdf9f30fc74b418a25957f5b
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1596519Z   fetch-depth: 0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1597305Z   persist-credentials: false
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1598154Z   repository: Richarddavis47/dtos
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1604692Z   token: ***
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1605376Z   ssh-strict: true
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1606075Z   ssh-user: git
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1606745Z   clean: true
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1607460Z   sparse-checkout-cone-mode: true
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1608317Z   fetch-tags: false
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1609046Z   show-progress: true
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1609763Z   lfs: false
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1610456Z   submodules: false
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1611422Z   set-safe-directory: true
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1612255Z   allow-unsafe-pr-checkout: false
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1613297Z env:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1614013Z   NODE_OPTIONS: --max-old-space-size=256
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.1614882Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4144286Z Syncing repository: Richarddavis47/dtos
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4146536Z ##[group]Getting Git version info
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4147534Z Working directory is '/home/runner/work/dtos/dtos'
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4149049Z [command]/usr/bin/git version
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4225076Z git version 2.56.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4243409Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4256183Z Temporarily overriding HOME='/home/runner/work/_temp/2ba59b99-a975-4c58-907d-db45c9c82e1b' before making global git config changes
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4258855Z Adding repository directory to the temporary git global config as a safe directory
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4261396Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4310905Z Deleting the contents of '/home/runner/work/dtos/dtos'
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4314518Z ##[group]Initializing the repository
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4318694Z [command]/usr/bin/git init /home/runner/work/dtos/dtos
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4448321Z hint: Using 'master' as the name for the initial branch. This default branch name
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4450799Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4453423Z hint: to use in all of your new repositories, which will suppress this warning,
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4455413Z hint: call:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4456481Z hint:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4457834Z hint: 	git config --global init.defaultBranch <name>
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4459313Z hint:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4460657Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4463013Z hint: 'development'. The just-created branch can be renamed via this command:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4464785Z hint:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4465781Z hint: 	git branch -m <name>
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4466928Z hint:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4468280Z hint: Disable this message with "git config set advice.defaultBranchName false"
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4470372Z Initialized empty Git repository in /home/runner/work/dtos/dtos/.git/
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4475701Z [command]/usr/bin/git remote add origin https://github.com/Richarddavis47/dtos
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4525633Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4527563Z ##[group]Disabling automatic garbage collection
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4528977Z [command]/usr/bin/git config --local gc.auto 0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4556047Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4557863Z ##[group]Setting up auth
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4561774Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.4600415Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5028119Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5067777Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5274990Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5317141Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5525996Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5569430Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5579233Z ##[group]Fetching the repository
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:45:23.5581494Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8752723Z From https://github.com/Richarddavis47/dtos
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8753859Z  * [new branch]        agent/repository-guidance-changelog -> origin/agent/repository-guidance-changelog
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8754987Z  * [new branch]        audit/2225-cache-admission-corrigendum -> origin/audit/2225-cache-admission-corrigendum
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8757439Z  * [new branch]        audit/granite-restoration-study-handoff -> origin/audit/granite-restoration-study-handoff
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8758428Z  * [new branch]        codex/build2201-final-memory -> origin/codex/build2201-final-memory
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8759252Z  * [new branch]        codex/build2201-headroom-audit -> origin/codex/build2201-headroom-audit
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8760173Z  * [new branch]        codex/storage-architecture-correction -> origin/codex/storage-architecture-correction
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8761154Z  * [new branch]        codex/v1.21.96-public-welcome -> origin/codex/v1.21.96-public-welcome
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8761905Z  * [new branch]        codex/v1.22.11-granite-preflight -> origin/codex/v1.22.11-granite-preflight
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8763096Z  * [new branch]        dtos-chatgpt-fetch-probe -> origin/dtos-chatgpt-fetch-probe
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8763730Z  * [new branch]        dtos-release-automation -> origin/dtos-release-automation
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8764402Z  * [new branch]        dtos-v0.8.9-draft-migration -> origin/dtos-v0.8.9-draft-migration
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8765147Z  * [new branch]        dtos-v0.9.0-front-office-foundation -> origin/dtos-v0.9.0-front-office-foundation
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8766036Z  * [new branch]        dtos-v1.10.0-live-projection-forward-production -> origin/dtos-v1.10.0-live-projection-forward-production
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8767187Z  * [new branch]        dtos-v1.10.37-chatgpt-current-visual-mirror -> origin/dtos-v1.10.37-chatgpt-current-visual-mirror
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8768252Z  * [new branch]        dtos-v1.10.56-mobile-trade-filter-visibility -> origin/dtos-v1.10.56-mobile-trade-filter-visibility
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8769454Z  * [new branch]        dtos-v1.10.68-visual-fidelity-correction -> origin/dtos-v1.10.68-visual-fidelity-correction
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8770489Z  * [new branch]        dtos-v1.13.0-multi-league-intelligence-isolation -> origin/dtos-v1.13.0-multi-league-intelligence-isolation
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8771745Z  * [new branch]        dtos-v1.13.1-account-league-context-isolation -> origin/dtos-v1.13.1-account-league-context-isolation
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8772800Z  * [new branch]        dtos-v1.13.2-projection-restore-league-isolation -> origin/dtos-v1.13.2-projection-restore-league-isolation
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8773941Z  * [new branch]        dtos-v1.13.3-semantic-freshness-restart-evidence -> origin/dtos-v1.13.3-semantic-freshness-restart-evidence
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8774956Z  * [new branch]        dtos-v1.13.4-restart-evidence-deduplication -> origin/dtos-v1.13.4-restart-evidence-deduplication
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8775835Z  * [new branch]        dtos-v1.13.5-fois-tenure-continuity -> origin/dtos-v1.13.5-fois-tenure-continuity
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8776373Z  * [new branch]        dtos-v1.13.6-dins-bounded-capture -> origin/dtos-v1.13.6-dins-bounded-capture
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8776912Z  * [new branch]        dtos-v1.8.10-market-health-dataset-scope -> origin/dtos-v1.8.10-market-health-dataset-scope
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8777725Z  * [new branch]        dtos-v1.8.12-market-memory-admission -> origin/dtos-v1.8.12-market-memory-admission
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8778326Z  * [new branch]        dtos-v1.8.9-semantic-market-artifact-identity -> origin/dtos-v1.8.9-semantic-market-artifact-identity
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8779118Z  * [new branch]        dtos-v1.9.4-valuation-fois-history-corrections -> origin/dtos-v1.9.4-valuation-fois-history-corrections
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8779985Z  * [new branch]        evidence/better-offer-2284 -> origin/evidence/better-offer-2284
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8780641Z  * [new branch]        evidence/bye-availability-2270 -> origin/evidence/bye-availability-2270
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8781400Z  * [new branch]        evidence/bye-pickup-dependencies-2272 -> origin/evidence/bye-pickup-dependencies-2272
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8781937Z  * [new branch]        evidence/bye-pickup-drop-2275 -> origin/evidence/bye-pickup-drop-2275
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8782385Z  * [new branch]        evidence/bye-pickup-ir-2274 -> origin/evidence/bye-pickup-ir-2274
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8782945Z  * [new branch]        evidence/bye-pickup-roster-space-2273 -> origin/evidence/bye-pickup-roster-space-2273
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8783453Z  * [new branch]        evidence/bye-pickups-2271 -> origin/evidence/bye-pickups-2271
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8783949Z  * [new branch]        evidence/cache-string-sharing-2237 -> origin/evidence/cache-string-sharing-2237
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8784553Z  * [new branch]        evidence/counterparty-qualification-2285 -> origin/evidence/counterparty-qualification-2285
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8785095Z  * [new branch]        evidence/cross-target-2287 -> origin/evidence/cross-target-2287
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8785663Z  * [new branch]        evidence/current-production-coverage-2233 -> origin/evidence/current-production-coverage-2233
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8786450Z  * [new branch]        evidence/current-season-history-2230 -> origin/evidence/current-season-history-2230
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8787154Z  * [new branch]        evidence/franchise-history-2229 -> origin/evidence/franchise-history-2229
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8787955Z  * [new branch]        evidence/franchise-outlook-2260 -> origin/evidence/franchise-outlook-2260
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8788612Z  * [new branch]        evidence/history-trade-followthrough-2231 -> origin/evidence/history-trade-followthrough-2231
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8789197Z  * [new branch]        evidence/home-priority-2277 -> origin/evidence/home-priority-2277
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8789661Z  * [new branch]        evidence/league-redesign-2281 -> origin/evidence/league-redesign-2281
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8790134Z  * [new branch]        evidence/lineup-fallback-2266 -> origin/evidence/lineup-fallback-2266
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8790593Z  * [new branch]        evidence/lineup-recheck-2267 -> origin/evidence/lineup-recheck-2267
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8791286Z  * [new branch]        evidence/market-history-coverage-2232 -> origin/evidence/market-history-coverage-2232
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8791808Z  * [new branch]        evidence/market-redesign-2280 -> origin/evidence/market-redesign-2280
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8792281Z  * [new branch]        evidence/matchup-evidence-2290 -> origin/evidence/matchup-evidence-2290
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8792757Z  * [new branch]        evidence/my-team-redesign-2278 -> origin/evidence/my-team-redesign-2278
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8793246Z  * [new branch]        evidence/next-trade-package-2259 -> origin/evidence/next-trade-package-2259
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8793733Z  * [new branch]        evidence/player-evidence-2289 -> origin/evidence/player-evidence-2289
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8794183Z  * [new branch]        evidence/playoff-race-2265 -> origin/evidence/playoff-race-2265
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8794656Z  * [new branch]        evidence/positional-scope-2261 -> origin/evidence/positional-scope-2261
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8795134Z  * [new branch]        evidence/recent-workload-2258 -> origin/evidence/recent-workload-2258
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8795635Z  * [new branch]        evidence/restoration-recovery-2235 -> origin/evidence/restoration-recovery-2235
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8796311Z  * [new branch]        evidence/season-peer-record-2264 -> origin/evidence/season-peer-record-2264
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8796810Z  * [new branch]        evidence/season-performance-2262 -> origin/evidence/season-performance-2262
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8797381Z  * [new branch]        evidence/season-score-rollover-2263 -> origin/evidence/season-score-rollover-2263
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8797931Z  * [new branch]        evidence/signed-in-home-2276 -> origin/evidence/signed-in-home-2276
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8798603Z  * [new branch]        evidence/sleeper-actuals-restoration-2236 -> origin/evidence/sleeper-actuals-restoration-2236
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8799183Z  * [new branch]        evidence/sleeper-combined-ir-2274 -> origin/evidence/sleeper-combined-ir-2274
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8799766Z  * [new branch]        evidence/sleeper-only-fantasy-results-2234 -> origin/evidence/sleeper-only-fantasy-results-2234
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8800399Z  * [new branch]        evidence/snap-participation-permissions -> origin/evidence/snap-participation-permissions
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8801123Z  * [new branch]        evidence/team-assessment-cd400cf -> origin/evidence/team-assessment-cd400cf
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8801730Z  * [new branch]        evidence/trade-center-redesign-2279 -> origin/evidence/trade-center-redesign-2279
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8802268Z  * [new branch]        evidence/trade-for-walk-away-2286 -> origin/evidence/trade-for-walk-away-2286
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8802756Z  * [new branch]        evidence/trade-package-2282 -> origin/evidence/trade-package-2282
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8803194Z  * [new branch]        evidence/trade-reserve-2228 -> origin/evidence/trade-reserve-2228
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8803799Z  * [new branch]        evidence/trade-shortlist-2288 -> origin/evidence/trade-shortlist-2288
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8804270Z  * [new branch]        evidence/upcoming-byes-2268 -> origin/evidence/upcoming-byes-2268
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8804708Z  * [new branch]        evidence/upcoming-byes-2269 -> origin/evidence/upcoming-byes-2269
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8805188Z  * [new branch]        evidence/visual-consistency-2283 -> origin/evidence/visual-consistency-2283
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8805649Z  * [new branch]        feat/league-redesign-2281 -> origin/feat/league-redesign-2281
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8806078Z  * [new branch]        feat/matchup-evidence-2290 -> origin/feat/matchup-evidence-2290
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8806503Z  * [new branch]        feat/player-evidence-2289 -> origin/feat/player-evidence-2289
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8806985Z  * [new branch]        feat/recommended-protections-2245 -> origin/feat/recommended-protections-2245
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8807485Z  * [new branch]        feat/season-performance-2262 -> origin/feat/season-performance-2262
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8807931Z  * [new branch]        feat/signed-in-home-2276 -> origin/feat/signed-in-home-2276
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8808391Z  * [new branch]        feat/trade-for-shortlist-2288 -> origin/feat/trade-for-shortlist-2288
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8808877Z  * [new branch]        feat/trade-for-walk-away-2286 -> origin/feat/trade-for-walk-away-2286
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8809332Z  * [new branch]        feat/visual-consistency-2283 -> origin/feat/visual-consistency-2283
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8809810Z  * [new branch]        fix/activation-deferral-2246 -> origin/fix/activation-deferral-2246
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8810274Z  * [new branch]        fix/customer-acceptance-2253 -> origin/fix/customer-acceptance-2253
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8810803Z  * [new branch]        fix/resident-refresh-reference-release -> origin/fix/resident-refresh-reference-release
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8811554Z  * [new branch]        fix/restoration-unused-memory -> origin/fix/restoration-unused-memory
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8812047Z  * [new branch]        fix/sleeper-actuals-restoration -> origin/fix/sleeper-actuals-restoration
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8812538Z  * [new branch]        fix/source-health-history-2257 -> origin/fix/source-health-history-2257
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8813145Z  * [new branch]        fix/trade-time-market-evidence -> origin/fix/trade-time-market-evidence
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8813691Z  * [new branch]        fix/v1.21.105-history-decision-continuity -> origin/fix/v1.21.105-history-decision-continuity
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8814202Z  * [new branch]        fix/v1.21.72-fois-navigation -> origin/fix/v1.21.72-fois-navigation
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8814715Z  * [new branch]        fix/v1.21.83-fois-flight-source-retention -> origin/fix/v1.21.83-fois-flight-source-retention
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8815161Z  * [new branch]        main                    -> origin/main
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8815554Z  * [new branch]        release/2221-actions-publisher -> origin/release/2221-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8816017Z  * [new branch]        release/2222-actions-publisher -> origin/release/2222-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8816477Z  * [new branch]        release/2223-actions-publisher -> origin/release/2223-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8816927Z  * [new branch]        release/2224-actions-publisher -> origin/release/2224-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8817387Z  * [new branch]        release/2225-actions-publisher -> origin/release/2225-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8817839Z  * [new branch]        release/2226-actions-publisher -> origin/release/2226-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8900366Z  * [new branch]        release/2227-actions-publisher -> origin/release/2227-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8901607Z  * [new branch]        release/2228-actions-publisher -> origin/release/2228-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8902367Z  * [new branch]        release/2229-actions-publisher -> origin/release/2229-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8903187Z  * [new branch]        release/2230-actions-publisher -> origin/release/2230-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8904195Z  * [new branch]        release/2231-actions-publisher -> origin/release/2231-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8904840Z  * [new branch]        release/2232-actions-publisher -> origin/release/2232-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8905512Z  * [new branch]        release/2233-actions-publisher -> origin/release/2233-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8906163Z  * [new branch]        release/2234-actions-publisher -> origin/release/2234-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8906804Z  * [new branch]        release/2235-actions-publisher -> origin/release/2235-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8907536Z  * [new branch]        release/2236-actions-publisher -> origin/release/2236-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8908214Z  * [new branch]        release/2237-actions-publisher -> origin/release/2237-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8908909Z  * [new branch]        release/2238-actions-publisher -> origin/release/2238-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8909656Z  * [new branch]        release/2239-actions-publisher -> origin/release/2239-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8910406Z  * [new branch]        release/2240-actions-publisher -> origin/release/2240-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8911305Z  * [new branch]        release/2241-actions-publisher -> origin/release/2241-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8912059Z  * [new branch]        release/2242-actions-publisher -> origin/release/2242-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8912806Z  * [new branch]        release/2243-actions-publisher -> origin/release/2243-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8913543Z  * [new branch]        release/2244-actions-publisher -> origin/release/2244-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8914297Z  * [new branch]        release/2245-actions-publisher -> origin/release/2245-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8915054Z  * [new branch]        release/2246-actions-publisher -> origin/release/2246-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8915848Z  * [new branch]        release/2247-actions-publisher -> origin/release/2247-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8916599Z  * [new branch]        release/2248-actions-publisher -> origin/release/2248-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8917602Z  * [new branch]        release/2249-actions-publisher -> origin/release/2249-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8918353Z  * [new branch]        release/2250-actions-publisher -> origin/release/2250-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8919099Z  * [new branch]        release/2251-actions-publisher -> origin/release/2251-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8919836Z  * [new branch]        release/2252-actions-publisher -> origin/release/2252-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8920533Z  * [new branch]        release/2253-actions-publisher -> origin/release/2253-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8921383Z  * [new branch]        release/2254-actions-publisher -> origin/release/2254-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8921872Z  * [new branch]        release/2255-actions-publisher -> origin/release/2255-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8922471Z  * [new branch]        release/2256-actions-publisher -> origin/release/2256-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8922937Z  * [new branch]        release/2257-actions-publisher -> origin/release/2257-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8923399Z  * [new branch]        release/2258-actions-publisher -> origin/release/2258-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8923857Z  * [new branch]        release/2259-actions-publisher -> origin/release/2259-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8924305Z  * [new branch]        release/2260-actions-publisher -> origin/release/2260-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8924759Z  * [new branch]        release/2261-actions-publisher -> origin/release/2261-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8925232Z  * [new branch]        release/2262-actions-publisher -> origin/release/2262-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8925694Z  * [new branch]        release/2263-actions-publisher -> origin/release/2263-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8926362Z  * [new branch]        release/2264-actions-publisher -> origin/release/2264-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8927000Z  * [new branch]        release/2265-actions-publisher -> origin/release/2265-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8927739Z  * [new branch]        release/2266-actions-publisher -> origin/release/2266-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8928194Z  * [new branch]        release/2267-actions-publisher -> origin/release/2267-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8928650Z  * [new branch]        release/2268-actions-publisher -> origin/release/2268-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8929098Z  * [new branch]        release/2269-actions-publisher -> origin/release/2269-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8929543Z  * [new branch]        release/2270-actions-publisher -> origin/release/2270-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8929988Z  * [new branch]        release/2271-actions-publisher -> origin/release/2271-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8930459Z  * [new branch]        release/2272-actions-publisher -> origin/release/2272-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8930911Z  * [new branch]        release/2273-actions-publisher -> origin/release/2273-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8931577Z  * [new branch]        release/2274-actions-publisher -> origin/release/2274-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8932336Z  * [new branch]        release/2275-actions-publisher -> origin/release/2275-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8933008Z  * [new branch]        release/2276-actions-publisher -> origin/release/2276-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8933467Z  * [new branch]        release/2277-actions-publisher -> origin/release/2277-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8933917Z  * [new branch]        release/2278-actions-publisher -> origin/release/2278-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8934371Z  * [new branch]        release/2279-actions-publisher -> origin/release/2279-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8934827Z  * [new branch]        release/2280-actions-publisher -> origin/release/2280-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8935277Z  * [new branch]        release/2281-actions-publisher -> origin/release/2281-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8935899Z  * [new branch]        release/2282-actions-publisher -> origin/release/2282-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8936351Z  * [new branch]        release/2283-actions-publisher -> origin/release/2283-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8936800Z  * [new branch]        release/2284-actions-publisher -> origin/release/2284-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8937245Z  * [new branch]        release/2285-actions-publisher -> origin/release/2285-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8937689Z  * [new branch]        release/2286-actions-publisher -> origin/release/2286-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8938163Z  * [new branch]        release/2287-actions-publisher -> origin/release/2287-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8938620Z  * [new branch]        release/2288-actions-publisher -> origin/release/2288-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8939080Z  * [new branch]        release/2289-actions-publisher -> origin/release/2289-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8939537Z  * [new branch]        release/2290-actions-publisher -> origin/release/2290-actions-publisher
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8940025Z  * [new branch]        tooling/cloud-validation-polish -> origin/tooling/cloud-validation-polish
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8940536Z  * [new branch]        validation/2221-focused-resources -> origin/validation/2221-focused-resources
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8941167Z  * [new tag]           v0.9.4                  -> v0.9.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8941546Z  * [new tag]           v0.9.5                  -> v0.9.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8941887Z  * [new tag]           v0.9.6                  -> v0.9.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8942162Z  * [new tag]           v0.9.7                  -> v0.9.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8942419Z  * [new tag]           v0.9.8                  -> v0.9.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8942842Z  * [new tag]           v0.9.9                  -> v0.9.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8943111Z  * [new tag]           v1.0.0                  -> v1.0.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8943380Z  * [new tag]           v1.1.0                  -> v1.1.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8943661Z  * [new tag]           v1.10.0                 -> v1.10.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8943939Z  * [new tag]           v1.10.1                 -> v1.10.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8944213Z  * [new tag]           v1.10.10                -> v1.10.10
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8944485Z  * [new tag]           v1.10.11                -> v1.10.11
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8944752Z  * [new tag]           v1.10.12                -> v1.10.12
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8945007Z  * [new tag]           v1.10.13                -> v1.10.13
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8945262Z  * [new tag]           v1.10.14                -> v1.10.14
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8945519Z  * [new tag]           v1.10.15                -> v1.10.15
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8945776Z  * [new tag]           v1.10.16                -> v1.10.16
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8946037Z  * [new tag]           v1.10.17                -> v1.10.17
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8946304Z  * [new tag]           v1.10.18                -> v1.10.18
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8946562Z  * [new tag]           v1.10.19                -> v1.10.19
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8946826Z  * [new tag]           v1.10.2                 -> v1.10.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8947085Z  * [new tag]           v1.10.20                -> v1.10.20
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8947339Z  * [new tag]           v1.10.21                -> v1.10.21
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8947596Z  * [new tag]           v1.10.22                -> v1.10.22
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8947855Z  * [new tag]           v1.10.23                -> v1.10.23
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8948107Z  * [new tag]           v1.10.24                -> v1.10.24
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8948359Z  * [new tag]           v1.10.25                -> v1.10.25
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8948653Z  * [new tag]           v1.10.26                -> v1.10.26
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8948913Z  * [new tag]           v1.10.27                -> v1.10.27
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8949170Z  * [new tag]           v1.10.28                -> v1.10.28
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8949424Z  * [new tag]           v1.10.29                -> v1.10.29
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8949688Z  * [new tag]           v1.10.3                 -> v1.10.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8950062Z  * [new tag]           v1.10.30                -> v1.10.30
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8950318Z  * [new tag]           v1.10.31                -> v1.10.31
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8950574Z  * [new tag]           v1.10.32                -> v1.10.32
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8950828Z  * [new tag]           v1.10.33                -> v1.10.33
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8951247Z  * [new tag]           v1.10.34                -> v1.10.34
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8951511Z  * [new tag]           v1.10.35                -> v1.10.35
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8951768Z  * [new tag]           v1.10.36                -> v1.10.36
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8952031Z  * [new tag]           v1.10.37                -> v1.10.37
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8952296Z  * [new tag]           v1.10.38                -> v1.10.38
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8952558Z  * [new tag]           v1.10.39                -> v1.10.39
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8952860Z  * [new tag]           v1.10.4                 -> v1.10.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8953233Z  * [new tag]           v1.10.40                -> v1.10.40
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8953604Z  * [new tag]           v1.10.41                -> v1.10.41
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8953957Z  * [new tag]           v1.10.42                -> v1.10.42
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8954374Z  * [new tag]           v1.10.43                -> v1.10.43
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8954723Z  * [new tag]           v1.10.44                -> v1.10.44
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8955119Z  * [new tag]           v1.10.45                -> v1.10.45
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8955495Z  * [new tag]           v1.10.46                -> v1.10.46
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8955876Z  * [new tag]           v1.10.47                -> v1.10.47
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8956216Z  * [new tag]           v1.10.48                -> v1.10.48
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8956640Z  * [new tag]           v1.10.49                -> v1.10.49
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8956897Z  * [new tag]           v1.10.5                 -> v1.10.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8957158Z  * [new tag]           v1.10.50                -> v1.10.50
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8957418Z  * [new tag]           v1.10.51                -> v1.10.51
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8957683Z  * [new tag]           v1.10.52                -> v1.10.52
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8957955Z  * [new tag]           v1.10.53                -> v1.10.53
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8958220Z  * [new tag]           v1.10.54                -> v1.10.54
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8958478Z  * [new tag]           v1.10.55                -> v1.10.55
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8958735Z  * [new tag]           v1.10.56                -> v1.10.56
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8958992Z  * [new tag]           v1.10.57                -> v1.10.57
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8959250Z  * [new tag]           v1.10.58                -> v1.10.58
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8959505Z  * [new tag]           v1.10.59                -> v1.10.59
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8959763Z  * [new tag]           v1.10.6                 -> v1.10.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8960019Z  * [new tag]           v1.10.60                -> v1.10.60
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8960280Z  * [new tag]           v1.10.61                -> v1.10.61
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8960538Z  * [new tag]           v1.10.62                -> v1.10.62
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8960812Z  * [new tag]           v1.10.63                -> v1.10.63
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8961264Z  * [new tag]           v1.10.64                -> v1.10.64
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8961524Z  * [new tag]           v1.10.65                -> v1.10.65
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8961782Z  * [new tag]           v1.10.66                -> v1.10.66
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8962035Z  * [new tag]           v1.10.67                -> v1.10.67
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8962347Z  * [new tag]           v1.10.68                -> v1.10.68
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8962753Z  * [new tag]           v1.10.69                -> v1.10.69
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8963026Z  * [new tag]           v1.10.7                 -> v1.10.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8963373Z  * [new tag]           v1.10.70                -> v1.10.70
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8963637Z  * [new tag]           v1.10.71                -> v1.10.71
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8964071Z  * [new tag]           v1.10.8                 -> v1.10.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8964376Z  * [new tag]           v1.10.9                 -> v1.10.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8964633Z  * [new tag]           v1.12.0                 -> v1.12.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8964964Z  * [new tag]           v1.12.1                 -> v1.12.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8965229Z  * [new tag]           v1.12.2                 -> v1.12.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8965499Z  * [new tag]           v1.12.3                 -> v1.12.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8965828Z  * [new tag]           v1.12.4                 -> v1.12.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8966150Z  * [new tag]           v1.12.5                 -> v1.12.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8966438Z  * [new tag]           v1.12.6                 -> v1.12.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8966820Z  * [new tag]           v1.12.7                 -> v1.12.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8967089Z  * [new tag]           v1.12.8                 -> v1.12.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8967437Z  * [new tag]           v1.12.9                 -> v1.12.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8967702Z  * [new tag]           v1.13.0                 -> v1.13.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8967967Z  * [new tag]           v1.13.1                 -> v1.13.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8968330Z  * [new tag]           v1.13.2                 -> v1.13.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8968591Z  * [new tag]           v1.13.3                 -> v1.13.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8968883Z  * [new tag]           v1.13.4                 -> v1.13.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8969189Z  * [new tag]           v1.13.5                 -> v1.13.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8969450Z  * [new tag]           v1.13.6                 -> v1.13.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8969780Z  * [new tag]           v1.13.7                 -> v1.13.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8970037Z  * [new tag]           v1.14.0                 -> v1.14.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8970421Z  * [new tag]           v1.14.1                 -> v1.14.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8970752Z  * [new tag]           v1.15.0                 -> v1.15.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8971147Z  * [new tag]           v1.15.1                 -> v1.15.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8971455Z  * [new tag]           v1.16.0                 -> v1.16.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8971712Z  * [new tag]           v1.16.1                 -> v1.16.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8972042Z  * [new tag]           v1.17.0                 -> v1.17.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8972298Z  * [new tag]           v1.17.1                 -> v1.17.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8972556Z  * [new tag]           v1.17.2                 -> v1.17.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8972901Z  * [new tag]           v1.18.0                 -> v1.18.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8973157Z  * [new tag]           v1.18.1                 -> v1.18.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8973440Z  * [new tag]           v1.19.0                 -> v1.19.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8973756Z  * [new tag]           v1.19.1                 -> v1.19.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8974026Z  * [new tag]           v1.2.0                  -> v1.2.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8974370Z  * [new tag]           v1.20.0                 -> v1.20.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8974643Z  * [new tag]           v1.21.0                 -> v1.21.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8974897Z  * [new tag]           v1.21.1                 -> v1.21.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8975231Z  * [new tag]           v1.21.10                -> v1.21.10
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8975510Z  * [new tag]           v1.21.100               -> v1.21.100
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8975792Z  * [new tag]           v1.21.101               -> v1.21.101
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8976133Z  * [new tag]           v1.21.102               -> v1.21.102
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8976398Z  * [new tag]           v1.21.103               -> v1.21.103
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8976741Z  * [new tag]           v1.21.104               -> v1.21.104
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8977014Z  * [new tag]           v1.21.105               -> v1.21.105
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8977279Z  * [new tag]           v1.21.106               -> v1.21.106
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8977616Z  * [new tag]           v1.21.107               -> v1.21.107
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8977875Z  * [new tag]           v1.21.108               -> v1.21.108
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8978340Z  * [new tag]           v1.21.109               -> v1.21.109
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8978622Z  * [new tag]           v1.21.11                -> v1.21.11
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8978884Z  * [new tag]           v1.21.110               -> v1.21.110
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8979222Z  * [new tag]           v1.21.111               -> v1.21.111
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8979485Z  * [new tag]           v1.21.112               -> v1.21.112
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8979774Z  * [new tag]           v1.21.113               -> v1.21.113
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8980090Z  * [new tag]           v1.21.114               -> v1.21.114
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8980395Z  * [new tag]           v1.21.12                -> v1.21.12
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8980728Z  * [new tag]           v1.21.13                -> v1.21.13
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8981122Z  * [new tag]           v1.21.14                -> v1.21.14
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8981409Z  * [new tag]           v1.21.15                -> v1.21.15
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8981668Z  * [new tag]           v1.21.16                -> v1.21.16
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8982004Z  * [new tag]           v1.21.17                -> v1.21.17
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8982273Z  * [new tag]           v1.21.18                -> v1.21.18
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8982532Z  * [new tag]           v1.21.19                -> v1.21.19
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8982873Z  * [new tag]           v1.21.2                 -> v1.21.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8983135Z  * [new tag]           v1.21.20                -> v1.21.20
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8983415Z  * [new tag]           v1.21.21                -> v1.21.21
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8983728Z  * [new tag]           v1.21.22                -> v1.21.22
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8983998Z  * [new tag]           v1.21.23                -> v1.21.23
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8984448Z  * [new tag]           v1.21.24                -> v1.21.24
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8984710Z  * [new tag]           v1.21.25                -> v1.21.25
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8984975Z  * [new tag]           v1.21.26                -> v1.21.26
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8985319Z  * [new tag]           v1.21.27                -> v1.21.27
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8985576Z  * [new tag]           v1.21.28                -> v1.21.28
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8985900Z  * [new tag]           v1.21.29                -> v1.21.29
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8986161Z  * [new tag]           v1.21.3                 -> v1.21.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8986427Z  * [new tag]           v1.21.30                -> v1.21.30
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8986759Z  * [new tag]           v1.21.31                -> v1.21.31
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8987029Z  * [new tag]           v1.21.32                -> v1.21.32
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8987293Z  * [new tag]           v1.21.33                -> v1.21.33
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8987634Z  * [new tag]           v1.21.34                -> v1.21.34
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8987897Z  * [new tag]           v1.21.35                -> v1.21.35
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8988189Z  * [new tag]           v1.21.36                -> v1.21.36
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8988498Z  * [new tag]           v1.21.37                -> v1.21.37
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8988764Z  * [new tag]           v1.21.38                -> v1.21.38
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8989105Z  * [new tag]           v1.21.39                -> v1.21.39
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8989364Z  * [new tag]           v1.21.4                 -> v1.21.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8989625Z  * [new tag]           v1.21.40                -> v1.21.40
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8989955Z  * [new tag]           v1.21.41                -> v1.21.41
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8990208Z  * [new tag]           v1.21.42                -> v1.21.42
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8990465Z  * [new tag]           v1.21.43                -> v1.21.43
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8990804Z  * [new tag]           v1.21.44                -> v1.21.44
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8991211Z  * [new tag]           v1.21.45                -> v1.21.45
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8991479Z  * [new tag]           v1.21.46                -> v1.21.46
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8991750Z  * [new tag]           v1.21.47                -> v1.21.47
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8992090Z  * [new tag]           v1.21.48                -> v1.21.48
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8992459Z  * [new tag]           v1.21.49                -> v1.21.49
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8992797Z  * [new tag]           v1.21.5                 -> v1.21.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8993064Z  * [new tag]           v1.21.50                -> v1.21.50
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8993332Z  * [new tag]           v1.21.51                -> v1.21.51
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8993670Z  * [new tag]           v1.21.52                -> v1.21.52
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8993930Z  * [new tag]           v1.21.53                -> v1.21.53
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8994232Z  * [new tag]           v1.21.54                -> v1.21.54
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8994527Z  * [new tag]           v1.21.55                -> v1.21.55
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8994793Z  * [new tag]           v1.21.56                -> v1.21.56
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8995133Z  * [new tag]           v1.21.57                -> v1.21.57
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8995397Z  * [new tag]           v1.21.58                -> v1.21.58
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8995661Z  * [new tag]           v1.21.59                -> v1.21.59
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8995992Z  * [new tag]           v1.21.6                 -> v1.21.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8996285Z  * [new tag]           v1.21.60                -> v1.21.60
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8996585Z  * [new tag]           v1.21.61                -> v1.21.61
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8996885Z  * [new tag]           v1.21.62                -> v1.21.62
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8997144Z  * [new tag]           v1.21.63                -> v1.21.63
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8997470Z  * [new tag]           v1.21.64                -> v1.21.64
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8997730Z  * [new tag]           v1.21.65                -> v1.21.65
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8997985Z  * [new tag]           v1.21.66                -> v1.21.66
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8998449Z  * [new tag]           v1.21.67                -> v1.21.67
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8998710Z  * [new tag]           v1.21.68                -> v1.21.68
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8999019Z  * [new tag]           v1.21.69                -> v1.21.69
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8999311Z  * [new tag]           v1.21.7                 -> v1.21.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8999574Z  * [new tag]           v1.21.70                -> v1.21.70
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.8999911Z  * [new tag]           v1.21.71                -> v1.21.71
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9000174Z  * [new tag]           v1.21.72                -> v1.21.72
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9000433Z  * [new tag]           v1.21.73                -> v1.21.73
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9000755Z  * [new tag]           v1.21.74                -> v1.21.74
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9001175Z  * [new tag]           v1.21.75                -> v1.21.75
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9001477Z  * [new tag]           v1.21.76                -> v1.21.76
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9001750Z  * [new tag]           v1.21.77                -> v1.21.77
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9002013Z  * [new tag]           v1.21.78                -> v1.21.78
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9002345Z  * [new tag]           v1.21.79                -> v1.21.79
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9002605Z  * [new tag]           v1.21.8                 -> v1.21.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9002924Z  * [new tag]           v1.21.80                -> v1.21.80
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9003183Z  * [new tag]           v1.21.81                -> v1.21.81
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9003443Z  * [new tag]           v1.21.82                -> v1.21.82
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9003778Z  * [new tag]           v1.21.83                -> v1.21.83
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9004038Z  * [new tag]           v1.21.84                -> v1.21.84
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9004303Z  * [new tag]           v1.21.85                -> v1.21.85
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9004559Z  * [new tag]           v1.21.86                -> v1.21.86
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9004816Z  * [new tag]           v1.21.87                -> v1.21.87
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9005075Z  * [new tag]           v1.21.88                -> v1.21.88
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9005334Z  * [new tag]           v1.21.89                -> v1.21.89
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9005592Z  * [new tag]           v1.21.9                 -> v1.21.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9006060Z  * [new tag]           v1.21.90                -> v1.21.90
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9006336Z  * [new tag]           v1.21.91                -> v1.21.91
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9006598Z  * [new tag]           v1.21.92                -> v1.21.92
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9006861Z  * [new tag]           v1.21.93                -> v1.21.93
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9007121Z  * [new tag]           v1.21.94                -> v1.21.94
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9007388Z  * [new tag]           v1.21.95                -> v1.21.95
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9007646Z  * [new tag]           v1.21.96                -> v1.21.96
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9007900Z  * [new tag]           v1.21.97                -> v1.21.97
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9008161Z  * [new tag]           v1.21.98                -> v1.21.98
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9008420Z  * [new tag]           v1.21.99                -> v1.21.99
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9008686Z  * [new tag]           v1.22.0                 -> v1.22.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9008955Z  * [new tag]           v1.22.1                 -> v1.22.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9009228Z  * [new tag]           v1.22.10                -> v1.22.10
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9009526Z  * [new tag]           v1.22.11                -> v1.22.11
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9009839Z  * [new tag]           v1.22.12                -> v1.22.12
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9010103Z  * [new tag]           v1.22.13                -> v1.22.13
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9010357Z  * [new tag]           v1.22.14                -> v1.22.14
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9010615Z  * [new tag]           v1.22.15                -> v1.22.15
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9010873Z  * [new tag]           v1.22.16                -> v1.22.16
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9011309Z  * [new tag]           v1.22.17                -> v1.22.17
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9011573Z  * [new tag]           v1.22.18                -> v1.22.18
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9011954Z  * [new tag]           v1.22.19                -> v1.22.19
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9012209Z  * [new tag]           v1.22.2                 -> v1.22.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9012473Z  * [new tag]           v1.22.20                -> v1.22.20
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9012730Z  * [new tag]           v1.22.21                -> v1.22.21
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9012986Z  * [new tag]           v1.22.22                -> v1.22.22
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9013244Z  * [new tag]           v1.22.23                -> v1.22.23
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9013497Z  * [new tag]           v1.22.24                -> v1.22.24
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9013760Z  * [new tag]           v1.22.25                -> v1.22.25
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9014017Z  * [new tag]           v1.22.26                -> v1.22.26
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9014272Z  * [new tag]           v1.22.27                -> v1.22.27
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9014529Z  * [new tag]           v1.22.28                -> v1.22.28
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9014792Z  * [new tag]           v1.22.29                -> v1.22.29
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9015050Z  * [new tag]           v1.22.3                 -> v1.22.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9015306Z  * [new tag]           v1.22.30                -> v1.22.30
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9015567Z  * [new tag]           v1.22.31                -> v1.22.31
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9015824Z  * [new tag]           v1.22.32                -> v1.22.32
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9016088Z  * [new tag]           v1.22.33                -> v1.22.33
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9016341Z  * [new tag]           v1.22.34                -> v1.22.34
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9016689Z  * [new tag]           v1.22.35                -> v1.22.35
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9016954Z  * [new tag]           v1.22.36                -> v1.22.36
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9017215Z  * [new tag]           v1.22.37                -> v1.22.37
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9017497Z  * [new tag]           v1.22.38                -> v1.22.38
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9017755Z  * [new tag]           v1.22.39                -> v1.22.39
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9018014Z  * [new tag]           v1.22.4                 -> v1.22.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9018270Z  * [new tag]           v1.22.40                -> v1.22.40
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9018526Z  * [new tag]           v1.22.41                -> v1.22.41
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9018899Z  * [new tag]           v1.22.42                -> v1.22.42
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9019167Z  * [new tag]           v1.22.43                -> v1.22.43
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9019429Z  * [new tag]           v1.22.44                -> v1.22.44
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9019688Z  * [new tag]           v1.22.45                -> v1.22.45
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9019946Z  * [new tag]           v1.22.46                -> v1.22.46
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9020201Z  * [new tag]           v1.22.47                -> v1.22.47
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9020456Z  * [new tag]           v1.22.48                -> v1.22.48
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9020712Z  * [new tag]           v1.22.49                -> v1.22.49
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9021094Z  * [new tag]           v1.22.50                -> v1.22.50
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9021442Z  * [new tag]           v1.22.51                -> v1.22.51
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9021701Z  * [new tag]           v1.22.52                -> v1.22.52
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9021967Z  * [new tag]           v1.22.53                -> v1.22.53
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9022223Z  * [new tag]           v1.22.54                -> v1.22.54
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9022480Z  * [new tag]           v1.22.55                -> v1.22.55
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9022742Z  * [new tag]           v1.22.56                -> v1.22.56
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9022999Z  * [new tag]           v1.22.57                -> v1.22.57
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9023255Z  * [new tag]           v1.22.58                -> v1.22.58
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9023510Z  * [new tag]           v1.22.59                -> v1.22.59
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9023828Z  * [new tag]           v1.22.6                 -> v1.22.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9024107Z  * [new tag]           v1.22.60                -> v1.22.60
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9024499Z  * [new tag]           v1.22.61                -> v1.22.61
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9024768Z  * [new tag]           v1.22.62                -> v1.22.62
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9025032Z  * [new tag]           v1.22.63                -> v1.22.63
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9025292Z  * [new tag]           v1.22.64                -> v1.22.64
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9025554Z  * [new tag]           v1.22.65                -> v1.22.65
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9025817Z  * [new tag]           v1.22.66                -> v1.22.66
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9026080Z  * [new tag]           v1.22.67                -> v1.22.67
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9026339Z  * [new tag]           v1.22.68                -> v1.22.68
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9026597Z  * [new tag]           v1.22.69                -> v1.22.69
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9026862Z  * [new tag]           v1.22.7                 -> v1.22.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9027128Z  * [new tag]           v1.22.70                -> v1.22.70
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9027389Z  * [new tag]           v1.22.71                -> v1.22.71
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9027648Z  * [new tag]           v1.22.72                -> v1.22.72
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9027903Z  * [new tag]           v1.22.73                -> v1.22.73
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9028162Z  * [new tag]           v1.22.74                -> v1.22.74
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9028432Z  * [new tag]           v1.22.8                 -> v1.22.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9028695Z  * [new tag]           v1.22.9                 -> v1.22.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9028962Z  * [new tag]           v1.3.0                  -> v1.3.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9029232Z  * [new tag]           v1.4.0                  -> v1.4.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9029488Z  * [new tag]           v1.4.1                  -> v1.4.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9029746Z  * [new tag]           v1.4.2                  -> v1.4.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9030061Z  * [new tag]           v1.4.3                  -> v1.4.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9030368Z  * [new tag]           v1.4.4                  -> v1.4.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9030629Z  * [new tag]           v1.4.5                  -> v1.4.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9030895Z  * [new tag]           v1.5.0                  -> v1.5.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9031281Z  * [new tag]           v1.5.1                  -> v1.5.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9031548Z  * [new tag]           v1.5.10                 -> v1.5.10
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9031926Z  * [new tag]           v1.5.11                 -> v1.5.11
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9032182Z  * [new tag]           v1.5.2                  -> v1.5.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9032436Z  * [new tag]           v1.5.3                  -> v1.5.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9032694Z  * [new tag]           v1.5.4                  -> v1.5.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9032948Z  * [new tag]           v1.5.5                  -> v1.5.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9033207Z  * [new tag]           v1.5.6                  -> v1.5.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9033470Z  * [new tag]           v1.5.7                  -> v1.5.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9033720Z  * [new tag]           v1.5.8                  -> v1.5.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9033980Z  * [new tag]           v1.5.9                  -> v1.5.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9034237Z  * [new tag]           v1.6.0                  -> v1.6.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9034487Z  * [new tag]           v1.6.1                  -> v1.6.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9034741Z  * [new tag]           v1.6.2                  -> v1.6.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9034998Z  * [new tag]           v1.6.3                  -> v1.6.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9035253Z  * [new tag]           v1.6.4                  -> v1.6.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9035513Z  * [new tag]           v1.6.5                  -> v1.6.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9035776Z  * [new tag]           v1.6.6                  -> v1.6.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9036030Z  * [new tag]           v1.6.7                  -> v1.6.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9036365Z  * [new tag]           v1.7.0                  -> v1.7.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9036619Z  * [new tag]           v1.7.1                  -> v1.7.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9036877Z  * [new tag]           v1.7.10                 -> v1.7.10
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9037239Z  * [new tag]           v1.7.11                 -> v1.7.11
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9037496Z  * [new tag]           v1.7.12                 -> v1.7.12
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9037753Z  * [new tag]           v1.7.13                 -> v1.7.13
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9038019Z  * [new tag]           v1.7.14                 -> v1.7.14
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9038273Z  * [new tag]           v1.7.2                  -> v1.7.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9038528Z  * [new tag]           v1.7.3                  -> v1.7.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9038785Z  * [new tag]           v1.7.4                  -> v1.7.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9039037Z  * [new tag]           v1.7.5                  -> v1.7.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9039291Z  * [new tag]           v1.7.6                  -> v1.7.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9039546Z  * [new tag]           v1.7.7                  -> v1.7.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9039805Z  * [new tag]           v1.7.8                  -> v1.7.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9040059Z  * [new tag]           v1.7.9                  -> v1.7.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9040321Z  * [new tag]           v1.8.0                  -> v1.8.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9040577Z  * [new tag]           v1.8.1                  -> v1.8.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9040838Z  * [new tag]           v1.8.10                 -> v1.8.10
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9041196Z  * [new tag]           v1.8.11                 -> v1.8.11
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9041457Z  * [new tag]           v1.8.12                 -> v1.8.12
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9041715Z  * [new tag]           v1.8.13                 -> v1.8.13
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9041976Z  * [new tag]           v1.8.14                 -> v1.8.14
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9042233Z  * [new tag]           v1.8.15                 -> v1.8.15
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9042490Z  * [new tag]           v1.8.2                  -> v1.8.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9042749Z  * [new tag]           v1.8.3                  -> v1.8.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9043004Z  * [new tag]           v1.8.4                  -> v1.8.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9043261Z  * [new tag]           v1.8.5                  -> v1.8.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9043521Z  * [new tag]           v1.8.6                  -> v1.8.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9043783Z  * [new tag]           v1.8.7                  -> v1.8.7
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9044032Z  * [new tag]           v1.8.8                  -> v1.8.8
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9044392Z  * [new tag]           v1.8.9                  -> v1.8.9
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9044648Z  * [new tag]           v1.9.0                  -> v1.9.0
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9044907Z  * [new tag]           v1.9.1                  -> v1.9.1
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9045161Z  * [new tag]           v1.9.2                  -> v1.9.2
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9045409Z  * [new tag]           v1.9.3                  -> v1.9.3
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9045664Z  * [new tag]           v1.9.4                  -> v1.9.4
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9045918Z  * [new tag]           v1.9.5                  -> v1.9.5
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9046175Z  * [new tag]           v1.9.6                  -> v1.9.6
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9047609Z [command]/usr/bin/git rev-parse --verify --quiet 8d76cf2016802a9fbdf9f30fc74b418a25957f5b^{object}
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9048022Z 8d76cf2016802a9fbdf9f30fc74b418a25957f5b
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9048650Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9048966Z ##[group]Determining the checkout info
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9049334Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9049539Z [command]/usr/bin/git sparse-checkout disable
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9050164Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9050810Z ##[group]Checking out the ref
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:51.9051363Z [command]/usr/bin/git checkout --progress --force 8d76cf2016802a9fbdf9f30fc74b418a25957f5b
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7684814Z Note: switching to '8d76cf2016802a9fbdf9f30fc74b418a25957f5b'.
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7685131Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7685321Z You are in 'detached HEAD' state. You can look around, make experimental
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7685709Z changes and commit them, and you can discard any commits you make in this
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7686095Z state without impacting any branches by switching back to a branch.
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7686588Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7686738Z If you want to create a new branch to retain commits you create, you may
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7687102Z do so (now or later) by using -c with the switch command. Example:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7687315Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7687534Z   git switch -c <new-branch-name>
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7687735Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7687850Z Or undo this operation with:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7688017Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7688116Z   git switch -
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7688252Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7688467Z Turn off this advice by setting config variable advice.detachedHead to false
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7688780Z 
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7689037Z HEAD is now at 8d76cf20 Bind guarded build 2290 publisher to the verified matchup PR branch
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7752638Z ##[endgroup]
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7808289Z [command]/usr/bin/git log -1 --format=%H
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7842171Z 8d76cf2016802a9fbdf9f30fc74b418a25957f5b
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7853843Z ##[group]Removing auth
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7858213Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.7897625Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8114835Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8146188Z http.https://github.com/.extraheader
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8155082Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8194352Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8415974Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8437257Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+guarded-release-publisher	Run actions/checkout@v4	2026-12-01T10:46:52.8647012Z ##[endgroup]
+guarded-release-publisher	Run actions/setup-python@v5	﻿2026-12-01T10:46:52.8873439Z ##[group]Run actions/setup-python@v5
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8873694Z with:
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8873876Z   python-version: 3.12
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8874064Z   check-latest: false
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8875873Z   token: ***
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8876058Z   update-environment: true
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8876266Z   allow-prereleases: false
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8876462Z   freethreaded: false
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8876643Z env:
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8876830Z   NODE_OPTIONS: --max-old-space-size=256
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:52.8877054Z ##[endgroup]
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:53.0040229Z ##[group]Installed versions
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:53.0179625Z (node:2233) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:53.0180385Z (Use `node --trace-deprecation ...` to show where the warning was created)
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:53.0180896Z Successfully set up CPython (3.12.16)
+guarded-release-publisher	Run actions/setup-python@v5	2026-12-01T10:46:53.0181573Z ##[endgroup]
+guarded-release-publisher	Publisher guard regression and compilation	﻿2026-12-01T10:46:53.0353182Z ##[group]Run python -m unittest -v tests.test_release_publisher
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0353635Z [36;1mpython -m unittest -v tests.test_release_publisher[0m
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0354025Z [36;1mpython -m compileall -q tools/release tests/test_release_publisher.py[0m
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0354346Z [36;1mgit diff --check[0m
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0455521Z shell: /usr/bin/bash -e {0}
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0455818Z env:
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0456029Z   NODE_OPTIONS: --max-old-space-size=256
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0456335Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0456696Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0457042Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0457359Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0458081Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0458625Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:53.0459125Z ##[endgroup]
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.6804255Z test_acquisition_controls_cannot_be_omitted_from_plan (tests.test_release_publisher.AcquisitionPublicationTests.test_acquisition_controls_cannot_be_omitted_from_plan) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.6816233Z test_recovery_requires_exact_source_completed_resources_and_phone_data (tests.test_release_publisher.AcquisitionPublicationTests.test_recovery_requires_exact_source_completed_resources_and_phone_data) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.6865272Z test_twenty_exact_completed_controls_required (tests.test_release_publisher.AcquisitionPublicationTests.test_twenty_exact_completed_controls_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.6910116Z test_complete_typed_and_actual_retry_controls (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_complete_typed_and_actual_retry_controls) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.6942623Z test_deferred_retry_is_not_completion (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_deferred_retry_is_not_completion) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7004721Z test_fixture_cannot_claim_live_access (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_fixture_cannot_claim_live_access) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7038165Z test_generic_error_is_not_typed_deferral (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_generic_error_is_not_typed_deferral) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7133039Z test_missing_phone_or_changed_account_cannot_pass (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_missing_phone_or_changed_account_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7223520Z test_wrong_source_cannot_pass (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_wrong_source_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7245500Z test_canonical_checksum_sidecar_cannot_disagree_with_manifest (tests.test_release_publisher.ArchiveIntegrityTests.test_canonical_checksum_sidecar_cannot_disagree_with_manifest) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7263158Z test_complete_local_validation_is_required_in_recovery (tests.test_release_publisher.ArchiveIntegrityTests.test_complete_local_validation_is_required_in_recovery) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7276834Z test_complete_source_pinned_evidence (tests.test_release_publisher.ArchiveIntegrityTests.test_complete_source_pinned_evidence) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7282345Z test_credential_shaped_payload_holds_publication (tests.test_release_publisher.ArchiveIntegrityTests.test_credential_shaped_payload_holds_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7322574Z test_failure_skip_and_incomplete_tests_fail (tests.test_release_publisher.ArchiveIntegrityTests.test_failure_skip_and_incomplete_tests_fail) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7335228Z test_incomplete_local_validation_holds_publication (tests.test_release_publisher.ArchiveIntegrityTests.test_incomplete_local_validation_holds_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7348157Z test_local_checksum_sidecar_is_required (tests.test_release_publisher.ArchiveIntegrityTests.test_local_checksum_sidecar_is_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7382077Z test_local_manifest_and_every_payload_are_required (tests.test_release_publisher.ArchiveIntegrityTests.test_local_manifest_and_every_payload_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7396011Z test_missing_gate_completion_fails (tests.test_release_publisher.ArchiveIntegrityTests.test_missing_gate_completion_fails) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7408649Z test_older_python_cannot_replace_local_canonical (tests.test_release_publisher.ArchiveIntegrityTests.test_older_python_cannot_replace_local_canonical) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7420370Z test_older_python_cannot_replace_production_canonical (tests.test_release_publisher.ArchiveIntegrityTests.test_older_python_cannot_replace_production_canonical) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7434808Z test_path_escape_and_symlink_fail (tests.test_release_publisher.ArchiveIntegrityTests.test_path_escape_and_symlink_fail) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7454977Z test_payload_changed_after_manifest_fails (tests.test_release_publisher.ArchiveIntegrityTests.test_payload_changed_after_manifest_fails) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7464210Z test_prior_archive_hash_cannot_be_substituted (tests.test_release_publisher.ArchiveIntegrityTests.test_prior_archive_hash_cannot_be_substituted) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7510667Z test_prior_attempts_require_their_own_source_association_and_payload_manifest (tests.test_release_publisher.ArchiveIntegrityTests.test_prior_attempts_require_their_own_source_association_and_payload_manifest) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7553152Z test_wrong_source_and_resource_limit_fail (tests.test_release_publisher.ArchiveIntegrityTests.test_wrong_source_and_resource_limit_fail) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7788894Z test_completed_feature_fail_closed_source_counts_unknown_and_interaction (tests.test_release_publisher.CompletedTradePublisherTests.test_completed_feature_fail_closed_source_counts_unknown_and_interaction) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7842768Z test_new_browser_namespace_does_not_replace_original_history_screenshots (tests.test_release_publisher.CompletedTradePublisherTests.test_new_browser_namespace_does_not_replace_original_history_screenshots) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7856888Z test_advanced_main_does_not_publish_old_merge (tests.test_release_publisher.ContextAdmissionTests.test_advanced_main_does_not_publish_old_merge) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7869047Z test_candidate_revision_change_is_rejected (tests.test_release_publisher.ContextAdmissionTests.test_candidate_revision_change_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7891967Z test_merged_identical_tree_is_required (tests.test_release_publisher.ContextAdmissionTests.test_merged_identical_tree_is_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7903289Z test_prepare_accepts_only_unchanged_open_candidate (tests.test_release_publisher.ContextAdmissionTests.test_prepare_accepts_only_unchanged_open_candidate) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7914171Z test_publish_refuses_unmerged_candidate (tests.test_release_publisher.ContextAdmissionTests.test_publish_refuses_unmerged_candidate) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7921374Z test_rejected_context_has_no_upload_or_tag_side_effect (tests.test_release_publisher.ContextAdmissionTests.test_rejected_context_has_no_upload_or_tag_side_effect) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7931646Z test_tooling_branch_cannot_smuggle_application_changes (tests.test_release_publisher.ContextAdmissionTests.test_tooling_branch_cannot_smuggle_application_changes) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.7974417Z test_wrong_actor_event_ref_and_repository_fail (tests.test_release_publisher.ContextAdmissionTests.test_wrong_actor_event_ref_and_repository_fail) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.8159376Z test_only_complete_exact_source_browser_evidence_is_accepted (tests.test_release_publisher.CurrentHistoryArtifactTests.test_only_complete_exact_source_browser_evidence_is_accepted) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.8580285Z test_exact_coverage_missing_safety_and_rendered_controls_are_required (tests.test_release_publisher.CurrentProductionIntegrityTests.test_exact_coverage_missing_safety_and_rendered_controls_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.8934448Z test_changed_png_bytes_and_missing_qualification_fail (tests.test_release_publisher.CustomerAcceptancePublicationTests.test_changed_png_bytes_and_missing_qualification_fail) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:54.9374163Z test_complete_corrective_proof (tests.test_release_publisher.CustomerAcceptancePublicationTests.test_complete_corrective_proof) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.0742823Z test_missing_source_or_viewport_is_rejected (tests.test_release_publisher.CustomerAcceptancePublicationTests.test_missing_source_or_viewport_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.1745050Z test_json_zero_integer_and_float_are_same_exact_score_not_boolean (tests.test_release_publisher.CustomerActualContractFormattingTests.test_json_zero_integer_and_float_are_same_exact_score_not_boolean) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.2663478Z test_primary_copy_can_remain_same_size_without_invented_larger_measurement (tests.test_release_publisher.CustomerActualContractFormattingTests.test_primary_copy_can_remain_same_size_without_invented_larger_measurement) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.2675187Z test_alias_from_other_pr_or_mismatched_tree_cannot_pass (tests.test_release_publisher.CustomerBaselineAliasTests.test_alias_from_other_pr_or_mismatched_tree_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.2678399Z test_final_release_plan_aliases_match_its_actual_baseline (tests.test_release_publisher.CustomerBaselineAliasTests.test_final_release_plan_aliases_match_its_actual_baseline) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.2680286Z test_finalized_plan_transport_leaves_room_under_unchanged_aggregate_cap (tests.test_release_publisher.CustomerBaselineAliasTests.test_finalized_plan_transport_leaves_room_under_unchanged_aggregate_cap) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.2682596Z test_new_guards_are_required_by_actual_collector (tests.test_release_publisher.CustomerBaselineAliasTests.test_new_guards_are_required_by_actual_collector) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.2688712Z test_reviewed_premerge_alias_requires_actual_merged_pr_and_exact_tree (tests.test_release_publisher.CustomerBaselineAliasTests.test_reviewed_premerge_alias_requires_actual_merged_pr_and_exact_tree) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.3286965Z test_all_families_four_sizes_states_and_matched_visuals_required (tests.test_release_publisher.CustomerExperiencePublicationTests.test_all_families_four_sizes_states_and_matched_visuals_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.3880026Z test_equal_fabricated_summary_cannot_override_the_retained_missing_value (tests.test_release_publisher.CustomerExperiencePublicationTests.test_equal_fabricated_summary_cannot_override_the_retained_missing_value) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.4700940Z test_exact_new_test_ids_must_finish_once_in_both_canonical_streams (tests.test_release_publisher.CustomerExperiencePublicationTests.test_exact_new_test_ids_must_finish_once_in_both_canonical_streams) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.7013006Z test_hidden_risk_extra_http_or_lost_state_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_hidden_risk_extra_http_or_lost_state_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.8917746Z test_missing_is_not_zero_and_decision_is_not_promoted (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_is_not_zero_and_decision_is_not_promoted) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:55.9961978Z test_missing_page_size_or_expanded_evidence_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_page_size_or_expanded_evidence_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.0895485Z test_missing_screenshots_checksum_or_visual_review_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_screenshots_checksum_or_visual_review_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.1923346Z test_missing_states_or_unknown_qualifications_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_states_or_unknown_qualifications_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.2516386Z test_resolved_data_loss_requires_a_matched_regression (tests.test_release_publisher.CustomerExperiencePublicationTests.test_resolved_data_loss_requires_a_matched_regression) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.3770689Z test_smaller_fonts_cannot_substitute_for_compact_cards (tests.test_release_publisher.CustomerExperiencePublicationTests.test_smaller_fonts_cannot_substitute_for_compact_cards) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.4818362Z test_unchanged_or_only_slightly_shorter_cards_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_unchanged_or_only_slightly_shorter_cards_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.5830297Z test_unknown_publication_state_is_explicitly_unsupported_not_complete (tests.test_release_publisher.CustomerExperiencePublicationTests.test_unknown_publication_state_is_explicitly_unsupported_not_complete) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7375178Z test_wrong_source_or_unqualified_alias_is_rejected (tests.test_release_publisher.CustomerExperiencePublicationTests.test_wrong_source_or_unqualified_alias_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7392974Z test_actual_regression_population_and_required_bound_case (tests.test_release_publisher.DraftCapitalEvidenceTests.test_actual_regression_population_and_required_bound_case) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7419753Z test_complete_two_alternatives_at_both_league_shapes_and_four_sizes (tests.test_release_publisher.DraftCapitalEvidenceTests.test_complete_two_alternatives_at_both_league_shapes_and_four_sizes) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7442686Z test_disclosure_requests_are_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_disclosure_requests_are_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7465687Z test_distinct_original_firsts_cannot_be_replaced_by_another_scope (tests.test_release_publisher.DraftCapitalEvidenceTests.test_distinct_original_firsts_cannot_be_replaced_by_another_scope) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7487765Z test_foreign_source_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_foreign_source_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7510541Z test_mismatched_phone_capture_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_mismatched_phone_capture_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7533267Z test_missing_alternative_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_missing_alternative_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7555843Z test_truncated_record_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_truncated_record_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7587426Z test_actual_test_population_needs_completion_without_failure (tests.test_release_publisher.FranchiseProgressPublicationTests.test_actual_test_population_needs_completion_without_failure) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7639108Z test_partial_unknown_and_conversion_boundaries_cannot_be_promoted (tests.test_release_publisher.FranchiseProgressPublicationTests.test_partial_unknown_and_conversion_boundaries_cannot_be_promoted) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7709557Z test_phone_journey_requires_period_and_conversion_return (tests.test_release_publisher.FranchiseProgressPublicationTests.test_phone_journey_requires_period_and_conversion_return) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.7976301Z test_all_four_distinct_viewports_and_images_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_all_four_distinct_viewports_and_images_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.8092631Z test_build_2277_checks_exact_priority_button_text (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_build_2277_checks_exact_priority_button_text) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.8515531Z test_comparison_source_package_order_and_supported_numbers_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_comparison_source_package_order_and_supported_numbers_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.8767100Z test_distinct_actual_league_configurations_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_distinct_actual_league_configurations_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.8888941Z test_effective_and_prior_protections_cannot_be_relabelled (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_effective_and_prior_protections_cannot_be_relabelled) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.8931428Z test_explicit_zero_lineup_change_remains_supported_recorded_evidence (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_explicit_zero_lineup_change_remains_supported_recorded_evidence) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.9048782Z test_extra_search_or_comparison_and_missing_replacement_requests_block (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_extra_search_or_comparison_and_missing_replacement_requests_block) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.9236292Z test_fingerprint_reason_and_editable_choice_are_bound (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_fingerprint_reason_and_editable_choice_are_bound) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.9396835Z test_foreign_or_dirty_source_and_claimed_live_scope_block (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_foreign_or_dirty_source_and_claimed_live_scope_block) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:56.9873698Z test_history_reload_replacement_and_league_clearing_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_history_reload_replacement_and_league_clearing_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.0096817Z test_independent_evaluate_locks_and_authorized_scope_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_independent_evaluate_locks_and_authorized_scope_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.0291311Z test_missing_native_population_and_leaked_or_promoted_offers_block (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_native_population_and_leaked_or_promoted_offers_block) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.0334601Z test_missing_near_miss_verdict_is_retained_without_becoming_an_offer (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_near_miss_verdict_is_retained_without_becoming_an_offer) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.1320883Z test_missing_null_empty_or_malformed_pools_never_prove_exclusion (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_null_empty_or_malformed_pools_never_prove_exclusion) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.1363438Z test_missing_overall_verdict_and_partial_market_do_not_erase_supported_lineup (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_overall_verdict_and_partial_market_do_not_erase_supported_lineup) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.1414530Z test_native_qualification_is_preserved_without_requiring_endorsement (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_native_qualification_is_preserved_without_requiring_endorsement) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.1456567Z test_recovery_uses_the_same_guard (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_recovery_uses_the_same_guard) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.1498642Z test_zero_offers_are_valid_with_actual_nonempty_exclusion_pools (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_zero_offers_are_valid_with_actual_nonempty_exclusion_pools) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.2593706Z test_exact_source_complete_chain_context_and_cleanup_are_required (tests.test_release_publisher.HistoryFollowThroughArtifactTests.test_exact_source_complete_chain_context_and_cleanup_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.2595380Z test_handoff_requires_exact_source_and_no_credentials (tests.test_release_publisher.LeagueEntryIntegrityTests.test_handoff_requires_exact_source_and_no_credentials) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.2718321Z test_real_execution_deferral_recovery_ownership_and_liveness_are_required (tests.test_release_publisher.LeagueEntryIntegrityTests.test_real_execution_deferral_recovery_ownership_and_liveness_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4313468Z test_complete_cache_transition_compatibility_and_cleanup_required (tests.test_release_publisher.MarketHistoryArtifactTests.test_complete_cache_transition_compatibility_and_cleanup_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4356361Z test_complete_source_bound_roundtrip_required (tests.test_release_publisher.MarketRosterEvidenceGuards.test_complete_source_bound_roundtrip_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4394153Z test_implicit_search_or_lost_state_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_implicit_search_or_lost_state_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4431537Z test_mismatched_phone_capture_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_mismatched_phone_capture_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4474054Z test_missing_stale_protection_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_missing_stale_protection_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4512600Z test_partial_viewport_population_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_partial_viewport_population_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4549937Z test_touch_and_keyboard_proof_required (tests.test_release_publisher.MarketRosterEvidenceGuards.test_touch_and_keyboard_proof_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4586963Z test_wrong_source_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_wrong_source_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4596192Z test_complete_execution_population (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_complete_execution_population) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4607645Z test_duplicate_execution_rejected (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_duplicate_execution_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4615302Z test_missing_completion_rejected (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_missing_completion_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4622886Z test_unrelated_tests_do_not_fill_population (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_unrelated_tests_do_not_fill_population) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4634093Z test_completed_generic_recovery_does_not_replace_native_actuals_parity (tests.test_release_publisher.NativeRestorationAdmissionTests.test_completed_generic_recovery_does_not_replace_native_actuals_parity) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4651217Z test_changed_child_original_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_changed_child_original_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4666322Z test_checked_child_preserves_original_records (tests.test_release_publisher.NestedPriorEvidenceTests.test_checked_child_preserves_original_records) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4681696Z test_child_source_mismatch_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_child_source_mismatch_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4700176Z test_second_nested_layer_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_second_nested_layer_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4712760Z test_unsafe_child_path_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_unsafe_child_path_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4720139Z test_all_ten_real_normal_execution_controls_are_required (tests.test_release_publisher.NormalExecutionRecoveryTests.test_all_ten_real_normal_execution_controls_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4750177Z test_missing_duplicate_or_failed_execution_cannot_be_promoted (tests.test_release_publisher.NormalExecutionRecoveryTests.test_missing_duplicate_or_failed_execution_cannot_be_promoted) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4754598Z test_normal_execution_population_cannot_be_omitted_from_plan (tests.test_release_publisher.NormalExecutionRecoveryTests.test_normal_execution_population_cannot_be_omitted_from_plan) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.4960758Z test_complete_source_bound_native_controls (tests.test_release_publisher.OfferComparisonEvidenceTests.test_complete_source_bound_native_controls) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5009845Z test_extra_http_or_mutated_draft_blocks (tests.test_release_publisher.OfferComparisonEvidenceTests.test_extra_http_or_mutated_draft_blocks) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5083879Z test_fabricated_gain_or_cost_controls_block (tests.test_release_publisher.OfferComparisonEvidenceTests.test_fabricated_gain_or_cost_controls_block) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5108130Z test_fixture_cannot_claim_physical_or_live_scope (tests.test_release_publisher.OfferComparisonEvidenceTests.test_fixture_cannot_claim_physical_or_live_scope) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5382076Z test_missing_depth_stale_scope_and_custom_controls_block (tests.test_release_publisher.OfferComparisonEvidenceTests.test_missing_depth_stale_scope_and_custom_controls_block) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5446416Z test_missing_real_evaluation_or_qualified_control_blocks (tests.test_release_publisher.OfferComparisonEvidenceTests.test_missing_real_evaluation_or_qualified_control_blocks) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5494464Z test_missing_viewport_or_screenshot_blocks (tests.test_release_publisher.OfferComparisonEvidenceTests.test_missing_viewport_or_screenshot_blocks) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5565642Z test_source_revision_or_dirty_tree_cannot_pass (tests.test_release_publisher.OfferComparisonEvidenceTests.test_source_revision_or_dirty_tree_cannot_pass) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5674493Z test_extra_work_lost_draft_filters_preview_or_exact_picks_block_publication (tests.test_release_publisher.PartnerHistoryLinkIntegrityTests.test_extra_work_lost_draft_filters_preview_or_exact_picks_block_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5782321Z test_two_source_bound_four_viewport_round_trips_are_required (tests.test_release_publisher.PartnerHistoryLinkIntegrityTests.test_two_source_bound_four_viewport_round_trips_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.5789734Z test_placeholder_or_incomplete_evidence_cannot_publish (tests.test_release_publisher.PlanFinalizationTests.test_placeholder_or_incomplete_evidence_cannot_publish) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6288917Z test_advisory_scope_compatibility_and_reservations_are_required (tests.test_release_publisher.PreflightIntegrityTests.test_advisory_scope_compatibility_and_reservations_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6301197Z test_changed_original_payload_holds_preflight (tests.test_release_publisher.PreflightIntegrityTests.test_changed_original_payload_holds_preflight) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6313022Z test_exact_five_case_metadata_acceptance (tests.test_release_publisher.PreflightIntegrityTests.test_exact_five_case_metadata_acceptance) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6384802Z test_fois_recovery_requires_same_pressure_and_live_reservation (tests.test_release_publisher.PreflightIntegrityTests.test_fois_recovery_requires_same_pressure_and_live_reservation) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6603008Z test_source_resource_cleanup_and_completion_are_required (tests.test_release_publisher.PreflightIntegrityTests.test_source_resource_cleanup_and_completion_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6606895Z test_history_cannot_substitute_latest_success_for_failed_attempt (tests.test_release_publisher.PriorAttemptIdentityTests.test_history_cannot_substitute_latest_success_for_failed_attempt) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6608923Z test_history_uses_attempt_specific_endpoint_and_preserves_failure (tests.test_release_publisher.PriorAttemptIdentityTests.test_history_uses_attempt_specific_endpoint_and_preserves_failure) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6615926Z test_invalid_history_reference_does_not_issue_a_request (tests.test_release_publisher.PriorAttemptIdentityTests.test_invalid_history_reference_does_not_issue_a_request) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6625733Z test_declared_missing_parts_cannot_fall_back_to_a_legacy_zip (tests.test_release_publisher.PriorPartIntegrityTests.test_declared_missing_parts_cannot_fall_back_to_a_legacy_zip) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6660871Z test_missing_tampered_reordered_and_wrong_full_checksum_fail_closed (tests.test_release_publisher.PriorPartIntegrityTests.test_missing_tampered_reordered_and_wrong_full_checksum_fail_closed) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6669418Z test_prior_family_preserves_path_size_checksum_and_population_bounds (tests.test_release_publisher.PriorPartIntegrityTests.test_prior_family_preserves_path_size_checksum_and_population_bounds) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6680572Z test_prior_parts_reassemble_original_bytes (tests.test_release_publisher.PriorPartIntegrityTests.test_prior_parts_reassemble_original_bytes) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6702175Z test_complete_native_contract (tests.test_release_publisher.RecommendedProtectionIntegrityTests.test_complete_native_contract) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6737272Z test_foreign_source_and_missing_phone_are_rejected (tests.test_release_publisher.RecommendedProtectionIntegrityTests.test_foreign_source_and_missing_phone_are_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6756737Z test_protected_asset_in_result_is_rejected (tests.test_release_publisher.RecommendedProtectionIntegrityTests.test_protected_asset_in_result_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6768405Z test_bad_full_archive_checksum_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_bad_full_archive_checksum_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6780700Z test_bad_part_bytes_are_rejected (tests.test_release_publisher.RecoveryTransportTests.test_bad_part_bytes_are_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6791272Z test_missing_part_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_missing_part_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6803330Z test_original_archive_bytes_are_reassembled_before_existing_guards (tests.test_release_publisher.RecoveryTransportTests.test_original_archive_bytes_are_reassembled_before_existing_guards) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6816314Z test_part_size_bound_and_existing_output_are_rejected (tests.test_release_publisher.RecoveryTransportTests.test_part_size_bound_and_existing_output_are_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6823921Z test_path_traversal_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_path_traversal_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6831214Z test_reversed_or_duplicate_parts_are_rejected (tests.test_release_publisher.RecoveryTransportTests.test_reversed_or_duplicate_parts_are_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6844364Z test_symlink_part_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_symlink_part_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6845442Z test_exact_readback_metadata (tests.test_release_publisher.RemoteAttachmentTests.test_exact_readback_metadata) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6851260Z test_log_escape_bytes_are_retained_in_file_only (tests.test_release_publisher.RemoteAttachmentTests.test_log_escape_bytes_are_retained_in_file_only) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.6852779Z test_missing_partial_unexpected_duplicate_and_corrupt_assets (tests.test_release_publisher.RemoteAttachmentTests.test_missing_partial_unexpected_duplicate_and_corrupt_assets) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.7894662Z test_resource_source_cleanup_execution_and_checksums_are_required (tests.test_release_publisher.ResidentRefreshIntegrityTests.test_resource_source_cleanup_execution_and_checksums_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.7977623Z test_incomplete_or_weakened_restoration_records_cannot_publish (tests.test_release_publisher.RestorationAdmissionEvidenceTests.test_incomplete_or_weakened_restoration_records_cannot_publish) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8008262Z test_automatic_generation_or_wrong_target_is_rejected (tests.test_release_publisher.RosterSourceScopePublicationTests.test_automatic_generation_or_wrong_target_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8017853Z test_duplicate_execution_does_not_replace_a_missing_case (tests.test_release_publisher.RosterSourceScopePublicationTests.test_duplicate_execution_does_not_replace_a_missing_case) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8032942Z test_exact_new_population_is_required (tests.test_release_publisher.RosterSourceScopePublicationTests.test_exact_new_population_is_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8064566Z test_foreign_source_is_rejected (tests.test_release_publisher.RosterSourceScopePublicationTests.test_foreign_source_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8098135Z test_genuine_uncertainty_cannot_be_promoted (tests.test_release_publisher.RosterSourceScopePublicationTests.test_genuine_uncertainty_cannot_be_promoted) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8126783Z test_missing_image_cannot_be_replaced_by_a_summary (tests.test_release_publisher.RosterSourceScopePublicationTests.test_missing_image_cannot_be_replaced_by_a_summary) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8159894Z test_native_supported_and_withheld_controls_are_both_required (tests.test_release_publisher.RosterSourceScopePublicationTests.test_native_supported_and_withheld_controls_are_both_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8163428Z test_plan_cannot_omit_the_new_population (tests.test_release_publisher.RosterSourceScopePublicationTests.test_plan_cannot_omit_the_new_population) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8169399Z test_exact_thirteen_jobs_are_required (tests.test_release_publisher.RunAdmissionTests.test_exact_thirteen_jobs_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8179782Z test_later_failed_missing_and_wrong_source_checks_reject (tests.test_release_publisher.RunAdmissionTests.test_later_failed_missing_and_wrong_source_checks_reject) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8184817Z test_publish_cannot_omit_preparation_certificate (tests.test_release_publisher.RunAdmissionTests.test_publish_cannot_omit_preparation_certificate) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8188964Z test_successful_run_from_another_commit_is_rejected (tests.test_release_publisher.RunAdmissionTests.test_successful_run_from_another_commit_is_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8202135Z test_complete_original_controls_required_in_hosted_and_local (tests.test_release_publisher.SourceHealthExecutionTests.test_complete_original_controls_required_in_hosted_and_local) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8234089Z test_missing_repeated_failed_and_skipped_controls_are_rejected (tests.test_release_publisher.SourceHealthExecutionTests.test_missing_repeated_failed_and_skipped_controls_are_rejected) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8246965Z test_auto_search_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_auto_search_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8258673Z test_complete_source_bound_fixture_passes (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_complete_source_bound_fixture_passes) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8269972Z test_deferred_does_not_count_as_real_execution (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_deferred_does_not_count_as_real_execution) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8280699Z test_explicit_reset_retaining_context_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_explicit_reset_retaining_context_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8291865Z test_hidden_position_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_hidden_position_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8302545Z test_lost_draft_or_custom_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_lost_draft_or_custom_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8313483Z test_missing_phone_is_blocked (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_missing_phone_is_blocked) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8322681Z test_missing_report_is_blocked (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_missing_report_is_blocked) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8333523Z test_obscured_label_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_obscured_label_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8345001Z test_stale_league_hint_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_stale_league_hint_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8355765Z test_stale_manual_override_lost_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_stale_manual_override_lost_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8366627Z test_type_change_losing_reason_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_type_change_losing_reason_blocks_publication) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8376637Z test_wrong_candidate_is_blocked (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_wrong_candidate_is_blocked) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8448667Z test_exact_source_and_complete_real_work_are_required (tests.test_release_publisher.TradeResourceIntegrityTests.test_exact_source_and_complete_real_work_are_required) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8484039Z test_feature_source_phone_and_package_boundaries (tests.test_release_publisher.TradeTimeMarketPublisherTests.test_feature_source_phone_and_package_boundaries) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8696894Z test_manual_scoped_publisher_is_present_with_the_verified_plan (tests.test_release_publisher.WorkflowPublisherWiringTests.test_manual_scoped_publisher_is_present_with_the_verified_plan) ... ok
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8697502Z 
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8697654Z ----------------------------------------------------------------------
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8697947Z Ran 182 tests in 3.195s
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8698066Z 
+guarded-release-publisher	Publisher guard regression and compilation	2026-12-01T10:46:57.8698145Z OK
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	﻿2026-12-01T10:46:58.7014796Z ##[group]Run arguments=()
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7015065Z [36;1marguments=()[0m
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7015300Z [36;1mif [ "$RELEASE_OPERATION" = publish ]; then[0m
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7015572Z [36;1m  test -n "$PREPARATION_RUN_ID"[0m
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7015995Z [36;1m  arguments+=(--prepared-run "$PREPARATION_RUN_ID")[0m
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7016257Z [36;1mfi[0m
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7016672Z [36;1mpython -m tools.release.publish --plan .github/release-plans/2290.json --operation "$RELEASE_OPERATION" "${arguments[@]}"[0m
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7055516Z shell: /usr/bin/bash -e {0}
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7055741Z env:
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7055928Z   NODE_OPTIONS: --max-old-space-size=256
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7056213Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7056556Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7056901Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7057202Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7057543Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7057841Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7059959Z   GH_TOKEN: ***
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7060165Z   RELEASE_OPERATION: prepare
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7060383Z   PREPARATION_RUN_ID: 
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:46:58.7060570Z ##[endgroup]
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:47:00.4086977Z From https://github.com/Richarddavis47/dtos
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:47:00.4087701Z  * branch              refs/pull/379/head -> FETCH_HEAD
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:47:00.4088223Z  * branch              main       -> FETCH_HEAD
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:47:05.0619859Z From https://github.com/Richarddavis47/dtos
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:47:05.0620422Z  * branch              refs/pull/378/head -> FETCH_HEAD
+guarded-release-publisher	Verify pinned evidence and execute the authorized release phase	2026-12-01T10:48:27.0102456Z Verified guarded release prepare completed.
+guarded-release-publisher	Preserve release admission and outcome	﻿2026-12-01T10:48:27.0307102Z ##[group]Run actions/upload-artifact@v4
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0307360Z with:
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0307572Z   name: guarded-release-2290-prepare-46629718219
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0308786Z   path: .validation/guarded-release/outcome.json
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/publication.json
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/readiness.json
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/production-smoke.json
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/assets/VALIDATION.json
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/assets/evidence-manifest.json
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/assets/SHA256SUMS
+guarded-release-publisher	Preserve release admission and outcome	.validation/guarded-release/assets/prior-attempts.json
+guarded-release-publisher	Preserve release admission and outcome	
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0309988Z   if-no-files-found: error
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0310194Z   retention-days: 14
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0310381Z   compression-level: 6
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0310565Z   overwrite: false
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0310748Z   include-hidden-files: false
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0310949Z env:
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0311314Z   NODE_OPTIONS: --max-old-space-size=256
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0311602Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0311973Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0312307Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0312607Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0312902Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0313208Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.0313475Z ##[endgroup]
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1679329Z (node:2758) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1680280Z (Use `node --trace-deprecation ...` to show where the warning was created)
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1772655Z Multiple search paths detected. Calculating the least common ancestor of all paths
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1775772Z The least common ancestor is /home/runner/work/dtos/dtos/.validation/guarded-release. This will be the root directory of the artifact
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1776800Z With the provided path, there will be 6 files uploaded
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1780626Z Artifact name is valid!
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.1781518Z Root directory input is valid!
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.3833022Z Beginning upload of artifact content to blob storage
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.4107693Z (node:2758) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.4772335Z Uploaded bytes 19867
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.4988191Z Finished uploading artifact content to blob storage!
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.4988899Z SHA256 digest of uploaded artifact zip is de3f6658bbfff37ec2744a447d12a74afe09983da0ec79a063d048443d5c7b0b
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.4990896Z Finalizing artifact upload
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.8658149Z Artifact guarded-release-2290-prepare-46629718219.zip successfully finalized. Artifact ID 15476793944
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.8659289Z Artifact guarded-release-2290-prepare-46629718219 has been successfully uploaded! Final size is 19867 bytes. Artifact ID is 15476793944
+guarded-release-publisher	Preserve release admission and outcome	2026-12-01T10:48:27.8664409Z Artifact download URL: https://github.com/Richarddavis47/dtos/actions/runs/46629718219/artifacts/15476793944
+guarded-release-publisher	Post Run actions/setup-python@v5	﻿2026-12-01T10:48:27.8840518Z Post job cleanup.
+guarded-release-publisher	Post Run actions/setup-python@v5	2026-12-01T10:48:27.9815939Z (node:2770) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+guarded-release-publisher	Post Run actions/setup-python@v5	2026-12-01T10:48:27.9816578Z (Use `node --trace-deprecation ...` to show where the warning was created)
+guarded-release-publisher	Post Run actions/checkout@v4	﻿2026-12-01T10:48:27.9929776Z Post job cleanup.
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0706364Z [command]/usr/bin/git version
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0743819Z git version 2.56.1
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0775528Z Temporarily overriding HOME='/home/runner/work/_temp/638035f4-cbde-477e-b2b7-2818fc116fab' before making global git config changes
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0776564Z Adding repository directory to the temporary git global config as a safe directory
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0780167Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0817367Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.0852999Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.1157910Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.1197467Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.1475528Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+guarded-release-publisher	Post Run actions/checkout@v4	2026-12-01T10:48:28.1523272Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+guarded-release-publisher	Complete job	﻿2026-12-01T10:48:28.1991570Z Cleaning up orphan processes
+guarded-release-publisher	Complete job	2026-12-01T10:48:28.2280791Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
