@@ -227,10 +227,18 @@ async def _sync_sleeper(
                     sleeper_get(client, "/players/nfl/trending/drop?lookback_hours=24&limit=50"),
                 )
                 from services.matchup_season import prepare_season_matchups
+                from services.matchup_projections import capture_pregame
+                previous_data = last_valid['data']
+                previous_matchups = previous_data.get('season_matchups')
+                prior_pregame = capture_pregame(previous_data, previous_data.get('projection_intelligence'))
+                if prior_pregame:
+                    previous_matchups = dict(previous_matchups, pregame={
+                        **(previous_matchups.get('pregame') or {}), str(prior_pregame['week']): prior_pregame,
+                    })
                 season_matchups = await prepare_season_matchups(
                     league, matchup_week, matchups,
                     lambda path: sleeper_get(client, path), observed_at=utcnow().isoformat(),
-                    previous=(state.get("data") or {}).get("season_matchups"),
+                    previous=previous_matchups,
                     nfl_state=nfl_state,
                 )
                 from src.core.history_context.transaction_periods import acquire_previous_periods
@@ -604,6 +612,9 @@ async def _sync_sleeper(
                 except Exception:
                     state['data'].pop('team_strength', None)
                     logger.exception('Team Strength preparation unavailable; projection evidence remains separate')
+                pregame = capture_pregame(state['data'], projections.snapshot())
+                if pregame:
+                    season_matchups.setdefault('pregame', {})[str(pregame['week'])] = pregame
                 diagnostics.mark('team_strength')
                 with lifecycle_coordinator.phase("valuation_intelligence") as phase:
                     from services.player_evidence import prepare_player_production

@@ -41,8 +41,10 @@ def projection_total_mismatches(
     normalized_card_text = normalized_manager_text(card_text)
     unavailable_label = normalized_manager_text("Projection unavailable")
     if availability == "unavailable" or total is None:
-        return [] if unavailable_label in normalized_card_text else ["missing_projection_total_state_missing"]
-    if unavailable_label in normalized_card_text:
+        reason = normalized_manager_text((team.get('canonical_totals') or {}).get('reason'))
+        clearly_withheld = unavailable_label in normalized_card_text or 'no full projection' in normalized_card_text or (reason and reason in normalized_card_text)
+        return [] if clearly_withheld else ["missing_projection_total_state_missing"]
+    if unavailable_label in normalized_card_text or 'no full projection' in normalized_card_text:
         return ["available_projection_total_rendered_unavailable"]
     value = float(total)
     accepted = {str(total), f"{value:g}", f"{value:.1f}", f"{value:.2f}"}
@@ -62,7 +64,7 @@ def matchup_projection_mismatches(
             mismatches.append("team_name_missing")
         total = (team.get("canonical_totals") or {}).get("canonical_projection")
         unavailable_aggregate = unavailable_aggregate and total is None
-        projection_expected = state == "pregame" or total is not None
+        projection_expected = state == "pregame" or total is not None or bool((team.get('canonical_totals') or {}).get('reason'))
         for starter in team.get("starters") or []:
             displayed = starter.get("canonical") or {}
             canonical = displayed.get("canonical_projection")
@@ -78,21 +80,25 @@ def matchup_projection_mismatches(
                 field for card in matching_cards for field in _card_semantic_fields(card)
                 if field.get("field") == "pregame_projection"
             ]
+            if (starter.get('displayed') or {}).get('show_projection') is False:
+                if canonical is not None or contracts:
+                    mismatches.append('historical_projection_state_mismatch')
+                continue
             if canonical is not None:
                 expected = displayed.get("sleeper_web_display_projection") or f"{float(canonical):.2f}"
                 if not any(
                     field.get("availability") == "available"
                     and field.get("value") == expected
-                    and normalized_manager_text("Pregame projection")
-                    in normalized_manager_text(field.get("text"))
+                    and any(label in normalized_manager_text(field.get('text')) for label in ('pregame projection', 'sleeper projection'))
                     and expected in str(field.get("text") or "")
                     for field in contracts
                 ):
                     mismatches.append("canonical_projection_mismatch")
             elif not any(
                 field.get("availability") == "unavailable"
-                and normalized_manager_text("Projection unavailable")
-                in normalized_manager_text(field.get("text"))
+                and (normalized_manager_text('Projection unavailable') in normalized_manager_text(field.get('text'))
+                     or (bool(reason := (starter.get('displayed') or {}).get('projection_reason'))
+                         and normalized_manager_text(reason) in normalized_manager_text(field.get('text'))))
                 for field in contracts
             ):
                 mismatches.append("missing_projection_state_missing")
@@ -104,6 +110,8 @@ def matchup_projection_mismatches(
         and unavailable_aggregate
         and normalized_manager_text("Pregame projections unavailable")
         not in normalized_manager_text(visible)
+        and 'no full projection' not in normalized_manager_text(visible)
+        and not all((team.get('canonical_totals') or {}).get('reason') for team in semantic.get('teams') or [{}])
     ):
         mismatches.append("aggregate_projection_unavailable_state_missing")
     return mismatches

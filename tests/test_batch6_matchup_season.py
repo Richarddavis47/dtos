@@ -268,7 +268,7 @@ class SeasonMatchupTests(unittest.TestCase):
                 foreign = client.get('/matchups/1?week=2').text
                 self.assertIn('Second league 1', foreign)
                 self.assertNotIn('A team 1', foreign)
-                self.assertIn('Projection unavailable', foreign)
+                self.assertIn('The prepared projections do not match this league, season or scoring rules', foreign)
                 state.update(data=first, service=first_service)
                 self.assertEqual(client.get('/matchups/1?week=2').text, initial)
 

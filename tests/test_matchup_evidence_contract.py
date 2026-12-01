@@ -73,14 +73,14 @@ class MatchupEvidenceTests(unittest.TestCase):
         self.assertEqual(summary["highest_volatility"], "Unavailable")
         self.assertEqual(summary["missing"], 1)
         body = self.render(args[0], summary)
-        self.assertIn("Projection unavailable", body)
+        self.assertIn("1 missing a player projection", body)
         self.assertNotIn("0.0–0.0", body)
 
     def test_partial_team_totals_are_not_compared_as_complete(self):
         args = fixture()
         summary = self.summary(*args)
         summary["sides"][0]["canonical_projection_coverage"] = "1/2"
-        self.assertIn("Projection unavailable", self.render(args[0], summary))
+        self.assertIn("No full projection", self.render(args[0], summary))
 
     def test_real_zero_bounds_remain_zero(self):
         args = fixture(projections=(0, 0), bounds=(0, 0))

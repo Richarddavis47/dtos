@@ -81,7 +81,7 @@ class CanonicalHistoryStore:
             "draft_picks": data.get("draft_picks") or [], "traded_picks": data.get("traded_picks") or [],
             "pick_ledger": data.get("pick_ledger"),
             "season_matchups": {k: v for k, v in (data.get('season_matchups') or {}).items()
-                                if k != 'observed_at'},
+                                if k not in {'observed_at', 'pregame'}},
         }
         with self._lock:
             # Merge against the actual latest identity while holding the existing

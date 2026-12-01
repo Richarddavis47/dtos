@@ -1,5 +1,6 @@
 """Season navigation and disclosure over prepared matchup evidence."""
 from html import escape
+from src.core.intelligence.lineup_review import timestamp
 from src.core.player_value_projection.sleeper_actuals import actual_display
 from urllib.parse import urlencode
 
@@ -25,7 +26,7 @@ def render_desk(desk):
         for row in desk.get('contributors', []):
             players = ', '.join(escape(pid) for pid in row['player_ids'])
             content += f'<p>Roster {row["roster_id"]}: leading submitted-player score {actual_display(row["actual"])} · player IDs {players}.</p>'
-        content += '<p>Historical legal bench alternatives and pregame expectations are unavailable here; no lineup-mistake or projected-upset claim is made.</p>'
+        content += '<p>Historical legal bench alternatives are not verified. This recap does not infer lineup mistakes or projected upsets.</p>'
     banter = desk.get('smack_talk')
     if banter:
         content += f'<details><summary>Optional banter</summary><p>{escape(banter["text"])}</p></details>'
@@ -68,6 +69,38 @@ def _team_identity(side, *, linked=False):
     return f'<div class="matchup-team">{image}<div><b>{title}</b>{own}<small>{escape(str(side.get("owner") or ""))}</small></div></div>'
 
 
+def lineup_projection_summary(side, period, *, pregame=False):
+    """Label full and partial projections separately, with actionable coverage."""
+    total, known = side['projection'], side['known_subtotal']
+    label = 'Saved pregame projection · Sleeper' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
+    if period == 'future':
+        label = 'Source-listed lineup projection · Sleeper'
+    elif pregame:
+        label = 'Pregame projection · Sleeper submitted lineup'
+    parts = []
+    if total is not None:
+        parts.append(f'<small>{label}</small><b>{total:.2f}</b>')
+    elif known is not None:
+        subtotal_label = 'Known source-listed starter subtotal' if period == 'future' else 'Known submitted-starter subtotal'
+        parts.append(f'<small>{subtotal_label}</small><b>{known:.2f}</b>')
+    else:
+        parts.append(f'<small>{label}</small>')
+    if side.get('projection_reason'):
+        parts.append(f'<small>{escape(side["projection_reason"])}</small>')
+    if total is None and not (period == 'historical' and side.get('projection_reason')):
+        counts = side.get('projection_gaps') or {}
+        coverage = f'{side["supported_slots"]}/{side["expected_slots"]} slots projected' if side['expected_slots'] else 'Starting slot rules are not verified'
+        gaps = [f'{counts[key]} {text}' for key, text in (
+            ('empty', 'empty'), ('missing', 'missing a player projection'), ('conflict', 'with conflicting evidence'),
+            ('unrecorded', 'without a recorded assignment')) if counts.get(key)]
+        note = ' · '.join([coverage, *gaps])
+        parts.append(f'<small>No full projection · {escape(note)}.</small>')
+    observed = timestamp(side.get('pregame_observed_at'))
+    if observed:
+        parts.append(f'<small>Recorded <time datetime="{observed.isoformat()}">{observed:%b %d, %Y %H:%M} UTC</time></small>')
+    return '<span class="matchup-projected">' + ''.join(parts) + '</span>'
+
+
 def _player_cell(player, week, identity, state, *, starter=False, team_label=''):
     from src.ui import player_summary
     if player is None:
@@ -81,18 +114,19 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
         content = f'<a class="matchup-player-link" href="/players/{escape(pid)}?{escape(query)}" aria-label="Open {escape(player["name"])} player dossier">{content}</a>'
     else:
         content += '<small>Dossier unavailable</small>' if pid != '0' else ''
-    projected = escape(str(player.get('projection_display') or _points(player['projection'])))
-    qualification = f'<small>{escape(player["projection_display_reason"])}</small>' if player.get('projection_display_reason') else ''
-    if player.get('participation_note'):
-        qualification += f'<small>{escape(player["participation_note"])}</small>'
+    value = player['projection']
+    projected = escape(str(player.get('projection_display') or _points(value))) if value is not None else ''
+    qualification = ''.join(f'<small>{escape(player[key])}</small>' for key in ('projection_display_reason', 'participation_note') if player.get(key))
     actual = '' if state == 'pregame' else f'<span><small>Actual</small><b>{actual_display(player["actual"])}</b></span>'
-    label = 'Pregame projection · Sleeper' if player['projection'] is not None else 'Projection unavailable'
+    projection = ''
+    if player.get('show_projection', True):
+        label = 'Pregame projection · Sleeper' if state in ('pregame', 'final') else 'Sleeper projection'
+        projection = (f'<span data-dtos-semantic-field="pregame_projection" data-dtos-availability="{"available" if value is not None else "unavailable"}" '
+                      f'data-dtos-value="{projected}" data-canonical-value="{value if value is not None else ""}">'
+                      f'<small>{label}</small>{f"<b>{projected}</b>" if projected else ""}{qualification}</span>')
     side_label = f'<small class="matchup-side-label">{escape(team_label)}</small>' if team_label else ''
     return (f'<div class="matchup-player{" battle-side" if starter else ""}">{side_label}{content}<div class="matchup-player-points">'
-            f'{actual}'
-            f'<span data-dtos-semantic-field="pregame_projection" data-dtos-availability="{"available" if player["projection"] is not None else "unavailable"}" '
-            f'data-dtos-value="{projected if player["projection"] is not None else ""}" '
-            f'data-canonical-value="{player["projection"] if player["projection"] is not None else ""}"><small>{label}</small><b>{projected}</b>{qualification}</span></div></div>')
+            f'{actual}{projection}</div></div>')
 
 
 def _aligned_roster(sides, week, identity, state):
@@ -151,7 +185,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         status = {'final': 'Final', 'in-game': 'In progress', 'pregame': 'Pregame'}[state]
         if view['round_weeks'] and not view['round_complete'] and state == 'final':
             status = 'Component week final · round unresolved'
-        comparison = 'Projection unavailable' if state == 'pregame' else 'Score unavailable'
+        comparison = 'No projected edge established' if state == 'pregame' else 'Score unavailable'
         if len(sides) == 2:
             values = [s.get('round_actual') if view['round_complete'] and view['round_weeks'] else s['projection'] if state == 'pregame' else s['actual'] for s in sides]
             if all(v is not None for v in values):
@@ -163,37 +197,35 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         blocks = []
         for side in sides:
             actual = f'<span class="matchup-score"><small>{"Final score" if state == "final" else "Actual score"}</small><b>{actual_display(side["actual"])}</b></span>' if state != 'pregame' else ''
-            projected = '<span class="matchup-projected"><small>Pregame projection · Sleeper submitted</small><b>' + _points(side['projection']) + '</b></span>'
-            if view['period'] == 'historical':
-                projected = '<small>Historical pregame projection: Unavailable</small>'
-            elif view['period'] == 'future':
+            projected = lineup_projection_summary(side, view['period'], pregame=state == 'pregame')
+            if view['period'] == 'future':
                 projected += '<small>Source-listed lineup projection · future submission not established.</small>'
-            if view['period'] != 'historical' and side.get('empty_slots'):
-                subtotal = side.get('lineup_review_baseline') if side.get('lineup_review_baseline') is not None else side.get('known_subtotal')
-                projected = ('<span class="matchup-projected"><small>Known named-starter subtotal</small><b>'
-                             + _points(subtotal) + '</b></span>'
-                             + f'<small>{side["empty_slots"]} empty starting slot(s). Full lineup projection is not established.</small>')
             blocks.append('<section class="matchup-card-side">' + _team_identity(side, linked=matchup_id is not None) + actual + projected + '</section>')
         coverage = ' · '.join(f'{s["team"]}: {s["supported_slots"]}/{s["expected_slots"]} projected slots' for s in sides)
         if any(s.get('empty_slots') for s in sides):
             coverage += ' · Explicit empty submitted slots contribute no points; no player projection was replaced with zero.'
-        partial = '<small class="matchup-warning">Incomplete projection coverage · projected leader unavailable</small>' if state == 'pregame' and any(s['projection'] is None for s in sides) else ''
         unassigned = '<p>Opponent unassigned. This alone does not establish a playoff bye or elimination.</p>' if len(sides) < 2 else ''
         bracket = (view.get('bracket_labels') or {}).get(identity, '')
         bracket_label = f'<small>{escape(bracket)}</small>' if bracket else ''
-        content = f'<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{partial}{unassigned}'
+        content = f'<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{unassigned}'
         if matchup_id is None:
             label = 'Open Week ' + str(week) + ' matchup: ' + ' versus '.join(s['team'] for s in sides)
             content = f'<a class="matchup-card-link" aria-label="{escape(label)}" href="/matchups/{escape(identity)}?week={week}">{content}</a>'
         else:
             content = content + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state)
         technical = '<details class="matchup-evidence"><summary>Lineup and projection evidence</summary><p>' + escape(coverage) + '</p>'
+        if view['period'] == 'historical':
+            for side in sides:
+                lineup_clock = timestamp(side.get('pregame_lineup_observed_at'))
+                if lineup_clock:
+                    technical += f'<p>{escape(side["team"])} · Sleeper starting slots observed {lineup_clock:%b %d, %Y %H:%M} UTC before kickoff.</p>'
         if view['period'] != 'historical':
             for side in sides:
                 optimal = side.get('optimal') or {}
-                technical += f'<h4>{escape(side["team"])}</h4><p>Optimal legal lineup projection: <b>{_points(optimal.get("projected_points") if optimal.get("available") else None)}</b> · DTOS-derived; not the submitted lineup.</p>'
-                if side['coverage'] == 'partial':
-                    technical += f'<p>Known-starter subtotal: {_points(side["known_subtotal"])} — not a complete team projection.</p>'
+                optimum = optimal.get('projected_points') if optimal.get('available') else None
+                technical += (f'<h4>{escape(side["team"])}</h4>'
+                              + (f'<p>Optimal legal lineup projection: <b>{_points(optimum)}</b> · DTOS-derived; not the submitted lineup.</p>'
+                                 if optimum is not None else '<p>No complete optimal lineup projection is prepared for this week. The optimal lineup is a separate comparison and is not the submitted lineup.</p>'))
                 if optimal.get('entries'):
                     technical += '<p>Optimal projected starters · not the submitted lineup</p><ul>' + ''.join(f'<li>{escape(e["slot"])} · {escape(e["name"])}'
                         + (f' ({escape(e["position"])})' if e.get('position') else '') + '</li>' for e in side.get('optimal_display_entries') or []) + '</ul>'

@@ -168,13 +168,15 @@ def prepared_matchup_semantic(data: dict, matchup_id: str, projection_snapshot: 
     teams = []
     for side in sides:
         total = {'canonical_projection': side['projection'], 'availability': 'available' if side['projection'] is not None else 'unavailable',
-                 'known_subtotal': side['known_subtotal']}
+                 'known_subtotal': side['known_subtotal'], 'reason': side['projection_reason']}
         starters = []
         for player in side['lineup']:
             canonical = {'canonical_projection': player['projection'], 'sleeper_web_display_projection': player['projection_display'], 'provider': 'Sleeper'}
             starters.append({'player_id': player['player_id'], 'player_name': player['name'], 'position': player['position'],
                              'lineup_slot': player['slot'], 'canonical': canonical,
-                             'displayed': {**canonical, 'actual_points': player['actual']}})
+                             'displayed': {**canonical, 'actual_points': player['actual'],
+                                           'projection_reason': player['availability_reason'],
+                                           'show_projection': player['show_projection']}})
         teams.append({'roster_id': side['roster_id'], 'team_name': side['team'], 'actual_score': side['actual'],
                       'starters': starters, 'canonical_totals': total, 'displayed_totals': dict(total),
                       'optimal': side['optimal'], 'coverage': {'canonical': f'{side["supported_slots"]}/{side["expected_slots"]}',
