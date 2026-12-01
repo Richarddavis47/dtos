@@ -1,0 +1,592 @@
+2147483648
+All checks passed!
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_capture_rejects_unverified_kickoff_and_late_projection (tests.test_roadmap_matchup_evidence.RoadmapMatchupEvidenceTests.test_capture_rejects_unverified_kickoff_and_late_projection) ... ok
+test_historical_reconciliation_keeps_overrides_and_withholds_mismatched_projections (tests.test_roadmap_matchup_evidence.RoadmapMatchupEvidenceTests.test_historical_reconciliation_keeps_overrides_and_withholds_mismatched_projections) ... ok
+test_phone_matchup_list_detail_and_account_league_scope (tests.test_roadmap_matchup_evidence.RoadmapMatchupEvidenceTests.test_phone_matchup_list_detail_and_account_league_scope) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T08:07:28.537029+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:28.995485+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:29.445900+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:29.897973+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:30.615115+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:31.005354+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:31.420354+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:31.818166+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:32.095298+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/1314695233040052224/activate \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:32.235458+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:32.917126+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:33.314312+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:33.628575+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:33.898666+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/1313066632158924800/activate \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:33.905008+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=11 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_active_route_round_trip_restores_exact_league_view (tests.test_batch6_matchup_season.SeasonMatchupTests.test_active_route_round_trip_restores_exact_league_view) ... {"timestamp":"2026-12-01T08:07:33.990348+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:33.992909+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:33.995236+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_active_routes_do_not_run_intelligence_or_mutate_active_week (tests.test_batch6_matchup_season.SeasonMatchupTests.test_active_routes_do_not_run_intelligence_or_mutate_active_week) ... {"timestamp":"2026-12-01T08:07:34.002563+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.006131+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.010051+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.012591+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=99 \"HTTP/1.1 422 Unprocessable Entity\"","request_id":"system"}
+ok
+test_bracket_evidence_required_for_locks_and_bye_is_qualified (tests.test_batch6_matchup_season.SeasonMatchupTests.test_bracket_evidence_required_for_locks_and_bye_is_qualified) ... ok
+test_confirmed_bye_survives_missing_weekly_scores (tests.test_batch6_matchup_season.SeasonMatchupTests.test_confirmed_bye_survives_missing_weekly_scores) ... ok
+test_duplicate_roster_source_is_not_accepted (tests.test_batch6_matchup_season.SeasonMatchupTests.test_duplicate_roster_source_is_not_accepted) ... ok
+test_failed_source_does_not_retain_stale_current_availability (tests.test_batch6_matchup_season.SeasonMatchupTests.test_failed_source_does_not_retain_stale_current_availability) ... ok
+test_final_week_navigation_is_local_and_canonical_projection_is_unchanged (tests.test_batch6_matchup_season.SeasonMatchupTests.test_final_week_navigation_is_local_and_canonical_projection_is_unchanged) ... ok
+test_future_week_uses_pinned_exact_values_and_true_zero (tests.test_batch6_matchup_season.SeasonMatchupTests.test_future_week_uses_pinned_exact_values_and_true_zero) ... ok
+test_historical_bench_is_source_week_not_current_roster (tests.test_batch6_matchup_season.SeasonMatchupTests.test_historical_bench_is_source_week_not_current_roster) ... ok
+test_history_never_reads_current_projections_or_current_roster (tests.test_batch6_matchup_season.SeasonMatchupTests.test_history_never_reads_current_projections_or_current_roster) ... ok
+test_invalid_source_collections_fail_closed (tests.test_batch6_matchup_season.SeasonMatchupTests.test_invalid_source_collections_fail_closed) ... ok
+test_mid_read_projection_publication_cannot_mix_generations (tests.test_batch6_matchup_season.SeasonMatchupTests.test_mid_read_projection_publication_cannot_mix_generations) ... ok
+test_missing_remains_unavailable_partial_not_complete (tests.test_batch6_matchup_season.SeasonMatchupTests.test_missing_remains_unavailable_partial_not_complete) ... ok
+test_multiweek_final_preserves_components_until_complete (tests.test_batch6_matchup_season.SeasonMatchupTests.test_multiweek_final_preserves_components_until_complete) ... ok
+test_multweek_parent_cannot_lock_from_one_component_result (tests.test_batch6_matchup_season.SeasonMatchupTests.test_multweek_parent_cannot_lock_from_one_component_result) ... ok
+test_playoff_source_placeholders_do_not_lock_opponent (tests.test_batch6_matchup_season.SeasonMatchupTests.test_playoff_source_placeholders_do_not_lock_opponent) ... ok
+test_pregame_live_and_final_comparisons_do_not_conflate_scores (tests.test_batch6_matchup_season.SeasonMatchupTests.test_pregame_live_and_final_comparisons_do_not_conflate_scores) ... ok
+test_preparation_bounded_and_unchanged_semantics_deduplicate (tests.test_batch6_matchup_season.SeasonMatchupTests.test_preparation_bounded_and_unchanged_semantics_deduplicate) ... ok
+test_prepared_optimal_is_separate_and_never_calculated_on_read (tests.test_batch6_matchup_season.SeasonMatchupTests.test_prepared_optimal_is_separate_and_never_calculated_on_read) ... ok
+test_read_rejects_week_snapshot_from_different_generation (tests.test_batch6_matchup_season.SeasonMatchupTests.test_read_rejects_week_snapshot_from_different_generation) ... ok
+test_scoring_change_never_reuses_old_projection (tests.test_batch6_matchup_season.SeasonMatchupTests.test_scoring_change_never_reuses_old_projection) ... ok
+test_unprepared_cache_cannot_enter_legacy_analysis (tests.test_batch6_matchup_season.SeasonMatchupTests.test_unprepared_cache_cannot_enter_legacy_analysis) ... {"timestamp":"2026-12-01T08:07:34.036019+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_wrong_league_calendar_and_generation_fail_closed (tests.test_batch6_matchup_season.SeasonMatchupTests.test_wrong_league_calendar_and_generation_fail_closed) ... ok
+test_explicit_live_zero_and_final_zero_are_not_pregame (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_explicit_live_zero_and_final_zero_are_not_pregame) ... ok
+test_live_and_final_use_actual_not_projected_winner (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_live_and_final_use_actual_not_projected_winner) ... {"timestamp":"2026-12-01T08:07:34.045404+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.053387+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_missing_and_tied_battles_are_distinct (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_missing_and_tied_battles_are_distinct) ... ok
+test_missing_projection_is_not_zero_or_volatility (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_missing_projection_is_not_zero_or_volatility) ... {"timestamp":"2026-12-01T08:07:34.062325+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_one_missing_contributor_invalidates_aggregate_not_known_player (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_one_missing_contributor_invalidates_aggregate_not_known_player) ... ok
+test_partial_bounds_do_not_masquerade_as_complete (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_partial_bounds_do_not_masquerade_as_complete) ... ok
+test_partial_team_totals_are_not_compared_as_complete (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_partial_team_totals_are_not_compared_as_complete) ... {"timestamp":"2026-12-01T08:07:34.071486+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_player_and_team_actions_stay_in_active_league (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_player_and_team_actions_stay_in_active_league) ... {"timestamp":"2026-12-01T08:07:34.079576+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.087308+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.099422+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_pregame_actual_zeroes_do_not_determine_battle (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_pregame_actual_zeroes_do_not_determine_battle) ... {"timestamp":"2026-12-01T08:07:34.107051+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_real_zero_bounds_remain_zero (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_real_zero_bounds_remain_zero) ... {"timestamp":"2026-12-01T08:07:34.114895+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_vacant_player_does_not_create_invalid_dossier_link (tests.test_matchup_evidence_contract.MatchupEvidenceTests.test_vacant_player_does_not_create_invalid_dossier_link) ... ok
+test_home_does_not_turn_missing_team_ranks_into_podium_positions (tests.test_ux_foundation.UXFoundationTests.test_home_does_not_turn_missing_team_ranks_into_podium_positions) ... {"timestamp":"2026-12-01T08:07:34.124113+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_home_reuses_exact_generation_during_visual_capture_activity (tests.test_ux_foundation.UXFoundationTests.test_home_reuses_exact_generation_during_visual_capture_activity) ... {"timestamp":"2026-12-01T08:07:34.130443+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.133543+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.136737+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.139963+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.143418+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.146550+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.149621+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.155707+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.159048+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.162194+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.165488+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.169231+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_home_uses_manager_briefing_hierarchy (tests.test_ux_foundation.UXFoundationTests.test_home_uses_manager_briefing_hierarchy) ... {"timestamp":"2026-12-01T08:07:34.178179+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_league_hub_keeps_fois_and_current_rankings_distinct (tests.test_ux_foundation.UXFoundationTests.test_league_hub_keeps_fois_and_current_rankings_distinct) ... {"timestamp":"2026-12-01T08:07:34.195855+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_legitimate_week_one_result_is_not_preseason (tests.test_ux_foundation.UXFoundationTests.test_legitimate_week_one_result_is_not_preseason) ... ok
+test_matchup_score_hierarchy_changes_with_game_state (tests.test_ux_foundation.UXFoundationTests.test_matchup_score_hierarchy_changes_with_game_state) ... ok
+test_matchup_score_hierarchy_preserves_projection_availability_by_game_state (tests.test_ux_foundation.UXFoundationTests.test_matchup_score_hierarchy_preserves_projection_availability_by_game_state) ... ok
+test_missing_numeric_evidence_is_not_zero (tests.test_ux_foundation.UXFoundationTests.test_missing_numeric_evidence_is_not_zero) ... ok
+test_player_summary_uses_provider_headshot_and_safe_fallback (tests.test_ux_foundation.UXFoundationTests.test_player_summary_uses_provider_headshot_and_safe_fallback) ... ok
+test_pregame_matchup_makes_projection_primary (tests.test_ux_foundation.UXFoundationTests.test_pregame_matchup_makes_projection_primary) ... ok
+test_pregame_matchup_routes_do_not_headline_actual_zeroes (tests.test_ux_foundation.UXFoundationTests.test_pregame_matchup_routes_do_not_headline_actual_zeroes) ... {"timestamp":"2026-12-01T08:07:34.204369+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.210235+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_preseason_home_uses_honest_compact_states (tests.test_ux_foundation.UXFoundationTests.test_preseason_home_uses_honest_compact_states) ... {"timestamp":"2026-12-01T08:07:34.216337+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_preseason_is_inferred_from_week_one_without_results (tests.test_ux_foundation.UXFoundationTests.test_preseason_is_inferred_from_week_one_without_results) ... {"timestamp":"2026-12-01T08:07:34.226342+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_preseason_league_does_not_render_fake_current_results (tests.test_ux_foundation.UXFoundationTests.test_preseason_league_does_not_render_fake_current_results) ... {"timestamp":"2026-12-01T08:07:34.238982+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_preseason_production_rank_does_not_rank_tied_zeroes (tests.test_ux_foundation.UXFoundationTests.test_preseason_production_rank_does_not_rank_tied_zeroes) ... ok
+test_primary_navigation_has_exactly_five_manager_destinations (tests.test_ux_foundation.UXFoundationTests.test_primary_navigation_has_exactly_five_manager_destinations) ... ok
+test_production_rank_is_derived_from_cached_actual_points (tests.test_ux_foundation.UXFoundationTests.test_production_rank_is_derived_from_cached_actual_points) ... ok
+test_warm_home_stays_bounded_during_background_capture (tests.test_ux_foundation.UXFoundationTests.test_warm_home_stays_bounded_during_background_capture) ... {"timestamp":"2026-12-01T08:07:34.249146+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.252497+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.256011+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.259143+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.263023+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.278139+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.281636+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.284869+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.287644+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.290871+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:34.293674+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_browser_text_normalization_is_narrow_and_semantic (tests.test_live_inspection.LiveInspectionTests.test_browser_text_normalization_is_narrow_and_semantic) ... ok
+test_identity_uses_selected_league_season_without_projection (tests.test_live_inspection.LiveInspectionTests.test_identity_uses_selected_league_season_without_projection) ... ok
+test_live_matchup_reconciles_unavailable_projection_at_aggregate_boundary (tests.test_live_inspection.LiveInspectionTests.test_live_matchup_reconciles_unavailable_projection_at_aggregate_boundary) ... ok
+test_matchup_player_card_uses_manager_label_and_semantic_field (tests.test_live_inspection.LiveInspectionTests.test_matchup_player_card_uses_manager_label_and_semantic_field) ... ok
+test_matchup_semantic_preserves_available_zero_total (tests.test_live_inspection.LiveInspectionTests.test_matchup_semantic_preserves_available_zero_total) ... ok
+test_matchup_semantic_preserves_missing_and_reconciles_totals (tests.test_live_inspection.LiveInspectionTests.test_matchup_semantic_preserves_missing_and_reconciles_totals) ... ok
+test_projection_total_reconciliation_is_availability_aware (tests.test_live_inspection.LiveInspectionTests.test_projection_total_reconciliation_is_availability_aware) ... ok
+test_real_browser_matchup_route_reconciles_computed_inner_text (tests.test_live_inspection.LiveInspectionTests.test_real_browser_matchup_route_reconciles_computed_inner_text) ... {"timestamp":"2026-12-01T08:07:34.305604+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_real_matchup_route_reconciles_manager_label_and_canonical_values (tests.test_live_inspection.LiveInspectionTests.test_real_matchup_route_reconciles_manager_label_and_canonical_values) ... {"timestamp":"2026-12-01T08:07:35.421230+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_removed_route_disappears_and_approved_exclusion_is_explicit (tests.test_live_inspection.LiveInspectionTests.test_removed_route_disappears_and_approved_exclusion_is_explicit) ... ok
+test_root_is_bounded_complete_and_dynamic (tests.test_live_inspection.LiveInspectionTests.test_root_is_bounded_complete_and_dynamic) ... ok
+test_starter_reconciliation_distinguishes_unavailable_zero_and_nonzero (tests.test_live_inspection.LiveInspectionTests.test_starter_reconciliation_distinguishes_unavailable_zero_and_nonzero) ... ok
+test_synthetic_future_public_route_registers_automatically (tests.test_live_inspection.LiveInspectionTests.test_synthetic_future_public_route_registers_automatically) ... ok
+test_team_name_reconciliation_trims_only_surrounding_whitespace (tests.test_live_inspection.LiveInspectionTests.test_team_name_reconciliation_trims_only_surrounding_whitespace) ... ok
+test_validation_only_routes_are_not_public_visual_surfaces (tests.test_live_inspection.LiveInspectionTests.test_validation_only_routes_are_not_public_visual_surfaces) ... ok
+test_loaded_loading_failed_and_fallback_geometry (tests.test_matchup_portraits_browser.MatchupPortraitBrowserTests.test_loaded_loading_failed_and_fallback_geometry) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T08:07:36.216098+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:36.303164+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:36.306745+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:36.877071+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:36.898384+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:36.905104+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:37.518008+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:37.595646+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:37.607910+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.137204+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.157676+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.164291+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.408871+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.440224+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.500881+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:38.985198+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:39.006709+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:39.013113+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:39.240393+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:39.336159+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:39.426149+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.010429+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.032161+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.038010+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.301770+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.331210+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.335905+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.911145+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.933805+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:40.938630+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:41.217769+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:41.304475+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:41.312467+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:42.074183+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:42.104317+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:42.109947+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:42.412577+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:42.505750+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:42.514145+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:43.092656+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:43.119796+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:43.123556+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_configured_submitted_slots_flex_empty_and_non_scoring_totals (tests.test_matchups_phone.MatchupsPhoneTests.test_configured_submitted_slots_flex_empty_and_non_scoring_totals) ... ok
+test_exact_publication_matches_dossier_and_trade_under_two_scorings (tests.test_matchups_phone.MatchupsPhoneTests.test_exact_publication_matches_dossier_and_trade_under_two_scorings) ... ok
+test_full_card_has_no_nested_control (tests.test_matchups_phone.MatchupsPhoneTests.test_full_card_has_no_nested_control) ... ok
+test_missing_predecessor_does_not_establish_full_streak (tests.test_matchups_phone.MatchupsPhoneTests.test_missing_predecessor_does_not_establish_full_streak) ... ok
+test_missing_scores_and_partial_projection_never_zero_or_leader (tests.test_matchups_phone.MatchupsPhoneTests.test_missing_scores_and_partial_projection_never_zero_or_leader) ... ok
+test_missing_standings_points_do_not_break_team_links_or_become_zero (tests.test_matchups_phone.MatchupsPhoneTests.test_missing_standings_points_do_not_break_team_links_or_become_zero) ... {"timestamp":"2026-12-01T08:07:43.676150+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:43.690689+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_no_matchup_bye_and_viewer_in_other_league_are_honest (tests.test_matchups_phone.MatchupsPhoneTests.test_no_matchup_bye_and_viewer_in_other_league_are_honest) ... {"timestamp":"2026-12-01T08:07:44.070302+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_publication_changes_view_and_wrong_scoring_is_unavailable (tests.test_matchups_phone.MatchupsPhoneTests.test_publication_changes_view_and_wrong_scoring_is_unavailable) ... ok
+test_routes_default_order_and_week_validation (tests.test_matchups_phone.MatchupsPhoneTests.test_routes_default_order_and_week_validation) ... {"timestamp":"2026-12-01T08:07:44.163779+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:44.168220+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=19 \"HTTP/1.1 422 Unprocessable Entity\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:44.173451+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_standings_missing_rank_and_scoring_never_fabricated (tests.test_matchups_phone.MatchupsPhoneTests.test_standings_missing_rank_and_scoring_never_fabricated) ... ok
+test_standings_source_ranks_boundary_and_missing_rules (tests.test_matchups_phone.MatchupsPhoneTests.test_standings_source_ranks_boundary_and_missing_rules) ... ok
+test_streak_requires_completed_pair_and_no_cross_league_borrowing (tests.test_matchups_phone.MatchupsPhoneTests.test_streak_requires_completed_pair_and_no_cross_league_borrowing) ... ok
+test_submitted_vs_optimal_and_all_roster_sections_exclude_bench (tests.test_matchups_phone.MatchupsPhoneTests.test_submitted_vs_optimal_and_all_roster_sections_exclude_bench) ... ok
+test_unknown_identity_does_not_link_and_history_does_not_borrow_ir (tests.test_matchups_phone.MatchupsPhoneTests.test_unknown_identity_does_not_link_and_history_does_not_borrow_ir) ... ok
+test_actual_overview_detail_dossier_and_standings_journeys (tests.test_matchups_phone_browser.MatchupsPhoneBrowserTests.test_actual_overview_detail_dossier_and_standings_journeys) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T08:07:45.023792+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.130120+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.141967+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.462653+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.522420+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.527206+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.763166+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.796471+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.801485+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.918460+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.945354+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:45.952727+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.390052+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.430579+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.437376+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.517327+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.551993+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.556678+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.647048+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.675283+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.737090+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.762131+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.769179+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.792653+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.815097+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.846365+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.853712+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.859308+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.865362+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:46.874964+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:47.156823+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:47.208234+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:47.513139+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:47.607495+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:47.627909+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:47.954398+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.015248+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.020454+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.557919+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.594127+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.602266+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.735565+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.768159+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:48.773926+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.025728+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.050597+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.055007+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.134717+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.158967+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.163148+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.261665+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.295793+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.376839+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.413456+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.427146+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.451061+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.480294+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.514667+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.520196+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.525679+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.530117+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.537591+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.727212+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:49.754257+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.011177+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.042161+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.096487+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.394764+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.424481+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.431250+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:50.999756+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.038028+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.045102+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.202061+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.232977+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.240773+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.488037+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.523436+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.528152+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.611115+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.642766+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.648487+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.731228+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.761714+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.822013+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.863568+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.880789+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.912004+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.934727+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.964077+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.975435+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:51.998875+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.006596+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.015027+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.216310+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.249914+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.518427+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.615376+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:52.621346+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.038445+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.103036+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.108873+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.375474+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.409879+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.416970+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.549244+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.572353+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.577708+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.784342+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.812393+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.818726+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.887862+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.918775+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:53.925880+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.012298+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.038972+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.104682+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.135536+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.147046+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.172181+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.198671+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.225307+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.230941+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.241025+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.245731+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.252332+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.450814+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.484876+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:54.910546+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.011326+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.019285+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.331991+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.405369+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.409232+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.672557+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.698258+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.704830+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.840872+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.867054+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:55.872377+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.087551+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.111515+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.116057+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.181776+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.203183+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.208591+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.292294+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.319709+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.382448+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.409568+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.417370+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.445679+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.471432+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.515213+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.519751+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.523207+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.526864+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.533497+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.737611+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:56.765488+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.204729+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.297112+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.307887+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.620229+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.649525+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.660077+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.955504+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.985298+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:57.989467+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.137120+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.165004+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.174275+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.408350+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.442519+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.450170+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.562308+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.588531+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.595965+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.694639+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.725987+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.803236+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.827947+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.849470+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.948621+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:58.972641+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.101797+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.111483+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.116177+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.122674+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.131330+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.342432+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.374856+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.642969+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.708151+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:07:59.722343+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.010594+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.102772+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.109249+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.456833+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/bench2?week=2&matchup=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.496669+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.503914+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.632754+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.657988+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.663256+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.898400+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.922529+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:00.928060+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.014571+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.037983+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.044955+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.204925+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.229416+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.282309+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.311525+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.324043+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.353368+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.393093+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.430991+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.439916+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.453971+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.463382+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.476685+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.703094+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.726943+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/league_hub.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_active_route_modes_roundtrip_and_unchanged_replay (tests.test_batch6_matchup_desk.PregameDeskTests.test_active_route_modes_roundtrip_and_unchanged_replay) ... {"timestamp":"2026-12-01T08:08:01.942646+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.945853+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.948756+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.951657+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.954400+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.957254+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.961329+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.964141+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.966526+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.970152+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.972982+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.976796+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.981806+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.985209+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.988323+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.991177+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.994000+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.996730+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:01.999486+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.002292+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.005039+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.007904+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.010654+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.013446+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.016211+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.018960+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.021804+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.024622+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.027358+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.030534+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.033634+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.039941+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.042678+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.045437+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.048165+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.050873+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.053650+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.056503+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.058828+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.061563+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.064515+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.067349+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.069931+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.072347+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.074524+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.076636+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.079023+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.081264+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.083905+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.086200+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.088943+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.091255+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.093593+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.095838+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.098282+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.100970+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.103525+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.106187+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.108382+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.110750+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.113540+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.115819+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.118073+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.120798+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.123335+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.126349+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.129470+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.133245+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.135627+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.138145+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.140756+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.143567+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.146422+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.150156+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.152629+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.154892+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.157280+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.159652+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.162581+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.165174+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.167614+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.170288+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.172771+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.175129+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.177432+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.179840+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.182172+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.184603+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.187028+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.189353+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.191617+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.194154+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.196573+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.198858+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.201791+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.204192+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.206411+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.208506+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.210756+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.212970+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.215126+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.217280+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.219546+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.221734+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:02.223846+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=3 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_dispatch_reuses_pinned_projection_and_future_label (tests.test_batch6_matchup_desk.PregameDeskTests.test_dispatch_reuses_pinned_projection_and_future_label) ... ok
+test_equal_optimal_has_no_false_opportunity (tests.test_batch6_matchup_desk.PregameDeskTests.test_equal_optimal_has_no_false_opportunity) ... ok
+test_final_does_not_become_pregame (tests.test_batch6_matchup_desk.PregameDeskTests.test_final_does_not_become_pregame) ... ok
+test_foreign_projections_do_not_enter_preview (tests.test_batch6_matchup_desk.PregameDeskTests.test_foreign_projections_do_not_enter_preview) ... ok
+test_live_missing_and_true_zero_remain_distinct (tests.test_batch6_matchup_desk.PregameDeskTests.test_live_missing_and_true_zero_remain_distinct) ... ok
+test_live_snapshot_leader_is_not_winner_or_movement (tests.test_batch6_matchup_desk.PregameDeskTests.test_live_snapshot_leader_is_not_winner_or_movement) ... ok
+test_missing_does_not_become_zero_or_underdog (tests.test_batch6_matchup_desk.PregameDeskTests.test_missing_does_not_become_zero_or_underdog) ... ok
+test_partial_has_no_forced_smack_talk (tests.test_batch6_matchup_desk.PregameDeskTests.test_partial_has_no_forced_smack_talk) ... ok
+test_postgame_never_declares_unfinished_matchup (tests.test_batch6_matchup_desk.PregameDeskTests.test_postgame_never_declares_unfinished_matchup) ... ok
+test_postgame_uses_actuals_and_does_not_invent_projected_upset (tests.test_batch6_matchup_desk.PregameDeskTests.test_postgame_uses_actuals_and_does_not_invent_projected_upset) ... ok
+test_slot_edges_keep_flex_distinct_and_missing_unavailable (tests.test_batch6_matchup_desk.PregameDeskTests.test_slot_edges_keep_flex_distinct_and_missing_unavailable) ... ok
+test_supported_zero_does_not_hide_favorite (tests.test_batch6_matchup_desk.PregameDeskTests.test_supported_zero_does_not_hide_favorite) ... ok
+test_unlocked_future_playoff_has_no_fabricated_opponent (tests.test_batch6_matchup_desk.PregameDeskTests.test_unlocked_future_playoff_has_no_fabricated_opponent) ... ok
+test_matchup_identity_scores_and_keyboard_at_required_widths (tests.test_source_continuity_browser.SourceContinuityPhoneTests.test_matchup_identity_scores_and_keyboard_at_required_widths) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-01T08:08:02.943813+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:03.038443+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:03.050745+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:03.842411+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:03.933026+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:03.938683+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:04.704409+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:04.746408+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:04.799444+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:05.698742+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/2?week=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:05.734396+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-01T08:08:05.795728+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+
+----------------------------------------------------------------------
+Ran 101 tests in 39.367s
+
+OK
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_compact_and_real_spawn_preserve_active_production_and_birth_evidence (tests.test_historical_player_evidence.HistoricalPlayerEvidenceTests.test_compact_and_real_spawn_preserve_active_production_and_birth_evidence) ... /usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 1.197s
+
+OK
+{'active_week_spawn_seconds': 1.173, 'records': 285, 'birth_date_preserved': True, 'worker_reaped': True, 'fois_regeneration': False}
+554733568
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
