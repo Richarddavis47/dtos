@@ -161,7 +161,7 @@ class TrackerPhase2Tests(unittest.TestCase):
             created=1773000000000, roster_ids=[7, 3], draft_picks=[
                 dict(season='2028', round=3, roster_id=7, previous_owner_id=7, owner_id=3)])
         second_leg = dict(type='trade', status='complete', transaction_id='second-pick-leg',
-            created=1773100000000, roster_ids=[3, 4], draft_picks=[
+            created=1773000000001, roster_ids=[3, 4], draft_picks=[
                 dict(season='2028', round=3, roster_id=7, previous_owner_id=3, owner_id=4)])
         facts['transactions']['5'].extend([first_leg, copy.deepcopy(first_leg)])
         facts['transactions']['4'] = [second_leg]

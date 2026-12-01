@@ -708,10 +708,10 @@ class HistoricalAssetGraph:
         chain_gaps: list[str] = []
         transfers = [event for event in events if event['event_type'] == 'pick_transfer'
                      and event['event_status'].casefold() in COMPLETED_STATUSES]
-        clocks = [event.get('occurred_at') for event in transfers]
+        clocks = [self._parse_time(event.get('occurred_at')) for event in transfers]
         uncertain_chronology = None in clocks or len(clocks) != len(set(clocks))
         if not uncertain_chronology:
-            transfers.sort(key=lambda event: event['occurred_at'])
+            transfers = [event for _, event in sorted(zip(clocks, transfers), key=lambda pair: pair[0])]
         for event in transfers:
             outgoing = event.get("from_franchise_id")
             incoming = event.get("to_franchise_id")
