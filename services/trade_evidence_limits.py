@@ -2,7 +2,7 @@
 from services.trade_lineup_evidence import completed_lineup_admissions
 
 
-def evidence_limitations(result, *, admissions=None):
+def evidence_limitations(result, *, admissions=None, lineup_view=None):
     admissions = admissions or completed_lineup_admissions(result)
     impact = result.get('multi_horizon_impact') or {}
     dimensions = result.get('dimensions') or {}
@@ -25,23 +25,31 @@ def evidence_limitations(result, *, admissions=None):
         for week in expected:
             admitted = view['weekly'].get(week) or {}
             row = observed.get(week) or observed.get(str(week)) or {}
+            detail = (((lineup_view or {}).get('sides') or {}).get(side) or {}).get(week) or {}
             if admitted.get('delta') is None:
                 missing, slots = set(), set()
                 for phase in ('pre', 'post'):
                     phase_row = row.get(phase) or {}
                     missing.update((phase_row.get('coverage') or {}).get('missing_player_ids') or [])
                     slots.update((phase_row.get('optimal') or {}).get('unsupported_slots') or [])
+                phases = detail.get('phases') or {}
                 blocking.append({'cause': 'current_week_lineup' if week == current else 'future_week_lineup',
                     'side': side, 'week': week, 'missing_player_ids': sorted(missing),
                     'unsupported_slots': sorted(slots),
+                    'source_gaps': {phase: info['starter_gaps'] for phase, info in phases.items()}
+                        if phases else None,
+                    'publication_time': detail.get('published_at'),
                     'message': 'Compatible before/after legal-lineup evidence is incomplete for this week.',
                     'upstream_absence': 'not established by this completed evaluation'})
             for phase in ('pre', 'post'):
                 reserve = (row.get(phase) or {}).get('reserve_capacity') or {}
                 q = reserve.get('qualification') or {}
                 if q.get('calculation_supported') is not True:
+                    reserve_detail = (((detail.get('phases') or {}).get(phase) or {}).get('reserve_evidence') or {})
                     qualifications.append({'cause': 'reserve_depth', 'side': side, 'week': week, 'phase': phase,
                         'missing_player_ids': reserve.get('missing_player_ids') or [],
+                        'unfilled_slots': reserve_detail.get('unfilled_cover_slots'),
+                        'known_subtotal': reserve_detail.get('known_subtotal'),
                         'message': 'Complete compatible reserve projections or eligibility are not established; missing replacement effects are not zero.'})
                 for limitation in q.get('limitations') or []:
                     qualifications.append({'cause': 'availability_or_freshness', 'side': side, 'week': week,

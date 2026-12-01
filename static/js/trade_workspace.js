@@ -917,7 +917,49 @@
     if (text.length > 12000) return {omitted: 'Recorded lineup details exceed the bounded saved-view limit. No current lineup is inferred.'};
     return {chunks: text.match(/[\s\S]{1,1200}/g) || []};
   }
+  function boundedLineupSummary(record) {
+    if (record?.version !== 1 || !Number.isInteger(record.week) || record.week < 1 || record.week > 18 ||
+        !record.sides?.active || !record.sides?.partner) return null;
+    const raw = JSON.stringify(record);
+    if (new TextEncoder().encode(raw).length > 12000) return null;
+    return JSON.parse(raw);
+  }
   function appendRecordedLineups(out, context) {
+    const summary = boundedLineupSummary(context?.recorded_lineup_summary);
+    if (summary) {
+      const body = node('div');
+      body.append(node('p', 'Original analytical starters and eligible backup estimates. Individual assignments, projections and availability details are not retained in this summary.'));
+      for (const [side, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
+        const group = node('section');
+        group.append(node('h4', title));
+        const {weeks, changes} = summary.sides[side];
+        if (!Array.isArray(weeks) || !weeks.length) group.append(node('p', 'No lineup comparison was retained for this team.'));
+        for (const [key, label] of [['entered', 'Into the optimal lineup'], ['left', 'Out of the optimal lineup']]) {
+          if (changes?.[key]?.length) group.append(node('p', 'Week ' + summary.week + ' · ' + label + ': ' + changes[key].join(', ') + '.'));
+        }
+        for (const [week, date, state, before, after] of weeks || []) {
+          const period = node('div');
+          period.append(node('h5', 'Week ' + week + (state === 'provisional' ? ' · Provisional' : '')));
+          for (const [label, phase] of [['Before trade', before], ['After trade', after]]) {
+            const [starter, lineup, filled, reserve, cover, bench, missing, quality] = phase;
+            const starterText = starter == null ? 'starter points not established' :
+              (lineup === 'complete' ? 'projected starters ' : 'known starter subtotal ') + Number(starter).toFixed(2) +
+              ' points (' + filled + '/' + summary.slots + ' slots)';
+            const reserveText = reserve == null ? 'backup points not established' :
+              (cover === 'supported' ? 'projected backups ' : 'known backup subtotal ') + Number(reserve).toFixed(2) +
+              ' points (' + bench + ' covered slots)';
+            const gaps = missing ? ' · ' + missing + ' missing player projection or eligibility records' : '';
+            period.append(node('p', label + ' · ' + starterText + ' · ' + reserveText + gaps +
+              (quality === 'provisional' ? ' · backup evidence provisional' : '') + '.'));
+          }
+          if (date) period.append(node('small', 'Sleeper projection publication ' + date.slice(0, 10)));
+          group.append(period);
+        }
+        body.append(group);
+      }
+      out.append(disclosure('Recorded before-and-after lineups · NOT REVALIDATED', body, 'tw-lineup-details'));
+      return;
+    }
     const record = context?.recorded_lineup_text;
     if (!record) return;
     if (record.omitted) { out.append(node('p', record.omitted)); return; }
@@ -926,7 +968,7 @@
     out.append(disclosure('Recorded before-and-after lineups · NOT REVALIDATED', body, 'tw-lineup-details'));
   }
   function restoreContext(value, includePrevious = true) {
-    return {schema: 1, recorded_lineup_text: boundedEvidence(value.recorded_lineup_text), acquisition_comparison: boundedEvidence(value.acquisition_comparison), draft_capital_record: boundedEvidence(value.draft_capital_record), identity: boundedEvidence(value.identity || {}), exploration: value.exploration === true,
+    return {schema: 1, recorded_lineup_summary: boundedLineupSummary(value.recorded_lineup_summary), recorded_lineup_text: boundedEvidence(value.recorded_lineup_text), acquisition_comparison: boundedEvidence(value.acquisition_comparison), draft_capital_record: boundedEvidence(value.draft_capital_record), identity: boundedEvidence(value.identity || {}), exploration: value.exploration === true,
       search_result_type: boundedEvidence(value.search_result_type), stale_reason: boundedEvidence(value.stale_reason), restored: true,
       attempt_state: value.attempt_state || value.evaluation?.assessment_state?.state || 'fresh_incomplete',
       previous_assessment: includePrevious && value.previous_assessment ? restoreContext(value.previous_assessment, false) : null,
@@ -1147,7 +1189,8 @@
     // Independently bounded ownership evidence must survive even when the
     // existing 512-node analytical disclosure is full. The 64k context and
     // 100k offer limits remain unchanged; truncation never implies zero.
-    const context = {schema: 1, recorded_lineup_text: boundedEvidence(recordedLineupText(e)), acquisition_comparison: boundedEvidence(row.acquisition_comparison), draft_capital_record: boundedEvidence(e.draft_capital_record), evaluation: recordedEvaluation(Object.fromEntries(keys.filter(key => key in e).map(key => [key, e[key]]))),
+    const lineupSummary = boundedLineupSummary(e.recorded_lineup_summary);
+    const context = {schema: 1, recorded_lineup_summary: lineupSummary, recorded_lineup_text: lineupSummary ? null : boundedEvidence(recordedLineupText(e)), acquisition_comparison: boundedEvidence(row.acquisition_comparison), draft_capital_record: boundedEvidence(e.draft_capital_record), evaluation: recordedEvaluation(Object.fromEntries(keys.filter(key => key in e).map(key => [key, e[key]]))),
       proposal_presentation: recordedPresentation(row),
       exploration: row.exploration === true, search_result_type: row.search_result_type || null,
       opportunity: boundedEvidence(row.opportunity || null),
@@ -1160,7 +1203,7 @@
         protectionGeneration: workspace.personalization?.protection_generation ?? null,
         workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
         ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
-        captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
+        captured_at: e.evaluated_at || new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
     if (JSON.stringify(context).length > 64000) {
       // Retain primary meaning and provenance even for unusually deep evidence.
       context.evaluation.dimensions = boundedEvidence({confidence: {assessment: e.dimensions?.confidence?.assessment, explanation: e.dimensions?.confidence?.explanation}, counterparty_plausibility: {assessment: e.dimensions?.counterparty_plausibility?.assessment, explanation: e.dimensions?.counterparty_plausibility?.explanation}});
@@ -1169,7 +1212,7 @@
       context.identity.package = context.identity.package.slice(0, 16000);
       context.evaluation.major_limitations = [...(context.evaluation.major_limitations || []), 'Additional evidence omitted from temporary preview; reevaluate for full details.'].slice(-32);
     }
-    if (JSON.stringify(context).length > 64000) context.recorded_lineup_text = {omitted: 'Detailed lineups were too large to save with this offer. Recorded comparisons remain qualified, not revalidated.'};
+    if (JSON.stringify(context).length > 64000 && !lineupSummary) context.recorded_lineup_text = {omitted: 'Detailed lineups were too large to save with this offer. Recorded comparisons remain qualified, not revalidated.'};
     return context;
   }
   function contextQualification(context, proposal = selected) {
@@ -2065,8 +2108,17 @@
         }
         if (row.evaluation?.decision_context?.strategy?.selection_required) strategyAction(detail);
         if (row.blocker_type === 'MISSING REQUIRED EVIDENCE') {
-          const market = node('a', 'Review current Market evidence'); market.href = '/market';
-          detail.append(market);
+          const gaps = row.evaluation.evidence_limitations?.blocking_requirements || [];
+          const firstWeek = gaps.find(gap => Number.isInteger(gap.week))?.week;
+          if (firstWeek) {
+            const link = node('a', 'Review Week ' + firstWeek + ' matchup projections');
+            link.href = '/matchups?week=' + firstWeek;
+            detail.append(link);
+          }
+          if (!gaps.length || gaps.some(gap => gap.cause === 'exchanged_asset_market_price')) {
+            const market = node('a', 'Review current Market evidence'); market.href = '/market';
+            detail.append(market);
+          }
         }
       }
       out.append(detail);
@@ -2651,6 +2703,7 @@
         appendDecisionSummary(target, d);
         appendLineupComparisons(target, e, d.lineup_comparisons, 'Your team', true);
         appendLineupComparisons(target, e, d.partner_lineup_comparisons, 'Their team', true);
+        appendRecordedLineups(target, entry.context);
         for (const text of e.major_limitations || []) target.append(node('p', text));
       }});
     if (flow === 'trade_for') searchStatus(comparisonTargetEntry && session.requiredIncomingAsset

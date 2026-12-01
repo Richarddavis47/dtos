@@ -43,14 +43,14 @@ def diagnostic_qualification(diagnostic):
     state = evidence.get("conclusion_state")
     if state == "current" or not state:
         return ""
-    freshness = ", ".join(evidence.get("projection_freshness") or [])
+    freshness = evidence.get("projection_date_note")
     return (
         (
             "Provisional roster diagnostics"
             if state == "provisional"
             else "Roster diagnostics unavailable"
         )
-        + (" · projection evidence " + freshness if freshness else "")
+        + (f". {freshness}" if freshness else "")
         + ". Review source, scoring and availability limitations."
     )
 
@@ -154,11 +154,21 @@ def _qualification(data, snapshot, slots, *, projection_reader=None):
             "Mixed projection generations; no compatible diagnostic conclusion."
         )
     retained = any(state != "Fresh" for state in states) or not states
+    numeric_rows = [row for row in rows.values() if _number(row.get('canonical_projection')) is not None]
+    dated = [row for row in numeric_rows if row.get('source_timestamp')]
+    if not dated:
+        date_note = 'No source date is confirmed for the prepared roster projections'
+    elif any(freshness_state(row['source_timestamp'], now=now) != 'Fresh' for row in dated):
+        date_note = 'Some of the dated roster projections have aged'
+    elif len(dated) < len(numeric_rows):
+        date_note = 'Dated projections are fresh. Some numerical projections have no confirmed source date'
+    elif len(numeric_rows) < len(rows):
+        date_note = 'Dated projections are fresh. Some rostered players have no numerical projection'
+    else:
+        date_note = 'Check whether the prepared projection publication is current'
     if retained:
         limitations.append(
-            "Projection evidence is "
-            + ", ".join(states or ["Unavailable"])
-            + "; retained numerical evidence is provisional, not freshly verified."
+            date_note + ". Supported values are provisional where coverage or freshness is incomplete."
         )
     if refresh.get("retained_publication"):
         limitations.append(
@@ -168,6 +178,7 @@ def _qualification(data, snapshot, slots, *, projection_reader=None):
         "scoring": "supported" if valid else "unavailable / incomplete",
         "calculation_supported": valid and supported_slots and not mixed,
         "projection_freshness": states,
+        "projection_date_note": date_note if retained else None,
         "retained": retained,
         "refresh": refresh,
         "source_observations": sorted(

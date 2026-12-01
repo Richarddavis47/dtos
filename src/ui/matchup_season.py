@@ -72,7 +72,7 @@ def _team_identity(side, *, linked=False):
 def lineup_projection_summary(side, period, *, pregame=False):
     """Label full and partial projections separately, with actionable coverage."""
     total, known = side['projection'], side['known_subtotal']
-    label = 'Saved pregame projection · Sleeper' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
+    label = 'Pregame projection' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
     if period == 'future':
         label = 'Source-listed lineup projection · Sleeper'
     elif pregame:

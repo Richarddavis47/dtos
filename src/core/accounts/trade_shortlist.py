@@ -2,10 +2,58 @@
 from contextlib import closing
 from datetime import datetime, timezone
 import json
+from math import isfinite
 from uuid import uuid4
 
 MAX_OFFERS = 8
 MAX_BYTES = 65_536
+LINEUP_SUMMARY_BYTES = 12_000
+
+
+def _lineup_summary(record, selected_week):
+    """Keep only the versioned record from the completed evaluation."""
+    if (not isinstance(record, dict) or set(record) != {'version', 'week', 'slots', 'sides'}
+            or record['version'] != 1 or type(record['week']) is not int
+            or record['week'] != selected_week or not 1 <= record['week'] <= 18
+            or type(record['slots']) is not int or not 0 <= record['slots'] <= 32
+            or not isinstance(record['sides'], dict) or set(record['sides']) != {'active', 'partner'}):
+        raise ValueError
+    for side in record['sides'].values():
+        if not isinstance(side, dict) or set(side) != {'weeks', 'changes'}:
+            raise ValueError
+        if not isinstance(side['weeks'], list) or len(side['weeks']) > 18:
+            raise ValueError
+        changes = side['changes']
+        if not isinstance(changes, dict) or set(changes) != {'entered', 'left'} or any(
+                not isinstance(names, list) or len(names) > 6
+                or any(not isinstance(name, str) or len(name) > 96 for name in names) for names in changes.values()):
+            raise ValueError
+        last = 0
+        for row in side['weeks']:
+            if not isinstance(row, list) or len(row) != 5:
+                raise ValueError
+            week, clock, state, before, after = row
+            if (type(week) is not int or not last < week <= 18
+                    or state not in (None, 'supported', 'provisional', 'unavailable', 'incompatible')
+                    or clock is not None and (not isinstance(clock, str) or len(clock) > 40
+                                               or datetime.fromisoformat(clock).tzinfo is None)):
+                raise ValueError
+            last = week
+            for phase in (before, after):
+                if not isinstance(phase, list) or len(phase) != 8:
+                    raise ValueError
+                starting, lineup, starters, depth, cover, covered, missing, quality = phase
+                if (lineup not in ('complete', 'partial', 'unavailable')
+                        or cover not in ('supported', 'partial', 'unavailable')
+                        or quality not in (None, 'current', 'provisional', 'unavailable')
+                        or any(v is not None and (type(v) not in (int, float) or not isfinite(v)) for v in (starting, depth))
+                        or type(starters) is not int or not 0 <= starters <= record['slots']
+                        or covered is not None and (type(covered) is not int or not 0 <= covered <= record['slots'])
+                        or missing is not None and (type(missing) is not int or not 0 <= missing <= 128)):
+                    raise ValueError
+    if len(json.dumps(record, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()) > LINEUP_SUMMARY_BYTES:
+        raise ValueError
+    return record
 
 
 def _scope(db, account):
@@ -74,6 +122,10 @@ def _snapshot(entry, scope):
     clean["scope"] = {"league": scope[1], "roster": scope[2]}
     clean["context"] = {k: context[k] for k in ("identity", "recorded_lineup_text",
         "acquisition_comparison", "draft_capital_record", "exploration", "proposal_presentation", "stale_reason") if k in context}
+    if context.get('recorded_lineup_summary') is not None:
+        clean['context']['recorded_lineup_summary'] = _lineup_summary(context['recorded_lineup_summary'],
+                                                                   clean['baseline'].get('week'))
+        clean['context'].pop('recorded_lineup_text', None)
     clean["context"]["identity"] = {k: v for k, v in identity.items() if k not in {"binding", "personalization"}}
     # The comparison consumes recorded structured evidence. Raw HTML and
     # session-bound metadata never become part of the durable record.

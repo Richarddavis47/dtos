@@ -150,6 +150,12 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
         granite, granite_rows, granite_service = fixture(editor.temp.name, GRANITE)
         historical_day = copy.deepcopy(day)
         finish(historical_day, copy.deepcopy(day_rows))
+        proof_without_clocks = copy.deepcopy(historical_day)
+        saved_without_clocks = proof_without_clocks['season_matchups']['pregame'][str(WEEK)]['matchups']['1']
+        saved_without_clocks.pop('projection_observed_at')
+        saved_without_clocks.pop('lineup_observed_at')
+        unverified_day = copy.deepcopy(proof_without_clocks)
+        unverified_day['season_matchups']['pregame'][str(WEEK)]['matchups']['1'].pop('capture_receipt')
         finish(granite, granite_rows, preserve_archive=False)
         datasets = {DAY: day, GRANITE: granite}
         sources = {DAY: day_service, GRANITE: granite_service}
@@ -175,10 +181,16 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
         for case, league_id, team, expected in (
             ('partial', DAY, 'Day Traders', 'Known submitted-starter subtotal'),
             ('saved', DAY, 'Day Traders', 'Recorded Nov 19, 2026 13:00 UTC'),
+            ('proof-without-clock', DAY, 'Day Traders', 'Pregame projection'),
+            ('unverified-capture', DAY, 'Day Traders', 'DTOS couldn’t verify that the saved projection was from before kickoff'),
             ('missing', GRANITE, 'Granite Gridiron', 'No pregame projection was saved for Week 11.'),
         ):
             if case == 'saved':
                 datasets[DAY] = historical_day
+            elif case == 'proof-without-clock':
+                datasets[DAY] = proof_without_clocks
+            elif case == 'unverified-capture':
+                datasets[DAY] = unverified_day
             if league_id == GRANITE:
                 self.assertEqual(editor.client.post(f'/account/leagues/{league_id}/activate', data={'csrf_token': editor.csrf},
                                                     follow_redirects=False).status_code, 303)
@@ -205,6 +217,12 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
                     self.assertIn(team, page.locator('.account-context').inner_text())
                     card = page.locator('.season-matchup').first
                     self.assertIn(expected, card.inner_text())
+                    if case == 'proof-without-clock':
+                        self.assertNotIn('Recorded Nov', card.inner_text())
+                        self.assertIn('8.00', card.inner_text())
+                    elif case == 'unverified-capture':
+                        self.assertIn('158.56', card.inner_text())
+                        self.assertNotIn('8.00', card.inner_text())
                     self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                     if case == 'partial':
                         self.assertIn('8.00', card.inner_text())
@@ -216,7 +234,7 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
                     elif case == 'saved':
                         self.assertIn('158.56', card.inner_text())
                         self.assertIn('2/4 slots projected · 1 empty · 1 missing a player projection', card.inner_text())
-                    else:
+                    elif case == 'missing':
                         self.assertIn('122.28', card.inner_text())
                     if folder := os.environ.get('DTOS_MATCHUP_EVIDENCE'):
                         page.screenshot(path=str(Path(folder) / f'{league_id}-{case}-{view}-{width}.png'), full_page=True)

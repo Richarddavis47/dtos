@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 from hashlib import sha256
@@ -533,6 +534,7 @@ def evaluate_trade_request(
     }
     evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
     evaluation["provenance"]["inputs"] = identity_input
+    evaluation['evaluated_at'] = datetime.now(timezone.utc).isoformat()
     from services.trade_decision import assessment_state, decision_context, selected_player_facts
     from services.trade_capital_inventory import capital_record, inventory_baseline
     evaluation['draft_capital_record'] = capital_record(workspace.get('capital_inventory') or inventory_baseline(data, active_id), proposal)
@@ -545,10 +547,7 @@ def evaluate_trade_request(
     if not deferred_detail:
         from services.trade_lineup_detail import bind_lineup_details
         bind_lineup_details(data, evaluation, projections, proposal)
-        from services.trade_evidence_limits import evidence_limitations
-        evaluation['evidence_limitations'] = evidence_limitations(evaluation)
-    from services.trade_explanation import render_trade_explanation
-    evaluation['explanation_html'] = render_trade_explanation(evaluation, league_id=identity_input['league_id'], _slot_details=not deferred_detail)
+    _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail)
     evaluation["actions"] = ["EDIT TRADE", "ADJUST OFFER"]
     if not evaluation["generated_trade_eligible"]:
         evaluation["repair_paths"] = ["MAKE THIS TRADE WORK", "ALTERNATIVE CONSTRUCTION", "ALTERNATIVE TARGET"]
@@ -1550,6 +1549,21 @@ def _trade_projection_service(data):
     return runtime.projection if runtime is not None else projection_service
 
 
+def _record_offer_evidence(evaluation, league_id, *, slot_details=True):
+    from services.trade_evidence_limits import evidence_limitations
+    from services.trade_explanation import render_trade_explanation
+    from services.trade_lineup_detail import lineup_detail_view, recorded_lineup_summary
+
+    view = None
+    if slot_details:
+        view = lineup_detail_view(evaluation)
+        evaluation['evidence_limitations'] = evidence_limitations(evaluation, lineup_view=view)
+        if (summary := recorded_lineup_summary(evaluation, view)) is not None:
+            evaluation['recorded_lineup_summary'] = summary
+    evaluation['explanation_html'] = render_trade_explanation(
+        evaluation, league_id=league_id, _slot_details=slot_details, _slot_view=view)
+
+
 def _with_lineup_details(data, response, reader):
     """Materialize only returned assessments, never all 180 searched packages.
 
@@ -1558,8 +1572,6 @@ def _with_lineup_details(data, response, reader):
     """
     from types import SimpleNamespace
     from services.trade_lineup_detail import bind_lineup_details
-    from services.trade_evidence_limits import evidence_limitations
-    from services.trade_explanation import render_trade_explanation
     seen = set()
 
     pending = [response]
@@ -1584,8 +1596,7 @@ def _with_lineup_details(data, response, reader):
                     assets_sent=tuple(SimpleNamespace(asset_id=pid, kind=kinds[pid]) for pid in proposal['assets_sent']),
                     assets_received=tuple(SimpleNamespace(asset_id=pid, kind=kinds[pid]) for pid in proposal['assets_received']))
                 bind_lineup_details(data, e, reader, p)
-            e['evidence_limitations'] = evidence_limitations(e)
-            e['explanation_html'] = render_trade_explanation(e, league_id=lid)
+            _record_offer_evidence(e, lid)
         for key in ('results', 'near_misses', 'exploratory_results', 'other_trade_ideas', 'variants', 'markets', 'returns'):
             pending.extend(row.get(key) or [])
     return response
