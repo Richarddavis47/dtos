@@ -1,0 +1,179 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 709ac8f..e589837 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.77 / build 2292 — Market evidence in My DTOS
++
++- Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.
++- Label ranks by their eligible Market universe or saved Custom order. Keep unranked assets visible without assigning a Neutral rank.
++
+ ## v1.22.76 / build 2291 — Trade evidence coverage
+ 
+ - Explain missing starter and reserve evidence by team, week and eligible slot in Trade and Front Office.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index ca854fb..05ea56a 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.77 / build 2292 — Market evidence in My DTOS
++
++- Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.
++- Label ranks by their eligible Market universe or saved Custom order. Keep unranked assets visible without assigning a Neutral rank.
++
+ ## v1.22.76 / build 2291 — Trade evidence coverage
+ 
+ - Trade shows which team and weeks are missing comparable starters, and names the missing player projection or backup evidence when it can locate the gap. Front Office shows weekly coverage from the same prepared roster data.
+diff --git a/app_metadata.py b/app_metadata.py
+index 419be07..2038efe 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.76"
+-PRODUCT_VERSION = "1.22.76"
+-BUILD_NUMBER = 2291
++VERSION = "1.22.77"
++PRODUCT_VERSION = "1.22.77"
++BUILD_NUMBER = 2292
+ RELEASE_CODENAME = "Trade Evidence Coverage"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/services/personal_rankings.py b/services/personal_rankings.py
+index 26eef04..826843e 100644
+--- a/services/personal_rankings.py
++++ b/services/personal_rankings.py
+@@ -142,8 +142,12 @@ def _asset_label(data, key, row=None):
+ 
+ 
+ def _rejected_row(data, key, row, code, reason, retryable=False):
++    kind = 'pick' if key.startswith('pick:') else 'player'
++    price = (row.get('values') or {}).get('market_value')
++    neutral_price = price if row.get('asset_id') == key and row.get('asset_type') == kind and _number(price) else None
+     return {'asset_id': key, 'label': _asset_label(data, key, row),
+             'position': 'PICK' if key.startswith('pick:') else str(row.get('position') or 'Unavailable'),
++            'market_value': neutral_price,
+             'code': code, 'reason': reason, 'retryable': retryable}
+ 
+ 
+@@ -488,7 +492,8 @@ def view_state(store, data, market_reader, account):
+         rejected = (universe.get('unavailable_rows') or {}).get(key) or {}
+         row = dict(current.get(key) or {'asset_id': key, 'label': rejected.get('label') or _asset_label(data, key),
+             'position': rejected.get('position') or ('PICK' if key.startswith('pick:') else 'Unavailable'),
+-            'market_value': None, 'owner_roster_id': rejected.get('owner_roster_id'), 'market_rank': None})
++            'market_value': rejected.get('market_value'), 'owner_roster_id': rejected.get('owner_roster_id'),
++            'market_rank': None, 'unavailable_code': rejected.get('code'), 'unavailable_reason': rejected.get('reason')})
+         row.update(rank=index, personal_rank=index if key in order_set and document else None,
+                    personal_value=values['values'].get(key), owned=row['owner_roster_id'] == membership.roster_id,
+                    preferences=preferences.get(key, {}), tier_start=key in ((document or {}).get('tiers') or []),
+diff --git a/static/js/personal_rankings.js b/static/js/personal_rankings.js
+index 14b2f2b..267eb0e 100644
+--- a/static/js/personal_rankings.js
++++ b/static/js/personal_rankings.js
+@@ -207,7 +207,9 @@
+       let details;
+       const handle = button('↕', `Reorder or drag ${label} to another overall position`, () => { details.open = !details.open; }, `${id}:drag`);
+       handle.disabled ||= !editable; handle.classList.add('personal-drag'); handle.draggable = !handle.disabled; handle.dataset.dragHandle = id; header.append(handle);
+-      const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${custom && row.custom_ranked === false ? 'Unranked' : rank + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${row.owned ? 'Your asset' : 'Not on your franchise'}`, 'muted')); header.append(identity); item.append(header);
++      const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
++      const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
++      const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
+       const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : row.personal_value_reason ? 'Personal value depends on missing prices' : 'Personal value needs evidence') : 'Create rankings to personalize')); identity.append(values);
+       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
+       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
+@@ -219,7 +221,7 @@
+       if (row.personal_value_reason) details.append(node('p', row.personal_value_reason, 'personal-qualification'));
+       details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openRows.add(id); else openRows.delete(id); });
+       const editing = node('div', null, 'personal-editing');
+-      if (row.market_rank != null) editing.append(node('p', `Current Market overall #${row.market_rank}${row.personal_rank != null ? ` · Your overall #${row.personal_rank}` : ''}`, 'muted'));
++      if (row.market_rank != null) editing.append(node('p', `Current Market overall #${row.market_rank} among assets eligible for Custom Rankings${row.personal_rank != null ? ` · Your saved overall #${row.personal_rank}` : ''}`, 'muted'));
+       const controls = node('div', null, 'personal-reorder');
+       const move = (destination, key = `${id}:position`) => {
+         if (!editable || !Number.isInteger(destination) || destination < 1 || destination > rankedCount) { error('Enter an available saved ranking position.'); return; }
+diff --git a/tests/test_beginner_browser.py b/tests/test_beginner_browser.py
+index 839e25f..24a6fa8 100644
+--- a/tests/test_beginner_browser.py
++++ b/tests/test_beginner_browser.py
+@@ -6,7 +6,7 @@ from pathlib import Path
+ from urllib.parse import urlsplit
+ from unittest.mock import AsyncMock, patch
+ 
+-from playwright.sync_api import sync_playwright
++from playwright.sync_api import expect, sync_playwright
+ from fastapi.testclient import TestClient
+ 
+ from routes.navigation import create_navigation_router
+@@ -71,7 +71,11 @@ class BeginnerBrowserTests(unittest.TestCase):
+                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                     player = page.locator('#full-roster a[href^="/players/"]').first
+                     player.click()
+-                    page.locator('#dtos-back').click()
++                    back = page.locator('#dtos-back')
++                    # Its initial link goes to Home until contextual navigation
++                    # binds the origin from this browser tab.
++                    expect(back).to_have_attribute('href', '/teams/1', timeout=8000)
++                    back.click()
+                     page.wait_for_url('**/teams/1')
+                     self.assertTrue(page.locator('#my-team-roster').evaluate('e=>e.open'))
+                     page.goto('https://dtos.test/trades/create')
+diff --git a/tests/test_personal_rankings_compatibility.py b/tests/test_personal_rankings_compatibility.py
+index 786c0bf..42bd248 100644
+--- a/tests/test_personal_rankings_compatibility.py
++++ b/tests/test_personal_rankings_compatibility.py
+@@ -158,6 +158,14 @@ class PersonalCompatibilityRecoveryTests(unittest.TestCase):
+         issue = self.issue('pick:2028:1:4')
+         self.assertEqual(issue['code'], 'pick_ownership_unavailable')
+         self.assertIn('exact pick', issue['reason'])
++        rows = {row['asset_id']: row for row in self.state()['rows']}
++        saved_pick = rows['pick:2028:1:4']
++        self.assertEqual(saved_pick['market_value'], 500)
++        self.assertEqual(saved_pick['unavailable_code'], 'pick_ownership_unavailable')
++        for field in ('market_rank', 'personal_value', 'owner_roster_id'):
++            self.assertIsNone(saved_pick[field])
++        self.assertEqual(saved_pick['personal_rank'], saved['order'].index('pick:2028:1:4') + 1)
++        self.assertEqual(rows['pick:2028:1:5']['market_value'], 250)
+         self.assertEqual(self.saved(), saved)
+ 
+     def test_multiple_blockers_single_asset_recovery_preserves_intent_and_other_tiers(self):
+diff --git a/tests/test_personal_rankings_recovery_browser.py b/tests/test_personal_rankings_recovery_browser.py
+index 653c6a2..7e5d2fd 100644
+--- a/tests/test_personal_rankings_recovery_browser.py
++++ b/tests/test_personal_rankings_recovery_browser.py
+@@ -24,6 +24,35 @@ VIEWPORTS = ((320, 432), (375, 667), (390, 844), (1280, 900))
+ 
+ 
+ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
++    def test_exact_pick_price_remains_visible_without_ownership_or_neutral_rank(self):
++        fixture = self.fixture()
++        saved = self.saved(fixture)
++        fixture.data['teams'][0]['picks_owned'].clear()
++        price_row = next(row for row in fixture.market.rows if row['asset_id'] == 'pick:2028:1:1')
++        price_row['values']['market_value'] = 0
++        with sync_playwright() as engine:
++            browser = launch_chromium(engine, headless=True)
++            try:
++                for width, height in VIEWPORTS:
++                    with self.subTest(width=width):
++                        page = fixture.browser_page(browser, width, height)
++                        page.goto('https://dtos.test/account/my-dtos')
++                        self.loaded(page)
++                        page.locator('#personal-position').select_option('PICK')
++                        pick = page.locator('[data-asset-id="pick:2028:1:1"]')
++                        self.evidence('pick-unconfirmed-owner', page, fixture.client.get('/api/my-dtos').json(), width, height)
++                        self.assertIn('Market 0', pick.inner_text())
++                        self.assertIn('Ownership unconfirmed', pick.inner_text())
++                        self.assertIn('Original franchise 1', pick.inner_text())
++                        self.assertIn('Market 80', page.locator('[data-asset-id="pick:2028:1:2"]').inner_text())
++                        page.locator('#personal-neutral').click()
++                        self.loaded(page)
++                        self.assertTrue(pick.locator('strong').inner_text().startswith('Unranked '))
++                        page.close()
++            finally:
++                browser.close()
++        self.assertEqual(self.saved(fixture)['order'], saved['order'])
++
+     def test_priced_inactive_asset_survives_read_retry_and_keeps_playing_qualification(self):
+         with sync_playwright() as engine:
+             browser = launch_chromium(engine, headless=True)
