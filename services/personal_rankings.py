@@ -142,8 +142,12 @@ def _asset_label(data, key, row=None):
 
 
 def _rejected_row(data, key, row, code, reason, retryable=False):
+    kind = 'pick' if key.startswith('pick:') else 'player'
+    price = (row.get('values') or {}).get('market_value')
+    neutral_price = price if row.get('asset_id') == key and row.get('asset_type') == kind and _number(price) else None
     return {'asset_id': key, 'label': _asset_label(data, key, row),
             'position': 'PICK' if key.startswith('pick:') else str(row.get('position') or 'Unavailable'),
+            'market_value': neutral_price,
             'code': code, 'reason': reason, 'retryable': retryable}
 
 
@@ -488,7 +492,8 @@ def view_state(store, data, market_reader, account):
         rejected = (universe.get('unavailable_rows') or {}).get(key) or {}
         row = dict(current.get(key) or {'asset_id': key, 'label': rejected.get('label') or _asset_label(data, key),
             'position': rejected.get('position') or ('PICK' if key.startswith('pick:') else 'Unavailable'),
-            'market_value': None, 'owner_roster_id': rejected.get('owner_roster_id'), 'market_rank': None})
+            'market_value': rejected.get('market_value'), 'owner_roster_id': rejected.get('owner_roster_id'),
+            'market_rank': None, 'unavailable_code': rejected.get('code'), 'unavailable_reason': rejected.get('reason')})
         row.update(rank=index, personal_rank=index if key in order_set and document else None,
                    personal_value=values['values'].get(key), owned=row['owner_roster_id'] == membership.roster_id,
                    preferences=preferences.get(key, {}), tier_start=key in ((document or {}).get('tiers') or []),

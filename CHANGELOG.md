@@ -1,3 +1,8 @@
+## v1.22.77 / build 2292 — Market evidence in My DTOS
+
+- Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.
+- Label ranks by their eligible Market universe or saved Custom order. Keep unranked assets visible without assigning a Neutral rank.
+
 ## v1.22.76 / build 2291 — Trade evidence coverage
 
 - Explain missing starter and reserve evidence by team, week and eligible slot in Trade and Front Office.
