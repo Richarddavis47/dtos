@@ -1,0 +1,986 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a97d437..0bc4251 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.75 / build 2290 — Matchup projection evidence
++
++- Keep final Sleeper scores visible and show a dated pregame projection when it matches the recorded lineup and league scoring.
++- Show supported submitted-starter subtotals, slot coverage, and the reason a player or full lineup projection is missing.
++
+ ## v1.22.74 / build 2289 — Player results and rank context
+ 
+ - Show supported prior-season Sleeper scoring samples on Player Details with the season, sample size and scoring limits.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 229eba2..f6972fe 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.75 / build 2290 — Matchup projection evidence
++
++- A saved Sleeper pregame projection appears beside the final score when the timestamp, lineup and scoring rules match. Matchups without a verified snapshot explain why the projection is withheld.
++- Incomplete submitted lineups show the supported projected subtotal and count empty slots separately from missing projections. Official scores and optimal lineup projections remain separate.
++
+ ## v1.22.74 / build 2289 — Player results and rank context
+ 
+ - Player Details and History use the same retained Sleeper scores. Withheld averages explain missing scores or incompatible scoring rules, and recorded zeroes count.
+diff --git a/app_metadata.py b/app_metadata.py
+index 1c8334d..b8b91c4 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.74"
+-PRODUCT_VERSION = "1.22.74"
+-BUILD_NUMBER = 2289
+-RELEASE_CODENAME = "Player Results and Rank Context"
++VERSION = "1.22.75"
++PRODUCT_VERSION = "1.22.75"
++BUILD_NUMBER = 2290
++RELEASE_CODENAME = "Matchup Projection Evidence"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/services/matchup_projections.py b/services/matchup_projections.py
+new file mode 100644
+index 0000000..8f6eb64
+--- /dev/null
++++ b/services/matchup_projections.py
+@@ -0,0 +1,188 @@
++"""Compact Sleeper projection evidence for exact submitted weekly lineups."""
++from collections import Counter
++
++from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD, player_kickoff, timestamp
++from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
++from src.core.projection_intelligence.service import projection_row_compatible, snapshot_compatibility
++
++ARCHIVE_METHOD = 'sleeper-submitted-pregame-v1'
++
++PLAYER_GAPS = {
++    'empty': 'Empty submitted slot. No player is assigned.',
++    'duplicate': 'This player appears in more than one submitted slot. Verify the lineup in Sleeper.',
++    'missing': 'Sleeper did not supply a projection for this player and week.',
++    'conflict': 'This player’s projection does not match the selected player, week, season or scoring rules.',
++    'NO_SCORING_STATISTICS': 'Sleeper supplied a record without usable scoring statistics.',
++    'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
++    'no_points': 'The prepared Sleeper record does not establish projected points.',
++}
++
++
++def starting_slots(league, data=None):
++    positions = (data or {}).get('roster_positions') or league.get('roster_positions') or []
++    return [slot for slot in positions if slot not in {'BN', 'BENCH', 'IR', 'TAXI', 'RESERVE'}]
++
++
++def starter_ids(row):
++    return [str(pid) if pid is not None else '' for pid in row.get('starters') or []]
++
++
++def player_projection(snapshot, pid):
++    row = ((snapshot or {}).get('players') or {}).get(pid)
++    if not row:
++        return None, {}, 'missing'
++    if (not projection_row_compatible(snapshot, pid, row)
++            or row.get('provider') not in (None, 'Sleeper')
++            or row.get('provider_id') not in (None, 'sleeper_projections')
++            or (row.get('league_id') is not None and str(row['league_id']) != str(snapshot.get('league_id')))):
++        return None, {}, 'conflict'
++    if row.get('missing_projection_reason') == 'NO_PLAYER_RECORD':
++        return None, row, 'missing'
++    value = score_number(row.get('canonical_projection'))
++    if value is not None:
++        return value, row, None
++    missing = row.get('missing_projection_reason')
++    return None, row, missing if missing in PLAYER_GAPS else 'no_points'
++
++
++def _scoring(data):
++    league = data.get('league') or {}
++    native = league.get('scoring_settings') or {}
++    scoring = data.get('scoring_settings') or native
++    if (not isinstance(scoring, dict) or not scoring or (native and native != scoring)
++            or any(score_number(value) is None for value in scoring.values())):
++        return None
++    return scoring_identity(scoring)
++
++
++def _clocks(record):
++    projection = timestamp(record.get('projection_observed_at'))
++    lineup = timestamp(record.get('lineup_observed_at'))
++    kickoff = timestamp(record.get('first_kickoff'))
++    return (projection, lineup, kickoff) if projection and lineup and kickoff and max(projection, lineup) < kickoff else None
++
++
++def capture_pregame(data, snapshot):
++    """Use the already prepared source lineup, source publication and kickoff facts.
++
++    One compact observation per matchup/week. No archive query or source read. An
++    older prepared cache can supply the same evidence on the next ordinary sync.
++    """
++    league = data.get('league') or {}
++    prepared = data.get('season_matchups') or {}
++    league_id, season = str(league.get('league_id') or ''), str(league.get('season') or '')
++    week = data.get('week')
++    completed = (league.get('settings') or {}).get('last_scored_leg')
++    slots, fingerprint = starting_slots(league, data), _scoring(data)
++    projection_scoring = (snapshot or {}).get('scoring_settings') if isinstance(snapshot, dict) else None
++    if (not league_id or not season.isdigit() or not fingerprint or not slots
++            or not 1 <= len(slots) <= 32 or type(week) is not int or not 1 <= week <= 18
++            or league.get('status') != 'in_season' or (league.get('settings') or {}).get('best_ball') != 0
++            or type(completed) is not int or week <= completed
++            or prepared.get('league_id') != league_id or prepared.get('season') != season
++            or prepared.get('scoring_fingerprint') != fingerprint
++            or snapshot_compatibility(snapshot)[0] != 'compatible'
++            or snapshot.get('league_id') != league_id or str(snapshot.get('season')) != season
++            or snapshot.get('week') != week or snapshot.get('canonical_provider') != 'Sleeper'
++            or not snapshot.get('sleeper_evidence_snapshot_id') or not snapshot.get('projection_snapshot_id')
++            or projection_scoring != (data.get('scoring_settings') or league.get('scoring_settings'))):
++        return None
++    evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
++    rows = evidence.get('rows') or []
++    schedule = (data.get('team_strength') or {}).get('lineup_review_schedule') or {}
++    if (evidence.get('availability') != 'available' or not 2 <= len(rows) <= 32
++            or schedule.get('method') != SCHEDULE_METHOD or str(schedule.get('season')) != season):
++        return None
++    projection_clock = timestamp(snapshot.get('generated_at'))
++    lineup_clock = timestamp(evidence.get('observed_at'))
++    if projection_clock is None or lineup_clock is None:
++        return None
++    pairs = {}
++    for row in rows:
++        if type(row.get('matchup_id')) is int and row['matchup_id'] > 0:
++            pairs.setdefault(row['matchup_id'], []).append(row)
++    records = {}
++    for mid, pair in pairs.items():
++        roster_ids = [row['roster_id'] for row in pair]
++        if len(pair) != 2 or len(set(roster_ids)) != 2 or any(score_number(row.get('points')) not in (None, 0) for row in pair):
++            continue
++        teams = {}
++        kickoffs = []
++        for row in pair:
++            players = starter_ids(row)
++            named = [pid for pid in players if pid != '0']
++            if len(players) != len(slots) or not named or '' in named or len(set(named)) != len(named):
++                break
++            values = []
++            for pid in players:
++                if pid == '0':
++                    values.append(None)
++                    continue
++                value, player, _ = player_projection(snapshot, pid)
++                kickoff = player_kickoff(data, schedule, week, pid, player, {})
++                if kickoff is None or max(projection_clock, lineup_clock) >= kickoff:
++                    break
++                values.append(value)
++                kickoffs.append(kickoff)
++            if len(values) != len(slots):
++                break
++            teams[str(row['roster_id'])] = {'starters': players, 'points': values}
++        if len(teams) == 2 and any(point is not None for team in teams.values() for point in team['points']):
++            records[str(mid)] = {'projection_observed_at': projection_clock.isoformat(),
++                                 'lineup_observed_at': lineup_clock.isoformat(),
++                                 'first_kickoff': min(kickoffs).isoformat(),
++                                 'projection_id': snapshot['projection_snapshot_id'],
++                                 'source_reference': snapshot['sleeper_evidence_snapshot_id'],
++                                 'teams': teams}
++    if not records:
++        return None
++    archive = dict(league_id=league_id, season=season, week=week, scoring_fingerprint=fingerprint,
++                   method=ARCHIVE_METHOD, slots=slots, matchups=records)
++    previous = (prepared.get('pregame') or {}).get(str(week)) or {}
++    if all(previous.get(key) == archive[key] for key in ('league_id', 'season', 'week', 'scoring_fingerprint', 'method', 'slots')):
++        for mid, record in (previous.get('matchups') or {}).items():
++            prior = _clocks(record)
++            current = _clocks(records[mid]) if mid in records else None
++            if prior and ((current is None and len(records) < 16) or (current and prior[:2] > current[:2])):
++                records[mid] = record
++    return archive
++
++
++def historical_lineup_projection(data, prepared, rows, row, week, slots):
++    """Read the bounded archive without opening a projection store or using hindsight."""
++    league = data.get('league') or {}
++    if (league.get('settings') or {}).get('best_ball') == 1:
++        return None, 'Best ball determines the scoring lineup after games. No submitted-lineup projection applies.'
++    archive = (prepared.get('pregame') or {}).get(str(week)) or {}
++    mid = row.get('matchup_id')
++    saved = (archive.get('matchups') or {}).get(str(mid)) or {}
++    if not saved:
++        return None, f'No pregame projection was saved for Week {week}.'
++    if (archive.get('method') != ARCHIVE_METHOD or archive.get('league_id') != str(league.get('league_id'))
++            or archive.get('season') != str(league.get('season')) or archive.get('week') != week
++            or not _clocks(saved) or not saved.get('projection_id') or not saved.get('source_reference')):
++        return None, 'The saved projection could not be verified as pregame evidence for this matchup.'
++    fingerprint = _scoring(data)
++    if not fingerprint or archive.get('scoring_fingerprint') != fingerprint:
++        return None, 'The saved projection used different or unverified league scoring rules.'
++    teams = saved.get('teams') or {}
++    roster = teams.get(str(row['roster_id'])) or {}
++    ids = starter_ids(row)
++    named = [pid for pid in ids if pid != '0']
++    points = roster.get('points')
++    if (mid is None or set(teams) != {str(member['roster_id']) for member in rows if member.get('matchup_id') == mid}
++            or len(teams) != 2 or archive.get('slots') != slots or roster.get('starters') != ids
++            or len(ids) != len(slots) or '' in named or len(set(named)) != len(named)
++            or not isinstance(points, list) or len(points) != len(ids)
++            or any(value is not None and (pid == '0' or score_number(value) is None) for pid, value in zip(ids, points))):
++        return None, 'The saved projection does not match the submitted lineup or starting slots on record.'
++    return {'points': dict(zip(ids, points)), 'observed_at': saved['projection_observed_at'],
++            'lineup_observed_at': saved['lineup_observed_at']}, None
++
++
++def lineup_gaps(lineup, expected):
++    """Separate slots, source gaps and absent submitted assignments."""
++    counts = Counter(player['projection_gap'] for player in lineup if player['projection_gap'])
++    return {'empty': counts['empty'], 'missing': sum(counts[key] for key in
++            ('missing', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'no_points')),
++            'conflict': counts['conflict'] + counts['duplicate'], 'unrecorded': max(0, expected - len(lineup))}
+diff --git a/services/matchup_season.py b/services/matchup_season.py
+index 2c13b98..804e80f 100644
+--- a/services/matchup_season.py
++++ b/services/matchup_season.py
+@@ -11,6 +11,10 @@ import math
+ from decimal import Decimal
+ from typing import Any
+ 
++from services.matchup_projections import (
++    ARCHIVE_METHOD, PLAYER_GAPS, historical_lineup_projection, lineup_gaps,
++    player_projection, starter_ids, starting_slots,
++)
+ from src.core.intelligence.season_calendar import matchup_calendar
+ from src.core.history_context.playoffs import playoff_facts
+ from src.core.intelligence.team_strength import compatible_profile
+@@ -133,6 +137,13 @@ async def prepare_season_matchups(league: dict, current_week: int, current_rows:
+     semantic = {**result, 'weeks': {key: {k: v for k, v in row.items() if k not in {'observed_at', 'last_attempt_at'}} for key, row in evidence.items()}}
+     result["semantic_generation"] = hashlib.sha256(json.dumps(semantic, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+     result["observed_at"] = observed_at
++    if (previous.get('league_id') == result['league_id'] and previous.get('season') == result['season']
++            and previous.get('methodology') == METHOD):
++        archives = previous.get('pregame') or {}
++        retained = {str(week): archives[str(week)] for week in range(1, 19) if str(week) in archives
++                    and archives[str(week)].get('method') == ARCHIVE_METHOD}
++        if retained:
++            result['pregame'] = retained
+     return result
+ 
+ 
+@@ -275,12 +286,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+     # concrete IDs are withheld until all preceding rounds have completed.
+     postseason = _postseason(prepared, calendar, week, completed) if compatible else {"pairs": {}, "byes": []}
+     locked = not component or bool(postseason["pairs"] or postseason["byes"])
+-    pinned = projection_service.snapshot() if projection_service is not None else None
++    pinned = projection_service.snapshot() if projection_service is not None and not historical else None
+     snapshot = None
++    projection_reason = 'No prepared Sleeper projections cover this league and week. Check the league refresh status.'
+     scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
+-    if (not historical and pinned and str(pinned.get("league_id")) == league_id
+-            and str(pinned.get("season")) == season and pinned.get("horizon_generation")
+-            and pinned.get('scoring_settings', {}) == scoring):
++    if pinned and (str(pinned.get('league_id')) != league_id or str(pinned.get('season')) != season
++                   or pinned.get('scoring_settings', {}) != scoring):
++        projection_reason = 'The prepared projections do not match this league, season or scoring rules. Check the league refresh status.'
++    elif pinned and pinned.get('horizon_generation'):
+         candidate = projection_service.week_snapshot(week, generation_snapshot=pinned)
+         if (candidate and str(candidate.get("league_id")) == league_id
+                 and str(candidate.get("season")) == season and candidate.get("week") == week
+@@ -292,13 +305,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+                        else pinned['horizon_snapshot_ids'].get(str(week)))))
+                 and candidate.get('scoring_settings', {}) == scoring):
+             snapshot = candidate
++        elif candidate:
++            projection_reason = 'The prepared projection snapshot does not match the selected week or scoring publication. Check the league refresh status.'
+     teams = {int(t["roster_id"]): t for t in data.get("teams") or [] if str(t.get("roster_id")).isdecimal()}
+     preview = preview_roster_id is not None
+     strength = compatible_profile(data, pinned) if snapshot and not historical and not preview else None
+     refresh = (projection_service.refresh_evidence(pinned) if not preview and pinned and hasattr(projection_service, 'refresh_evidence') else {})
+     players = data.get("players") or {}
+-    slots = [slot for slot in data.get("roster_positions") or league.get('roster_positions') or []
+-             if slot not in {"BN", "BENCH", "IR", "TAXI", "RESERVE"}]
++    slots = starting_slots(league, data)
+     groups: dict[str, list] = {}
+     rows = evidence.get("rows") or []
+     if preview:
+@@ -315,29 +329,31 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+         if review_roster_id is not None and rid != review_roster_id:
+             continue
+         team = teams.get(rid, {})
+-        starter_ids = [str(pid) for pid in row.get("starters") or []]
+-        def player_row(pid, slot, actual):
++        submitted_ids = starter_ids(row)
++        duplicates = {pid for pid in submitted_ids if pid not in ('', '0') and submitted_ids.count(pid) > 1}
++        saved, saved_reason = historical_lineup_projection(data, prepared, rows, row, week, slots) if historical else (None, None)
++        def player_row(pid, slot, actual, *, submitted=False):
+             player = players.get(pid) or {}
+-            projection = ((snapshot or {}).get("players") or {}).get(pid) or {}
+-            from src.core.projection_intelligence.service import projection_row_compatible
+             from src.core.intelligence.lineup_review import player_identity
+             identity = player_identity(players, pid, season=season, league_id=league_id)
+-            admitted = snapshot is not None and projection_row_compatible(snapshot, pid, projection)
+-            value = number(projection.get("canonical_projection")) if admitted else None
+-            reason = None
++            value, projection, gap, reason = None, {}, None, None
+             if pid == '0':
+-                reason = 'Empty submitted slot; no player projection is assigned.'
++                gap = 'empty'
++            elif submitted and pid in duplicates:
++                gap = 'duplicate'
++            elif not pid:
++                gap = 'conflict'
+             elif historical:
+-                reason = 'Historical pregame projections are not retained for this matchup; current projections are not substituted.'
++                if saved and submitted:
++                    value = number(saved['points'].get(pid))
++                    if value is None:
++                        reason = 'The saved pregame snapshot did not include a verified projection for this starter.'
++                        gap = 'no_points'
+             elif snapshot is None:
+-                reason = 'Compatible weekly projections are not prepared for this league and scoring setup. Retry after the league refresh.'
+-            elif not admitted:
+-                reason = 'This player’s projection does not match the selected week, season or scoring publication. Retry after the league refresh.'
+-            elif value is None:
+-                reasons = {'NO_PLAYER_RECORD': 'No matching player-week projection record was supplied.',
+-                           'NO_SCORING_STATISTICS': 'A player-week record was supplied without usable scoring statistics.',
+-                           'UNSUPPORTED_SCORING': 'The supplied statistics cannot establish points in this league’s scoring setup.'}
+-                reason = reasons.get(projection.get('missing_projection_reason')) or 'No compatible projection is prepared for this player and week. Missing evidence is not zero.'
++                reason = projection_reason
++            else:
++                value, projection, gap = player_projection(snapshot, pid)
++            reason = reason or PLAYER_GAPS.get(gap)
+             return {"player_id": pid, "name": "Empty slot" if pid == '0' else identity['name'],
+                            "position": identity['position'], "nfl_team": player.get("team"),
+                            "status": player.get("injury_status") or player.get("status"),
+@@ -345,26 +361,35 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+                            "actual": actual, "projection": value,
+                            "projection_display": projection.get("sleeper_web_display_projection") if value is not None else None,
+                            "projection_display_reason": reason or projection.get("display_reason"),
+-                           "availability_reason": reason}
++                           "availability_reason": reason, "projection_gap": gap,
++                           "show_projection": not historical or (saved is not None and submitted)}
+         lineup = []
+-        for index, pid in enumerate(starter_ids):
++        for index, pid in enumerate(submitted_ids):
+             actual = source_player_actual(row, pid, index)
+-            lineup.append(player_row(pid, slots[index] if index < len(slots) else "Source starter", actual))
++            lineup.append(player_row(pid, slots[index] if index < len(slots) else "Source starter", actual, submitted=True))
+         supported = [p["projection"] for p in lineup if p["projection"] is not None]
+         total = float(sum((Decimal(str(value)) for value in supported), Decimal(0))) if supported else None
+         complete = bool(slots) and len(lineup) == len(slots) and len(supported) == len(slots)
++        gap_counts = lineup_gaps(lineup, len(slots))
++        gap_counts['conflict'] += max(0, len(lineup) - len(slots))
++        projection_fields = {
++            'projection': total if complete else None, 'known_subtotal': total,
++            'supported_slots': len(supported), 'expected_slots': len(slots), 'empty_slots': gap_counts['empty'],
++            'projection_gaps': gap_counts, 'projection_reason': saved_reason if historical else (None if snapshot else projection_reason),
++            'pregame_observed_at': saved['observed_at'] if saved else None,
++            'pregame_lineup_observed_at': saved['lineup_observed_at'] if saved else None,
++        }
+         score = number(row.get("custom_points"))
+         if score is None:
+             score = number(row.get("points"))
+         if preview:
+             groups.setdefault(str(row["matchup_id"]), []).append({
+                 "roster_id": rid, "team": team.get("team_name") or f"Franchise {rid}",
+-                "actual": score, "projection": total if complete else None,
+-                "known_subtotal": total, "supported_slots": len(supported), "expected_slots": len(slots),
++                "actual": score, **projection_fields,
+             })
+             continue
+         bench = [player_row(str(pid), "Non-starter", source_player_actual(row, str(pid)))
+-                 for pid in row.get("players") or [] if str(pid) not in starter_ids]
++                 for pid in row.get("players") or [] if str(pid) not in submitted_ids]
+         # Weekly sources do not retain historical IR/taxi assignments. Current
+         # roster facts may classify only the current selected week, never history.
+         reserve, taxi = [], []
+@@ -387,9 +412,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+         side = {"roster_id": rid, "team": team.get("team_name") or f"Franchise {rid}", "lineup": lineup, "bench": bench,
+                 "owner": team.get("owner"), "avatar": team.get("avatar"),
+                 "reserve": reserve, "taxi": taxi, "roster_sections_available": roster_sections_available,
+-                "actual": score, "projection": total if complete else None,
+-                "known_subtotal": total, "supported_slots": len(supported), "empty_slots": empty, "expected_slots": len(slots),
+-                "lineup_review_baseline": review_baseline,
++                "actual": score, **projection_fields,
++                "lineup_review_baseline": review_baseline if not historical else None,
+                 "coverage": "complete" if complete else "partial" if supported else "unavailable"}
+         weekly_strength = (((strength or {}).get('teams') or {}).get(str(rid), {}).get('weekly') or {})
+         weekly_strength = weekly_strength.get(week, weekly_strength.get(str(week))) or {}
+diff --git a/services/sleeper.py b/services/sleeper.py
+index 6ec9c4b..7704f20 100644
+--- a/services/sleeper.py
++++ b/services/sleeper.py
+@@ -227,10 +227,18 @@ async def _sync_sleeper(
+                     sleeper_get(client, "/players/nfl/trending/drop?lookback_hours=24&limit=50"),
+                 )
+                 from services.matchup_season import prepare_season_matchups
++                from services.matchup_projections import capture_pregame
++                previous_data = last_valid['data']
++                previous_matchups = previous_data.get('season_matchups')
++                prior_pregame = capture_pregame(previous_data, previous_data.get('projection_intelligence'))
++                if prior_pregame:
++                    previous_matchups = dict(previous_matchups, pregame={
++                        **(previous_matchups.get('pregame') or {}), str(prior_pregame['week']): prior_pregame,
++                    })
+                 season_matchups = await prepare_season_matchups(
+                     league, matchup_week, matchups,
+                     lambda path: sleeper_get(client, path), observed_at=utcnow().isoformat(),
+-                    previous=(state.get("data") or {}).get("season_matchups"),
++                    previous=previous_matchups,
+                     nfl_state=nfl_state,
+                 )
+                 from src.core.history_context.transaction_periods import acquire_previous_periods
+@@ -604,6 +612,9 @@ async def _sync_sleeper(
+                 except Exception:
+                     state['data'].pop('team_strength', None)
+                     logger.exception('Team Strength preparation unavailable; projection evidence remains separate')
++                pregame = capture_pregame(state['data'], projections.snapshot())
++                if pregame:
++                    season_matchups.setdefault('pregame', {})[str(pregame['week'])] = pregame
+                 diagnostics.mark('team_strength')
+                 with lifecycle_coordinator.phase("valuation_intelligence") as phase:
+                     from services.player_evidence import prepare_player_production
+diff --git a/services/weekly_report.py b/services/weekly_report.py
+index fc40ce0..e2add90 100644
+--- a/services/weekly_report.py
++++ b/services/weekly_report.py
+@@ -56,7 +56,8 @@ def weekly_facts(data, week, projection_service=None, *, cached_season=None):
+         for side in sides:
+             rid = side['roster_id']
+             participation[rid] = {'matchup_reference': identity, 'actual': side['actual'],
+-                'projection': side['projection'], 'projection_coverage': side['coverage'],
++                'projection': side['projection'] if state != 'completed' else None,
++                'projection_coverage': side['coverage'] if state != 'completed' else 'unavailable',
+                 'submitted_players': [{k: p[k] for k in ('player_id', 'actual')} for p in side['lineup']],
+                 'status': 'weekly_tie' if final and tie else 'weekly_win' if final and rid == winner else 'weekly_loss' if final else view['states'][mid]}
+     byes = {b['roster_id'] for b in view['byes']} if valid else set()
+diff --git a/src/core/fois/process_execution.py b/src/core/fois/process_execution.py
+index 00c9dd1..b8afdf0 100644
+--- a/src/core/fois/process_execution.py
++++ b/src/core/fois/process_execution.py
+@@ -232,6 +232,8 @@ def compact_fois_input(data: dict[str, Any]) -> dict[str, Any]:
+         for name in ("league", "league_settings", "scoring_settings", "roster_positions", "teams", "brain_semantic_metrics", "season_matchups")
+         if name in data
+     }
++    if 'season_matchups' in compact:
++        compact['season_matchups'] = {key: value for key, value in compact['season_matchups'].items() if key != 'pregame'}
+     # The history store resolves eligibility from normalized identities, not
+     # current team rows. Keep the minimal complete global identity projection:
+     # historical players may no longer appear on any current league roster.
+diff --git a/src/core/history_context/store.py b/src/core/history_context/store.py
+index 77d7a0a..4acdbff 100644
+--- a/src/core/history_context/store.py
++++ b/src/core/history_context/store.py
+@@ -81,7 +81,7 @@ class CanonicalHistoryStore:
+             "draft_picks": data.get("draft_picks") or [], "traded_picks": data.get("traded_picks") or [],
+             "pick_ledger": data.get("pick_ledger"),
+             "season_matchups": {k: v for k, v in (data.get('season_matchups') or {}).items()
+-                                if k != 'observed_at'},
++                                if k not in {'observed_at', 'pregame'}},
+         }
+         with self._lock:
+             # Merge against the actual latest identity while holding the existing
+diff --git a/src/core/inspection/live.py b/src/core/inspection/live.py
+index 3a7a744..cf3aadf 100644
+--- a/src/core/inspection/live.py
++++ b/src/core/inspection/live.py
+@@ -168,13 +168,15 @@ def prepared_matchup_semantic(data: dict, matchup_id: str, projection_snapshot:
+     teams = []
+     for side in sides:
+         total = {'canonical_projection': side['projection'], 'availability': 'available' if side['projection'] is not None else 'unavailable',
+-                 'known_subtotal': side['known_subtotal']}
++                 'known_subtotal': side['known_subtotal'], 'reason': side['projection_reason']}
+         starters = []
+         for player in side['lineup']:
+             canonical = {'canonical_projection': player['projection'], 'sleeper_web_display_projection': player['projection_display'], 'provider': 'Sleeper'}
+             starters.append({'player_id': player['player_id'], 'player_name': player['name'], 'position': player['position'],
+                              'lineup_slot': player['slot'], 'canonical': canonical,
+-                             'displayed': {**canonical, 'actual_points': player['actual']}})
++                             'displayed': {**canonical, 'actual_points': player['actual'],
++                                           'projection_reason': player['availability_reason'],
++                                           'show_projection': player['show_projection']}})
+         teams.append({'roster_id': side['roster_id'], 'team_name': side['team'], 'actual_score': side['actual'],
+                       'starters': starters, 'canonical_totals': total, 'displayed_totals': dict(total),
+                       'optimal': side['optimal'], 'coverage': {'canonical': f'{side["supported_slots"]}/{side["expected_slots"]}',
+diff --git a/src/core/inspection/projection_contract.py b/src/core/inspection/projection_contract.py
+index c7c509c..0edec8a 100644
+--- a/src/core/inspection/projection_contract.py
++++ b/src/core/inspection/projection_contract.py
+@@ -41,8 +41,10 @@ def projection_total_mismatches(
+     normalized_card_text = normalized_manager_text(card_text)
+     unavailable_label = normalized_manager_text("Projection unavailable")
+     if availability == "unavailable" or total is None:
+-        return [] if unavailable_label in normalized_card_text else ["missing_projection_total_state_missing"]
+-    if unavailable_label in normalized_card_text:
++        reason = normalized_manager_text((team.get('canonical_totals') or {}).get('reason'))
++        clearly_withheld = unavailable_label in normalized_card_text or 'no full projection' in normalized_card_text or (reason and reason in normalized_card_text)
++        return [] if clearly_withheld else ["missing_projection_total_state_missing"]
++    if unavailable_label in normalized_card_text or 'no full projection' in normalized_card_text:
+         return ["available_projection_total_rendered_unavailable"]
+     value = float(total)
+     accepted = {str(total), f"{value:g}", f"{value:.1f}", f"{value:.2f}"}
+@@ -62,7 +64,7 @@ def matchup_projection_mismatches(
+             mismatches.append("team_name_missing")
+         total = (team.get("canonical_totals") or {}).get("canonical_projection")
+         unavailable_aggregate = unavailable_aggregate and total is None
+-        projection_expected = state == "pregame" or total is not None
++        projection_expected = state == "pregame" or total is not None or bool((team.get('canonical_totals') or {}).get('reason'))
+         for starter in team.get("starters") or []:
+             displayed = starter.get("canonical") or {}
+             canonical = displayed.get("canonical_projection")
+@@ -78,21 +80,25 @@ def matchup_projection_mismatches(
+                 field for card in matching_cards for field in _card_semantic_fields(card)
+                 if field.get("field") == "pregame_projection"
+             ]
++            if (starter.get('displayed') or {}).get('show_projection') is False:
++                if canonical is not None or contracts:
++                    mismatches.append('historical_projection_state_mismatch')
++                continue
+             if canonical is not None:
+                 expected = displayed.get("sleeper_web_display_projection") or f"{float(canonical):.2f}"
+                 if not any(
+                     field.get("availability") == "available"
+                     and field.get("value") == expected
+-                    and normalized_manager_text("Pregame projection")
+-                    in normalized_manager_text(field.get("text"))
++                    and any(label in normalized_manager_text(field.get('text')) for label in ('pregame projection', 'sleeper projection'))
+                     and expected in str(field.get("text") or "")
+                     for field in contracts
+                 ):
+                     mismatches.append("canonical_projection_mismatch")
+             elif not any(
+                 field.get("availability") == "unavailable"
+-                and normalized_manager_text("Projection unavailable")
+-                in normalized_manager_text(field.get("text"))
++                and (normalized_manager_text('Projection unavailable') in normalized_manager_text(field.get('text'))
++                     or (bool(reason := (starter.get('displayed') or {}).get('projection_reason'))
++                         and normalized_manager_text(reason) in normalized_manager_text(field.get('text'))))
+                 for field in contracts
+             ):
+                 mismatches.append("missing_projection_state_missing")
+@@ -104,6 +110,8 @@ def matchup_projection_mismatches(
+         and unavailable_aggregate
+         and normalized_manager_text("Pregame projections unavailable")
+         not in normalized_manager_text(visible)
++        and 'no full projection' not in normalized_manager_text(visible)
++        and not all((team.get('canonical_totals') or {}).get('reason') for team in semantic.get('teams') or [{}])
+     ):
+         mismatches.append("aggregate_projection_unavailable_state_missing")
+     return mismatches
+diff --git a/src/ui/matchup_season.py b/src/ui/matchup_season.py
+index 533f004..82d8484 100644
+--- a/src/ui/matchup_season.py
++++ b/src/ui/matchup_season.py
+@@ -1,5 +1,6 @@
+ """Season navigation and disclosure over prepared matchup evidence."""
+ from html import escape
++from src.core.intelligence.lineup_review import timestamp
+ from src.core.player_value_projection.sleeper_actuals import actual_display
+ from urllib.parse import urlencode
+ 
+@@ -25,7 +26,7 @@ def render_desk(desk):
+         for row in desk.get('contributors', []):
+             players = ', '.join(escape(pid) for pid in row['player_ids'])
+             content += f'<p>Roster {row["roster_id"]}: leading submitted-player score {actual_display(row["actual"])} · player IDs {players}.</p>'
+-        content += '<p>Historical legal bench alternatives and pregame expectations are unavailable here; no lineup-mistake or projected-upset claim is made.</p>'
++        content += '<p>Historical legal bench alternatives are not verified. This recap does not infer lineup mistakes or projected upsets.</p>'
+     banter = desk.get('smack_talk')
+     if banter:
+         content += f'<details><summary>Optional banter</summary><p>{escape(banter["text"])}</p></details>'
+@@ -68,6 +69,38 @@ def _team_identity(side, *, linked=False):
+     return f'<div class="matchup-team">{image}<div><b>{title}</b>{own}<small>{escape(str(side.get("owner") or ""))}</small></div></div>'
+ 
+ 
++def lineup_projection_summary(side, period, *, pregame=False):
++    """Label full and partial projections separately, with actionable coverage."""
++    total, known = side['projection'], side['known_subtotal']
++    label = 'Saved pregame projection · Sleeper' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
++    if period == 'future':
++        label = 'Source-listed lineup projection · Sleeper'
++    elif pregame:
++        label = 'Pregame projection · Sleeper submitted lineup'
++    parts = []
++    if total is not None:
++        parts.append(f'<small>{label}</small><b>{total:.2f}</b>')
++    elif known is not None:
++        subtotal_label = 'Known source-listed starter subtotal' if period == 'future' else 'Known submitted-starter subtotal'
++        parts.append(f'<small>{subtotal_label}</small><b>{known:.2f}</b>')
++    else:
++        parts.append(f'<small>{label}</small>')
++    if side.get('projection_reason'):
++        parts.append(f'<small>{escape(side["projection_reason"])}</small>')
++    if total is None and not (period == 'historical' and side.get('projection_reason')):
++        counts = side.get('projection_gaps') or {}
++        coverage = f'{side["supported_slots"]}/{side["expected_slots"]} slots projected' if side['expected_slots'] else 'Starting slot rules are not verified'
++        gaps = [f'{counts[key]} {text}' for key, text in (
++            ('empty', 'empty'), ('missing', 'missing a player projection'), ('conflict', 'with conflicting evidence'),
++            ('unrecorded', 'without a recorded assignment')) if counts.get(key)]
++        note = ' · '.join([coverage, *gaps])
++        parts.append(f'<small>No full projection · {escape(note)}.</small>')
++    observed = timestamp(side.get('pregame_observed_at'))
++    if observed:
++        parts.append(f'<small>Recorded <time datetime="{observed.isoformat()}">{observed:%b %d, %Y %H:%M} UTC</time></small>')
++    return '<span class="matchup-projected">' + ''.join(parts) + '</span>'
++
++
+ def _player_cell(player, week, identity, state, *, starter=False, team_label=''):
+     from src.ui import player_summary
+     if player is None:
+@@ -81,18 +114,19 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
+         content = f'<a class="matchup-player-link" href="/players/{escape(pid)}?{escape(query)}" aria-label="Open {escape(player["name"])} player dossier">{content}</a>'
+     else:
+         content += '<small>Dossier unavailable</small>' if pid != '0' else ''
+-    projected = escape(str(player.get('projection_display') or _points(player['projection'])))
+-    qualification = f'<small>{escape(player["projection_display_reason"])}</small>' if player.get('projection_display_reason') else ''
+-    if player.get('participation_note'):
+-        qualification += f'<small>{escape(player["participation_note"])}</small>'
++    value = player['projection']
++    projected = escape(str(player.get('projection_display') or _points(value))) if value is not None else ''
++    qualification = ''.join(f'<small>{escape(player[key])}</small>' for key in ('projection_display_reason', 'participation_note') if player.get(key))
+     actual = '' if state == 'pregame' else f'<span><small>Actual</small><b>{actual_display(player["actual"])}</b></span>'
+-    label = 'Pregame projection · Sleeper' if player['projection'] is not None else 'Projection unavailable'
++    projection = ''
++    if player.get('show_projection', True):
++        label = 'Pregame projection · Sleeper' if state in ('pregame', 'final') else 'Sleeper projection'
++        projection = (f'<span data-dtos-semantic-field="pregame_projection" data-dtos-availability="{"available" if value is not None else "unavailable"}" '
++                      f'data-dtos-value="{projected}" data-canonical-value="{value if value is not None else ""}">'
++                      f'<small>{label}</small>{f"<b>{projected}</b>" if projected else ""}{qualification}</span>')
+     side_label = f'<small class="matchup-side-label">{escape(team_label)}</small>' if team_label else ''
+     return (f'<div class="matchup-player{" battle-side" if starter else ""}">{side_label}{content}<div class="matchup-player-points">'
+-            f'{actual}'
+-            f'<span data-dtos-semantic-field="pregame_projection" data-dtos-availability="{"available" if player["projection"] is not None else "unavailable"}" '
+-            f'data-dtos-value="{projected if player["projection"] is not None else ""}" '
+-            f'data-canonical-value="{player["projection"] if player["projection"] is not None else ""}"><small>{label}</small><b>{projected}</b>{qualification}</span></div></div>')
++            f'{actual}{projection}</div></div>')
+ 
+ 
+ def _aligned_roster(sides, week, identity, state):
+@@ -151,7 +185,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
+         status = {'final': 'Final', 'in-game': 'In progress', 'pregame': 'Pregame'}[state]
+         if view['round_weeks'] and not view['round_complete'] and state == 'final':
+             status = 'Component week final · round unresolved'
+-        comparison = 'Projection unavailable' if state == 'pregame' else 'Score unavailable'
++        comparison = 'No projected edge established' if state == 'pregame' else 'Score unavailable'
+         if len(sides) == 2:
+             values = [s.get('round_actual') if view['round_complete'] and view['round_weeks'] else s['projection'] if state == 'pregame' else s['actual'] for s in sides]
+             if all(v is not None for v in values):
+@@ -163,37 +197,35 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
+         blocks = []
+         for side in sides:
+             actual = f'<span class="matchup-score"><small>{"Final score" if state == "final" else "Actual score"}</small><b>{actual_display(side["actual"])}</b></span>' if state != 'pregame' else ''
+-            projected = '<span class="matchup-projected"><small>Pregame projection · Sleeper submitted</small><b>' + _points(side['projection']) + '</b></span>'
+-            if view['period'] == 'historical':
+-                projected = '<small>Historical pregame projection: Unavailable</small>'
+-            elif view['period'] == 'future':
++            projected = lineup_projection_summary(side, view['period'], pregame=state == 'pregame')
++            if view['period'] == 'future':
+                 projected += '<small>Source-listed lineup projection · future submission not established.</small>'
+-            if view['period'] != 'historical' and side.get('empty_slots'):
+-                subtotal = side.get('lineup_review_baseline') if side.get('lineup_review_baseline') is not None else side.get('known_subtotal')
+-                projected = ('<span class="matchup-projected"><small>Known named-starter subtotal</small><b>'
+-                             + _points(subtotal) + '</b></span>'
+-                             + f'<small>{side["empty_slots"]} empty starting slot(s). Full lineup projection is not established.</small>')
+             blocks.append('<section class="matchup-card-side">' + _team_identity(side, linked=matchup_id is not None) + actual + projected + '</section>')
+         coverage = ' · '.join(f'{s["team"]}: {s["supported_slots"]}/{s["expected_slots"]} projected slots' for s in sides)
+         if any(s.get('empty_slots') for s in sides):
+             coverage += ' · Explicit empty submitted slots contribute no points; no player projection was replaced with zero.'
+-        partial = '<small class="matchup-warning">Incomplete projection coverage · projected leader unavailable</small>' if state == 'pregame' and any(s['projection'] is None for s in sides) else ''
+         unassigned = '<p>Opponent unassigned. This alone does not establish a playoff bye or elimination.</p>' if len(sides) < 2 else ''
+         bracket = (view.get('bracket_labels') or {}).get(identity, '')
+         bracket_label = f'<small>{escape(bracket)}</small>' if bracket else ''
+-        content = f'<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{partial}{unassigned}'
++        content = f'<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{unassigned}'
+         if matchup_id is None:
+             label = 'Open Week ' + str(week) + ' matchup: ' + ' versus '.join(s['team'] for s in sides)
+             content = f'<a class="matchup-card-link" aria-label="{escape(label)}" href="/matchups/{escape(identity)}?week={week}">{content}</a>'
+         else:
+             content = content + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state)
+         technical = '<details class="matchup-evidence"><summary>Lineup and projection evidence</summary><p>' + escape(coverage) + '</p>'
++        if view['period'] == 'historical':
++            for side in sides:
++                lineup_clock = timestamp(side.get('pregame_lineup_observed_at'))
++                if lineup_clock:
++                    technical += f'<p>{escape(side["team"])} · Sleeper starting slots observed {lineup_clock:%b %d, %Y %H:%M} UTC before kickoff.</p>'
+         if view['period'] != 'historical':
+             for side in sides:
+                 optimal = side.get('optimal') or {}
+-                technical += f'<h4>{escape(side["team"])}</h4><p>Optimal legal lineup projection: <b>{_points(optimal.get("projected_points") if optimal.get("available") else None)}</b> · DTOS-derived; not the submitted lineup.</p>'
+-                if side['coverage'] == 'partial':
+-                    technical += f'<p>Known-starter subtotal: {_points(side["known_subtotal"])} — not a complete team projection.</p>'
++                optimum = optimal.get('projected_points') if optimal.get('available') else None
++                technical += (f'<h4>{escape(side["team"])}</h4>'
++                              + (f'<p>Optimal legal lineup projection: <b>{_points(optimum)}</b> · DTOS-derived; not the submitted lineup.</p>'
++                                 if optimum is not None else '<p>No complete optimal lineup projection is prepared for this week. The optimal lineup is a separate comparison and is not the submitted lineup.</p>'))
+                 if optimal.get('entries'):
+                     technical += '<p>Optimal projected starters · not the submitted lineup</p><ul>' + ''.join(f'<li>{escape(e["slot"])} · {escape(e["name"])}'
+                         + (f' ({escape(e["position"])})' if e.get('position') else '') + '</li>' for e in side.get('optimal_display_entries') or []) + '</ul>'
+diff --git a/tests/test_batch6_matchup_season.py b/tests/test_batch6_matchup_season.py
+index 32fd390..864b843 100644
+--- a/tests/test_batch6_matchup_season.py
++++ b/tests/test_batch6_matchup_season.py
+@@ -268,7 +268,7 @@ class SeasonMatchupTests(unittest.TestCase):
+                 foreign = client.get('/matchups/1?week=2').text
+                 self.assertIn('Second league 1', foreign)
+                 self.assertNotIn('A team 1', foreign)
+-                self.assertIn('Projection unavailable', foreign)
++                self.assertIn('The prepared projections do not match this league, season or scoring rules', foreign)
+                 state.update(data=first, service=first_service)
+                 self.assertEqual(client.get('/matchups/1?week=2').text, initial)
+ 
+diff --git a/tests/test_matchup_evidence_contract.py b/tests/test_matchup_evidence_contract.py
+index 937fcaf..6402f4a 100644
+--- a/tests/test_matchup_evidence_contract.py
++++ b/tests/test_matchup_evidence_contract.py
+@@ -73,14 +73,14 @@ class MatchupEvidenceTests(unittest.TestCase):
+         self.assertEqual(summary["highest_volatility"], "Unavailable")
+         self.assertEqual(summary["missing"], 1)
+         body = self.render(args[0], summary)
+-        self.assertIn("Projection unavailable", body)
++        self.assertIn("1 missing a player projection", body)
+         self.assertNotIn("0.0–0.0", body)
+ 
+     def test_partial_team_totals_are_not_compared_as_complete(self):
+         args = fixture()
+         summary = self.summary(*args)
+         summary["sides"][0]["canonical_projection_coverage"] = "1/2"
+-        self.assertIn("Projection unavailable", self.render(args[0], summary))
++        self.assertIn("No full projection", self.render(args[0], summary))
+ 
+     def test_real_zero_bounds_remain_zero(self):
+         args = fixture(projections=(0, 0), bounds=(0, 0))
+diff --git a/tests/test_matchup_portraits_browser.py b/tests/test_matchup_portraits_browser.py
+index 62ec619..8695d6b 100644
+--- a/tests/test_matchup_portraits_browser.py
++++ b/tests/test_matchup_portraits_browser.py
+@@ -79,7 +79,7 @@ class MatchupPortraitBrowserTests(unittest.TestCase):
+                         self.geometry(page)
+                         for section in ('lineup','bench','reserve','taxi'):
+                             self.assertTrue(page.locator('[data-roster-section="'+section+'"]').is_visible())
+-                        self.assertIn('Projection unavailable', page.locator('.matchup-roster').all_inner_texts()[0])
++                        self.assertIn('Empty submitted slot', page.locator('.matchup-roster').all_inner_texts()[0])
+                         self.assertGreater(page.locator('.matchup-player-points small').filter(has_text='Actual').count(), 0)
+                         self.assertGreater(page.locator('.matchup-player [data-dtos-availability="available"]').count(), 0)
+                         self.assertIn(names[0], page.locator('.matchup-player').all_inner_texts()[0])
+diff --git a/tests/test_roadmap_matchup_evidence.py b/tests/test_roadmap_matchup_evidence.py
+new file mode 100644
+index 0000000..90abd3f
+--- /dev/null
++++ b/tests/test_roadmap_matchup_evidence.py
+@@ -0,0 +1,218 @@
++"""Archived projections and current coverage through the shared matchup routes."""
++import asyncio
++import copy
++import os
++from pathlib import Path
++from types import SimpleNamespace
++from urllib.parse import urlsplit
++import unittest
++from unittest.mock import AsyncMock, Mock, patch
++
++from playwright.sync_api import sync_playwright
++
++from routes.accounts import create_accounts_router
++from routes.matchups import create_matchups_router
++from services.matchup_projections import capture_pregame
++from services.matchup_season import prepare_season_matchups, season_week_view
++from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD
++from src.core.projection_intelligence.service import ProjectionService
++from src.platform.account_context import current_account
++from tests import test_personal_rankings as accounts
++from tools.validation.browser_runtime import launch_chromium
++
++DAY = '1313066632158924800'
++GRANITE = '1314695233040052224'
++WEEK = 11
++LINEUP_CLOCK = '2026-11-19T12:00:00+00:00'
++PROJECTION_CLOCK = '2026-11-19T13:00:00+00:00'
++KICKOFF = '2026-11-20T01:15:00+00:00'
++
++
++def prepared(data, rows, *, observed_at=LINEUP_CLOCK, previous=None):
++    async def fetch(path):
++        return rows if f'/matchups/{WEEK}' in path else []
++
++    return asyncio.run(prepare_season_matchups(data['league'], data['week'], rows if data['week'] == WEEK else [],
++                                               fetch, observed_at=observed_at, previous=previous))
++
++
++def fixture(folder, league_id, *, partial=False):
++    is_day = league_id == DAY
++    scoring = {'pass_td': 4 if is_day else 6, 'rec': 1}
++    slots = ['QB', 'SUPER_FLEX', 'WR', 'TE'] if is_day else ['QB', 'WR']
++    league = {'league_id': league_id, 'name': 'Day Traders' if is_day else 'Granite Gridiron',
++              'season': '2026', 'sport': 'nfl', 'status': 'in_season', 'scoring_settings': scoring,
++              'roster_positions': slots + ['BN'], 'settings': {'best_ball': 0, 'leg': WEEK,
++              'last_scored_leg': WEEK - 1, 'start_week': 1, 'playoff_week_start': 15,
++              'playoff_teams': 6, 'playoff_round_type': 0, 'playoff_type': 0}}
++    rosters = (2, 10) if is_day else (6, 10)
++    data = {'league': league, 'week': WEEK, 'teams': [], 'players': {}}
++    rows, payload = [], []
++    for side, roster_id in enumerate(rosters):
++        starters = []
++        for index, slot in enumerate(slots):
++            pid = f'{roster_id}{index + 1}'
++            position = 'QB' if slot == 'SUPER_FLEX' else slot
++            is_empty = partial and side == 0 and index == 1
++            starters.append('0' if is_empty else pid)
++            data['players'][pid] = {'id': pid, 'full_name': f'Week Eleven Fixture {pid}',
++                                    'position': position, 'team': 'DAL'}
++            if not (partial and side == 0 and index == 2):
++                stats = {'pass_td': 2} if index == 0 else {'rec': 0}
++                payload.append({'player_id': pid, 'season': '2026', 'week': WEEK,
++                                'team': 'DAL', 'position': position, 'stats': stats})
++        rows.append({'roster_id': roster_id, 'matchup_id': 1, 'points': 0,
++                     'starters': starters, 'players': [pid for pid in starters if pid != '0']})
++        data['teams'].append({'roster_id': roster_id, 'team_name': f'{league["name"]} Fixture {roster_id}'})
++    data['season_matchups'] = prepared(data, rows)
++    data['team_strength'] = {'lineup_review_schedule': {'method': SCHEDULE_METHOD, 'season': 2026,
++        'games': {f'{WEEK}:DAL': {'kickoff': KICKOFF, 'reference': 'fixture-scheduled-kickoff'}}}}
++    service = ProjectionService(Path(folder) / f'{league_id}.sqlite3', league_id=league_id)
++    with patch('src.core.projection_intelligence.service._now', return_value=PROJECTION_CLOCK):
++        service.publish_horizon({WEEK: payload}, data=data, league_id=league_id, season=2026, current_week=WEEK)
++    return data, rows, service
++
++
++def finish(data, rows, *, preserve_archive=True):
++    last = data['season_matchups']
++    if preserve_archive:
++        archive = capture_pregame(data, data['projection_intelligence'])
++        assert archive is not None
++        last['pregame'] = {str(WEEK): archive}
++    data['week'] = WEEK + 1
++    data['league']['settings'].update(leg=WEEK + 1, last_scored_leg=WEEK)
++    # Official totals from the public Week 11 Sleeper endpoint for the fixture pair.
++    scores = (158.56, 98.60) if data['league']['league_id'] == DAY else (122.28, 98.64)
++    for row, score in zip(rows, scores):
++        row['points'] = score
++    data['season_matchups'] = prepared(data, rows, previous=last, observed_at='2026-11-25T07:00:00+00:00')
++
++
++class RoadmapMatchupEvidenceTests(unittest.TestCase):
++    def editor(self):
++        fixture = accounts.PersonalRankingsHTTPTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        return fixture
++
++    def test_capture_rejects_unverified_kickoff_and_late_projection(self):
++        editor = self.editor()
++        data, _, service = fixture(editor.temp.name, DAY)
++        pinned = service.snapshot()
++        captured = capture_pregame(data, pinned)
++        self.assertEqual(captured['matchups']['1']['teams']['2']['points'], [8, 0, 0, 0])
++        self.assertIsNone(capture_pregame(data, {**pinned, 'generated_at': KICKOFF}))
++        self.assertIsNone(capture_pregame(data, {**pinned, 'league_id': GRANITE}))
++        original = copy.deepcopy(data['season_matchups'])
++        data['season_matchups']['weeks'][str(WEEK)]['observed_at'] = KICKOFF
++        self.assertIsNone(capture_pregame(data, pinned))
++        data['season_matchups'] = original
++        data['team_strength']['lineup_review_schedule']['games'].clear()
++        self.assertIsNone(capture_pregame(data, pinned))
++
++    def test_historical_reconciliation_keeps_overrides_and_withholds_mismatched_projections(self):
++        editor = self.editor()
++        data, rows, _ = fixture(editor.temp.name, DAY)
++        rows[0]['custom_points'] = 0
++        finish(data, rows)
++        source = SimpleNamespace(snapshot=Mock(side_effect=AssertionError('historical render cannot read the live snapshot')))
++        def blurb():
++            return season_week_view(data, WEEK, source)['groups']['1'][0]
++        side = blurb()
++        self.assertEqual(side['actual'], 0)
++        self.assertEqual(side['projection'], 8)
++        self.assertEqual(side['pregame_observed_at'], PROJECTION_CLOCK)
++        self.assertEqual(side['lineup'][1]['projection'], 0)
++        stored = data['season_matchups']['weeks'][str(WEEK)]['rows'][0]
++        stored['starters'] = ['99', *stored['starters'][1:]]
++        self.assertIn('does not match the submitted lineup', blurb()['projection_reason'])
++        self.assertEqual(blurb()['actual'], 0)
++        data['league']['scoring_settings'] = {'pass_td': 6, 'rec': 1}
++        self.assertIn('different or unverified league scoring', blurb()['projection_reason'])
++        data['season_matchups'].pop('pregame')
++        self.assertEqual(blurb()['projection_reason'], 'No pregame projection was saved for Week 11.')
++        self.assertEqual(blurb()['actual'], 0)
++        source.snapshot.assert_not_called()
++
++    def test_phone_matchup_list_detail_and_account_league_scope(self):
++        import dtos_app
++        editor = self.editor()
++        day, day_rows, day_service = fixture(editor.temp.name, DAY, partial=True)
++        granite, granite_rows, granite_service = fixture(editor.temp.name, GRANITE)
++        historical_day = copy.deepcopy(day)
++        finish(historical_day, copy.deepcopy(day_rows))
++        finish(granite, granite_rows, preserve_archive=False)
++        datasets = {DAY: day, GRANITE: granite}
++        sources = {DAY: day_service, GRANITE: granite_service}
++        for account, league, roster in (('account-a', day['league'], 2), ('account-a', granite['league'], 6),
++                                         ('account-b', granite['league'], 10)):
++            editor.store.upsert_membership(account, league, account, roster, account, 'active')
++        editor.store.activate('account-a', DAY)
++        editor.store.activate('account-b', GRANITE)
++
++        def active_league():
++            return current_account().membership.league_id
++
++        runtime = SimpleNamespace(get=AsyncMock(side_effect=lambda league: datasets[league]))
++        editor.app.include_router(create_accounts_router(service=editor.service, runtime_manager=runtime))
++        editor.app.include_router(create_matchups_router(ensure_fresh=AsyncMock(), require_data=lambda: datasets[active_league()],
++                                                        page=dtos_app.page))
++        self.enterContext(patch.object(dtos_app, 'account_store', editor.store))
++        self.enterContext(patch('routes.matchups.current_league_context', side_effect=lambda: SimpleNamespace(projection=sources[active_league()])))
++        self.enterContext(patch('services.sleeper.sync_sleeper', side_effect=AssertionError('matchup reads cannot sync')))
++        engine = self.enterContext(sync_playwright())
++        browser = launch_chromium(engine, headless=True)
++        self.addCleanup(browser.close)
++        for case, league_id, team, expected in (
++            ('partial', DAY, 'Day Traders', 'Known submitted-starter subtotal'),
++            ('saved', DAY, 'Day Traders', 'Recorded Nov 19, 2026 13:00 UTC'),
++            ('missing', GRANITE, 'Granite Gridiron', 'No pregame projection was saved for Week 11.'),
++        ):
++            if case == 'saved':
++                datasets[DAY] = historical_day
++            if league_id == GRANITE:
++                self.assertEqual(editor.client.post(f'/account/leagues/{league_id}/activate', data={'csrf_token': editor.csrf},
++                                                    follow_redirects=False).status_code, 303)
++            for width, height in ((320, 568), (390, 844)):
++                page = browser.new_page(viewport={'width': width, 'height': height})
++                self.addCleanup(page.close)
++
++                def transport(route):
++                    url = urlsplit(route.request.url)
++                    if url.netloc != 'fixture':
++                        route.fulfill(status=404)
++                        return
++                    path = Path(url.path.lstrip('/'))
++                    if url.path.startswith('/static/') and path.is_file():
++                        route.fulfill(path=str(path))
++                        return
++                    response = editor.client.get(url.path + ('?' + url.query if url.query else ''))
++                    route.fulfill(status=response.status_code, body=response.content,
++                                  content_type=response.headers.get('content-type', 'text/html'))
++
++                page.route('**/*', transport)
++                for view, path in (('list', '/matchups'), ('detail', '/matchups/1')):
++                    self.assertEqual(page.goto(f'http://fixture{path}?week={WEEK}').status, 200)
++                    self.assertIn(team, page.locator('.account-context').inner_text())
++                    card = page.locator('.season-matchup').first
++                    self.assertIn(expected, card.inner_text())
++                    self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                    if case == 'partial':
++                        self.assertIn('8.00', card.inner_text())
++                        self.assertIn('2/4 slots projected · 1 empty · 1 missing a player projection', card.inner_text())
++                        if view == 'detail':
++                            self.assertIn('Empty submitted slot', card.inner_text())
++                            self.assertIn('Sleeper did not supply a projection for this player and week', card.inner_text())
++                            self.assertIn('0.00', card.locator('[data-dtos-value="0.00"]').first.inner_text())
++                    elif case == 'saved':
++                        self.assertIn('158.56', card.inner_text())
++                        self.assertIn('2/4 slots projected · 1 empty · 1 missing a player projection', card.inner_text())
++                    else:
++                        self.assertIn('122.28', card.inner_text())
++                    if folder := os.environ.get('DTOS_MATCHUP_EVIDENCE'):
++                        page.screenshot(path=str(Path(folder) / f'{league_id}-{case}-{view}-{width}.png'), full_page=True)
++                page.close()
++        editor.use_account('account-b')
++        denied = editor.client.post(f'/account/leagues/{DAY}/activate', data={'csrf_token': editor.csrf}, follow_redirects=False)
++        self.assertEqual(denied.status_code, 403)
++        self.assertIn('Granite Gridiron Fixture 10', editor.client.get('/matchups/1?week=11').text)

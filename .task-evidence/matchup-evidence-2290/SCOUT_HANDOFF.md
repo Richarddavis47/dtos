@@ -1,0 +1,9 @@
+# Matchup projection evidence acceptance
+
+Candidate `39e011698f062ea23ab7eff054e5ace439537c51`, tree `460784ff86d154a87fef3e5e0f1746224e676608`. The verified baseline was v1.22.74 / build 2289 on `b89316acf9bc0f8cb65cce7ed75c09de2490c9e8`.
+
+1. In the Day Traders Superflex disposable replay, open Week 11 Matchups and matchup 1 at 320px and 390px. The partial current submitted lineup has 8.00 known points, 2/4 projected slots, one explicit empty slot and one player without a projection. Open the detail and confirm the supported zero is still 0.00. The projected edge remains withheld.
+2. Use the completed Day Traders fixture with the same pair. Independently verify the dates recorded before the prepared kickoff, the exact submitted player IDs and the league scoring fingerprint. The full side gets a saved 8.00 pregame projection with observation time. The other side is still partial. Official finals remain 158.56 and 98.60. The pregame clocks, draft lineup and player estimates are controlled data. The finals came from public Sleeper.
+3. Switch to the 1-QB Granite Gridiron fixture. Its final 122.28–98.64 is visible with the specific absence of a saved Week 11 projection. The second account is authorized for Granite only and cannot activate the Day Traders context.
+4. Run the incompatible scoring and changed-lineup control. It removes the comparison while preserving the actual score, including an explicit zero commissioner override. Exercise the existing multiweek playoff control for component and final round results.
+5. Matchups reads never acquire a provider snapshot, start a sync, or run an optimizer. The active lineup recheck control remains explicit. These captures used Chromium at phone sizes. Physical iPhone Safari and a signed-in owner session are separate acceptance items.
