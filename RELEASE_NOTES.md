@@ -1,3 +1,8 @@
+## v1.22.73 / build 2288 — Trade For shortlist
+
+- Save an evaluated Trade For offer privately and reopen the exact recorded package from Front Office.
+- Review the original date and evidence, compare the package or load it for explicit reevaluation.
+
 ## v1.22.72 / build 2287 — Compare Trade For targets
 
 - Pin evaluated offers across two targets and compare their projected lineup effects with keeping your roster.

@@ -91,6 +91,7 @@
   const tabOwner = tradeTabOwner();
   const replacePage = url => window.dtosNavigation ? window.dtosNavigation.replace(url) : location.replace(url);
   const el = id => document.getElementById(id), active = Number(root.dataset.frontOffice);
+  const savedOfferId = new URL(location.href).searchParams.get('shortlist');
   const comparisonTargetEntry = new URL(location.href).searchParams.get('choose_target') === '1';
   const calculator = root.dataset.tradeWorkflow === 'calculator';
   const marketEditor = calculator || root.dataset.tradeWorkflow === 'create';
@@ -978,14 +979,78 @@
     render(); form.append(node('p', 'Pins stay with this league and franchise.'), input, choices);
     return form;
   }
-  function addComparisonControl(target, row, context, pin = false) {
+  const recordedTradeProtections = () => Object.fromEntries(['protectedAssets', 'excludedAssets', 'overrideSavedProtections']
+    .map(key => [key, [...session[key]].sort()]));
+  async function openSavedOffer(identifier) {
+    const box = node('section', null, 'tw-trade-essentials');
+    box.append(node('h3', 'Saved Trade For offer'));
+    const status = node('p'); status.setAttribute('role', 'status'); box.append(status);
+    el('trade-comparison-tray').before(box);
+    try {
+      if (!/^[a-f0-9]{32}$/.test(identifier)) throw new Error('Saved offer unavailable in this league.');
+      const response = await fetch('/api/trade-shortlist/' + identifier, {credentials: 'same-origin'});
+      if (!response.ok) throw new Error('Saved offer unavailable in this league.');
+      const record = await response.json(), entry = record.snapshot;
+      if (!window.DTOSOfferComparison.wellFormed(entry) || !window.DTOSOfferComparison.sameScope(entry, comparisonScope()))
+        throw new Error('This saved offer belongs to different league evidence.');
+      entry.retained = true;
+      entry.context = restoreContext(entry.context);
+      const changes = [], prior = entry.context.identity, proposal = entry.proposal;
+      const pool = (owner, ids) => ids.filter(id => !team(owner)?.assets.some(a => a.asset_id === id));
+      const unavailable = [...pool(active, proposal.assets_sent), ...pool(proposal.partner_roster_id, proposal.assets_received)];
+      if (unavailable.length) {
+        const labels = [...entry.assets.sent, ...entry.assets.received];
+        changes.push('These exact assets are no longer tradeable by the original owners: ' +
+          unavailable.map(id => labels.find(a => a.id === id)?.label || id).join(', ') + '.');
+      } else if (entry.baseline.ownership !== comparisonEnvironment().ownership) changes.push('Roster ownership changed since evaluation.');
+      if (entry.tradeProtections && JSON.stringify(entry.tradeProtections) !== JSON.stringify(recordedTradeProtections()))
+        changes.push('Trade protections or exclusions differ from the evaluation.');
+      if (prior.settingsRevision != null && prior.settingsRevision !== workspace.personalization?.revision)
+        changes.push('Saved trade settings changed since evaluation.');
+      if (prior.protectionGeneration && workspace.personalization?.protection_generation &&
+          prior.protectionGeneration !== workspace.personalization.protection_generation)
+        changes.push('Saved asset protections changed since evaluation.');
+      if (entry.summary.mode !== valuationMode || prior.settingsMode !== workspace.personalization?.mode ||
+          (entry.summary.mode === 'custom' && entry.summary.method !== workspace.personalization?.method))
+        changes.push('Valuation mode or method differs from the evaluation.');
+      if (entry.baseline.projection !== comparisonEnvironment().projection)
+        changes.push('The prepared projection basis changed or is unavailable.');
+      if (changes.length) entry.context.stale_reason = changes.join(' ');
+      status.textContent = 'Evaluated ' + record.evaluated_at.slice(0, 16).replace('T', ' ') +
+        ' UTC · Original evaluation · NOT REVALIDATED.';
+      for (const change of changes) box.append(node('p', change, 'tw-drawback'));
+      const add = node('button', 'Open saved offer in comparison', 'ds-action'); add.type = 'button';
+      add.onclick = () => {
+        if (comparison.add(entry, add) && el('trade-comparison').hidden && session.comparisonOffers.some(row => row.id === entry.id)) comparison.open();
+      };
+      box.append(add); add.click();
+      const load = node('button', 'Load exact draft to reevaluate', 'ds-action'); load.type = 'button';
+      load.disabled = unavailable.length > 0;
+      load.onclick = () => {
+        // Only this explicit action replaces the editable proposal.
+        const row = {proposal, evaluation: entry.context.evaluation, opportunity: null,
+          proposal_presentation: entry.context.proposal_presentation};
+        const conflict = offerConflict(row, entry.target.id);
+        if (conflict) { status.textContent = conflict; return; }
+        session.requiredIncomingAsset = entry.target.id; session.requiredOutgoingAsset = null;
+        session.originWorkflow = 'trade_for';
+        setPartner(proposal.partner_roster_id); selected.sent = [...proposal.assets_sent]; selected.received = [...proposal.assets_received];
+        changed(); el('trade-comparison').hidden = true; review();
+        operationStatus('Exact saved package loaded. Choose Evaluate offer to refresh the assessment.', 'ready');
+        el('trade-run').focus();
+      };
+      box.append(load);
+    } catch (_) { status.textContent = 'Saved offer unavailable in this league. Your draft is intact.'; }
+  }
+  function addComparisonControl(target, row, context, pin = false, save = false) {
     const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
     if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return;
     const targetId = context?.identity?.tradeForTarget;
     if (pin && (!targetId || !p.assets_received.includes(targetId))) return;
-    const button = node('button', pin ? 'Pin for another target' : 'Add to comparison');
+    if (save && !workspace.csrf_token) return;
+    const button = node('button', save ? 'Save to Trade shortlist' : pin ? 'Pin for another target' : 'Add to comparison');
     button.type = 'button'; button.className = pin ? 'tw-cross-pin' : 'tw-compare-add';
-    button.onclick = () => {
+    button.onclick = async () => {
       if (!comparison) return;
       const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
       // Keep exact source order and names; no current quote is substituted for
@@ -1053,6 +1118,22 @@
       }
       // Later draft edits must not mutate an original selected assessment.
       const snapshot = JSON.parse(JSON.stringify(entry));
+      if (save) {
+        snapshot.tradeProtections = context.identity?.tradeProtections || null;
+        button.disabled = true;
+        const feedback = node('span'); feedback.setAttribute('role', 'status'); button.after(feedback);
+        try {
+          const response = await fetch('/api/trade-shortlist', {method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': workspace.csrf_token}, body: JSON.stringify(snapshot)});
+          if (!response.ok) {
+            const {detail} = await response.json();
+            throw new Error(typeof detail === 'string' ? detail : 'Could not save this offer.');
+          }
+          feedback.textContent = 'Saved. ';
+          const link = node('a', 'Open Trade shortlist'); link.href = '/front-offices/shortlist'; feedback.append(link);
+        } catch (error) { feedback.textContent = error.message; button.disabled = false; }
+        return;
+      }
       if (!window.DTOSOfferComparison.sameScope(snapshot, comparisonScope()) || !comparison.add(snapshot, button))
         button.after(node('p', 'The completed evidence cannot fit safely in this scoped comparison. Your offer remains unchanged.'));
     };
@@ -1073,6 +1154,10 @@
       identity: {personalization: JSON.stringify(personalPayload()), package: packageIdentity(row.proposal || selected), strategy: row.home_assessment_strategy ?? el('trade-strategy').value,
         source: row.home_source_identity || row.assessment_source_identity || null,
         tradeForTarget: (row.workflow || session.originWorkflow) === 'trade_for' ? session.requiredIncomingAsset : null,
+        tradeProtections: recordedTradeProtections(),
+        settingsRevision: workspace.personalization?.revision ?? null,
+        settingsMode: workspace.personalization?.mode ?? null,
+        protectionGeneration: workspace.personalization?.protection_generation ?? null,
         workflow: row.workflow || session.originWorkflow, binding: workspace.workspace_context.binding,
         ownership: workspace.workspace_context.ownership_generation, market: workspace.calculator_generation,
         captured_at: new Date().toISOString(), counterparty: team(row.proposal?.partner_roster_id || partner())?.team_name || null}};
@@ -1279,6 +1364,7 @@
         assets_sent: [...selected.sent], assets_received: [...selected.received]}};
       addComparisonControl(out, row, context);
       addComparisonControl(out, row, context, true);
+      addComparisonControl(out, row, context, true, true);
     }
     const incomplete = !retained && attemptState === 'fresh_incomplete';
     if (incomplete) {
@@ -1519,11 +1605,11 @@
     (verdict || result).scrollIntoView({block: verdict ? 'center' : 'start', behavior: 'instant'});
   }
   const newRecommendedObjective = row => (row.workflow || row.proposal.preview_origin_workflow) === 'recommended' && session.originWorkflow !== 'recommended';
-  function offerConflict(row) {
+  function offerConflict(row, nextTarget = null) {
     const p = row.proposal;
     if (!team(active) || !team(p.partner_roster_id) || p.assets_sent.some(id => !team(active).assets.some(a => a.asset_id === id)) || p.assets_received.some(id => !team(p.partner_roster_id).assets.some(a => a.asset_id === id))) return 'Ownership changed or unavailable. Your proposal is unchanged; review current assets before adopting.';
     if (p.assets_sent.some(id => session.protectedAssets.includes(id) || session.excludedAssets.includes(id)) || p.assets_received.some(id => session.excludedAssets.includes(id))) return 'This offer violates an exact asset lock. Your proposal is unchanged.';
-    if (!newRecommendedObjective(row)) {
+    if (!nextTarget && !newRecommendedObjective(row)) {
       if ((session.requiredOutgoingAsset && !p.assets_sent.includes(session.requiredOutgoingAsset)) || (session.requiredIncomingAsset && !p.assets_received.includes(session.requiredIncomingAsset))) return 'This offer removes the required trade target. Your proposal is unchanged.';
       if (session.requiredIncomingAsset && !team(p.partner_roster_id)?.assets.some(a => a.asset_id === session.requiredIncomingAsset)) return 'The required target belongs to a different owner. Your proposal is unchanged.';
     }
@@ -1921,6 +2007,7 @@
     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
     const actions = node('div', null, 'tw-review-actions'); addComparisonControl(actions, row, context);
     addComparisonControl(actions, row, context, true);
+    addComparisonControl(actions, row, context, true, true);
     for (const id of [...row.proposal.assets_sent, ...row.proposal.assets_received]) { const protection = lockDetail(id); if (protection) actions.append(protection); }
     card.append(actions);
     if (row.variants?.length) {
@@ -2597,7 +2684,8 @@
         previewOffer(row);
       }).catch(error => { if (!departed && revision === navigationRevision) message(error.message, true); });
     }
-    if (startTargetSearch && !entryBlocked && !departed && !manualMarketEntry) { run('generate', {}, {focusOnCompletion: flow !== 'shop'}); if (flow === 'shop') searchStatus('Searching automatically for this newly selected asset… Your proposal stays intact.', 'loading'); }
+    if (flow === 'trade_for' && savedOfferId && !departed) openSavedOffer(savedOfferId);
+    if (!savedOfferId && startTargetSearch && !entryBlocked && !departed && !manualMarketEntry) { run('generate', {}, {focusOnCompletion: flow !== 'shop'}); if (flow === 'shop') searchStatus('Searching automatically for this newly selected asset… Your proposal stays intact.', 'loading'); }
     else if (startTargetSearch && !entryBlocked && !departed && manualMarketEntry) searchStatus('Market target ready. Edit the controls, then explicitly choose Generate to search. No search has run for this new Market entry.', 'ready');
   }).catch(error => {
     operationStatus('Current league assets could not be prepared. Your saved workspace has not been reset.', 'error');

@@ -48,6 +48,7 @@ from routes.public_entry import create_public_entry_router
 from routes.settings import create_settings_router
 from routes.teams import create_teams_router
 from routes.trades import create_trades_router
+from routes.trade_shortlist import create_trade_shortlist_router
 from routes.transactions import create_transactions_router
 from routes.valuation import create_valuation_router
 from routes.projections import create_projections_router
@@ -1138,6 +1139,8 @@ app.include_router(
         page=page,
     )
 )
+
+app.include_router(create_trade_shortlist_router(store=lambda: account_store, page=page))
 
 app.include_router(
     create_fois_router(
