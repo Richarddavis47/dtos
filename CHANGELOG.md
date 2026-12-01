@@ -1,3 +1,9 @@
+## v1.22.76 / build 2291 — Trade evidence coverage
+
+- Explain missing starter and reserve evidence by team, week and eligible slot in Trade and Front Office.
+- Keep a bounded original lineup and backup summary when saving a Trade For offer.
+- Verify historical pregame projection timing through the capture record or recorded observation dates.
+
 ## v1.22.75 / build 2290 — Matchup projection evidence
 
 - Keep final Sleeper scores visible and show a dated pregame projection when it matches the recorded lineup and league scoring.

@@ -43,14 +43,14 @@ def diagnostic_qualification(diagnostic):
     state = evidence.get("conclusion_state")
     if state == "current" or not state:
         return ""
-    freshness = ", ".join(evidence.get("projection_freshness") or [])
+    freshness = evidence.get("projection_date_note")
     return (
         (
             "Provisional roster diagnostics"
             if state == "provisional"
             else "Roster diagnostics unavailable"
         )
-        + (" · projection evidence " + freshness if freshness else "")
+        + (f". {freshness}" if freshness else "")
         + ". Review source, scoring and availability limitations."
     )
 
@@ -154,12 +154,24 @@ def _qualification(data, snapshot, slots, *, projection_reader=None):
             "Mixed projection generations; no compatible diagnostic conclusion."
         )
     retained = any(state != "Fresh" for state in states) or not states
+    numeric_rows = [row for row in rows.values() if _number(row.get('canonical_projection')) is not None]
+    date_notes = []
+    if 'Stale' in states:
+        date_notes.append('Stale roster projections need a refresh')
+    elif 'Aging' in states:
+        date_notes.append('Some dated roster projections have aged')
+    if 'Retained' in publication_states:
+        date_notes.append('Retained projections are from an earlier publication')
+    if 'Fallback' in publication_states:
+        date_notes.append('Fallback projections were used for some players')
+    if any(freshness_state(row.get('source_timestamp'), now=now) == 'Unavailable' for row in numeric_rows):
+        date_notes.append('Unavailable source dates limit verification of some numerical projections')
+    if len(numeric_rows) < len(rows) or not rows:
+        date_notes.append('Some rostered players have no numerical projection')
+    date_note = '. '.join(date_notes) or 'Check whether the prepared projection publication is current'
     if retained:
-        limitations.append(
-            "Projection evidence is "
-            + ", ".join(states or ["Unavailable"])
-            + "; retained numerical evidence is provisional, not freshly verified."
-        )
+        limitations.append(date_note + ('. The retained numerical evidence is provisional, not freshly verified.'
+                                        if numeric_rows else '.'))
     if refresh.get("retained_publication"):
         limitations.append(
             "Using retained projection evidence; latest refresh did not complete."
@@ -168,6 +180,7 @@ def _qualification(data, snapshot, slots, *, projection_reader=None):
         "scoring": "supported" if valid else "unavailable / incomplete",
         "calculation_supported": valid and supported_slots and not mixed,
         "projection_freshness": states,
+        "projection_date_note": date_note if retained else None,
         "retained": retained,
         "refresh": refresh,
         "source_observations": sorted(

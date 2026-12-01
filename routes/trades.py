@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from datetime import datetime, timezone
 from html import escape
 from services.trade_intelligence import validate_targeted_player_action
 import logging
@@ -143,6 +144,21 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         # Serialize under the Trade resource lease. PersonalTradeResponse repeats
         # the source/preference fence under publication locks at async handoff.
         encoded = jsonable_encoder(result)
+        # The response clock describes the completed attempt. Keeping it
+        # outside the evaluation preserves determinism across Trade workflows.
+        clock = datetime.now(timezone.utc).isoformat()
+        pending = [encoded]
+        while pending:
+            row = pending.pop()
+            if not isinstance(row, dict):
+                continue
+            if isinstance(row.get('evaluation'), dict):
+                row['evaluated_at'] = clock
+            for key in ('results', 'near_misses', 'exploratory_results', 'other_trade_ideas',
+                        'variants', 'markets', 'returns'):
+                children = row.get(key)
+                if isinstance(children, list):
+                    pending.extend(children)
         context = payload.get('_personal_context')
         response = PersonalTradeResponse(encoded, context=context, verify=lambda: fence(payload))
         fence(payload)

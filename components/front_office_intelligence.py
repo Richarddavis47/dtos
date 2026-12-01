@@ -23,6 +23,43 @@ def _profile_summary(active) -> str:
     return f"{active.team_name}: roster and completed-trade observations are shown separately."
 
 
+def _lineup_evidence(coverage):
+    if not coverage or not coverage['weeks']:
+        return '<p>Compatible lineup and backup evidence is not prepared. <a href="/matchups">Review Matchups</a>.</p>'
+    from services.lineup_coverage import coverage_reason
+    from services.trade_lineup_evidence import number
+    from src.ui.intelligence_presentation import manager_points
+
+    records = []
+    incomplete = []
+    for row in coverage['weeks']:
+        week = row['week']
+        if not row['complete']:
+            incomplete.append(str(week))
+        facts = []
+        if not row['compatible']:
+            facts.append('No compatible weekly lineup and backup publication was verified.')
+        if number(row['known_subtotal']):
+            label = 'Projected backup points' if row['complete'] else 'Known backup subtotal'
+            facts.append(f"{label}: {manager_points(row['known_subtotal'])} across {row['covered']} covered slots.")
+        if row['starting_slots']:
+            facts.append('Starting slots without projected cover: ' + ', '.join(row['starting_slots']) + '.')
+        if row['reserve_slots']:
+            qualifier = 'Open backup slots' if row['complete'] else 'Backup cover not confirmed'
+            facts.append(qualifier + ': ' + ', '.join(row['reserve_slots']) + '.')
+        facts.extend(coverage_reason(gap) for gap in row['gaps'])
+        if row['state'] == 'provisional':
+            facts.append('Availability or projection freshness is provisional.')
+        dates = sorted({clock[:10] for clock in row['observed']})
+        if dates:
+            facts.append('Recorded Sleeper projection dates: ' + ' to '.join(dict.fromkeys([dates[0], dates[-1]])) + '.')
+        records.append(f'<li><b>Week {week}</b><ul>' + ''.join(f'<li>{escape(fact)}</li>' for fact in facts) + '</ul></li>')
+    notice = ('Full backup cover is unconfirmed in weeks ' + ', '.join(incomplete) + '. The known points are still shown.'
+              if incomplete else f"Backup projection coverage is supported for {len(records)} prepared weeks.")
+    return (f'<p>{escape(notice)}</p>' + source_details('<ul>' + ''.join(records) + '</ul>',
+            summary='Lineup and backup evidence'))
+
+
 def front_office_center(view: dict) -> str:
     active = view["active"]
     unified = view["unified_recommendation"]
@@ -58,7 +95,8 @@ def front_office_center(view: dict) -> str:
             + f'<section class="foi-grid"><article class="foi-card"><h3>{escape(window_label)}</h3>'
             + outlook_limit + source_details(f'<ul>{reasons}</ul>', summary="Outlook evidence") + '</article>'
             + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p></article>'
-            + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p></article></section>'
+            + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p>'
+            + _lineup_evidence(view.get('lineup_coverage')) + '</article></section>'
             + source_details(profile_details, summary="Profile calculations and sources")
             + '<h2>Potential trade partners</h2><p>Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.</p>'
             + '<section class="foi-grid">' + ''.join(compatibility) + '</section>')

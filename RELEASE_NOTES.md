@@ -1,3 +1,9 @@
+## v1.22.76 / build 2291 — Trade evidence coverage
+
+- Trade shows which team and weeks are missing comparable starters, and names the missing player projection or backup evidence when it can locate the gap. Front Office shows weekly coverage from the same prepared roster data.
+- Saved Trade For offers retain original starter and backup totals by team and week. Reopening keeps the recorded package and evaluation date, and says which individual details were omitted.
+- Historical Matchups accept a saved projection with a verified pregame capture even when its display timestamp is missing. An unverified projection leaves the final score visible.
+
 ## v1.22.75 / build 2290 — Matchup projection evidence
 
 - A saved Sleeper pregame projection appears beside the final score when the timestamp, lineup and scoring rules match. Matchups without a verified snapshot explain why the projection is withheld.

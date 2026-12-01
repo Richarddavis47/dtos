@@ -12,6 +12,57 @@ from src.core.fois.models import FOIS_MODEL_VERSION
 from src.core.fois.identity import canonical_league_identity, identity_from_team
 
 
+def prepared_lineup_coverage(data, roster_id):
+    """Use the same admitted before-trade lineup and backup facts as Trade."""
+    from services.lineup_coverage import missing_cover
+    from src.core.intelligence.roster_diagnostics import _projection_service
+    from src.core.intelligence.team_strength import compatible_profile
+    from src.core.projection_intelligence.service import projection_row_compatible
+
+    reader = _projection_service(data)
+    pinned = reader.snapshot() or {}
+    prepared = compatible_profile(data, pinned)
+    if not prepared:
+        return None
+    team = next((team for team in data.get('teams', []) if team['roster_id'] == roster_id), {})
+    identities = {str(p.get('id') or p.get('player_id')): p.get('full_name') or p.get('name')
+                  for p in team.get('players', [])}
+    weekly = (prepared['teams'].get(str(roster_id)) or {}).get('weekly') or {}
+    coverage = []
+    for week, row in sorted(weekly.items(), key=lambda item: int(item[0])):
+        week = int(week)
+        expected = pinned.get('projection_snapshot_id') if week == pinned.get('week') else (
+            pinned.get('horizon_snapshot_ids') or {}).get(str(week))
+        slots = (row.get('coverage') or {}).get('unsupported_slots') or []
+        reserve = row.get('reserve_capacity') or {}
+        qualification = reserve.get('qualification') or {}
+        missing = [pid for pid in reserve.get('missing_player_ids') or [] if pid in identities]
+        compatible = bool(expected and row.get('projection_snapshot_id') == expected
+                          and qualification.get('projection_snapshot_id') == expected
+                          and qualification.get('scoring_profile_id') == pinned.get('scoring_profile_id'))
+        values = {}
+        if compatible and missing:
+            leaf = reader.week_snapshot(week, generation_snapshot=pinned) or {}
+            if (leaf.get('projection_snapshot_id') == expected and leaf.get('league_id') == pinned.get('league_id')
+                    and leaf.get('season') == pinned.get('season') and leaf.get('week') == week
+                    and leaf.get('scoring_profile_id') == pinned.get('scoring_profile_id')):
+                published = leaf.get('players') or {}
+                values = {pid: {**published[pid], 'compatible': projection_row_compatible(leaf, pid, published[pid])}
+                          for pid in missing if pid in published}
+        reserve_slots = reserve.get('unsupported_slots') or []
+        coverage.append({
+            'week': week, 'compatible': compatible, 'starting_slots': slots if compatible else [],
+            'reserve_slots': reserve_slots if compatible else [],
+            'known_subtotal': reserve.get('known_subtotal') if compatible else None,
+            'covered': reserve.get('supported_slots') if compatible else None,
+            'complete': compatible and qualification.get('calculation_supported') is True,
+            'state': qualification.get('conclusion_state') if compatible else None,
+            'observed': [clock for clock in qualification.get('source_timestamps') or [] if clock] if compatible else [],
+            'gaps': list(missing_cover(missing, values, identities, list(dict.fromkeys(slots + reserve_slots)))) if compatible else [],
+        })
+    return {'week': pinned['week'], 'weeks': coverage}
+
+
 def build_front_office_center(data: dict[str, Any], roster_id: int | None = None) -> dict[str, Any]:
     teams = data.get("teams") or []
     if not teams:
@@ -35,6 +86,7 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
     )
     return {
         "active": reports[selected],
+        "lineup_coverage": prepared_lineup_coverage(data, selected),
         "reports": tuple(reports[key] for key in sorted(reports)),
         "compatibilities": tuple(model.compatibility(selected, key) for key in sorted(model.reports) if key != selected),
         "relationships": model.relationships,

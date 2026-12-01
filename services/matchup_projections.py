@@ -1,11 +1,14 @@
 """Compact Sleeper projection evidence for exact submitted weekly lineups."""
 from collections import Counter
+from hashlib import sha256
+import json
 
 from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD, player_kickoff, timestamp
 from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
 from src.core.projection_intelligence.service import projection_row_compatible, snapshot_compatibility
 
 ARCHIVE_METHOD = 'sleeper-submitted-pregame-v1'
+CAPTURE_METHOD = 'verified-before-kickoff-v1'
 
 PLAYER_GAPS = {
     'empty': 'Empty submitted slot. No player is assigned.',
@@ -61,6 +64,28 @@ def _clocks(record):
     lineup = timestamp(record.get('lineup_observed_at'))
     kickoff = timestamp(record.get('first_kickoff'))
     return (projection, lineup, kickoff) if projection and lineup and kickoff and max(projection, lineup) < kickoff else None
+
+
+def _capture_digest(archive, matchup, record):
+    # This receipt is emitted only by the admitted pregame writer. Bind the
+    # same published rows and kickoff to the receipt even if clocks are retired.
+    fields = ('league_id', 'season', 'week', 'scoring_fingerprint', 'method', 'slots')
+    evidence = ('first_kickoff', 'projection_id', 'source_reference', 'teams')
+    value = [[archive.get(key) for key in fields], matchup, [record.get(key) for key in evidence]]
+    return sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def _verified_pregame(archive, matchup, record):
+    receipt = record.get('capture_receipt')
+    if receipt is None:
+        return _clocks(record) is not None  # Previously retained stamped records.
+    if (not isinstance(receipt, dict) or receipt.get('method') != CAPTURE_METHOD
+            or receipt.get('digest') != _capture_digest(archive, matchup, record)):
+        return False
+    kickoff = timestamp(record.get('first_kickoff'))
+    return bool(kickoff and all(record.get(key) is None
+        or (timestamp(record[key]) is not None and timestamp(record[key]) < kickoff)
+        for key in ('projection_observed_at', 'lineup_observed_at')))
 
 
 def capture_pregame(data, snapshot):
@@ -139,12 +164,15 @@ def capture_pregame(data, snapshot):
         return None
     archive = dict(league_id=league_id, season=season, week=week, scoring_fingerprint=fingerprint,
                    method=ARCHIVE_METHOD, slots=slots, matchups=records)
+    for mid, record in records.items():
+        record['capture_receipt'] = {'method': CAPTURE_METHOD, 'digest': _capture_digest(archive, mid, record)}
     previous = (prepared.get('pregame') or {}).get(str(week)) or {}
     if all(previous.get(key) == archive[key] for key in ('league_id', 'season', 'week', 'scoring_fingerprint', 'method', 'slots')):
         for mid, record in (previous.get('matchups') or {}).items():
             prior = _clocks(record)
             current = _clocks(records[mid]) if mid in records else None
-            if prior and ((current is None and len(records) < 16) or (current and prior[:2] > current[:2])):
+            if _verified_pregame(previous, mid, record) and (
+                    current is None and len(records) < 16 or current and prior and prior[:2] > current[:2]):
                 records[mid] = record
     return archive
 
@@ -161,8 +189,9 @@ def historical_lineup_projection(data, prepared, rows, row, week, slots):
         return None, f'No pregame projection was saved for Week {week}.'
     if (archive.get('method') != ARCHIVE_METHOD or archive.get('league_id') != str(league.get('league_id'))
             or archive.get('season') != str(league.get('season')) or archive.get('week') != week
-            or not _clocks(saved) or not saved.get('projection_id') or not saved.get('source_reference')):
-        return None, 'The saved projection could not be verified as pregame evidence for this matchup.'
+            or not _verified_pregame(archive, str(mid), saved)
+            or not saved.get('projection_id') or not saved.get('source_reference')):
+        return None, 'DTOS couldn’t verify that the saved projection was from before kickoff for this matchup.'
     fingerprint = _scoring(data)
     if not fingerprint or archive.get('scoring_fingerprint') != fingerprint:
         return None, 'The saved projection used different or unverified league scoring rules.'
@@ -177,8 +206,8 @@ def historical_lineup_projection(data, prepared, rows, row, week, slots):
             or not isinstance(points, list) or len(points) != len(ids)
             or any(value is not None and (pid == '0' or score_number(value) is None) for pid, value in zip(ids, points))):
         return None, 'The saved projection does not match the submitted lineup or starting slots on record.'
-    return {'points': dict(zip(ids, points)), 'observed_at': saved['projection_observed_at'],
-            'lineup_observed_at': saved['lineup_observed_at']}, None
+    return {'points': dict(zip(ids, points)), 'observed_at': saved.get('projection_observed_at'),
+            'lineup_observed_at': saved.get('lineup_observed_at')}, None
 
 
 def lineup_gaps(lineup, expected):

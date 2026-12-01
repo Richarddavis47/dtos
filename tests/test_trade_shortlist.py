@@ -1,6 +1,7 @@
 """Authenticated shortlist writes and responsive read-only reopening."""
 from contextlib import closing
 from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import unittest
@@ -21,6 +22,15 @@ class TradeShortlistTests(unittest.TestCase):
         source, helper, fixture = cases.fixture()
         editor = fixture.editor
         editor.app.include_router(create_trade_shortlist_router(store=lambda: editor.store, page=dtos_app.page))
+        for team in editor.data['teams']:
+            for index in range(5):
+                pid = f"shortlist-depth-{team['roster_id']}-{index}"
+                name = f"Fixture reserve {pid} with recorded identity and incomplete projection coverage"
+                row = {'id': pid, 'name': name, 'full_name': name, 'position': 'QB',
+                       'fantasy_positions': ['QB'], 'status': 'Active', 'roster_slot': 'Bench'}
+                team['players'].append(row)
+                editor.data['players'][pid] = row.copy()
+        source.publish(fixture)
 
         engine = self.enterContext(sync_playwright())
         browser = launch_chromium(engine, headless=True)
@@ -34,6 +44,10 @@ class TradeShortlistTests(unittest.TestCase):
         with first.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
             first.locator('#trade-run').click()
         self.assertEqual(response.value.status, 200)
+        original = response.value.json()
+        evaluation = original['evaluation']
+        original_date = original['evaluated_at'][:16]
+        self.assertGreater(len(evaluation['explanation_html']), 12_000)
         before = deepcopy(helper.draft(first)['currentProposal'])
         with first.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as response:
             first.get_by_role('button', name='Save to Trade shortlist').click()
@@ -58,6 +72,10 @@ class TradeShortlistTests(unittest.TestCase):
         editor.use_account('account-a')
         persisted = editor.client.get(record_path).json()
         self.assertEqual(persisted['snapshot']['proposal']['assets_sent'], ['2028-R1-3', 'a'])
+        self.assertEqual(persisted['evaluated_at'][:16], original_date)
+        original_summary = persisted['snapshot']['context']['recorded_lineup_summary']
+        self.assertEqual(original_summary, evaluation['recorded_lineup_summary'])
+        self.assertNotIn('recorded_lineup_text', persisted['snapshot']['context'])
         self.assertNotIn('binding', persisted['snapshot']['context']['identity'])
         self.assertEqual(editor.client.post('/api/trade-shortlist', json=persisted['snapshot'],
                                             headers={'X-CSRF-Token': 'wrong'}).status_code, 403)
@@ -117,8 +135,40 @@ class TradeShortlistTests(unittest.TestCase):
         self.assertIn('Saved asset protections changed since evaluation', page.locator('body').inner_text())
         self.assertTrue(page.get_by_role('button', name='Load exact draft to reevaluate').is_disabled())
         self.assertIn('Original evaluation · NOT REVALIDATED', page.locator('body').inner_text())
+        panel.get_by_text('Exact offer and original assessment', exact=True).press('Enter')
+        panel.get_by_text('Original assessment · both teams and evidence limits', exact=True).press('Enter')
+        before_after = panel.get_by_text('Recorded before-and-after lineups · NOT REVALIDATED', exact=True)
+        before_after.press('Enter')
+        details = before_after.locator('..').inner_text()
+        self.assertIn('Your team', details)
+        self.assertIn('Their team', details)
+        self.assertIn('known backup subtotal', details)
+        self.assertIn('Individual assignments', details)
+        for width, height in ((320, 432), (390, 844)):
+            page.set_viewport_size(dict(width=width, height=height))
+            self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+            if folder:
+                before_after.scroll_into_view_if_needed()
+                page.screenshot(path=str(Path(folder) / f'shortlist-recorded-evidence-{width}.png'))
         self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
         self.assertFalse(errors, errors)
+
+        # Older rows may have only text from an original evaluation. Keep
+        # that evidence visible and do not replace it with today's lineup.
+        older = deepcopy(persisted['snapshot'])
+        older['context'].pop('recorded_lineup_summary')
+        older['context']['recorded_lineup_text'] = {'chunks': ['Week 2 · original recorded starter evidence.']}
+        with editor.store.transaction() as db:
+            db.execute('UPDATE account_trade_shortlist SET document_json=? WHERE offer_id=?',
+                       (json.dumps(older), identifier))
+        page.evaluate('sessionStorage.clear()')
+        helper.ready(page, target_url)
+        panel.get_by_text('Exact offer and original assessment', exact=True).press('Enter')
+        panel.get_by_text('Original assessment · both teams and evidence limits', exact=True).press('Enter')
+        before_after.press('Enter')
+        self.assertIn('original recorded starter evidence', before_after.locator('..').inner_text())
+        self.assertNotIn('known backup subtotal', before_after.locator('..').inner_text())
+        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
 
         page.goto(helper.origin + '/front-offices/shortlist')
         page.get_by_role('button', name='Remove saved offer').click()

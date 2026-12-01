@@ -1,4 +1,5 @@
 """Presentation of pinned, already-solved reserve evidence; never a valuation guard."""
+from services.lineup_coverage import missing_cover
 from services.trade_lineup_evidence import number
 
 
@@ -11,20 +12,14 @@ def reserve_phase_evidence(reserve, *, valid, complete_starters, source, identit
     if not valid:
         reasons.append('Reserve rows cannot be verified against the owned roster and this week’s scoring publication.')
     else:
-        for pid in missing:
-            row = (source.get('players') or {}).get(pid) or {}
-            name = identities.get(pid) or 'Player identity not resolved'
-            if not row:
-                reason = 'no compatible player-week record in the prepared publication'
-            elif row.get('compatible') is not True:
-                reason = 'player-week/scoring evidence is incompatible'
-            elif not number(row.get('canonical_projection')):
-                reason = 'no numerical projection in the compatible prepared publication'
-            elif not (row.get('fantasy_positions') or row.get('position')):
-                reason = 'fantasy-position eligibility is missing'
-            else:
-                reason = 'recorded reserve eligibility or projection coverage is incomplete'
-            reasons.append(name + ': ' + reason + '; not a zero-point replacement.')
+        for gap in missing_cover(missing, source.get('players') or {}, identities,
+                                 reserve.get('unsupported_slots') or []):
+            slots = ', '.join(gap['eligible_slots'])
+            qualifier = f' Eligible for {slots} cover.' if slots else ''
+            row = (source.get('players') or {}).get(gap['player_id']) or {}
+            prefix = 'no numerical projection. ' if row and row.get('compatible') is True and not number(
+                row.get('canonical_projection')) and row.get('missing_projection_reason') else ''
+            reasons.append(gap['name'] + ': ' + prefix + gap['reason'] + '.' + qualifier)
         if not complete_starters:
             reasons.append('The starting lineup is incomplete; the full disjoint replacement effect cannot be established.')
         if qualification.get('calculation_supported') is not True and not reasons:
