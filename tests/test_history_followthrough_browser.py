@@ -86,6 +86,9 @@ class HistoryFollowThroughBrowserTests(unittest.TestCase):
                                 p.locator('.timeline-sides a[href="'+pick+'"]').first.click()
                                 checked(pick)
                                 self.assertIn('Pick used in draft',p.locator('body').inner_text())
+                                self.assertIn('Denzel Boston',p.locator('.pick-dossier').inner_text())
+                                if destination:
+                                    p.screenshot(path=str(destination/f'Day-exercised-pick-{width}.png'))
                                 p.locator('a[href="'+player+'"]').first.click()
                                 checked(player)
                                 career = p.get_by_text('Day Traders Career History', exact=True)
@@ -134,10 +137,29 @@ class HistoryFollowThroughBrowserTests(unittest.TestCase):
                                 p.reload()
                                 checked(history+'?events_page=2')
                                 self.assertEqual(p.locator('#dtos-back').get_attribute('href'),history)
+                                p.select_option('#fh-season', '2026')
+                                p.get_by_role('button', name='Show period').click()
+                                checked(history+'?season=2026')
+                                filtered_page = history+'?events_page=2&season=2026'
+                                p.locator('a[href="'+filtered_page+'"]').click()
+                                checked(filtered_page)
+                                p.locator('.franchise-timeline a[href="'+root+'"]').click()
+                                checked(root)
+                                back = p.locator('#dtos-back')
+                                self.assertEqual(back.get_attribute('href'), filtered_page)
+                                back.click()
+                                checked(filtered_page)
+                                self.assertEqual(p.locator('#fh-season').input_value(), '2026')
+                                activities = '/transactions?scope=current_season&week=2'
+                                p.goto(origin+activities)
+                                checked(activities)
+                                if destination:
+                                    p.screenshot(path=str(destination/f'Day-archive-period-{width}.png'))
+                                self.assertIn('DTOS has not retrieved transactions for Week 2', p.locator('body').inner_text())
                                 records.append(dict(control='Day retained chain plus disposable pagination',width=width,height=height,
                                     chain=trace,original=fixtures.ROOT,pick=fixtures.PICK,later=fixtures.LATER,
                                     keyboard=True,touch_emulated=width<500,overflow=False,extra_disclosure_requests=0,
-                                    pagination_return=True,forward_reload=True))
+                                    pagination_return=True,season_filter_return=True,forward_reload=True))
                                 # A genuine selected-membership change cannot replay Day history.
                                 old_scope=p.locator('meta[name="dtos-navigation-scope"]').get_attribute('content')
                                 f.accounts.activate('account-a',fixtures.source.ARK)

@@ -6,7 +6,7 @@ from collections import defaultdict
 from math import ceil
 from datetime import datetime
 
-from services.transactions import PAGE_SIZES, filter_transactions, normalize_transactions, sort_transactions
+from services.transactions import PAGE_SIZES, filter_transactions, normalize_transactions, sort_transactions, transaction_status
 
 
 def archive_view(graph, data: dict, filters: dict) -> dict:
@@ -19,7 +19,7 @@ def archive_view(graph, data: dict, filters: dict) -> dict:
     rows = [r for r in rows if
             (filters.get('season') is None or r['season'] == filters['season'])
             and (filters.get('week') is None or r['week'] == filters['week'])
-            and (not filters.get('status') or str(r['status']).casefold().replace('completed', 'complete') == str(filters['status']).casefold().replace('completed', 'complete'))]
+            and (not filters.get('status') or transaction_status(r['status']) == transaction_status(filters['status']))]
     by_season = defaultdict(list)
     for row in rows:
         by_season[row['season']].append(row)

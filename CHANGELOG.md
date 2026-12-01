@@ -1,3 +1,8 @@
+## v1.22.78 / build 2293 — Pick and transaction evidence
+
+- Transactions distinguish a retrieved empty week from unverified coverage, include restored current-season periods, and honor status filters in current activity.
+- Pick Details distinguish the last recorded holder from current ownership and use retained season names for documented draft selections.
+
 ## v1.22.77 / build 2292 — Market evidence in My DTOS
 
 - Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.

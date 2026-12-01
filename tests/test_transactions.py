@@ -99,6 +99,8 @@ class TransactionsCenterTests(unittest.TestCase):
             ({"date_to": "2026-01-01"}, 1),
             ({"q": "trade-1"}, 1),
             ({"q": "2027 round 2"}, 1),
+            ({"status": "completed"}, 3),
+            ({"status": "pending"}, 0),
         )
         for filters, expected in cases:
             with self.subTest(filters=filters):
@@ -117,6 +119,18 @@ class TransactionsCenterTests(unittest.TestCase):
         self.assertEqual(view["page_count"], 1)
         self.assertEqual(view["total_filtered"], 3)
         self.assertEqual(view["transactions"][0]["id"], "trade-1")
+
+    def test_exact_duplicate_and_pending_status_keep_results_and_counts_consistent(self) -> None:
+        trade = self.data["transactions"][0]
+        pending = {**trade, "transaction_id": "pending-trade", "status": "pending"}
+        rejected = {**trade, "transaction_id": "rejected-trade", "status": "rejected"}
+        self.data["transactions"] = [trade, dict(trade), pending, rejected]
+        for status, identity in (("complete", "trade-1"), ("pending", "pending-trade"), ("failed", "rejected-trade")):
+            with self.subTest(status=status):
+                view = transaction_center(self.data, {"status": status})
+                self.assertEqual([row["id"] for row in view["transactions"]], [identity])
+                self.assertEqual(view["total"], 3)
+                self.assertEqual(view["summary"]["trades"], 1)
 
 
 class TransactionSyncTests(unittest.IsolatedAsyncioTestCase):

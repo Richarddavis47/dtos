@@ -156,6 +156,27 @@ class CurrentSeasonRuntimeHistoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('Not retrieved: weeks 0',html)
         self.assertNotIn('No completed transaction activity in the fully acquired',html)
 
+    async def test_transactions_archive_matches_restored_periods_and_distinguishes_empty_from_unqueried(self):
+        from routes.transactions import create_transactions_router
+        refresh = Mock(side_effect=AssertionError('No transaction refresh on read'))
+        async def prepared():
+            pass
+        self.client.app.include_router(create_transactions_router(
+            ensure_fresh=prepared, refresh_transactions=refresh,
+            require_data=lambda: self.runtime.state['data'], state={}, page=lambda _, body: HTMLResponse(body)))
+        with patch('routes.transactions.canonical_history_store', self.store):
+            await self.restore()
+            for week, text in ((2, '1 archived transactions'), (3, 'Sleeper returned no transactions'),
+                               (0, 'DTOS has not retrieved transactions')):
+                with self.subTest(week=week):
+                    response = self.client.get(f'/transactions?scope=current_season&week={week}')
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn(text, response.text)
+                    self.assertIn('observed: 2', response.text)
+                    self.assertIn('observed empty: 1, 3, 4, 5, 6, 7, 8', response.text)
+        refresh.assert_not_called()
+        self.sync.assert_not_called()
+
     async def test_stale_context_close_cannot_release_newer_publication(self):
         await self.restore()
         first = self.runtime
