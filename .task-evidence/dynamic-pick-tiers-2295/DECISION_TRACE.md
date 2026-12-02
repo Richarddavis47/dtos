@@ -1,0 +1,9 @@
+# Decision trace
+
+Released build 2294 used an existing draft-order interval contract. Ordinary prepared future-pick ledger rows did not contain a supported interval, so both exact 2027 firsts used the same generic FantasyCalc quote. The current public source replay gives 419 points for that generic quote. A selected owner's franchise strength was never a safe substitute for the actual original franchise's standings.
+
+Candidate f1fc97ab8837ceef730d2b940d88a68dbb97dde4 prepares compact standings evidence before new league sources publish and during compatible saved-source restoration. Pick Details, the exact Market index, roster intelligence and the shared Trade asset pool consume that evidence. Standing rank, source-context league and year, exact original roster ID, round and current owner remain independently recorded. A current-tier change can change Neutral package totals without changing the earlier offer. The standings-derived tier is an estimate limited to the next draft class, and the separate prepared matchup views give additional context.
+
+Provider quotation and normalization remain explicit. The engine chooses a supported exact quote when Sleeper confirms the slot, a matching tier quote for an estimated next-class pick, or the same generic year/round quote when no compatible match is available. The price resolver keeps the existing canonical units, freshness gate and normalization reference. The postseason bracket, a draft before it starts, or an inferred lottery/Max PF result cannot confer an exact slot.
+
+The public sample confirms Chase Bank at rank 4 and Markgus13 at rank 10 while they hold different exact assets. Controlled standings publication moves the original franchise across the Late/Mid boundary and checks the recalculated Neutral trade difference. Custom methodology and counterparties still go through their existing inputs and checks. Earlier offers and historical transactions retain their recorded evidence.
