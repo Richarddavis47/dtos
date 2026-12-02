@@ -1,0 +1,323 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 75fa99a..acfd8b7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.79 / build 2294 — Manager and source evidence
++
++- Explain when prepared team evidence changes during a Home brief read.
++- Keep the verified manager profile available when an earlier saved grade cannot be verified.
++- Show league-scoped transaction coverage and prepared Market refresh results in Settings.
++
+ ## v1.22.78 / build 2293 — Pick and transaction evidence
+ 
+ - Transactions distinguish a retrieved empty week from unverified coverage, include restored current-season periods, and honor status filters in current activity.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index fcd2d2c..1c34395 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.79 / build 2294 — Manager and source evidence
++
++- Home distinguishes changing team evidence from a brief that failed to load. Confirmed urgent actions and qualified conditional advice keep their existing order.
++- When earlier manager grades cannot be verified, the separately verified saved profile remains visible with its existing retained label.
++- Settings distinguishes a checked empty Sleeper period, unprepared or unusable source coverage, and a failed refresh. Market shows a recorded zero and labels fallback evidence after refresh failures.
++
+ ## v1.22.78 / build 2293 — Pick and transaction evidence
+ 
+ - Pick Details show the last supported holder when current ownership is unconfirmed. A converted pick keeps its exact draft selection and the original franchise's retained season name.
+diff --git a/app_metadata.py b/app_metadata.py
+index 0dd5e8e..a4e6a61 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.78"
+-PRODUCT_VERSION = "1.22.78"
+-BUILD_NUMBER = 2293
+-RELEASE_CODENAME = "Pick and Transaction Evidence"
++VERSION = "1.22.79"
++PRODUCT_VERSION = "1.22.79"
++BUILD_NUMBER = 2294
++RELEASE_CODENAME = "Manager and Source Evidence"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/fois.py b/routes/fois.py
+index cc3fbc9..e134c8c 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -138,14 +138,6 @@ def create_fois_router(
+             raise HTTPException(404, "No FOIS score exists for this GM tenure.")
+         return score
+ 
+-    def retained_history(league_id: str, gm_id: str, *, summarize=False):
+-        read = service.repository.timeline_summary if summarize else service.repository.timeline
+-        try:
+-            return read(league_id, gm_id)
+-        except InvalidDeltaError as exc:
+-            raise HTTPException(503, 'FOIS history is unavailable because of an invalid retained delta. '
+-                                'Historical grades have not been revalidated.') from exc
+-
+     @router.get("/api/fois")
+     async def root() -> dict[str, Any]:
+         return {**_metadata(), "status": _generation_status(service),
+@@ -446,10 +438,11 @@ def create_fois_router(
+             from src.ui.explanations import explanation_panel
+             explanation_html = explanation_panel(fois_explanation(score, league_id=selected_league))
+             with span('fois_profile_history'):
+-                history = tuple(
+-                    row for row in retained_history(selected_league, gm_id, summarize=True)
+-                    if row.evaluation_kind != "current_canonical"
+-                )
++                try:
++                    history = tuple(row for row in service.repository.timeline_summary(selected_league, gm_id)
++                                    if row.evaluation_kind != "current_canonical")
++                except InvalidDeltaError:
++                    history = None
+                 with span('fois_profile_rankings'):
+                     rankings = sorted(league_scores(selected_league), key=lambda row: (
+                         -(row.overall_score if row.overall_score is not None else -1),
+@@ -488,8 +481,15 @@ def create_fois_router(
+             historical_rows = "".join(
+                 f'<li data-fois-history="true"><b>HISTORICAL SNAPSHOT</b> · {escape(row.generated_at[:10])} · '
+                 f'{row.overall_score if row.overall_score is not None else "Not assessed"} {escape(row.overall_letter_grade or "")}</li>'
+-                for row in reversed(history)
++                for row in reversed(history or ())
+             ) or "<li>No earlier meaningful FOIS snapshot is available in retained history.</li>"
++            history_html = (
++                '<p class="notice" role="status">Earlier manager grades could not be verified. '
++                'Those grades have not been revalidated.</p>'
++                if history is None else
++                f'<details class="card" data-fois-history-count="{len(history)}">'
++                f'<summary>GM History · {len(history)} earlier snapshot(s)</summary><ul>{historical_rows}</ul></details>'
++            )
+             from src.core.gm_behavioral_intelligence.models import GM_BEHAVIOR_METHOD_VERSION
+             roster_id = score.franchise_id.rsplit(":", 1)[-1]
+             from src.core.intelligence.league_scope import scoped_evidence
+@@ -527,7 +527,7 @@ def create_fois_router(
+             body = f'''<a class="back" href="/fois?league_id={escape(selected_league)}">← GM Leaderboard</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
+     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, sum(row.overall_score is not None for row in rankings))}</b><span>Manager grade rank</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not assessed"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span></article><article class="metric"><b>{score.confidence:.0f}%</b><span>Evidence confidence</span></article></div>
+     <section class="card"><h3>Executive Summary</h3><p>{escape(score.executive_summary)}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
+-    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div><details class="card" data-fois-history-count="{len(history)}"><summary>GM History · {len(history)} earlier snapshot(s)</summary><ul>{historical_rows}</ul></details>{details}'''
++    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{details}'''
+             body = (availability_html + '<style>.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
+                     + '<div class="fois-profile">' + preservation + body
+                     + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
+diff --git a/routes/settings.py b/routes/settings.py
+index 1a243b5..0976a2a 100644
+--- a/routes/settings.py
++++ b/routes/settings.py
+@@ -8,7 +8,8 @@ from fastapi import APIRouter
+ from fastapi.responses import HTMLResponse
+ 
+ from app_metadata import BUILD_NUMBER, PRODUCT_VERSION, repository_metadata
+-from src.core.data_platform import data_platform
++from src.core.history_context.coverage import list_state
++from src.core.history_context.transaction_periods import admitted_metadata, compatible
+ 
+ 
+ EnsureFresh = Callable[[], Awaitable[None]]
+@@ -16,6 +17,45 @@ RequireData = Callable[[], dict[str, Any]]
+ PageRenderer = Callable[[str, str], HTMLResponse]
+ 
+ 
++def _transaction_source_status(data: dict[str, Any]) -> str:
++    week = data.get('week')
++    if type(week) is not int or not 0 <= week <= 18:
++        return 'The league week is not confirmed yet.'
++    league = data.get('league') or {}
++    league_id, season = league.get('league_id'), league.get('season')
++    if not league_id or not season or not compatible(data, league_id, season):
++        return f'DTOS has not prepared transaction coverage for Week {week}.'
++    period = (admitted_metadata(data, league_id, season).get('periods') or {}).get(str(week), {})
++    buckets = data.get('season_transactions')
++    buckets = buckets if isinstance(buckets, dict) else {}
++    rows = buckets.get(str(week), buckets.get(week))
++    evidence = list_state(rows, supplied=str(week) in buckets or week in buckets)
++    if period.get('state') == 'failed':
++        suffix = ' Last checked evidence remains available.' if period.get('retained_last_valid') and evidence in {'observed', 'observed_empty'} else ''
++        return f'The latest Week {week} transaction check failed.' + suffix
++    if period.get('state') in {'unavailable', 'malformed'} or evidence in {'unavailable', 'malformed'}:
++        return f'Sleeper did not return a usable transaction list for Week {week}.'
++    if period.get('state') in {'observed', 'observed_empty'} and period['state'] != evidence:
++        return f'DTOS could not verify the prepared transaction list for Week {week}.'
++    if evidence == 'observed_empty':
++        return (f'Sleeper returned no transactions for Week {week}.' if period.get('state') == 'observed_empty'
++                else f'The retained Week {week} transaction list is empty. Its check date is not recorded.')
++    if evidence == 'observed':
++        return f'{len(rows)} transaction records are available for Week {week}.'
++    return f'DTOS has not prepared transaction coverage for Week {week}.'
++
++
++def _price_source_status(row: dict[str, Any]) -> str:
++    if row.get('status') == 'failed':
++        return ('The latest refresh failed. Last checked evidence remains available.'
++                if row.get('refresh_result') == 'cached_fallback' else
++                'The latest refresh failed. No earlier values are available from this source.')
++    count = row.get('records_retrieved')
++    if row.get('status') == 'healthy' and type(count) is int and count >= 0:
++        return f'{count} records matched the last successful check.'
++    return 'DTOS has not prepared coverage from this source yet.'
++
++
+ def create_settings_router(
+     *,
+     ensure_fresh: EnsureFresh,
+@@ -43,10 +83,13 @@ def create_settings_router(
+             f'<span class="pill">{escape(str(position))}</span>'
+             for position in data["roster_positions"]
+         )
+-        platform_health = data_platform.health()
++        provider_status = (data.get('market_data') or {}).get('provider_status') or {}
++        prepared_status = [('Sleeper transactions', _transaction_source_status(data))]
++        prepared_status.extend((name, _price_source_status(provider_status.get(name) or {}))
++                               for name in ('DynastyProcess', 'FantasyCalc'))
+         provider_rows = "".join(
+-            f"<tr><td>{escape(str(name))}</td><td>{escape(str(row['status'].value))}</td><td>{escape(str(row['licensing_tier'].value))}</td><td>{escape(str(row['freshness']))}</td><td>{escape(str((platform_health['reliability'].get(name) or {}).get('score', 'Not measured')))}</td><td>{escape(str(row['failure_reason'] or 'None'))}</td><td>{escape(str(row['next_refresh'] or 'Not scheduled'))}</td></tr>"
+-            for name, row in sorted(platform_health["providers"].items())
++            f"<tr><th scope='row'>{escape(name)}</th><td>{escape(status)}</td></tr>"
++            for name, status in prepared_status
+         )
+         body = f"""
+ <h2>Your league rules</h2>
+@@ -65,7 +108,7 @@ def create_settings_router(
+       <tr><td>Latest commit</td><td>{escape(commit)}</td></tr>
+     </tbody></table>
+   </div>
+-<div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Source access, freshness and any failures are listed below. Disabled sources do not block DTOS.</p><table><thead><tr><th>Provider</th><th>Status</th><th>Licensing</th><th>Freshness</th><th>Reliability</th><th>Missing Configuration / Failure</th><th>Next Refresh</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
++<div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
+ """
+         return page("League Settings", body)
+ 
+diff --git a/static/js/home-opportunities.js b/static/js/home-opportunities.js
+index 2d98d17..0b294df 100644
+--- a/static/js/home-opportunities.js
++++ b/static/js/home-opportunities.js
+@@ -12,6 +12,7 @@
+     ready: ['No clear priority right now', 'Your team data doesn’t point to a clear next move.'],
+     insufficient_evidence: ['Not enough team data yet', 'Open My Team to see which details are available.'],
+     error: ['Team brief couldn’t load', 'Review My Team or reload Home to try again.'],
++    source_changed: ['Team data changed', 'Review My Team or reload Home to see the latest brief.'],
+     loading: ['Checking your next step', 'Your team brief is being refreshed.'],
+     context_changed: ['Your team selection changed', 'Reload Home to review the selected franchise.'],
+     expired: ['Lineup advice needs a recheck', 'The lineup check expired. Open My Team to recheck it.'],
+@@ -65,6 +66,15 @@
+     const before = context && identity(), requestStartedAt = performance.now();
+     try {
+       const response = await fetch('/api/trades/home-opportunities?' + query(), {credentials:'same-origin', signal:request.signal});
++      if (response.status === 409) {
++        if (run !== revision || departed || (before && before !== identity())) return;
++        cards.replaceChildren(); metadata = null; displayedIdentity = null;
++        showPriority(null, 'source_changed');
++        root.dataset.state = 'source_changed';
++        root.dataset.presentation = 'empty';
++        status.textContent = 'Team data changed while the brief was loading. Reload Home to check again.';
++        return;
++      }
+       if (!response.ok) throw new Error('Your team brief could not be loaded. Open Trade or try again.');
+       const body = await response.json();
+       if (run !== revision || departed || (before && before !== identity())) return;
+diff --git a/tests/test_fois_delta_integrity.py b/tests/test_fois_delta_integrity.py
+index f7e6468..a6140be 100644
+--- a/tests/test_fois_delta_integrity.py
++++ b/tests/test_fois_delta_integrity.py
+@@ -214,7 +214,14 @@ class FOISDeltaHistoryHTTPTests(unittest.TestCase):
+                         for read in (repo.timeline, repo.timeline_summary):
+                             with self.assertRaisesRegex(ValueError, 'delta'):
+                                 read('A', 'gm', FOIS_MODEL_VERSION)
+-                        for path in paths:
++                        profile = client.get(paths[0])
++                        self.assertEqual(profile.status_code, 200)
++                        self.assertIn('Earlier manager grades could not be verified', profile.text)
++                        self.assertIn('RETAINED / NOT REVALIDATED', profile.text)
++                        self.assertIn('Manager grade · FOIS', profile.text)
++                        self.assertNotIn('data-fois-history-count=', profile.text)
++                        self.assertNotIn('data-fois-history="true"', profile.text)
++                        for path in paths[1:]:
+                             response = client.get(path)
+                             self.assertEqual(response.status_code, 503, path)
+                             self.assertIn('invalid retained delta', response.json()['detail'])
+diff --git a/tests/test_front_office_brief_browser.py b/tests/test_front_office_brief_browser.py
+index 100008d..af147a3 100644
+--- a/tests/test_front_office_brief_browser.py
++++ b/tests/test_front_office_brief_browser.py
+@@ -167,7 +167,7 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
+             browser = launch_chromium(pw, headless=True)
+             try:
+                 for width, height in ((320,432),(375,667),(390,844),(1280,900)):
+-                    states = ('loading', 'expired', 'empty', 'error')
++                    states = ('loading', 'expired', 'empty', 'error', 'source_changed')
+                     for state in (*states, 'insufficient') if width == 390 else states:
+                         page = f.f.browser_page(browser, width, height)
+                         generated = []
+@@ -177,6 +177,9 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
+                                 return  # Hold the actual read at a deterministic transport barrier.
+                             if state == 'error':
+                                 return route.fulfill(status=503, content_type='application/json', body='{}')
++                            if state == 'source_changed':
++                                return route.fulfill(status=409, content_type='application/json',
++                                                     body='{"detail":"Do not display the raw response"}')
+                             return route.fallback()
+                         page.route('**/api/trades/home-opportunities?*', controlled)
+                         if state == 'expired':
+@@ -204,6 +207,11 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
+                                 self.assertIn('could not be loaded', text)
+                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
+                                 self.assertEqual(page.locator('#home-priority h3').inner_text(), 'Team brief couldn’t load')
++                            elif state == 'source_changed':
++                                self.assertIn('Team data changed', text)
++                                self.assertEqual(page.locator('#home-priority h3').inner_text(), 'Team data changed')
++                                self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
++                                self.assertNotIn('Do not display the raw response', text)
+                             elif state == 'empty':
+                                 self.assertIn('No actionable insight qualifies', text)
+                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
+diff --git a/tests/test_scoped_source_health.py b/tests/test_scoped_source_health.py
+index 3fbdb53..948b9dc 100644
+--- a/tests/test_scoped_source_health.py
++++ b/tests/test_scoped_source_health.py
+@@ -153,3 +153,41 @@ class ScopedSourceHealthTests(unittest.TestCase):
+         self.assertNotIn('this legacy context does not attach a production window', response.text)
+         self.assertIn('18.00 fantasy points per score observation', response.text)
+         self.assertIn('8 of 8 completed-week score observations', response.text)
++
++    def test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence(self):
++        from fastapi.responses import HTMLResponse
++        from routes.settings import create_settings_router
++        from src.core.history_context.transaction_periods import current_period_metadata, record_period
++        self.data['league_settings'] = {}
++        self.data['roster_positions'] = ['QB']
++        self.data['week'] = 9
++        self.data['season_transactions'] = {'9': []}
++        self.data['transaction_acquisition'] = current_period_metadata(self.data, 9, [], native.STAMP)
++        self.data['market_data']['provider_status']['FantasyCalc'] = {
++            'status':'healthy', 'refresh_result':'success', 'records_retrieved':0}
++        self.data['market_data']['provider_status']['DynastyProcess'] = {
++            'status':'failed', 'refresh_result':'cached_fallback', 'records_retrieved':2,
++            'reason':'Private diagnostics must stay out of customer pages'}
++        app = FastAPI()
++        app.include_router(create_settings_router(
++            ensure_fresh=AsyncMock(), require_data=lambda:self.data, page=lambda _, body:HTMLResponse(body)))
++        with TestClient(app) as client:
++            page = client.get('/settings').text
++            self.assertIn('Sleeper returned no transactions for Week 9.', page)
++            self.assertIn('0 records matched the last successful check.', page)
++            self.assertIn('The latest refresh failed. Last checked evidence remains available.', page)
++            self.assertNotIn('Private diagnostics', page)
++            self.data['season_transactions']['9'] = [{'transaction_id':'fixture conflict'}]
++            self.assertIn('could not verify the prepared transaction list', client.get('/settings').text)
++            self.data['season_transactions']['9'] = []
++            self.data['transaction_acquisition'] = record_period(
++                self.data['transaction_acquisition'], 9, [], observed_at=native.STAMP, state='failed', retained=True)
++            self.assertIn('The latest Week 9 transaction check failed. Last checked evidence remains available.', client.get('/settings').text)
++            self.data['league']['league_id'] = 'Different'
++            self.data['season_transactions'] = {}
++            self.data['market_data'] = {}
++            page = client.get('/settings').text
++            self.assertIn('DTOS has not prepared transaction coverage for Week 9.', page)
++            self.assertNotIn('Sleeper returned no transactions', page)
++            self.data['transaction_acquisition'] = current_period_metadata(self.data, 9, None, native.STAMP)
++            self.assertIn('Sleeper did not return a usable transaction list', client.get('/settings').text)
