@@ -1,3 +1,9 @@
+## v1.22.79 / build 2294 — Manager and source evidence
+
+- Home distinguishes changing team evidence from a brief that failed to load. Confirmed urgent actions and qualified conditional advice keep their existing order.
+- When earlier manager grades cannot be verified, the separately verified saved profile remains visible with its existing retained label.
+- Settings distinguishes a checked empty Sleeper period, unprepared or unusable source coverage, and a failed refresh. Market shows a recorded zero and labels fallback evidence after refresh failures.
+
 ## v1.22.78 / build 2293 — Pick and transaction evidence
 
 - Pick Details show the last supported holder when current ownership is unconfirmed. A converted pick keeps its exact draft selection and the original franchise's retained season name.

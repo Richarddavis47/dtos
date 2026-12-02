@@ -12,6 +12,7 @@
     ready: ['No clear priority right now', 'Your team data doesn’t point to a clear next move.'],
     insufficient_evidence: ['Not enough team data yet', 'Open My Team to see which details are available.'],
     error: ['Team brief couldn’t load', 'Review My Team or reload Home to try again.'],
+    source_changed: ['Team data changed', 'Review My Team or reload Home to see the latest brief.'],
     loading: ['Checking your next step', 'Your team brief is being refreshed.'],
     context_changed: ['Your team selection changed', 'Reload Home to review the selected franchise.'],
     expired: ['Lineup advice needs a recheck', 'The lineup check expired. Open My Team to recheck it.'],
@@ -65,6 +66,15 @@
     const before = context && identity(), requestStartedAt = performance.now();
     try {
       const response = await fetch('/api/trades/home-opportunities?' + query(), {credentials:'same-origin', signal:request.signal});
+      if (response.status === 409) {
+        if (run !== revision || departed || (before && before !== identity())) return;
+        cards.replaceChildren(); metadata = null; displayedIdentity = null;
+        showPriority(null, 'source_changed');
+        root.dataset.state = 'source_changed';
+        root.dataset.presentation = 'empty';
+        status.textContent = 'Team data changed while the brief was loading. Reload Home to check again.';
+        return;
+      }
       if (!response.ok) throw new Error('Your team brief could not be loaded. Open Trade or try again.');
       const body = await response.json();
       if (run !== revision || departed || (before && before !== identity())) return;

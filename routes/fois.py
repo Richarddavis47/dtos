@@ -138,14 +138,6 @@ def create_fois_router(
             raise HTTPException(404, "No FOIS score exists for this GM tenure.")
         return score
 
-    def retained_history(league_id: str, gm_id: str, *, summarize=False):
-        read = service.repository.timeline_summary if summarize else service.repository.timeline
-        try:
-            return read(league_id, gm_id)
-        except InvalidDeltaError as exc:
-            raise HTTPException(503, 'FOIS history is unavailable because of an invalid retained delta. '
-                                'Historical grades have not been revalidated.') from exc
-
     @router.get("/api/fois")
     async def root() -> dict[str, Any]:
         return {**_metadata(), "status": _generation_status(service),
@@ -446,10 +438,11 @@ def create_fois_router(
             from src.ui.explanations import explanation_panel
             explanation_html = explanation_panel(fois_explanation(score, league_id=selected_league))
             with span('fois_profile_history'):
-                history = tuple(
-                    row for row in retained_history(selected_league, gm_id, summarize=True)
-                    if row.evaluation_kind != "current_canonical"
-                )
+                try:
+                    history = tuple(row for row in service.repository.timeline_summary(selected_league, gm_id)
+                                    if row.evaluation_kind != "current_canonical")
+                except InvalidDeltaError:
+                    history = None
                 with span('fois_profile_rankings'):
                     rankings = sorted(league_scores(selected_league), key=lambda row: (
                         -(row.overall_score if row.overall_score is not None else -1),
@@ -488,8 +481,15 @@ def create_fois_router(
             historical_rows = "".join(
                 f'<li data-fois-history="true"><b>HISTORICAL SNAPSHOT</b> · {escape(row.generated_at[:10])} · '
                 f'{row.overall_score if row.overall_score is not None else "Not assessed"} {escape(row.overall_letter_grade or "")}</li>'
-                for row in reversed(history)
+                for row in reversed(history or ())
             ) or "<li>No earlier meaningful FOIS snapshot is available in retained history.</li>"
+            history_html = (
+                '<p class="notice" role="status">Earlier manager grades could not be verified. '
+                'Those grades have not been revalidated.</p>'
+                if history is None else
+                f'<details class="card" data-fois-history-count="{len(history)}">'
+                f'<summary>GM History · {len(history)} earlier snapshot(s)</summary><ul>{historical_rows}</ul></details>'
+            )
             from src.core.gm_behavioral_intelligence.models import GM_BEHAVIOR_METHOD_VERSION
             roster_id = score.franchise_id.rsplit(":", 1)[-1]
             from src.core.intelligence.league_scope import scoped_evidence
@@ -527,7 +527,7 @@ def create_fois_router(
             body = f'''<a class="back" href="/fois?league_id={escape(selected_league)}">← GM Leaderboard</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, sum(row.overall_score is not None for row in rankings))}</b><span>Manager grade rank</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not assessed"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span></article><article class="metric"><b>{score.confidence:.0f}%</b><span>Evidence confidence</span></article></div>
     <section class="card"><h3>Executive Summary</h3><p>{escape(score.executive_summary)}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
-    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div><details class="card" data-fois-history-count="{len(history)}"><summary>GM History · {len(history)} earlier snapshot(s)</summary><ul>{historical_rows}</ul></details>{details}'''
+    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{details}'''
             body = (availability_html + '<style>.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
                     + '<div class="fois-profile">' + preservation + body
                     + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
