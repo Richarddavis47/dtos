@@ -1,0 +1,1089 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index acfd8b7..4a3ea83 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.80 / build 2295 — Dynamic draft pick tiers
++
++- Estimate the next draft class from each exact pick’s original franchise and the league’s prepared standings. Picks in later classes keep a generic round price until applicable standings are available.
++- Use compatible exact-slot or tier quotes when supported. Label generic fallback pricing separately and leave missing prices visible.
++- Share current pick evidence across roster, Market, Custom Rankings and Trade. Keep historical decisions and saved evaluations tied to their original evidence.
++
+ ## v1.22.79 / build 2294 — Manager and source evidence
+ 
+ - Explain when prepared team evidence changes during a Home brief read.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 1c34395..39b081b 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.80 / build 2295 — Dynamic draft pick tiers
++
++- Estimate the next draft class from each exact pick’s original franchise and the league’s prepared standings. Picks in later classes keep a generic round price until applicable standings are available.
++- Use compatible exact-slot or tier quotes when supported. Label generic fallback pricing separately and leave missing prices visible.
++- Share current pick evidence across roster, Market, Custom Rankings and Trade. Keep historical decisions and saved evaluations tied to their original evidence.
++
+ ## v1.22.79 / build 2294 — Manager and source evidence
+ 
+ - Home distinguishes changing team evidence from a brief that failed to load. Confirmed urgent actions and qualified conditional advice keep their existing order.
+diff --git a/app_metadata.py b/app_metadata.py
+index a4e6a61..cb8cc52 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.79"
+-PRODUCT_VERSION = "1.22.79"
+-BUILD_NUMBER = 2294
+-RELEASE_CODENAME = "Manager and Source Evidence"
++VERSION = "1.22.80"
++PRODUCT_VERSION = "1.22.80"
++BUILD_NUMBER = 2295
++RELEASE_CODENAME = "Dynamic Draft Pick Tiers"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/draft.py b/routes/draft.py
+index 241fc39..61d7faa 100644
+--- a/routes/draft.py
++++ b/routes/draft.py
+@@ -7,7 +7,7 @@ from typing import Any, Awaitable, Callable
+ from fastapi import APIRouter
+ from fastapi.responses import HTMLResponse
+ 
+-from src.core.data_platform.pick_quotes import canonical_pick_market
++from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
+ from src.core.intelligence.pick_context import assess_pick_range
+ from src.core.historical_memory.graph import canonical_pick_id
+ 
+@@ -59,7 +59,8 @@ def create_draft_router(
+         for pick in sorted_picks:
+             year = str(pick.get('season') or '')
+             current_right = (identity(pick) in prepared and identity(pick) not in duplicate_rights and source_season.isdigit()
+-                             and year.isdigit() and int(year) > int(source_season))
++                             and year.isdigit() and (int(year) > int(source_season)
++                             or int(year) == int(source_season) and prepared[identity(pick)].get('exact_slot_established') is True))
+             canonical = prepared.get(identity(pick), pick)
+             canonical = {**canonical,
+                          "original_roster_id": canonical.get("original_roster_id", canonical.get("roster_id")),
+@@ -77,6 +78,8 @@ def create_draft_router(
+             concept = escape(str(quote.get("pick_type") or "Unavailable"))
+             market_summary = ('<span>' + provider + '</span>') if price is not None and quote.get('provider') else ''
+             market_gap = ('<p class="muted">No compatible Market quote is available for this exact pick.</p>') if price is None else ''
++            tier_summary = (f"<p>{escape(scoped['pick_tier_label'])} · {escape(pick_price_text(market))}</p>"
++                            if current_right and scoped.get('pick_tier_label') else '')
+             range_text = escape(str(scoped["projected_range"]))
+             confidence = escape(str(scoped["projected_range_confidence"]))
+             exact = escape(str(scoped.get("exact_slot"))) if scoped.get("exact_slot_established") is True else "Unavailable"
+@@ -103,7 +106,7 @@ def create_draft_router(
+                 f'<span><b>{escape(str(pick.get("season", "")))} Round {escape(str(pick.get("round", "")))}</b><small>View pick details →</small></span></a>'
+                 f'<p class="pick-owner"><span>{"Current owner" if current_right else "Owner in recorded transfer"}</span>{franchise(owner_id)}</p>'
+                 f'<p class="pick-owner"><span>Original franchise</span>{franchise(roster_id)}</p>'
+-                f'<div class="pick-outlook"><b>Market price: {price_text}</b>{market_summary}</div>{market_gap}'
++                f'<div class="pick-outlook"><b>Market price: {price_text}</b>{market_summary}</div>{tier_summary}{market_gap}'
+                 '<details><summary>Range and value</summary>'
+                 f'<p class="muted">Projected range: {range_text} · Confidence: {confidence} · Exact slot: {exact}</p>{details}{shared_explanation}</details></article>'
+             )
+diff --git a/routes/historical_assets.py b/routes/historical_assets.py
+index 7ad0109..c181909 100644
+--- a/routes/historical_assets.py
++++ b/routes/historical_assets.py
+@@ -189,14 +189,18 @@ def create_historical_assets_router(
+             and positive_number(row.get('round')) == positive_number(dossier.get('round'))
+             and str(row.get('original_roster_id') or '') == original_id]
+         current_pick = candidates[0] if len(candidates) == 1 else None
++        if (current_pick and pick_year and active_year
++                and (pick_year > active_year or pick_year == active_year and current_pick.get('exact_slot_established') is True)):
++            current_position = current_pick
++        else:
++            current_position = current_pick = None
+         if current_pick:
+             owner = positive_number(current_pick.get('current_owner_id'))
+             # The historical dossier alone is not a current tradable right.
+             # Require an exact, future native-ledger right and independently
+             # matching observed owner; current names or converted players do
+             # not establish ownership of that historical pick.
+-            if (not pick_year or not active_year or pick_year <= active_year or not owner
+-                    or raw_owner not in {str(owner), f'{selected_league()}:franchise:{owner}'}):
++            if (not owner or raw_owner not in {str(owner), f'{selected_league()}:franchise:{owner}'}):
+                 current_pick = None
+         trade_action = ""
+         if current_pick and dossier.get('current_owner') and not dossier.get('exercised'):
+@@ -211,6 +215,18 @@ def create_historical_assets_router(
+                 )
+             else:
+                 trade_action = '<a class="button" href="/trades">Choose a franchise to trade this pick</a>'
++        current_valuation = ''
++        if current_position and not dossier.get('exercised') and current_position.get('pick_tier_label'):
++            from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
++            market = canonical_pick_market(current_position, facts.get('market_data') or {})
++            value = market['normalized_market_price']
++            price = f'{value} Market points' if value is not None else 'Market price unavailable'
++            estimate_context = ('<p><a class="ds-action" href="/matchups">Review upcoming matchups</a>. '
++                                'Projection changes are separate from the standings estimate.</p>'
++                                if current_position.get('range_supported') is True else '')
++            current_valuation = (f'<div class="card"><h3>Current draft position and price</h3>'
++                                 f'<p>{escape(current_position["pick_tier_label"])}</p>'
++                                 f'<p><b>{escape(price)}</b> · {escape(pick_price_text(market))}</p>{estimate_context}</div>')
+         details = technical_details((("Canonical pick identity", pick_id), ("Current owner identity", raw_owner or 'Unavailable'), ("Original franchise identity", dossier.get('original_franchise_id')), ("Slot status", dossier.get("slot_status"))))
+         holding = dossier.get('current_owner_observation') or {}
+         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
+@@ -233,11 +249,13 @@ def create_historical_assets_router(
+             owner_name, owner_label = 'No holder confirmed', 'Ownership'
+         ownership_gap = '<p class="muted">Current ownership could not be confirmed.</p>' if not dossier.get('exercised') and not raw_owner else ''
+         observed = ('<p class="muted">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''
++        draft_note = ("An estimated tier can change. Sleeper’s draft determines the actual slot." if current_valuation
++                      else "Future draft positions stay unknown until confirmed by draft results.")
+         context_details = source_details(history_explanation + observation_note + last_note + endpoint_note + details,
+                                          summary='Ownership dates, exact identity and sources')
+         body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
+ <div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
+-{observed}{ownership_gap}{transition_note}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">Future draft positions stay unknown until confirmed by draft results.</p></div>
++{observed}{ownership_gap}{transition_note}{current_valuation}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">{draft_note}</p></div>
+ <details class="card"><summary>Recorded ownership movements</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Pick ownership history"><table class="pick-history-table"><caption>Verified ownership events for this exact pick</caption><thead><tr><th>Season</th><th>Event</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div></details>{context_details}</section>'''
+         trade_return = f'<a class="back" href="/trades/history/{quote(origin["transaction_id"], safe="")}">← Back to original trade timeline</a>' if origin else ''
+         market_origin = market_return(from_market, market_league, selected_league())
+diff --git a/routes/market.py b/routes/market.py
+index 571601d..79c2b22 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -606,7 +606,9 @@ def create_market_router(
+                     compact_owner = str(owner.get("team_name") or owner.get("owner") or "My Team")
+                 metadata = " · ".join(filter(None, (row.get("position"), compact_owner)))
+                 if asset_id.startswith("pick:"):
+-                    metadata = f"{compact_owner} · {asset_id}"
++                    pick_context = row.get('pick_context') or {}
++                    metadata = " · ".join(item for item in (compact_owner, asset_id, pick_context.get('tier_label'),
++                                                            pick_context.get('price_label')) if item)
+                 price = values.get("market_value")
+                 if price is None:
+                     price = row.get("market_value")
+diff --git a/routes/teams.py b/routes/teams.py
+index 8920cca..5dd3eaa 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -278,13 +278,16 @@ def _draft_capital(view: dict[str, Any]) -> str:
+                 if view['can_shop'] and int(owner) == view['team']['roster_id']:
+                     shop = '/trades/shop?' + urlencode({'front_office': owner, 'asset_id': f'{year}-R{pick["round"]}-{original}', 'owner_roster_id': owner})
+                     actions += f'<a class="thq-action" href="{escape(shop)}" aria-label="Shop {escape(title)}">Shop pick</a>'
+-            market = f'Market value: {value}' if price is not None else 'Market price not available'
++            market_label = f'Market value: {value}' if price is not None else 'Market price not available'
+             range_note = (' · Projected range: ' + str(identity['projected_range'])) if _present_label(identity.get('projected_range')) else ''
+             if range_note and _present_label(identity.get('projected_range_confidence')):
+                 range_note += ' · ' + str(identity['projected_range_confidence'])
++            if identity.get('pick_tier_label'):
++                from src.core.data_platform.pick_quotes import pick_price_text
++                range_note = ' · ' + identity['pick_tier_label'] + ' · ' + pick_price_text(market)
+             own = str(original) == str(view['team']['roster_id']) if original is not None else None
+             origin_label = 'Your original pick' if own else 'Acquired pick' if own is False else 'Original franchise unresolved'
+-            rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market + range_note)}</small><div class="thq-actions">{actions}</div></div></article>')
++            rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market_label + range_note)}</small><div class="thq-actions">{actions}</div></div></article>')
+         sections.append(f'<section class="thq-pick-year"><h3>{escape(str(year))}</h3>{"".join(rows)}</section>')
+     return "".join(sections) or '<p class="muted">No owned future pick evidence is available.</p>'
+ 
+diff --git a/services/home_trade_news.py b/services/home_trade_news.py
+index 0af5844..631c039 100644
+--- a/services/home_trade_news.py
++++ b/services/home_trade_news.py
+@@ -165,7 +165,7 @@ def news_identity(data, candidates, now):
+                 "exact_slot": q.get("exact_slot"),
+             },
+             [q],
+-            market_format="fc:12:2qb:ppr",
++            market_format=str(q.get("market_format") or "fc:12:2qb:ppr"),
+             now=now,
+         )
+         for q in quotes
+diff --git a/services/league_preparation.py b/services/league_preparation.py
+index c62312f..24b77cb 100644
+--- a/services/league_preparation.py
++++ b/services/league_preparation.py
+@@ -141,6 +141,8 @@ def restore_cached_runtime(runtime: LeagueRuntime, publish: Callable[[LeagueRunt
+             # no global evidence read, provider work or second publisher pass.
+             from services.player_evidence import bind_retained_actuals
+             bind_retained_actuals(data, expected_league_id=runtime.league_id)
++            from src.core.intelligence.pick_context import publish_pick_context
++            publish_pick_context(data)
+         except (OSError, ValueError, KeyError, TypeError, OverflowError):
+             runtime.lifecycle['cache_restore'] = 'incompatible'
+             return False
+diff --git a/services/personal_rankings.py b/services/personal_rankings.py
+index 826843e..3809197 100644
+--- a/services/personal_rankings.py
++++ b/services/personal_rankings.py
+@@ -148,6 +148,7 @@ def _rejected_row(data, key, row, code, reason, retryable=False):
+     return {'asset_id': key, 'label': _asset_label(data, key, row),
+             'position': 'PICK' if key.startswith('pick:') else str(row.get('position') or 'Unavailable'),
+             'market_value': neutral_price,
++            **({'pick_context': row['pick_context']} if kind == 'pick' and row.get('pick_context') else {}),
+             'code': code, 'reason': reason, 'retryable': retryable}
+ 
+ 
+@@ -262,6 +263,7 @@ def build_universe(data, market_reader, *, requested_ids=()):
+                          'position': 'PICK' if kind == 'pick' else row.get('position'),
+                          'market_value': value, 'owner_roster_id': owner,
+                          'market_rank': len(rows) + 1,
++                         **({'pick_context': row['pick_context']} if row.get('pick_context') else {}),
+                          **({'limitation': 'Sleeper currently marks this player inactive. A compatible dynasty Market price is available; this is not confirmation that the player is available to play.'}
+                             if kind == 'player' and str(row.get('status') or '').lower() == 'inactive' else {})})
+         offset += len(chunk)
+@@ -493,6 +495,7 @@ def view_state(store, data, market_reader, account):
+         row = dict(current.get(key) or {'asset_id': key, 'label': rejected.get('label') or _asset_label(data, key),
+             'position': rejected.get('position') or ('PICK' if key.startswith('pick:') else 'Unavailable'),
+             'market_value': rejected.get('market_value'), 'owner_roster_id': rejected.get('owner_roster_id'),
++            **({'pick_context': rejected['pick_context']} if rejected.get('pick_context') else {}),
+             'market_rank': None, 'unavailable_code': rejected.get('code'), 'unavailable_reason': rejected.get('reason')})
+         row.update(rank=index, personal_rank=index if key in order_set and document else None,
+                    personal_value=values['values'].get(key), owned=row['owner_roster_id'] == membership.roster_id,
+diff --git a/services/sleeper.py b/services/sleeper.py
+index 7704f20..f3e115e 100644
+--- a/services/sleeper.py
++++ b/services/sleeper.py
+@@ -107,6 +107,8 @@ def load_cache(
+         restore_cached_week_keys(restored_data)
+         from services.player_evidence import bind_retained_actuals
+         bind_retained_actuals(restored_data, expected_league_id=str(league_id))
++        from src.core.intelligence.pick_context import publish_pick_context
++        publish_pick_context(restored_data)
+         state.update(safe_sync_state(payload))
+         state["syncing"] = False
+         state["transactions_syncing"] = False
+@@ -247,13 +249,23 @@ async def _sync_sleeper(
+                     lambda path: sleeper_get(client, path), observed_at=lambda: utcnow().isoformat(),
+                 )
+                 draft_picks = []
++                active_draft_taken = {}
+                 for index, draft in enumerate(drafts or ()):
+                     draft_id = str(draft.get("draft_id") or "")
+-                    if draft_id and str(draft.get("status") or "").casefold() == "complete":
++                    status = str(draft.get("status") or "").casefold()
++                    rookie_started = (status in {'drafting', 'paused'} and draft.get('type') == 'linear'
++                                      and (draft.get('settings') or {}).get('player_type') == 1)
++                    if draft_id and (status == "complete" or rookie_started):
+                         detail = await sleeper_get(client, f"/draft/{draft_id}")
+                         if isinstance(detail, dict) and str(detail.get("draft_id")) == draft_id and str(detail.get("league_id")) == str(league_id):
+                             drafts[index] = {**draft, **detail}
+-                        draft_picks.extend(await sleeper_get(client, f"/draft/{draft_id}/picks") or ())
++                        selections = await sleeper_get(client, f"/draft/{draft_id}/picks")
++                        if status == 'complete':
++                            draft_picks.extend(selections or ())
++                        elif (isinstance(selections, list) and all(isinstance(row, dict)
++                              and str(row.get('draft_id')) == draft_id and type(row.get('round')) is int
++                              and type(row.get('draft_slot')) is int for row in selections)):
++                            active_draft_taken[draft_id] = {(row['round'], row['draft_slot']) for row in selections}
+ 
+                 cached_players = (state.get("data") or {}).get("players") or {}
+                 players_fetched_at = (state.get("data") or {}).get("players_fetched_at")
+@@ -394,10 +406,17 @@ async def _sync_sleeper(
+                 except (TypeError, ValueError):
+                     continue
+ 
++            from src.core.intelligence.pick_context import active_draft_slots
++            active_slots = active_draft_slots({'drafts': drafts}, str(league_id), set(roster_name_by_id))
++            if current_season in active_slots and active_slots[current_season][0] in active_draft_taken:
++                future_years.add(current_season)
+             pick_ledger = []
+             for season in sorted(future_years):
++                draft_id, active_rounds, slots = active_slots.get(season, (None, 0, {}))
+                 for original_roster_id in sorted(roster_name_by_id):
+-                    for round_number in range(1, draft_rounds + 1):
++                    for round_number in range(1, (active_rounds if draft_id in active_draft_taken else draft_rounds) + 1):
++                        if (round_number, slots.get(original_roster_id)) in active_draft_taken.get(draft_id, ()):
++                            continue
+                         current_owner_id = traded_owner.get(
+                             (season, round_number, original_roster_id), original_roster_id
+                         )
+@@ -532,6 +551,9 @@ async def _sync_sleeper(
+                 "market_data": market_data,
+                 **retained_history,
+             }
++            from src.core.history_context import minimal_metadata_store
++            from src.core.intelligence.pick_context import prepare_pick_context
++            await asyncio.to_thread(prepare_pick_context, candidate, minimal_metadata_store, observed_at=synced_at)
+             if publish_data is None:
+                 state['data'] = candidate
+             else:
+@@ -544,16 +566,10 @@ async def _sync_sleeper(
+             state["last_error"] = None
+             state["transactions_last_sync"] = synced_at
+             state["transactions_last_error"] = None
+-            from src.core.history_context import (
+-                canonical_history_store, minimal_metadata_store,
+-            )
++            from src.core.history_context import canonical_history_store
+             from src.core.relevant_players import (
+                 apply_relevant_player_filter, build_relevant_player_universe,
+             )
+-            from src.core.intelligence.pick_context import prepare_pick_context
+-            await asyncio.to_thread(prepare_pick_context, state['data'], minimal_metadata_store,
+-                                    observed_at=synced_at)
+-
+             canonical_history_store.update_current(league_id, state["data"])
+             diagnostics.mark('initial_history')
+             from src.core.valuation.ranking import prepare_global_player_ranks
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index da04d76..b4325f6 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -558,6 +558,8 @@ def evaluate_trade_request(
+             "year": item.season, "round": item.round,
+             "original_franchise": item.original_roster_id, "current_owner": item.current_owner_id,
+             "exact_slot": item.exact_slot,
++            **({'pick_tier_label': item.pick_tier_label, 'pick_price_label': item.pick_price_label}
++               if item.pick_tier_label else {}),
+             "player_facts": player_facts.get(item.asset_id),
+             "range_confidence": item.projected_range_confidence,
+             "headshot_url": (
+@@ -2025,6 +2027,8 @@ def autocomplete_trade_assets(data: dict[str, Any], query: str, active_roster_id
+                 "owned_by_active_roster": roster_id == workspace["active_roster_id"],
+                 "projected_range": asset.projected_range, "range_confidence": asset.projected_range_confidence,
+                 "exact_slot": asset.exact_slot, "positional_rank": asset.positional_rank,
++                **({'pick_tier_label': asset.pick_tier_label, 'pick_price_label': asset.pick_price_label}
++                   if asset.pick_tier_label else {}),
+                 "market_value": asset.trade_value, "market_fact": asset.market_fact,
+             })
+     rows.sort(key=lambda row: (not str(row["label"]).casefold().startswith(needle), str(row["label"]).casefold(), row["asset_id"]))
+diff --git a/src/core/asset_market/engine.py b/src/core/asset_market/engine.py
+index b346bb2..44da821 100644
+--- a/src/core/asset_market/engine.py
++++ b/src/core/asset_market/engine.py
+@@ -145,7 +145,8 @@ def _summary(asset: dict[str, Any], brain_asset: dict[str, Any] | None) -> dict[
+     values = {name: _layer_value(asset, name) for name in LAYER_NAMES}
+     brain_layers = (brain_asset or {}).get("valuation_layers") or {}
+     for name, layer in brain_layers.items():
+-        if name in values and isinstance(layer, dict):
++        if name in values and isinstance(layer, dict) and not (name == "market_value"
++                and (asset.get("pick_context") or {}).get("tier_label")):
+             value = layer.get("value")
+             values[name] = float(value) if value is not None else None
+     owner = identity.get("current_owner") or {}
+@@ -170,6 +171,8 @@ def _summary(asset: dict[str, Any], brain_asset: dict[str, Any] | None) -> dict[
+         "evidence_coverage": int(scores.get("coverage") or 0),
+         "provider_coverage": int(audit.get("provider_count") or 0),
+         "missing_evidence": list((brain_asset or {}).get("missing_evidence") or []),
++        **({'pick_context': {key: asset['pick_context'].get(key) for key in ('tier_label', 'price_label')}}
++           if (asset.get('pick_context') or {}).get('tier_label') else {}),
+         "historical_availability": "available" if historical else "unavailable",
+         "canonical_url": _canonical_url(asset),
+         "market_detail_url": f"/api/market/assets/{asset['asset_id']}",
+@@ -632,7 +635,8 @@ class AssetMarket:
+         canonical_layers.update({
+             name: {**(canonical_layers.get(name) or {}), **layer}
+             for name, layer in ((brain_asset or {}).get("valuation_layers") or {}).items()
+-            if isinstance(layer, dict)
++            if isinstance(layer, dict) and not (name == 'market_value'
++                and (canonical.get('pick_context') or {}).get('tier_label'))
+         })
+         return {
+             **self.identity(
+diff --git a/src/core/data_platform/pick_quotes.py b/src/core/data_platform/pick_quotes.py
+index 7b21b47..227f2a7 100644
+--- a/src/core/data_platform/pick_quotes.py
++++ b/src/core/data_platform/pick_quotes.py
+@@ -38,6 +38,8 @@ def pick_concept(provider: str, label: str, source_id: str | None = None) -> dic
+ 
+ def select_pick_quote(pick: dict[str, Any], quotes: list[dict[str, Any]], *,
+                       market_format: str, now: datetime,
++                      alternate_format: str | None = None,
++                      usable=None,
+                       max_age: timedelta = timedelta(hours=48)) -> dict[str, Any]:
+     """Select one compatible raw quote, never synthesize consensus or a price.
+ 
+@@ -55,7 +57,7 @@ def select_pick_quote(pick: dict[str, Any], quotes: list[dict[str, Any]], *,
+         reason = None
+         if quote.get('provider') not in {'FantasyCalc', 'DynastyProcess'}:
+             reason = 'NOT_EXTERNAL_PROVIDER'
+-        elif quote.get('market_format') != market_format:
++        elif quote.get('market_format') != market_format and (not alternate_format or quote.get('market_format') != alternate_format):
+             reason = 'FORMAT_INCOMPATIBLE'
+         elif quote.get('availability') != 'current':
+             reason = 'NOT_CURRENT_EVIDENCE'
+@@ -84,7 +86,8 @@ def select_pick_quote(pick: dict[str, Any], quotes: list[dict[str, Any]], *,
+         # Conflicting same-source snapshots are not resolved by input order.
+         for provider in ('FantasyCalc', 'DynastyProcess'):
+             rows = [q for q in candidates if q['provider'] == provider]
+-            if rows and len({(q['value'], q.get('value_scale'), q.get('source_updated_at'), q['retrieved_at']) for q in rows}) == 1:
++            if (rows and len({(q['value'], q.get('value_scale'), q.get('source_updated_at'), q['retrieved_at']) for q in rows}) == 1
++                    and (usable is None or all(usable(q) for q in rows))):
+                 return {'availability': 'available', 'evidence_state': 'SINGLE-PROVIDER MARKET',
+                         'quote': dict(rows[0]), 'exclusions': exclusions,
+                         'freshness_basis': 'provider_update' if rows[0].get('source_updated_at') else 'retrieval_only_source_time_unknown'}
+@@ -99,20 +102,50 @@ def canonical_pick_market(pick: dict[str, Any], market_data: dict[str, Any], *,
+     from datetime import timezone
+     from src.core.valuation.config import NORMALIZATION_VERSION
+ 
+-    result = select_pick_quote(pick, [q for rows in (market_data.get('pick_quotes') or {}).values()
+-                                     for q in rows], market_format=market_format,
++    def normalized(quote):
++        ref = quote.get('normalization_reference') or {}
++        value = ref.get('normalized_value')
++        try:
++            raw = float(quote.get('value'))
++        except (ValueError, TypeError):
++            return None
++        if (ref.get('provider') == quote.get('provider')
++                and ref.get('raw_value') == raw
++                and ref.get('version') == NORMALIZATION_VERSION and ref.get('generation')
++                and ref.get('method') in {'provider_range_linear', 'provider_range_70_percentile_30'}
++                and type(value) is int and 0 <= value <= 1000):
++            return value
++        return None
++
++    year = pick.get('year', pick.get('season'))
++    quotes = [q for rows in (market_data.get('pick_quotes') or {}).values() for q in rows
++              if q.get('year') == year and q.get('round') == pick.get('round')]
++    alternate = 'dp:2qb' if market_format == 'fc:12:2qb:ppr' and (pick.get('range_evidence') or {}).get('two_qb') is True else None
++    result = select_pick_quote(pick, quotes, market_format=market_format, alternate_format=alternate,
++                               usable=lambda q: normalized(q) is not None,
+                                now=now or datetime.now(timezone.utc))
++    if pick.get('pick_tier_label'):
++        result['tier_label'] = pick['pick_tier_label']
+     quote = result['quote']
+-    ref = (quote or {}).get('normalization_reference') or {}
+-    value = ref.get('normalized_value')
+-    if quote is not None and (
+-        ref.get('provider') == quote['provider']
+-        and ref.get('raw_value') == float(quote['value'])
+-        and ref.get('version') == NORMALIZATION_VERSION and ref.get('generation')
+-        and ref.get('method') in {'provider_range_linear', 'provider_range_70_percentile_30'}
+-        and isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 1000
+-    ):
++    value = normalized(quote) if quote is not None else None
++    if quote is not None and value is not None:
+         return {**result, 'normalized_market_price': value,
+-                'normalization_generation': ref['generation']}
++                'normalization_generation': quote['normalization_reference']['generation']}
+     return {**result, 'availability': 'unavailable', 'evidence_state': 'MARKET UNAVAILABLE',
+             'normalized_market_price': None, 'reason': 'NO_VALID_PREPARED_PICK_PRICE'}
++
++
++def pick_price_text(market):
++    """Describe what the quoted price actually measures."""
++    if market.get('normalized_market_price') is None:
++        return 'No compatible Market price'
++    quote = market.get('quote') or {}
++    provider = quote.get('provider')
++    kind = quote.get('pick_type')
++    if kind == 'generic_round':
++        return f'{provider} generic round price · fallback'
++    if kind == 'exact_slot':
++        return f"{provider} exact-slot price · {quote['exact_slot']}"
++    if kind == 'projected_range':
++        return f"{provider} tier price · {quote['range'].title()}"
++    return 'Market price source not recorded'
+diff --git a/src/core/intelligence/pick_context.py b/src/core/intelligence/pick_context.py
+index 45d8ca0..a6c9040 100644
+--- a/src/core/intelligence/pick_context.py
++++ b/src/core/intelligence/pick_context.py
+@@ -1,11 +1,18 @@
+ """Non-scalar, generation-scoped pick portfolio evidence."""
+ from collections import Counter
++import hashlib
+ import json
+ 
+ RANGE_METHOD = 'pick-slot-interval-1'
++STANDINGS_METHOD = 'pick-standings-thirds-1'
+ MAX_RANGE_TRANSITIONS = 128
+ 
+ 
++def _tier(slot, size):
++    outer = size // 3
++    return 'EARLY' if slot <= outer else 'LATE' if slot > size - outer else 'MID'
++
++
+ def assess_pick_range(pick, *, league_id):
+     """Classify a sourced draft-order interval, never a Market price or seed.
+ 
+@@ -14,6 +21,8 @@ def assess_pick_range(pick, *, league_id):
+     one third of the league's draft order to support EARLY/MID/LATE.
+     """
+     result = dict(pick)
++    for key in ('exact_slot', 'exact_slot_established', 'range_reference', 'range_generation', 'pick_tier_label'):
++        result.pop(key, None)
+     result.update(projected_range='UNKNOWN', projected_range_confidence='LOW',
+                   range_supported=False, range_method=RANGE_METHOD,
+                   range_reasons=['NO_SUPPORTED_DRAFT_ORDER_INTERVAL'])
+@@ -27,6 +36,8 @@ def assess_pick_range(pick, *, league_id):
+             or not evidence.get('reference') or not evidence.get('generation')):
+         result['range_reasons'] = ['RANGE_EVIDENCE_IDENTITY_OR_GENERATION_UNAVAILABLE']
+         return result
++    if evidence.get('concept') == 'sleeper_standings_thirds':
++        return _assess_standings(result, evidence)
+     lower, upper, size = (evidence.get(k) for k in ('earliest_slot', 'latest_slot', 'league_size'))
+     if (any(not isinstance(x, int) or isinstance(x, bool) for x in (lower, upper, size))
+             or not 1 <= lower <= upper <= size or size < 3
+@@ -43,15 +54,13 @@ def assess_pick_range(pick, *, league_id):
+     if stage not in {'regular_season', 'postseason', 'complete'}:
+         result['range_reasons'] = ['SEASON_STAGE_UNSUPPORTED']
+         return result
+-    def band(slot):
+-        return 'EARLY' if slot * 3 <= size else 'MID' if slot * 3 <= size * 2 else 'LATE'
+-    if band(lower) != band(upper):
++    if _tier(lower, size) != _tier(upper, size):
+         result['range_reasons'] = ['INTERVAL_CROSSES_RANGE_BOUNDARY']
+         return result
+     locked = (evidence.get('result_locked') is True
+               and evidence.get('all_round_components_complete') is True
+               and stage == 'complete')
+-    result.update(projected_range=band(lower), range_supported=True,
++    result.update(projected_range=_tier(lower, size), range_supported=True,
+                   projected_range_confidence='HIGH' if locked else 'MEDIUM' if stage == 'postseason' else 'LOW',
+                   range_reasons=['RESULT_LOCKED' if locked else 'PROJECTED_INTERVAL_NOT_LOCKED'],
+                   range_reference=evidence['reference'], range_generation=evidence['generation'])
+@@ -63,6 +72,130 @@ def assess_pick_range(pick, *, league_id):
+     return result
+ 
+ 
++def _assess_standings(result, evidence):
++    """Use an admitted original-franchise placement or native draft assignment."""
++    result['range_method'] = STANDINGS_METHOD
++    result['range_generation'] = evidence['generation']
++    result['range_reference'] = evidence['reference']
++    first, last, size = (evidence.get(k) for k in ('first_rank', 'last_rank', 'league_size'))
++    exact = evidence.get('sleeper_draft_slot')
++    round_number = result.get('round')
++    if (type(size) is int and type(exact) is int and 1 <= exact <= size
++            and type(round_number) is int and round_number == evidence.get('round') and round_number > 0):
++        slot = f'{round_number}.{exact:02d}'
++        result.update(exact_slot=slot, exact_slot_established=True, projected_range=_tier(exact, size),
++                      projected_range_confidence='HIGH', range_reasons=['SLEEPER_CONFIRMED_SLOT'],
++                      pick_tier_label=f'Confirmed Sleeper slot {slot}')
++        return result
++    if (any(type(n) is not int for n in (first, last, size)) or size < 3
++            or not 1 <= first <= last <= size):
++        result['range_reasons'] = ['ORIGINAL_FRANCHISE_STANDING_UNVERIFIED']
++        result['pick_tier_label'] = evidence.get('standing_gap') or 'Tier undetermined: original franchise rank is not verified.'
++        return result
++    earliest, latest = _tier(size + 1 - last, size), _tier(size + 1 - first, size)
++    if earliest != latest:
++        result['range_reasons'] = ['STANDINGS_TIE_CROSSES_TIER_BOUNDARY']
++        result['pick_tier_label'] = 'Tier undetermined: an unresolved standings tie crosses a tier boundary.'
++        return result
++    rank = str(first) if first == last else f'{first}–{last}'
++    result.update(projected_range=earliest, range_supported=True,
++                  range_reasons=['CURRENT_STANDINGS_ESTIMATE'],
++                  pick_tier_label=f"{earliest.title()} estimate · {evidence['basis']} · original franchise rank {rank} of {size}")
++    return result
++
++
++def active_draft_slots(data, league_id, roster_ids):
++    """Sleeper's full linear rookie slot map is binding only after the draft starts."""
++    drafts = {}
++    for draft in data.get('drafts') or ():
++        settings = draft.get('settings') or {}
++        raw = draft.get('slot_to_roster_id')
++        year = str(draft.get('season') or '')
++        if (str(draft.get('league_id')) != league_id or not draft.get('draft_id') or not year.isdecimal()
++                or draft.get('type') != 'linear' or settings.get('player_type') != 1
++                or settings.get('reversal_round', 0) != 0
++                or draft.get('status') not in {'drafting', 'paused'}
++                or type(settings.get('rounds')) is not int or not isinstance(raw, dict)
++                or settings.get('teams') != len(roster_ids) or len(raw) != len(roster_ids)):
++            continue
++        if any(not str(k).isdecimal() or type(v) is not int for k, v in raw.items()):
++            continue
++        slots = {int(k): v for k, v in raw.items()}
++        if set(slots) != set(range(1, len(roster_ids) + 1)) or set(slots.values()) != roster_ids:
++            continue
++        # Competing draft IDs or assignments cannot confirm an exact slot.
++        entry = (str(draft['draft_id']), settings['rounds'], {rid: slot for slot, rid in slots.items()})
++        drafts.setdefault(int(year), []).append(entry)
++    return {year: entries[0] for year, entries in drafts.items() if all(e == entries[0] for e in entries)}
++
++
++def publish_pick_context(data):
++    """Bind pick tiers from one prepared Sleeper league before its readers run."""
++    from services.standings import standings_order
++
++    league = data.get('league') or {}
++    league_id, season = str(league.get('league_id') or ''), str(league.get('season') or '')
++    ledger = data.get('pick_ledger')
++    if not league_id or not isinstance(ledger, list) or not ledger:
++        return
++    if any(p.get('league_id') not in (None, league_id) for p in ledger):
++        raise ValueError('Cross-league pick ledger')
++    def has_identity(pick):
++        return all(type(n) is int and n > 0 for n in (
++            pick.get('year', pick.get('season')), pick.get('round'), pick.get('original_roster_id')))
++    if not any(has_identity(pick) for pick in ledger):
++        return  # An index-only retained asset reference is not a source pick.
++    order = standings_order(data) if season.isdecimal() else {'teams': data.get('teams') or [], 'placements': {}, 'reason': None}
++    placements = order['placements'] if str(data.get('season', season)) == season else {}
++    size = len(order['teams'])
++    roster_ids = {t['roster_id'] for t in order['teams'] if type(t.get('roster_id')) is int}
++    drafts = active_draft_slots(data, league_id, roster_ids) if str(data.get('season', season)) == season else {}
++    through = (league.get('settings') or {}).get('last_scored_leg')
++    basis = f"{season} standings" + (f" through Week {through}" if type(through) is int and through > 0 else '')
++    ref = f'Sleeper {basis} · record, then Points For'
++    generation = hashlib.sha256(json.dumps([league_id, season, through, sorted(placements.items())],
++                                          separators=(',', ':')).encode()).hexdigest()
++    qb_slots = data.get('roster_positions') or league.get('roster_positions') or ()
++    two_qb = 'SUPER_FLEX' in qb_slots or qb_slots.count('QB') >= 2
++    prepared = []
++    for pick in ledger:
++        if not has_identity(pick):
++            prepared.append(pick)
++            continue
++        year = pick.get('year', pick.get('season'))
++        rid = pick.get('original_roster_id')
++        rd = pick.get('round')
++        if not season.isdecimal() or year < int(season):
++            prepared.append(assess_pick_range(pick, league_id=league_id))
++            continue
++        first, last = placements.get(rid, (None, None))
++        draft_id, rounds, slots = drafts.get(year, (None, 0, {}))
++        exact = slots.get(rid) if 1 <= rd <= rounds else None
++        if year == int(season) and exact is None:
++            prepared.append(assess_pick_range({**pick, 'range_evidence': None}, league_id=league_id))
++            continue
++        if year > int(season) + 1:
++            first = last = None
++            reason = 'this draft class is too far out for a standings-based estimate.'
++        else:
++            reason = order['reason'].removeprefix('Ranking unavailable: ') if not placements and order['reason'] else None
++        evidence = dict(concept='sleeper_standings_thirds', league_id=league_id, year=year,
++                        round=rd, original_roster_id=rid, league_size=size, first_rank=first, last_rank=last,
++                        basis=basis, reference=f'Sleeper draft {draft_id}' if exact is not None else ref,
++                        generation=generation, standings_revision=generation, sleeper_draft_slot=exact,
++                        result_locked=exact is not None, two_qb=two_qb)
++        if reason:
++            evidence['standing_gap'] = f'Tier undetermined: {reason}'
++        prepared.append(assess_pick_range({**pick, 'range_evidence': evidence}, league_id=league_id))
++    pick_portfolio((pick for pick in prepared if has_identity(pick)), league_id=league_id, generation=STANDINGS_METHOD)
++    data['pick_ledger'] = prepared
++    for team in data.get('teams') or ():
++        roster = team.get('roster_id')
++        team['picks_owned'] = [p for p in prepared if str(p.get('current_owner_id')) == str(roster)]
++        team['picks_traded_away'] = [p for p in prepared if str(p.get('original_roster_id')) == str(roster)
++                                     and str(p.get('current_owner_id')) != str(roster)]
++
++
+ def pick_portfolio(picks, *, league_id, generation):
+     """Count owned assets without inventing range, class quality or utility.
+ 
+@@ -163,14 +296,7 @@ def prepare_pick_context(data, store, *, observed_at):
+     league_id = str((data.get('league') or {}).get('league_id') or '')
+     if not league_id:
+         raise ValueError('Pick preparation requires an active league')
+-    prepared = [assess_pick_range(pick, league_id=league_id) for pick in data.get('pick_ledger') or ()]
+-    # Validate identity uniqueness and league scope before any durable write.
+-    pick_portfolio(prepared, league_id=league_id, generation=RANGE_METHOD)
++    publish_pick_context(data)
++    prepared = data.get('pick_ledger') or []
+     count = record_range_history(store, prepared, league_id=league_id, observed_at=observed_at)
+-    data['pick_ledger'] = prepared
+-    for team in data.get('teams') or ():
+-        roster = str(team.get('roster_id'))
+-        team['picks_owned'] = [p for p in prepared if str(p.get('current_owner_id')) == roster]
+-        team['picks_traded_away'] = [p for p in prepared if str(p.get('original_roster_id')) == roster
+-                                     and str(p.get('current_owner_id')) != roster]
+-    return {'semantic_history_writes': count, 'picks': len(prepared), 'method': RANGE_METHOD}
++    return {'semantic_history_writes': count, 'picks': len(prepared), 'method': STANDINGS_METHOD}
+diff --git a/src/core/trade_intelligence/market/trade_market.py b/src/core/trade_intelligence/market/trade_market.py
+index bbc76b2..8fcbca4 100644
+--- a/src/core/trade_intelligence/market/trade_market.py
++++ b/src/core/trade_intelligence/market/trade_market.py
+@@ -84,7 +84,7 @@ def _pick_asset(pick: dict[str, Any], context: AssetContext, source_roster_id: i
+             'season': int(year if year is not None else season)}
+     report = evaluate_pick(pick, context)
+     asset_id = f"{report.season}-R{report.round}-{pick.get('original_roster_id') or pick.get('roster_id') or 'unknown'}"
+-    from src.core.data_platform.pick_quotes import canonical_pick_market
++    from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
+     evidence = canonical_pick_market({**pick, 'year': report.season, 'round': report.round}, market_data or {})
+     neutral_value = evidence['normalized_market_price']
+     return TradeAsset(
+@@ -103,6 +103,8 @@ def _pick_asset(pick: dict[str, Any], context: AssetContext, source_roster_id: i
+         confidence_score=int((evidence.get('quote') or {}).get('confidence', 0)) if neutral_value is not None else 0,
+         calibration_status=(CalibrationStatus.PARTIALLY_CALIBRATED if neutral_value is not None else CalibrationStatus.INSUFFICIENT_DATA).value,
+         pick_market_evidence=evidence,
++        pick_tier_label=pick.get('pick_tier_label'),
++        pick_price_label=pick_price_text(evidence) if pick.get('pick_tier_label') else None,
+         original_roster_id=int(pick.get("original_roster_id") or pick.get("roster_id") or 0) or None,
+         current_owner_id=int(pick.get("current_owner_id") or source_roster_id),
+         season=int(report.season),
+diff --git a/src/core/trade_intelligence/models/trade_report.py b/src/core/trade_intelligence/models/trade_report.py
+index cff389d..32fe85a 100644
+--- a/src/core/trade_intelligence/models/trade_report.py
++++ b/src/core/trade_intelligence/models/trade_report.py
+@@ -57,6 +57,8 @@ class TradeAsset:
+     age: float | None = None
+     positional_rank: str | None = None
+     pick_market_evidence: dict[str, Any] | None = None
++    pick_tier_label: str | None = None
++    pick_price_label: str | None = None
+     market_fact: dict[str, Any] | None = None
+ 
+ 
+diff --git a/src/core/valuation/universe.py b/src/core/valuation/universe.py
+index 0c8caa9..dd9163e 100644
+--- a/src/core/valuation/universe.py
++++ b/src/core/valuation/universe.py
+@@ -346,7 +346,7 @@ class ValuationUniverse:
+         }
+ 
+     def _pick(self, pick: dict[str, Any]) -> dict[str, Any]:
+-        from src.core.data_platform.pick_quotes import canonical_pick_market
++        from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
+         from src.core.intelligence.pick_context import assess_pick_range
+         pick = assess_pick_range(pick, league_id=str((self.data.get('league') or {}).get('league_id') or ''))
+ 
+@@ -376,6 +376,8 @@ class ValuationUniverse:
+             "pick_context": {"original_franchise": original, "current_owner": pick.get('current_owner_id'),
+                              "projected_range": pick.get('projected_range', 'UNKNOWN'),
+                              "range_confidence": pick.get('projected_range_confidence'),
++                             "tier_label": pick.get('pick_tier_label'),
++                             "price_label": pick_price_text(evidence) if pick.get('pick_tier_label') else None,
+                              "exact_slot": pick.get('exact_slot') if pick.get('exact_slot_established') is True else None},
+             "audit": {"provider_count": int(market is not None), "provider_agreement": None, "missing_providers": [], "data_age": quote.get('source_updated_at'), "confidence": confidence, "last_changed": quote.get('source_updated_at'), "source_version": UNIVERSE_SCHEMA_VERSION, "inspection_ready": True, "calibration_status": "partially_calibrated" if market is not None else "insufficient_data"},
+             "comparison": _comparison(None, market), "freshness": self.freshness,
+diff --git a/static/js/personal_rankings.js b/static/js/personal_rankings.js
+index 267eb0e..622beba 100644
+--- a/static/js/personal_rankings.js
++++ b/static/js/personal_rankings.js
+@@ -215,6 +215,7 @@
+       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
+       if (saved.length) identity.append(node('span', saved.map(flag => flag[0].toUpperCase() + flag.slice(1)).join(' · '), 'personal-saved-intent'));
+       if (initialized && row.custom_ranked === false) item.append(node('p', 'Not in your saved Custom order: this asset has no personal value. Restart Rankings is a separate, optional full-baseline reset that requires confirmation.', 'personal-qualification'));
++      if (row.pick_context?.tier_label) item.append(node('p', [row.pick_context.tier_label, row.pick_context.price_label].filter(Boolean).join(' · '), 'personal-qualification'));
+       if (row.limitation || row.unavailable_reason) item.append(node('p', row.limitation || row.unavailable_reason, 'personal-qualification'));
+       details = node('details', null, 'personal-row-details'); details.open = openRows.has(id);
+       const summary = node('summary', 'Edit'); summary.setAttribute('aria-label', `Edit and reorder ${label}`); summary.dataset.focusKey = `${id}:details`; details.append(summary);
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 6ed2db5..d5b9853 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -354,6 +354,7 @@
+     }
+     const position = node('span', a.position, 'ds-position'); position.dataset.position = a.position;
+     box.append(node('b', label(a)), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + label(a)].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
++    if (a.kind === 'pick' && a.pick_tier_label) box.append(node('small', [a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
+     const protection = lockDetail(a.asset_id);
+     if (protection) {
+       // Asset buttons keep the interactive disclosure beside, not inside, the action.
+@@ -1915,7 +1916,7 @@
+     if (!supplied) return null;
+     return boundedEvidence(Object.fromEntries(['send', 'receive'].map(side => [side,
+       Array.isArray(supplied[side]) ? supplied[side].slice(0, 32).map(item => Object.fromEntries(
+-        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
++        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'pick_tier_label', 'pick_price_label'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
+   }
+   function packageText(ids, presented, retained = false) {
+     return ids.map(id => {
+@@ -1924,11 +1925,13 @@
+       if (retained) {
+         if (original?.kind !== 'pick') return name;
+         return name + ' · ' + (original.year || 'Year not recorded') + ' round ' + (original.round || 'not recorded')
+-          + ' · original franchise #' + (original.original_franchise || 'not recorded');
++          + ' · original franchise #' + (original.original_franchise || 'not recorded') + (original.pick_tier_label ? ' · At assessment: ' + [original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
+       }
+       if (current?.kind !== 'pick') return name;
+       const origin = team(current.original_roster_id)?.team_name || 'Franchise ' + current.original_roster_id;
+-      return name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')';
++      const captured = original?.pick_tier_label ? original : current;
++      return [name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')',
++        captured.pick_tier_label, captured.pick_price_label].filter(Boolean).join(' · ');
+     }).join(' + ') || 'None';
+   }
+   function valuationSummary(e) {
+diff --git a/tests/test_dynamic_pick_tiers.py b/tests/test_dynamic_pick_tiers.py
+new file mode 100644
+index 0000000..c833a74
+--- /dev/null
++++ b/tests/test_dynamic_pick_tiers.py
+@@ -0,0 +1,270 @@
++"""Publish exact pick context once and read the same quotes throughout DTOS."""
++from copy import deepcopy
++from datetime import datetime, timezone
++import unittest
++
++from services.trade_calculator import calculate_trade_market
++from services.trade_intelligence import build_trade_workspace
++from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
++from src.core.intelligence.pick_context import publish_pick_context
++from src.core.valuation.normalization import prepare_market_normalization
++from src.core.valuation.universe import ValuationUniverse
++from tests import test_pick_page_prepared_evidence as picks_page
++
++
++def source(size=10, *, league_id='A', superflex=True):
++    names = {4: 'Chase Bank', 8: 'Week3 is a bigger joke', 10: 'Markgus13'}
++    teams = [{'roster_id': rid, 'team_name': names.get(rid, f'Fixture {rid}'), 'players': [],
++              'wins': 6, 'losses': 6, 'ties': 0, 'points_for': 2000 - rid * 50}
++             for rid in range(1, size + 1)]
++    # Chase Bank's original pick is held by a different franchise.
++    pick_names = {t['roster_id']: t['team_name'] for t in teams}
++    picks = [dict(season=year, round=rd, original_roster_id=rid,
++                  current_owner_id=8 if rid == 4 else rid, original_team=pick_names[rid],
++                  current_owner=pick_names[8 if rid == 4 else rid])
++             for year in (2027, 2028, 2029) for rd in (1, 2, 4) for rid in pick_names]
++    positions = ['QB', 'SUPER_FLEX'] if superflex else ['QB', 'FLEX']
++    data = {'league': {'league_id': league_id, 'season': '2026',
++                       'settings': {'num_teams': size, 'last_scored_leg': 12}},
++            'week': 13, 'teams': teams, 'pick_ledger': picks, 'roster_positions': positions,
++            'players': {}, 'traded_picks': [
++                {'season': '2027', 'round': 1, 'roster_id': 4, 'owner_id': 8},
++                {'season': '2027', 'round': 1, 'roster_id': 10, 'owner_id': 10}]}
++    stamp = datetime.now(timezone.utc).isoformat()
++    rows = [
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2027, 1, 'generic_round', None, None, 2942),
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2027, 1, 'projected_range', 'EARLY', None, 5163),
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2027, 1, 'projected_range', 'MID', None, 3399),
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2027, 1, 'projected_range', 'LATE', None, 2656),
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2028, 1, 'generic_round', None, None, 2290),
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2028, 1, 'projected_range', 'EARLY', None, 4500),
++        ('DynastyProcess', 'dp:2qb', 2027, 1, 'exact_slot', None, '1.02', 6100),
++        ('DynastyProcess', 'dp:2qb', 2027, 2, 'projected_range', 'EARLY', None, 700),
++    ]
++    market = {'providers': {p: {str(i): {'value': i * 450} for i in range(1, 20)}
++                            for p in ('FantasyCalc', 'DynastyProcess')},
++              'pick_quotes': {p: [] for p in ('FantasyCalc', 'DynastyProcess')}}
++    for provider, fmt, year, rd, kind, band, slot, value in rows:
++        market['pick_quotes'][provider].append(dict(provider=provider, market_format=fmt,
++            year=year, round=rd, pick_type=kind, range=band, exact_slot=slot, value=value,
++            confidence=85, availability='current', retrieved_at=stamp))
++    prepare_market_normalization(market)
++    data['market_data'] = market
++    return data
++
++
++def pick(data, rid, year=2027, round_number=1):
++    return next(p for p in data['pick_ledger'] if (p['original_roster_id'], p['season'], p['round'])
++                == (rid, year, round_number))
++
++
++class DynamicPickTierTests(unittest.TestCase):
++    def test_latest_current_standings_split_all_rounds_and_leave_far_classes_generic(self):
++        for size, distribution in [(10, (3, 4, 3)), (14, (4, 6, 4))]:
++            data = source(size)
++            publish_pick_context(data)
++            for rd in (1, 2, 4):
++                bands = [pick(data, rid, round_number=rd)['projected_range'] for rid in range(1, size+1)]
++                self.assertEqual(tuple(bands.count(b) for b in ('EARLY', 'MID', 'LATE')), distribution)
++            far = [canonical_pick_market(pick(data, rid, 2028), data['market_data']) for rid in range(1, size+1)]
++            self.assertEqual(len({q['normalized_market_price'] for q in far}), 1)
++            self.assertTrue(all(q['quote']['pick_type']=='generic_round' for q in far))
++            self.assertIn('too far out', pick(data, 10, 2028)['pick_tier_label'])
++
++    def test_transfer_rename_and_publication_change_price_and_calculator_not_old_evaluation(self):
++        data = source()
++        teams = data['teams']
++        for p in data['pick_ledger']:
++            owner = p['current_owner_id']
++            teams[owner-1].setdefault('picks_owned', []).append(p)
++        proposal = {'active_roster_id':8,'partner_roster_id':10,
++                    'assets_sent':['2027-R1-4'],'assets_received':['2027-R1-10']}
++        before = calculate_trade_market(data, proposal)
++        self.assertEqual(before['market']['difference'], 0)
++        publish_pick_context(data)
++        workspace = build_trade_workspace(data, 8, market_only=True)
++        fresh = calculate_trade_market(data, proposal, workspace=workspace)
++        self.assertGreater(fresh['market']['difference'], 0)
++        original = pick(data,4)
++        self.assertEqual((original['current_owner_id'],original['projected_range']), (8,'MID'))
++        self.assertEqual(pick(data,10)['projected_range'],'EARLY')
++        saved = deepcopy(fresh)
++        old_generation = original['range_generation']
++        teams[3].update(points_for=2050,team_name='Chase Bank renamed')
++        publish_pick_context(data)
++        self.assertEqual(pick(data,4)['projected_range'],'LATE')
++        self.assertEqual(pick(data,4)['current_owner_id'],8)
++        self.assertNotEqual(pick(data,4)['range_generation'],old_generation)
++        self.assertGreater(calculate_trade_market(data,proposal)['market']['difference'],fresh['market']['difference'])
++        self.assertEqual(saved,fresh)
++
++    def test_cross_boundary_tie_unresolved_and_points_for_breaks_only_supported_ties(self):
++        data = source()
++        data['teams'][2]['points_for'] = data['teams'][3]['points_for']
++        data['teams'][4]['points_for'] = data['teams'][5]['points_for']
++        publish_pick_context(data)
++        self.assertIn('tie crosses',pick(data,4)['pick_tier_label'])
++        self.assertEqual(pick(data,5)['projected_range'],'MID')
++        data['teams'][2]['points_for'] += 1
++        publish_pick_context(data)
++        self.assertEqual(pick(data,4)['projected_range'],'MID')
++        data['teams'][0]['ties'] = None
++        publish_pick_context(data)
++        self.assertIn('complete source records', pick(data,4)['pick_tier_label'])
++        self.assertEqual(pick(data,4)['projected_range'],'UNKNOWN')
++
++    def test_scope_rollover_and_authoritative_slot_precedence(self):
++        data = source()
++        slots = {str(i): i for i in range(1,11)}
++        slots['2'], slots['4'] = 4, 2
++        data['drafts'] = [dict(league_id='A',draft_id='native',season='2027',type='linear',
++                               status='pre_draft',settings={'player_type':1,'rounds':4,'teams':10},slot_to_roster_id=slots)]
++        publish_pick_context(data)
++        self.assertNotIn('exact_slot',pick(data,4))
++        data['drafts'][0]['status'] = 'drafting'
++        publish_pick_context(data)
++        self.assertEqual(pick(data,4)['exact_slot'],'1.02')
++        self.assertEqual(pick(data,4,round_number=4)['exact_slot'],'4.02')
++        self.assertIn('exact-slot price',pick_price_text(canonical_pick_market(pick(data,4),data['market_data'])))
++        data['league']['season'] = '2027'
++        publish_pick_context(data)
++        self.assertEqual(pick(data,4,2028)['projected_range'],'MID')
++        other = source(league_id='B',superflex=False)
++        other['drafts'] = deepcopy(data['drafts'])
++        publish_pick_context(other)
++        self.assertNotIn('exact_slot',pick(other,4))
++        self.assertIsNone(canonical_pick_market(pick(other,10,round_number=2),other['market_data'])['normalized_market_price'])
++
++    def test_prepared_price_provenance_is_consistent_across_draft_and_market(self):
++        data = source()
++        publish_pick_context(data)
++        listing = picks_page.PickPagePreparedEvidenceTests().render(data)
++        universe = ValuationUniverse.streaming(data,{})
++        for rid, tier in [(4,'Mid'),(10,'Early')]:
++            asset = universe._pick(pick(data,rid))
++            self.assertIn(tier+' estimate',listing)
++            self.assertIn(tier+' estimate',asset['pick_context']['tier_label'])
++            self.assertIn('tier price',asset['pick_context']['price_label'])
++            self.assertIn(f'Market price: {asset["layers"]["market_value"]["value"]}',listing)
++        tier = next(q for q in data['market_data']['pick_quotes']['FantasyCalc'] if q.get('range')=='MID')
++        tier.pop('normalization_reference')
++        self.assertIn('generic round price', pick_price_text(canonical_pick_market(pick(data,4),data['market_data'])))
++
++
++class DynamicPickTierBrowserTests(unittest.TestCase):
++    def test_rendered_pick_details_market_and_trade_use_the_same_current_price(self):
++        import os
++        from pathlib import Path
++        from types import SimpleNamespace
++        from urllib.parse import urlsplit
++        from unittest.mock import AsyncMock, patch
++        from fastapi.testclient import TestClient
++        from playwright.sync_api import sync_playwright
++        from routes.historical_assets import create_historical_assets_router
++        from routes.market import create_market_router
++        from routes.trades import create_trades_router
++        from src.core.asset_market import AssetMarketCache
++        from src.core.historical_memory.store import HistoricalStore
++        from tests import test_trade_workspace_batch1 as auth
++        from tools.validation.browser_runtime import launch_chromium
++        import dtos_app
++
++        fixture = auth.AuthenticatedTradeBoundaryTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        self.enterContext(patch.object(dtos_app, 'account_store', fixture.store))
++        self.enterContext(patch('services.sleeper.sync_sleeper', side_effect=AssertionError('no refresh on read')))
++        data = fixture.data
++        data.clear()
++        data.update(source(league_id='league-1'))
++        # Reproduce the two native roster IDs independently of their rank.
++        remap = {1:2, 2:5, 3:8, 4:1, 5:3, 6:6, 7:9, 8:7, 9:4, 10:10}
++        for team in data['teams']:
++            rid = remap[team['roster_id']]
++            team['roster_id'] = rid
++            team['team_name'] = {1:'Chase Bank',4:'Week3 is a bigger joke',10:'Markgus13'}.get(rid,f'Fixture {rid}')
++        names = {team['roster_id']:team['team_name'] for team in data['teams']}
++        for row in data['pick_ledger']:
++            rid = remap[row['original_roster_id']]
++            owner = 4 if (rid,row['season'],row['round'])==(1,2027,1) else rid
++            row.update(original_roster_id=rid,current_owner_id=owner,original_team=names[rid],current_owner=names[owner])
++        data['traded_picks'] = [dict(season='2027',round=1,roster_id=1,owner_id=4,previous_owner_id=1)]
++        data['league']['roster_positions'] = data['roster_positions']
++        data['league']['scoring_settings'] = data['scoring_settings'] = {'rec':1}
++        for team in data['teams']:
++            team['picks_owned'] = [p for p in data['pick_ledger'] if p['current_owner_id']==team['roster_id']]
++        baseline = os.environ.get('DTOS_TIER_BASELINE') == '1'
++        if not baseline:
++            publish_pick_context(data)
++        state = {'data':data, 'last_sync':datetime.now(timezone.utc).isoformat()}
++        store = HistoricalStore(Path(fixture.folder.name)/'history.sqlite3')
++        cache = AssetMarketCache()
++        self.addCleanup(cache.clear)
++        market = cache.get(data,state,store,'league-1')
++        app = fixture.client.app
++        app.router.routes.clear()
++        app.include_router(create_trades_router(ensure_fresh=AsyncMock(),require_data=lambda:data,page=dtos_app.page))
++        self.enterContext(patch('routes.market.historical_store',store))
++        self.enterContext(patch('routes.historical_assets.historical_store',store))
++        app.include_router(create_market_router(require_data=lambda:data,state=state,league_id='league-1',
++            page=dtos_app.page,context_resolver=lambda:SimpleNamespace(state=state,league_id='league-1',market=cache,projection=None)))
++        app.include_router(create_historical_assets_router(league_id='league-1',require_data=lambda:data,page=dtos_app.page))
++        prices={rid:canonical_pick_market(pick(data,rid),data['market_data'])['normalized_market_price'] for rid in (1,10)}
++        self.assertEqual(market.directory(asset_type='pick',year=2027,round_number=1)['total'],10)
++        self.assertTrue(all(v is not None for v in prices.values()))
++        self.assertEqual(prices[1]==prices[10],baseline)
++        static = TestClient(dtos_app.app)
++        reqs = []
++        def transport(route):
++            parsed=urlsplit(route.request.url)
++            path=parsed.path+('?' + parsed.query if parsed.query else '')
++            self.assertEqual(parsed.hostname,'dtos.test')
++            reqs.append(parsed.path)
++            headers={name:value for name,value in route.request.headers.items() if name in ('content-type','x-csrf-token')}
++            response=fixture.client.request(route.request.method,path,headers=headers,content=route.request.post_data)
++            if response.status_code==404 and path.startswith('/static/'):
++                response=static.get(path)
++            route.fulfill(status=response.status_code,content_type=response.headers.get('content-type'),body=response.content)
++        evidence = os.environ.get('DTOS_PICK_TIER_EVIDENCE')
++        with sync_playwright() as pw:
++            browser=launch_chromium(pw,headless=True)
++            try:
++                for width,height in ((320,568),(390,844),(1280,900)):
++                    page=browser.new_page(viewport={'width':width,'height':height})
++                    page.route('**/*',transport)
++                    def capture(name):
++                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth-innerWidth'),0)
++                        if evidence:
++                            page.screenshot(path=str(Path(evidence)/f'{name}-{width}.png'),full_page=True)
++                    for rid, owner, tier in ((1,4,'Mid'),(10,10,'Early')):
++                        page.goto(f'https://dtos.test/picks/PICK-2027-R1-ORIG{rid}')
++                        text=page.locator('body').inner_text()
++                        self.assertIn(names[rid],text)
++                        if not baseline:
++                            self.assertIn(tier+' estimate',text)
++                            self.assertIn(f'{prices[rid]} Market points',text)
++                        capture(f'pick-details-{rid}')
++                        page.goto('https://dtos.test/market?position=PICK&q=2027+round+1')
++                        row=page.locator(f'[data-asset-id="pick:2027:1:{rid}"]')
++                        self.assertIn(str(prices[rid]),row.inner_text())
++                        if not baseline:
++                            self.assertIn(tier+' estimate',row.inner_text())
++                        capture(f'market-{rid}')
++                        page.goto('https://dtos.test/trades/create?front_office=1')
++                        page.locator('#trade-partner').select_option(str(owner))
++                        if width < 761:
++                            page.locator('[data-side="received"]').click()
++                        receive = page.locator(f'#trade-received-board [data-asset-id="2027-R1-{rid}"]')
++                        self.assertIn(str(prices[rid]),receive.inner_text())
++                        if not baseline:
++                            self.assertIn(tier+' estimate',receive.inner_text())
++                        self.assertNotIn('/api/trades/generate',reqs)
++                        # The workspace includes the exact Market quote and tier used by the builder, even before discovery.
++                        payload=fixture.client.get('/api/trades/workspace?front_office=1').json()
++                        trade=next(a for t in payload['teams'] for a in t['assets'] if a['asset_id']==f'2027-R1-{rid}')
++                        self.assertEqual(trade['trade_value'],prices[rid])
++                        self.assertEqual(trade['projected_range'],'UNKNOWN' if baseline else tier.upper())
++                        capture(f'trade-{rid}')
++                    page.close()
++            finally:
++                browser.close()
+diff --git a/tests/test_my_team_intelligence.py b/tests/test_my_team_intelligence.py
+index f1d3424..8deeb1f 100644
+--- a/tests/test_my_team_intelligence.py
++++ b/tests/test_my_team_intelligence.py
+@@ -27,13 +27,17 @@ class MyTeamEvidenceTests(TestCase):
+             pick = {'season': '2027', 'round': 4, 'original_roster_id': 2,
+                     'current_owner_id': 1, 'original_team': 'Original team',
+                     'current_owner': 'My franchise', 'is_traded': True}
+-            prepared = {'identity': {year_field: '2027', 'round': 4, 'original_roster_id': 2},
+-                        'market': {'normalized_market_price': 0}}
++            prepared = {'identity': {year_field: '2027', 'round': 4, 'original_roster_id': 2,
++                                     'pick_tier_label': 'Mid estimate · original franchise rank 4 of 10'},
++                        'market': {'normalized_market_price': 0,
++                                   'quote': {'provider': 'FantasyCalc', 'pick_type': 'projected_range', 'range': 'MID'}}}
+             view = {'team': {'roster_id': 1, 'team_name': 'My franchise'}, 'can_shop': True,
+                     'picks_by_year': {'2027': [pick]},
+                     'team_intelligence': SimpleNamespace(future_capital_evidence={'picks': [prepared]})}
+             rendered = _draft_capital(view)
+             self.assertIn('Market value: 0', rendered)
++            self.assertIn('Mid estimate · original franchise rank 4 of 10', rendered)
++            self.assertIn('FantasyCalc tier price · Mid', rendered)
+             self.assertIn('asset_id=2027-R4-2', rendered)
+             self.assertIn('2027 Round 4 · Original team', rendered)
+             self.assertIn('Acquired pick', rendered)
