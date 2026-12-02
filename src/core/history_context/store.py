@@ -949,6 +949,24 @@ class CanonicalHistoryStore:
                             **source, 'matchup_id': int(matchup_id),
                             **matchup_result(group, playoff_week=(league.get('settings') or {}).get('playoff_week_start'), week=int(week)),
                         }, week=int(week)))
+        if families is None or "season_standing" in families:
+            from services.standings import standings_order
+            from src.ui.badges import official_ranks
+
+            completed = (league.get("settings") or {}).get("last_scored_leg")
+            if league.get("status") in {"in_season", "complete"} and type(completed) is int and 1 <= completed <= 18:
+                order = standings_order(data)
+                ranks = official_ranks(data) or order["ranks"]
+                for team in order["teams"]:
+                    roster_id = team.get("roster_id")
+                    if type(roster_id) is not int or roster_id <= 0:
+                        continue
+                    rows.append(self._record(league_id, season, "season_standing", str(roster_id), {
+                        "roster_id": roster_id, "rank": ranks.get(roster_id),
+                        "placement": order["placements"].get(roster_id),
+                        "standings_week": completed, "standings_reason": order["reason"],
+                        **{key: team.get(key) for key in ("wins", "losses", "ties", "points_for", "points_against")},
+                    }, franchise_id=f"{league_id}:franchise:{roster_id}"))
         for team in data.get("teams") or ():
             roster_id = int(team.get("roster_id") or 0)
             franchise = f"{league_id}:franchise:{roster_id}"
@@ -1089,6 +1107,12 @@ class CanonicalHistoryStore:
             weeks, _ = self._current_matchup_source(current, league_id, selected)
             if weeks and selected in coverage:
                 coverage[selected].update(('player_week', 'matchup'))
+            current_league = current.get("league") or {}
+            current_done = (current_league.get("settings") or {}).get("last_scored_leg")
+            if (selected in coverage and str(current_league.get("season")) == str(selected)
+                    and current_league.get("status") in {"in_season", "complete"} and current.get("teams")
+                    and type(current_done) is int and 1 <= current_done <= 18):
+                coverage[selected].add("season_standing")
             if not allow_partial and selected in coverage and entity_type is not None and entity_type not in coverage[selected]:
                 raise HistoricalRecoveryUnavailable('Requested historical family requires source recovery; coverage is partial')
         if entity_type in {"trade", "transaction"}:

@@ -1,3 +1,9 @@
+## v1.22.81 / build 2296 — League standings and Season History
+
+- Use the same completed matchup evidence for League streaks and rank movement during a Sleeper week rollover.
+- Show the active league standings in Season History through the latest verified completed week. Keep season records, source coverage, and supported postseason results visible.
+- Explain missing results and unresolved ranking rules. Preserve the current estimated and confirmed draft pick pricing rules.
+
 ## v1.22.80 / build 2295 — Dynamic draft pick tiers
 
 - Estimate the next draft class from each exact pick’s original franchise and the league’s prepared standings. Picks in later classes keep a generic round price until applicable standings are available.

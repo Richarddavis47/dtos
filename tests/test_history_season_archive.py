@@ -207,6 +207,54 @@ class SeasonArchiveTests(unittest.TestCase):
         self.assertEqual(len(first["picks"]), 1)
         self.assertEqual(len(changed["picks"]), 2)
 
+    def test_active_archive_uses_scoped_prepared_order_while_retained_history_is_sparse(self):
+        from tests.test_standings_positioning import source_fixture
+        from src.core.history_context.store import CanonicalHistoryStore
+        from src.core.history_context.season_cache import SleeperSeasonCache
+        data = source_fixture()
+        data["league"]["league_id"] = "L"
+        store = CanonicalHistoryStore()
+        store.update_current("L", data)
+        app = FastAPI()
+        app.include_router(create_history_router(
+            league_id="L", page=lambda title, body: HTMLResponse(body),
+        ))
+        with (patch("services.history.historical_store", store),
+              patch("src.core.history_context.store.sleeper_season_cache",
+                    SleeperSeasonCache(Path(self.temporary.name) / "seasons")), TestClient(app) as client):
+            active = client.get("/api/history/seasons/2026").json()
+            self.assertEqual(active["display_status"], "In progress")
+            self.assertEqual(active["standings_week"], 4)
+            self.assertEqual(active["counts"]["standings"], 10)
+            self.assertEqual(client.get("/api/history/seasons/2026/standings").json()["standings"],
+                             active["standings"])
+            self.assertIn("Standings through Week 4", client.get("/history/2026").text)
+            self.assertEqual(client.get("/api/history/seasons/2025").status_code, 404)
+            from copy import deepcopy
+            final = deepcopy(data)
+            final["league"]["status"] = "complete"
+            store.update_current("L", final)
+            self.assertIn("Final recorded standings through Week 4", client.get("/history/2026").text)
+            self.assertEqual(client.get("/api/history/seasons/2027").status_code, 404)
+
+    def test_completed_retained_archive_withholds_an_unresolved_tie(self):
+        self.store = HistoricalStore(Path(self.temporary.name) / "final.sqlite3")
+        self._append("league_season", "league", {"league_name": "Test League", "status": "complete",
+                      "settings": {"last_scored_leg": 17, "num_teams": 2}})
+        for rid in (1, 2):
+            self._append("franchise_identity", str(rid), {"sleeper_roster_id": rid,
+                         "dtos_display_name": "Champions" if rid == 1 else "Runners Up"})
+            self._append("season_standing", str(rid), {"roster_id": rid, "rank": rid,
+                         "wins": 7, "losses": 7, "ties": 0, "points_for": 1400}, franchise_id=f"L:franchise:{rid}")
+        self._append("playoff_result", "placements", {"placements": {"1": 1, "2": 2},
+                     "champion_roster_id": 1, "runner_up_roster_id": 2})
+        with patch("services.history.historical_store", self.store):
+            archive = season_archive("L", 2025)
+        self.assertEqual(archive["standings_week"], 17)
+        self.assertEqual([row["rank"] for row in archive["standings"]], [None, None])
+        self.assertEqual([row["placement"] for row in archive["standings"]], [(1, 2), (1, 2)])
+        self.assertEqual(archive["champion"]["team_name"], "Champions")
+
     def test_routes_are_clickable_and_consistent(self) -> None:
         app = FastAPI()
         app.include_router(create_history_router(

@@ -1,5 +1,8 @@
 """Actual Home/League routes: both source fixtures, pointer and keyboard proof."""
 
+import os
+from tempfile import TemporaryDirectory
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 from urllib.parse import urlsplit
@@ -10,8 +13,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright
 
+from routes.history import create_history_router
 from routes.home import create_home_router
-from tests.test_standings_positioning import source_fixture, SOURCES
+from src.core.history_context.store import CanonicalHistoryStore
+from src.core.history_context.season_cache import SleeperSeasonCache
+from tests.test_standings_positioning import prepare, source_fixture, SOURCES
 from tools.validation.browser_fixture_images import image_bytes
 from tools.validation.browser_runtime import launch_chromium
 
@@ -22,6 +28,15 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
 
         fixtures = [source_fixture(0), source_fixture(1)]
         active = {"data": fixtures[0]}
+        fixtures[0]["league"]["settings"]["leg"] = 4
+        fixtures[0]["nfl_state"] = {"season": "2026", "week": 5, "season_type": "regular"}
+        prepare(fixtures[0], SOURCES[0]["weeks"])
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = CanonicalHistoryStore()
+        for fixture in fixtures:
+            store.update_current(fixture["league"]["league_id"], fixture)
+        output = os.environ.get("DTOS_STANDINGS_HISTORY_EVIDENCE")
 
         async def fresh():
             pass
@@ -34,11 +49,19 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
                 page=dtos_app.page,
             )
         )
+        app.include_router(create_history_router(
+            league_id=fixtures[0]["league"]["league_id"],
+            league_resolver=lambda: active["data"]["league"]["league_id"],
+            require_data=lambda: active["data"], page=dtos_app.page,
+        ))
         app.mount("/static", StaticFiles(directory="static"), name="static")
         account = SimpleNamespace(
             membership=SimpleNamespace(league_id="1313066632158924800", roster_id=1)
         )
+        self.enterContext(patch("services.history.historical_store", store))
+        self.enterContext(patch("src.core.history_context.store.sleeper_season_cache", SleeperSeasonCache(Path(directory.name))))
         with (
+
             patch("src.ui.badges.current_account", return_value=account),
             patch("routes.home.current_account", return_value=account),
             patch("routes.home.current_league_context", return_value=None),
@@ -117,6 +140,15 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
 
                             bc.route("**/*", transport)
                             page = bc.new_page()
+                            if (width, height) in ((320, 432), (390, 677), (1280, 757)):
+                                page.goto("https://dtos.test/history/2026")
+                                self.assertIn("Standings through Week 4", page.locator("body").inner_text())
+                                rows = page.get_by_role("region", name="Season standings").locator("tbody tr")
+                                self.assertEqual(rows.count(), 10)
+                                self.assertIn(active["data"]["teams"][0]["team_name"], " ".join(rows.all_inner_texts()))
+                                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                                if output:
+                                    page.screenshot(path=str(Path(output)/f"season-{index}-{width}.png"), full_page=True)
                             for path in ("/", "/league"):
                                 page.goto("https://dtos.test" + path)
                                 if path == "/":
@@ -170,6 +202,9 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
                                 evidence.focus()
                                 evidence.press('Enter')
                                 if path == "/league":
+                                    self.assertEqual(table.locator(".league-streak").count(), 10)
+                                    if output and (width, height) in ((320, 432), (390, 677), (1280, 757)):
+                                        page.screenshot(path=str(Path(output)/f"league-{index}-{width}.png"), full_page=True)
                                     for team in active["data"]["teams"]:
                                         self.assertIn(
                                             f'Points Against: {team["points_against"]:.2f}',
