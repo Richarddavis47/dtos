@@ -706,7 +706,7 @@ class HistoricalAssetGraph:
         # deduplication destroys A -> B -> A and conceals incomplete transfers.
         owners: list[str] = []
         chain_gaps: list[str] = []
-        transfers = [event for event in events if event['event_type'] == 'pick_transfer'
+        transfers = [event for event in events if event['event_type'] not in {'pick_snapshot', 'pick_exercise'}
                      and event['event_status'].casefold() in COMPLETED_STATUSES]
         clocks = [self._parse_time(event.get('occurred_at')) for event in transfers]
         uncertain_chronology = None in clocks or len(clocks) != len(set(clocks))
@@ -729,7 +729,8 @@ class HistoricalAssetGraph:
         original_franchise = franchise_id(self.league_id, parts.get('original_roster'))
         def historical_label(franchise, season):
             reader = getattr(self.store, 'retained_franchise_label', None)
-            return (reader(self.league_id, season, franchise) if reader else None) or self.franchise_label(franchise, season)
+            retained = reader(self.league_id, season, franchise) if reader else None
+            return retained if isinstance(retained, str) and retained else self.franchise_label(franchise, season)
         readable_events = [{**event,
                             'from_franchise_name': self.franchise_label(event.get('from_franchise_id'), event.get('season')),
                             'to_franchise_name': self.franchise_label(event.get('to_franchise_id'), event.get('season'))}
