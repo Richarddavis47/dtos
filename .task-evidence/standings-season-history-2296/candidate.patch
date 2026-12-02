@@ -1,0 +1,745 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4a3ea83..fc4ffef 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.81 / build 2296 — League standings and Season History
++
++- Use the same completed matchup evidence for League streaks and rank movement during a Sleeper week rollover.
++- Show the active league standings in Season History through the latest verified completed week. Keep season records, source coverage, and supported postseason results visible.
++- Explain missing results and unresolved ranking rules. Preserve the current estimated and confirmed draft pick pricing rules.
++
+ ## v1.22.80 / build 2295 — Dynamic draft pick tiers
+ 
+ - Estimate the next draft class from each exact pick’s original franchise and the league’s prepared standings. Picks in later classes keep a generic round price until applicable standings are available.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 39b081b..5803cf1 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.81 / build 2296 — League standings and Season History
++
++- Use the same completed matchup evidence for League streaks and rank movement during a Sleeper week rollover.
++- Show the active league standings in Season History through the latest verified completed week. Keep season records, source coverage, and supported postseason results visible.
++- Explain missing results and unresolved ranking rules. Preserve the current estimated and confirmed draft pick pricing rules.
++
+ ## v1.22.80 / build 2295 — Dynamic draft pick tiers
+ 
+ - Estimate the next draft class from each exact pick’s original franchise and the league’s prepared standings. Picks in later classes keep a generic round price until applicable standings are available.
+diff --git a/app_metadata.py b/app_metadata.py
+index cb8cc52..056e6a1 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.80"
+-PRODUCT_VERSION = "1.22.80"
+-BUILD_NUMBER = 2295
+-RELEASE_CODENAME = "Dynamic Draft Pick Tiers"
++VERSION = "1.22.81"
++PRODUCT_VERSION = "1.22.81"
++BUILD_NUMBER = 2296
++RELEASE_CODENAME = "League Standings and Season History"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/history.py b/routes/history.py
+index 2e63be1..83a543e 100644
+--- a/routes/history.py
++++ b/routes/history.py
+@@ -117,7 +117,8 @@ def create_history_router(
+     @router.get("/api/history/seasons/{season}")
+     async def history_season_api(season: int) -> dict:
+         archive = await asyncio.to_thread(season_archive, selected_league(), season)
+-        if not archive["standings"] and not archive["weeks"]:
++        if (not archive["standings"] and not archive["weeks"] and not any(archive["availability"].values())
++                and archive.get("season_status") not in {"in_season", "complete"}):
+             raise HTTPException(404, "No historical season evidence is available.")
+         return archive
+ 
+@@ -126,7 +127,7 @@ def create_history_router(
+         section = await asyncio.to_thread(
+             season_archive_section, selected_league(), season, "standings",
+         )
+-        return {"season": season, "standings": section["standings"]}
++        return {"season": season, **section}
+ 
+     @router.get("/api/history/seasons/{season}/playoffs")
+     async def history_season_playoffs(season: int) -> dict:
+@@ -170,12 +171,26 @@ def create_history_router(
+     @router.get("/history/{season:int}", response_class=HTMLResponse)
+     async def history_season_page(season: int) -> HTMLResponse:
+         archive = await history_season_api(season)
++        def rank_text(row):
++            if row.get("rank") is not None:
++                return f'#{row["rank"]}'
++            placement = row.get("placement")
++            return f'Tied {placement[0]}–{placement[1]}' if placement else "—"
++
++        standing_heading = "Recorded standings"
++        if archive.get("standings_week"):
++            prefix = "Final recorded standings" if archive.get("season_status") == "complete" else "Standings"
++            standing_heading = f'{prefix} through Week {archive["standings_week"]}'
++        elif archive.get("season_status") == "complete":
++            standing_heading = "Final recorded standings"
++        standing_gap = archive.get("standings_reason")
++        standing_note = f'<p class="muted">{escape(standing_gap)}</p>' if standing_gap else ""
+         standings = "".join(
+             "<tr>"
+-            f'<td><span class="podium-rank">#{row.get("rank") or "—"}</span></td>'
++            f'<td><span class="podium-rank">{rank_text(row)}</span></td>'
+             f'<td><a href="/history/team/{escape(str(row.get("franchise_id") or ""))}">{escape(row["team_name"])}</a></td>'
+             f'<td>{escape(row["gm_name"])}</td>'
+-            f'<td>{row.get("wins") if row.get("wins") is not None else "—"}-{row.get("losses") if row.get("losses") is not None else "—"}</td>'
++            f'<td>{row.get("wins") if row.get("wins") is not None else "—"}-{row.get("losses") if row.get("losses") is not None else "—"}{("-" + str(row["ties"])) if row.get("ties") is not None else ""}</td>'
+             f'<td>{row.get("points_for") if row.get("points_for") is not None else "Unavailable"}</td>'
+             f'<td>{row.get("points_against") if row.get("points_against") is not None else "Unavailable"}</td>'
+             f'<td>{row.get("postseason_finish") or "—"}</td></tr>'
+@@ -202,16 +217,23 @@ def create_history_router(
+             name.replace("_", " ").title()
+             for name, available in archive["availability"].items() if available
+         ) or "No supported historical segments are available."
++        standings_table = ('<div class="ds-table-wrap" role="region" aria-label="Season standings" tabindex="0"><table>'
++                           '<thead><tr><th>Rank</th><th>Team</th><th>GM</th><th>Record</th><th>PF</th><th>PA</th><th>Postseason</th></tr></thead>'
++                           f'<tbody>{standings}</tbody></table></div>') if standings else '<p>No standings are available for this season yet.</p>'
++        standings_section = f'<section class="card"><h3>{escape(standing_heading)}</h3>{standing_note}{standings_table}</section>'
++        active = archive.get('state') == 'current'
++        podium = f"""<div class="season-podium"><article class="season-champion"><span class="identity-kicker">{season} Champion</span><h3 class="{'status-trophy' if champion.get('team_name') else ''}">{escape(str(champion.get('team_name') or 'Pending / unavailable'))}</h3></article><article class="season-runner-up"><span>Runner-up</span><b>{escape(str(runner_up.get('team_name') or 'Pending / unavailable'))}</b></article></div>"""
++        achievements = season_history_summary(archive)
+         body = f"""
+ <a class="back" href="/history">← History Index</a><h2>{season} Season Archive</h2>
+ <p><b>Status:</b> {escape(archive['display_status'])}</p><p class="muted">{escape(status_detail)}</p>
+-<div class="season-podium"><article class="season-champion"><span class="identity-kicker">{season} Champion</span><h3 class="{'status-trophy' if champion.get('team_name') else ''}">{escape(str(champion.get('team_name') or 'Pending / unavailable'))}</h3></article><article class="season-runner-up"><span>Runner-up</span><b>{escape(str(runner_up.get('team_name') or 'Pending / unavailable'))}</b></article></div>
+-{season_history_summary(archive)}
+-<p class="season-counts"><b>{archive['counts']['matchups']}</b> Matchups · <b>{archive['counts']['transactions']}</b> Transactions</p>
+-<section class="card"><h3>Recorded standings</h3><div class="ds-table-wrap"><table><thead><tr><th>Rank</th><th>Team</th><th>GM</th><th>Record</th><th>PF</th><th>PA</th><th>Postseason</th></tr></thead><tbody>{standings}</tbody></table></div></section>
++{standings_section if active else podium + achievements}
++<p class="season-counts"><b>{archive['counts']['matchups']}</b> Recorded matchups across {len(archive["weeks"])} weeks · <b>{archive['counts']['transactions']}</b> Transactions</p>
++{"" if active else standings_section}
+ <section class="card"><h3>Weekly Results</h3>{weeks}</section>
++{podium + achievements if active else ""}
+ <section class="card"><h3>Season Leaders</h3><ol>{leaders}</ol></section>
+-<div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Verified bracket results unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
++<div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Verified bracket results unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
+ """
+         from src.ui.trade_timeline import render_source_coverage
+         return page(f"{season} Season Archive", body + render_source_coverage({'seasons': archive.get('source_coverage', [])}))
+diff --git a/services/history.py b/services/history.py
+index 359892e..71f0449 100644
+--- a/services/history.py
++++ b/services/history.py
+@@ -660,18 +660,20 @@ def season_archive(league_id: str, season: int) -> dict[str, Any]:
+         "draft": bool(draft["drafts"] or draft["picks"]),
+         "player_production": bool(leaders["player_week_count"]),
+     }
+-    current = season == date.today().year
+-    complete = all(expected.values()) and not current
++    status = identity.get("season_status")
++    current = status == "in_season" or (status is None and season == date.today().year)
++    complete = status == "complete" or (status is None and all(expected.values()) and not current)
+     coverage = historical_store.source_coverage(league_id) if hasattr(historical_store, 'source_coverage') else {}
+     return {
+         "schema_version": HISTORICAL_SCHEMA_VERSION,
+         "season": season,
+         "state": "current" if current else "complete" if complete else "partial",
+-        "display_status": "Current Season" if current else "Complete" if complete else "Partial",
++        "display_status": "In progress" if current else "Complete" if complete else "Partial",
++        "season_status": status,
+         "league_name": identity["league_name"],
+         "champion": playoffs["champion"],
+         "runner_up": playoffs["runner_up"],
+-        "standings": standings["standings"],
++        **standings,
+         "playoffs": {"result": playoffs["result"], "brackets": playoffs["brackets"]},
+         "weeks": weeks["weeks"],
+         "transactions": transactions["records"],
+@@ -739,7 +741,9 @@ def _build_season_archive_section(
+     if section == "identity":
+         league = read(league_id, "league_season", season=season, limit=1)
+         payload = league["records"][0]["payload"] if league["records"] else {}
+-        return {"league_name": payload.get("league_name") or "Sleeper League", "names": names}
++        return {"league_name": payload.get("league_name") or "Sleeper League", "names": names,
++                "season_status": payload.get("status"), "settings": payload.get("settings") or {},
++                "total_rosters": payload.get("total_rosters")}
+     if section == "playoffs":
+         playoffs = read(league_id, "playoff_result", season=season, limit=10)
+         brackets = read(league_id, "playoff_bracket", season=season, limit=10)
+@@ -763,17 +767,41 @@ def _build_season_archive_section(
+         places = {identity: int(place) for place, roster_id in (raw_places if isinstance(raw_places, dict) else {}).items()
+                   if (identity := roster_identity(roster_id)) is not None and roster_identity(place) is not None}
+         rows = []
+-        for record in sorted(standings["records"], key=lambda item: int(item["payload"].get("rank") or 999)):
++        def order(record):
++            payload = record["payload"]
++            return int(payload.get("rank") or (payload.get("placement") or [999])[0])
++
++        for record in sorted(standings["records"], key=order):
+             payload = record["payload"]
+             roster_id = int(payload.get("roster_id") or 0)
+             rows.append({
+                 "rank": payload.get("rank"), "roster_id": roster_id,
++                "placement": payload.get("placement"),
+                 **names.get(roster_id, {"team_name": "Unassigned Franchise", "gm_name": "Unassigned GM", "franchise_id": record.get("franchise_id") or ""}),
+                 "wins": payload.get("wins"), "losses": payload.get("losses"),
+                 "ties": payload.get("ties"), "points_for": payload.get("points_for"),
+                 "points_against": payload.get("points_against"),
+                 "postseason_finish": places.get(roster_id),
+             })
++        published = [row["payload"] for row in standings["records"] if row["payload"].get("standings_week")]
++        if published and len(published) == len(rows):
++            week = published[0]["standings_week"]
++            return {"standings": rows, "standings_week": week,
++                    "standings_reason": published[0].get("standings_reason")}
++        identity = season_archive_section(league_id, season, "identity")
++        if identity["season_status"] == "complete":
++            settings = identity["settings"]
++            week = settings.get("last_scored_leg")
++            expected = settings.get("num_teams", identity["total_rosters"])
++            if type(expected) is not int or expected < 2 or expected != len(rows):
++                return {"standings": [dict(row, rank=None) for row in rows],
++                        "standings_reason": "The final franchise inventory is incomplete, so final ranks are withheld."}
++            from services.standings import standings_order
++            order = standings_order({"league": {"settings": settings}, "week": week, "teams": rows})
++            return {"standings": [dict(row, rank=order["ranks"].get(row["roster_id"]),
++                                       placement=order["placements"].get(row["roster_id"])) for row in order["teams"]],
++                    "standings_week": week if type(week) is int and 1 <= week <= 18 else None,
++                    "standings_reason": order["reason"]}
+         return {"standings": rows}
+     if section == "weeks":
+         matchups = read(league_id, "matchup", season=season, limit=500)
+diff --git a/services/standings.py b/services/standings.py
+index 2089e58..528a813 100644
+--- a/services/standings.py
++++ b/services/standings.py
+@@ -8,7 +8,7 @@ No PA, roster identity or source list order is a competitive tiebreak.
+ 
+ from decimal import Decimal
+ 
+-from services.matchup_season import METHOD, number
++from services.matchup_season import _prepared_schedule, number
+ from src.core.history_context.playoffs import playoff_facts
+ from src.core.intelligence.season_calendar import season_calendar
+ from src.ui.intelligence_presentation import league_is_preseason
+@@ -221,7 +221,61 @@ def playoff_position(data, order):
+     return result
+ 
+ 
+-def reconstructed_movement(data, current_order):
++def completed_regular_results(data):
++    """Read the same rollover-aware publication as Matchups."""
++    league = data.get("league") or {}
++    current = data.get("week") or (league.get("settings") or {}).get("leg")
++    calendar, prepared = _prepared_schedule(data, current)
++    regular = calendar.get("regular_season_weeks")
++    if not regular:
++        return {}, "Sleeper league calendar or regular-season rules could not be verified."
++    if not prepared:
++        return {}, "Prepared matchup results do not match this league, season or calendar."
++    from src.core.player_value_projection.sleeper_actuals import scoring_identity
++    fingerprint = prepared.get("scoring_fingerprint")
++    if fingerprint and fingerprint != scoring_identity(league.get("scoring_settings") or {}):
++        return {}, "Prepared matchup results use a different scoring configuration."
++    completed = calendar["source_fields"]["last_scored_leg"]
++    weeks = {}
++    for week in regular:
++        if week > completed:
++            break
++        evidence = (prepared.get("weeks") or {}).get(str(week)) or {}
++        pairs = {}
++        if evidence.get("availability") == "available":
++            for row in evidence.get("rows") or ():
++                if row.get("matchup_id") is not None:
++                    pairs.setdefault(row["matchup_id"], []).append(row)
++        results = {}
++        for pair in pairs.values():
++            if len(pair) != 2 or pair[0]["roster_id"] == pair[1]["roster_id"]:
++                continue
++            scores = [number(row.get("custom_points") if row.get("custom_points") is not None
++                             else row.get("points")) for row in pair]
++            if None not in scores:
++                left, right = map(lambda score: Decimal(str(score)), scores)
++                results[pair[0]["roster_id"]] = (left, right)
++                results[pair[1]["roster_id"]] = (right, left)
++        weeks[week] = results
++    return weeks, None if weeks else "No regular-season weeks are confirmed complete."
++
++
++def head_to_head_streak(weeks, reason, roster_id):
++    """Stop at the first verified opposite result or the start of the season."""
++    streak = []
++    for week, results in reversed(weeks.items()):
++        if roster_id not in results:
++            return [], None, f"Week {week} is missing a verified head-to-head result needed for the streak."
++        own, opponent = results[roster_id]
++        result = "W" if own > opponent else "L" if own < opponent else "T"
++        if streak and result != streak[0]:
++            break
++        streak.append(result)
++        start = week
++    return (streak, f"completed Weeks {start}–{next(reversed(weeks))}", None) if streak else ([], None, reason)
++
++
++def reconstructed_movement(data, current_order, *, completed=None):
+     """At most 18 prepared weeks; no provider reads or duplicate retained history.
+ 
+     Both comparison orders use completed weekly actuals. Current reconstructed
+@@ -234,29 +288,21 @@ def reconstructed_movement(data, current_order):
+             "period": None,
+             "reason": "Standings movement not started: regular-season results have not begun.",
+         }
+-    league = data.get("league") or {}
+-    settings = league.get("settings") or {}
+-    prepared = data.get("season_matchups") or {}
+-    calendar = season_calendar(league)
+-    unavailable = {
+-        "ranks": {},
+-        "period": None,
+-        "reason": "Standings movement unavailable: comparable complete completed-week evidence is required.",
+-    }
+-    done = settings.get("last_scored_leg")
+-    weeks = calendar.get("regular_season_weeks") or []
+-    if (
+-        type(done) is not int
+-        or done not in weeks
+-        or len([w for w in weeks if w <= done]) < 2
+-        or prepared.get("league_id") != str(league.get("league_id"))
+-        or prepared.get("season") != str(league.get("season"))
+-        or prepared.get("methodology") != METHOD
+-        or prepared.get("calendar_reference") != calendar["reference"]
+-        or settings.get("league_average_match") not in (0, 1)
+-        or len(current_order["ranks"]) != len(current_order["teams"])
+-    ):
+-        return unavailable
++    settings = (data.get("league") or {}).get("settings") or {}
++    weeks, reason = completed if completed is not None else completed_regular_results(data)
++
++    def unavailable(reason):
++        return {"ranks": {}, "period": None, "reason": f"Standings movement unavailable: {reason}"}
++
++    if reason:
++        return unavailable(reason)
++    if len(weeks) < 2:
++        return unavailable("Two completed regular-season weeks are required.")
++    if type(settings.get("league_average_match")) is not int or settings["league_average_match"] not in (0, 1):
++        return unavailable("Sleeper's league median scoring rule could not be verified.")
++    if not current_order["placements"]:
++        return unavailable(current_order["reason"] or "Current placements could not be verified.")
++    done = next(reversed(weeks))
+     totals = {
+         int(t["roster_id"]): {
+             "roster_id": int(t["roster_id"]),
+@@ -268,49 +314,15 @@ def reconstructed_movement(data, current_order):
+         for t in current_order["teams"]
+     }
+     previous = None
+-    for week in [w for w in weeks if w <= done][:18]:
+-        evidence = (prepared.get("weeks") or {}).get(str(week)) or {}
+-        rows = evidence.get("rows") or []
+-        if (
+-            evidence.get("availability") != "available"
+-            or len(rows) != len(totals)
+-            or {r["roster_id"] for r in rows} != set(totals)
+-        ):
+-            return unavailable
+-        scores = {
+-            r["roster_id"]: number(
+-                r.get("custom_points")
+-                if r.get("custom_points") is not None
+-                else r.get("points")
+-            )
+-            for r in rows
+-        }
+-        if any(v is None for v in scores.values()):
+-            return unavailable
+-        median_scores = sorted(Decimal(str(v)) for v in scores.values())
++    for week, results in weeks.items():
++        if set(results) != set(totals):
++            return unavailable(f"Week {week} is missing a verified score or matchup for at least one team.")
++        median_scores = sorted(a for a, _ in results.values())
+         middle = len(median_scores) // 2
+-        median = (
+-            median_scores[middle]
+-            if len(median_scores) % 2
+-            else (median_scores[middle - 1] + median_scores[middle]) / 2
+-        )
+-        for row in rows:
+-            pair = [r for r in rows if r.get("matchup_id") == row.get("matchup_id")]
+-            if row.get("matchup_id") is None or len(pair) != 2:
+-                return unavailable
+-            own = totals[row["roster_id"]]
+-            a = Decimal(str(scores[row["roster_id"]]))
+-            b = Decimal(
+-                str(
+-                    scores[
+-                        next(
+-                            r["roster_id"]
+-                            for r in pair
+-                            if r["roster_id"] != row["roster_id"]
+-                        )
+-                    ]
+-                )
+-            )
++        median = (median_scores[middle] if len(median_scores) % 2
++                  else (median_scores[middle - 1] + median_scores[middle]) / 2)
++        for roster_id, (a, b) in results.items():
++            own = totals[roster_id]
+             own["wins" if a > b else "losses" if a < b else "ties"] += 1
+             if settings["league_average_match"] == 1:
+                 own["wins" if a > median else "losses" if a < median else "ties"] += 1
+@@ -322,15 +334,14 @@ def reconstructed_movement(data, current_order):
+         any(t[k] != totals[int(t["roster_id"])][k] for k in ("wins", "losses", "ties"))
+         for t in current_order["teams"]
+     ):
+-        return unavailable
+-    if (
+-        reconstructed["ranks"] != current_order["ranks"]
+-        or not previous
+-        or len(previous["ranks"]) != len(totals)
+-    ):
+-        return unavailable
++        return unavailable("Completed matchup records do not match Sleeper's current records.")
++    if reconstructed["placements"] != current_order["placements"]:
++        return unavailable("Completed scores do not reproduce Sleeper's current standings order.")
++    if not previous or not previous["ranks"]:
++        return unavailable((previous or {}).get("reason") or "Previous-week placements could not be verified.")
+     return {
+         "ranks": previous["ranks"],
+         "period": f"completed Week {done - 1} to Week {done}",
+-        "reason": f"DTOS-derived movement: completed Week {done - 1} to Week {done}, reconstructed from weekly actuals. Current records and ordering reconcile to source standings; cumulative PF/PA remain source values. This is not an observed Sleeper historical rank.",
++        "reason": f"DTOS-derived movement: completed Week {done - 1} to Week {done}, reconstructed from weekly actuals. Current records and ordering reconcile to source standings; cumulative PF/PA remain source values. This is not an observed Sleeper historical rank."
++                  + (f' Previous week: {previous["reason"]}' if previous["reason"] else ""),
+     }
+diff --git a/src/core/history_context/store.py b/src/core/history_context/store.py
+index 662934c..a3f5083 100644
+--- a/src/core/history_context/store.py
++++ b/src/core/history_context/store.py
+@@ -949,6 +949,24 @@ class CanonicalHistoryStore:
+                             **source, 'matchup_id': int(matchup_id),
+                             **matchup_result(group, playoff_week=(league.get('settings') or {}).get('playoff_week_start'), week=int(week)),
+                         }, week=int(week)))
++        if families is None or "season_standing" in families:
++            from services.standings import standings_order
++            from src.ui.badges import official_ranks
++
++            completed = (league.get("settings") or {}).get("last_scored_leg")
++            if league.get("status") in {"in_season", "complete"} and type(completed) is int and 1 <= completed <= 18:
++                order = standings_order(data)
++                ranks = official_ranks(data) or order["ranks"]
++                for team in order["teams"]:
++                    roster_id = team.get("roster_id")
++                    if type(roster_id) is not int or roster_id <= 0:
++                        continue
++                    rows.append(self._record(league_id, season, "season_standing", str(roster_id), {
++                        "roster_id": roster_id, "rank": ranks.get(roster_id),
++                        "placement": order["placements"].get(roster_id),
++                        "standings_week": completed, "standings_reason": order["reason"],
++                        **{key: team.get(key) for key in ("wins", "losses", "ties", "points_for", "points_against")},
++                    }, franchise_id=f"{league_id}:franchise:{roster_id}"))
+         for team in data.get("teams") or ():
+             roster_id = int(team.get("roster_id") or 0)
+             franchise = f"{league_id}:franchise:{roster_id}"
+@@ -1089,6 +1107,12 @@ class CanonicalHistoryStore:
+             weeks, _ = self._current_matchup_source(current, league_id, selected)
+             if weeks and selected in coverage:
+                 coverage[selected].update(('player_week', 'matchup'))
++            current_league = current.get("league") or {}
++            current_done = (current_league.get("settings") or {}).get("last_scored_leg")
++            if (selected in coverage and str(current_league.get("season")) == str(selected)
++                    and current_league.get("status") in {"in_season", "complete"} and current.get("teams")
++                    and type(current_done) is int and 1 <= current_done <= 18):
++                coverage[selected].add("season_standing")
+             if not allow_partial and selected in coverage and entity_type is not None and entity_type not in coverage[selected]:
+                 raise HistoricalRecoveryUnavailable('Requested historical family requires source recovery; coverage is partial')
+         if entity_type in {"trade", "transaction"}:
+diff --git a/src/ui/standings.py b/src/ui/standings.py
+index e971dbf..7f5d6fe 100644
+--- a/src/ui/standings.py
++++ b/src/ui/standings.py
+@@ -1,9 +1,8 @@
+ """Shared record/PF standings with explicit statistical provenance."""
+ from html import escape
+ 
+-from services.matchup_season import METHOD, number
+-from services.standings import playoff_position, reconstructed_movement, standings_order
+-from src.core.intelligence.season_calendar import season_calendar
++from services.matchup_season import number
++from services.standings import completed_regular_results, head_to_head_streak, playoff_position, reconstructed_movement, standings_order
+ from src.ui.badges import champion_badge, defending_champion, official_ranks, streak_badge, you_badge, movement_badge
+ from src.ui.intelligence_presentation import league_is_preseason, record_evidence
+ 
+@@ -15,44 +14,8 @@ def playoff_boundary(data, ranks):
+     return result['boundary'], result['reason']
+ 
+ 
+-def _streak_evidence(data, roster_id):
+-    league = data.get('league') or {}
+-    prepared = data.get('season_matchups') or {}
+-    calendar = season_calendar(league)
+-    if (prepared.get('league_id') != str(league.get('league_id')) or prepared.get('season') != str(league.get('season'))
+-            or prepared.get('calendar_reference') != calendar['reference'] or prepared.get('methodology') != METHOD):
+-        return [], None
+-    completed = (league.get('settings') or {}).get('last_scored_leg')
+-    if type(completed) is not int:
+-        return [], None
+-    results, weeks = [], []
+-    unknown_start = False
+-    for week in calendar.get('regular_season_weeks') or []:
+-        if week > completed:
+-            break
+-        evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
+-        rows = evidence.get('rows') or []
+-        own = next((r for r in rows if r.get('roster_id') == roster_id), None)
+-        if evidence.get('availability') != 'available' or not own or own.get('matchup_id') is None:
+-            results, weeks = [], []
+-            unknown_start = True
+-            continue
+-        pair = [r for r in rows if r.get('matchup_id') == own['matchup_id']]
+-        scores = [number(r.get('custom_points') if r.get('custom_points') is not None else r.get('points')) for r in pair]
+-        if len(pair) != 2 or len({r.get('roster_id') for r in pair}) != 2 or any(score is None for score in scores):
+-            results, weeks = [], []
+-            unknown_start = True
+-            continue
+-        a, b = scores if pair[0]['roster_id'] == roster_id else reversed(scores)
+-        results.append('W' if a > b else 'L' if a < b else 'T')
+-        weeks.append(week)
+-    if unknown_start and results and len(set(results)) == 1:
+-        return [], None  # A missing predecessor cannot establish the complete streak.
+-    return results, f'completed Weeks {weeks[0]}–{weeks[-1]}' if weeks else None
+-
+-
+ def completed_streak(data, roster_id):
+-    results, period = _streak_evidence(data, roster_id)
++    results, period, _ = head_to_head_streak(*completed_regular_results(data), roster_id)
+     return streak_badge(results, period)
+ 
+ 
+@@ -88,7 +51,8 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
+     teams = order['teams']
+     position = playoff_position(data, order)
+     boundary, explanation = position['boundary'], position['reason']
+-    movement = reconstructed_movement(data, order)
++    completed = completed_regular_results(data)
++    movement = reconstructed_movement(data, order, completed=completed)
+     if league_hub and source_ranks:
+         if source_ranks != ranks:
+             movement = {"ranks": {}, "period": None, "reason": "Prior-week placements do not reconcile to the official ranks."}
+@@ -126,7 +90,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
+         qualified = ''
+         if position['kind'] in {'divisions', 'bracket'} and rid in position['qualifiers']:
+             qualified = '<span class="standing-position">' + ('Published bracket participant' if position['kind'] == 'bracket' else 'Current playoff position') + '</span>'
+-        streak_results, streak_period = _streak_evidence(data, rid)
++        streak_results, streak_period, streak_gap = head_to_head_streak(*completed, rid)
+         streak = streak_badge(streak_results, streak_period)
+         change = movement_badge(ranks.get(rid), movement['ranks'].get(rid), movement['period'], derived=True)
+         indicators = champion_badge(champion, rid) + streak + change
+@@ -141,6 +105,8 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
+                 inline += f'<a href="#standing-evidence-{rid}" aria-label="Streak or movement evidence for {escape(str(team.get("team_name") or "Franchise"))}">{label}</a>'
+         if league_hub:
+             indicators = f'<p>Points Against: {points[1]}</p>' + indicators
++            if streak_gap:
++                indicators += f'<p>{escape(streak_gap)}</p>'
+         if indicators:
+             evidence_rows.append(f'<div id="standing-evidence-{rid}"><h3>{escape(str(team.get("team_name") or "Franchise"))}</h3><div class="standing-indicators">{indicators}</div></div>')
+         if league_hub:
+diff --git a/tests/test_history_season_archive.py b/tests/test_history_season_archive.py
+index 4ea0426..74afa25 100644
+--- a/tests/test_history_season_archive.py
++++ b/tests/test_history_season_archive.py
+@@ -207,6 +207,56 @@ class SeasonArchiveTests(unittest.TestCase):
+         self.assertEqual(len(first["picks"]), 1)
+         self.assertEqual(len(changed["picks"]), 2)
+ 
++    def test_active_archive_uses_scoped_prepared_order_while_retained_history_is_sparse(self):
++        from tests.test_standings_positioning import source_fixture
++        from src.core.history_context.store import CanonicalHistoryStore
++        from src.core.history_context.season_cache import SleeperSeasonCache
++        data = source_fixture()
++        data["league"]["league_id"] = "L"
++        store = CanonicalHistoryStore()
++        store.update_current("L", data)
++        app = FastAPI()
++        app.include_router(create_history_router(
++            league_id="L", page=lambda title, body: HTMLResponse(body),
++        ))
++        with (patch("services.history.historical_store", store),
++              patch("src.core.history_context.store.sleeper_season_cache",
++                    SleeperSeasonCache(Path(self.temporary.name) / "seasons")), TestClient(app) as client):
++            active = client.get("/api/history/seasons/2026").json()
++            self.assertEqual(active["display_status"], "In progress")
++            self.assertEqual(active["standings_week"], 4)
++            self.assertEqual(active["counts"]["standings"], 10)
++            self.assertEqual(client.get("/api/history/seasons/2026/standings").json()["standings"],
++                             active["standings"])
++            rendered = client.get("/history/2026").text
++            self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Verified season achievements"))
++            self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Pending / unavailable"))
++            self.assertEqual(client.get("/api/history/seasons/2025").status_code, 404)
++            from copy import deepcopy
++            final = deepcopy(data)
++            final["league"]["status"] = "complete"
++            store.update_current("L", final)
++            self.assertIn("Final recorded standings through Week 4", client.get("/history/2026").text)
++            self.assertEqual(client.get("/api/history/seasons/2027").status_code, 404)
++
++    def test_completed_retained_archive_withholds_an_unresolved_tie(self):
++        self.store = HistoricalStore(Path(self.temporary.name) / "final.sqlite3")
++        self._append("league_season", "league", {"league_name": "Test League", "status": "complete",
++                      "settings": {"last_scored_leg": 17, "num_teams": 2}})
++        for rid in (1, 2):
++            self._append("franchise_identity", str(rid), {"sleeper_roster_id": rid,
++                         "dtos_display_name": "Champions" if rid == 1 else "Runners Up"})
++            self._append("season_standing", str(rid), {"roster_id": rid, "rank": rid,
++                         "wins": 7, "losses": 7, "ties": 0, "points_for": 1400}, franchise_id=f"L:franchise:{rid}")
++        self._append("playoff_result", "placements", {"placements": {"1": 1, "2": 2},
++                     "champion_roster_id": 1, "runner_up_roster_id": 2})
++        with patch("services.history.historical_store", self.store):
++            archive = season_archive("L", 2025)
++        self.assertEqual(archive["standings_week"], 17)
++        self.assertEqual([row["rank"] for row in archive["standings"]], [None, None])
++        self.assertEqual([row["placement"] for row in archive["standings"]], [(1, 2), (1, 2)])
++        self.assertEqual(archive["champion"]["team_name"], "Champions")
++
+     def test_routes_are_clickable_and_consistent(self) -> None:
+         app = FastAPI()
+         app.include_router(create_history_router(
+diff --git a/tests/test_journey_corrections_browser.py b/tests/test_journey_corrections_browser.py
+index 537a11e..997563c 100644
+--- a/tests/test_journey_corrections_browser.py
++++ b/tests/test_journey_corrections_browser.py
+@@ -227,7 +227,10 @@ class DetailRouteBrowserTests(unittest.TestCase):
+                             self.assertEqual(technical.locator('code').filter(has_text='ROOT:franchise:2').inner_text(), 'ROOT:franchise:2')
+                             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                             page.goto('https://dtos.test/market')
+-                            page.get_by_role('link').filter(has_text='Darius Slayton').click()
++                            asset_link = page.get_by_role('link').filter(has_text='Darius Slayton')
++                            destination = asset_link.get_attribute('href')
++                            asset_link.click()
++                            page.wait_for_url(f'https://dtos.test{destination}', wait_until='domcontentloaded')
+                             self.assertTrue(page.locator('#selected-asset').is_visible())
+                             self.assertIn('Asset details unavailable', page.locator('#selected-asset').inner_text())
+                             self.assertEqual(page.get_by_role('link', name='Browse current Market').get_attribute('href'), '/market')
+diff --git a/tests/test_standings_positioning.py b/tests/test_standings_positioning.py
+index 8c57ce2..84ad181 100644
+--- a/tests/test_standings_positioning.py
++++ b/tests/test_standings_positioning.py
+@@ -66,6 +66,7 @@ def prepare(data, weeks, observed="source fixture"):
+             weeks.get(str(data["week"])) or [],
+             fetch,
+             observed_at=observed,
++            nfl_state=data.get("nfl_state"),
+         )
+     )
+     data["matchups"] = weeks.get(str(data["week"])) or []
+@@ -397,6 +398,22 @@ class StandingsPositioningTests(unittest.TestCase):
+                 reconstructed_movement(data, standings_order(data))["ranks"], {}
+             )
+ 
++    def test_rollover_and_partial_completed_pairing(self):
++        data = source_fixture()
++        data["league"]["settings"]["leg"] = 4
++        data["nfl_state"] = {"season": "2026", "week": 5, "season_type": "regular"}
++        prepare(data, SOURCES[0]["weeks"])
++        self.assertEqual(reconstructed_movement(data, standings_order(data))["period"],
++                         "completed Week 3 to Week 4")
++        self.assertIn("1 consecutive loss", completed_streak(data, 1))
++        last = data["season_matchups"]["weeks"]["4"]["rows"]
++        own = next(row for row in last if row["roster_id"] == 1)
++        last[:] = [row for row in last if row["matchup_id"] == own["matchup_id"]]
++        html = render_standings(data, league_hub=True)
++        self.assertIn("Week 4 is missing a verified score or matchup", html)
++        self.assertIn("Week 4 is missing a verified head-to-head result", html)
++        self.assertIn("1 consecutive loss", completed_streak(data, 1))
++
+     def test_movement_incompatible_league_missing_prior_and_disagreement(self):
+         for change in ("league", "record", "ordering", "missing"):
+             data = source_fixture()
+diff --git a/tests/test_standings_positioning_browser.py b/tests/test_standings_positioning_browser.py
+index 1244a6c..40b3e95 100644
+--- a/tests/test_standings_positioning_browser.py
++++ b/tests/test_standings_positioning_browser.py
+@@ -1,5 +1,8 @@
+ """Actual Home/League routes: both source fixtures, pointer and keyboard proof."""
+ 
++import os
++from tempfile import TemporaryDirectory
++from pathlib import Path
+ import unittest
+ from types import SimpleNamespace
+ from urllib.parse import urlsplit
+@@ -10,8 +13,11 @@ from fastapi.staticfiles import StaticFiles
+ from fastapi.testclient import TestClient
+ from playwright.sync_api import sync_playwright
+ 
++from routes.history import create_history_router
+ from routes.home import create_home_router
+-from tests.test_standings_positioning import source_fixture, SOURCES
++from src.core.history_context.store import CanonicalHistoryStore
++from src.core.history_context.season_cache import SleeperSeasonCache
++from tests.test_standings_positioning import prepare, source_fixture, SOURCES
+ from tools.validation.browser_fixture_images import image_bytes
+ from tools.validation.browser_runtime import launch_chromium
+ 
+@@ -22,6 +28,15 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
+ 
+         fixtures = [source_fixture(0), source_fixture(1)]
+         active = {"data": fixtures[0]}
++        fixtures[0]["league"]["settings"]["leg"] = 4
++        fixtures[0]["nfl_state"] = {"season": "2026", "week": 5, "season_type": "regular"}
++        prepare(fixtures[0], SOURCES[0]["weeks"])
++        directory = TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        store = CanonicalHistoryStore()
++        for fixture in fixtures:
++            store.update_current(fixture["league"]["league_id"], fixture)
++        output = os.environ.get("DTOS_STANDINGS_HISTORY_EVIDENCE")
+ 
+         async def fresh():
+             pass
+@@ -34,11 +49,19 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
+                 page=dtos_app.page,
+             )
+         )
++        app.include_router(create_history_router(
++            league_id=fixtures[0]["league"]["league_id"],
++            league_resolver=lambda: active["data"]["league"]["league_id"],
++            require_data=lambda: active["data"], page=dtos_app.page,
++        ))
+         app.mount("/static", StaticFiles(directory="static"), name="static")
+         account = SimpleNamespace(
+             membership=SimpleNamespace(league_id="1313066632158924800", roster_id=1)
+         )
++        self.enterContext(patch("services.history.historical_store", store))
++        self.enterContext(patch("src.core.history_context.store.sleeper_season_cache", SleeperSeasonCache(Path(directory.name))))
+         with (
++
+             patch("src.ui.badges.current_account", return_value=account),
+             patch("routes.home.current_account", return_value=account),
+             patch("routes.home.current_league_context", return_value=None),
+@@ -117,6 +140,15 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
+ 
+                             bc.route("**/*", transport)
+                             page = bc.new_page()
++                            if (width, height) in ((320, 432), (390, 677), (1280, 757)):
++                                page.goto("https://dtos.test/history/2026")
++                                self.assertIn("Standings through Week 4", page.locator("body").inner_text())
++                                rows = page.get_by_role("region", name="Season standings").locator("tbody tr")
++                                self.assertEqual(rows.count(), 10)
++                                self.assertIn(active["data"]["teams"][0]["team_name"], " ".join(rows.all_inner_texts()))
++                                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
++                                if output:
++                                    page.screenshot(path=str(Path(output)/f"season-{index}-{width}.png"), full_page=True)
+                             for path in ("/", "/league"):
+                                 page.goto("https://dtos.test" + path)
+                                 if path == "/":
+@@ -170,6 +202,9 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
+                                 evidence.focus()
+                                 evidence.press('Enter')
+                                 if path == "/league":
++                                    self.assertEqual(table.locator(".league-streak").count(), 10)
++                                    if output and (width, height) in ((320, 432), (390, 677), (1280, 757)):
++                                        page.screenshot(path=str(Path(output)/f"league-{index}-{width}.png"), full_page=True)
+                                     for team in active["data"]["teams"]:
+                                         self.assertIn(
+                                             f'Points Against: {team["points_against"]:.2f}',
