@@ -1,9 +1,8 @@
 """Shared record/PF standings with explicit statistical provenance."""
 from html import escape
 
-from services.matchup_season import METHOD, number
-from services.standings import playoff_position, reconstructed_movement, standings_order
-from src.core.intelligence.season_calendar import season_calendar
+from services.matchup_season import number
+from services.standings import completed_regular_results, head_to_head_streak, playoff_position, reconstructed_movement, standings_order
 from src.ui.badges import champion_badge, defending_champion, official_ranks, streak_badge, you_badge, movement_badge
 from src.ui.intelligence_presentation import league_is_preseason, record_evidence
 
@@ -15,44 +14,8 @@ def playoff_boundary(data, ranks):
     return result['boundary'], result['reason']
 
 
-def _streak_evidence(data, roster_id):
-    league = data.get('league') or {}
-    prepared = data.get('season_matchups') or {}
-    calendar = season_calendar(league)
-    if (prepared.get('league_id') != str(league.get('league_id')) or prepared.get('season') != str(league.get('season'))
-            or prepared.get('calendar_reference') != calendar['reference'] or prepared.get('methodology') != METHOD):
-        return [], None
-    completed = (league.get('settings') or {}).get('last_scored_leg')
-    if type(completed) is not int:
-        return [], None
-    results, weeks = [], []
-    unknown_start = False
-    for week in calendar.get('regular_season_weeks') or []:
-        if week > completed:
-            break
-        evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
-        rows = evidence.get('rows') or []
-        own = next((r for r in rows if r.get('roster_id') == roster_id), None)
-        if evidence.get('availability') != 'available' or not own or own.get('matchup_id') is None:
-            results, weeks = [], []
-            unknown_start = True
-            continue
-        pair = [r for r in rows if r.get('matchup_id') == own['matchup_id']]
-        scores = [number(r.get('custom_points') if r.get('custom_points') is not None else r.get('points')) for r in pair]
-        if len(pair) != 2 or len({r.get('roster_id') for r in pair}) != 2 or any(score is None for score in scores):
-            results, weeks = [], []
-            unknown_start = True
-            continue
-        a, b = scores if pair[0]['roster_id'] == roster_id else reversed(scores)
-        results.append('W' if a > b else 'L' if a < b else 'T')
-        weeks.append(week)
-    if unknown_start and results and len(set(results)) == 1:
-        return [], None  # A missing predecessor cannot establish the complete streak.
-    return results, f'completed Weeks {weeks[0]}–{weeks[-1]}' if weeks else None
-
-
 def completed_streak(data, roster_id):
-    results, period = _streak_evidence(data, roster_id)
+    results, period, _ = head_to_head_streak(*completed_regular_results(data), roster_id)
     return streak_badge(results, period)
 
 
@@ -88,7 +51,8 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
     teams = order['teams']
     position = playoff_position(data, order)
     boundary, explanation = position['boundary'], position['reason']
-    movement = reconstructed_movement(data, order)
+    completed = completed_regular_results(data)
+    movement = reconstructed_movement(data, order, completed=completed)
     if league_hub and source_ranks:
         if source_ranks != ranks:
             movement = {"ranks": {}, "period": None, "reason": "Prior-week placements do not reconcile to the official ranks."}
@@ -126,7 +90,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
         qualified = ''
         if position['kind'] in {'divisions', 'bracket'} and rid in position['qualifiers']:
             qualified = '<span class="standing-position">' + ('Published bracket participant' if position['kind'] == 'bracket' else 'Current playoff position') + '</span>'
-        streak_results, streak_period = _streak_evidence(data, rid)
+        streak_results, streak_period, streak_gap = head_to_head_streak(*completed, rid)
         streak = streak_badge(streak_results, streak_period)
         change = movement_badge(ranks.get(rid), movement['ranks'].get(rid), movement['period'], derived=True)
         indicators = champion_badge(champion, rid) + streak + change
@@ -141,6 +105,8 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
                 inline += f'<a href="#standing-evidence-{rid}" aria-label="Streak or movement evidence for {escape(str(team.get("team_name") or "Franchise"))}">{label}</a>'
         if league_hub:
             indicators = f'<p>Points Against: {points[1]}</p>' + indicators
+            if streak_gap:
+                indicators += f'<p>{escape(streak_gap)}</p>'
         if indicators:
             evidence_rows.append(f'<div id="standing-evidence-{rid}"><h3>{escape(str(team.get("team_name") or "Franchise"))}</h3><div class="standing-indicators">{indicators}</div></div>')
         if league_hub:

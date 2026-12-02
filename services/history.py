@@ -660,18 +660,20 @@ def season_archive(league_id: str, season: int) -> dict[str, Any]:
         "draft": bool(draft["drafts"] or draft["picks"]),
         "player_production": bool(leaders["player_week_count"]),
     }
-    current = season == date.today().year
-    complete = all(expected.values()) and not current
+    status = identity.get("season_status")
+    current = status == "in_season" or (status is None and season == date.today().year)
+    complete = status == "complete" or (status is None and all(expected.values()) and not current)
     coverage = historical_store.source_coverage(league_id) if hasattr(historical_store, 'source_coverage') else {}
     return {
         "schema_version": HISTORICAL_SCHEMA_VERSION,
         "season": season,
         "state": "current" if current else "complete" if complete else "partial",
-        "display_status": "Current Season" if current else "Complete" if complete else "Partial",
+        "display_status": "In progress" if current else "Complete" if complete else "Partial",
+        "season_status": status,
         "league_name": identity["league_name"],
         "champion": playoffs["champion"],
         "runner_up": playoffs["runner_up"],
-        "standings": standings["standings"],
+        **standings,
         "playoffs": {"result": playoffs["result"], "brackets": playoffs["brackets"]},
         "weeks": weeks["weeks"],
         "transactions": transactions["records"],
@@ -739,7 +741,9 @@ def _build_season_archive_section(
     if section == "identity":
         league = read(league_id, "league_season", season=season, limit=1)
         payload = league["records"][0]["payload"] if league["records"] else {}
-        return {"league_name": payload.get("league_name") or "Sleeper League", "names": names}
+        return {"league_name": payload.get("league_name") or "Sleeper League", "names": names,
+                "season_status": payload.get("status"), "settings": payload.get("settings") or {},
+                "total_rosters": payload.get("total_rosters")}
     if section == "playoffs":
         playoffs = read(league_id, "playoff_result", season=season, limit=10)
         brackets = read(league_id, "playoff_bracket", season=season, limit=10)
@@ -763,17 +767,41 @@ def _build_season_archive_section(
         places = {identity: int(place) for place, roster_id in (raw_places if isinstance(raw_places, dict) else {}).items()
                   if (identity := roster_identity(roster_id)) is not None and roster_identity(place) is not None}
         rows = []
-        for record in sorted(standings["records"], key=lambda item: int(item["payload"].get("rank") or 999)):
+        def order(record):
+            payload = record["payload"]
+            return int(payload.get("rank") or (payload.get("placement") or [999])[0])
+
+        for record in sorted(standings["records"], key=order):
             payload = record["payload"]
             roster_id = int(payload.get("roster_id") or 0)
             rows.append({
                 "rank": payload.get("rank"), "roster_id": roster_id,
+                "placement": payload.get("placement"),
                 **names.get(roster_id, {"team_name": "Unassigned Franchise", "gm_name": "Unassigned GM", "franchise_id": record.get("franchise_id") or ""}),
                 "wins": payload.get("wins"), "losses": payload.get("losses"),
                 "ties": payload.get("ties"), "points_for": payload.get("points_for"),
                 "points_against": payload.get("points_against"),
                 "postseason_finish": places.get(roster_id),
             })
+        published = [row["payload"] for row in standings["records"] if row["payload"].get("standings_week")]
+        if published and len(published) == len(rows):
+            week = published[0]["standings_week"]
+            return {"standings": rows, "standings_week": week,
+                    "standings_reason": published[0].get("standings_reason")}
+        identity = season_archive_section(league_id, season, "identity")
+        if identity["season_status"] == "complete":
+            settings = identity["settings"]
+            week = settings.get("last_scored_leg")
+            expected = settings.get("num_teams", identity["total_rosters"])
+            if type(expected) is not int or expected < 2 or expected != len(rows):
+                return {"standings": [dict(row, rank=None) for row in rows],
+                        "standings_reason": "The final franchise inventory is incomplete, so final ranks are withheld."}
+            from services.standings import standings_order
+            order = standings_order({"league": {"settings": settings}, "week": week, "teams": rows})
+            return {"standings": [dict(row, rank=order["ranks"].get(row["roster_id"]),
+                                       placement=order["placements"].get(row["roster_id"])) for row in order["teams"]],
+                    "standings_week": week if type(week) is int and 1 <= week <= 18 else None,
+                    "standings_reason": order["reason"]}
         return {"standings": rows}
     if section == "weeks":
         matchups = read(league_id, "matchup", season=season, limit=500)

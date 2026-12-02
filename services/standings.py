@@ -8,7 +8,7 @@ No PA, roster identity or source list order is a competitive tiebreak.
 
 from decimal import Decimal
 
-from services.matchup_season import METHOD, number
+from services.matchup_season import _prepared_schedule, number
 from src.core.history_context.playoffs import playoff_facts
 from src.core.intelligence.season_calendar import season_calendar
 from src.ui.intelligence_presentation import league_is_preseason
@@ -221,7 +221,61 @@ def playoff_position(data, order):
     return result
 
 
-def reconstructed_movement(data, current_order):
+def completed_regular_results(data):
+    """Read the same rollover-aware publication as Matchups."""
+    league = data.get("league") or {}
+    current = data.get("week") or (league.get("settings") or {}).get("leg")
+    calendar, prepared = _prepared_schedule(data, current)
+    regular = calendar.get("regular_season_weeks")
+    if not regular:
+        return {}, "Sleeper league calendar or regular-season rules could not be verified."
+    if not prepared:
+        return {}, "Prepared matchup results do not match this league, season or calendar."
+    from src.core.player_value_projection.sleeper_actuals import scoring_identity
+    fingerprint = prepared.get("scoring_fingerprint")
+    if fingerprint and fingerprint != scoring_identity(league.get("scoring_settings") or {}):
+        return {}, "Prepared matchup results use a different scoring configuration."
+    completed = calendar["source_fields"]["last_scored_leg"]
+    weeks = {}
+    for week in regular:
+        if week > completed:
+            break
+        evidence = (prepared.get("weeks") or {}).get(str(week)) or {}
+        pairs = {}
+        if evidence.get("availability") == "available":
+            for row in evidence.get("rows") or ():
+                if row.get("matchup_id") is not None:
+                    pairs.setdefault(row["matchup_id"], []).append(row)
+        results = {}
+        for pair in pairs.values():
+            if len(pair) != 2 or pair[0]["roster_id"] == pair[1]["roster_id"]:
+                continue
+            scores = [number(row.get("custom_points") if row.get("custom_points") is not None
+                             else row.get("points")) for row in pair]
+            if None not in scores:
+                left, right = map(lambda score: Decimal(str(score)), scores)
+                results[pair[0]["roster_id"]] = (left, right)
+                results[pair[1]["roster_id"]] = (right, left)
+        weeks[week] = results
+    return weeks, None if weeks else "No regular-season weeks are confirmed complete."
+
+
+def head_to_head_streak(weeks, reason, roster_id):
+    """Stop at the first verified opposite result or the start of the season."""
+    streak = []
+    for week, results in reversed(weeks.items()):
+        if roster_id not in results:
+            return [], None, f"Week {week} is missing a verified head-to-head result needed for the streak."
+        own, opponent = results[roster_id]
+        result = "W" if own > opponent else "L" if own < opponent else "T"
+        if streak and result != streak[0]:
+            break
+        streak.append(result)
+        start = week
+    return (streak, f"completed Weeks {start}–{next(reversed(weeks))}", None) if streak else ([], None, reason)
+
+
+def reconstructed_movement(data, current_order, *, completed=None):
     """At most 18 prepared weeks; no provider reads or duplicate retained history.
 
     Both comparison orders use completed weekly actuals. Current reconstructed
@@ -234,29 +288,21 @@ def reconstructed_movement(data, current_order):
             "period": None,
             "reason": "Standings movement not started: regular-season results have not begun.",
         }
-    league = data.get("league") or {}
-    settings = league.get("settings") or {}
-    prepared = data.get("season_matchups") or {}
-    calendar = season_calendar(league)
-    unavailable = {
-        "ranks": {},
-        "period": None,
-        "reason": "Standings movement unavailable: comparable complete completed-week evidence is required.",
-    }
-    done = settings.get("last_scored_leg")
-    weeks = calendar.get("regular_season_weeks") or []
-    if (
-        type(done) is not int
-        or done not in weeks
-        or len([w for w in weeks if w <= done]) < 2
-        or prepared.get("league_id") != str(league.get("league_id"))
-        or prepared.get("season") != str(league.get("season"))
-        or prepared.get("methodology") != METHOD
-        or prepared.get("calendar_reference") != calendar["reference"]
-        or settings.get("league_average_match") not in (0, 1)
-        or len(current_order["ranks"]) != len(current_order["teams"])
-    ):
-        return unavailable
+    settings = (data.get("league") or {}).get("settings") or {}
+    weeks, reason = completed if completed is not None else completed_regular_results(data)
+
+    def unavailable(reason):
+        return {"ranks": {}, "period": None, "reason": f"Standings movement unavailable: {reason}"}
+
+    if reason:
+        return unavailable(reason)
+    if len(weeks) < 2:
+        return unavailable("Two completed regular-season weeks are required.")
+    if type(settings.get("league_average_match")) is not int or settings["league_average_match"] not in (0, 1):
+        return unavailable("Sleeper's league median scoring rule could not be verified.")
+    if not current_order["placements"]:
+        return unavailable(current_order["reason"] or "Current placements could not be verified.")
+    done = next(reversed(weeks))
     totals = {
         int(t["roster_id"]): {
             "roster_id": int(t["roster_id"]),
@@ -268,49 +314,15 @@ def reconstructed_movement(data, current_order):
         for t in current_order["teams"]
     }
     previous = None
-    for week in [w for w in weeks if w <= done][:18]:
-        evidence = (prepared.get("weeks") or {}).get(str(week)) or {}
-        rows = evidence.get("rows") or []
-        if (
-            evidence.get("availability") != "available"
-            or len(rows) != len(totals)
-            or {r["roster_id"] for r in rows} != set(totals)
-        ):
-            return unavailable
-        scores = {
-            r["roster_id"]: number(
-                r.get("custom_points")
-                if r.get("custom_points") is not None
-                else r.get("points")
-            )
-            for r in rows
-        }
-        if any(v is None for v in scores.values()):
-            return unavailable
-        median_scores = sorted(Decimal(str(v)) for v in scores.values())
+    for week, results in weeks.items():
+        if set(results) != set(totals):
+            return unavailable(f"Week {week} is missing a verified score or matchup for at least one team.")
+        median_scores = sorted(a for a, _ in results.values())
         middle = len(median_scores) // 2
-        median = (
-            median_scores[middle]
-            if len(median_scores) % 2
-            else (median_scores[middle - 1] + median_scores[middle]) / 2
-        )
-        for row in rows:
-            pair = [r for r in rows if r.get("matchup_id") == row.get("matchup_id")]
-            if row.get("matchup_id") is None or len(pair) != 2:
-                return unavailable
-            own = totals[row["roster_id"]]
-            a = Decimal(str(scores[row["roster_id"]]))
-            b = Decimal(
-                str(
-                    scores[
-                        next(
-                            r["roster_id"]
-                            for r in pair
-                            if r["roster_id"] != row["roster_id"]
-                        )
-                    ]
-                )
-            )
+        median = (median_scores[middle] if len(median_scores) % 2
+                  else (median_scores[middle - 1] + median_scores[middle]) / 2)
+        for roster_id, (a, b) in results.items():
+            own = totals[roster_id]
             own["wins" if a > b else "losses" if a < b else "ties"] += 1
             if settings["league_average_match"] == 1:
                 own["wins" if a > median else "losses" if a < median else "ties"] += 1
@@ -322,15 +334,14 @@ def reconstructed_movement(data, current_order):
         any(t[k] != totals[int(t["roster_id"])][k] for k in ("wins", "losses", "ties"))
         for t in current_order["teams"]
     ):
-        return unavailable
-    if (
-        reconstructed["ranks"] != current_order["ranks"]
-        or not previous
-        or len(previous["ranks"]) != len(totals)
-    ):
-        return unavailable
+        return unavailable("Completed matchup records do not match Sleeper's current records.")
+    if reconstructed["placements"] != current_order["placements"]:
+        return unavailable("Completed scores do not reproduce Sleeper's current standings order.")
+    if not previous or not previous["ranks"]:
+        return unavailable((previous or {}).get("reason") or "Previous-week placements could not be verified.")
     return {
         "ranks": previous["ranks"],
         "period": f"completed Week {done - 1} to Week {done}",
-        "reason": f"DTOS-derived movement: completed Week {done - 1} to Week {done}, reconstructed from weekly actuals. Current records and ordering reconcile to source standings; cumulative PF/PA remain source values. This is not an observed Sleeper historical rank.",
+        "reason": f"DTOS-derived movement: completed Week {done - 1} to Week {done}, reconstructed from weekly actuals. Current records and ordering reconcile to source standings; cumulative PF/PA remain source values. This is not an observed Sleeper historical rank."
+                  + (f' Previous week: {previous["reason"]}' if previous["reason"] else ""),
     }

@@ -66,6 +66,7 @@ def prepare(data, weeks, observed="source fixture"):
             weeks.get(str(data["week"])) or [],
             fetch,
             observed_at=observed,
+            nfl_state=data.get("nfl_state"),
         )
     )
     data["matchups"] = weeks.get(str(data["week"])) or []
@@ -396,6 +397,22 @@ class StandingsPositioningTests(unittest.TestCase):
             self.assertEqual(
                 reconstructed_movement(data, standings_order(data))["ranks"], {}
             )
+
+    def test_rollover_and_partial_completed_pairing(self):
+        data = source_fixture()
+        data["league"]["settings"]["leg"] = 4
+        data["nfl_state"] = {"season": "2026", "week": 5, "season_type": "regular"}
+        prepare(data, SOURCES[0]["weeks"])
+        self.assertEqual(reconstructed_movement(data, standings_order(data))["period"],
+                         "completed Week 3 to Week 4")
+        self.assertIn("1 consecutive loss", completed_streak(data, 1))
+        last = data["season_matchups"]["weeks"]["4"]["rows"]
+        own = next(row for row in last if row["roster_id"] == 1)
+        last[:] = [row for row in last if row["matchup_id"] == own["matchup_id"]]
+        html = render_standings(data, league_hub=True)
+        self.assertIn("Week 4 is missing a verified score or matchup", html)
+        self.assertIn("Week 4 is missing a verified head-to-head result", html)
+        self.assertIn("1 consecutive loss", completed_streak(data, 1))
 
     def test_movement_incompatible_league_missing_prior_and_disagreement(self):
         for change in ("league", "record", "ordering", "missing"):
