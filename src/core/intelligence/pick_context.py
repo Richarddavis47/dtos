@@ -140,6 +140,11 @@ def publish_pick_context(data):
         return
     if any(p.get('league_id') not in (None, league_id) for p in ledger):
         raise ValueError('Cross-league pick ledger')
+    def has_identity(pick):
+        return all(type(n) is int and n > 0 for n in (
+            pick.get('year', pick.get('season')), pick.get('round'), pick.get('original_roster_id')))
+    if not any(has_identity(pick) for pick in ledger):
+        return  # An index-only retained asset reference is not a source pick.
     order = standings_order(data) if season.isdecimal() else {'teams': data.get('teams') or [], 'placements': {}, 'reason': None}
     placements = order['placements'] if str(data.get('season', season)) == season else {}
     size = len(order['teams'])
@@ -154,10 +159,13 @@ def publish_pick_context(data):
     two_qb = 'SUPER_FLEX' in qb_slots or qb_slots.count('QB') >= 2
     prepared = []
     for pick in ledger:
+        if not has_identity(pick):
+            prepared.append(pick)
+            continue
         year = pick.get('year', pick.get('season'))
         rid = pick.get('original_roster_id')
         rd = pick.get('round')
-        if type(year) is not int or type(rid) is not int or type(rd) is not int or not season.isdecimal() or year < int(season):
+        if not season.isdecimal() or year < int(season):
             prepared.append(assess_pick_range(pick, league_id=league_id))
             continue
         first, last = placements.get(rid, (None, None))
@@ -179,7 +187,7 @@ def publish_pick_context(data):
         if reason:
             evidence['standing_gap'] = f'Tier undetermined: {reason}'
         prepared.append(assess_pick_range({**pick, 'range_evidence': evidence}, league_id=league_id))
-    pick_portfolio(prepared, league_id=league_id, generation=STANDINGS_METHOD)
+    pick_portfolio((pick for pick in prepared if has_identity(pick)), league_id=league_id, generation=STANDINGS_METHOD)
     data['pick_ledger'] = prepared
     for team in data.get('teams') or ():
         roster = team.get('roster_id')

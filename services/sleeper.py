@@ -552,8 +552,8 @@ async def _sync_sleeper(
                 **retained_history,
             }
             from src.core.history_context import minimal_metadata_store
-            from src.core.intelligence.pick_context import publish_pick_context, record_range_history
-            await asyncio.to_thread(publish_pick_context, candidate)
+            from src.core.intelligence.pick_context import prepare_pick_context
+            await asyncio.to_thread(prepare_pick_context, candidate, minimal_metadata_store, observed_at=synced_at)
             if publish_data is None:
                 state['data'] = candidate
             else:
@@ -570,8 +570,6 @@ async def _sync_sleeper(
             from src.core.relevant_players import (
                 apply_relevant_player_filter, build_relevant_player_universe,
             )
-            await asyncio.to_thread(record_range_history, minimal_metadata_store, candidate['pick_ledger'],
-                                    league_id=str(league_id), observed_at=synced_at)
             canonical_history_store.update_current(league_id, state["data"])
             diagnostics.mark('initial_history')
             from src.core.valuation.ranking import prepare_global_player_ranks
