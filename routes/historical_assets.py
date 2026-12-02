@@ -189,14 +189,18 @@ def create_historical_assets_router(
             and positive_number(row.get('round')) == positive_number(dossier.get('round'))
             and str(row.get('original_roster_id') or '') == original_id]
         current_pick = candidates[0] if len(candidates) == 1 else None
+        if (current_pick and pick_year and active_year
+                and (pick_year > active_year or pick_year == active_year and current_pick.get('exact_slot_established') is True)):
+            current_position = current_pick
+        else:
+            current_position = current_pick = None
         if current_pick:
             owner = positive_number(current_pick.get('current_owner_id'))
             # The historical dossier alone is not a current tradable right.
             # Require an exact, future native-ledger right and independently
             # matching observed owner; current names or converted players do
             # not establish ownership of that historical pick.
-            if (not pick_year or not active_year or pick_year <= active_year or not owner
-                    or raw_owner not in {str(owner), f'{selected_league()}:franchise:{owner}'}):
+            if (not owner or raw_owner not in {str(owner), f'{selected_league()}:franchise:{owner}'}):
                 current_pick = None
         trade_action = ""
         if current_pick and dossier.get('current_owner') and not dossier.get('exercised'):
@@ -211,6 +215,18 @@ def create_historical_assets_router(
                 )
             else:
                 trade_action = '<a class="button" href="/trades">Choose a franchise to trade this pick</a>'
+        current_valuation = ''
+        if current_position and not dossier.get('exercised') and current_position.get('pick_tier_label'):
+            from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
+            market = canonical_pick_market(current_position, facts.get('market_data') or {})
+            value = market['normalized_market_price']
+            price = f'{value} Market points' if value is not None else 'Market price unavailable'
+            estimate_context = ('<p><a class="ds-action" href="/matchups">Review upcoming matchups</a>. '
+                                'Projection changes are separate from the standings estimate.</p>'
+                                if current_position.get('range_supported') is True else '')
+            current_valuation = (f'<div class="card"><h3>Current draft position and price</h3>'
+                                 f'<p>{escape(current_position["pick_tier_label"])}</p>'
+                                 f'<p><b>{escape(price)}</b> · {escape(pick_price_text(market))}</p>{estimate_context}</div>')
         details = technical_details((("Canonical pick identity", pick_id), ("Current owner identity", raw_owner or 'Unavailable'), ("Original franchise identity", dossier.get('original_franchise_id')), ("Slot status", dossier.get("slot_status"))))
         holding = dossier.get('current_owner_observation') or {}
         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
@@ -233,11 +249,13 @@ def create_historical_assets_router(
             owner_name, owner_label = 'No holder confirmed', 'Ownership'
         ownership_gap = '<p class="muted">Current ownership could not be confirmed.</p>' if not dossier.get('exercised') and not raw_owner else ''
         observed = ('<p class="muted">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''
+        draft_note = ("An estimated tier can change. Sleeper’s draft determines the actual slot." if current_valuation
+                      else "Future draft positions stay unknown until confirmed by draft results.")
         context_details = source_details(history_explanation + observation_note + last_note + endpoint_note + details,
                                          summary='Ownership dates, exact identity and sources')
         body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
 <div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
-{observed}{ownership_gap}{transition_note}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">Future draft positions stay unknown until confirmed by draft results.</p></div>
+{observed}{ownership_gap}{transition_note}{current_valuation}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">{draft_note}</p></div>
 <details class="card"><summary>Recorded ownership movements</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Pick ownership history"><table class="pick-history-table"><caption>Verified ownership events for this exact pick</caption><thead><tr><th>Season</th><th>Event</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div></details>{context_details}</section>'''
         trade_return = f'<a class="back" href="/trades/history/{quote(origin["transaction_id"], safe="")}">← Back to original trade timeline</a>' if origin else ''
         market_origin = market_return(from_market, market_league, selected_league())

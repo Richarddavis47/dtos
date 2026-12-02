@@ -38,6 +38,8 @@ def pick_concept(provider: str, label: str, source_id: str | None = None) -> dic
 
 def select_pick_quote(pick: dict[str, Any], quotes: list[dict[str, Any]], *,
                       market_format: str, now: datetime,
+                      alternate_format: str | None = None,
+                      usable=None,
                       max_age: timedelta = timedelta(hours=48)) -> dict[str, Any]:
     """Select one compatible raw quote, never synthesize consensus or a price.
 
@@ -55,7 +57,7 @@ def select_pick_quote(pick: dict[str, Any], quotes: list[dict[str, Any]], *,
         reason = None
         if quote.get('provider') not in {'FantasyCalc', 'DynastyProcess'}:
             reason = 'NOT_EXTERNAL_PROVIDER'
-        elif quote.get('market_format') != market_format:
+        elif quote.get('market_format') != market_format and (not alternate_format or quote.get('market_format') != alternate_format):
             reason = 'FORMAT_INCOMPATIBLE'
         elif quote.get('availability') != 'current':
             reason = 'NOT_CURRENT_EVIDENCE'
@@ -84,7 +86,8 @@ def select_pick_quote(pick: dict[str, Any], quotes: list[dict[str, Any]], *,
         # Conflicting same-source snapshots are not resolved by input order.
         for provider in ('FantasyCalc', 'DynastyProcess'):
             rows = [q for q in candidates if q['provider'] == provider]
-            if rows and len({(q['value'], q.get('value_scale'), q.get('source_updated_at'), q['retrieved_at']) for q in rows}) == 1:
+            if (rows and len({(q['value'], q.get('value_scale'), q.get('source_updated_at'), q['retrieved_at']) for q in rows}) == 1
+                    and (usable is None or all(usable(q) for q in rows))):
                 return {'availability': 'available', 'evidence_state': 'SINGLE-PROVIDER MARKET',
                         'quote': dict(rows[0]), 'exclusions': exclusions,
                         'freshness_basis': 'provider_update' if rows[0].get('source_updated_at') else 'retrieval_only_source_time_unknown'}
@@ -99,20 +102,50 @@ def canonical_pick_market(pick: dict[str, Any], market_data: dict[str, Any], *,
     from datetime import timezone
     from src.core.valuation.config import NORMALIZATION_VERSION
 
-    result = select_pick_quote(pick, [q for rows in (market_data.get('pick_quotes') or {}).values()
-                                     for q in rows], market_format=market_format,
+    def normalized(quote):
+        ref = quote.get('normalization_reference') or {}
+        value = ref.get('normalized_value')
+        try:
+            raw = float(quote.get('value'))
+        except (ValueError, TypeError):
+            return None
+        if (ref.get('provider') == quote.get('provider')
+                and ref.get('raw_value') == raw
+                and ref.get('version') == NORMALIZATION_VERSION and ref.get('generation')
+                and ref.get('method') in {'provider_range_linear', 'provider_range_70_percentile_30'}
+                and type(value) is int and 0 <= value <= 1000):
+            return value
+        return None
+
+    year = pick.get('year', pick.get('season'))
+    quotes = [q for rows in (market_data.get('pick_quotes') or {}).values() for q in rows
+              if q.get('year') == year and q.get('round') == pick.get('round')]
+    alternate = 'dp:2qb' if market_format == 'fc:12:2qb:ppr' and (pick.get('range_evidence') or {}).get('two_qb') is True else None
+    result = select_pick_quote(pick, quotes, market_format=market_format, alternate_format=alternate,
+                               usable=lambda q: normalized(q) is not None,
                                now=now or datetime.now(timezone.utc))
+    if pick.get('pick_tier_label'):
+        result['tier_label'] = pick['pick_tier_label']
     quote = result['quote']
-    ref = (quote or {}).get('normalization_reference') or {}
-    value = ref.get('normalized_value')
-    if quote is not None and (
-        ref.get('provider') == quote['provider']
-        and ref.get('raw_value') == float(quote['value'])
-        and ref.get('version') == NORMALIZATION_VERSION and ref.get('generation')
-        and ref.get('method') in {'provider_range_linear', 'provider_range_70_percentile_30'}
-        and isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 1000
-    ):
+    value = normalized(quote) if quote is not None else None
+    if quote is not None and value is not None:
         return {**result, 'normalized_market_price': value,
-                'normalization_generation': ref['generation']}
+                'normalization_generation': quote['normalization_reference']['generation']}
     return {**result, 'availability': 'unavailable', 'evidence_state': 'MARKET UNAVAILABLE',
             'normalized_market_price': None, 'reason': 'NO_VALID_PREPARED_PICK_PRICE'}
+
+
+def pick_price_text(market):
+    """Describe what the quoted price actually measures."""
+    if market.get('normalized_market_price') is None:
+        return 'No compatible Market price'
+    quote = market.get('quote') or {}
+    provider = quote.get('provider')
+    kind = quote.get('pick_type')
+    if kind == 'generic_round':
+        return f'{provider} generic round price · fallback'
+    if kind == 'exact_slot':
+        return f"{provider} exact-slot price · {quote['exact_slot']}"
+    if kind == 'projected_range':
+        return f"{provider} tier price · {quote['range'].title()}"
+    return 'Market price source not recorded'

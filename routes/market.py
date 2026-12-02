@@ -606,7 +606,9 @@ def create_market_router(
                     compact_owner = str(owner.get("team_name") or owner.get("owner") or "My Team")
                 metadata = " · ".join(filter(None, (row.get("position"), compact_owner)))
                 if asset_id.startswith("pick:"):
-                    metadata = f"{compact_owner} · {asset_id}"
+                    pick_context = row.get('pick_context') or {}
+                    metadata = " · ".join(item for item in (compact_owner, asset_id, pick_context.get('tier_label'),
+                                                            pick_context.get('price_label')) if item)
                 price = values.get("market_value")
                 if price is None:
                     price = row.get("market_value")

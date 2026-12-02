@@ -148,6 +148,7 @@ def _rejected_row(data, key, row, code, reason, retryable=False):
     return {'asset_id': key, 'label': _asset_label(data, key, row),
             'position': 'PICK' if key.startswith('pick:') else str(row.get('position') or 'Unavailable'),
             'market_value': neutral_price,
+            **({'pick_context': row['pick_context']} if kind == 'pick' and row.get('pick_context') else {}),
             'code': code, 'reason': reason, 'retryable': retryable}
 
 
@@ -262,6 +263,7 @@ def build_universe(data, market_reader, *, requested_ids=()):
                          'position': 'PICK' if kind == 'pick' else row.get('position'),
                          'market_value': value, 'owner_roster_id': owner,
                          'market_rank': len(rows) + 1,
+                         **({'pick_context': row['pick_context']} if row.get('pick_context') else {}),
                          **({'limitation': 'Sleeper currently marks this player inactive. A compatible dynasty Market price is available; this is not confirmation that the player is available to play.'}
                             if kind == 'player' and str(row.get('status') or '').lower() == 'inactive' else {})})
         offset += len(chunk)
@@ -493,6 +495,7 @@ def view_state(store, data, market_reader, account):
         row = dict(current.get(key) or {'asset_id': key, 'label': rejected.get('label') or _asset_label(data, key),
             'position': rejected.get('position') or ('PICK' if key.startswith('pick:') else 'Unavailable'),
             'market_value': rejected.get('market_value'), 'owner_roster_id': rejected.get('owner_roster_id'),
+            **({'pick_context': rejected['pick_context']} if rejected.get('pick_context') else {}),
             'market_rank': None, 'unavailable_code': rejected.get('code'), 'unavailable_reason': rejected.get('reason')})
         row.update(rank=index, personal_rank=index if key in order_set and document else None,
                    personal_value=values['values'].get(key), owned=row['owner_roster_id'] == membership.roster_id,

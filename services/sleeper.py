@@ -107,6 +107,8 @@ def load_cache(
         restore_cached_week_keys(restored_data)
         from services.player_evidence import bind_retained_actuals
         bind_retained_actuals(restored_data, expected_league_id=str(league_id))
+        from src.core.intelligence.pick_context import publish_pick_context
+        publish_pick_context(restored_data)
         state.update(safe_sync_state(payload))
         state["syncing"] = False
         state["transactions_syncing"] = False
@@ -247,13 +249,23 @@ async def _sync_sleeper(
                     lambda path: sleeper_get(client, path), observed_at=lambda: utcnow().isoformat(),
                 )
                 draft_picks = []
+                active_draft_taken = {}
                 for index, draft in enumerate(drafts or ()):
                     draft_id = str(draft.get("draft_id") or "")
-                    if draft_id and str(draft.get("status") or "").casefold() == "complete":
+                    status = str(draft.get("status") or "").casefold()
+                    rookie_started = (status in {'drafting', 'paused'} and draft.get('type') == 'linear'
+                                      and (draft.get('settings') or {}).get('player_type') == 1)
+                    if draft_id and (status == "complete" or rookie_started):
                         detail = await sleeper_get(client, f"/draft/{draft_id}")
                         if isinstance(detail, dict) and str(detail.get("draft_id")) == draft_id and str(detail.get("league_id")) == str(league_id):
                             drafts[index] = {**draft, **detail}
-                        draft_picks.extend(await sleeper_get(client, f"/draft/{draft_id}/picks") or ())
+                        selections = await sleeper_get(client, f"/draft/{draft_id}/picks")
+                        if status == 'complete':
+                            draft_picks.extend(selections or ())
+                        elif (isinstance(selections, list) and all(isinstance(row, dict)
+                              and str(row.get('draft_id')) == draft_id and type(row.get('round')) is int
+                              and type(row.get('draft_slot')) is int for row in selections)):
+                            active_draft_taken[draft_id] = {(row['round'], row['draft_slot']) for row in selections}
 
                 cached_players = (state.get("data") or {}).get("players") or {}
                 players_fetched_at = (state.get("data") or {}).get("players_fetched_at")
@@ -394,10 +406,17 @@ async def _sync_sleeper(
                 except (TypeError, ValueError):
                     continue
 
+            from src.core.intelligence.pick_context import active_draft_slots
+            active_slots = active_draft_slots({'drafts': drafts}, str(league_id), set(roster_name_by_id))
+            if current_season in active_slots and active_slots[current_season][0] in active_draft_taken:
+                future_years.add(current_season)
             pick_ledger = []
             for season in sorted(future_years):
+                draft_id, active_rounds, slots = active_slots.get(season, (None, 0, {}))
                 for original_roster_id in sorted(roster_name_by_id):
-                    for round_number in range(1, draft_rounds + 1):
+                    for round_number in range(1, (active_rounds if draft_id in active_draft_taken else draft_rounds) + 1):
+                        if (round_number, slots.get(original_roster_id)) in active_draft_taken.get(draft_id, ()):
+                            continue
                         current_owner_id = traded_owner.get(
                             (season, round_number, original_roster_id), original_roster_id
                         )
@@ -532,6 +551,9 @@ async def _sync_sleeper(
                 "market_data": market_data,
                 **retained_history,
             }
+            from src.core.history_context import minimal_metadata_store
+            from src.core.intelligence.pick_context import publish_pick_context, record_range_history
+            await asyncio.to_thread(publish_pick_context, candidate)
             if publish_data is None:
                 state['data'] = candidate
             else:
@@ -544,16 +566,12 @@ async def _sync_sleeper(
             state["last_error"] = None
             state["transactions_last_sync"] = synced_at
             state["transactions_last_error"] = None
-            from src.core.history_context import (
-                canonical_history_store, minimal_metadata_store,
-            )
+            from src.core.history_context import canonical_history_store
             from src.core.relevant_players import (
                 apply_relevant_player_filter, build_relevant_player_universe,
             )
-            from src.core.intelligence.pick_context import prepare_pick_context
-            await asyncio.to_thread(prepare_pick_context, state['data'], minimal_metadata_store,
-                                    observed_at=synced_at)
-
+            await asyncio.to_thread(record_range_history, minimal_metadata_store, candidate['pick_ledger'],
+                                    league_id=str(league_id), observed_at=synced_at)
             canonical_history_store.update_current(league_id, state["data"])
             diagnostics.mark('initial_history')
             from src.core.valuation.ranking import prepare_global_player_ranks

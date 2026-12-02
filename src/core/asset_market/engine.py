@@ -145,7 +145,8 @@ def _summary(asset: dict[str, Any], brain_asset: dict[str, Any] | None) -> dict[
     values = {name: _layer_value(asset, name) for name in LAYER_NAMES}
     brain_layers = (brain_asset or {}).get("valuation_layers") or {}
     for name, layer in brain_layers.items():
-        if name in values and isinstance(layer, dict):
+        if name in values and isinstance(layer, dict) and not (name == "market_value"
+                and (asset.get("pick_context") or {}).get("tier_label")):
             value = layer.get("value")
             values[name] = float(value) if value is not None else None
     owner = identity.get("current_owner") or {}
@@ -170,6 +171,8 @@ def _summary(asset: dict[str, Any], brain_asset: dict[str, Any] | None) -> dict[
         "evidence_coverage": int(scores.get("coverage") or 0),
         "provider_coverage": int(audit.get("provider_count") or 0),
         "missing_evidence": list((brain_asset or {}).get("missing_evidence") or []),
+        **({'pick_context': {key: asset['pick_context'].get(key) for key in ('tier_label', 'price_label')}}
+           if (asset.get('pick_context') or {}).get('tier_label') else {}),
         "historical_availability": "available" if historical else "unavailable",
         "canonical_url": _canonical_url(asset),
         "market_detail_url": f"/api/market/assets/{asset['asset_id']}",
@@ -632,7 +635,8 @@ class AssetMarket:
         canonical_layers.update({
             name: {**(canonical_layers.get(name) or {}), **layer}
             for name, layer in ((brain_asset or {}).get("valuation_layers") or {}).items()
-            if isinstance(layer, dict)
+            if isinstance(layer, dict) and not (name == 'market_value'
+                and (canonical.get('pick_context') or {}).get('tier_label'))
         })
         return {
             **self.identity(

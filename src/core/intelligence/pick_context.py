@@ -1,9 +1,16 @@
 """Non-scalar, generation-scoped pick portfolio evidence."""
 from collections import Counter
+import hashlib
 import json
 
 RANGE_METHOD = 'pick-slot-interval-1'
+STANDINGS_METHOD = 'pick-standings-thirds-1'
 MAX_RANGE_TRANSITIONS = 128
+
+
+def _tier(slot, size):
+    outer = size // 3
+    return 'EARLY' if slot <= outer else 'LATE' if slot > size - outer else 'MID'
 
 
 def assess_pick_range(pick, *, league_id):
@@ -14,6 +21,8 @@ def assess_pick_range(pick, *, league_id):
     one third of the league's draft order to support EARLY/MID/LATE.
     """
     result = dict(pick)
+    for key in ('exact_slot', 'exact_slot_established', 'range_reference', 'range_generation', 'pick_tier_label'):
+        result.pop(key, None)
     result.update(projected_range='UNKNOWN', projected_range_confidence='LOW',
                   range_supported=False, range_method=RANGE_METHOD,
                   range_reasons=['NO_SUPPORTED_DRAFT_ORDER_INTERVAL'])
@@ -27,6 +36,8 @@ def assess_pick_range(pick, *, league_id):
             or not evidence.get('reference') or not evidence.get('generation')):
         result['range_reasons'] = ['RANGE_EVIDENCE_IDENTITY_OR_GENERATION_UNAVAILABLE']
         return result
+    if evidence.get('concept') == 'sleeper_standings_thirds':
+        return _assess_standings(result, evidence)
     lower, upper, size = (evidence.get(k) for k in ('earliest_slot', 'latest_slot', 'league_size'))
     if (any(not isinstance(x, int) or isinstance(x, bool) for x in (lower, upper, size))
             or not 1 <= lower <= upper <= size or size < 3
@@ -43,15 +54,13 @@ def assess_pick_range(pick, *, league_id):
     if stage not in {'regular_season', 'postseason', 'complete'}:
         result['range_reasons'] = ['SEASON_STAGE_UNSUPPORTED']
         return result
-    def band(slot):
-        return 'EARLY' if slot * 3 <= size else 'MID' if slot * 3 <= size * 2 else 'LATE'
-    if band(lower) != band(upper):
+    if _tier(lower, size) != _tier(upper, size):
         result['range_reasons'] = ['INTERVAL_CROSSES_RANGE_BOUNDARY']
         return result
     locked = (evidence.get('result_locked') is True
               and evidence.get('all_round_components_complete') is True
               and stage == 'complete')
-    result.update(projected_range=band(lower), range_supported=True,
+    result.update(projected_range=_tier(lower, size), range_supported=True,
                   projected_range_confidence='HIGH' if locked else 'MEDIUM' if stage == 'postseason' else 'LOW',
                   range_reasons=['RESULT_LOCKED' if locked else 'PROJECTED_INTERVAL_NOT_LOCKED'],
                   range_reference=evidence['reference'], range_generation=evidence['generation'])
@@ -61,6 +70,122 @@ def assess_pick_range(pick, *, league_id):
             result['exact_slot'] = f"{round_number}.{lower:02d}"
             result['exact_slot_established'] = True
     return result
+
+
+def _assess_standings(result, evidence):
+    """Use an admitted original-franchise placement or native draft assignment."""
+    result['range_method'] = STANDINGS_METHOD
+    result['range_generation'] = evidence['generation']
+    result['range_reference'] = evidence['reference']
+    first, last, size = (evidence.get(k) for k in ('first_rank', 'last_rank', 'league_size'))
+    exact = evidence.get('sleeper_draft_slot')
+    round_number = result.get('round')
+    if (type(size) is int and type(exact) is int and 1 <= exact <= size
+            and type(round_number) is int and round_number == evidence.get('round') and round_number > 0):
+        slot = f'{round_number}.{exact:02d}'
+        result.update(exact_slot=slot, exact_slot_established=True, projected_range=_tier(exact, size),
+                      projected_range_confidence='HIGH', range_reasons=['SLEEPER_CONFIRMED_SLOT'],
+                      pick_tier_label=f'Confirmed Sleeper slot {slot}')
+        return result
+    if (any(type(n) is not int for n in (first, last, size)) or size < 3
+            or not 1 <= first <= last <= size):
+        result['range_reasons'] = ['ORIGINAL_FRANCHISE_STANDING_UNVERIFIED']
+        result['pick_tier_label'] = evidence.get('standing_gap') or 'Tier undetermined: original franchise rank is not verified.'
+        return result
+    earliest, latest = _tier(size + 1 - last, size), _tier(size + 1 - first, size)
+    if earliest != latest:
+        result['range_reasons'] = ['STANDINGS_TIE_CROSSES_TIER_BOUNDARY']
+        result['pick_tier_label'] = 'Tier undetermined: an unresolved standings tie crosses a tier boundary.'
+        return result
+    rank = str(first) if first == last else f'{first}–{last}'
+    result.update(projected_range=earliest, range_supported=True,
+                  range_reasons=['CURRENT_STANDINGS_ESTIMATE'],
+                  pick_tier_label=f"{earliest.title()} estimate · {evidence['basis']} · original franchise rank {rank} of {size}")
+    return result
+
+
+def active_draft_slots(data, league_id, roster_ids):
+    """Sleeper's full linear rookie slot map is binding only after the draft starts."""
+    drafts = {}
+    for draft in data.get('drafts') or ():
+        settings = draft.get('settings') or {}
+        raw = draft.get('slot_to_roster_id')
+        year = str(draft.get('season') or '')
+        if (str(draft.get('league_id')) != league_id or not draft.get('draft_id') or not year.isdecimal()
+                or draft.get('type') != 'linear' or settings.get('player_type') != 1
+                or settings.get('reversal_round', 0) != 0
+                or draft.get('status') not in {'drafting', 'paused'}
+                or type(settings.get('rounds')) is not int or not isinstance(raw, dict)
+                or settings.get('teams') != len(roster_ids) or len(raw) != len(roster_ids)):
+            continue
+        if any(not str(k).isdecimal() or type(v) is not int for k, v in raw.items()):
+            continue
+        slots = {int(k): v for k, v in raw.items()}
+        if set(slots) != set(range(1, len(roster_ids) + 1)) or set(slots.values()) != roster_ids:
+            continue
+        # Competing draft IDs or assignments cannot confirm an exact slot.
+        entry = (str(draft['draft_id']), settings['rounds'], {rid: slot for slot, rid in slots.items()})
+        drafts.setdefault(int(year), []).append(entry)
+    return {year: entries[0] for year, entries in drafts.items() if all(e == entries[0] for e in entries)}
+
+
+def publish_pick_context(data):
+    """Bind pick tiers from one prepared Sleeper league before its readers run."""
+    from services.standings import standings_order
+
+    league = data.get('league') or {}
+    league_id, season = str(league.get('league_id') or ''), str(league.get('season') or '')
+    ledger = data.get('pick_ledger')
+    if not league_id or not isinstance(ledger, list) or not ledger:
+        return
+    if any(p.get('league_id') not in (None, league_id) for p in ledger):
+        raise ValueError('Cross-league pick ledger')
+    order = standings_order(data) if season.isdecimal() else {'teams': data.get('teams') or [], 'placements': {}, 'reason': None}
+    placements = order['placements'] if str(data.get('season', season)) == season else {}
+    size = len(order['teams'])
+    roster_ids = {t['roster_id'] for t in order['teams'] if type(t.get('roster_id')) is int}
+    drafts = active_draft_slots(data, league_id, roster_ids) if str(data.get('season', season)) == season else {}
+    through = (league.get('settings') or {}).get('last_scored_leg')
+    basis = f"{season} standings" + (f" through Week {through}" if type(through) is int and through > 0 else '')
+    ref = f'Sleeper {basis} · record, then Points For'
+    generation = hashlib.sha256(json.dumps([league_id, season, through, sorted(placements.items())],
+                                          separators=(',', ':')).encode()).hexdigest()
+    qb_slots = data.get('roster_positions') or league.get('roster_positions') or ()
+    two_qb = 'SUPER_FLEX' in qb_slots or qb_slots.count('QB') >= 2
+    prepared = []
+    for pick in ledger:
+        year = pick.get('year', pick.get('season'))
+        rid = pick.get('original_roster_id')
+        rd = pick.get('round')
+        if type(year) is not int or type(rid) is not int or type(rd) is not int or not season.isdecimal() or year < int(season):
+            prepared.append(assess_pick_range(pick, league_id=league_id))
+            continue
+        first, last = placements.get(rid, (None, None))
+        draft_id, rounds, slots = drafts.get(year, (None, 0, {}))
+        exact = slots.get(rid) if 1 <= rd <= rounds else None
+        if year == int(season) and exact is None:
+            prepared.append(assess_pick_range({**pick, 'range_evidence': None}, league_id=league_id))
+            continue
+        if year > int(season) + 1:
+            first = last = None
+            reason = 'this draft class is too far out for a standings-based estimate.'
+        else:
+            reason = order['reason'].removeprefix('Ranking unavailable: ') if not placements and order['reason'] else None
+        evidence = dict(concept='sleeper_standings_thirds', league_id=league_id, year=year,
+                        round=rd, original_roster_id=rid, league_size=size, first_rank=first, last_rank=last,
+                        basis=basis, reference=f'Sleeper draft {draft_id}' if exact is not None else ref,
+                        generation=generation, standings_revision=generation, sleeper_draft_slot=exact,
+                        result_locked=exact is not None, two_qb=two_qb)
+        if reason:
+            evidence['standing_gap'] = f'Tier undetermined: {reason}'
+        prepared.append(assess_pick_range({**pick, 'range_evidence': evidence}, league_id=league_id))
+    pick_portfolio(prepared, league_id=league_id, generation=STANDINGS_METHOD)
+    data['pick_ledger'] = prepared
+    for team in data.get('teams') or ():
+        roster = team.get('roster_id')
+        team['picks_owned'] = [p for p in prepared if str(p.get('current_owner_id')) == str(roster)]
+        team['picks_traded_away'] = [p for p in prepared if str(p.get('original_roster_id')) == str(roster)
+                                     and str(p.get('current_owner_id')) != str(roster)]
 
 
 def pick_portfolio(picks, *, league_id, generation):
@@ -163,14 +288,7 @@ def prepare_pick_context(data, store, *, observed_at):
     league_id = str((data.get('league') or {}).get('league_id') or '')
     if not league_id:
         raise ValueError('Pick preparation requires an active league')
-    prepared = [assess_pick_range(pick, league_id=league_id) for pick in data.get('pick_ledger') or ()]
-    # Validate identity uniqueness and league scope before any durable write.
-    pick_portfolio(prepared, league_id=league_id, generation=RANGE_METHOD)
+    publish_pick_context(data)
+    prepared = data.get('pick_ledger') or []
     count = record_range_history(store, prepared, league_id=league_id, observed_at=observed_at)
-    data['pick_ledger'] = prepared
-    for team in data.get('teams') or ():
-        roster = str(team.get('roster_id'))
-        team['picks_owned'] = [p for p in prepared if str(p.get('current_owner_id')) == roster]
-        team['picks_traded_away'] = [p for p in prepared if str(p.get('original_roster_id')) == roster
-                                     and str(p.get('current_owner_id')) != roster]
-    return {'semantic_history_writes': count, 'picks': len(prepared), 'method': RANGE_METHOD}
+    return {'semantic_history_writes': count, 'picks': len(prepared), 'method': STANDINGS_METHOD}

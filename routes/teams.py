@@ -282,6 +282,9 @@ def _draft_capital(view: dict[str, Any]) -> str:
             range_note = (' · Projected range: ' + str(identity['projected_range'])) if _present_label(identity.get('projected_range')) else ''
             if range_note and _present_label(identity.get('projected_range_confidence')):
                 range_note += ' · ' + str(identity['projected_range_confidence'])
+            if identity.get('pick_tier_label'):
+                from src.core.data_platform.pick_quotes import pick_price_text
+                range_note = ' · ' + identity['pick_tier_label'] + ' · ' + pick_price_text(market)
             own = str(original) == str(view['team']['roster_id']) if original is not None else None
             origin_label = 'Your original pick' if own else 'Acquired pick' if own is False else 'Original franchise unresolved'
             rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market + range_note)}</small><div class="thq-actions">{actions}</div></div></article>')

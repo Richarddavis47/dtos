@@ -346,7 +346,7 @@ class ValuationUniverse:
         }
 
     def _pick(self, pick: dict[str, Any]) -> dict[str, Any]:
-        from src.core.data_platform.pick_quotes import canonical_pick_market
+        from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
         from src.core.intelligence.pick_context import assess_pick_range
         pick = assess_pick_range(pick, league_id=str((self.data.get('league') or {}).get('league_id') or ''))
 
@@ -376,6 +376,8 @@ class ValuationUniverse:
             "pick_context": {"original_franchise": original, "current_owner": pick.get('current_owner_id'),
                              "projected_range": pick.get('projected_range', 'UNKNOWN'),
                              "range_confidence": pick.get('projected_range_confidence'),
+                             "tier_label": pick.get('pick_tier_label'),
+                             "price_label": pick_price_text(evidence) if pick.get('pick_tier_label') else None,
                              "exact_slot": pick.get('exact_slot') if pick.get('exact_slot_established') is True else None},
             "audit": {"provider_count": int(market is not None), "provider_agreement": None, "missing_providers": [], "data_age": quote.get('source_updated_at'), "confidence": confidence, "last_changed": quote.get('source_updated_at'), "source_version": UNIVERSE_SCHEMA_VERSION, "inspection_ready": True, "calibration_status": "partially_calibrated" if market is not None else "insufficient_data"},
             "comparison": _comparison(None, market), "freshness": self.freshness,

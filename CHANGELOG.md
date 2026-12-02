@@ -1,3 +1,9 @@
+## v1.22.80 / build 2295 — Dynamic draft pick tiers
+
+- Estimate the next draft class from each exact pick’s original franchise and the league’s prepared standings. Picks in later classes keep a generic round price until applicable standings are available.
+- Use compatible exact-slot or tier quotes when supported. Label generic fallback pricing separately and leave missing prices visible.
+- Share current pick evidence across roster, Market, Custom Rankings and Trade. Keep historical decisions and saved evaluations tied to their original evidence.
+
 ## v1.22.79 / build 2294 — Manager and source evidence
 
 - Explain when prepared team evidence changes during a Home brief read.
