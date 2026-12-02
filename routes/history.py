@@ -220,14 +220,20 @@ def create_history_router(
         standings_table = ('<div class="ds-table-wrap" role="region" aria-label="Season standings" tabindex="0"><table>'
                            '<thead><tr><th>Rank</th><th>Team</th><th>GM</th><th>Record</th><th>PF</th><th>PA</th><th>Postseason</th></tr></thead>'
                            f'<tbody>{standings}</tbody></table></div>') if standings else '<p>No standings are available for this season yet.</p>'
+        standings_section = f'<section class="card"><h3>{escape(standing_heading)}</h3>{standing_note}{standings_table}</section>'
+        active = archive.get('state') == 'current'
+        podium = ''
+        if not active or champion or runner_up:
+            podium = f"""<div class="season-podium"><article class="season-champion"><span class="identity-kicker">{season} Champion</span><h3 class="{'status-trophy' if champion.get('team_name') else ''}">{escape(str(champion.get('team_name') or 'Pending / unavailable'))}</h3></article><article class="season-runner-up"><span>Runner-up</span><b>{escape(str(runner_up.get('team_name') or 'Pending / unavailable'))}</b></article></div>"""
+        achievements = season_history_summary(archive)
         body = f"""
 <a class="back" href="/history">← History Index</a><h2>{season} Season Archive</h2>
 <p><b>Status:</b> {escape(archive['display_status'])}</p><p class="muted">{escape(status_detail)}</p>
-<div class="season-podium"><article class="season-champion"><span class="identity-kicker">{season} Champion</span><h3 class="{'status-trophy' if champion.get('team_name') else ''}">{escape(str(champion.get('team_name') or 'Pending / unavailable'))}</h3></article><article class="season-runner-up"><span>Runner-up</span><b>{escape(str(runner_up.get('team_name') or 'Pending / unavailable'))}</b></article></div>
-{season_history_summary(archive)}
+{standings_section if active else podium + achievements}
 <p class="season-counts"><b>{archive['counts']['matchups']}</b> Recorded matchups across {len(archive["weeks"])} weeks · <b>{archive['counts']['transactions']}</b> Transactions</p>
-<section class="card"><h3>{escape(standing_heading)}</h3>{standing_note}{standings_table}</section>
+{podium if active else standings_section}
 <section class="card"><h3>Weekly Results</h3>{weeks}</section>
+{achievements if active else ""}
 <section class="card"><h3>Season Leaders</h3><ol>{leaders}</ol></section>
 <div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Verified bracket results unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
 """
