@@ -141,6 +141,8 @@ def restore_cached_runtime(runtime: LeagueRuntime, publish: Callable[[LeagueRunt
             # no global evidence read, provider work or second publisher pass.
             from services.player_evidence import bind_retained_actuals
             bind_retained_actuals(data, expected_league_id=runtime.league_id)
+            from src.core.intelligence.pick_context import publish_pick_context
+            publish_pick_context(data)
         except (OSError, ValueError, KeyError, TypeError, OverflowError):
             runtime.lifecycle['cache_restore'] = 'incompatible'
             return False

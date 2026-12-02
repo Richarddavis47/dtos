@@ -558,6 +558,8 @@ def evaluate_trade_request(
             "year": item.season, "round": item.round,
             "original_franchise": item.original_roster_id, "current_owner": item.current_owner_id,
             "exact_slot": item.exact_slot,
+            **({'pick_tier_label': item.pick_tier_label, 'pick_price_label': item.pick_price_label}
+               if item.pick_tier_label else {}),
             "player_facts": player_facts.get(item.asset_id),
             "range_confidence": item.projected_range_confidence,
             "headshot_url": (
@@ -2025,6 +2027,8 @@ def autocomplete_trade_assets(data: dict[str, Any], query: str, active_roster_id
                 "owned_by_active_roster": roster_id == workspace["active_roster_id"],
                 "projected_range": asset.projected_range, "range_confidence": asset.projected_range_confidence,
                 "exact_slot": asset.exact_slot, "positional_rank": asset.positional_rank,
+                **({'pick_tier_label': asset.pick_tier_label, 'pick_price_label': asset.pick_price_label}
+                   if asset.pick_tier_label else {}),
                 "market_value": asset.trade_value, "market_fact": asset.market_fact,
             })
     rows.sort(key=lambda row: (not str(row["label"]).casefold().startswith(needle), str(row["label"]).casefold(), row["asset_id"]))

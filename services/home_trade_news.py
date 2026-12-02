@@ -165,7 +165,7 @@ def news_identity(data, candidates, now):
                 "exact_slot": q.get("exact_slot"),
             },
             [q],
-            market_format="fc:12:2qb:ppr",
+            market_format=str(q.get("market_format") or "fc:12:2qb:ppr"),
             now=now,
         )
         for q in quotes

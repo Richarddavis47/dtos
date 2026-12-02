@@ -27,13 +27,17 @@ class MyTeamEvidenceTests(TestCase):
             pick = {'season': '2027', 'round': 4, 'original_roster_id': 2,
                     'current_owner_id': 1, 'original_team': 'Original team',
                     'current_owner': 'My franchise', 'is_traded': True}
-            prepared = {'identity': {year_field: '2027', 'round': 4, 'original_roster_id': 2},
-                        'market': {'normalized_market_price': 0}}
+            prepared = {'identity': {year_field: '2027', 'round': 4, 'original_roster_id': 2,
+                                     'pick_tier_label': 'Mid estimate · original franchise rank 4 of 10'},
+                        'market': {'normalized_market_price': 0,
+                                   'quote': {'provider': 'FantasyCalc', 'pick_type': 'projected_range', 'range': 'MID'}}}
             view = {'team': {'roster_id': 1, 'team_name': 'My franchise'}, 'can_shop': True,
                     'picks_by_year': {'2027': [pick]},
                     'team_intelligence': SimpleNamespace(future_capital_evidence={'picks': [prepared]})}
             rendered = _draft_capital(view)
             self.assertIn('Market value: 0', rendered)
+            self.assertIn('Mid estimate · original franchise rank 4 of 10', rendered)
+            self.assertIn('FantasyCalc tier price · Mid', rendered)
             self.assertIn('asset_id=2027-R4-2', rendered)
             self.assertIn('2027 Round 4 · Original team', rendered)
             self.assertIn('Acquired pick', rendered)

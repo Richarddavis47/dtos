@@ -84,7 +84,7 @@ def _pick_asset(pick: dict[str, Any], context: AssetContext, source_roster_id: i
             'season': int(year if year is not None else season)}
     report = evaluate_pick(pick, context)
     asset_id = f"{report.season}-R{report.round}-{pick.get('original_roster_id') or pick.get('roster_id') or 'unknown'}"
-    from src.core.data_platform.pick_quotes import canonical_pick_market
+    from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
     evidence = canonical_pick_market({**pick, 'year': report.season, 'round': report.round}, market_data or {})
     neutral_value = evidence['normalized_market_price']
     return TradeAsset(
@@ -103,6 +103,8 @@ def _pick_asset(pick: dict[str, Any], context: AssetContext, source_roster_id: i
         confidence_score=int((evidence.get('quote') or {}).get('confidence', 0)) if neutral_value is not None else 0,
         calibration_status=(CalibrationStatus.PARTIALLY_CALIBRATED if neutral_value is not None else CalibrationStatus.INSUFFICIENT_DATA).value,
         pick_market_evidence=evidence,
+        pick_tier_label=pick.get('pick_tier_label'),
+        pick_price_label=pick_price_text(evidence) if pick.get('pick_tier_label') else None,
         original_roster_id=int(pick.get("original_roster_id") or pick.get("roster_id") or 0) or None,
         current_owner_id=int(pick.get("current_owner_id") or source_roster_id),
         season=int(report.season),

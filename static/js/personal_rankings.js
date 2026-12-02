@@ -215,6 +215,7 @@
       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
       if (saved.length) identity.append(node('span', saved.map(flag => flag[0].toUpperCase() + flag.slice(1)).join(' · '), 'personal-saved-intent'));
       if (initialized && row.custom_ranked === false) item.append(node('p', 'Not in your saved Custom order: this asset has no personal value. Restart Rankings is a separate, optional full-baseline reset that requires confirmation.', 'personal-qualification'));
+      if (row.pick_context?.tier_label) item.append(node('p', [row.pick_context.tier_label, row.pick_context.price_label].filter(Boolean).join(' · '), 'personal-qualification'));
       if (row.limitation || row.unavailable_reason) item.append(node('p', row.limitation || row.unavailable_reason, 'personal-qualification'));
       details = node('details', null, 'personal-row-details'); details.open = openRows.has(id);
       const summary = node('summary', 'Edit'); summary.setAttribute('aria-label', `Edit and reorder ${label}`); summary.dataset.focusKey = `${id}:details`; details.append(summary);

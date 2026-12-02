@@ -7,7 +7,7 @@ from typing import Any, Awaitable, Callable
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
-from src.core.data_platform.pick_quotes import canonical_pick_market
+from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
 from src.core.intelligence.pick_context import assess_pick_range
 from src.core.historical_memory.graph import canonical_pick_id
 
@@ -59,7 +59,8 @@ def create_draft_router(
         for pick in sorted_picks:
             year = str(pick.get('season') or '')
             current_right = (identity(pick) in prepared and identity(pick) not in duplicate_rights and source_season.isdigit()
-                             and year.isdigit() and int(year) > int(source_season))
+                             and year.isdigit() and (int(year) > int(source_season)
+                             or int(year) == int(source_season) and prepared[identity(pick)].get('exact_slot_established') is True))
             canonical = prepared.get(identity(pick), pick)
             canonical = {**canonical,
                          "original_roster_id": canonical.get("original_roster_id", canonical.get("roster_id")),
@@ -77,6 +78,8 @@ def create_draft_router(
             concept = escape(str(quote.get("pick_type") or "Unavailable"))
             market_summary = ('<span>' + provider + '</span>') if price is not None and quote.get('provider') else ''
             market_gap = ('<p class="muted">No compatible Market quote is available for this exact pick.</p>') if price is None else ''
+            tier_summary = (f"<p>{escape(scoped['pick_tier_label'])} · {escape(pick_price_text(market))}</p>"
+                            if current_right and scoped.get('pick_tier_label') else '')
             range_text = escape(str(scoped["projected_range"]))
             confidence = escape(str(scoped["projected_range_confidence"]))
             exact = escape(str(scoped.get("exact_slot"))) if scoped.get("exact_slot_established") is True else "Unavailable"
@@ -103,7 +106,7 @@ def create_draft_router(
                 f'<span><b>{escape(str(pick.get("season", "")))} Round {escape(str(pick.get("round", "")))}</b><small>View pick details →</small></span></a>'
                 f'<p class="pick-owner"><span>{"Current owner" if current_right else "Owner in recorded transfer"}</span>{franchise(owner_id)}</p>'
                 f'<p class="pick-owner"><span>Original franchise</span>{franchise(roster_id)}</p>'
-                f'<div class="pick-outlook"><b>Market price: {price_text}</b>{market_summary}</div>{market_gap}'
+                f'<div class="pick-outlook"><b>Market price: {price_text}</b>{market_summary}</div>{tier_summary}{market_gap}'
                 '<details><summary>Range and value</summary>'
                 f'<p class="muted">Projected range: {range_text} · Confidence: {confidence} · Exact slot: {exact}</p>{details}{shared_explanation}</details></article>'
             )

@@ -354,6 +354,7 @@
     }
     const position = node('span', a.position, 'ds-position'); position.dataset.position = a.position;
     box.append(node('b', label(a)), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + label(a)].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
+    if (a.kind === 'pick' && a.pick_tier_label) box.append(node('small', [a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
     const protection = lockDetail(a.asset_id);
     if (protection) {
       // Asset buttons keep the interactive disclosure beside, not inside, the action.
@@ -1915,7 +1916,7 @@
     if (!supplied) return null;
     return boundedEvidence(Object.fromEntries(['send', 'receive'].map(side => [side,
       Array.isArray(supplied[side]) ? supplied[side].slice(0, 32).map(item => Object.fromEntries(
-        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
+        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'pick_tier_label', 'pick_price_label'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
   }
   function packageText(ids, presented, retained = false) {
     return ids.map(id => {
@@ -1924,11 +1925,13 @@
       if (retained) {
         if (original?.kind !== 'pick') return name;
         return name + ' · ' + (original.year || 'Year not recorded') + ' round ' + (original.round || 'not recorded')
-          + ' · original franchise #' + (original.original_franchise || 'not recorded');
+          + ' · original franchise #' + (original.original_franchise || 'not recorded') + (original.pick_tier_label ? ' · At assessment: ' + [original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
       }
       if (current?.kind !== 'pick') return name;
       const origin = team(current.original_roster_id)?.team_name || 'Franchise ' + current.original_roster_id;
-      return name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')';
+      const captured = original?.pick_tier_label ? original : current;
+      return [name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')',
+        captured.pick_tier_label, captured.pick_price_label].filter(Boolean).join(' · ');
     }).join(' + ') || 'None';
   }
   function valuationSummary(e) {
