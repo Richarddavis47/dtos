@@ -1,3 +1,9 @@
+## v1.22.82 / build 2297 — Future draft pick tiers
+
+- Estimate the tier of every supported future pick from its original franchise’s latest verified standings. Show the standings season so a later-class estimate has a clear basis.
+- Keep Sleeper-confirmed draft slots authoritative. Show a compatible exact-slot or tier quote when available and label the provider’s generic round fallback separately.
+- Share the current tier and Market price across Pick Details, Draft Capital, Market, My DTOS and Trade. Historical and saved evaluations keep their recorded evidence.
+
 ## v1.22.81 / build 2296 — League standings and Season History
 
 - Use the same completed matchup evidence for League streaks and rank movement during a Sleeper week rollover.

@@ -142,10 +142,16 @@ def pick_price_text(market):
     quote = market.get('quote') or {}
     provider = quote.get('provider')
     kind = quote.get('pick_type')
+    basis = {
+        'fc:12:2qb:ppr': '12-team Superflex PPR reference',
+        'dp:2qb': 'DynastyProcess 2QB reference',
+    }.get(quote.get('market_format'))
     if kind == 'generic_round':
-        return f'{provider} generic round price · fallback'
-    if kind == 'exact_slot':
-        return f"{provider} exact-slot price · {quote['exact_slot']}"
-    if kind == 'projected_range':
-        return f"{provider} tier price · {quote['range'].title()}"
-    return 'Market price source not recorded'
+        label = f'{provider} generic round price · fallback'
+    elif kind == 'exact_slot':
+        label = f"{provider} exact-slot price · {quote['exact_slot']}"
+    elif kind == 'projected_range':
+        label = f"{provider} tier price · {quote['range'].title()}"
+    else:
+        return 'Market price source not recorded'
+    return f'{label} · {basis}' if basis else label
