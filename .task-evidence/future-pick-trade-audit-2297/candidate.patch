@@ -1,0 +1,244 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc4ffef..7f2090c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.82 / build 2297 — Future draft pick tiers
++
++- Estimate the tier of every supported future pick from its original franchise’s latest verified standings. Show the standings season so a later-class estimate has a clear basis.
++- Keep Sleeper-confirmed draft slots authoritative. Show a compatible exact-slot or tier quote when available and label the provider’s generic round fallback separately.
++- Share the current tier and Market price across Pick Details, Draft Capital, Market, My DTOS and Trade. Historical and saved evaluations keep their recorded evidence.
++
+ ## v1.22.81 / build 2296 — League standings and Season History
+ 
+ - Use the same completed matchup evidence for League streaks and rank movement during a Sleeper week rollover.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 5803cf1..efbdfa0 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.82 / build 2297 — Future draft pick tiers
++
++- Estimate the tier of every supported future pick from its original franchise’s latest verified standings. Show the standings season so a later-class estimate has a clear basis.
++- Keep Sleeper-confirmed draft slots authoritative. Show a compatible exact-slot or tier quote when available and label the provider’s generic round fallback separately.
++- Share the current tier and Market price across Pick Details, Draft Capital, Market, My DTOS and Trade. Historical and saved evaluations keep their recorded evidence.
++
+ ## v1.22.81 / build 2296 — League standings and Season History
+ 
+ - Use the same completed matchup evidence for League streaks and rank movement during a Sleeper week rollover.
+diff --git a/app_metadata.py b/app_metadata.py
+index 056e6a1..6a2f5dc 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.81"
+-PRODUCT_VERSION = "1.22.81"
+-BUILD_NUMBER = 2296
+-RELEASE_CODENAME = "League Standings and Season History"
++VERSION = "1.22.82"
++PRODUCT_VERSION = "1.22.82"
++BUILD_NUMBER = 2297
++RELEASE_CODENAME = "Future Draft Pick Tiers"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/src/core/data_platform/pick_quotes.py b/src/core/data_platform/pick_quotes.py
+index 227f2a7..3187afc 100644
+--- a/src/core/data_platform/pick_quotes.py
++++ b/src/core/data_platform/pick_quotes.py
+@@ -142,10 +142,16 @@ def pick_price_text(market):
+     quote = market.get('quote') or {}
+     provider = quote.get('provider')
+     kind = quote.get('pick_type')
++    basis = {
++        'fc:12:2qb:ppr': '12-team Superflex PPR reference',
++        'dp:2qb': 'DynastyProcess 2QB reference',
++    }.get(quote.get('market_format'))
+     if kind == 'generic_round':
+-        return f'{provider} generic round price · fallback'
+-    if kind == 'exact_slot':
+-        return f"{provider} exact-slot price · {quote['exact_slot']}"
+-    if kind == 'projected_range':
+-        return f"{provider} tier price · {quote['range'].title()}"
+-    return 'Market price source not recorded'
++        label = f'{provider} generic round price · fallback'
++    elif kind == 'exact_slot':
++        label = f"{provider} exact-slot price · {quote['exact_slot']}"
++    elif kind == 'projected_range':
++        label = f"{provider} tier price · {quote['range'].title()}"
++    else:
++        return 'Market price source not recorded'
++    return f'{label} · {basis}' if basis else label
+diff --git a/src/core/intelligence/pick_context.py b/src/core/intelligence/pick_context.py
+index a6c9040..3e288a5 100644
+--- a/src/core/intelligence/pick_context.py
++++ b/src/core/intelligence/pick_context.py
+@@ -4,7 +4,7 @@ import hashlib
+ import json
+ 
+ RANGE_METHOD = 'pick-slot-interval-1'
+-STANDINGS_METHOD = 'pick-standings-thirds-1'
++STANDINGS_METHOD = 'pick-standings-thirds-2'
+ MAX_RANGE_TRANSITIONS = 128
+ 
+ 
+@@ -153,7 +153,7 @@ def publish_pick_context(data):
+     through = (league.get('settings') or {}).get('last_scored_leg')
+     basis = f"{season} standings" + (f" through Week {through}" if type(through) is int and through > 0 else '')
+     ref = f'Sleeper {basis} · record, then Points For'
+-    generation = hashlib.sha256(json.dumps([league_id, season, through, sorted(placements.items())],
++    generation = hashlib.sha256(json.dumps([STANDINGS_METHOD, league_id, season, through, sorted(placements.items())],
+                                           separators=(',', ':')).encode()).hexdigest()
+     qb_slots = data.get('roster_positions') or league.get('roster_positions') or ()
+     two_qb = 'SUPER_FLEX' in qb_slots or qb_slots.count('QB') >= 2
+@@ -174,11 +174,7 @@ def publish_pick_context(data):
+         if year == int(season) and exact is None:
+             prepared.append(assess_pick_range({**pick, 'range_evidence': None}, league_id=league_id))
+             continue
+-        if year > int(season) + 1:
+-            first = last = None
+-            reason = 'this draft class is too far out for a standings-based estimate.'
+-        else:
+-            reason = order['reason'].removeprefix('Ranking unavailable: ') if not placements and order['reason'] else None
++        reason = order['reason'].removeprefix('Ranking unavailable: ') if not placements and order['reason'] else None
+         evidence = dict(concept='sleeper_standings_thirds', league_id=league_id, year=year,
+                         round=rd, original_roster_id=rid, league_size=size, first_rank=first, last_rank=last,
+                         basis=basis, reference=f'Sleeper draft {draft_id}' if exact is not None else ref,
+diff --git a/tests/test_dynamic_pick_tiers.py b/tests/test_dynamic_pick_tiers.py
+index c833a74..8383e3e 100644
+--- a/tests/test_dynamic_pick_tiers.py
++++ b/tests/test_dynamic_pick_tiers.py
+@@ -38,6 +38,7 @@ def source(size=10, *, league_id='A', superflex=True):
+         ('FantasyCalc', 'fc:12:2qb:ppr', 2027, 1, 'projected_range', 'LATE', None, 2656),
+         ('FantasyCalc', 'fc:12:2qb:ppr', 2028, 1, 'generic_round', None, None, 2290),
+         ('FantasyCalc', 'fc:12:2qb:ppr', 2028, 1, 'projected_range', 'EARLY', None, 4500),
++        ('FantasyCalc', 'fc:12:2qb:ppr', 2029, 1, 'generic_round', None, None, 1931),
+         ('DynastyProcess', 'dp:2qb', 2027, 1, 'exact_slot', None, '1.02', 6100),
+         ('DynastyProcess', 'dp:2qb', 2027, 2, 'projected_range', 'EARLY', None, 700),
+     ]
+@@ -59,17 +60,21 @@ def pick(data, rid, year=2027, round_number=1):
+ 
+ 
+ class DynamicPickTierTests(unittest.TestCase):
+-    def test_latest_current_standings_split_all_rounds_and_leave_far_classes_generic(self):
++    def test_latest_current_standings_split_every_future_round_and_year(self):
+         for size, distribution in [(10, (3, 4, 3)), (14, (4, 6, 4))]:
+             data = source(size)
+             publish_pick_context(data)
+-            for rd in (1, 2, 4):
+-                bands = [pick(data, rid, round_number=rd)['projected_range'] for rid in range(1, size+1)]
+-                self.assertEqual(tuple(bands.count(b) for b in ('EARLY', 'MID', 'LATE')), distribution)
+-            far = [canonical_pick_market(pick(data, rid, 2028), data['market_data']) for rid in range(1, size+1)]
+-            self.assertEqual(len({q['normalized_market_price'] for q in far}), 1)
+-            self.assertTrue(all(q['quote']['pick_type']=='generic_round' for q in far))
+-            self.assertIn('too far out', pick(data, 10, 2028)['pick_tier_label'])
++            for year in (2027, 2028, 2029):
++                for rd in (1, 2, 4):
++                    bands = [pick(data, rid, year, rd)['projected_range'] for rid in range(1, size+1)]
++                    self.assertEqual(tuple(bands.count(b) for b in ('EARLY', 'MID', 'LATE')), distribution)
++            later = [canonical_pick_market(pick(data, rid, 2029), data['market_data']) for rid in range(1, size+1)]
++            self.assertEqual(len({quote['normalized_market_price'] for quote in later}), 1)
++            self.assertTrue(all(quote['quote']['pick_type'] == 'generic_round' for quote in later))
++            self.assertIn('2026 standings through Week 12', pick(data, 10, 2028)['pick_tier_label'])
++            tier_price = canonical_pick_market(pick(data, size, 2028), data['market_data'])
++            self.assertEqual(tier_price['quote']['range'], 'EARLY')
++            self.assertIn('Superflex PPR reference', pick_price_text(tier_price))
+ 
+     def test_transfer_rename_and_publication_change_price_and_calculator_not_old_evaluation(self):
+         data = source()
+@@ -90,11 +95,18 @@ class DynamicPickTierTests(unittest.TestCase):
+         self.assertEqual(pick(data,10)['projected_range'],'EARLY')
+         saved = deepcopy(fresh)
+         old_generation = original['range_generation']
++        later_before = pick(data,4,2028)
++        self.assertEqual((later_before['current_owner_id'], later_before['projected_range']), (8, 'MID'))
++        later_price = canonical_pick_market(later_before, data['market_data'])['normalized_market_price']
+         teams[3].update(points_for=2050,team_name='Chase Bank renamed')
+         publish_pick_context(data)
+         self.assertEqual(pick(data,4)['projected_range'],'LATE')
+         self.assertEqual(pick(data,4)['current_owner_id'],8)
+         self.assertNotEqual(pick(data,4)['range_generation'],old_generation)
++        later_after = pick(data,4,2028)
++        self.assertEqual((later_after['current_owner_id'], later_after['projected_range']), (8, 'LATE'))
++        self.assertNotEqual(later_after['range_generation'], later_before['range_generation'])
++        self.assertEqual(canonical_pick_market(later_after, data['market_data'])['normalized_market_price'], later_price)
+         self.assertGreater(calculate_trade_market(data,proposal)['market']['difference'],fresh['market']['difference'])
+         self.assertEqual(saved,fresh)
+ 
+@@ -134,6 +146,10 @@ class DynamicPickTierTests(unittest.TestCase):
+         publish_pick_context(other)
+         self.assertNotIn('exact_slot',pick(other,4))
+         self.assertIsNone(canonical_pick_market(pick(other,10,round_number=2),other['market_data'])['normalized_market_price'])
++        self.assertEqual(pick(other, 4, 2029)['projected_range'], 'MID')
++        fallback = canonical_pick_market(pick(other, 4, 2029), other['market_data'])
++        self.assertEqual(fallback['quote']['pick_type'], 'generic_round')
++        self.assertIn('Superflex PPR reference', pick_price_text(fallback))
+ 
+     def test_prepared_price_provenance_is_consistent_across_draft_and_market(self):
+         data = source()
+@@ -160,8 +176,10 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
+         from unittest.mock import AsyncMock, patch
+         from fastapi.testclient import TestClient
+         from playwright.sync_api import sync_playwright
++        from routes.draft import create_draft_router
+         from routes.historical_assets import create_historical_assets_router
+         from routes.market import create_market_router
++        from routes.personal_rankings import create_personal_rankings_router
+         from routes.trades import create_trades_router
+         from src.core.asset_market import AssetMarketCache
+         from src.core.historical_memory.store import HistoricalStore
+@@ -186,9 +204,10 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
+         names = {team['roster_id']:team['team_name'] for team in data['teams']}
+         for row in data['pick_ledger']:
+             rid = remap[row['original_roster_id']]
+-            owner = 4 if (rid,row['season'],row['round'])==(1,2027,1) else rid
++            owner = 4 if rid == 1 and row['season'] in (2027, 2028) and row['round'] == 1 else rid
+             row.update(original_roster_id=rid,current_owner_id=owner,original_team=names[rid],current_owner=names[owner])
+-        data['traded_picks'] = [dict(season='2027',round=1,roster_id=1,owner_id=4,previous_owner_id=1)]
++        data['traded_picks'] = [dict(season=str(year),round=1,roster_id=1,owner_id=4,previous_owner_id=1)
++                                for year in (2027, 2028)]
+         data['league']['roster_positions'] = data['roster_positions']
+         data['league']['scoring_settings'] = data['scoring_settings'] = {'rec':1}
+         for team in data['teams']:
+@@ -204,6 +223,9 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
+         app = fixture.client.app
+         app.router.routes.clear()
+         app.include_router(create_trades_router(ensure_fresh=AsyncMock(),require_data=lambda:data,page=dtos_app.page))
++        app.include_router(create_draft_router(ensure_fresh=AsyncMock(),require_data=lambda:data,page=dtos_app.page))
++        app.include_router(create_personal_rankings_router(service=SimpleNamespace(store=fixture.store),
++            require_data=lambda:data,market_model=lambda:market,page=dtos_app.page))
+         self.enterContext(patch('routes.market.historical_store',store))
+         self.enterContext(patch('routes.historical_assets.historical_store',store))
+         app.include_router(create_market_router(require_data=lambda:data,state=state,league_id='league-1',
+@@ -265,6 +287,28 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
+                         self.assertEqual(trade['trade_value'],prices[rid])
+                         self.assertEqual(trade['projected_range'],'UNKNOWN' if baseline else tier.upper())
+                         capture(f'trade-{rid}')
++                    if not baseline:
++                        price = canonical_pick_market(pick(data, 1, 2028), data['market_data'])['normalized_market_price']
++                        label = 'Mid estimate · 2026 standings through Week 12'
++                        for view, path, row_selector, price_text in (
++                            ('pick-details', '/picks/PICK-2028-R1-ORIG1', 'body', f'{price} Market points'),
++                            ('draft-capital', '/picks', 'article:has(a[href="/picks/PICK-2028-R1-ORIG1"])', f'Market price: {price}'),
++                            ('market', '/market?position=PICK&q=2028+round+1', '[data-asset-id="pick:2028:1:1"]', str(price)),
++                            ('my-dtos', '/account/my-dtos', '[data-asset-id="pick:2028:1:1"]', f'Market {price}'),
++                            ('trade', '/trades/create?front_office=1', '#trade-received-board [data-asset-id="2028-R1-1"]', str(price)),
++                        ):
++                            page.goto(f'https://dtos.test{path}')
++                            if view == 'trade':
++                                page.locator('#trade-partner').select_option('4')
++                                if width < 761:
++                                    page.locator('[data-side="received"]').click()
++                            if view == 'my-dtos':
++                                page.locator('#personal-search').fill('2028')
++                            row_text = page.locator(row_selector).inner_text()
++                            self.assertIn(label, row_text)
++                            self.assertIn('generic round price', row_text)
++                            self.assertIn(price_text, row_text)
++                            capture(f'{view}-2028-transferred')
+                     page.close()
+             finally:
+                 browser.close()
