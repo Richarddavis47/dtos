@@ -230,7 +230,7 @@ class SeasonArchiveTests(unittest.TestCase):
                              active["standings"])
             rendered = client.get("/history/2026").text
             self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Verified season achievements"))
-            self.assertNotIn("Pending / unavailable", rendered)
+            self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Pending / unavailable"))
             self.assertEqual(client.get("/api/history/seasons/2025").status_code, 404)
             from copy import deepcopy
             final = deepcopy(data)
