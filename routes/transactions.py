@@ -178,6 +178,24 @@ def _historical_archive_row(row: dict[str, Any]) -> str:
     )
 
 
+def _archive_period_note(coverage: dict, season: int | None, week: int | None) -> str:
+    if season is None or week is None:
+        return ''
+    periods = next((row.get('transactions') or {} for row in coverage.get('seasons', [])
+                    if row['season'] == season), {})
+    if week in periods.get('observed', []):
+        return ''
+    if week in periods.get('observed_empty', []):
+        message = f'Sleeper returned no transactions for Week {week}.'
+    elif week in periods.get('unacquired', []):
+        message = f'DTOS has not retrieved transactions for Week {week}.'
+    elif week in periods.get('unavailable', []) or week in periods.get('malformed', []):
+        message = f'DTOS could not verify the transaction records for Week {week}.'
+    else:
+        message = f'DTOS cannot confirm whether Week {week} was retrieved.'
+    return f'<p class="muted">{escape(message)}</p>'
+
+
 def _transactions_table(view: dict[str, Any], filters: dict[str, Any]) -> str:
     rows = []
     for transaction in view["transactions"]:
@@ -350,7 +368,12 @@ def create_transactions_router(
         archive_table_body = archive_rows or '<tr><td colspan="6">No archived transactions match these filters.</td></tr>'
         from src.ui.trade_timeline import render_source_coverage
         coverage = canonical_history_store.source_coverage(selected_league) if scope != 'current_activity' and hasattr(canonical_history_store, 'source_coverage') else {}
-        archive_panel = (f'<section class="card"><h2>Historical Archive</h2><p>{archive["total_filtered"]} archived transactions match this scope. Source: retained Sleeper observations.</p><p>{escape(archive["qualification"])}</p><p>Archive page {archive["page"]} of {archive["page_count"]} · {len(archive["rows"])} shown · {archive["per_page"]} per page. Only acquired source periods are included.</p><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Historical transactions"><table class="tx-archive-table"><thead><tr><th>Season</th><th>Timestamp</th><th>Type</th><th>Status</th><th>Consideration</th><th>Details</th></tr></thead><tbody>{archive_table_body}</tbody></table></div>{_pagination({**archive, "transactions": archive["rows"]}, filters)}{render_source_coverage(coverage)}</section>') if scope != 'current_activity' else ''
+        selected_season = season
+        if selected_season is None and scope == 'current_season':
+            active_season = str((data.get('league') or {}).get('season') or '')
+            selected_season = int(active_season) if active_season.isdecimal() else None
+        period_note = _archive_period_note(coverage, selected_season, week)
+        archive_panel = (f'<section class="card"><h2>Historical Archive</h2><p>{archive["total_filtered"]} archived transactions match this scope. Source: retained Sleeper observations.</p>{period_note}<p>{escape(archive["qualification"])}</p><p>Archive page {archive["page"]} of {archive["page_count"]} · {len(archive["rows"])} shown · {archive["per_page"]} per page. Only acquired source periods are included.</p><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Historical transactions"><table class="tx-archive-table"><thead><tr><th>Season</th><th>Timestamp</th><th>Type</th><th>Status</th><th>Consideration</th><th>Details</th></tr></thead><tbody>{archive_table_body}</tbody></table></div>{_pagination({**archive, "transactions": archive["rows"]}, filters)}{render_source_coverage(coverage)}</section>') if scope != 'current_activity' else ''
         activity = _transactions_table(view, filters) + _pagination(view, filters) if scope == 'current_activity' else ''
         scopes = {"all_history": "All league history", "current_season": "Current season",
                   "current_activity": "Current-week activity"}

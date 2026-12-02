@@ -1,3 +1,8 @@
+## v1.22.78 / build 2293 — Pick and transaction evidence
+
+- Pick Details show the last supported holder when current ownership is unconfirmed. A converted pick keeps its exact draft selection and the original franchise's retained season name.
+- The Transactions archive uses the same prepared periods as Franchise History. Selected weeks distinguish observed empty records from unqueried or unavailable periods. Current activity respects status filters and lists identical transactions once.
+
 ## v1.22.77 / build 2292 — Market evidence in My DTOS
 
 - Keep a supported Neutral Market price visible for a saved asset when separate ownership or Custom eligibility evidence is missing.

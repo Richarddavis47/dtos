@@ -145,6 +145,45 @@ class TrackerPhase2Tests(unittest.TestCase):
         self.assertIsNone(dossier["current_owner"])
         self.assertIsNone(self.graph().pick_dossier("PICK-2027-R1-ORIG4")["current_owner"])
 
+    def test_pick_keeps_historical_franchise_name_and_last_holder_without_current_ledger(self):
+        dossier = self.graph().pick_dossier(PICK)
+        historic = self.graph().franchise_label(dossier['original_franchise_id'], 2026)
+        self.assertNotEqual(historic, 'Franchise 7')
+        self.data['teams'][6]['team_name'] = 'New franchise name after the documented draft'
+        converted = self.client.get('/picks/' + PICK)
+        self.assertEqual(converted.status_code, 200)
+        self.assertIn(historic + '</b><span>Original franchise', converted.text)
+        self.assertNotIn('New franchise name after the documented draft</b>', converted.text)
+        self.assertIn(dossier['selected_player_name'], converted.text)
+
+        facts = copy.deepcopy(self.fixture.sources[0])
+        first_leg = dict(type='trade', status='complete', transaction_id='known-pick-leg',
+            created=1773000000000, roster_ids=[7, 3], draft_picks=[
+                dict(season='2028', round=3, roster_id=7, previous_owner_id=7, owner_id=3)])
+        second_leg = dict(type='trade', status='complete', transaction_id='second-pick-leg',
+            created=1773000000001, roster_ids=[3, 4], draft_picks=[
+                dict(season='2028', round=3, roster_id=7, previous_owner_id=3, owner_id=4)])
+        facts['transactions']['5'].extend([first_leg, copy.deepcopy(first_leg)])
+        facts['transactions']['4'] = [second_leg]
+        facts['transactions']['6'] = [{**second_leg, 'status': 'pending', 'transaction_id': 'pending-pick-leg'}]
+        self.publish(facts)
+        right = 'PICK-2028-R3-ORIG7'
+        unbound = self.client.get('/picks/' + right)
+        graph = self.graph()
+        last = graph.franchise_label(DAY + ':franchise:4', 2026)
+        pick = graph.pick_dossier(right)
+        self.assertEqual(pick['owner_chain'], [DAY+':franchise:'+str(i) for i in (7, 3, 4)])
+        self.assertEqual(sum(r['source_record_id'] == 'known-pick-leg' for r in pick['events']), 1)
+        self.assertIn(last + '</b><span>Last recorded holder', unbound.text)
+        self.assertIn('Current ownership could not be confirmed', unbound.text)
+        self.assertNotIn('>Trade For</a>', unbound.text)
+        second_leg['created'] = first_leg['created']
+        self.publish(facts)
+        ambiguous = self.graph().pick_dossier(right)
+        self.assertEqual(ambiguous['reconciliation_status'], 'uncertain_chronology')
+        self.assertIsNone(ambiguous['last_observed_holder'])
+        self.assertIn('No holder confirmed', self.client.get('/picks/' + right).text)
+
     def test_known_completed_trade_survives_unavailable_other_bucket(self):
         facts = copy.deepcopy(self.fixture.cache.read(DAY, 2023).facts)
         facts["transactions"]["2"] = None

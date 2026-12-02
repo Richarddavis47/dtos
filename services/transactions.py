@@ -13,6 +13,11 @@ SORT_FIELDS = {"date", "type", "teams", "assets", "id"}
 PAGE_SIZES = {10, 25, 50}
 
 
+def transaction_status(value: Any) -> str:
+    status = str(value or "").casefold()
+    return {"completed": "complete", "failure": "failed", "rejected": "failed", "canceled": "cancelled"}.get(status, status)
+
+
 def _player_name(player_id: str, players: dict[str, Any]) -> str:
     player = players.get(player_id) or {}
     return (
@@ -91,8 +96,15 @@ def normalize_transactions(data: dict[str, Any]) -> list[dict[str, Any]]:
         str(team.get("roster_id")): team for team in (data.get("teams") or [])
     }
     normalized: list[dict[str, Any]] = []
+    observed_rows: dict[str, list[dict[str, Any]]] = {}
 
     for raw in data.get("transactions") or []:
+        transaction_id = str(raw.get("transaction_id") or "")
+        if transaction_id:
+            copies = observed_rows.setdefault(transaction_id, [])
+            if raw in copies:
+                continue
+            copies.append(raw)
         adds = {str(key): str(value) for key, value in (raw.get("adds") or {}).items()}
         drops = {
             str(key): str(value) for key, value in (raw.get("drops") or {}).items()
@@ -146,7 +158,6 @@ def normalize_transactions(data: dict[str, Any]) -> list[dict[str, Any]]:
         )
         transaction_type = str(raw.get("type") or "transaction")
         type_label = transaction_type.replace("_", " ").title()
-        transaction_id = str(raw.get("transaction_id") or "")
         player_ids = sorted(set(adds) | set(drops))
         player_names = [_player_name(player_id, players) for player_id in player_ids]
         pick_labels = [asset["label"] for asset in assets if asset["kind"] == "pick"]
@@ -245,6 +256,7 @@ def filter_transactions(
     team = str(filters.get("team") or "")
     owner = str(filters.get("owner") or "").casefold()
     transaction_type = str(filters.get("type") or "")
+    status = transaction_status(filters.get("status"))
     player = str(filters.get("player") or "").casefold()
     draft_pick = str(filters.get("draft_pick") or "")
     start_date = _parse_date(str(filters.get("date_from") or ""))
@@ -259,6 +271,8 @@ def filter_transactions(
         if owner and owner not in transaction["owners"]:
             continue
         if transaction_type and transaction_type != transaction["type"]:
+            continue
+        if status and status != transaction_status(transaction["status"]):
             continue
         if player and not any(
             player in value.casefold()

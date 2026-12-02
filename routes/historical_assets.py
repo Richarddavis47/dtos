@@ -171,10 +171,10 @@ def create_historical_assets_router(
                 franchise_names[roster_id] = name
                 franchise_names[f'{selected_league()}:franchise:{roster_id}'] = name
         raw_owner = str(dossier.get('current_owner') or '')
-        owner_name = ('Pick used in draft' if dossier.get('exercised')
-                      else franchise_names.get(raw_owner, 'Current ownership unavailable'))
         original_identity = str(dossier.get('original_franchise_id') or '')
-        original_name = franchise_names.get(original_identity, 'Original franchise name unavailable')
+        original_name = (dossier.get('original_franchise_season_label')
+                         or franchise_names.get(original_identity, 'Original franchise name unavailable'))
+        original_label = 'Original franchise · season record' if dossier.get('original_franchise_season_label') else 'Original franchise'
         account = current_account()
         active_id = int(account.membership.roster_id or 0) if account and account.membership else int(front_office or 0)
         original_id = original_identity.removeprefix(f'{selected_league()}:franchise:')
@@ -214,20 +214,30 @@ def create_historical_assets_router(
         details = technical_details((("Canonical pick identity", pick_id), ("Current owner identity", raw_owner or 'Unavailable'), ("Original franchise identity", dossier.get('original_franchise_id')), ("Slot status", dossier.get("slot_status"))))
         holding = dossier.get('current_owner_observation') or {}
         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
-        transition_note = '<p role="status">The current source owner differs from the last historical holder; the intervening transition is unresolved. No intermediate trade is inferred.</p>' if dossier.get('current_owner_transition_unresolved') else ''
+        transition_note = '<p role="status">The transition from recorded transfers to the current owner could not be verified.</p>' if dossier.get('current_owner_transition_unresolved') else ''
         last_note = '<p>Last historical holder: ' + escape(dossier.get('last_observed_holder_name') or 'Unavailable') + ' · ' + escape(str(dossier.get('reconciliation_status')).replace('_', ' ')) + '</p>'
         endpoint = dossier.get('selected_player_observation') or {}
         endpoint_note = ('<p>Drafted player current observed owner: ' + escape(endpoint.get('current_observed_owner_name') or 'Unavailable')
                          + ' · as of ' + escape(str(endpoint.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation. This does not establish uninterrupted ownership.</p>') if dossier.get('selected_player_id') else ''
         status_label = ('Pick used in draft' if dossier.get('exercised') else
                         'Future draft pick' if current_pick else 'Historical or unconfirmed pick right')
-        owner_label = 'Current owner' if current_pick else 'Latest observed holder'
+        last_holder = dossier.get('last_observed_holder_name')
+        if dossier.get('exercised'):
+            owner_name, owner_label = 'Pick used in draft', 'Pick status'
+        elif raw_owner:
+            owner_name = franchise_names.get(raw_owner, 'Current franchise name unavailable')
+            owner_label = 'Current owner' if current_pick else 'Current owner observation'
+        elif last_holder:
+            owner_name, owner_label = last_holder, 'Last recorded holder'
+        else:
+            owner_name, owner_label = 'No holder confirmed', 'Ownership'
+        ownership_gap = '<p class="muted">Current ownership could not be confirmed.</p>' if not dossier.get('exercised') and not raw_owner else ''
         observed = ('<p class="muted">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''
         context_details = source_details(history_explanation + observation_note + last_note + endpoint_note + details,
                                          summary='Ownership dates, exact identity and sources')
         body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
-<div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>Original franchise</span></article></div>
-{observed}{transition_note}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">Future draft positions stay unknown until confirmed by draft results.</p></div>
+<div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
+{observed}{ownership_gap}{transition_note}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">Future draft positions stay unknown until confirmed by draft results.</p></div>
 <details class="card"><summary>Recorded ownership movements</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Pick ownership history"><table class="pick-history-table"><caption>Verified ownership events for this exact pick</caption><thead><tr><th>Season</th><th>Event</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div></details>{context_details}</section>'''
         trade_return = f'<a class="back" href="/trades/history/{quote(origin["transaction_id"], safe="")}">← Back to original trade timeline</a>' if origin else ''
         market_origin = market_return(from_market, market_league, selected_league())

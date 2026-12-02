@@ -706,11 +706,13 @@ class HistoricalAssetGraph:
         # deduplication destroys A -> B -> A and conceals incomplete transfers.
         owners: list[str] = []
         chain_gaps: list[str] = []
-        for event in events:
-            if event["event_type"] in {"pick_snapshot", "pick_exercise"}:
-                continue
-            if event["event_status"].casefold() not in COMPLETED_STATUSES:
-                continue
+        transfers = [event for event in events if event['event_type'] not in {'pick_snapshot', 'pick_exercise'}
+                     and event['event_status'].casefold() in COMPLETED_STATUSES]
+        clocks = [self._parse_time(event.get('occurred_at')) for event in transfers]
+        uncertain_chronology = None in clocks or len(clocks) != len(set(clocks))
+        if not uncertain_chronology:
+            transfers = [event for _, event in sorted(zip(clocks, transfers), key=lambda pair: pair[0])]
+        for event in transfers:
             outgoing = event.get("from_franchise_id")
             incoming = event.get("to_franchise_id")
             if outgoing and not owners:
@@ -721,11 +723,14 @@ class HistoricalAssetGraph:
                 owners.append(incoming)
         current = self.current_asset_observation(pick_id) if not exercise else {}
         owner = current.get('current_observed_owner')
-        uncertain_chronology = any(not e.get('occurred_at') for e in events
-                                   if e['event_type'] not in {'pick_snapshot', 'pick_exercise'}
-                                   and e['event_status'].casefold() in COMPLETED_STATUSES)
-        last_holder = owners[-1] if owners and not uncertain_chronology else None
+        last_transfer = transfers[-1] if transfers and not uncertain_chronology else None
+        last_holder = last_transfer.get('to_franchise_id') if last_transfer else None
         transition_unresolved = bool(owner and (chain_gaps or uncertain_chronology or last_holder and owner != last_holder))
+        original_franchise = franchise_id(self.league_id, parts.get('original_roster'))
+        def historical_label(franchise, season):
+            reader = getattr(self.store, 'retained_franchise_label', None)
+            retained = reader(self.league_id, season, franchise) if reader else None
+            return retained if isinstance(retained, str) and retained else self.franchise_label(franchise, season)
         readable_events = [{**event,
                             'from_franchise_name': self.franchise_label(event.get('from_franchise_id'), event.get('season')),
                             'to_franchise_name': self.franchise_label(event.get('to_franchise_id'), event.get('season'))}
@@ -734,22 +739,24 @@ class HistoricalAssetGraph:
             "schema_version": HISTORICAL_ASSET_GRAPH_SCHEMA_VERSION,
             "pick_id": pick_id,
             "season": parts.get("season"), "round": parts.get("round"),
-            "original_franchise_id": franchise_id(self.league_id, parts.get("original_roster")),
+            "original_franchise_id": original_franchise,
+            "original_franchise_season_label": historical_label(original_franchise, exercise['season']) if exercise else None,
             "owner_chain": owners,
             "ownership_chain_gaps": chain_gaps,
             "current_owner": owner,
             "current_owner_observation": current,
             "current_owner_transition_unresolved": transition_unresolved,
             "last_observed_holder": last_holder,
-            "last_observed_holder_name": self.franchise_label(last_holder, events[-1].get('season')) if events and last_holder else None,
+            "last_observed_holder_name": historical_label(last_holder, last_transfer['season']) if last_holder else None,
             "events": readable_events,
             "exercised": bool(exercise), "conversion_state": "confirmed" if exercise else "not_confirmed_from_available_evidence", "selected_player_id": selected_player,
             "selected_player_url": f"/players/{selected_player.removeprefix('DTOS-P-')}" if selected_player else None,
             "selected_player_name": self.player_identity(selected_player)['display_label'] if selected_player else None,
             "selected_player_observation": self.current_asset_observation(selected_player) if selected_player else None,
             "slot_status": "determined" if exercise else "unknown",
-            "reconciliation_status": ("current_source_transition_unresolved" if transition_unresolved else "ownership_chain_gap" if chain_gaps else
-                                      "uncertain_chronology" if any(not e.get("occurred_at") for e in events if e["event_type"] not in {"pick_snapshot", "pick_exercise"}) else "verified" if owners else "no_historical_events"),
+            "reconciliation_status": ("current_source_transition_unresolved" if transition_unresolved else
+                                      "uncertain_chronology" if uncertain_chronology else "ownership_chain_gap" if chain_gaps else
+                                      "verified" if owners else "no_historical_events"),
             "provenance": ["Sleeper drafts", "Sleeper traded-pick transaction snapshots"],
         }
 

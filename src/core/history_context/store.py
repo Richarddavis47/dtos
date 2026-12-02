@@ -238,6 +238,31 @@ class CanonicalHistoryStore:
             families.add('playoff_result')
         return families
 
+    @staticmethod
+    def _current_transaction_periods(current, league_id, season, retained):
+        from .transaction_periods import compatible
+
+        active = current.get('league') or {}
+        buckets = current.get('season_transactions')
+        retained_league = retained.get('league') or active
+        if (not compatible(current, league_id, season)
+                or str(retained_league.get('league_id')) != str(league_id) or not isinstance(buckets, dict)):
+            return None, []
+        old_buckets = retained.get('transactions')
+        merged = dict(old_buckets) if isinstance(old_buckets, dict) else {}
+        last_valid = []
+        found = False
+        for key, value in buckets.items():
+            if not str(key).isdigit() or not 0 <= int(key) <= 18:
+                continue
+            found = True
+            key = str(int(key))
+            if not isinstance(value, list) and isinstance(merged.get(key), list):
+                last_valid.append(int(key))
+            else:
+                merged[key] = value
+        return (merged if found else None), last_valid
+
     def source_coverage(self, league_id: str, *, season: int | None = None) -> dict[str, Any]:
         """Bounded retained acquisition facts, without provider access or writes."""
         from .recovery import HistoricalCheckpoints
@@ -251,10 +276,14 @@ class CanonicalHistoryStore:
         for year in selected:
             cached = sleeper_season_cache.read(league_id, year)
             weeks, context = self._current_matchup_source(current, league_id, year)
-            if cached or weeks:
-                facts = dict(cached.facts) if cached else {'league': current.get('league') or {}}
+            facts = dict(cached.facts) if cached else {}
+            transactions, _ = self._current_transaction_periods(current, league_id, year, facts)
+            if cached or weeks or transactions is not None:
+                facts.setdefault('league', current.get('league') or {})
                 if weeks:
                     facts['matchups'] = {**(facts.get('matchups') or {}), **weeks}
+                if transactions is not None:
+                    facts['transactions'] = transactions
                 coverage = season_coverage(facts, year)
                 if weeks:
                     coverage['active_matchup_source'] = context
@@ -288,24 +317,12 @@ class CanonicalHistoryStore:
             # A current activity list is not proof that weekly buckets were acquired.
             if not league and str(current_year) == str(year):
                 league = current.get('league') or {}
-            retained_periods = []
-            used_current = False
             active = current.get('league') or {}
-            buckets = current.get('season_transactions')
-            if (str(current_year) == str(year) and str(active.get('league_id')) == str(league_id)
-                    and str(league.get('league_id')) == str(league_id) and isinstance(buckets, dict) and buckets):
-                merged = dict(facts.get('transactions') or {})
-                for key, value in buckets.items():
-                    if not str(key).isdigit() or not 0 <= int(key) <= 18:
-                        continue
-                    key = str(int(key))
-                    if not isinstance(value, list) and isinstance(merged.get(key), list):
-                        retained_periods.append(int(key))
-                    else:
-                        merged[key] = value
+            merged, retained_periods = self._current_transaction_periods(current, league_id, year, facts)
+            used_current = merged is not None
+            if used_current:
                 facts = {'league': active, 'transactions': merged}
                 league = active
-                used_current = True
             reference = next((r for r in chain.get('seasons') or [] if r.get('season') == year), {})
             declared_season = league.get('season', reference.get('season'))
             source_identity_compatible = (str(declared_season) == str(year) and bool(league.get('league_id') or reference.get('league_id'))
@@ -348,6 +365,22 @@ class CanonicalHistoryStore:
                 'cache_state': reference.get('cache_status') or ('retained' if facts else 'unknown')})
         return {'league_id': league_id, 'seasons': rows, 'provider_requests': 0,
                 'scope': 'Retained transaction acquisition only; no weekly scoring reconstruction.'}
+
+    def retained_franchise_label(self, league_id: str, season: int, franchise: str | None) -> str | None:
+        prefix = f'{league_id}:franchise:'
+        if not franchise or not franchise.startswith(prefix):
+            return None
+        source = sleeper_season_cache.sections(league_id, season, ('league', 'rosters', 'users'))
+        if str((source.get('league') or {}).get('season')) != str(season):
+            return None
+        matches = [row for row in object_rows(source.get('rosters'))
+                   if str(row.get('roster_id')) == franchise.removeprefix(prefix)]
+        owner = matches[0].get('owner_id') if len(matches) == 1 else None
+        users = [row for row in object_rows(source.get('users')) if owner and str(row.get('user_id')) == str(owner)]
+        if len(users) == 1:
+            user = users[0]
+            return mapping(user.get('metadata')).get('team_name') or user.get('display_name')
+        return None
 
     def historical_availability(self, league_id: str, season: int) -> dict[str, Any]:
         from .recovery import HistoricalCheckpoints
