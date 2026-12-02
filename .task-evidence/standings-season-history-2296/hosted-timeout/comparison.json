@@ -1,0 +1,90 @@
+{
+  "source": {
+    "head": "79eb552ef21cfd9688012ae109afa92656ffdc79",
+    "tree": "6ce3f0e50d93d473d061e117d30ea654aac7d4d1"
+  },
+  "tests": {
+    "start": 4596,
+    "stop": 4595
+  },
+  "last_test_started": {
+    "event": "start",
+    "test": "test_unmatched_import_recovery.UnmatchedImportRecoveryTests.test_native_browser_both_forms_recovery_links_keyboard_and_phones",
+    "time": 1796242979.3436167,
+    "pid": 198586,
+    "rss": 359645184,
+    "cgroup": 609161216
+  },
+  "local_same_test_seconds": 33.24901294708252,
+  "hosted_seconds_spent_after_start": 5311.162530899048,
+  "cgroup_peak": 1569366016,
+  "final_memory_events": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0,
+    "sock_throttled": 0
+  },
+  "last_sample_bytes": 680558592,
+  "last_sample_processes": [
+    {
+      "pid": 7,
+      "ppid": 1,
+      "name": "python",
+      "rss": 47706112,
+      "pss": 38429696,
+      "uss": 34222080
+    },
+    {
+      "pid": 16,
+      "ppid": 7,
+      "name": "python",
+      "rss": 41140224,
+      "pss": 35461120,
+      "uss": 33619968
+    },
+    {
+      "pid": 32,
+      "ppid": 16,
+      "name": "python",
+      "rss": 26456064,
+      "pss": 18646016,
+      "uss": 15720448
+    },
+    {
+      "pid": 198586,
+      "ppid": 32,
+      "name": "python",
+      "rss": 359727104,
+      "pss": 349842432,
+      "uss": 345030656
+    },
+    {
+      "pid": 208869,
+      "ppid": 198586,
+      "name": "MainThread",
+      "rss": 129368064,
+      "pss": 127028224,
+      "uss": 125980672
+    }
+  ],
+  "validator_timeout": "TimeoutExpired: Command '['/usr/local/bin/python', '-m', 'tools.validation.validate_release']' timed out after 9000 seconds",
+  "process_cleanup": {
+    "timeout_triggered": true,
+    "validator_pid": 16,
+    "descendant_count": 3,
+    "active_after_count": 0,
+    "active_after": [],
+    "discovery_complete": true,
+    "timeout_cleanup_complete": true
+  },
+  "conclusion": "The hosted run stopped making test progress in the unrelated account import recovery browser case. Its last memory sample includes a Python test process and Playwright driver without a Chromium child, and memory did not exhaust the limit. The evidence does not identify the exact blocked Playwright call. The same case passed the exact local full run. Retry only this hosted job on the identical source and limits.",
+  "hosted_independent_control": {
+    "job": "https://github.com/Richarddavis47/dtos/actions/runs/46950237459/job/143709103597",
+    "same_candidate": true,
+    "memory_limit": 2147483648,
+    "scope": "166-test Beginner Navigation batch includes the full account import recovery module. Batch passed in 216.342 seconds under the established browser image. This separate job does not replace the full hosted canonical run."
+  }
+}
