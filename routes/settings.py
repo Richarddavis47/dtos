@@ -8,12 +8,52 @@ from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
 from app_metadata import BUILD_NUMBER, PRODUCT_VERSION, repository_metadata
-from src.core.data_platform import data_platform
+from src.core.history_context.coverage import list_state
+from src.core.history_context.transaction_periods import admitted_metadata, compatible
 
 
 EnsureFresh = Callable[[], Awaitable[None]]
 RequireData = Callable[[], dict[str, Any]]
 PageRenderer = Callable[[str, str], HTMLResponse]
+
+
+def _transaction_source_status(data: dict[str, Any]) -> str:
+    week = data.get('week')
+    if type(week) is not int or not 0 <= week <= 18:
+        return 'The league week is not confirmed yet.'
+    league = data.get('league') or {}
+    league_id, season = league.get('league_id'), league.get('season')
+    if not league_id or not season or not compatible(data, league_id, season):
+        return f'DTOS has not prepared transaction coverage for Week {week}.'
+    period = (admitted_metadata(data, league_id, season).get('periods') or {}).get(str(week), {})
+    buckets = data.get('season_transactions')
+    buckets = buckets if isinstance(buckets, dict) else {}
+    rows = buckets.get(str(week), buckets.get(week))
+    evidence = list_state(rows, supplied=str(week) in buckets or week in buckets)
+    if period.get('state') == 'failed':
+        suffix = ' Last checked evidence remains available.' if period.get('retained_last_valid') and evidence in {'observed', 'observed_empty'} else ''
+        return f'The latest Week {week} transaction check failed.' + suffix
+    if period.get('state') in {'unavailable', 'malformed'} or evidence in {'unavailable', 'malformed'}:
+        return f'Sleeper did not return a usable transaction list for Week {week}.'
+    if period.get('state') in {'observed', 'observed_empty'} and period['state'] != evidence:
+        return f'DTOS could not verify the prepared transaction list for Week {week}.'
+    if evidence == 'observed_empty':
+        return (f'Sleeper returned no transactions for Week {week}.' if period.get('state') == 'observed_empty'
+                else f'The retained Week {week} transaction list is empty. Its check date is not recorded.')
+    if evidence == 'observed':
+        return f'{len(rows)} transaction records are available for Week {week}.'
+    return f'DTOS has not prepared transaction coverage for Week {week}.'
+
+
+def _price_source_status(row: dict[str, Any]) -> str:
+    if row.get('status') == 'failed':
+        return ('The latest refresh failed. Last checked evidence remains available.'
+                if row.get('refresh_result') == 'cached_fallback' else
+                'The latest refresh failed. No earlier values are available from this source.')
+    count = row.get('records_retrieved')
+    if row.get('status') == 'healthy' and type(count) is int and count >= 0:
+        return f'{count} records matched the last successful check.'
+    return 'DTOS has not prepared coverage from this source yet.'
 
 
 def create_settings_router(
@@ -43,10 +83,13 @@ def create_settings_router(
             f'<span class="pill">{escape(str(position))}</span>'
             for position in data["roster_positions"]
         )
-        platform_health = data_platform.health()
+        provider_status = (data.get('market_data') or {}).get('provider_status') or {}
+        prepared_status = [('Sleeper transactions', _transaction_source_status(data))]
+        prepared_status.extend((name, _price_source_status(provider_status.get(name) or {}))
+                               for name in ('DynastyProcess', 'FantasyCalc'))
         provider_rows = "".join(
-            f"<tr><td>{escape(str(name))}</td><td>{escape(str(row['status'].value))}</td><td>{escape(str(row['licensing_tier'].value))}</td><td>{escape(str(row['freshness']))}</td><td>{escape(str((platform_health['reliability'].get(name) or {}).get('score', 'Not measured')))}</td><td>{escape(str(row['failure_reason'] or 'None'))}</td><td>{escape(str(row['next_refresh'] or 'Not scheduled'))}</td></tr>"
-            for name, row in sorted(platform_health["providers"].items())
+            f"<tr><th scope='row'>{escape(name)}</th><td>{escape(status)}</td></tr>"
+            for name, status in prepared_status
         )
         body = f"""
 <h2>Your league rules</h2>
@@ -65,7 +108,7 @@ def create_settings_router(
       <tr><td>Latest commit</td><td>{escape(commit)}</td></tr>
     </tbody></table>
   </div>
-<div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Source access, freshness and any failures are listed below. Disabled sources do not block DTOS.</p><table><thead><tr><th>Provider</th><th>Status</th><th>Licensing</th><th>Freshness</th><th>Reliability</th><th>Missing Configuration / Failure</th><th>Next Refresh</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
+<div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
 """
         return page("League Settings", body)
 

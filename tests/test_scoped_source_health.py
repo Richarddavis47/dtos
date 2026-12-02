@@ -153,3 +153,41 @@ class ScopedSourceHealthTests(unittest.TestCase):
         self.assertNotIn('this legacy context does not attach a production window', response.text)
         self.assertIn('18.00 fantasy points per score observation', response.text)
         self.assertIn('8 of 8 completed-week score observations', response.text)
+
+    def test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence(self):
+        from fastapi.responses import HTMLResponse
+        from routes.settings import create_settings_router
+        from src.core.history_context.transaction_periods import current_period_metadata, record_period
+        self.data['league_settings'] = {}
+        self.data['roster_positions'] = ['QB']
+        self.data['week'] = 9
+        self.data['season_transactions'] = {'9': []}
+        self.data['transaction_acquisition'] = current_period_metadata(self.data, 9, [], native.STAMP)
+        self.data['market_data']['provider_status']['FantasyCalc'] = {
+            'status':'healthy', 'refresh_result':'success', 'records_retrieved':0}
+        self.data['market_data']['provider_status']['DynastyProcess'] = {
+            'status':'failed', 'refresh_result':'cached_fallback', 'records_retrieved':2,
+            'reason':'Private diagnostics must stay out of customer pages'}
+        app = FastAPI()
+        app.include_router(create_settings_router(
+            ensure_fresh=AsyncMock(), require_data=lambda:self.data, page=lambda _, body:HTMLResponse(body)))
+        with TestClient(app) as client:
+            page = client.get('/settings').text
+            self.assertIn('Sleeper returned no transactions for Week 9.', page)
+            self.assertIn('0 records matched the last successful check.', page)
+            self.assertIn('The latest refresh failed. Last checked evidence remains available.', page)
+            self.assertNotIn('Private diagnostics', page)
+            self.data['season_transactions']['9'] = [{'transaction_id':'fixture conflict'}]
+            self.assertIn('could not verify the prepared transaction list', client.get('/settings').text)
+            self.data['season_transactions']['9'] = []
+            self.data['transaction_acquisition'] = record_period(
+                self.data['transaction_acquisition'], 9, [], observed_at=native.STAMP, state='failed', retained=True)
+            self.assertIn('The latest Week 9 transaction check failed. Last checked evidence remains available.', client.get('/settings').text)
+            self.data['league']['league_id'] = 'Different'
+            self.data['season_transactions'] = {}
+            self.data['market_data'] = {}
+            page = client.get('/settings').text
+            self.assertIn('DTOS has not prepared transaction coverage for Week 9.', page)
+            self.assertNotIn('Sleeper returned no transactions', page)
+            self.data['transaction_acquisition'] = current_period_metadata(self.data, 9, None, native.STAMP)
+            self.assertIn('Sleeper did not return a usable transaction list', client.get('/settings').text)

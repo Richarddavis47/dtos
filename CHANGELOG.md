@@ -1,3 +1,9 @@
+## v1.22.79 / build 2294 — Manager and source evidence
+
+- Explain when prepared team evidence changes during a Home brief read.
+- Keep the verified manager profile available when an earlier saved grade cannot be verified.
+- Show league-scoped transaction coverage and prepared Market refresh results in Settings.
+
 ## v1.22.78 / build 2293 — Pick and transaction evidence
 
 - Transactions distinguish a retrieved empty week from unverified coverage, include restored current-season periods, and honor status filters in current activity.

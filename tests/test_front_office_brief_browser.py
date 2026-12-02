@@ -167,7 +167,7 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
             browser = launch_chromium(pw, headless=True)
             try:
                 for width, height in ((320,432),(375,667),(390,844),(1280,900)):
-                    states = ('loading', 'expired', 'empty', 'error')
+                    states = ('loading', 'expired', 'empty', 'error', 'source_changed')
                     for state in (*states, 'insufficient') if width == 390 else states:
                         page = f.f.browser_page(browser, width, height)
                         generated = []
@@ -177,6 +177,9 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
                                 return  # Hold the actual read at a deterministic transport barrier.
                             if state == 'error':
                                 return route.fulfill(status=503, content_type='application/json', body='{}')
+                            if state == 'source_changed':
+                                return route.fulfill(status=409, content_type='application/json',
+                                                     body='{"detail":"Do not display the raw response"}')
                             return route.fallback()
                         page.route('**/api/trades/home-opportunities?*', controlled)
                         if state == 'expired':
@@ -204,6 +207,11 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
                                 self.assertIn('could not be loaded', text)
                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
                                 self.assertEqual(page.locator('#home-priority h3').inner_text(), 'Team brief couldn’t load')
+                            elif state == 'source_changed':
+                                self.assertIn('Team data changed', text)
+                                self.assertEqual(page.locator('#home-priority h3').inner_text(), 'Team data changed')
+                                self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
+                                self.assertNotIn('Do not display the raw response', text)
                             elif state == 'empty':
                                 self.assertIn('No actionable insight qualifies', text)
                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)

@@ -214,7 +214,14 @@ class FOISDeltaHistoryHTTPTests(unittest.TestCase):
                         for read in (repo.timeline, repo.timeline_summary):
                             with self.assertRaisesRegex(ValueError, 'delta'):
                                 read('A', 'gm', FOIS_MODEL_VERSION)
-                        for path in paths:
+                        profile = client.get(paths[0])
+                        self.assertEqual(profile.status_code, 200)
+                        self.assertIn('Earlier manager grades could not be verified', profile.text)
+                        self.assertIn('RETAINED / NOT REVALIDATED', profile.text)
+                        self.assertIn('Manager grade · FOIS', profile.text)
+                        self.assertNotIn('data-fois-history-count=', profile.text)
+                        self.assertNotIn('data-fois-history="true"', profile.text)
+                        for path in paths[1:]:
                             response = client.get(path)
                             self.assertEqual(response.status_code, 503, path)
                             self.assertIn('invalid retained delta', response.json()['detail'])
