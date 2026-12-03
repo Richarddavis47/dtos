@@ -25,6 +25,7 @@ COMPACT_TREND_FIELDS = (
     "comparison_end_at",
     "current_qualification",
     "comparison_units",
+    "comparison_providers",
 )
 
 
@@ -100,6 +101,7 @@ class MarketTrend:
     comparison_end_at: str | None = None
     current_qualification: str | None = None
     comparison_units: str | None = None
+    comparison_providers: tuple[str, ...] = ()
     schema_version: str = TREND_SCHEMA_VERSION
     method_version: str = TREND_METHOD_VERSION
 

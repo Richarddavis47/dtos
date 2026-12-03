@@ -27,7 +27,8 @@ from tests.html_document import _Document, _elements, _text
 class MarketHistoryFixture:
     """Existing real producers, stores and Market routes with disposable evidence."""
     def __init__(self, case, *, points=((1200, '2026-07-01'), (1440, '2026-07-02')),
-                 current_raw=2400, league='2300000000000000001', page=None, picks=False, raw_trend=None):
+                 current_raw=2400, league='2300000000000000001', page=None, picks=False, raw_trend=None,
+                 superflex=False):
         self.temp = TemporaryDirectory()
         case.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
@@ -41,6 +42,8 @@ class MarketHistoryFixture:
         # conversion to their different lineup/scoring rules.
         self.data['league'] = {'league_id': league, 'name': 'Disposable Market league',
             'season': '2026', 'roster_positions': ['QB','RB','WR','TE','FLEX','K','DEF','BN']}
+        if superflex:
+            self.data['league']['roster_positions'].append('SUPER_FLEX')
         self.data['players'] = deepcopy(self.data['normalized_players'])
         if raw_trend is not None:
             self.data['market_data']['providers']['FantasyCalc']['1']['trend_30_day'] = raw_trend
@@ -85,7 +88,8 @@ class MarketHistoryFixture:
         return data, asset
 
     def add_point(self, identity, raw, day, *, trigger=CheckpointTrigger.SEASON_START,
-                  quote_day=None, context='fixture', semantics=None, asset_id='player:1'):
+                  quote_day=None, context='fixture', semantics=None, asset_id='player:1',
+                  confidence=80):
         data, asset = self.priced_data(raw)
         stamp = day+'T12:00:00+00:00'
         quote_stamp = (quote_day or day)+'T12:00:00+00:00'
@@ -96,7 +100,7 @@ class MarketHistoryFixture:
                 'comparison_semantics': {**row.metadata['comparison_semantics'], **semantics}})
                 for row in observations)
         value = data['valuation_intelligence']['assets'][asset_id]['valuation_layers']['market_value']['value']
-        point = replace(checkpoint(identity, value, stamp), trigger_type=trigger,
+        point = replace(checkpoint(identity, value, stamp), trigger_type=trigger, confidence=confidence,
                         asset_id=asset_id, asset_type='future_pick' if asset_id.startswith('pick:') else 'player')
         return self.memory.put_sparse(point, market_context_id=context, provider_evidence=observations)
 
@@ -112,6 +116,43 @@ class MarketHistoryFixture:
 
 
 class MarketHistoryCoverageTests(unittest.TestCase):
+    def test_audit_price_without_history_and_history_only_provider_attribution(self):
+        allen = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=True)
+        self.assertEqual(allen.trend()['current_value'], 865)
+        self.assertIsNone(allen.trend()['magnitude'])
+        self.assertIn('Market value:</b> 865', allen.html())
+        self.assertIn('not enough compatible dated evidence', allen.html())
+
+        maye = MarketHistoryFixture(self, points=((8268, '2026-08-24'),),
+                                    current_raw=7800, league='2300000000000000002')
+        maye.add_point('maye-latest', 7800, '2026-08-31', confidence=95)
+        trend = maye.trend()
+        self.assertEqual((trend['current_value'], trend['magnitude'], trend['comparison_scope']),
+                         (650, -39, 'history_only'))
+        self.assertEqual([point['value'] for point in trend['checkpoints']], [689, 650])
+        self.assertEqual(trend['comparison_providers'], ['FantasyCalc'])
+        html = maye.html()
+        self.assertIn('Market value:</b> 650', html)
+        self.assertIn('-39.00 Market points', html)
+        self.assertIn('Comparison source: FantasyCalc', html)
+
+    def test_same_instant_snapshots_cannot_establish_zero_movement(self):
+        fixture = MarketHistoryFixture(self, points=((7800, '2026-08-31'),), current_raw=7800)
+        fixture.add_point('same-observation-instant', 7800, '2026-08-31', confidence=95)
+        trend = fixture.trend()
+        self.assertEqual(trend['checkpoint_count'], 2)
+        self.assertEqual(len({point['observed_at'] for point in trend['checkpoints']}), 1)
+        self.assertIsNone(trend['magnitude'])
+        self.assertNotIn('+0.00 Market points', fixture.html())
+        self.assertIn('These checkpoints share one observation time.', fixture.html())
+
+        fixture.add_point('separate-earlier-observation', 7800, '2026-08-24')
+        trend = fixture.trend()
+        self.assertEqual(trend['magnitude'], 0)
+        self.assertNotEqual(trend['comparison_start_at'], trend['comparison_end_at'])
+        self.assertEqual(trend['direction'], 'insufficient_evidence')
+        self.assertIn('+0.00 Market points', fixture.html())
+
     def test_new_checkpoint_invalidates_both_html_caches_without_price_refresh(self):
         f = MarketHistoryFixture(self)
         before = f.html()

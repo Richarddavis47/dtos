@@ -143,6 +143,7 @@ def movement_inputs(rows, selected=""):
         "comparison_end_at",
         "checkpoint_count",
         "comparison_scope",
+        "comparison_providers",
         "current_qualification",
     )
     result = []
@@ -209,14 +210,10 @@ def movement_view(
             and "TRADE_FOR" in resolved.get("actions", ())
         )
         token = handoff_token(market_data or data, need, identity) if related else None
-        providers = ((trend.get("provenance") or {}).get("current_evidence") or {}).get(
-            "providers"
-        ) or ()
+        providers = trend.get("comparison_providers") or ()
         source = (
             "Canonical Market · " + ", ".join(str(p)[:80] for p in providers[:5])
-            if providers
-            and (trend.get("provenance") or {}).get("current_endpoint_comparable")
-            else "Retained canonical Market observations; provider identities are not included in this summary"
+            if providers else "Retained canonical Market observations"
         )
         href = (
             "/trades/trade-for?"
