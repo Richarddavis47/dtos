@@ -5,12 +5,14 @@ Explicit harness pressure is included in raw cgroup usage without deductions.
 """
 import argparse
 import asyncio
+from datetime import datetime, timezone
 import gc
 import hashlib
 import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -23,6 +25,19 @@ import zipfile
 STUDY_SHA256 = "df5c88eda13a0671104c76a943b05032d7adfa089d11e738785b11e35a932439"
 LIMIT = 2 * 1024**3
 MIB = 1024**2
+FIXTURE_SYNC_TIMESTAMP = re.compile(rb'("last_sync"\s*:\s*")([0-9T:.+\-]+)(")')
+
+
+def refresh_fixture_cache_timestamp(path: Path, timestamp: str) -> str:
+    """Date the disposable cache envelope without changing its league data."""
+    original = path.read_bytes()
+    matches = list(FIXTURE_SYNC_TIMESTAMP.finditer(original))
+    assert len(matches) == 1, path
+    start, end = matches[0].span(2)
+    replacement = timestamp.encode("ascii")
+    assert len(replacement) == end - start
+    path.write_bytes(original[:start] + replacement + original[end:])
+    return original[start:end].decode("ascii")
 
 
 def main():
@@ -48,6 +63,14 @@ def main():
         for name in ('oneqb.json', 'superflex.json', 'projections.sqlite3'):
             with archive.open('granite-scale/' + name) as reader, (root/name).open('wb') as writer:
                 shutil.copyfileobj(reader, writer)
+    # The sealed archive supplies the payload and memory footprint. Its
+    # original last_sync eventually expires under the real retention guard.
+    timestamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    result['fixture_cache_envelopes'] = {
+        name: {'archived_last_sync': refresh_fixture_cache_timestamp(root/name, timestamp),
+               'disposable_last_sync': timestamp}
+        for name in ('oneqb.json', 'superflex.json')
+    }
     for key in ('CACHE', 'METADATA_DB', 'INTELLIGENCE_CHECKPOINT', 'FOIS_DB', 'HISTORY_DB', 'ACCOUNT_DB'):
         os.environ['DTOS_' + key + '_FILE'] = str(root / (key.lower() + '.sqlite3'))
     os.environ.update(DTOS_PROJECTION_DB_FILE=str(root/'projections.sqlite3'),
