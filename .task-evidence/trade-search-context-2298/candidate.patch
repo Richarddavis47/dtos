@@ -1,0 +1,931 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7f2090c..c43652f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.83 / build 2298 — Trade search goals and targets
++
++- Show the active search goal and its origin beside the search button. Temporary goals stay with Recommended, Trade For or Trade Away.
++- Open targeted shortcuts with the exact player or pick ready to review. Changing the search target keeps the Evaluate draft and waits for an explicit search.
++- Label results with the goal and target submitted. Keep earlier searches available with their original context and reject responses from an abandoned search.
++
+ ## v1.22.82 / build 2297 — Future draft pick tiers
+ 
+ - Estimate the tier of every supported future pick from its original franchise’s latest verified standings. Show the standings season so a later-class estimate has a clear basis.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index efbdfa0..935d12a 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.83 / build 2298 — Trade search goals and targets
++
++- Show the active search goal and its origin beside the search button. Temporary goals stay with Recommended, Trade For or Trade Away.
++- Open targeted shortcuts with the exact player or pick ready to review. Changing the search target keeps the Evaluate draft and waits for an explicit search.
++- Label results with the goal and target submitted. Keep earlier searches available with their original context and reject responses from an abandoned search.
++
+ ## v1.22.82 / build 2297 — Future draft pick tiers
+ 
+ - Estimate the tier of every supported future pick from its original franchise’s latest verified standings. Show the standings season so a later-class estimate has a clear basis.
+diff --git a/app_metadata.py b/app_metadata.py
+index 6a2f5dc..b7677c0 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.82"
+-PRODUCT_VERSION = "1.22.82"
+-BUILD_NUMBER = 2297
+-RELEASE_CODENAME = "Future Draft Pick Tiers"
++VERSION = "1.22.83"
++PRODUCT_VERSION = "1.22.83"
++BUILD_NUMBER = 2298
++RELEASE_CODENAME = "Trade Search Goals and Targets"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/trade_workspace.py b/components/trade_workspace.py
+index 3b203c7..a611948 100644
+--- a/components/trade_workspace.py
++++ b/components/trade_workspace.py
+@@ -67,6 +67,12 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+         optional_search = (f'<details id="trade-search-options"><summary id="recommendation-protection-count">Protect assets &amp; options · none</summary>{search_protections}{recommended_controls}{pick_options}</details>'
+             '<section id="recommendation-protection-selection" class="tw-search-protections" aria-label="Selected outgoing protections" hidden><ul id="recommendation-protection-list" aria-label="Temporary outgoing protections"></ul><button id="recommendation-protection-clear" type="button" hidden disabled>Clear search protections</button></section>')
+     intent_nav = f'<nav class="tw-intent-nav" aria-label="Trade purpose"><a href="/trades/recommended?front_office={active}" {"aria-current=page" if is_discovery else ""}>Find a trade</a><a href="/trades/calculator?front_office={active}" {"aria-current=page" if not is_discovery else ""}>Evaluate an offer</a></nav>'
++    target_control = ('<div class="tw-partner-controls"><label for="trade-search-target">Search target</label>'
++                      '<select id="trade-search-target" disabled><option value="">Choose an exact player or pick</option></select></div>'
++                      if workflow in ('shop', 'trade-for') else '')
++    if is_discovery:
++        strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')
++    intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>'
+     primary = discovery
+     next_ideas = '<button id="recommendation-refresh" type="button" disabled hidden aria-describedby="recommendation-status">Show Next 5</button>' if workflow == 'recommended' else ''
+     tray = '<div id="trade-tray" class="tw-tray" hidden><span id="trade-tray-text"></span><button id="trade-tray-view" type="button">View Trade</button></div>'
+@@ -86,18 +92,18 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+ {heading}
+ {intent_nav}
+ <p id="trade-context" class="muted">Loading current league assets…</p>
+-<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}</div>
++{"" if is_discovery else intent_controls}
+ {position_controls}
+ {optional_search}
+ <section id="trade-target" class="tw-target" hidden aria-label="Selected trade target"></section>
+-{f'<div class="tw-primary-actions">{primary}{next_ideas}</div>' if primary or next_ideas else ''}
++{f'<section aria-label="Search goal and target">{intent_controls}<div class="tw-primary-actions">{primary}{next_ideas}</div></section>' if is_discovery else ''}
+ <p id="recommendation-status" class="ds-inline-feedback" role="status" aria-live="off" aria-atomic="true">Preparing current league assets…</p>
+ <p id="trade-search-readiness" class="ds-inline-feedback">Search capacity will be checked when you generate or evaluate.</p>
+ <button id="trade-cancel" type="button" hidden>Cancel current operation</button>
+ <span id="trade-results-home"></span><section id="trade-result" role="status" aria-live="polite" tabindex="-1" hidden></section>
+ <section id="trade-comparison-tray" class="tw-comparison-tray" aria-label="Selected offers for comparison" aria-live="polite" hidden></section>
+ <section id="trade-comparison" class="tw-comparison" aria-labelledby="trade-comparison-heading" hidden></section>
+-{'<details id="recommendation-previous" hidden><summary>Earlier search · not revalidated</summary><p>Earlier offers have not been searched with the current filter. Your Evaluate draft is unchanged.</p><div id="recommendation-previous-offers"></div></details>' if workflow == 'recommended' else ''}
++{'<details id="recommendation-previous" hidden><summary>Earlier search · not revalidated</summary><p>Earlier offers belong to the recorded search.</p><div id="recommendation-previous-offers"></div></details>' if is_discovery else ''}
+ {tray}
+ {'<details id="trade-asset-options"><summary>Players, picks and protections · optional</summary>' if workflow == 'recommended' else ''}
+ {partner_controls}
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index d5b9853..611d8e9 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -86,18 +86,28 @@
+     } catch (_) { button.textContent = 'Unable to open this proposal. Refresh the page and try again.'; button.disabled = false; }
+   });
+   const root = document.getElementById('trade-builder');
+-  const manualMarketEntry = Boolean(document.getElementById('market-trade-origin'));
+   if (!root) return;
+   const tabOwner = tradeTabOwner();
+   const replacePage = url => window.dtosNavigation ? window.dtosNavigation.replace(url) : location.replace(url);
+   const el = id => document.getElementById(id), active = Number(root.dataset.frontOffice);
+   const savedOfferId = new URL(location.href).searchParams.get('shortlist');
+-  const comparisonTargetEntry = new URL(location.href).searchParams.get('choose_target') === '1';
+   const calculator = root.dataset.tradeWorkflow === 'calculator';
+   const marketEditor = calculator || root.dataset.tradeWorkflow === 'create';
+   const flow = calculator ? 'create' : root.dataset.tradeWorkflow.replace('-', '_');
+   let workspace, revision = 0, runSequence = 0, side = root.dataset.tradeWorkflow === 'trade-for' ? 'received' : 'sent', busy = false, entryBlocked = false, departed = false;
+   let balanceRequest = null, activeRequest = null, navigationHandoff = false;
++  const targeted = flow === 'shop' || flow === 'trade_for';
++  const discoveryFlow = targeted || flow === 'recommended';
++  const goalLabels = {'WIN NOW': 'Win Now', RETOOL: 'Retool', REBUILD: 'Rebuild', '': 'No explicit goal'};
++  let savedGoal = '', savedGoalOrigin = '', draftGoal = '', workflowGoals = {}, displayedSearch = null;
++  const goalOrigin = () => Object.hasOwn(workflowGoals, flow) ? 'Temporary override for this workflow' : savedGoalOrigin;
++  const targetId = () => flow === 'shop' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
++  const targetOwner = id => workspace.teams.find(t => t.assets.some(a => a.asset_id === id));
++  function searchLabel(run) {
++    const goal = run ? (goalLabels[run.goal] || 'Goal not recorded') : 'Goal not recorded';
++    return 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
++      + (run?.target ? ' · Target: ' + run.label + ' · Exact asset: ' + run.target : '');
++  }
+   let balanceFeedback = null;
+   let searchFeedback = null;
+   function searchStatus(text, state, offerRevision = revision, requestGeneration = runSequence) {
+@@ -221,7 +231,9 @@
+       teamNeedChoice: session.teamNeedChoice || null,
+       assistOpen: !el('trade-assist').hidden, reviewOpen: !el('trade-review').hidden,
+       details: Object.fromEntries(['trade-asset-options','trade-search-options','shop-refinements'].map(id => [id, !!el(id)?.open]))};
+-    const draft = {...draftSession, valuationMode, tabOwner, navigationView, strategy: el('trade-strategy').value, ownership: workspace.workspace_context.ownership_generation};
++    const strategy = el('trade-strategy').value;
++    const draft = {...draftSession, valuationMode, tabOwner, navigationView, workflowGoals, strategy,
++      draftGoal: discoveryFlow ? draftGoal : strategy, ownership: workspace.workspace_context.ownership_generation};
+     try {
+       draft.savedAt = Date.now();
+       sessionStorage.setItem(storageKey(), JSON.stringify(draft));
+@@ -235,7 +247,7 @@
+     // reload/history may restore it, and only under fresh server authorization.
+     try { history.replaceState({...history.state, dtosTrade: {
+       binding: workspace.workspace_context.binding, workflow: flow,
+-      preload: root.dataset.preloadAsset, draft: {...draft, recommendedSearch: null, comparisonOffers: null}
++      preload: root.dataset.preloadAsset, draft: {...draft, recommendedSearch: null, targetedSearch: null, comparisonOffers: null}
+     }}, ''); } catch (_) { /* History-disabled browsing still works. */ }
+   }
+   function retainedDraft() {
+@@ -301,10 +313,12 @@
+   function previousSearch() {
+     const panel = el('recommendation-previous'), out = el('recommendation-previous-offers');
+     if (!panel || !out) return;
+-    const prior = session.recommendedSearch;
++    const prior = flow === 'recommended' ? session.recommendedSearch : session.targetedSearch?.workflow === flow ? session.targetedSearch : null;
+     out.replaceChildren(); panel.hidden = !prior;
+     if (!prior) return;
+-    out.append(node('p', `Earlier search: ${prior.position || 'all positions'} · ${prior.type || 'all'} opportunities. ${prior.count} offers in the saved result; up to eight offer contexts retained for review.`));
++    out.append(node('p', searchLabel(prior.context), 'tw-search-context'));
++    if (flow === 'recommended') out.append(node('p', `Earlier search: ${prior.position || 'all positions'} · ${prior.type || 'all'} opportunities. ${prior.count} offers in the saved result; up to eight offer contexts retained for review.`));
++    if (targeted) out.append(node('p', `${prior.count} offers from the previous search.`));
+     appliedProtections(out, prior.protections);
+     for (const context of prior.offers || []) {
+       if (context.identity?.binding !== workspace.workspace_context.binding) continue;
+@@ -328,7 +342,36 @@
+     previousSearch(); persist(); paint();
+     searchStatus('Search filter changed. Earlier offers are separate; no new search has run.', 'ready');
+   }
+-  function toggle(which, id) { if (busy) return; const required = which === 'sent' ? session.requiredOutgoingAsset : session.requiredIncomingAsset; if (id === required && selected[which].includes(id)) return message('The required target stays fixed. Choose Build My Own to change the trade objective.', true); if (selected[which].includes(id)) selected[which] = selected[which].filter(x => x !== id); else if (!selected.sent.includes(id) && !selected.received.includes(id)) selected[which].push(id); changed(); if (!manualMarketEntry && ((flow === 'shop' && which === 'sent' && selected.sent.length === 1) || (flow === 'trade_for' && which === 'received' && selected.received.length === 1))) run('generate'); }
++  function searchControlsChanged(text) {
++    cancelBalance(); revision++; lastOffers = null; lastOffersIsBalance = false;
++    hasDiscovered = false; displayedFamilies = []; excludedFamilies.clear(); searchExhausted = false;
++    // Keep the recorded draft assessment, but retire its current-result slot.
++    el('trade-evaluation-retained')?.remove();
++    delete el('trade-result').dataset.assessment;
++    el('trade-result').hidden = true;
++    previousSearch(); paint(); persist();
++    searchStatus(text || 'Search inputs changed. Choose Find offers to search again.', 'ready');
++  }
++  function chooseTarget(id) {
++    if (flow === 'shop') session.requiredOutgoingAsset = id || null;
++    else session.requiredIncomingAsset = id || null;
++    if (flow === 'shop') session.requiredIncomingAsset = null;
++    else session.requiredOutgoingAsset = null;
++    session.originWorkflow = flow;
++    session.shopScopeAsset = flow === 'shop' ? id : null;
++    entryBlocked = false;
++    searchControlsChanged('Target changed. Review the goal and choose Find offers.');
++  }
++  function toggle(which, id) {
++    if (busy) return;
++    const required = which === 'sent' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
++    if (id === required && selected[which].includes(id))
++      return message(targeted ? 'Use Search target to change the required asset.' : 'The required target stays fixed. Choose Build My Own to change the trade objective.', true);
++    if (selected[which].includes(id)) selected[which] = selected[which].filter(x => x !== id);
++    else if (!selected.sent.includes(id) && !selected.received.includes(id)) selected[which].push(id);
++    if (targeted && !targetId() && which === (flow === 'shop' ? 'sent' : 'received') && selected[which].includes(id)) chooseTarget(id);
++    changed();
++  }
+   function lockDetail(id) {
+     const meanings = [];
+     const kind = asset(id)?.kind || id.split(':')[0];
+@@ -459,11 +502,11 @@
+     board('sent'); board('received');
+     el('trade-clear-package').hidden = !session.requiredOutgoingAsset && !session.requiredIncomingAsset;
+     root.querySelectorAll('[data-side]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.side === side)));
+-    const targetBox = el('trade-target'), targetId = session.requiredIncomingAsset || session.requiredOutgoingAsset, target = asset(targetId);
++    const targetBox = el('trade-target'), cardTarget = targeted ? targetId() : session.requiredIncomingAsset || session.requiredOutgoingAsset, target = asset(cardTarget);
+     targetBox.replaceChildren(); targetBox.hidden = !target || entryBlocked;
+     if (target && !entryBlocked) {
+       targetBox.append(node('h3', session.requiredOutgoingAsset ? 'Asset you are shopping' : 'Player or pick you want'), identity(target));
+-      const owner = workspace.teams.find(t => t.assets.some(a => a.asset_id === targetId));
++      const owner = targetOwner(cardTarget);
+       const targetActions = node('div', null, 'tw-target-actions');
+       const ownerLink = node('a', 'Current owner: ' + owner.team_name); ownerLink.href = '/teams/' + owner.roster_id; targetActions.append(ownerLink);
+       if (target.kind === 'player') { const dossier = node('a', 'Open player dossier'); dossier.href = '/players/' + encodeURIComponent(target.asset_id.replace(/^player:/, '')); targetActions.append(dossier); }
+@@ -476,9 +519,19 @@
+     const sent = totals('sent'), received = totals('received'), balance = el('trade-balance'); balance.replaceChildren(node('h3', 'Market Balance'), node('p', `You send: ${sent ?? 'Unavailable'} · You receive: ${received ?? 'Unavailable'}`), node('small', 'Neutral market relationship only — not the Trade Intelligence recommendation.'));
+     paintCalculator();
+     const leagueLabel = workspace.league_name || 'Selected league';
+-    el('trade-context').textContent = flow === 'shop' ? `Active league · ${leagueLabel} · Shop: ${team(session.shopSearchPartner)?.team_name || 'All eligible teams'}` : flow === 'recommended' ? `${team(active)?.team_name || 'Your franchise'} · Active league · ${leagueLabel}` : `${team(active)?.team_name || 'Your franchise'} → ${team(partner())?.team_name || 'Choose partner'} · Active league · ${leagueLabel}`;
++    const contextPartner = flow === 'trade_for' ? targetOwner(cardTarget) : team(partner());
++    el('trade-context').textContent = flow === 'shop' ? `Active league · ${leagueLabel} · Shop: ${team(session.shopSearchPartner)?.team_name || 'All eligible teams'}` : flow === 'recommended' ? `${team(active)?.team_name || 'Your franchise'} · Active league · ${leagueLabel}` : `${team(active)?.team_name || 'Your franchise'} → ${contextPartner?.team_name || 'Choose partner'} · Active league · ${leagueLabel}`;
+     if (el('trade-include-picks')) el('trade-include-picks').disabled = false;
+     el('trade-strategy').disabled = false;
++    if (discoveryFlow) {
++      el('trade-strategy-help').textContent = goalOrigin();
++      el('trade-goal-reset').hidden = !Object.hasOwn(workflowGoals, flow);
++    }
++    const targetPicker = el('trade-search-target');
++    if (targetPicker) {
++      targetPicker.disabled = false;
++      targetPicker.value = targetId() || '';
++    }
+     if (el('recommendation-filter')) el('recommendation-filter').disabled = false;
+     if (el('recommendation-position')) el('recommendation-position').disabled = busy;
+     if (el('recommendation-position-clear')) el('recommendation-position-clear').disabled = busy;
+@@ -1841,7 +1894,7 @@
+     out.append(comparison);
+     contextNotice(out, context, row.proposal);
+     const adopt = node('button', 'Use this offer in my draft'); adopt.type = 'button'; adopt.onclick = () => openOffer(row);
+-    const keep = node('button', lastOffers ? 'Back to offers' : 'Back to your draft'); keep.type = 'button'; keep.disabled = busy; keep.onclick = () => { session.previewProposal = null; persist(); if (lastOffers) offers(lastOffers, lastOffersIsBalance); else if (session.currentAssessment) showEvaluation(session.currentAssessment.evaluation, session.currentAssessment.opportunity, session.currentAssessment); else message('Original proposal kept.'); };
++    const keep = node('button', lastOffers ? 'Back to offers' : 'Back to your draft'); keep.type = 'button'; keep.disabled = busy; keep.onclick = () => { session.previewProposal = null; persist(); if (lastOffers) showOffers(lastOffers, lastOffersIsBalance, displayedSearch); else if (session.currentAssessment) showEvaluation(session.currentAssessment.evaluation, session.currentAssessment.opportunity, session.currentAssessment); else message('Original proposal kept.'); };
+     out.append(adopt, keep); focusResult();
+   }
+   function balanceMarketDisplay(balance, name) {
+@@ -2138,12 +2191,20 @@
+     }
+     if (body.search_evidence) { const detail = node('details'); detail.append(node('summary', 'Technical search details'), node('pre', JSON.stringify(body.search_evidence, null, 2))); out.append(detail); }
+   }
+-  function offers(body, isBalance = false) {
++  function showOffers(body, isBalance, search) {
++    displayedSearch = search;
++    offers(body, isBalance, search);
++    if (search) {
++      el('recommendation-previous').hidden = true;
++      el('trade-result').prepend(node('p', searchLabel(search), 'tw-search-context'));
++    }
++  }
++  function offers(body, isBalance, search) {
+     delete el('trade-result').dataset.assessment;
+     lastOffers = body; lastOffersIsBalance = isBalance;
+     if (isBalance) el('calculator-balance-status').after(el('trade-result'));
+     if (flow === 'recommended' && body.workflow === 'recommended') {
+-      session.recommendedSearch = {position: body.recommendation_position || '', type: body.recommendation_filter || 'all',
++      session.recommendedSearch = {context: search, position: body.recommendation_position || '', type: body.recommendation_filter || 'all',
+         protections: Array.isArray(body.constraints?.protected_assets) ? protectionFacts(body.constraints.protected_assets) : null,
+         count: (body.results || []).length + (body.exploratory_results || []).length,
+         offers: [...(body.results || []), ...(body.exploratory_results || [])].slice(0, 8).map(row => assessmentContext(row))};
+@@ -2214,6 +2275,8 @@
+         shop_position: el('shop-preference').value === 'position_need' ? el('shop-position').value : null};
+     }
+     if (path === 'generate' && flow === 'trade_for') { session.requiredIncomingAsset = session.requiredIncomingAsset || selected.received[0]; session.requiredOutgoingAsset = null; session.originWorkflow = 'trade_for'; }
++    if (path === 'generate' && flow === 'trade_for')
++      extra = {...extra, partner_roster_id: targetOwner(targetId())?.roster_id, asset_id: targetId()};
+     if (path === 'generate' && flow === 'recommended') extra = {...extra, partner_roster_id: 0, asset_id: null,
+       protected_assets: [...session.recommendationProtectedAssets],
+       recommendation_filter: el('recommendation-filter').value, recommendation_position: el('recommendation-position').value || null,
+@@ -2251,6 +2314,8 @@
+     // Freeze the exact request, including binding, anchors and locks. A retry
+     // must never reinterpret it under a newer navigation or strategy intent.
+     const requestPayload = {...payload(), ...extra};
++    const search = path === 'generate' ? {goal: requestPayload.strategy || '', origin: goalOrigin(),
++      target: requestPayload.asset_id || null, label: asset(requestPayload.asset_id) ? label(asset(requestPayload.asset_id)) : requestPayload.asset_id} : null;
+     if (path === 'generate') el('trade-results-home').after(el('trade-result'));
+     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
+     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
+@@ -2264,7 +2329,8 @@
+         message('Evidence refreshed. Checking the same request once more… Your proposal stays intact.');
+         body = await post(path, requestPayload, controller?.signal);
+       }
+-      if (started !== revision) return;
++      if (started !== revision || startedRun !== runSequence || departed) return;
++      if (search && body.target_asset_id && body.target_asset_id !== search.target) throw new Error('Search returned a different target. Run the search again.');
+       const validSearchRows = Array.isArray(body.results) || (flow === 'shop' && Array.isArray(body.markets) && body.markets.every(m => Array.isArray(m.returns)));
+       if (path === 'generate' && ((body.workflow != null && body.workflow !== flow) || !validSearchRows)) throw new Error('Search response was incomplete. Your offer is unchanged; try generating again.');
+       const completedOffers = body.results?.length ? body.results : (body.markets || []).flatMap(m => m.returns || []);
+@@ -2298,7 +2364,19 @@
+           context.previous_assessment = restoreContext(session.currentAssessment.previous_assessment || session.currentAssessment, false);
+         }
+         session.currentAssessment = context; persist(); review(); showEvaluation(body.evaluation, null, context); el('trade-result').after(el('trade-balancing'));
+-      } else offers(body, path === 'balance');
++      } else {
++        const context = path === 'generate' ? search : null;
++        if (context) {
++          if (targeted) {
++            const draft = {workflow: flow, context, count: body.count ?? completedOffers.length,
++              protections: protectionFacts(body.constraints?.protected_assets || requestPayload.protected_assets),
++              offers: [...completedOffers, ...(body.exploratory_results || [])].slice(0, 4).map(row => assessmentContext(row))};
++            session.targetedSearch = JSON.stringify(draft).length <= 260000 ? draft : {...draft, offers: []};
++            persist();
++          }
++        }
++        showOffers(body, path === 'balance', context);
++      }
+     } catch (error) { if (started === revision) {
+       const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : path === 'balance' && error instanceof TypeError ? 'Balancing could not connect. Your offer is unchanged. Try again.' : error.message;
+       if (path === 'balance') balanceStatus(feedback, started, startedRun);
+@@ -2370,7 +2448,7 @@
+     session.recommendationProtectedAssets = [];
+     cancelBalance(); revision++; runSequence++; busy = false;
+     selected.sent = []; selected.received = []; selected.partner = 0;
+-    for (const key of ['originalProposal','previewProposal','adoptedProposal','currentAssessment','requiredOutgoingAsset','requiredIncomingAsset','shopScopeAsset','recommendedSearch','teamNeedChoice']) session[key] = null;
++    for (const key of ['originalProposal','previewProposal','adoptedProposal','currentAssessment','requiredOutgoingAsset','requiredIncomingAsset','shopScopeAsset','recommendedSearch','targetedSearch','teamNeedChoice']) session[key] = null;
+     session.comparisonOffers = []; comparison?.refresh(); if (el('trade-comparison')) el('trade-comparison').hidden = true;
+     session.protectedAssets = []; session.excludedAssets = []; session.overrideSavedProtections = []; session.adjustmentConstraints = {};
+     for (const which of ['sent','received']) {filters[which].q = ''; filters[which].pos = 'ALL';}
+@@ -2436,8 +2514,24 @@
+     saveAdjustment();
+   });
+   root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = b.dataset.side; root.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); });
+-  el('trade-partner').onchange = () => { if (flow === 'shop') { session.shopSearchPartner = Number(el('trade-partner').value || 0); if (!selected.received.length) selected.partner = session.shopSearchPartner; changed(); if (session.requiredOutgoingAsset) run('generate'); return; } if (session.requiredIncomingAsset) { el('trade-partner').value = String(partner()); return message('The required target stays with its actual owner. Choose Build My Own to change the objective.', true); } setPartner(el('trade-partner').value); selected.received = []; changed(); if (flow === 'shop' && session.requiredOutgoingAsset) run('generate'); };
+-  el('trade-strategy').onchange = () => { el('trade-evaluation-retained')?.remove(); session.currentAssessment = null; cancelBalance(); revision++; session.previewProposal = null; lastOffers = null; lastOffersIsBalance = false; hasDiscovered = false; displayedFamilies = []; if (workspace) paint(); excludedFamilies.clear(); searchExhausted = false; el('trade-result').hidden = true; searchStatus('Strategy changed. Generate or evaluate again to use this goal; your assets are unchanged.', 'ready'); persist(); comparison?.refresh(); };
++  el('trade-partner').onchange = () => { if (flow === 'shop') { session.shopSearchPartner = Number(el('trade-partner').value || 0); if (!selected.received.length) selected.partner = session.shopSearchPartner; searchControlsChanged(); return; } if (session.requiredIncomingAsset) { el('trade-partner').value = String(partner()); return message('The required target stays with its actual owner. Choose Build My Own to change the objective.', true); } setPartner(el('trade-partner').value); selected.received = []; changed();  };
++  el('trade-strategy').onchange = () => {
++    if (discoveryFlow) {
++      workflowGoals[flow] = el('trade-strategy').value;
++      searchControlsChanged(flow === 'recommended' ? 'Strategy changed. Choose Generate Trades to search again.' : 'Strategy changed. Choose Find offers to search again.');
++      comparison?.refresh();
++      return;
++    }
++    el('trade-evaluation-retained')?.remove(); session.currentAssessment = null; cancelBalance(); revision++; session.previewProposal = null;
++    lastOffers = null; lastOffersIsBalance = false; el('trade-result').hidden = true;
++    paint(); searchStatus('Strategy changed. Evaluate again to use this goal.', 'ready'); persist(); comparison?.refresh();
++  };
++  if (discoveryFlow) el('trade-goal-reset').onclick = () => {
++    delete workflowGoals[flow];
++    el('trade-strategy').value = savedGoal;
++    searchControlsChanged('Team goal restored. Run a search to use it.');
++    comparison?.refresh();
++  };
+   // A document restored from browser history must not accept a response from
+   // work started before leaving it. Normal navigation loads fresh server context.
+   function retainNavigationView() {
+@@ -2531,7 +2625,22 @@
+         persist(); paint(); message('Valuation mode changed. Your exact offer is unchanged; reevaluate or run an explicit search.');
+       };
+     }
+-    if (window.dtosStrategy) el('trade-strategy').value = window.dtosStrategy.get(data.workspace_context);
++    if (window.dtosStrategy) savedGoal = window.dtosStrategy.get(data.workspace_context);
++    savedGoalOrigin = savedGoal ? (data.workspace_context.franchise_goal_revision > 0 ? 'Saved team strategy' : 'Retained team strategy') : 'Use supported team outlook when available';
++    draftGoal = savedGoal;
++    el('trade-strategy').value = savedGoal;
++    if (targeted) {
++      const picker = el('trade-search-target');
++      for (const owner of data.teams.filter(t => (t.roster_id === active) === (flow === 'shop'))) {
++        const group = node('optgroup'); group.label = owner.team_name;
++        for (const a of pickerAssets(owner.assets)) {
++          const text = a.kind === 'pick' ? label(a) + ' · Original roster ' + a.original_roster_id + ' · ' + a.asset_id : label(a);
++          const option = node('option', text); option.value = a.asset_id; group.append(option);
++        }
++        picker.append(group);
++      }
++      picker.onchange = () => chooseTarget(picker.value);
++    }
+     pickerOptions(el('trade-constraint-asset'), team(active)?.assets || []);
+     if (flow === 'recommended') {
+       el('recommendation-protection-asset').onchange = () => { el('recommendation-protection-add').disabled = busy || !el('recommendation-protection-asset').value; };
+@@ -2554,9 +2663,9 @@
+     }
+     if (flow === 'shop') {
+       pickerOptions(el('shop-protected'), team(active)?.assets || []);
+-      el('shop-preference').onchange = () => { session.shopPreference = el('shop-preference').value; changed(); if (session.requiredOutgoingAsset) run('generate'); };
+-      el('shop-position').onchange = () => { session.shopPosition = el('shop-position').value; changed(); if (session.requiredOutgoingAsset) run('generate'); };
+-      el('shop-protected').onchange = () => { session.protectedAssets = Array.from(el('shop-protected').selectedOptions, option => option.value); changed(); if (session.requiredOutgoingAsset) run('generate'); };
++      el('shop-preference').onchange = () => { session.shopPreference = el('shop-preference').value; searchControlsChanged(); };
++      el('shop-position').onchange = () => { session.shopPosition = el('shop-position').value; searchControlsChanged(); };
++      el('shop-protected').onchange = () => { session.protectedAssets = Array.from(el('shop-protected').selectedOptions, option => option.value); searchControlsChanged(); };
+     }
+     // Independent league drafts are retained within the bounded workspace cache.
+     for (const t of data.teams) if (t.roster_id !== active) { const option = node('option', t.team_name); option.value = t.roster_id; el('trade-partner').append(option); }
+@@ -2570,7 +2679,14 @@
+       }
+       // Results are retained separately from the draft, never relabeled under
+       // a new filter. Exact ownership/source checks still gate every operation.
+-      const retainedSearch = retainedDraft()?.recommendedSearch;
++      const retainedSearch = temporary?.tabOwner === tabOwner && !temporary?.endedAtHome ? temporary.recommendedSearch : null;
++      const earlierTarget = temporary?.tabOwner === tabOwner && !temporary?.endedAtHome ? temporary.targetedSearch : null;
++      if (earlierTarget && Array.isArray(earlierTarget.offers) && earlierTarget.offers.length <= 4 &&
++          JSON.stringify(earlierTarget).length <= 260000) session.targetedSearch = earlierTarget;
++      if (temporary?.tabOwner === tabOwner && !temporary?.endedAtHome) {
++        for (const mode of ['recommended', 'shop', 'trade_for'])
++          if (Object.hasOwn(goalLabels, temporary.workflowGoals?.[mode])) workflowGoals[mode] = temporary.workflowGoals[mode];
++      }
+       if (retainedSearch && Array.isArray(retainedSearch.offers) && retainedSearch.offers.length <= 8
+           && JSON.stringify(retainedSearch).length <= 520000 && !saved?.endedAtHome)
+         session.recommendedSearch = retainedSearch;
+@@ -2609,14 +2725,21 @@
+         // never a freshly validated assessment or an inferred endorsement.
+         if (session.previewProposal && !session.previewProposal.preview_context) session.previewProposal.preview_context = {...assessmentContext({proposal: session.previewProposal}), restored: true, stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
+         for (const key of ['protectedAssets', 'excludedAssets', 'overrideSavedProtections']) if (Array.isArray(saved[key])) session[key] = [...new Set(saved[key])];
+-        if (typeof saved.strategy === 'string' && Array.from(el('trade-strategy').options).some(o => o.value === saved.strategy)) {
+-          el('trade-strategy').value = saved.strategy;
++        const restoredGoal = saved.draftGoal ?? saved.strategy;
++        if (Object.hasOwn(goalLabels, restoredGoal)) {
++          draftGoal = restoredGoal;
++          if (!discoveryFlow) el('trade-strategy').value = draftGoal;
+         }
+         if (saved.ownership !== data.workspace_context.ownership_generation) message('Ownership has changed. Your proposal is retained for review; evaluation will identify any assets that moved.', true);
+       }
+     } catch (_) { /* No persisted draft is required. */ }
+-    let startTargetSearch = false;
+-    const preload = root.dataset.preloadAsset;
++    if (discoveryFlow) el('trade-strategy').value = workflowGoals[flow] ?? savedGoal;
++    previousSearch();
++    const entry = history.state?.dtosTrade;
++    const restoringTarget = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)
++      && entry?.draft?.tabOwner === tabOwner && entry.binding === data.workspace_context.binding && entry.workflow === flow && entry.preload === root.dataset.preloadAsset;
++    const preload = restoringTarget ? targetId() : root.dataset.preloadAsset;
++
+     if (preload) {
+       const owner = data.teams.find(t => t.assets.some(a => a.asset_id === preload));
+       if (!owner || (flow === 'shop' && owner.roster_id !== active) || (flow === 'trade_for' && owner.roster_id === active)) {
+@@ -2626,8 +2749,7 @@
+         const compatible = session.originWorkflow === flow && (flow === 'shop'
+           ? session.requiredOutgoingAsset === preload && !session.requiredIncomingAsset && selected.sent.includes(preload)
+           : session.requiredIncomingAsset === preload && !session.requiredOutgoingAsset && selected.received.includes(preload));
+-        startTargetSearch = !comparisonTargetEntry && freshNavigation && (flow !== 'shop' || !compatible);
+-        if (!compatible) {
++        if (!compatible && !restoringTarget) {
+           const replaced = selected.sent.length || selected.received.length;
+           // Explicit entry targets outrank unrelated restored intent. Exact
+           // locks survive within this authorized binding and remain enforced.
+@@ -2640,17 +2762,17 @@
+           if (flow === 'shop') selected.sent = [preload];
+           else { setPartner(owner.roster_id); selected.received = [preload]; }
+           if (replaced) { const notice = node('p', (flow === 'shop' ? 'Now shopping ' : 'Now pursuing ') + label(asset(preload)) + '. The previous package was cleared. Exact protections are retained.', 'ds-inline-feedback'); notice.id = 'trade-entry-feedback'; el('trade-target').after(notice); }
+-        } else if (flow === 'trade_for') setPartner(owner.roster_id);
++        } else if (!restoringTarget && flow === 'trade_for') setPartner(owner.roster_id);
+         if (flow === 'shop') {
+-          if (!compatible) { session.shopSearchPartner = 0; session.shopPreference = 'best_overall'; session.shopPosition = 'QB'; }
++          if (!compatible && !restoringTarget) { session.shopSearchPartner = 0; session.shopPreference = 'best_overall'; session.shopPosition = 'QB'; }
+           session.shopScopeAsset = preload;
+           // Query refinements represent new navigation only. Reload/history
+           // restores the controls actually chosen, not stale URL defaults.
+           if (freshNavigation) {
+             const query = new URL(location.href).searchParams;
+             const explicitPartner = query.get('partner_roster_id'), explicitPreference = query.get('shop_preference');
+-            if (explicitPartner !== null && (explicitPartner === '0' || (team(Number(explicitPartner)) && Number(explicitPartner) !== active))) { session.shopSearchPartner = Number(explicitPartner); startTargetSearch = true; }
+-            if (explicitPreference !== null && Array.from(el('shop-preference').options).some(o => o.value === explicitPreference)) { session.shopPreference = explicitPreference; startTargetSearch = true; }
++            if (explicitPartner !== null && (explicitPartner === '0' || (team(Number(explicitPartner)) && Number(explicitPartner) !== active))) { session.shopSearchPartner = Number(explicitPartner); }
++            if (explicitPreference !== null && Array.from(el('shop-preference').options).some(o => o.value === explicitPreference)) { session.shopPreference = explicitPreference; }
+           }
+         }
+       }
+@@ -2710,9 +2832,7 @@
+         appendRecordedLineups(target, entry.context);
+         for (const text of e.major_limitations || []) target.append(node('p', text));
+       }});
+-    if (flow === 'trade_for') searchStatus(comparisonTargetEntry && session.requiredIncomingAsset
+-      ? 'New target ready. Choose Find offers or evaluate an exact package when ready.'
+-      : 'Choose an opponent-owned target below to find acquisition options.', 'ready');
++    if (flow === 'trade_for') searchStatus('Review the goal and target, then choose Find offers.', 'ready');
+     if (flow === 'shop') { el('trade-find').textContent = 'Find offers'; searchStatus('Not started. Find offers searches the selected teams; a goal does not fill missing projections.', 'not_started'); }
+     if (session.currentAssessment && !entryBlocked) showEvaluation(session.currentAssessment.evaluation || {}, session.currentAssessment.opportunity, session.currentAssessment);
+     if (session.previewProposal && !entryBlocked) previewOffer({proposal: session.previewProposal});
+@@ -2742,8 +2862,7 @@
+       }).catch(error => { if (!departed && revision === navigationRevision) message(error.message, true); });
+     }
+     if (flow === 'trade_for' && savedOfferId && !departed) openSavedOffer(savedOfferId);
+-    if (!savedOfferId && startTargetSearch && !entryBlocked && !departed && !manualMarketEntry) { run('generate', {}, {focusOnCompletion: flow !== 'shop'}); if (flow === 'shop') searchStatus('Searching automatically for this newly selected asset… Your proposal stays intact.', 'loading'); }
+-    else if (startTargetSearch && !entryBlocked && !departed && manualMarketEntry) searchStatus('Market target ready. Edit the controls, then explicitly choose Generate to search. No search has run for this new Market entry.', 'ready');
++
+   }).catch(error => {
+     operationStatus('Current league assets could not be prepared. Your saved workspace has not been reset.', 'error');
+     message(error.message, true);
+diff --git a/tests/test_00_trade_simple_browser.py b/tests/test_00_trade_simple_browser.py
+index f5f2bd4..ab96c5a 100644
+--- a/tests/test_00_trade_simple_browser.py
++++ b/tests/test_00_trade_simple_browser.py
+@@ -279,10 +279,13 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
+                 ),
+                 adopted,
+             )
+-            # Actual target entries auto-search, no mandatory setup.
++            # Target shortcuts prepare an editable search without running it.
+             n = len(requests)
+             start = perf_counter()
+             page.goto("https://dtos.test/trades/shop?asset_id=1q")
++            page.locator("#trade-target:not([hidden])").wait_for()
++            self.assertEqual(len(requests), n)
++            click("#trade-find")
+             page.locator(".tw-offer").first.wait_for()
+             shop_time = perf_counter() - start
+             self.assertEqual(len(requests), n + 1)
+@@ -294,6 +297,8 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
+             page.locator("#shop-refinements > summary").click()
+             start = perf_counter()
+             page.select_option("#shop-preference", "draft_capital")
++            self.assertEqual(len(requests), n + 1)
++            click("#trade-find")
+             page.wait_for_function(
+                 '!document.querySelector("#shop-preference").disabled'
+             )
+@@ -307,6 +312,9 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
+             page.wait_for_function(
+                 '!document.querySelector("#trade-find").disabled'
+             )
++            self.assertEqual(len(requests), n)
++            click("#trade-find")
++            page.wait_for_function('!document.querySelector("#trade-find").disabled')
+             self.assertEqual(len(requests), n + 1)
+             self.assertEqual(requests[-1][1]["asset_id"], "2028-R1-21")
+             self.assertEqual(requests[-1][1]["partner_roster_id"], 0)
+@@ -316,6 +324,9 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
+             n = len(requests)
+             start = perf_counter()
+             page.goto("https://dtos.test/trades/trade-for?asset_id=2w")
++            page.locator("#trade-target:not([hidden])").wait_for()
++            self.assertEqual(len(requests), n)
++            click("#trade-find")
+             page.locator(".tw-offer").first.wait_for()
+             trade_for_time = perf_counter() - start
+             self.assertEqual(len(requests), n + 1)
+diff --git a/tests/test_00_trade_workflow_experience.py b/tests/test_00_trade_workflow_experience.py
+index 8014527..ae00573 100644
+--- a/tests/test_00_trade_workflow_experience.py
++++ b/tests/test_00_trade_workflow_experience.py
+@@ -235,16 +235,16 @@ class TradeWorkflowExperienceTests(unittest.TestCase):
+                 for width, height in ((320, 432), (375, 667), (390, 844), (1280, 900)):
+                     page, records, _, errors, _ = self.page(browser, f, width, height)
+                     page.goto('https://dtos.test/trades/shop?front_office=1&asset_id=a&owner_roster_id=1')
+-                    self.complete(page)
++                    page.locator('#trade-target:not([hidden])').wait_for()
+                     self.assertEqual(page.evaluate('scrollY'), 0)
+                     self.assertFalse(page.locator('#trade-result').evaluate('e=>e===document.activeElement'))
+-                    original = records[-1]['payload']
+-                    self.assertEqual(original['asset_id'], 'a')
++                    self.assertFalse([r for r in records if r.get('payload', {}).get('workflow') == 'shop'])
++                    self.assertEqual(page.locator('#trade-search-target').input_value(), 'a')
+                     page.locator('#trade-find').click()
+                     self.complete(page)
+                     self.assertTrue(page.locator('#trade-result').evaluate('e=>e===document.activeElement'))
+-                    self.assertEqual(records[-1]['payload']['asset_id'], original['asset_id'])
+-                    self.assertEqual(records[-1]['payload']['workspace_context'], original['workspace_context'])
++                    self.assertEqual(records[-1]['payload']['asset_id'], 'a')
++                    self.assertEqual(records[-1]['payload']['workspace_context'], f.f.client.get('/api/trades/workspace?front_office=1').json()['workspace_context'])
+                     self.assertEqual(errors, [])
+                     page.close()
+             finally:
+diff --git a/tests/test_beginner_browser.py b/tests/test_beginner_browser.py
+index 24a6fa8..7c7632e 100644
+--- a/tests/test_beginner_browser.py
++++ b/tests/test_beginner_browser.py
+@@ -119,6 +119,8 @@ class BeginnerBrowserTests(unittest.TestCase):
+                     self.assertEqual(page.locator('#trade-partner').input_value(), '')
+                     page.goto('https://dtos.test/trades/trade-for')
+                     page.get_by_label('Trade partner', exact=True).select_option('2')
++                    self.assertEqual(page.locator('#trade-strategy').input_value(), '')
++                    page.locator('#trade-strategy').select_option('RETOOL')
+                     if width < 760:
+                         self.assertTrue(page.locator('#trade-received-board').is_visible())
+                     page.locator('#trade-received-board').get_by_role('searchbox').fill('2-QB-0')
+diff --git a/tests/test_beginner_final_browser.py b/tests/test_beginner_final_browser.py
+index 389b52d..f9e4ecd 100644
+--- a/tests/test_beginner_final_browser.py
++++ b/tests/test_beginner_final_browser.py
+@@ -326,6 +326,8 @@ class FinalResetBrowserTests(unittest.TestCase):
+                     self.assertEqual(page.locator("#trade-partner").input_value(), "")
+                     page.goto("https://dtos.test/trades/trade-for")
+                     page.get_by_label("Trade partner", exact=True).select_option("2")
++                    self.assertEqual(page.locator("#trade-strategy").input_value(), "")
++                    page.locator("#trade-strategy").select_option("RETOOL")
+                     if width < 760:
+                         self.assertTrue(
+                             page.locator("#trade-received-board").is_visible()
+@@ -348,7 +350,7 @@ class FinalResetBrowserTests(unittest.TestCase):
+                     self.assertEqual(cleared["currentProposal"]["sent"], [])
+                     self.assertEqual(cleared["currentProposal"]["received"], ["2-QB-0"])
+                     self.assertEqual(
+-                        page.locator("#trade-strategy").input_value(), "REBUILD"
++                        page.locator("#trade-strategy").input_value(), "RETOOL"
+                     )
+                     page.reload()
+                     # Wait for the actual workspace publication, not the static
+diff --git a/tests/test_market_directory_browser.py b/tests/test_market_directory_browser.py
+index d3a50cc..4e25d1f 100644
+--- a/tests/test_market_directory_browser.py
++++ b/tests/test_market_directory_browser.py
+@@ -116,6 +116,7 @@ class MarketDirectoryBrowserTests(unittest.TestCase):
+         self.assertEqual(page.locator("#trade-builder").get_attribute("data-preload-asset"), fixture.player_id)
+         page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
+         self.assertTrue(page.locator("#trade-strategy").is_enabled())
++        self.assertEqual(page.locator("#trade-search-target").input_value(), fixture.player_id)
+         self.assertFalse(any(method == "POST" for method, _, _ in requests))
+         fixture.helper.back(page, "/market?*")
+         self.assertEqual(parse_qs(urlsplit(page.url).query), before)
+diff --git a/tests/test_my_team_intelligence_browser.py b/tests/test_my_team_intelligence_browser.py
+index 1a64442..bfa2070 100644
+--- a/tests/test_my_team_intelligence_browser.py
++++ b/tests/test_my_team_intelligence_browser.py
+@@ -91,11 +91,16 @@ class MyTeamIntelligenceBrowserTests(journeys.ProductBrowserJourneyTests):
+             shop = page.locator('#draft-capital a[href*="asset_id=2027-R4-2"]')
+             href = shop.get_attribute('href')
+             self.assertIn('asset_id=2027-R4-2', href)
++            started_searches = []
++            page.on('request', lambda request: started_searches.append(request) if request.url.endswith('/api/trades/generate') else None)
+             shop.click()
+             page.locator('#trade-sent-board input[type=search]').wait_for()
+             page.wait_for_function("Object.keys(sessionStorage).some(k => k.startsWith('dtos-trade-workspace:') && JSON.parse(sessionStorage.getItem(k)).requiredOutgoingAsset === '2027-R4-2')")
+             self.assertTrue(page.locator('#trade-target').is_visible())
+             self.assertIn('Asset you are shopping', page.locator('#trade-target').inner_text())
++            self.assertEqual(page.locator('#trade-search-target').input_value(), '2027-R4-2')
++            self.assertTrue(page.locator('#trade-strategy').is_enabled())
++            self.assertEqual(started_searches, [])
+             page.goto(origin + '/teams/1', wait_until='domcontentloaded')
+         elif path == '/trades/create':
+             ctx = page.evaluate("fetch('/api/trades/workspace').then(r => r.json())")
+diff --git a/tests/test_trade_decision_browser.py b/tests/test_trade_decision_browser.py
+index 7a0ad8e..a1de632 100644
+--- a/tests/test_trade_decision_browser.py
++++ b/tests/test_trade_decision_browser.py
+@@ -152,6 +152,8 @@ class TradeDecisionBrowserTests(unittest.TestCase):
+ 
+         with self.fixture.page(320, api=answer) as (page, _):
+             self.fixture.ready(page, "/trades/shop?asset_id=player:a")
++            self.assertEqual(calls, [])
++            page.locator("#trade-find").click()
+             page.locator(
+                 "#recommendation-status[data-search-state=complete]"
+             ).wait_for()
+@@ -179,8 +181,10 @@ class TradeDecisionBrowserTests(unittest.TestCase):
+             )
+ 
+     def test_shop_search_action_precedes_manual_asset_inventory(self):
+-        with self.fixture.page(390) as (page, _):
++        with self.fixture.page(390) as (page, requests):
+             self.fixture.ready(page, "/trades/shop?asset_id=player:a")
++            self.assertEqual(requests, [])
++            page.locator("#trade-find").click()
+             page.locator("#trade-result .tw-offer").first.wait_for()
+             self.assertTrue(
+                 page.locator("#trade-find").evaluate(
+diff --git a/tests/test_trade_decision_http_browser.py b/tests/test_trade_decision_http_browser.py
+index 146b1c5..d3881e2 100644
+--- a/tests/test_trade_decision_http_browser.py
++++ b/tests/test_trade_decision_http_browser.py
+@@ -328,11 +328,14 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
+             (1280, 900),
+         ]:
+             with self.subTest(width=width), self.browser(width, height) as page:
++                before = len(self.requests)
+                 self.ready(page, "/trades/shop?front_office=1&asset_id=a")
++                self.assertEqual(page.evaluate("scrollY"), 0)
++                self.assertEqual(len(self.requests), before)
++                page.locator("#trade-find").click()
+                 page.locator(
+                     "#recommendation-status[data-search-state=complete]"
+                 ).wait_for()
+-                self.assertEqual(page.evaluate("scrollY"), 0)
+                 row = {"width": width, "height": height}
+                 for key, selector in [
+                     ("target_y", "#trade-target"),
+diff --git a/tests/test_trade_explicit_navigation_browser.py b/tests/test_trade_explicit_navigation_browser.py
+index 2ba245f..a7c6393 100644
+--- a/tests/test_trade_explicit_navigation_browser.py
++++ b/tests/test_trade_explicit_navigation_browser.py
+@@ -1,6 +1,8 @@
+ """Explicit dossier actions outrank unrelated drafts; history/reload retain theirs."""
+ from copy import deepcopy
+ from html import escape
++import os
++from pathlib import Path
+ from time import perf_counter
+ import unittest
+ from urllib.parse import urlsplit
+@@ -156,6 +158,107 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+             page.locator('#trade-target:not([hidden])').wait_for()
+             self.assert_target(page, 'trade-for', 'player:y')
+ 
++    def test_explicit_workflow_goals_exact_target_and_retained_results(self):
++        data = deepcopy(self.data)
++        data['league_name'] = 'Day Traders fixture'
++        data['teams'][1]['assets'][0]['label'] = 'Joe Burrow'
++        data['workspace_context'].update(franchise_goal='RETOOL', franchise_goal_revision=1)
++        for width in (320, 390):
++            with self.subTest(width=width), self.fixture.page(width, workspace=data) as (page, requests):
++                self.dossiers(page)
++                self.fixture.ready(page, '/trades/recommended')
++                goal = page.locator('#trade-strategy')
++                target = page.locator('#trade-search-target')
++                origin = page.locator('#trade-strategy-help')
++                run = page.locator('#trade-find')
++                context = page.locator('#trade-result > .tw-search-context')
++                self.assertEqual(goal.input_value(), 'RETOOL')
++                self.assertEqual(origin.inner_text(), 'Saved team strategy')
++                goal.select_option('REBUILD')
++                self.assertEqual(requests, [])
++                run.click()
++                context.get_by_text('Search goal: Rebuild', exact=False).wait_for()
++                self.assertEqual(requests[-1][1]['strategy'], 'REBUILD')
++                self.select(page, 'trade-for', 'player:x')
++                self.assertEqual(len(requests), 1)
++                self.assertEqual(goal.input_value(), 'RETOOL')
++                self.assertEqual(target.input_value(), 'player:x')
++                self.assertIn('Joe Burrow', target.locator('option:checked').inner_text())
++                goal.select_option('WIN NOW')
++                draft = self.state(page)['currentProposal']
++                self.assertIn('Temporary override', origin.inner_text())
++                run.click()
++                context.get_by_text('Search goal: Win Now', exact=False).wait_for()
++                self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('WIN NOW', 'player:x'))
++                self.assertIn('Joe Burrow', context.inner_text())
++                width_limit = page.evaluate('document.documentElement.scrollWidth')
++                self.assertLessEqual(width_limit, width + 1)
++                if path := os.getenv('DTOS_TRADE_SEARCH_CONTEXT_EVIDENCE'):
++                    page.screenshot(path=Path(path) / f'trade-for-win-now-{width}.png', full_page=True)
++
++                target.select_option('player:y')
++                self.assertEqual(self.state(page)['currentProposal'], draft)
++                self.assertTrue(page.locator('#trade-result').is_hidden())
++                prior = page.locator('#recommendation-previous')
++                prior.locator(':scope > summary').click()
++                self.assertIn('Search goal: Win Now', prior.inner_text())
++                self.assertIn('Joe Burrow', prior.inner_text())
++                self.assertEqual(len(requests), 2)
++                page.reload()
++                target.locator('option[value="player:y"]').wait_for(state='attached')
++                self.assertEqual(target.input_value(), 'player:y')
++                self.assertEqual(self.state(page)['currentProposal'], draft)
++                self.assertEqual(len(requests), 2)
++                page.locator('#trade-goal-reset').click()
++                self.assertEqual(goal.input_value(), 'RETOOL')
++                self.assertEqual(origin.inner_text(), 'Saved team strategy')
++                run.click()
++                context.get_by_text('Search goal: Retool', exact=False).wait_for()
++                self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('RETOOL', 'player:y'))
++
++                self.select(page, 'shop', 'player:a')
++                self.assertEqual(len(requests), 3)
++                self.assertEqual(goal.input_value(), 'RETOOL')
++                draft = self.state(page)['currentProposal']
++                target.select_option('pick:2028:1:3')
++                self.assertEqual(self.state(page)['currentProposal'], draft)
++                self.assertEqual(len(requests), 3)
++                run.click()
++                context.get_by_text('pick:2028:1:3', exact=False).wait_for()
++                self.assertEqual(requests[-1][1]['asset_id'], 'pick:2028:1:3')
++                self.assertEqual(requests[-1][1]['assets_sent'], draft['sent'])
++
++                data['workspace_context'].update(binding='second-league', franchise_goal='WIN NOW')
++                data['league_name'] = 'Second league fixture'
++                self.fixture.ready(page, '/trades/recommended')
++                self.assertEqual(goal.input_value(), 'WIN NOW')
++                self.assertEqual(origin.inner_text(), 'Saved team strategy')
++                self.assertTrue(prior.is_hidden())
++                self.assertEqual(len(requests), 4)
++                data['workspace_context'].update(binding='scout-session', franchise_goal='RETOOL')
++                data['league_name'] = 'Day Traders fixture'
++
++    def test_late_search_cannot_replace_the_changed_goal_and_target(self):
++        pending = []
++        with self.fixture.page(workspace=self.data, api=lambda route, payload: pending.append(route)) as (page, requests):
++            self.fixture.ready(page, '/trades/trade-for?asset_id=player:x')
++            page.click('#trade-find')
++            page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
++            page.locator('#trade-strategy').select_option('WIN NOW')
++            page.locator('#trade-search-target').select_option('player:y')
++            pending[0].fulfill(json={'target_asset_id': 'player:x', 'results': [self.fixture.offer(['player:a'], ['player:x'])]})
++            self.assertEqual(len(requests), 1)
++            self.assertTrue(page.locator('#trade-result').is_hidden())
++            self.assertTrue(page.locator('#recommendation-previous').is_hidden())
++            page.click('#trade-find')
++            page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
++            pending[1].fulfill(json={'target_asset_id': 'player:y', 'results': [self.fixture.offer(['player:a'], ['player:y'])]})
++            context = page.locator('#trade-result > .tw-search-context')
++            context.get_by_text('Search goal: Win Now', exact=False).wait_for()
++            self.assertIn('player:y', context.inner_text())
++            self.assertNotIn('player:x', context.inner_text())
++            self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('WIN NOW', 'player:y'))
++
+     def test_pending_old_search_cannot_restore_old_intent_after_new_dossier_selection(self):
+         pending = []
+ 
+@@ -165,13 +268,17 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+         with self.fixture.page(workspace=self.data, api=hold) as (page, requests):
+             self.dossiers(page)
+             self.fixture.ready(page, '/trades/trade-for?asset_id=player:x')
++            self.assertEqual(requests, [])
++            page.click('#trade-find')
+             page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
+             old_route = pending[0][0]
+             # BF-cache retains a document, but its old run loses result ownership.
+             page.evaluate('dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}))')
+             self.select(page, 'shop', 'player:a')
+             self.assert_target(page, 'shop', 'player:a')
++            self.assertEqual(len(requests), 1)
+             old_route.fulfill(json={'results': [self.fixture.offer(['player:d'], ['player:x'])], 'count': 1})
++            page.click('#trade-find')
+             page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
+             self.assertEqual(requests[-1][1]['asset_id'], 'player:a')
+             pending[-1][0].fulfill(json={'markets': [{'counterparty_roster_id': 2,
+@@ -216,6 +323,9 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+             self.fixture.ready(page, '/trades/trade-for?asset_id=player:x')
+             page.evaluate('history.replaceState({...history.state, unrelated:"retain"}, "")')
+             page.get_by_label('Trade strategy', exact=True).select_option('WIN NOW')
++            self.assertEqual(requests, [])
++            page.click('#trade-find')
++            page.locator('.tw-offer').first.wait_for()
+             started = perf_counter()
+             page.reload()
+             page.locator('#trade-target:not([hidden])').wait_for()
+@@ -223,7 +333,7 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+             self.assertEqual(entry['unrelated'], 'retain')
+             self.assertLess(len(str(entry)), 4096)
+             self.assertNotIn('results', entry['dtosTrade']['draft'])
+-            self.assertEqual(len(requests), 1)  # Fresh explicit target searches once; reload does not rerun.
++            self.assertEqual(len(requests), 1)  # Explicit search runs once; reload does not rerun.
+             self.assertEqual(requests[0][0], 'generate')
+             self.assertLess(perf_counter() - started, 3)
+ 
+@@ -231,6 +341,7 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+         for pending_search in (False, True):
+             with self.subTest(pending_search=pending_search), self.fixture.page(workspace=self.data) as (page, _):
+                 self.fixture.ready(page, '/trades/shop?asset_id=player:a')
++                page.click('#trade-find')
+                 page.locator('.tw-offer').first.wait_for()
+                 page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="false"')
+                 held = []
+@@ -239,6 +350,9 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+                 if not page.locator('#shop-refinements').evaluate('n => n.open'):
+                     page.locator('#shop-refinements > summary').click()
+                 page.locator('#shop-protected').select_option(['player:b', 'pick:2028:1:3'])
++                self.assertEqual(held, [])
++                if pending_search:
++                    page.click('#trade-find')
+                 page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")===' + ('"true"' if pending_search else '"false"'))
+                 if pending_search:
+                     self.assertEqual(len(held), 1)
+diff --git a/tests/test_trade_navigation_browser.py b/tests/test_trade_navigation_browser.py
+index 967abde..d49b368 100644
+--- a/tests/test_trade_navigation_browser.py
++++ b/tests/test_trade_navigation_browser.py
+@@ -113,6 +113,9 @@ class TradeNavigationBrowserTests(unittest.TestCase):
+                 assert_target_action_layout(self, page)
+                 self.assertIn('Trey McBride', page.locator('#trade-target').inner_text())
+                 self.assertEqual(page.get_by_label('Trade partner', exact=True).input_value(), '2')
++                self.assertEqual(len(requests), requests_before)
++                page.get_by_label('Trade strategy', exact=True).select_option('WIN NOW')
++                page.click('#trade-find')
+                 page.locator('.tw-offer').first.wait_for()
+                 self.assertEqual([status for status, _ in responses], [422, 200])
+                 self.assertEqual(responses[0][1]['detail']['code'], 'canonical_evidence_changed')
+@@ -146,6 +149,8 @@ class TradeNavigationBrowserTests(unittest.TestCase):
+ 
+                 with self.subTest(width=width, code=code), fixture.page(width, api=reject) as (page, requests):
+                     fixture.ready(page, '/trades/trade-for?asset_id=player:x&owner_roster_id=1')
++                    self.assertEqual(requests, [])
++                    page.click('#trade-find')
+                     page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="false"')
+                     if code == 'canonical_evidence_changed':
+                         self.assertEqual(len(requests), 2)
+@@ -180,6 +185,7 @@ class TradeNavigationBrowserTests(unittest.TestCase):
+                     # Explicit lifecycle dispatch covers BF-cache behavior that
+                     # route interception disables in Chromium's test transport.
+                     page.evaluate('dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}))')
++                    page.evaluate('dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))')
+                     self.assertFalse(page.locator('#trade-find').is_disabled())
+                     # A restored page may start a newer request before the old
+                     # response finishes. Its busy state belongs to that new run.
+diff --git a/tests/test_trade_p2_browser.py b/tests/test_trade_p2_browser.py
+index 4cc3abc..5790e9d 100644
+--- a/tests/test_trade_p2_browser.py
++++ b/tests/test_trade_p2_browser.py
+@@ -271,6 +271,8 @@ class TradeP2BrowserTests(unittest.TestCase):
+         for path, pid in (("shop", "a"), ("trade-for", "c")):
+             with self.subTest(target=path), self.f.browser(width=320) as page:
+                 self.f.ready(page, f"/trades/{path}?front_office=1&asset_id={pid}")
++                self.assertEqual(page.locator("#trade-search-target").input_value(), pid)
++                page.locator("#trade-find").click()
+                 page.locator("#recommendation-status[data-search-state=complete]").wait_for()
+                 target = page.locator("#trade-target")
+                 self.assertIn(name if pid == "a" else "Josh Allen", target.inner_text())
+diff --git a/tests/test_trade_preview_scope_browser.py b/tests/test_trade_preview_scope_browser.py
+index cfdbb18..71f0629 100644
+--- a/tests/test_trade_preview_scope_browser.py
++++ b/tests/test_trade_preview_scope_browser.py
+@@ -135,6 +135,9 @@ class PreviewScopeBrowserTests(unittest.TestCase):
+             page.wait_for_function('!document.querySelector("#trade-find").disabled')
+             self.assertEqual(page.input_value('#trade-partner'), '')
+             self.assertEqual(page.input_value('#shop-preference'), 'best_overall')
++            self.assertEqual(len(requests), count)
++            page.locator('#trade-find').click()
++            page.locator('#recommendation-status[data-state="complete"]').wait_for()
+             self.assertEqual(requests[-1][1]['partner_roster_id'], 0)
+             self.assertEqual(requests[-1][1]['asset_id'], '2028-R4-1')
+             self.assertEqual(requests[-1][1]['shop_preference'], 'best_overall')
+diff --git a/tests/test_trade_scout_state_browser.py b/tests/test_trade_scout_state_browser.py
+index 2ecc855..11eadc9 100644
+--- a/tests/test_trade_scout_state_browser.py
++++ b/tests/test_trade_scout_state_browser.py
+@@ -103,6 +103,7 @@ class ScoutWorkspaceStateBrowserTests(unittest.TestCase):
+                 if not page.locator('#shop-refinements').evaluate('n => n.open'):
+                     page.locator('#shop-refinements > summary').click()
+                 page.locator('#shop-protected').select_option('player:b')
++                self.assertEqual(requests, [])
+                 page.click('#trade-find')
+                 self.adopt(page)
+                 original = self.proposal(page)
+@@ -127,8 +128,7 @@ class ScoutWorkspaceStateBrowserTests(unittest.TestCase):
+                 self.assertEqual(self.proposal(page)['sent'], ['player:a'])
+                 page.click('#trade-alternatives')
+                 page.get_by_role('button', name='Review trade', exact=False).wait_for()
+-                self.assertEqual(requests[0][1]['protected_assets'], [])  # Automatic initial search precedes refinement.
+-                for _, request in requests[1:]:
++                for _, request in requests:
+                     self.assertEqual(request['protected_assets'], ['player:b'])
+                     self.assertNotIn('player:b', request['assets_sent'])
+                 for path, request in requests:
+@@ -306,8 +306,7 @@ class ScoutWorkspaceStateBrowserTests(unittest.TestCase):
+             self.adopt(page)
+             page.click('#trade-alternatives')
+             page.get_by_role('button', name='Review trade', exact=False).wait_for()
+-            self.assertEqual(requests[0][1]['protected_assets'], [])
+-            for path, request in requests[1:]:
++            for path, request in requests:
+                 self.assertEqual(request['protected_assets'], ['player:b'])
+                 self.assertNotIn(pick, request['protected_assets'])
+                 if path != 'generate':
