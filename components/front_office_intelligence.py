@@ -116,8 +116,10 @@ def front_office_center(view: dict) -> str:
                                'partner_context': view['partner_search_binding']})
             search = f'<a class="ds-action" href="/trades/recommended?{escape(query, quote=True)}">Set up trade search</a>'
         complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches)))
-        opening = '' if complementary_needs else '<p>No specific need-based negotiation angle is established.</p>'
-        detail = (opening + f'<p><b>Complementary position needs:</b> {escape(complementary_needs or "None confirmed")}</p>'
+        opening = ('Review the positions above and evaluate the exact package.'
+                   if complementary_needs else 'No specific need-based negotiation angle is established.')
+        detail = (f'<p>Possible approach (inference): {opening}</p>'
+                  f'<p><b>Complementary position needs:</b> {escape(complementary_needs or "None confirmed")}</p>'
                   f'<p>{escape(item.forecast.expected_counter)}</p>'
                   '<p>Current-week Sleeper lineup and reserve scenarios. Verify player availability and evaluate both sides before acting.</p>'
                   f'<ul>{_evidence(item.evidence[-2:])}</ul>')
