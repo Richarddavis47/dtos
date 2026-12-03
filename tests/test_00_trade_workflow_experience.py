@@ -235,16 +235,16 @@ class TradeWorkflowExperienceTests(unittest.TestCase):
                 for width, height in ((320, 432), (375, 667), (390, 844), (1280, 900)):
                     page, records, _, errors, _ = self.page(browser, f, width, height)
                     page.goto('https://dtos.test/trades/shop?front_office=1&asset_id=a&owner_roster_id=1')
-                    self.complete(page)
+                    page.locator('#trade-target:not([hidden])').wait_for()
                     self.assertEqual(page.evaluate('scrollY'), 0)
                     self.assertFalse(page.locator('#trade-result').evaluate('e=>e===document.activeElement'))
-                    original = records[-1]['payload']
-                    self.assertEqual(original['asset_id'], 'a')
+                    self.assertFalse([r for r in records if r.get('payload', {}).get('workflow') == 'shop'])
+                    self.assertEqual(page.locator('#trade-search-target').input_value(), 'a')
                     page.locator('#trade-find').click()
                     self.complete(page)
                     self.assertTrue(page.locator('#trade-result').evaluate('e=>e===document.activeElement'))
-                    self.assertEqual(records[-1]['payload']['asset_id'], original['asset_id'])
-                    self.assertEqual(records[-1]['payload']['workspace_context'], original['workspace_context'])
+                    self.assertEqual(records[-1]['payload']['asset_id'], 'a')
+                    self.assertEqual(records[-1]['payload']['workspace_context'], f.f.client.get('/api/trades/workspace?front_office=1').json()['workspace_context'])
                     self.assertEqual(errors, [])
                     page.close()
             finally:

@@ -103,6 +103,7 @@ class ScoutWorkspaceStateBrowserTests(unittest.TestCase):
                 if not page.locator('#shop-refinements').evaluate('n => n.open'):
                     page.locator('#shop-refinements > summary').click()
                 page.locator('#shop-protected').select_option('player:b')
+                self.assertEqual(requests, [])
                 page.click('#trade-find')
                 self.adopt(page)
                 original = self.proposal(page)
@@ -127,8 +128,7 @@ class ScoutWorkspaceStateBrowserTests(unittest.TestCase):
                 self.assertEqual(self.proposal(page)['sent'], ['player:a'])
                 page.click('#trade-alternatives')
                 page.get_by_role('button', name='Review trade', exact=False).wait_for()
-                self.assertEqual(requests[0][1]['protected_assets'], [])  # Automatic initial search precedes refinement.
-                for _, request in requests[1:]:
+                for _, request in requests:
                     self.assertEqual(request['protected_assets'], ['player:b'])
                     self.assertNotIn('player:b', request['assets_sent'])
                 for path, request in requests:
@@ -306,8 +306,7 @@ class ScoutWorkspaceStateBrowserTests(unittest.TestCase):
             self.adopt(page)
             page.click('#trade-alternatives')
             page.get_by_role('button', name='Review trade', exact=False).wait_for()
-            self.assertEqual(requests[0][1]['protected_assets'], [])
-            for path, request in requests[1:]:
+            for path, request in requests:
                 self.assertEqual(request['protected_assets'], ['player:b'])
                 self.assertNotIn(pick, request['protected_assets'])
                 if path != 'generate':

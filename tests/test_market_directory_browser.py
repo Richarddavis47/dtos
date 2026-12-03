@@ -116,6 +116,7 @@ class MarketDirectoryBrowserTests(unittest.TestCase):
         self.assertEqual(page.locator("#trade-builder").get_attribute("data-preload-asset"), fixture.player_id)
         page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
         self.assertTrue(page.locator("#trade-strategy").is_enabled())
+        self.assertEqual(page.locator("#trade-search-target").input_value(), fixture.player_id)
         self.assertFalse(any(method == "POST" for method, _, _ in requests))
         fixture.helper.back(page, "/market?*")
         self.assertEqual(parse_qs(urlsplit(page.url).query), before)

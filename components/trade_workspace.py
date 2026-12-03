@@ -67,6 +67,12 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
         optional_search = (f'<details id="trade-search-options"><summary id="recommendation-protection-count">Protect assets &amp; options · none</summary>{search_protections}{recommended_controls}{pick_options}</details>'
             '<section id="recommendation-protection-selection" class="tw-search-protections" aria-label="Selected outgoing protections" hidden><ul id="recommendation-protection-list" aria-label="Temporary outgoing protections"></ul><button id="recommendation-protection-clear" type="button" hidden disabled>Clear search protections</button></section>')
     intent_nav = f'<nav class="tw-intent-nav" aria-label="Trade purpose"><a href="/trades/recommended?front_office={active}" {"aria-current=page" if is_discovery else ""}>Find a trade</a><a href="/trades/calculator?front_office={active}" {"aria-current=page" if not is_discovery else ""}>Evaluate an offer</a></nav>'
+    target_control = ('<div class="tw-partner-controls"><label for="trade-search-target">Search target</label>'
+                      '<select id="trade-search-target" disabled><option value="">Choose an exact player or pick</option></select></div>'
+                      if workflow in ('shop', 'trade-for') else '')
+    if is_discovery:
+        strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')
+    intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>'
     primary = discovery
     next_ideas = '<button id="recommendation-refresh" type="button" disabled hidden aria-describedby="recommendation-status">Show Next 5</button>' if workflow == 'recommended' else ''
     tray = '<div id="trade-tray" class="tw-tray" hidden><span id="trade-tray-text"></span><button id="trade-tray-view" type="button">View Trade</button></div>'
@@ -86,18 +92,18 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 {heading}
 {intent_nav}
 <p id="trade-context" class="muted">Loading current league assets…</p>
-<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}</div>
+{"" if is_discovery else intent_controls}
 {position_controls}
 {optional_search}
 <section id="trade-target" class="tw-target" hidden aria-label="Selected trade target"></section>
-{f'<div class="tw-primary-actions">{primary}{next_ideas}</div>' if primary or next_ideas else ''}
+{f'<section aria-label="Search goal and target">{intent_controls}<div class="tw-primary-actions">{primary}{next_ideas}</div></section>' if is_discovery else ''}
 <p id="recommendation-status" class="ds-inline-feedback" role="status" aria-live="off" aria-atomic="true">Preparing current league assets…</p>
 <p id="trade-search-readiness" class="ds-inline-feedback">Search capacity will be checked when you generate or evaluate.</p>
 <button id="trade-cancel" type="button" hidden>Cancel current operation</button>
 <span id="trade-results-home"></span><section id="trade-result" role="status" aria-live="polite" tabindex="-1" hidden></section>
 <section id="trade-comparison-tray" class="tw-comparison-tray" aria-label="Selected offers for comparison" aria-live="polite" hidden></section>
 <section id="trade-comparison" class="tw-comparison" aria-labelledby="trade-comparison-heading" hidden></section>
-{'<details id="recommendation-previous" hidden><summary>Earlier search · not revalidated</summary><p>Earlier offers have not been searched with the current filter. Your Evaluate draft is unchanged.</p><div id="recommendation-previous-offers"></div></details>' if workflow == 'recommended' else ''}
+{'<details id="recommendation-previous" hidden><summary>Earlier search · not revalidated</summary><p>Earlier offers belong to the recorded search.</p><div id="recommendation-previous-offers"></div></details>' if is_discovery else ''}
 {tray}
 {'<details id="trade-asset-options"><summary>Players, picks and protections · optional</summary>' if workflow == 'recommended' else ''}
 {partner_controls}

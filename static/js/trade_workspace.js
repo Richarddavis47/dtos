@@ -86,18 +86,28 @@
     } catch (_) { button.textContent = 'Unable to open this proposal. Refresh the page and try again.'; button.disabled = false; }
   });
   const root = document.getElementById('trade-builder');
-  const manualMarketEntry = Boolean(document.getElementById('market-trade-origin'));
   if (!root) return;
   const tabOwner = tradeTabOwner();
   const replacePage = url => window.dtosNavigation ? window.dtosNavigation.replace(url) : location.replace(url);
   const el = id => document.getElementById(id), active = Number(root.dataset.frontOffice);
   const savedOfferId = new URL(location.href).searchParams.get('shortlist');
-  const comparisonTargetEntry = new URL(location.href).searchParams.get('choose_target') === '1';
   const calculator = root.dataset.tradeWorkflow === 'calculator';
   const marketEditor = calculator || root.dataset.tradeWorkflow === 'create';
   const flow = calculator ? 'create' : root.dataset.tradeWorkflow.replace('-', '_');
   let workspace, revision = 0, runSequence = 0, side = root.dataset.tradeWorkflow === 'trade-for' ? 'received' : 'sent', busy = false, entryBlocked = false, departed = false;
   let balanceRequest = null, activeRequest = null, navigationHandoff = false;
+  const targeted = flow === 'shop' || flow === 'trade_for';
+  const discoveryFlow = targeted || flow === 'recommended';
+  const goalLabels = {'WIN NOW': 'Win Now', RETOOL: 'Retool', REBUILD: 'Rebuild', '': 'No explicit goal'};
+  let savedGoal = '', savedGoalOrigin = '', workflowGoals = {}, displayedSearch = null;
+  const goalOrigin = () => Object.hasOwn(workflowGoals, flow) ? 'Temporary override for this workflow' : savedGoalOrigin;
+  const targetId = () => flow === 'shop' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
+  const targetOwner = id => workspace.teams.find(t => t.assets.some(a => a.asset_id === id));
+  function searchLabel(run) {
+    const goal = run ? (goalLabels[run.goal] || 'Goal not recorded') : 'Goal not recorded';
+    return 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
+      + (run?.target ? ' · Target: ' + run.label + ' · Exact asset: ' + run.target : '');
+  }
   let balanceFeedback = null;
   let searchFeedback = null;
   function searchStatus(text, state, offerRevision = revision, requestGeneration = runSequence) {
@@ -221,7 +231,7 @@
       teamNeedChoice: session.teamNeedChoice || null,
       assistOpen: !el('trade-assist').hidden, reviewOpen: !el('trade-review').hidden,
       details: Object.fromEntries(['trade-asset-options','trade-search-options','shop-refinements'].map(id => [id, !!el(id)?.open]))};
-    const draft = {...draftSession, valuationMode, tabOwner, navigationView, strategy: el('trade-strategy').value, ownership: workspace.workspace_context.ownership_generation};
+    const draft = {...draftSession, valuationMode, tabOwner, navigationView, workflowGoals, strategy: el('trade-strategy').value, ownership: workspace.workspace_context.ownership_generation};
     try {
       draft.savedAt = Date.now();
       sessionStorage.setItem(storageKey(), JSON.stringify(draft));
@@ -235,7 +245,7 @@
     // reload/history may restore it, and only under fresh server authorization.
     try { history.replaceState({...history.state, dtosTrade: {
       binding: workspace.workspace_context.binding, workflow: flow,
-      preload: root.dataset.preloadAsset, draft: {...draft, recommendedSearch: null, comparisonOffers: null}
+      preload: root.dataset.preloadAsset, draft: {...draft, recommendedSearch: null, targetedSearch: null, comparisonOffers: null}
     }}, ''); } catch (_) { /* History-disabled browsing still works. */ }
   }
   function retainedDraft() {
@@ -301,10 +311,12 @@
   function previousSearch() {
     const panel = el('recommendation-previous'), out = el('recommendation-previous-offers');
     if (!panel || !out) return;
-    const prior = session.recommendedSearch;
+    const prior = flow === 'recommended' ? session.recommendedSearch : session.targetedSearch?.workflow === flow ? session.targetedSearch : null;
     out.replaceChildren(); panel.hidden = !prior;
     if (!prior) return;
-    out.append(node('p', `Earlier search: ${prior.position || 'all positions'} · ${prior.type || 'all'} opportunities. ${prior.count} offers in the saved result; up to eight offer contexts retained for review.`));
+    out.append(node('p', searchLabel(prior.context), 'tw-search-context'));
+    if (flow === 'recommended') out.append(node('p', `Earlier search: ${prior.position || 'all positions'} · ${prior.type || 'all'} opportunities. ${prior.count} offers in the saved result; up to eight offer contexts retained for review.`));
+    if (targeted) out.append(node('p', `${prior.count} offers from the previous search.`));
     appliedProtections(out, prior.protections);
     for (const context of prior.offers || []) {
       if (context.identity?.binding !== workspace.workspace_context.binding) continue;
@@ -328,7 +340,33 @@
     previousSearch(); persist(); paint();
     searchStatus('Search filter changed. Earlier offers are separate; no new search has run.', 'ready');
   }
-  function toggle(which, id) { if (busy) return; const required = which === 'sent' ? session.requiredOutgoingAsset : session.requiredIncomingAsset; if (id === required && selected[which].includes(id)) return message('The required target stays fixed. Choose Build My Own to change the trade objective.', true); if (selected[which].includes(id)) selected[which] = selected[which].filter(x => x !== id); else if (!selected.sent.includes(id) && !selected.received.includes(id)) selected[which].push(id); changed(); if (!manualMarketEntry && ((flow === 'shop' && which === 'sent' && selected.sent.length === 1) || (flow === 'trade_for' && which === 'received' && selected.received.length === 1))) run('generate'); }
+  function searchControlsChanged(text) {
+    cancelBalance(); revision++; lastOffers = null; lastOffersIsBalance = false;
+    hasDiscovered = false; displayedFamilies = []; excludedFamilies.clear(); searchExhausted = false;
+    el('trade-result').hidden = true;
+    previousSearch(); paint(); persist();
+    searchStatus(text || 'Search inputs changed. Choose Find offers to search again.', 'ready');
+  }
+  function chooseTarget(id) {
+    if (flow === 'shop') session.requiredOutgoingAsset = id || null;
+    else session.requiredIncomingAsset = id || null;
+    if (flow === 'shop') session.requiredIncomingAsset = null;
+    else session.requiredOutgoingAsset = null;
+    session.originWorkflow = flow;
+    session.shopScopeAsset = flow === 'shop' ? id : null;
+    entryBlocked = false;
+    searchControlsChanged('Target changed. Review the goal and choose Find offers.');
+  }
+  function toggle(which, id) {
+    if (busy) return;
+    const required = which === 'sent' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
+    if (id === required && selected[which].includes(id))
+      return message(targeted ? 'Use Search target to change the required asset.' : 'The required target stays fixed. Choose Build My Own to change the trade objective.', true);
+    if (selected[which].includes(id)) selected[which] = selected[which].filter(x => x !== id);
+    else if (!selected.sent.includes(id) && !selected.received.includes(id)) selected[which].push(id);
+    if (targeted && !targetId() && which === (flow === 'shop' ? 'sent' : 'received') && selected[which].includes(id)) chooseTarget(id);
+    changed();
+  }
   function lockDetail(id) {
     const meanings = [];
     const kind = asset(id)?.kind || id.split(':')[0];
@@ -459,11 +497,11 @@
     board('sent'); board('received');
     el('trade-clear-package').hidden = !session.requiredOutgoingAsset && !session.requiredIncomingAsset;
     root.querySelectorAll('[data-side]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.side === side)));
-    const targetBox = el('trade-target'), targetId = session.requiredIncomingAsset || session.requiredOutgoingAsset, target = asset(targetId);
+    const targetBox = el('trade-target'), cardTarget = targeted ? targetId() : session.requiredIncomingAsset || session.requiredOutgoingAsset, target = asset(cardTarget);
     targetBox.replaceChildren(); targetBox.hidden = !target || entryBlocked;
     if (target && !entryBlocked) {
       targetBox.append(node('h3', session.requiredOutgoingAsset ? 'Asset you are shopping' : 'Player or pick you want'), identity(target));
-      const owner = workspace.teams.find(t => t.assets.some(a => a.asset_id === targetId));
+      const owner = targetOwner(cardTarget);
       const targetActions = node('div', null, 'tw-target-actions');
       const ownerLink = node('a', 'Current owner: ' + owner.team_name); ownerLink.href = '/teams/' + owner.roster_id; targetActions.append(ownerLink);
       if (target.kind === 'player') { const dossier = node('a', 'Open player dossier'); dossier.href = '/players/' + encodeURIComponent(target.asset_id.replace(/^player:/, '')); targetActions.append(dossier); }
@@ -476,9 +514,19 @@
     const sent = totals('sent'), received = totals('received'), balance = el('trade-balance'); balance.replaceChildren(node('h3', 'Market Balance'), node('p', `You send: ${sent ?? 'Unavailable'} · You receive: ${received ?? 'Unavailable'}`), node('small', 'Neutral market relationship only — not the Trade Intelligence recommendation.'));
     paintCalculator();
     const leagueLabel = workspace.league_name || 'Selected league';
-    el('trade-context').textContent = flow === 'shop' ? `Active league · ${leagueLabel} · Shop: ${team(session.shopSearchPartner)?.team_name || 'All eligible teams'}` : flow === 'recommended' ? `${team(active)?.team_name || 'Your franchise'} · Active league · ${leagueLabel}` : `${team(active)?.team_name || 'Your franchise'} → ${team(partner())?.team_name || 'Choose partner'} · Active league · ${leagueLabel}`;
+    const contextPartner = flow === 'trade_for' ? targetOwner(cardTarget) : team(partner());
+    el('trade-context').textContent = flow === 'shop' ? `Active league · ${leagueLabel} · Shop: ${team(session.shopSearchPartner)?.team_name || 'All eligible teams'}` : flow === 'recommended' ? `${team(active)?.team_name || 'Your franchise'} · Active league · ${leagueLabel}` : `${team(active)?.team_name || 'Your franchise'} → ${contextPartner?.team_name || 'Choose partner'} · Active league · ${leagueLabel}`;
     if (el('trade-include-picks')) el('trade-include-picks').disabled = false;
     el('trade-strategy').disabled = false;
+    if (discoveryFlow) {
+      el('trade-strategy-help').textContent = goalOrigin();
+      el('trade-goal-reset').hidden = !Object.hasOwn(workflowGoals, flow);
+    }
+    const targetPicker = el('trade-search-target');
+    if (targetPicker) {
+      targetPicker.disabled = false;
+      targetPicker.value = targetId() || '';
+    }
     if (el('recommendation-filter')) el('recommendation-filter').disabled = false;
     if (el('recommendation-position')) el('recommendation-position').disabled = busy;
     if (el('recommendation-position-clear')) el('recommendation-position-clear').disabled = busy;
@@ -1841,7 +1889,7 @@
     out.append(comparison);
     contextNotice(out, context, row.proposal);
     const adopt = node('button', 'Use this offer in my draft'); adopt.type = 'button'; adopt.onclick = () => openOffer(row);
-    const keep = node('button', lastOffers ? 'Back to offers' : 'Back to your draft'); keep.type = 'button'; keep.disabled = busy; keep.onclick = () => { session.previewProposal = null; persist(); if (lastOffers) offers(lastOffers, lastOffersIsBalance); else if (session.currentAssessment) showEvaluation(session.currentAssessment.evaluation, session.currentAssessment.opportunity, session.currentAssessment); else message('Original proposal kept.'); };
+    const keep = node('button', lastOffers ? 'Back to offers' : 'Back to your draft'); keep.type = 'button'; keep.disabled = busy; keep.onclick = () => { session.previewProposal = null; persist(); if (lastOffers) showOffers(lastOffers, lastOffersIsBalance, displayedSearch); else if (session.currentAssessment) showEvaluation(session.currentAssessment.evaluation, session.currentAssessment.opportunity, session.currentAssessment); else message('Original proposal kept.'); };
     out.append(adopt, keep); focusResult();
   }
   function balanceMarketDisplay(balance, name) {
@@ -2138,12 +2186,20 @@
     }
     if (body.search_evidence) { const detail = node('details'); detail.append(node('summary', 'Technical search details'), node('pre', JSON.stringify(body.search_evidence, null, 2))); out.append(detail); }
   }
-  function offers(body, isBalance = false) {
+  function showOffers(body, isBalance, search) {
+    displayedSearch = search;
+    offers(body, isBalance, search);
+    if (search) {
+      el('recommendation-previous').hidden = true;
+      el('trade-result').prepend(node('p', searchLabel(search), 'tw-search-context'));
+    }
+  }
+  function offers(body, isBalance, search) {
     delete el('trade-result').dataset.assessment;
     lastOffers = body; lastOffersIsBalance = isBalance;
     if (isBalance) el('calculator-balance-status').after(el('trade-result'));
     if (flow === 'recommended' && body.workflow === 'recommended') {
-      session.recommendedSearch = {position: body.recommendation_position || '', type: body.recommendation_filter || 'all',
+      session.recommendedSearch = {context: search, position: body.recommendation_position || '', type: body.recommendation_filter || 'all',
         protections: Array.isArray(body.constraints?.protected_assets) ? protectionFacts(body.constraints.protected_assets) : null,
         count: (body.results || []).length + (body.exploratory_results || []).length,
         offers: [...(body.results || []), ...(body.exploratory_results || [])].slice(0, 8).map(row => assessmentContext(row))};
@@ -2214,6 +2270,8 @@
         shop_position: el('shop-preference').value === 'position_need' ? el('shop-position').value : null};
     }
     if (path === 'generate' && flow === 'trade_for') { session.requiredIncomingAsset = session.requiredIncomingAsset || selected.received[0]; session.requiredOutgoingAsset = null; session.originWorkflow = 'trade_for'; }
+    if (path === 'generate' && flow === 'trade_for')
+      extra = {...extra, partner_roster_id: targetOwner(targetId())?.roster_id, asset_id: targetId()};
     if (path === 'generate' && flow === 'recommended') extra = {...extra, partner_roster_id: 0, asset_id: null,
       protected_assets: [...session.recommendationProtectedAssets],
       recommendation_filter: el('recommendation-filter').value, recommendation_position: el('recommendation-position').value || null,
@@ -2251,6 +2309,8 @@
     // Freeze the exact request, including binding, anchors and locks. A retry
     // must never reinterpret it under a newer navigation or strategy intent.
     const requestPayload = {...payload(), ...extra};
+    const search = path === 'generate' ? {goal: requestPayload.strategy || '', origin: goalOrigin(),
+      target: requestPayload.asset_id || null, label: asset(requestPayload.asset_id) ? label(asset(requestPayload.asset_id)) : requestPayload.asset_id} : null;
     if (path === 'generate') el('trade-results-home').after(el('trade-result'));
     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
@@ -2264,7 +2324,8 @@
         message('Evidence refreshed. Checking the same request once more… Your proposal stays intact.');
         body = await post(path, requestPayload, controller?.signal);
       }
-      if (started !== revision) return;
+      if (started !== revision || startedRun !== runSequence || departed) return;
+      if (search && body.target_asset_id && body.target_asset_id !== search.target) throw new Error('Search returned a different target. Run the search again.');
       const validSearchRows = Array.isArray(body.results) || (flow === 'shop' && Array.isArray(body.markets) && body.markets.every(m => Array.isArray(m.returns)));
       if (path === 'generate' && ((body.workflow != null && body.workflow !== flow) || !validSearchRows)) throw new Error('Search response was incomplete. Your offer is unchanged; try generating again.');
       const completedOffers = body.results?.length ? body.results : (body.markets || []).flatMap(m => m.returns || []);
@@ -2298,7 +2359,19 @@
           context.previous_assessment = restoreContext(session.currentAssessment.previous_assessment || session.currentAssessment, false);
         }
         session.currentAssessment = context; persist(); review(); showEvaluation(body.evaluation, null, context); el('trade-result').after(el('trade-balancing'));
-      } else offers(body, path === 'balance');
+      } else {
+        const context = path === 'generate' ? search : null;
+        if (context) {
+          if (targeted) {
+            const draft = {workflow: flow, context, count: body.count ?? completedOffers.length,
+              protections: protectionFacts(body.constraints?.protected_assets || requestPayload.protected_assets),
+              offers: [...completedOffers, ...(body.exploratory_results || [])].slice(0, 4).map(row => assessmentContext(row))};
+            session.targetedSearch = JSON.stringify(draft).length <= 260000 ? draft : {...draft, offers: []};
+            persist();
+          }
+        }
+        showOffers(body, path === 'balance', context);
+      }
     } catch (error) { if (started === revision) {
       const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : path === 'balance' && error instanceof TypeError ? 'Balancing could not connect. Your offer is unchanged. Try again.' : error.message;
       if (path === 'balance') balanceStatus(feedback, started, startedRun);
@@ -2370,7 +2443,7 @@
     session.recommendationProtectedAssets = [];
     cancelBalance(); revision++; runSequence++; busy = false;
     selected.sent = []; selected.received = []; selected.partner = 0;
-    for (const key of ['originalProposal','previewProposal','adoptedProposal','currentAssessment','requiredOutgoingAsset','requiredIncomingAsset','shopScopeAsset','recommendedSearch','teamNeedChoice']) session[key] = null;
+    for (const key of ['originalProposal','previewProposal','adoptedProposal','currentAssessment','requiredOutgoingAsset','requiredIncomingAsset','shopScopeAsset','recommendedSearch','targetedSearch','teamNeedChoice']) session[key] = null;
     session.comparisonOffers = []; comparison?.refresh(); if (el('trade-comparison')) el('trade-comparison').hidden = true;
     session.protectedAssets = []; session.excludedAssets = []; session.overrideSavedProtections = []; session.adjustmentConstraints = {};
     for (const which of ['sent','received']) {filters[which].q = ''; filters[which].pos = 'ALL';}
@@ -2436,8 +2509,24 @@
     saveAdjustment();
   });
   root.querySelectorAll('[data-side]').forEach(b => b.onclick = () => { side = b.dataset.side; root.querySelectorAll('[data-side]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); paint(); });
-  el('trade-partner').onchange = () => { if (flow === 'shop') { session.shopSearchPartner = Number(el('trade-partner').value || 0); if (!selected.received.length) selected.partner = session.shopSearchPartner; changed(); if (session.requiredOutgoingAsset) run('generate'); return; } if (session.requiredIncomingAsset) { el('trade-partner').value = String(partner()); return message('The required target stays with its actual owner. Choose Build My Own to change the objective.', true); } setPartner(el('trade-partner').value); selected.received = []; changed(); if (flow === 'shop' && session.requiredOutgoingAsset) run('generate'); };
-  el('trade-strategy').onchange = () => { el('trade-evaluation-retained')?.remove(); session.currentAssessment = null; cancelBalance(); revision++; session.previewProposal = null; lastOffers = null; lastOffersIsBalance = false; hasDiscovered = false; displayedFamilies = []; if (workspace) paint(); excludedFamilies.clear(); searchExhausted = false; el('trade-result').hidden = true; searchStatus('Strategy changed. Generate or evaluate again to use this goal; your assets are unchanged.', 'ready'); persist(); comparison?.refresh(); };
+  el('trade-partner').onchange = () => { if (flow === 'shop') { session.shopSearchPartner = Number(el('trade-partner').value || 0); if (!selected.received.length) selected.partner = session.shopSearchPartner; searchControlsChanged(); return; } if (session.requiredIncomingAsset) { el('trade-partner').value = String(partner()); return message('The required target stays with its actual owner. Choose Build My Own to change the objective.', true); } setPartner(el('trade-partner').value); selected.received = []; changed();  };
+  el('trade-strategy').onchange = () => {
+    if (discoveryFlow) {
+      workflowGoals[flow] = el('trade-strategy').value;
+      searchControlsChanged(flow === 'recommended' ? 'Strategy changed. Choose Generate Trades to search again.' : 'Strategy changed. Choose Find offers to search again.');
+      comparison?.refresh();
+      return;
+    }
+    el('trade-evaluation-retained')?.remove(); session.currentAssessment = null; cancelBalance(); revision++; session.previewProposal = null;
+    lastOffers = null; lastOffersIsBalance = false; el('trade-result').hidden = true;
+    paint(); searchStatus('Strategy changed. Evaluate again to use this goal.', 'ready'); persist(); comparison?.refresh();
+  };
+  if (discoveryFlow) el('trade-goal-reset').onclick = () => {
+    delete workflowGoals[flow];
+    el('trade-strategy').value = savedGoal;
+    searchControlsChanged('Team goal restored. Run a search to use it.');
+    comparison?.refresh();
+  };
   // A document restored from browser history must not accept a response from
   // work started before leaving it. Normal navigation loads fresh server context.
   function retainNavigationView() {
@@ -2531,7 +2620,21 @@
         persist(); paint(); message('Valuation mode changed. Your exact offer is unchanged; reevaluate or run an explicit search.');
       };
     }
-    if (window.dtosStrategy) el('trade-strategy').value = window.dtosStrategy.get(data.workspace_context);
+    if (window.dtosStrategy) savedGoal = window.dtosStrategy.get(data.workspace_context);
+    savedGoalOrigin = savedGoal ? (data.workspace_context.franchise_goal_revision > 0 ? 'Saved team strategy' : 'Retained team strategy') : 'Use supported team outlook when available';
+    el('trade-strategy').value = savedGoal;
+    if (targeted) {
+      const picker = el('trade-search-target');
+      for (const owner of data.teams.filter(t => (t.roster_id === active) === (flow === 'shop'))) {
+        const group = node('optgroup'); group.label = owner.team_name;
+        for (const a of pickerAssets(owner.assets)) {
+          const text = a.kind === 'pick' ? label(a) + ' · Original roster ' + a.original_roster_id + ' · ' + a.asset_id : label(a);
+          const option = node('option', text); option.value = a.asset_id; group.append(option);
+        }
+        picker.append(group);
+      }
+      picker.onchange = () => chooseTarget(picker.value);
+    }
     pickerOptions(el('trade-constraint-asset'), team(active)?.assets || []);
     if (flow === 'recommended') {
       el('recommendation-protection-asset').onchange = () => { el('recommendation-protection-add').disabled = busy || !el('recommendation-protection-asset').value; };
@@ -2554,9 +2657,9 @@
     }
     if (flow === 'shop') {
       pickerOptions(el('shop-protected'), team(active)?.assets || []);
-      el('shop-preference').onchange = () => { session.shopPreference = el('shop-preference').value; changed(); if (session.requiredOutgoingAsset) run('generate'); };
-      el('shop-position').onchange = () => { session.shopPosition = el('shop-position').value; changed(); if (session.requiredOutgoingAsset) run('generate'); };
-      el('shop-protected').onchange = () => { session.protectedAssets = Array.from(el('shop-protected').selectedOptions, option => option.value); changed(); if (session.requiredOutgoingAsset) run('generate'); };
+      el('shop-preference').onchange = () => { session.shopPreference = el('shop-preference').value; searchControlsChanged(); };
+      el('shop-position').onchange = () => { session.shopPosition = el('shop-position').value; searchControlsChanged(); };
+      el('shop-protected').onchange = () => { session.protectedAssets = Array.from(el('shop-protected').selectedOptions, option => option.value); searchControlsChanged(); };
     }
     // Independent league drafts are retained within the bounded workspace cache.
     for (const t of data.teams) if (t.roster_id !== active) { const option = node('option', t.team_name); option.value = t.roster_id; el('trade-partner').append(option); }
@@ -2570,7 +2673,14 @@
       }
       // Results are retained separately from the draft, never relabeled under
       // a new filter. Exact ownership/source checks still gate every operation.
-      const retainedSearch = retainedDraft()?.recommendedSearch;
+      const retainedSearch = temporary?.tabOwner === tabOwner && !temporary?.endedAtHome ? temporary.recommendedSearch : null;
+      const earlierTarget = temporary?.tabOwner === tabOwner && !temporary?.endedAtHome ? temporary.targetedSearch : null;
+      if (earlierTarget && Array.isArray(earlierTarget.offers) && earlierTarget.offers.length <= 4 &&
+          JSON.stringify(earlierTarget).length <= 260000) session.targetedSearch = earlierTarget;
+      if (temporary?.tabOwner === tabOwner && !temporary?.endedAtHome) {
+        for (const mode of ['recommended', 'shop', 'trade_for'])
+          if (Object.hasOwn(goalLabels, temporary.workflowGoals?.[mode])) workflowGoals[mode] = temporary.workflowGoals[mode];
+      }
       if (retainedSearch && Array.isArray(retainedSearch.offers) && retainedSearch.offers.length <= 8
           && JSON.stringify(retainedSearch).length <= 520000 && !saved?.endedAtHome)
         session.recommendedSearch = retainedSearch;
@@ -2609,14 +2719,19 @@
         // never a freshly validated assessment or an inferred endorsement.
         if (session.previewProposal && !session.previewProposal.preview_context) session.previewProposal.preview_context = {...assessmentContext({proposal: session.previewProposal}), restored: true, stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
         for (const key of ['protectedAssets', 'excludedAssets', 'overrideSavedProtections']) if (Array.isArray(saved[key])) session[key] = [...new Set(saved[key])];
-        if (typeof saved.strategy === 'string' && Array.from(el('trade-strategy').options).some(o => o.value === saved.strategy)) {
+        if (!discoveryFlow && typeof saved.strategy === 'string' && Array.from(el('trade-strategy').options).some(o => o.value === saved.strategy)) {
           el('trade-strategy').value = saved.strategy;
         }
         if (saved.ownership !== data.workspace_context.ownership_generation) message('Ownership has changed. Your proposal is retained for review; evaluation will identify any assets that moved.', true);
       }
     } catch (_) { /* No persisted draft is required. */ }
-    let startTargetSearch = false;
-    const preload = root.dataset.preloadAsset;
+    if (discoveryFlow) el('trade-strategy').value = workflowGoals[flow] ?? savedGoal;
+    previousSearch();
+    const entry = history.state?.dtosTrade;
+    const restoringTarget = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)
+      && entry?.draft?.tabOwner === tabOwner && entry.binding === data.workspace_context.binding && entry.workflow === flow && entry.preload === root.dataset.preloadAsset;
+    const preload = restoringTarget ? targetId() : root.dataset.preloadAsset;
+
     if (preload) {
       const owner = data.teams.find(t => t.assets.some(a => a.asset_id === preload));
       if (!owner || (flow === 'shop' && owner.roster_id !== active) || (flow === 'trade_for' && owner.roster_id === active)) {
@@ -2626,8 +2741,7 @@
         const compatible = session.originWorkflow === flow && (flow === 'shop'
           ? session.requiredOutgoingAsset === preload && !session.requiredIncomingAsset && selected.sent.includes(preload)
           : session.requiredIncomingAsset === preload && !session.requiredOutgoingAsset && selected.received.includes(preload));
-        startTargetSearch = !comparisonTargetEntry && freshNavigation && (flow !== 'shop' || !compatible);
-        if (!compatible) {
+        if (!compatible && !restoringTarget) {
           const replaced = selected.sent.length || selected.received.length;
           // Explicit entry targets outrank unrelated restored intent. Exact
           // locks survive within this authorized binding and remain enforced.
@@ -2640,17 +2754,17 @@
           if (flow === 'shop') selected.sent = [preload];
           else { setPartner(owner.roster_id); selected.received = [preload]; }
           if (replaced) { const notice = node('p', (flow === 'shop' ? 'Now shopping ' : 'Now pursuing ') + label(asset(preload)) + '. The previous package was cleared. Exact protections are retained.', 'ds-inline-feedback'); notice.id = 'trade-entry-feedback'; el('trade-target').after(notice); }
-        } else if (flow === 'trade_for') setPartner(owner.roster_id);
+        } else if (!restoringTarget && flow === 'trade_for') setPartner(owner.roster_id);
         if (flow === 'shop') {
-          if (!compatible) { session.shopSearchPartner = 0; session.shopPreference = 'best_overall'; session.shopPosition = 'QB'; }
+          if (!compatible && !restoringTarget) { session.shopSearchPartner = 0; session.shopPreference = 'best_overall'; session.shopPosition = 'QB'; }
           session.shopScopeAsset = preload;
           // Query refinements represent new navigation only. Reload/history
           // restores the controls actually chosen, not stale URL defaults.
           if (freshNavigation) {
             const query = new URL(location.href).searchParams;
             const explicitPartner = query.get('partner_roster_id'), explicitPreference = query.get('shop_preference');
-            if (explicitPartner !== null && (explicitPartner === '0' || (team(Number(explicitPartner)) && Number(explicitPartner) !== active))) { session.shopSearchPartner = Number(explicitPartner); startTargetSearch = true; }
-            if (explicitPreference !== null && Array.from(el('shop-preference').options).some(o => o.value === explicitPreference)) { session.shopPreference = explicitPreference; startTargetSearch = true; }
+            if (explicitPartner !== null && (explicitPartner === '0' || (team(Number(explicitPartner)) && Number(explicitPartner) !== active))) { session.shopSearchPartner = Number(explicitPartner); }
+            if (explicitPreference !== null && Array.from(el('shop-preference').options).some(o => o.value === explicitPreference)) { session.shopPreference = explicitPreference; }
           }
         }
       }
@@ -2710,9 +2824,7 @@
         appendRecordedLineups(target, entry.context);
         for (const text of e.major_limitations || []) target.append(node('p', text));
       }});
-    if (flow === 'trade_for') searchStatus(comparisonTargetEntry && session.requiredIncomingAsset
-      ? 'New target ready. Choose Find offers or evaluate an exact package when ready.'
-      : 'Choose an opponent-owned target below to find acquisition options.', 'ready');
+    if (flow === 'trade_for') searchStatus('Review the goal and target, then choose Find offers.', 'ready');
     if (flow === 'shop') { el('trade-find').textContent = 'Find offers'; searchStatus('Not started. Find offers searches the selected teams; a goal does not fill missing projections.', 'not_started'); }
     if (session.currentAssessment && !entryBlocked) showEvaluation(session.currentAssessment.evaluation || {}, session.currentAssessment.opportunity, session.currentAssessment);
     if (session.previewProposal && !entryBlocked) previewOffer({proposal: session.previewProposal});
@@ -2742,8 +2854,7 @@
       }).catch(error => { if (!departed && revision === navigationRevision) message(error.message, true); });
     }
     if (flow === 'trade_for' && savedOfferId && !departed) openSavedOffer(savedOfferId);
-    if (!savedOfferId && startTargetSearch && !entryBlocked && !departed && !manualMarketEntry) { run('generate', {}, {focusOnCompletion: flow !== 'shop'}); if (flow === 'shop') searchStatus('Searching automatically for this newly selected asset… Your proposal stays intact.', 'loading'); }
-    else if (startTargetSearch && !entryBlocked && !departed && manualMarketEntry) searchStatus('Market target ready. Edit the controls, then explicitly choose Generate to search. No search has run for this new Market entry.', 'ready');
+
   }).catch(error => {
     operationStatus('Current league assets could not be prepared. Your saved workspace has not been reset.', 'error');
     message(error.message, true);
