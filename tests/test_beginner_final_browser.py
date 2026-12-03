@@ -326,6 +326,8 @@ class FinalResetBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator("#trade-partner").input_value(), "")
                     page.goto("https://dtos.test/trades/trade-for")
                     page.get_by_label("Trade partner", exact=True).select_option("2")
+                    self.assertEqual(page.locator("#trade-strategy").input_value(), "")
+                    page.locator("#trade-strategy").select_option("RETOOL")
                     if width < 760:
                         self.assertTrue(
                             page.locator("#trade-received-board").is_visible()
@@ -348,7 +350,7 @@ class FinalResetBrowserTests(unittest.TestCase):
                     self.assertEqual(cleared["currentProposal"]["sent"], [])
                     self.assertEqual(cleared["currentProposal"]["received"], ["2-QB-0"])
                     self.assertEqual(
-                        page.locator("#trade-strategy").input_value(), "REBUILD"
+                        page.locator("#trade-strategy").input_value(), "RETOOL"
                     )
                     page.reload()
                     # Wait for the actual workspace publication, not the static

@@ -99,7 +99,7 @@
   const targeted = flow === 'shop' || flow === 'trade_for';
   const discoveryFlow = targeted || flow === 'recommended';
   const goalLabels = {'WIN NOW': 'Win Now', RETOOL: 'Retool', REBUILD: 'Rebuild', '': 'No explicit goal'};
-  let savedGoal = '', savedGoalOrigin = '', workflowGoals = {}, displayedSearch = null;
+  let savedGoal = '', savedGoalOrigin = '', draftGoal = '', workflowGoals = {}, displayedSearch = null;
   const goalOrigin = () => Object.hasOwn(workflowGoals, flow) ? 'Temporary override for this workflow' : savedGoalOrigin;
   const targetId = () => flow === 'shop' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
   const targetOwner = id => workspace.teams.find(t => t.assets.some(a => a.asset_id === id));
@@ -231,7 +231,7 @@
       teamNeedChoice: session.teamNeedChoice || null,
       assistOpen: !el('trade-assist').hidden, reviewOpen: !el('trade-review').hidden,
       details: Object.fromEntries(['trade-asset-options','trade-search-options','shop-refinements'].map(id => [id, !!el(id)?.open]))};
-    const draft = {...draftSession, valuationMode, tabOwner, navigationView, workflowGoals, strategy: el('trade-strategy').value, ownership: workspace.workspace_context.ownership_generation};
+    const draft = {...draftSession, valuationMode, tabOwner, navigationView, workflowGoals, strategy: discoveryFlow ? draftGoal : el('trade-strategy').value, ownership: workspace.workspace_context.ownership_generation};
     try {
       draft.savedAt = Date.now();
       sessionStorage.setItem(storageKey(), JSON.stringify(draft));
@@ -2625,6 +2625,7 @@
     }
     if (window.dtosStrategy) savedGoal = window.dtosStrategy.get(data.workspace_context);
     savedGoalOrigin = savedGoal ? (data.workspace_context.franchise_goal_revision > 0 ? 'Saved team strategy' : 'Retained team strategy') : 'Use supported team outlook when available';
+    draftGoal = savedGoal;
     el('trade-strategy').value = savedGoal;
     if (targeted) {
       const picker = el('trade-search-target');
@@ -2722,8 +2723,9 @@
         // never a freshly validated assessment or an inferred endorsement.
         if (session.previewProposal && !session.previewProposal.preview_context) session.previewProposal.preview_context = {...assessmentContext({proposal: session.previewProposal}), restored: true, stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
         for (const key of ['protectedAssets', 'excludedAssets', 'overrideSavedProtections']) if (Array.isArray(saved[key])) session[key] = [...new Set(saved[key])];
-        if (!discoveryFlow && typeof saved.strategy === 'string' && Array.from(el('trade-strategy').options).some(o => o.value === saved.strategy)) {
-          el('trade-strategy').value = saved.strategy;
+        if (Object.hasOwn(goalLabels, saved.strategy)) {
+          draftGoal = saved.strategy;
+          if (!discoveryFlow) el('trade-strategy').value = draftGoal;
         }
         if (saved.ownership !== data.workspace_context.ownership_generation) message('Ownership has changed. Your proposal is retained for review; evaluation will identify any assets that moved.', true);
       }

@@ -119,6 +119,8 @@ class BeginnerBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator('#trade-partner').input_value(), '')
                     page.goto('https://dtos.test/trades/trade-for')
                     page.get_by_label('Trade partner', exact=True).select_option('2')
+                    self.assertEqual(page.locator('#trade-strategy').input_value(), '')
+                    page.locator('#trade-strategy').select_option('RETOOL')
                     if width < 760:
                         self.assertTrue(page.locator('#trade-received-board').is_visible())
                     page.locator('#trade-received-board').get_by_role('searchbox').fill('2-QB-0')
