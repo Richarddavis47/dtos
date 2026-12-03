@@ -1,0 +1,7 @@
+# Decision trace
+
+The baseline resolver explicitly cleared placement inputs when a draft year was more than one season after the standings. It qualified those assets as undetermined, even when the same original franchises had verified positions. Build 2297 removes that class cutoff. Prepared holdings and the published standings generation continue to bind estimates to an exact original franchise across transfers. Confirmed Sleeper slots and independent provider pricing retain precedence.
+
+Neutral pricing used the admitted FantasyCalc benchmark for the four Day Traders packages. The live captured 2029 third quote is `FP_2029_3`, raw 968, normalized to 200 with the matched 398-player source population. Fresh 2027 fourth variants use `FP_2027_mid_3` at raw 866 for 185, or `FP_2027_early_3` at raw 948 for 197. The reported 184 is a historical audit observation without an exact-pick quote receipt. The current values use current inputs rather than inferring old prices.
+
+The paired baseline and candidate evaluations on the same evidence match on Market sums, user-side recommendation and bilateral eligibility. The Rebuild offer was supported by priced capital and a concrete opposing lineup benefit. The fresh Shop results contain independently checkable lineup and capital trades and explicitly distinguish the optional result. Neither Daniels package cleared the user's supported materiality. No unsupported endorsement was reproduced, so the shared strategic decision policy stays intact.
