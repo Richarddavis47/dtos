@@ -1,0 +1,275 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 81fc3f9..5f3570e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.85 / build 2300 — Custom Rankings pricing explanations
++
++- Compare how many assets each pricing method can value on the same saved board. See which assets lack a Market quote and which Absolute Slot values depend on those missing quotes.
++- See the pricing dependency beside the saved rank and Neutral price in My DTOS, and beside the affected asset in Trade.
++
+ ## v1.22.84 / build 2299 — Player-week projection reasons
+ 
+ - My Team, Matchups, Player Details and Trade share prepared player-week projection and availability reasons. Home’s bye action identifies the affected starters when supported.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 34ac5e0..3653143 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.85 / build 2300 — Custom Rankings pricing explanations
++
++- Compare how many assets each pricing method can value on the same saved board. See which assets lack a Market quote and which Absolute Slot values depend on those missing quotes.
++- See the pricing dependency beside the saved rank and Neutral price in My DTOS, and beside the affected asset in Trade.
++
+ ## v1.22.84 / build 2299 — Player-week projection reasons
+ 
+ - My Team, Matchups, Player Details and Trade share prepared player-week projection and availability reasons. Home’s bye action identifies the affected starters when supported.
+diff --git a/app_metadata.py b/app_metadata.py
+index 3fafc21..f210dc0 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.84"
+-PRODUCT_VERSION = "1.22.84"
+-BUILD_NUMBER = 2299
++VERSION = "1.22.85"
++PRODUCT_VERSION = "1.22.85"
++BUILD_NUMBER = 2300
+ RELEASE_CODENAME = "Player-Week Projection Reasons"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/services/personal_rankings.py b/services/personal_rankings.py
+index 3809197..f756c61 100644
+--- a/services/personal_rankings.py
++++ b/services/personal_rankings.py
+@@ -21,6 +21,9 @@ from src.core.accounts.personal_store import ABSOLUTE_METHOD, RELATIVE_METHOD, V
+ METHOD = ABSOLUTE_METHOD
+ METHOD_LABELS = {ABSOLUTE_METHOD: 'Absolute Slot', RELATIVE_METHOD: 'Relative Priced-Order'}
+ MAX_ASSETS = 10_000
++ABSOLUTE_SLOT_GAP = 'Missing Market prices elsewhere in your saved order can change the value at this Absolute Slot rank.'
++MISSING_ASSET_QUOTE = 'A compatible current Market price for this asset is missing.'
++UNRANKED_ASSET = 'This asset has no saved Custom rank.'
+ POSITIONS = {'QB', 'RB', 'WR', 'TE'}
+ # Fixed-size synchronization only, never a per-user cache. Short CAS writes and
+ # header publication share a stripe; no reconstruction or serialization holds it.
+@@ -429,18 +432,21 @@ def method_preview(document, universe, target, *, account, context):
+     proposed['method_review'] = _review_reference(proposed, universe)
+     encoded = encode_document({k: v for k, v in proposed.items() if k not in {'revision', 'created_at', 'updated_at'}})
+     owned = account.membership.roster_id
++    missing = [k for k in document['order'] if k not in rows]
++
+     def summary(result):
+         return {'method': result['method'], 'label': METHOD_LABELS[result['method']],
+                 'personal_value_count': len(result['values']),
+                 'owned_value_count': sum(rows[k]['owner_roster_id'] == owned for k in result['values']),
+-                'unpriced_count': len(document['order']) - sum(k in rows for k in document['order'])}
++                'unpriced_count': len(document['order']) - len(result['values']),
++                'missing_quote_count': len(missing),
++                'dependent_slot_count': len(document['order']) - len(missing) - len(result['values'])}
+     def item(key):
+         row = rows.get(key) or (universe.get('unavailable_rows') or {}).get(key) or {}
+         return {'asset_id': key, 'label': row.get('label') or 'Saved asset',
+                 'market_value': row.get('market_value'),
+                 'current_value': before['values'].get(key), 'proposed_value': after['values'].get(key)}
+     changed = [k for k in document['order'] if before['values'].get(k) != after['values'].get(k)]
+-    missing = [k for k in document['order'] if k not in rows]
+     examples = list(dict.fromkeys([*changed[:5], *missing[:1], *document['order'][:3]]))[:8]
+     # Illustrative arithmetic only, never a generated offer or qualification.
+     outgoing = next((k for k in document['order'] if k in rows and rows[k]['owner_roster_id'] == owned), None)
+@@ -503,7 +509,7 @@ def view_state(store, data, market_reader, account):
+                    custom_ranked=key in order_set and bool(document), identity_available=key in current)
+         row['personal_value_available'] = key in values['values']
+         if document and key in order_set and key in current and key not in values['values']:
+-            row['personal_value_reason'] = 'This personal rank depends on Market prices missing elsewhere in your saved order. Its neutral Market price is still available.'
++            row['personal_value_reason'] = ABSOLUTE_SLOT_GAP
+         rows.append(row)
+     context = workspace_context(data, membership.roster_id)
+     method = valuation_method(document)
+@@ -674,6 +680,17 @@ def resolve_personal_context(data, payload, *, store=None, market_reader=None, a
+     result = personal_values(doc, universe)
+     if not (result['available'] or result.get('partial_available')):
+         raise PersonalRankingError('personal_evidence_unavailable', result['reason'], 409)
++    if result.get('partial_available'):
++        values = result['values']
++        new_assets = set(result['new_asset_ids'])
++        gaps = {row['trade_asset_id']: ABSOLUTE_SLOT_GAP for row in universe['rows']
++                if row['owner_roster_id'] is not None
++                and row['asset_id'] not in values and row['asset_id'] not in new_assets}
++        for issue in result.get('compatibility_issues') or ():
++            key = issue['asset_id']
++            if (universe['unavailable_rows'].get(key) or {}).get('owner_roster_id') is not None:
++                gaps[to_trade_id(key)] = issue['reason']
++        context['price_gaps'] = gaps
+     context.update(values={to_trade_id(k): v for k, v in result['values'].items()},
+                    availability='full' if result['available'] else 'partial',
+                    neutral_values={r['trade_asset_id']: r['market_value'] for r in universe['rows']},
+@@ -682,6 +699,12 @@ def resolve_personal_context(data, payload, *, store=None, market_reader=None, a
+     return context
+ 
+ 
++def trade_custom_price_reason(context, asset_id):
++    return (context.get('price_gaps') or {}).get(asset_id) or (
++        UNRANKED_ASSET if asset_id in (context.get('neutral_values') or {}) else MISSING_ASSET_QUOTE
++    )
++
++
+ def validate_personal_context(data, payload, context, **kwargs):
+     from src.core.accounts.personal_store import load_personal
+     account = kwargs.get('account') or current_account()
+@@ -725,4 +748,5 @@ def personal_bootstrap(data, active_id, *, store=None, market_reader=None, accou
+         context = resolve_personal_context(data, {'valuation_mode': 'custom', 'personal_revision': state['revision'],
+             'personal_market_generation': state['generation']}, store=store, market_reader=market_reader, account=account)
+         result['values'] = context['values']
++        result['price_gaps'] = context.get('price_gaps', {})
+     return result
+diff --git a/services/trade_calculator.py b/services/trade_calculator.py
+index 9ff3014..311f16e 100644
+--- a/services/trade_calculator.py
++++ b/services/trade_calculator.py
+@@ -77,7 +77,11 @@ def calculate_trade_market(data, payload, *, workspace=None):
+         personal.update(unit='personal_rank_slot_value', meaning='Your saved ranking valuation; neutral Market and opponent costs remain separate.')
+         personal['ranking_availability'] = context.get('availability', 'full')
+         if personal['availability'] != 'full':
+-            personal['unavailable_reason'] = 'This package needs personal values that cannot be verified. A saved rank may depend on missing Market prices elsewhere in your order. Review affected assets in My DTOS or use the separate Neutral comparison; your offer is unchanged.'
++            from services.personal_rankings import trade_custom_price_reason
++            missing = [a for a in (*sent, *received) if values.get(a.asset_id) is None]
++            personal['unavailable_reason'] = ' '.join(
++                f'{a.label}: {trade_custom_price_reason(context, a.asset_id)}' for a in missing[:2]
++            )
+     result = {'market': market_verdict(sent, received), 'market_generation': generation,
+             'assets_sent': [asdict(a) for a in sent], 'assets_received': [asdict(a) for a in received],
+             'ownership_valid': True, 'constraint_conflicts': sorted(protected.intersection(payload['assets_sent']) |
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index b4325f6..f78a63a 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -442,9 +442,11 @@ def evaluate_trade_request(
+         missing_personal = tuple(item for item in (*sent_ids, *received_ids)
+                                  if (context.get('values') or {}).get(item) is None)
+         if missing_personal:
++            from services.personal_rankings import trade_custom_price_reason
++            reasons = ' '.join(f'{assets[item].label}: {trade_custom_price_reason(context, item)}'
++                               for item in missing_personal[:2])
+             raise TradeInputError('personal_evidence_unavailable',
+-                'This package needs a personal value that cannot be verified. Its rank may depend on missing Market evidence elsewhere in your saved order. Review affected assets in My DTOS or use Neutral DTOS; your exact offer is unchanged.',
+-                missing_personal)
++                f'A personal value is missing. {reasons} Review affected assets in My DTOS or use Neutral DTOS.', missing_personal)
+     ownership = {asset.asset_id: asset.source_roster_id for asset in assets.values()}
+     wrong_sent = [item for item in sent_ids if ownership[item] != active_id]
+     wrong_received = [item for item in received_ids if ownership[item] != partner_id]
+diff --git a/static/js/personal_rankings.js b/static/js/personal_rankings.js
+index 622beba..b49752d 100644
+--- a/static/js/personal_rankings.js
++++ b/static/js/personal_rankings.js
+@@ -26,9 +26,11 @@
+       if (result.csrf_token !== prior.csrf_token || JSON.stringify(result.account_scope) !== JSON.stringify(prior.account_scope)) throw new Error('Your session or league changed. Reload rankings.');
+       const preview = result.method_preview; pendingMethodPreview = preview;
+       const box = el('personal-method-comparison'); box.replaceChildren();
+-      box.append(node('p', `Current: ${preview.current.label} · ${preview.current.personal_value_count} personal values · ${preview.current.owned_value_count} for your saved assets.`),
+-        node('p', `Proposed: ${preview.proposed.label} · ${preview.proposed.personal_value_count} personal values · ${preview.proposed.owned_value_count} for your saved assets.`),
+-        node('p', `${preview.proposed.unpriced_count} saved ${preview.proposed.unpriced_count === 1 ? 'asset remains' : 'assets remain'} without a personal value.`));
++      for (const [label, method] of [['Current', preview.current], ['Proposed', preview.proposed]]) {
++        box.append(node('p', `${label}: ${method.label} · ${method.personal_value_count} personal values · ${method.owned_value_count} for your saved assets.`));
++        if (method.unpriced_count) box.append(node('p', `${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
++      }
++      if (preview.proposed.missing_quote_count) box.append(node('p', `Saved assets missing a compatible Market quote: ${preview.proposed.missing_quote_count}.`));
+       const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Source ${preview.source_generation} · ${preview.generated_at || 'Publication time not supplied'} · ranking revision ${preview.ranking_revision}`)); box.append(source);
+       if (preview.eligibility_change_count) {
+         box.append(node('h3', 'Quote changes since your last review'));
+@@ -219,7 +221,7 @@
+       if (row.limitation || row.unavailable_reason) item.append(node('p', row.limitation || row.unavailable_reason, 'personal-qualification'));
+       details = node('details', null, 'personal-row-details'); details.open = openRows.has(id);
+       const summary = node('summary', 'Edit'); summary.setAttribute('aria-label', `Edit and reorder ${label}`); summary.dataset.focusKey = `${id}:details`; details.append(summary);
+-      if (row.personal_value_reason) details.append(node('p', row.personal_value_reason, 'personal-qualification'));
++      if (row.personal_value_reason) item.append(node('p', row.personal_value_reason, 'personal-qualification'));
+       details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openRows.add(id); else openRows.delete(id); });
+       const editing = node('div', null, 'personal-editing');
+       if (row.market_rank != null) editing.append(node('p', `Current Market overall #${row.market_rank} among assets eligible for Custom Rankings${row.personal_rank != null ? ` · Your saved overall #${row.personal_rank}` : ''}`, 'muted'));
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 611d8e9..5ed5702 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -795,7 +795,17 @@
+       const customGauge = gauge('Custom DTOS · ' + (workspace.personalization?.method_label || 'saved rankings'),
+         personalDisplay, personalTotals, personalScale, personalTotals.every(n => n !== null));
+       customGauge.classList.add('tw-personal-comparison');
+-      if (personalRows.flat().some(value => !knownPersonal(value))) customGauge.append(node('p', 'This package includes an asset without a verified personal value. Check its saved rank in My DTOS, or use Neutral DTOS.'));
++      const missingPersonal = [...selected.sent, ...selected.received].filter(id => !knownPersonal(values[id]));
++      if (missingPersonal.length) {
++        customGauge.append(node('p', 'This package includes an asset without a verified personal value.'));
++        for (const id of missingPersonal.slice(0, 2)) {
++          const row = asset(id);
++          const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
++            ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
++          customGauge.append(node('p', `${row?.label || id}: ${reason}`));
++        }
++        customGauge.append(node('p', 'Check My DTOS or use Neutral DTOS.'));
++      }
+       box.prepend(customGauge, priorNeutral);
+     }
+     const locks = [...new Set([...session.protectedAssets, ...session.excludedAssets, session.requiredOutgoingAsset, session.requiredIncomingAsset].filter(Boolean))];
+diff --git a/tests/test_personal_rankings_partial_browser.py b/tests/test_personal_rankings_partial_browser.py
+index f2247d2..c80a535 100644
+--- a/tests/test_personal_rankings_partial_browser.py
++++ b/tests/test_personal_rankings_partial_browser.py
+@@ -38,6 +38,8 @@ class PartialCustomBrowserTests(unittest.TestCase):
+                             page.locator('[data-asset-id="player:a"] .personal-values').wait_for()
+                             self.assertIn('Personal 250', page.locator('[data-asset-id="player:a"] .personal-values').inner_text())
+                             self.assertIn('depends on missing prices', page.locator('[data-asset-id="player:c"] .personal-values').inner_text())
++                            dependence = 'Missing Market prices elsewhere in your saved order'
++                            self.assertTrue(page.locator('[data-asset-id="player:c"]').get_by_text(dependence, exact=False).is_visible())
+                             self.assertIn('6 saved assets', page.locator('#personal-warnings').inner_text())
+                             disclosure = page.locator('#personal-compatibility-summary')
+                             disclosure.focus()
+@@ -76,9 +78,11 @@ class PartialCustomBrowserTests(unittest.TestCase):
+                             page.locator('#trade-received-board button[data-asset-id="2028-R1-4"]').click()
+                             page.locator('#trade-received-board button[data-asset-id="c"]').click()
+                             self.assertIn('without a verified personal value', page.locator('.tw-personal-comparison').inner_text())
++                            self.assertIn(dependence, page.locator('.tw-personal-comparison').inner_text())
+                             page.locator('#trade-run').click()
+                             page.wait_for_function("document.querySelector('#trade-result.tw-error')?.textContent.includes('personal value')")
+                             self.assertEqual(records[-1]['response']['detail']['code'], 'personal_evidence_unavailable')
++                            self.assertIn(dependence, records[-1]['response']['detail']['message'])
+                             self.assertNotIn('evaluation', records[-1]['response'])
+                             self.assertEqual(fixture.f.document(), saved)
+                             self.assertFalse(errors, errors)
+diff --git a/tests/test_relative_personal_browser.py b/tests/test_relative_personal_browser.py
+index c9e9cfb..d6bad3c 100644
+--- a/tests/test_relative_personal_browser.py
++++ b/tests/test_relative_personal_browser.py
+@@ -112,6 +112,15 @@ class RelativeMethodBrowserTests(unittest.TestCase):
+                             preview = method_response.value.json()['method_preview']
+                             dialog = page.locator("#personal-method-dialog")
+                             dialog.wait_for(state="visible")
++                            self.assertIn(
++                                f'{preview["current"]["unpriced_count"]} without a personal value',
++                                dialog.inner_text(),
++                            )
++                            self.assertIn(
++                                f'{preview["current"]["dependent_slot_count"]} depend on prices elsewhere',
++                                dialog.inner_text(),
++                            )
++                            self.assertIn("Saved assets missing a compatible Market quote: 1.", dialog.inner_text())
+                             self.assertEqual(
+                                 page.evaluate("document.activeElement.id"),
+                                 "personal-method-cancel",
+diff --git a/tests/test_relative_personal_values.py b/tests/test_relative_personal_values.py
+index f6d4019..b2a5b10 100644
+--- a/tests/test_relative_personal_values.py
++++ b/tests/test_relative_personal_values.py
+@@ -195,6 +195,12 @@ class RelativeHTTPTests(unittest.TestCase):
+         )
+         self.assertTrue(p["packages"])
+         self.assertEqual(p["proposed"]["unpriced_count"], 1)
++        self.assertEqual(p["proposed"]["missing_quote_count"], 1)
++        self.assertEqual(p["proposed"]["dependent_slot_count"], 0)
++        self.assertEqual(p["current"]["unpriced_count"], len(before["order"]) - p["current"]["personal_value_count"])
++        self.assertEqual(p["current"]["missing_quote_count"], 1)
++        self.assertGreater(p["current"]["dependent_slot_count"], 0)
++        self.assertEqual(p["current"]["unpriced_count"], 1 + p["current"]["dependent_slot_count"])
+         with self.f.store.connect() as c:
+             self.assertEqual(list(c.iterdump()), facts)
+         r = self.activate(preview=p)
