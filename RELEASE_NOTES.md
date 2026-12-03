@@ -1,3 +1,8 @@
+## v1.22.85 / build 2300 — Custom Rankings pricing explanations
+
+- Compare how many assets each pricing method can value on the same saved board. See which assets lack a Market quote and which Absolute Slot values depend on those missing quotes.
+- See the pricing dependency beside the saved rank and Neutral price in My DTOS, and beside the affected asset in Trade.
+
 ## v1.22.84 / build 2299 — Player-week projection reasons
 
 - My Team, Matchups, Player Details and Trade share prepared player-week projection and availability reasons. Home’s bye action identifies the affected starters when supported.

@@ -112,6 +112,15 @@ class RelativeMethodBrowserTests(unittest.TestCase):
                             preview = method_response.value.json()['method_preview']
                             dialog = page.locator("#personal-method-dialog")
                             dialog.wait_for(state="visible")
+                            self.assertIn(
+                                f'{preview["current"]["unpriced_count"]} without a personal value',
+                                dialog.inner_text(),
+                            )
+                            self.assertIn(
+                                f'{preview["current"]["dependent_slot_count"]} depend on prices elsewhere',
+                                dialog.inner_text(),
+                            )
+                            self.assertIn("Saved assets missing a compatible Market quote: 1.", dialog.inner_text())
                             self.assertEqual(
                                 page.evaluate("document.activeElement.id"),
                                 "personal-method-cancel",

@@ -442,9 +442,11 @@ def evaluate_trade_request(
         missing_personal = tuple(item for item in (*sent_ids, *received_ids)
                                  if (context.get('values') or {}).get(item) is None)
         if missing_personal:
+            from services.personal_rankings import trade_custom_price_reason
+            reasons = ' '.join(f'{assets[item].label}: {trade_custom_price_reason(context, item)}'
+                               for item in missing_personal[:2])
             raise TradeInputError('personal_evidence_unavailable',
-                'This package needs a personal value that cannot be verified. Its rank may depend on missing Market evidence elsewhere in your saved order. Review affected assets in My DTOS or use Neutral DTOS; your exact offer is unchanged.',
-                missing_personal)
+                f'A personal value is missing. {reasons} Review affected assets in My DTOS or use Neutral DTOS.', missing_personal)
     ownership = {asset.asset_id: asset.source_roster_id for asset in assets.values()}
     wrong_sent = [item for item in sent_ids if ownership[item] != active_id]
     wrong_received = [item for item in received_ids if ownership[item] != partner_id]

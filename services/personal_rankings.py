@@ -21,6 +21,9 @@ from src.core.accounts.personal_store import ABSOLUTE_METHOD, RELATIVE_METHOD, V
 METHOD = ABSOLUTE_METHOD
 METHOD_LABELS = {ABSOLUTE_METHOD: 'Absolute Slot', RELATIVE_METHOD: 'Relative Priced-Order'}
 MAX_ASSETS = 10_000
+ABSOLUTE_SLOT_GAP = 'Missing Market prices elsewhere in your saved order can change the value at this Absolute Slot rank.'
+MISSING_ASSET_QUOTE = 'A compatible current Market price for this asset is missing.'
+UNRANKED_ASSET = 'This asset has no saved Custom rank.'
 POSITIONS = {'QB', 'RB', 'WR', 'TE'}
 # Fixed-size synchronization only, never a per-user cache. Short CAS writes and
 # header publication share a stripe; no reconstruction or serialization holds it.
@@ -429,18 +432,21 @@ def method_preview(document, universe, target, *, account, context):
     proposed['method_review'] = _review_reference(proposed, universe)
     encoded = encode_document({k: v for k, v in proposed.items() if k not in {'revision', 'created_at', 'updated_at'}})
     owned = account.membership.roster_id
+    missing = [k for k in document['order'] if k not in rows]
+
     def summary(result):
         return {'method': result['method'], 'label': METHOD_LABELS[result['method']],
                 'personal_value_count': len(result['values']),
                 'owned_value_count': sum(rows[k]['owner_roster_id'] == owned for k in result['values']),
-                'unpriced_count': len(document['order']) - sum(k in rows for k in document['order'])}
+                'unpriced_count': len(document['order']) - len(result['values']),
+                'missing_quote_count': len(missing),
+                'dependent_slot_count': len(document['order']) - len(missing) - len(result['values'])}
     def item(key):
         row = rows.get(key) or (universe.get('unavailable_rows') or {}).get(key) or {}
         return {'asset_id': key, 'label': row.get('label') or 'Saved asset',
                 'market_value': row.get('market_value'),
                 'current_value': before['values'].get(key), 'proposed_value': after['values'].get(key)}
     changed = [k for k in document['order'] if before['values'].get(k) != after['values'].get(k)]
-    missing = [k for k in document['order'] if k not in rows]
     examples = list(dict.fromkeys([*changed[:5], *missing[:1], *document['order'][:3]]))[:8]
     # Illustrative arithmetic only, never a generated offer or qualification.
     outgoing = next((k for k in document['order'] if k in rows and rows[k]['owner_roster_id'] == owned), None)
@@ -503,7 +509,7 @@ def view_state(store, data, market_reader, account):
                    custom_ranked=key in order_set and bool(document), identity_available=key in current)
         row['personal_value_available'] = key in values['values']
         if document and key in order_set and key in current and key not in values['values']:
-            row['personal_value_reason'] = 'This personal rank depends on Market prices missing elsewhere in your saved order. Its neutral Market price is still available.'
+            row['personal_value_reason'] = ABSOLUTE_SLOT_GAP
         rows.append(row)
     context = workspace_context(data, membership.roster_id)
     method = valuation_method(document)
@@ -674,12 +680,29 @@ def resolve_personal_context(data, payload, *, store=None, market_reader=None, a
     result = personal_values(doc, universe)
     if not (result['available'] or result.get('partial_available')):
         raise PersonalRankingError('personal_evidence_unavailable', result['reason'], 409)
+    if result.get('partial_available'):
+        values = result['values']
+        new_assets = set(result['new_asset_ids'])
+        gaps = {row['trade_asset_id']: ABSOLUTE_SLOT_GAP for row in universe['rows']
+                if row['owner_roster_id'] is not None
+                and row['asset_id'] not in values and row['asset_id'] not in new_assets}
+        for issue in result.get('compatibility_issues') or ():
+            key = issue['asset_id']
+            if (universe['unavailable_rows'].get(key) or {}).get('owner_roster_id') is not None:
+                gaps[to_trade_id(key)] = issue['reason']
+        context['price_gaps'] = gaps
     context.update(values={to_trade_id(k): v for k, v in result['values'].items()},
                    availability='full' if result['available'] else 'partial',
                    neutral_values={r['trade_asset_id']: r['market_value'] for r in universe['rows']},
                    market_generation=universe['generation'], source_generation=universe['source_generation'],
                    publication_token=_publication_token(data, market_reader))
     return context
+
+
+def trade_custom_price_reason(context, asset_id):
+    return (context.get('price_gaps') or {}).get(asset_id) or (
+        UNRANKED_ASSET if asset_id in (context.get('neutral_values') or {}) else MISSING_ASSET_QUOTE
+    )
 
 
 def validate_personal_context(data, payload, context, **kwargs):
@@ -725,4 +748,5 @@ def personal_bootstrap(data, active_id, *, store=None, market_reader=None, accou
         context = resolve_personal_context(data, {'valuation_mode': 'custom', 'personal_revision': state['revision'],
             'personal_market_generation': state['generation']}, store=store, market_reader=market_reader, account=account)
         result['values'] = context['values']
+        result['price_gaps'] = context.get('price_gaps', {})
     return result

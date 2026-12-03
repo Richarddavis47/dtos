@@ -26,9 +26,11 @@
       if (result.csrf_token !== prior.csrf_token || JSON.stringify(result.account_scope) !== JSON.stringify(prior.account_scope)) throw new Error('Your session or league changed. Reload rankings.');
       const preview = result.method_preview; pendingMethodPreview = preview;
       const box = el('personal-method-comparison'); box.replaceChildren();
-      box.append(node('p', `Current: ${preview.current.label} · ${preview.current.personal_value_count} personal values · ${preview.current.owned_value_count} for your saved assets.`),
-        node('p', `Proposed: ${preview.proposed.label} · ${preview.proposed.personal_value_count} personal values · ${preview.proposed.owned_value_count} for your saved assets.`),
-        node('p', `${preview.proposed.unpriced_count} saved ${preview.proposed.unpriced_count === 1 ? 'asset remains' : 'assets remain'} without a personal value.`));
+      for (const [label, method] of [['Current', preview.current], ['Proposed', preview.proposed]]) {
+        box.append(node('p', `${label}: ${method.label} · ${method.personal_value_count} personal values · ${method.owned_value_count} for your saved assets.`));
+        if (method.unpriced_count) box.append(node('p', `${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
+      }
+      if (preview.proposed.missing_quote_count) box.append(node('p', `Saved assets missing a compatible Market quote: ${preview.proposed.missing_quote_count}.`));
       const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Source ${preview.source_generation} · ${preview.generated_at || 'Publication time not supplied'} · ranking revision ${preview.ranking_revision}`)); box.append(source);
       if (preview.eligibility_change_count) {
         box.append(node('h3', 'Quote changes since your last review'));
@@ -219,7 +221,7 @@
       if (row.limitation || row.unavailable_reason) item.append(node('p', row.limitation || row.unavailable_reason, 'personal-qualification'));
       details = node('details', null, 'personal-row-details'); details.open = openRows.has(id);
       const summary = node('summary', 'Edit'); summary.setAttribute('aria-label', `Edit and reorder ${label}`); summary.dataset.focusKey = `${id}:details`; details.append(summary);
-      if (row.personal_value_reason) details.append(node('p', row.personal_value_reason, 'personal-qualification'));
+      if (row.personal_value_reason) item.append(node('p', row.personal_value_reason, 'personal-qualification'));
       details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openRows.add(id); else openRows.delete(id); });
       const editing = node('div', null, 'personal-editing');
       if (row.market_rank != null) editing.append(node('p', `Current Market overall #${row.market_rank} among assets eligible for Custom Rankings${row.personal_rank != null ? ` · Your saved overall #${row.personal_rank}` : ''}`, 'muted'));
