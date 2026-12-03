@@ -57,7 +57,7 @@ def participation(row, week, *, on_bye=False, current=False):
         return 'bye', 'On bye', f'NFL bye in Week {week}; excluded from the playable lineup.'
     status = str(row.get('availability') or '').casefold()
     if current and status in _ABSENCE:
-        return 'absent', _ABSENCE[status], f'Listed {status.upper()} at preparation; excluded from current-week playable cover.'
+        return 'absent', _ABSENCE[status], f'Listed {status.upper()} at preparation; excluded from current-week playable lineup cover.'
     if current and row.get('nfl_team_state') == 'unassigned':
         return None, None, 'No current NFL team is recorded. This does not establish future signing or playing time.'
     return None, None, None
