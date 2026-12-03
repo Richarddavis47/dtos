@@ -62,7 +62,11 @@ class PlayerProjectionBrowserTests(unittest.TestCase):
                         button.focus()
                         button.press('Enter')
                         page.wait_for_function("document.querySelector('[data-projection-week=\"5\"]') !== null")
-                        self.assertIn('Unavailable', page.locator('#player-weekly-projections').inner_text())
+                        weekly = page.locator('#player-weekly-projections')
+                        self.assertIn('No usable Sleeper projection', weekly.inner_text())
+                        self.assertIn('No projection for this player is prepared for this week.', weekly.inner_text())
+                        self.assertEqual(weekly.locator('[data-projection-week="5"]').get_attribute(
+                            'data-projection-availability'), 'unavailable')
                         self.assertEqual(reads, [5])
                         self.assertEqual(page.locator('#player-projection-week').evaluate('(el) => el === document.activeElement'), True)
                         self.assertEqual(data['week'], 2)

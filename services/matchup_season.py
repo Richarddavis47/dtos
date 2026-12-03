@@ -13,8 +13,9 @@ from typing import Any
 
 from services.matchup_projections import (
     ARCHIVE_METHOD, PLAYER_GAPS, historical_lineup_projection, lineup_gaps,
-    player_projection, starter_ids, starting_slots,
+    starter_ids, starting_slots,
 )
+from services.player_week_evidence import current_availability_week, known_byes, participation, player_projection
 from src.core.intelligence.season_calendar import matchup_calendar
 from src.core.history_context.playoffs import playoff_facts
 from src.core.intelligence.team_strength import compatible_profile
@@ -309,7 +310,9 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
             projection_reason = 'The prepared projection snapshot does not match the selected week or scoring publication. Check the league refresh status.'
     teams = {int(t["roster_id"]): t for t in data.get("teams") or [] if str(t.get("roster_id")).isdecimal()}
     preview = preview_roster_id is not None
-    strength = compatible_profile(data, pinned) if snapshot and not historical and not preview else None
+    strength = compatible_profile(data, pinned) if pinned and not historical else None
+    bye_ids = set(known_byes(strength or {}, week)) if week >= current and not historical else set()
+    current_status = not historical and current_availability_week(data, week)
     refresh = (projection_service.refresh_evidence(pinned) if not preview and pinned and hasattr(projection_service, 'refresh_evidence') else {})
     players = data.get("players") or {}
     slots = starting_slots(league, data)
@@ -350,24 +353,29 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                         reason = 'The saved pregame snapshot did not include a verified projection for this starter.'
                         gap = 'no_points'
             elif snapshot is None:
+                gap = 'unprepared'
                 reason = projection_reason
             else:
                 value, projection, gap = player_projection(snapshot, pid)
+            absence, label, note = participation(
+                projection, week, on_bye=pid in bye_ids, current=current_status)
             reason = reason or PLAYER_GAPS.get(gap)
             return {"player_id": pid, "name": "Empty slot" if pid == '0' else identity['name'],
                            "position": identity['position'], "nfl_team": player.get("team"),
-                           "status": player.get("injury_status") or player.get("status"),
+                           "status": projection.get("availability") if current_status else None,
                            "identity_available": identity['identity_available'], "slot": slot,
                            "actual": actual, "projection": value,
                            "projection_display": projection.get("sleeper_web_display_projection") if value is not None else None,
                            "projection_display_reason": reason or projection.get("display_reason"),
                            "availability_reason": reason, "projection_gap": gap,
+                           "participation_gap": absence, "participation_label": label, "participation_note": note,
                            "show_projection": not historical or (saved is not None and submitted)}
         lineup = []
         for index, pid in enumerate(submitted_ids):
             actual = source_player_actual(row, pid, index)
             lineup.append(player_row(pid, slots[index] if index < len(slots) else "Source starter", actual, submitted=True))
-        supported = [p["projection"] for p in lineup if p["projection"] is not None]
+        supported = [p["projection"] for p in lineup
+                     if p["projection"] is not None and not p["participation_gap"]]
         total = float(sum((Decimal(str(value)) for value in supported), Decimal(0))) if supported else None
         complete = bool(slots) and len(lineup) == len(slots) and len(supported) == len(slots)
         gap_counts = lineup_gaps(lineup, len(slots))
@@ -437,16 +445,6 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
             from src.core.intelligence.lineup_review import player_identity
             side['optimal_display_entries'] = [dict(entry, **player_identity(players, entry['asset_id'], season=season, league_id=league_id))
                                                for entry in side['optimal'].get('entries') or []]
-        for player in lineup + bench + reserve + taxi:
-            if player['player_id'] in weekly_strength.get('known_bye_player_ids', []):
-                player['participation_note'] = f'NFL bye in Week {week}; not available for that week’s playable lineup.'
-            else:
-                from src.core.projection_intelligence.service import UNAVAILABLE_PLAYER_STATUSES
-                status = str(player.get('status') or '').casefold()
-                player['participation_note'] = (f'Listed {status.upper()} at preparation; excluded from current-week playable cover.'
-                    if week == current and status in UNAVAILABLE_PLAYER_STATUSES else
-                    'No current NFL team is recorded; future participation is not established.'
-                    if (((snapshot or {}).get('players') or {}).get(player['player_id']) or {}).get('nfl_team_state') == 'unassigned' else None)
         from src.core.intelligence.lineup_review import review_lineup
         side['lineup_review'] = review_lineup(data, side, snapshot, strength, week=week,
                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),

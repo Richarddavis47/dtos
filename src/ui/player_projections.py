@@ -32,10 +32,14 @@ def player_projection_panel(view: dict, front_office: int | None = None) -> str:
     reason = ''.join(f'<p>{escape(note)}</p>' for note in notes)
     if view.get('display_reason'):
         reason += '<p>Exact Sleeper display precision has not been verified.</p>'
+    display = view['display'] if view.get('value') is not None else (
+        view.get('participation_label') or view.get('gap_label') or view['display'])
+    status = (f' <span>· {escape(view["participation_label"])}</span>'
+              if view.get('value') is not None and view.get('participation_label') else '')
     return ('<link rel="stylesheet" href="/static/css/matchups.css">'
         f'<section class="card" id="player-weekly-projections" data-week-endpoint="{path}/projections" aria-label="Weekly Sleeper projections"><h2>Weekly Sleeper projections</h2>'
         f'<p>Week {selected} · <strong data-projection-week="{selected}" '
-        f'data-projection-availability="{view["availability"]}">{escape(view["display"])}</strong></p>'
+        f'data-projection-availability="{view["availability"]}">{escape(display)}</strong>{status}</p>'
         f'{reason}<nav class="season-week-nav" aria-label="Player projection week navigation">'
         + ''.join(links) + f'<form method="get" action="{path}">{office}'
         f'<label for="player-projection-week">Week</label><select id="player-projection-week" name="week">{options}</select>'

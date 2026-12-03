@@ -352,6 +352,7 @@ def selected_player_facts(data, assets, projections, *, scoring_supported=None):
             projection.update(
                 value=None,
                 display="Unavailable",
+                gap_label="League scoring is unverified",
                 availability="unavailable",
                 reason="Insufficient supported scoring evidence; missing or unsupported scoring is not zero.",
             )
