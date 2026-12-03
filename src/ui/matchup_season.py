@@ -91,7 +91,9 @@ def lineup_projection_summary(side, period, *, pregame=False):
         counts = side.get('projection_gaps') or {}
         coverage = f'{side["supported_slots"]}/{side["expected_slots"]} slots projected' if side['expected_slots'] else 'Starting slot rules are not verified'
         gaps = [f'{counts[key]} {text}' for key, text in (
-            ('empty', 'empty'), ('missing', 'missing a player projection'), ('conflict', 'with conflicting evidence'),
+            ('empty', 'empty'), ('bye', 'on bye'), ('absent', 'with confirmed absences'),
+            ('missing', 'missing a player projection'), ('unprepared', 'without prepared evidence'),
+            ('conflict', 'with conflicting evidence'),
             ('unrecorded', 'without a recorded assignment')) if counts.get(key)]
         note = ' · '.join([coverage, *gaps])
         parts.append(f'<small>No full projection · {escape(note)}.</small>')
@@ -108,7 +110,8 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
     pid = player['player_id']
     known = player.get('identity_available', True) and pid and pid != '0' and all(c.isalnum() or c in {'-', '_'} for c in pid)
     content = player_summary(player_id=pid if known else '', name=player['name'], position=player.get('position'),
-                             nfl_team=player.get('nfl_team'), context=player.get('status'))
+                             nfl_team=player.get('nfl_team'), context=player.get('participation_label')
+                             or (str(player['status']).capitalize() if player.get('status') else None))
     if known:
         query = urlencode({'week': week, 'matchup': identity})
         content = f'<a class="matchup-player-link" href="/players/{escape(pid)}?{escape(query)}" aria-label="Open {escape(player["name"])} player dossier">{content}</a>'
@@ -121,6 +124,8 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
     projection = ''
     if player.get('show_projection', True):
         label = 'Pregame projection · Sleeper' if state in ('pregame', 'final') else 'Sleeper projection'
+        if value is not None and player.get('participation_gap'):
+            label = 'Recorded Sleeper projection · excluded from subtotal' if starter else 'Recorded Sleeper projection'
         projection = (f'<span data-dtos-semantic-field="pregame_projection" data-dtos-availability="{"available" if value is not None else "unavailable"}" '
                       f'data-dtos-value="{projected}" data-canonical-value="{value if value is not None else ""}">'
                       f'<small>{label}</small>{f"<b>{projected}</b>" if projected else ""}{qualification}</span>')

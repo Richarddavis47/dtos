@@ -211,7 +211,10 @@ def _roster_rooms(view: dict[str, Any]) -> str:
                 weeks.add(projection['week'])
             # A numeric observation and its precision remain unchanged. The
             # repeated long precision explanation belongs in the source list.
-            compact_projection = {**projection, 'display_reason': None} if has_projection else None
+            compact_projection = (
+                {**projection, 'display_reason': None}
+                if projection and (has_projection or projection.get('participation_label')) else None
+            )
             status = 'Participation unconfirmed' if has_projection else None
             if has_status:
                 raw_status = str(player['availability_status']).strip()

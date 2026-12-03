@@ -58,7 +58,7 @@ def first_action(team, week, review, byes, items, *, now=None):
             situation = f'{len(affected)} starters are on bye.' if len(affected) > 1 else 'A starter is on bye.'
         title = f'Plan for Week {week} byes'
         if row['state'] == 'shortfall' and row.get('unfilled'):
-            reason = 'Your roster can’t fill every starting slot with the confirmed byes.'
+            reason = situation + ' Your roster can’t fill every starting slot with the confirmed byes.'
         elif row['state'] == 'covered' and row.get('moves'):
             title = f'Set your Week {week} lineup'
             reason = situation + ' Your roster has a legal cover plan.'

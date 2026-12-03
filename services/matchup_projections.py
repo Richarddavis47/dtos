@@ -5,22 +5,17 @@ import json
 
 from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD, player_kickoff, timestamp
 from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
-from src.core.projection_intelligence.service import projection_row_compatible, snapshot_compatibility
+from services.player_week_evidence import PROJECTION_GAPS, player_projection
+from src.core.projection_intelligence.service import snapshot_compatibility
 
 ARCHIVE_METHOD = 'sleeper-submitted-pregame-v1'
 CAPTURE_METHOD = 'verified-before-kickoff-v1'
 
 PLAYER_GAPS = {
+    **PROJECTION_GAPS,
     'empty': 'Empty submitted slot. No player is assigned.',
     'duplicate': 'This player appears in more than one submitted slot. Verify the lineup in Sleeper.',
-    'missing': 'No projection for this player is prepared for this week.',
-    'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
-    'conflict': 'This player’s projection does not match the selected week, season, player or scoring rules.',
-    'NO_SCORING_STATISTICS': 'Sleeper supplied a record without usable scoring statistics.',
-    'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
-    'no_points': 'The prepared Sleeper record does not establish projected points.',
 }
-
 
 def starting_slots(league, data=None):
     positions = (data or {}).get('roster_positions') or league.get('roster_positions') or []
@@ -29,24 +24,6 @@ def starting_slots(league, data=None):
 
 def starter_ids(row):
     return [str(pid) if pid is not None else '' for pid in row.get('starters') or []]
-
-
-def player_projection(snapshot, pid):
-    row = ((snapshot or {}).get('players') or {}).get(pid)
-    if not row:
-        return None, {}, 'missing'
-    if (not projection_row_compatible(snapshot, pid, row)
-            or row.get('provider') not in (None, 'Sleeper')
-            or row.get('provider_id') not in (None, 'sleeper_projections')
-            or (row.get('league_id') is not None and str(row['league_id']) != str(snapshot.get('league_id')))):
-        return None, {}, 'conflict'
-    if row.get('missing_projection_reason') == 'NO_PLAYER_RECORD':
-        return None, row, 'NO_PLAYER_RECORD'
-    value = score_number(row.get('canonical_projection'))
-    if value is not None:
-        return value, row, None
-    missing = row.get('missing_projection_reason')
-    return None, row, missing if missing in PLAYER_GAPS else 'no_points'
 
 
 def _scoring(data):
@@ -212,7 +189,12 @@ def historical_lineup_projection(data, prepared, rows, row, week, slots):
 
 def lineup_gaps(lineup, expected):
     """Separate slots, source gaps and absent submitted assignments."""
-    counts = Counter(player['projection_gap'] for player in lineup if player['projection_gap'])
-    return {'empty': counts['empty'], 'missing': sum(counts[key] for key in
+    counts = Counter(
+        player['projection_gap'] if player['projection_gap'] in {'conflict', 'duplicate', 'empty'}
+        else player['participation_gap'] or player['projection_gap']
+        for player in lineup
+    )
+    return {'empty': counts['empty'], 'unprepared': counts['unprepared'], 'missing': sum(counts[key] for key in
             ('missing', 'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'no_points')),
+            'bye': counts['bye'], 'absent': counts['absent'],
             'conflict': counts['conflict'] + counts['duplicate'], 'unrecorded': max(0, expected - len(lineup))}

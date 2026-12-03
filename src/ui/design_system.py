@@ -129,10 +129,18 @@ def player_summary(*, player_id: str, name: str, position: str | None, nfl_team:
     safe_id = "".join(character for character in str(player_id) if character.isalnum() or character in {"-", "_"})
     initials = "".join(part[:1] for part in name.split()[:2]).upper() or "DT"
     metadata = " · ".join(item for item in (nfl_team, context) if item)
+    projection_label = ''
+    if projection is not None:
+        if projection.get('value') is not None or projection['availability'] == 'available':
+            projection_label = 'Sleeper ' + str(projection['display'])
+            if projection.get('participation_label'):
+                projection_label += ' · ' + projection['participation_label']
+        else:
+            projection_label = projection.get('participation_label') or projection.get('gap_label') or 'No usable Sleeper projection'
     weekly = '' if projection is None else (
         f'<span class="player-week-projection" data-projection-week="{int(projection["week"])}" '
         f'data-projection-availability="{escape(projection["availability"])}">'
-        f'Week {int(projection["week"])} · Sleeper {escape(projection["display"])}</span>'
+        f'Week {int(projection["week"])} · {escape(projection_label)}</span>'
         + (f'<small class="player-projection-qualification">{escape(projection["display_reason"])}</small>' if projection.get('display_reason') else ''))
     image = (
         f'<img class="player-headshot" src="https://sleepercdn.com/content/nfl/players/{escape(safe_id)}.jpg" alt="{escape(name)} headshot" loading="lazy" onerror="this.hidden=true">'

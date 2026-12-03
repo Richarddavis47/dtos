@@ -1,3 +1,8 @@
+## v1.22.84 / build 2299 — Player-week projection reasons
+
+- My Team, Matchups, Player Details and Trade share prepared player-week projection and availability reasons. Home’s bye action identifies the affected starters when supported.
+- Matchups show submitted starter coverage and a known subtotal when byes, absences or missing projections prevent a full projection. Recorded numbers remain visible separately from availability, including supported zeroes and official historical scores.
+
 ## v1.22.83 / build 2298 — Trade search goals and targets
 
 - Show the active search goal and its origin beside the search button. Temporary goals stay with Recommended, Trade For or Trade Away.

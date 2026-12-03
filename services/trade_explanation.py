@@ -424,11 +424,14 @@ def _decision_primary(result, decision, admissions=None):
             brief += paragraph('Listed position eligibility: ' + ', '.join(row['eligible_positions']) + '. Availability and roster rules are assessed separately in the legal lineup.')
             brief += paragraph(f"Market positional rank: {row['market_rank']['rank'] or 'Unavailable'} · {row['market_rank']['cohort']}.")
             brief += paragraph(f"Current Market: {row['current_market'] if row['current_market'] is not None else 'Unavailable'}.")
-            brief += paragraph(f"Sleeper projection: {projection.get('display') or 'Unavailable'} · Season {projection['season']} · Week {projection['week']} · {projection['freshness']}.")
+            display = projection.get('display') if projection.get('value') is not None else (
+                projection.get('gap_label') or projection.get('display') or 'Unavailable')
+            brief += paragraph(f"Sleeper projection: {display} · Season {projection['season']} · Week {projection['week']} · {projection['freshness']}.")
             if projection.get('retained_qualification') not in (None, 'Fresh', projection['freshness']):
                 brief += paragraph('Publication qualification: ' + projection['retained_qualification'])
             if (projection.get('refresh_evidence') or {}).get('retained_publication'):
                 brief += paragraph('Using retained projection evidence; latest refresh did not complete.')
+            brief += paragraph(projection.get('participation_note'))
             brief += paragraph(projection.get('reason') or projection.get('display_reason'))
             brief += paragraph(f"Sleeper actual production: {actual_display(production.get('points_per_observation'))} points per completed-week score observation · {production.get('sample_observations') if production.get('sample_observations') is not None else 'Unknown'} observations · Season {production['season']} · Selected league. This is not a games-played average.")
             brief += paragraph('Season fantasy-points rank / points-per-game rank: unavailable; no complete compatible cohort is prepared.')
