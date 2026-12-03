@@ -58,7 +58,11 @@ class TradeUXTests(unittest.TestCase):
                                 page.locator('#trade-received-board button[data-asset-id="2-QB-0"]').click()
                                 page.locator('#trade-adjust').click()
                                 page.locator('#trade-apply-adjust').click()
-                            elif flow == 'recommended':
+                            else:
+                                self.assertEqual(operations, [])
+                                if flow in ('shop', 'trade-for'):
+                                    self.assertTrue(page.locator('#trade-target').is_visible())
+                                    self.assertEqual(page.evaluate('scrollY'), 0)
                                 page.locator('#trade-find').click()
                             page.locator('#trade-apply-adjust:disabled').wait_for(state='attached')
                             self.assertTrue(page.locator('#trade-find').is_disabled())
@@ -73,18 +77,12 @@ class TradeUXTests(unittest.TestCase):
                             elif flow == 'create':
                                 body.update(requested_mode='MAKE_THIS_TRADE_WORK',
                                             returned_modes=['MAKE_THIS_TRADE_WORK'], target_preserved=True)
-                            focus_before = page.evaluate('document.activeElement.id')
-                            scroll_before = page.evaluate('scrollY')
                             pending.pop().fulfill(json=body)
                             # A separate live announcement delivers immediate feedback.
                             # Preserve visible completion and workspace busy semantics. Wait for actual completion, not root busy.
                             page.locator('#recommendation-status[data-state="complete"]').wait_for()
                             self.assertEqual(page.locator('#trade-builder').get_attribute('aria-busy'), 'false')
-                            if flow == 'shop':  # Initial targeted entry retains its context.
-                                self.assertEqual(page.evaluate('document.activeElement.id'), focus_before)
-                                self.assertEqual(page.evaluate('scrollY'), scroll_before)
-                            else:
-                                self.assertEqual(page.evaluate('document.activeElement.id'), 'trade-result')
+                            self.assertEqual(page.evaluate('document.activeElement.id'), 'trade-result')
                             card = page.locator('.tw-offer')
                             self.assertEqual(card.locator('h3.tw-offer-partner').inner_text(), 'Team 2')
                             self.assertEqual(card.locator('.tw-offer-verdict').inner_text(), offer['evaluation']['recommendation'] or 'Recommendation unavailable')

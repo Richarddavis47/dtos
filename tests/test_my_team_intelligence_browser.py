@@ -91,11 +91,16 @@ class MyTeamIntelligenceBrowserTests(journeys.ProductBrowserJourneyTests):
             shop = page.locator('#draft-capital a[href*="asset_id=2027-R4-2"]')
             href = shop.get_attribute('href')
             self.assertIn('asset_id=2027-R4-2', href)
+            started_searches = []
+            page.on('request', lambda request: started_searches.append(request) if request.url.endswith('/api/trades/generate') else None)
             shop.click()
             page.locator('#trade-sent-board input[type=search]').wait_for()
             page.wait_for_function("Object.keys(sessionStorage).some(k => k.startsWith('dtos-trade-workspace:') && JSON.parse(sessionStorage.getItem(k)).requiredOutgoingAsset === '2027-R4-2')")
             self.assertTrue(page.locator('#trade-target').is_visible())
             self.assertIn('Asset you are shopping', page.locator('#trade-target').inner_text())
+            self.assertEqual(page.locator('#trade-search-target').input_value(), '2027-R4-2')
+            self.assertTrue(page.locator('#trade-strategy').is_enabled())
+            self.assertEqual(started_searches, [])
             page.goto(origin + '/teams/1', wait_until='domcontentloaded')
         elif path == '/trades/create':
             ctx = page.evaluate("fetch('/api/trades/workspace').then(r => r.json())")

@@ -113,6 +113,9 @@ class TradeNavigationBrowserTests(unittest.TestCase):
                 assert_target_action_layout(self, page)
                 self.assertIn('Trey McBride', page.locator('#trade-target').inner_text())
                 self.assertEqual(page.get_by_label('Trade partner', exact=True).input_value(), '2')
+                self.assertEqual(len(requests), requests_before)
+                page.get_by_label('Trade strategy', exact=True).select_option('WIN NOW')
+                page.click('#trade-find')
                 page.locator('.tw-offer').first.wait_for()
                 self.assertEqual([status for status, _ in responses], [422, 200])
                 self.assertEqual(responses[0][1]['detail']['code'], 'canonical_evidence_changed')
@@ -146,6 +149,8 @@ class TradeNavigationBrowserTests(unittest.TestCase):
 
                 with self.subTest(width=width, code=code), fixture.page(width, api=reject) as (page, requests):
                     fixture.ready(page, '/trades/trade-for?asset_id=player:x&owner_roster_id=1')
+                    self.assertEqual(requests, [])
+                    page.click('#trade-find')
                     page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="false"')
                     if code == 'canonical_evidence_changed':
                         self.assertEqual(len(requests), 2)
@@ -180,6 +185,7 @@ class TradeNavigationBrowserTests(unittest.TestCase):
                     # Explicit lifecycle dispatch covers BF-cache behavior that
                     # route interception disables in Chromium's test transport.
                     page.evaluate('dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}))')
+                    page.evaluate('dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))')
                     self.assertFalse(page.locator('#trade-find').is_disabled())
                     # A restored page may start a newer request before the old
                     # response finishes. Its busy state belongs to that new run.

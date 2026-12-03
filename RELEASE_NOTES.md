@@ -1,3 +1,9 @@
+## v1.22.83 / build 2298 — Trade search goals and targets
+
+- Show the active search goal and its origin beside the search button. Temporary goals stay with Recommended, Trade For or Trade Away.
+- Open targeted shortcuts with the exact player or pick ready to review. Changing the search target keeps the Evaluate draft and waits for an explicit search.
+- Label results with the goal and target submitted. Keep earlier searches available with their original context and reject responses from an abandoned search.
+
 ## v1.22.82 / build 2297 — Future draft pick tiers
 
 - Estimate the tier of every supported future pick from its original franchise’s latest verified standings. Show the standings season so a later-class estimate has a clear basis.

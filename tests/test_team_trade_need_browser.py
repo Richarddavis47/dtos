@@ -214,7 +214,8 @@ class TeamTradeNeedBrowserTests(unittest.TestCase):
                 helper.draft(page)["currentProposal"], before["currentProposal"]
             )
             self.assertEqual(helper.draft(page)["valuationMode"], "custom")
-            self.assertEqual(helper.draft(page)["strategy"], before["strategy"])
+            self.assertEqual(helper.draft(page)["draftGoal"], before["draftGoal"])
+            self.assertEqual(page.locator("#trade-strategy").input_value(), "")
             for pos in ("WR", ""):
                 if pos:
                     page.locator("#recommendation-position").select_option(pos)
@@ -346,10 +347,10 @@ class TeamTradeNeedBrowserTests(unittest.TestCase):
         self.assertTrue(page.locator("#trade-result").is_hidden())
         self.assertTrue(page.locator("#recommendation-previous").is_visible())
         page.locator("#recommendation-previous").evaluate("e=>e.open=true")
-        self.assertIn(
-            "Earlier offers have not been searched with the current filter",
-            page.locator("#recommendation-previous").inner_text(),
-        )
+        earlier = page.locator("#recommendation-previous").inner_text()
+        self.assertIn("Earlier offers belong to the recorded search", earlier)
+        self.assertIn("Earlier search: all positions", earlier)
+        self.assertIn("Search goal: Rebuild", earlier)
         page.reload(wait_until="networkidle")
         page.wait_for_function(
             "document.querySelector('#trade-context') && !document.querySelector('#trade-context').textContent.includes('Loading')"

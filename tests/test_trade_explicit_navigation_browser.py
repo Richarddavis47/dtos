@@ -1,6 +1,8 @@
 """Explicit dossier actions outrank unrelated drafts; history/reload retain theirs."""
 from copy import deepcopy
 from html import escape
+import os
+from pathlib import Path
 from time import perf_counter
 import unittest
 from urllib.parse import urlsplit
@@ -156,6 +158,107 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
             page.locator('#trade-target:not([hidden])').wait_for()
             self.assert_target(page, 'trade-for', 'player:y')
 
+    def test_explicit_workflow_goals_exact_target_and_retained_results(self):
+        data = deepcopy(self.data)
+        data['league_name'] = 'Day Traders fixture'
+        data['teams'][1]['assets'][0]['label'] = 'Joe Burrow'
+        data['workspace_context'].update(franchise_goal='RETOOL', franchise_goal_revision=1)
+        for width in (320, 390):
+            with self.subTest(width=width), self.fixture.page(width, workspace=data) as (page, requests):
+                self.dossiers(page)
+                self.fixture.ready(page, '/trades/recommended')
+                goal = page.locator('#trade-strategy')
+                target = page.locator('#trade-search-target')
+                origin = page.locator('#trade-strategy-help')
+                run = page.locator('#trade-find')
+                context = page.locator('#trade-result > .tw-search-context')
+                self.assertEqual(goal.input_value(), 'RETOOL')
+                self.assertEqual(origin.inner_text(), 'Saved team strategy')
+                goal.select_option('REBUILD')
+                self.assertEqual(requests, [])
+                run.click()
+                context.get_by_text('Search goal: Rebuild', exact=False).wait_for()
+                self.assertEqual(requests[-1][1]['strategy'], 'REBUILD')
+                self.select(page, 'trade-for', 'player:x')
+                self.assertEqual(len(requests), 1)
+                self.assertEqual(goal.input_value(), 'RETOOL')
+                self.assertEqual(target.input_value(), 'player:x')
+                self.assertIn('Joe Burrow', target.locator('option:checked').inner_text())
+                goal.select_option('WIN NOW')
+                draft = self.state(page)['currentProposal']
+                self.assertIn('Temporary override', origin.inner_text())
+                run.click()
+                context.get_by_text('Search goal: Win Now', exact=False).wait_for()
+                self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('WIN NOW', 'player:x'))
+                self.assertIn('Joe Burrow', context.inner_text())
+                width_limit = page.evaluate('document.documentElement.scrollWidth')
+                self.assertLessEqual(width_limit, width + 1)
+                if path := os.getenv('DTOS_TRADE_SEARCH_CONTEXT_EVIDENCE'):
+                    page.screenshot(path=Path(path) / f'trade-for-win-now-{width}.png', full_page=True)
+
+                target.select_option('player:y')
+                self.assertEqual(self.state(page)['currentProposal'], draft)
+                self.assertTrue(page.locator('#trade-result').is_hidden())
+                prior = page.locator('#recommendation-previous')
+                prior.locator(':scope > summary').click()
+                self.assertIn('Search goal: Win Now', prior.inner_text())
+                self.assertIn('Joe Burrow', prior.inner_text())
+                self.assertEqual(len(requests), 2)
+                page.reload()
+                target.locator('option[value="player:y"]').wait_for(state='attached')
+                self.assertEqual(target.input_value(), 'player:y')
+                self.assertEqual(self.state(page)['currentProposal'], draft)
+                self.assertEqual(len(requests), 2)
+                page.locator('#trade-goal-reset').click()
+                self.assertEqual(goal.input_value(), 'RETOOL')
+                self.assertEqual(origin.inner_text(), 'Saved team strategy')
+                run.click()
+                context.get_by_text('Search goal: Retool', exact=False).wait_for()
+                self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('RETOOL', 'player:y'))
+
+                self.select(page, 'shop', 'player:a')
+                self.assertEqual(len(requests), 3)
+                self.assertEqual(goal.input_value(), 'RETOOL')
+                draft = self.state(page)['currentProposal']
+                target.select_option('pick:2028:1:3')
+                self.assertEqual(self.state(page)['currentProposal'], draft)
+                self.assertEqual(len(requests), 3)
+                run.click()
+                context.get_by_text('pick:2028:1:3', exact=False).wait_for()
+                self.assertEqual(requests[-1][1]['asset_id'], 'pick:2028:1:3')
+                self.assertEqual(requests[-1][1]['assets_sent'], draft['sent'])
+
+                data['workspace_context'].update(binding='second-league', franchise_goal='WIN NOW')
+                data['league_name'] = 'Second league fixture'
+                self.fixture.ready(page, '/trades/recommended')
+                self.assertEqual(goal.input_value(), 'WIN NOW')
+                self.assertEqual(origin.inner_text(), 'Saved team strategy')
+                self.assertTrue(prior.is_hidden())
+                self.assertEqual(len(requests), 4)
+                data['workspace_context'].update(binding='scout-session', franchise_goal='RETOOL')
+                data['league_name'] = 'Day Traders fixture'
+
+    def test_late_search_cannot_replace_the_changed_goal_and_target(self):
+        pending = []
+        with self.fixture.page(workspace=self.data, api=lambda route, payload: pending.append(route)) as (page, requests):
+            self.fixture.ready(page, '/trades/trade-for?asset_id=player:x')
+            page.click('#trade-find')
+            page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
+            page.locator('#trade-strategy').select_option('WIN NOW')
+            page.locator('#trade-search-target').select_option('player:y')
+            pending[0].fulfill(json={'target_asset_id': 'player:x', 'results': [self.fixture.offer(['player:a'], ['player:x'])]})
+            self.assertEqual(len(requests), 1)
+            self.assertTrue(page.locator('#trade-result').is_hidden())
+            self.assertTrue(page.locator('#recommendation-previous').is_hidden())
+            page.click('#trade-find')
+            page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
+            pending[1].fulfill(json={'target_asset_id': 'player:y', 'results': [self.fixture.offer(['player:a'], ['player:y'])]})
+            context = page.locator('#trade-result > .tw-search-context')
+            context.get_by_text('Search goal: Win Now', exact=False).wait_for()
+            self.assertIn('player:y', context.inner_text())
+            self.assertNotIn('player:x', context.inner_text())
+            self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('WIN NOW', 'player:y'))
+
     def test_pending_old_search_cannot_restore_old_intent_after_new_dossier_selection(self):
         pending = []
 
@@ -165,13 +268,17 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
         with self.fixture.page(workspace=self.data, api=hold) as (page, requests):
             self.dossiers(page)
             self.fixture.ready(page, '/trades/trade-for?asset_id=player:x')
+            self.assertEqual(requests, [])
+            page.click('#trade-find')
             page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
             old_route = pending[0][0]
             # BF-cache retains a document, but its old run loses result ownership.
             page.evaluate('dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}))')
             self.select(page, 'shop', 'player:a')
             self.assert_target(page, 'shop', 'player:a')
+            self.assertEqual(len(requests), 1)
             old_route.fulfill(json={'results': [self.fixture.offer(['player:d'], ['player:x'])], 'count': 1})
+            page.click('#trade-find')
             page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="true"')
             self.assertEqual(requests[-1][1]['asset_id'], 'player:a')
             pending[-1][0].fulfill(json={'markets': [{'counterparty_roster_id': 2,
@@ -216,6 +323,9 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
             self.fixture.ready(page, '/trades/trade-for?asset_id=player:x')
             page.evaluate('history.replaceState({...history.state, unrelated:"retain"}, "")')
             page.get_by_label('Trade strategy', exact=True).select_option('WIN NOW')
+            self.assertEqual(requests, [])
+            page.click('#trade-find')
+            page.locator('.tw-offer').first.wait_for()
             started = perf_counter()
             page.reload()
             page.locator('#trade-target:not([hidden])').wait_for()
@@ -223,7 +333,7 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
             self.assertEqual(entry['unrelated'], 'retain')
             self.assertLess(len(str(entry)), 4096)
             self.assertNotIn('results', entry['dtosTrade']['draft'])
-            self.assertEqual(len(requests), 1)  # Fresh explicit target searches once; reload does not rerun.
+            self.assertEqual(len(requests), 1)  # Explicit search runs once; reload does not rerun.
             self.assertEqual(requests[0][0], 'generate')
             self.assertLess(perf_counter() - started, 3)
 
@@ -231,6 +341,7 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
         for pending_search in (False, True):
             with self.subTest(pending_search=pending_search), self.fixture.page(workspace=self.data) as (page, _):
                 self.fixture.ready(page, '/trades/shop?asset_id=player:a')
+                page.click('#trade-find')
                 page.locator('.tw-offer').first.wait_for()
                 page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="false"')
                 held = []
@@ -239,6 +350,9 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
                 if not page.locator('#shop-refinements').evaluate('n => n.open'):
                     page.locator('#shop-refinements > summary').click()
                 page.locator('#shop-protected').select_option(['player:b', 'pick:2028:1:3'])
+                self.assertEqual(held, [])
+                if pending_search:
+                    page.click('#trade-find')
                 page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")===' + ('"true"' if pending_search else '"false"'))
                 if pending_search:
                     self.assertEqual(len(held), 1)

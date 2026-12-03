@@ -279,10 +279,13 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
                 ),
                 adopted,
             )
-            # Actual target entries auto-search, no mandatory setup.
+            # Target shortcuts prepare an editable search without running it.
             n = len(requests)
             start = perf_counter()
             page.goto("https://dtos.test/trades/shop?asset_id=1q")
+            page.locator("#trade-target:not([hidden])").wait_for()
+            self.assertEqual(len(requests), n)
+            click("#trade-find")
             page.locator(".tw-offer").first.wait_for()
             shop_time = perf_counter() - start
             self.assertEqual(len(requests), n + 1)
@@ -294,6 +297,8 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
             page.locator("#shop-refinements > summary").click()
             start = perf_counter()
             page.select_option("#shop-preference", "draft_capital")
+            self.assertEqual(len(requests), n + 1)
+            click("#trade-find")
             page.wait_for_function(
                 '!document.querySelector("#shop-preference").disabled'
             )
@@ -307,6 +312,9 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
             page.wait_for_function(
                 '!document.querySelector("#trade-find").disabled'
             )
+            self.assertEqual(len(requests), n)
+            click("#trade-find")
+            page.wait_for_function('!document.querySelector("#trade-find").disabled')
             self.assertEqual(len(requests), n + 1)
             self.assertEqual(requests[-1][1]["asset_id"], "2028-R1-21")
             self.assertEqual(requests[-1][1]["partner_roster_id"], 0)
@@ -316,6 +324,9 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
             n = len(requests)
             start = perf_counter()
             page.goto("https://dtos.test/trades/trade-for?asset_id=2w")
+            page.locator("#trade-target:not([hidden])").wait_for()
+            self.assertEqual(len(requests), n)
+            click("#trade-find")
             page.locator(".tw-offer").first.wait_for()
             trade_for_time = perf_counter() - start
             self.assertEqual(len(requests), n + 1)

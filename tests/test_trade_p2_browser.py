@@ -271,6 +271,8 @@ class TradeP2BrowserTests(unittest.TestCase):
         for path, pid in (("shop", "a"), ("trade-for", "c")):
             with self.subTest(target=path), self.f.browser(width=320) as page:
                 self.f.ready(page, f"/trades/{path}?front_office=1&asset_id={pid}")
+                self.assertEqual(page.locator("#trade-search-target").input_value(), pid)
+                page.locator("#trade-find").click()
                 page.locator("#recommendation-status[data-search-state=complete]").wait_for()
                 target = page.locator("#trade-target")
                 self.assertIn(name if pid == "a" else "Josh Allen", target.inner_text())

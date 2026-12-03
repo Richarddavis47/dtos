@@ -152,6 +152,8 @@ class TradeDecisionBrowserTests(unittest.TestCase):
 
         with self.fixture.page(320, api=answer) as (page, _):
             self.fixture.ready(page, "/trades/shop?asset_id=player:a")
+            self.assertEqual(calls, [])
+            page.locator("#trade-find").click()
             page.locator(
                 "#recommendation-status[data-search-state=complete]"
             ).wait_for()
@@ -179,8 +181,10 @@ class TradeDecisionBrowserTests(unittest.TestCase):
             )
 
     def test_shop_search_action_precedes_manual_asset_inventory(self):
-        with self.fixture.page(390) as (page, _):
+        with self.fixture.page(390) as (page, requests):
             self.fixture.ready(page, "/trades/shop?asset_id=player:a")
+            self.assertEqual(requests, [])
+            page.locator("#trade-find").click()
             page.locator("#trade-result .tw-offer").first.wait_for()
             self.assertTrue(
                 page.locator("#trade-find").evaluate(
