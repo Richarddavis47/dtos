@@ -185,6 +185,7 @@ class TradeNavigationBrowserTests(unittest.TestCase):
                     # Explicit lifecycle dispatch covers BF-cache behavior that
                     # route interception disables in Chromium's test transport.
                     page.evaluate('dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}))')
+                    page.evaluate('dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}))')
                     self.assertFalse(page.locator('#trade-find').is_disabled())
                     # A restored page may start a newer request before the old
                     # response finishes. Its busy state belongs to that new run.
