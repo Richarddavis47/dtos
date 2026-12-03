@@ -444,6 +444,7 @@ class RunAdmissionTests(unittest.TestCase):
         ]
         self.checks = [
             {
+                "id": i + run["id"],
                 "name": name,
                 "head_sha": self.plan["candidate"],
                 "status": "completed",
@@ -451,7 +452,7 @@ class RunAdmissionTests(unittest.TestCase):
                 "app": {"slug": "github-actions"},
             }
             for run in self.plan["runs"]
-            for name in run["jobs"]
+            for i, name in enumerate(run["jobs"])
         ]
         self.bad_source = False
 
@@ -503,6 +504,34 @@ class RunAdmissionTests(unittest.TestCase):
                 ):
                     p.verify_runs(self.plan)
                 self.checks = original
+
+    def test_superseded_canceled_and_failed_checks_preserve_exact_latest_jobs(self):
+        for check in self.checks[:2]:
+            self.checks.append(
+                check | {"id": check["id"] - 1000, "conclusion": "cancelled"}
+            )
+        self.checks[-1]["conclusion"] = "failure"
+        with patch.object(p, "api", side_effect=self.api):
+            records, _ = p.verify_runs(self.plan)
+        self.assertEqual(len(records), 13)
+
+    def test_newer_check_blocks_an_older_approved_success(self):
+        original = self.checks[0]
+        for status, conclusion, message in [
+            ("completed", "failure", "Latest required check not successful"),
+            ("in_progress", None, "Latest required check not successful"),
+            ("completed", "success", "Approved validation job is not the latest"),
+        ]:
+            with self.subTest(status=status, conclusion=conclusion):
+                self.checks.append(
+                    original | {"id": original["id"] + 1, "status": status, "conclusion": conclusion}
+                )
+                with (
+                    patch.object(p, "api", side_effect=self.api),
+                    self.assertRaisesRegex(RuntimeError, message),
+                ):
+                    p.verify_runs(self.plan)
+                self.checks.pop()
 
     def test_successful_run_from_another_commit_is_rejected(self):
         self.bad_source = True

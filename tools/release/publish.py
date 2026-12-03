@@ -2759,19 +2759,24 @@ def verify_runs(plan):
         + plan["candidate"]
         + "/check-runs?filter=latest&per_page=100"
     )["check_runs"]
+    latest_checks = {}
     for name in [n for run in plan["runs"] for n in run["jobs"]]:
-        matching = [x for x in checks if x["name"] == name]
+        matching = [check for check in checks if check["name"] == name]
         require(
-            matching
-            and all(
-                x["head_sha"] == plan["candidate"]
-                and x["status"] == "completed"
-                and x["conclusion"] == "success"
-                and x["app"]["slug"] == "github-actions"
-                for x in matching
-            ),
+            matching and all(type(check.get("id")) is int for check in matching),
+            "Latest required check missing or invalid: " + name,
+        )
+        # A reopened PR creates a new check suite for the same head. GitHub's
+        # latest filter can return one result from each suite for the same name.
+        latest = max(matching, key=lambda check: check["id"])
+        require(
+            latest["head_sha"] == plan["candidate"]
+            and latest["status"] == "completed"
+            and latest["conclusion"] == "success"
+            and latest["app"]["slug"] == "github-actions",
             "Latest required check not successful: " + name,
         )
+        latest_checks[name] = latest["id"]
     records = []
     product_job = None
     for expected in plan["runs"]:
@@ -2801,6 +2806,10 @@ def verify_runs(plan):
                 and found[0]["status"] == "completed"
                 and found[0]["conclusion"] == "success",
                 "Required job not successful: " + name,
+            )
+            require(
+                found[0]["id"] == latest_checks[name],
+                "Approved validation job is not the latest required check: " + name,
             )
             records.append(
                 {
