@@ -1,3 +1,8 @@
+## v1.22.86 / build 2301 — Front Office trade partners
+
+- See how each franchise’s modeled depth could address the other team’s lineup needs. If evidence cannot distinguish partners, Front Office shows the gap without a fallback rating.
+- Open a search for a specific partner using your current team goal. Review the inputs and start the search when ready.
+
 ## v1.22.85 / build 2300 — Custom Rankings pricing explanations
 
 - Compare how many assets each pricing method can value on the same saved board. See which assets lack a Market quote and which Absolute Slot values depend on those missing quotes.

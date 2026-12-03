@@ -63,16 +63,33 @@ def prepared_lineup_coverage(data, roster_id):
     return {'week': pinned['week'], 'weeks': coverage}
 
 
-def build_front_office_center(data: dict[str, Any], roster_id: int | None = None) -> dict[str, Any]:
+def build_front_office_center(data: dict[str, Any], roster_id: int | None = None, *, strategy_cookie: str | None = None) -> dict[str, Any]:
     teams = data.get("teams") or []
     if not teams:
         raise ValueError("No Front Office is available.")
     valid_ids = {int(team.get("roster_id") or 0) for team in teams}
-    selected = roster_id if roster_id in valid_ids else min(valid_ids)
-    intelligence = intelligence_orchestrator.analyze(data, selected)
+    from services.strategy_session import selected_strategy
+    from src.platform.account_context import current_account
+
+    league_id = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
+    account = current_account()
+    membership = account.membership if account else None
+    owned = membership.roster_id if membership and membership.league_id == league_id else None
+    selected = roster_id if roster_id in valid_ids else owned if owned in valid_ids else min(valid_ids)
+    controlled = owned == selected
+    from services.trade_workspace_context import workspace_binding
+    goal = selected_strategy(strategy_cookie, league_id, selected) if controlled else ''
+    intelligence = intelligence_orchestrator.analyze(
+        data, selected, {'strategy': goal} if goal else None, include_trade_opportunities=False,
+    )
     model = intelligence.front_office_model
     reports = model.reports
-    league_id = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
+    partners = [model.compatibility(selected, key) for key in reports if key != selected]
+    partners.sort(key=lambda pair: (
+        -len(pair.first_matches) - len(pair.second_matches),
+        reports[pair.second_roster_id if pair.first_roster_id == selected else pair.first_roster_id].team_name.casefold(),
+        pair.first_roster_id, pair.second_roster_id,
+    ))
     graph = historical_graph(canonical_history_store, league_id, data)
     histories = {str(selected): graph.franchise_history(str(selected))}
     selected_team = next((row for row in teams if int(row.get("roster_id") or 0) == selected), {})
@@ -88,8 +105,15 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
         "active": reports[selected],
         "lineup_coverage": prepared_lineup_coverage(data, selected),
         "reports": tuple(reports[key] for key in sorted(reports)),
-        "compatibilities": tuple(model.compatibility(selected, key) for key in sorted(model.reports) if key != selected),
-        "relationships": model.relationships,
+        "compatibilities": tuple(partners),
+        "partner_search_league": league_id if controlled else None,
+        "partner_search_binding": workspace_binding(league_id, selected) if controlled else None,
+        "partner_search_strategy": goal,
+        "relationships": tuple({
+            "first_roster_id": edge.first_roster_id, "second_roster_id": edge.second_roster_id,
+            "bilateral_trades": edge.bilateral_trades,
+            "compatibility_score": model.compatibility(edge.first_roster_id, edge.second_roster_id).discovery_score,
+        } for edge in model.relationships),
         "unified_recommendation": intelligence.recommendation,
         "brain": intelligence.brain,
         "brain_recommendation": intelligence.brain_decision,

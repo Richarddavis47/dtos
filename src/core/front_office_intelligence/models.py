@@ -1,7 +1,7 @@
 """Explainable Front Office Intelligence contracts."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from src.core.asset_intelligence import Evidence
@@ -71,6 +71,27 @@ class CompatibilityReport:
     bilateral_trades: int
     forecast: NegotiationForecast
     evidence: tuple[Evidence, ...]
+
+    # Presentation evidence is recipient-specific. The legacy score remains
+    # an input to the existing Trade evaluator.
+    first_needs: tuple[str, ...] = ()
+    second_needs: tuple[str, ...] = ()
+    first_matches: tuple[str, ...] = ()
+    second_matches: tuple[str, ...] = ()
+    roster_coverage_complete: bool = False
+
+    @property
+    def discovery_score(self) -> int | None:
+        matches = len(self.first_matches) + len(self.second_matches)
+        return min(100, 40 + 15 * matches) if self.roster_coverage_complete and matches else None
+
+    def discovery_payload(self) -> dict[str, Any]:
+        score = self.discovery_score
+        difficulty = None if score is None else 'Favorable' if score >= 75 else 'Workable'
+        return asdict(self) | {
+            'score': score, 'difficulty': difficulty,
+            'score_basis': 'recipient-specific current roster fit' if score is not None else None,
+        }
 
 
 @dataclass(frozen=True)

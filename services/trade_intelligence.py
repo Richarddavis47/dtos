@@ -1906,8 +1906,11 @@ def _generate_recommended(data, payload):
     position = requested_position(data, payload.get('recommendation_position'))
     if payload.get('asset_id') or payload.get('partner_roster_id'):
         raise ValueError('Recommended Trades discovers its own targets and counterparties.')
+    partner = payload.get('recommendation_partner')
+    if partner is not None and (type(partner) is not int or partner <= 0):
+        raise ValueError('Choose a supported trade partner in the selected league.')
     if selected_filter == 'sell_high':
-        return {'workflow': 'recommended', 'count': 0, 'results': [], 'result_state': 'UNSUPPORTED GOAL',
+        return {'workflow': 'recommended', 'recommendation_partner': partner, 'count': 0, 'results': [], 'result_state': 'UNSUPPORTED GOAL',
                 'quiet_state': 'Sell High requires comparable Market movement and a supported sale rationale; that evidence is unavailable.',
                 'search_evidence': {'full_evaluations': 0, 'bounded': True}, 'provider_requests': 0, 'durable_writes': 0}
     protected = {str(a) for a in payload.get('protected_assets') or []}
@@ -1915,6 +1918,11 @@ def _generate_recommended(data, payload):
     boundary = _trade_search_boundary(data)
     reader = _search_reader(data, payload, boundary)
     workspace = build_trade_workspace(data, int(payload.get('active_roster_id') or 0))
+    partner_ids = sorted(rid for rid in workspace['pools'] if rid != workspace['active_roster_id'])
+    if partner is not None:
+        if partner not in partner_ids:
+            raise TradeInputError('legality_rejected', 'The partner is unavailable in this league.')
+        partner_ids = [partner]
     workspace = personal_workspace(workspace, payload)
     _requested_strategy(workspace, payload)
     from services.trade_candidate_admission import admit_workspace
@@ -1922,7 +1930,7 @@ def _generate_recommended(data, payload):
     assets = {a.asset_id: a for pool in workspace['pools'].values() for a in pool}
     projection_available = bool(reader.snapshot() and str(reader.snapshot().get('league_id')) == str(workspace['manager_context'].league_id))
     evidence_context = build_trade_evidence_context(data, assets.values())
-    funnel = SearchFunnel(180, [rid for rid in workspace['pools'] if rid != workspace['active_roster_id']], workspace['pools'])
+    funnel = SearchFunnel(180, partner_ids, workspace['pools'])
     evaluated, constructed, seen = [], 0, set()
     construction_seconds = evaluation_seconds = derivation_seconds = 0.0
     tag = {'win_now': 'WIN-NOW OPPORTUNITY', 'value': 'VALUE OPPORTUNITY', 'roster_fit': 'ROSTER CONSTRUCTION',
@@ -1932,7 +1940,8 @@ def _generate_recommended(data, payload):
     for phase in range(3):
         trade_checkpoint()
         discovery = discover(data, workspace, reader, protected, excluded, max_theses=(6, 24, 48)[phase],
-                             excluded_families=excluded_families, search_phase=phase)
+                             excluded_families=excluded_families, search_phase=phase,
+                             **({'partner_ids': partner_ids} if partner is not None else {}))
         discoveries.append(discovery)
         # Round-robin theses across teams before considering variants.
         packages = []
@@ -1992,7 +2001,8 @@ def _generate_recommended(data, payload):
             'near_misses': funnel.near(),
             'quiet_state': guidance['message'] if guidance else None,
             'zero_result_guidance': guidance,
-            'recommendation_filter': selected_filter, 'recommendation_position': position, 'discovery': discovery,
+            'recommendation_filter': selected_filter, 'recommendation_position': position,
+            'recommendation_partner': partner, 'discovery': discovery,
             'has_more': bool(results and projection_available and (discovery.get('omitted_theses') or len(evaluated) > len(results) or phase < 2)),
             'search_evidence': {**funnel.result(len(results)), 'stages': funnel.stages, 'phases': len(discoveries),
                 'construction_admission': workspace['candidate_admission'].summary(),
