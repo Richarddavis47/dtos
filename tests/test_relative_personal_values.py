@@ -195,6 +195,12 @@ class RelativeHTTPTests(unittest.TestCase):
         )
         self.assertTrue(p["packages"])
         self.assertEqual(p["proposed"]["unpriced_count"], 1)
+        self.assertEqual(p["proposed"]["missing_quote_count"], 1)
+        self.assertEqual(p["proposed"]["dependent_slot_count"], 0)
+        self.assertEqual(p["current"]["unpriced_count"], len(before["order"]) - p["current"]["personal_value_count"])
+        self.assertEqual(p["current"]["missing_quote_count"], 1)
+        self.assertGreater(p["current"]["dependent_slot_count"], 0)
+        self.assertEqual(p["current"]["unpriced_count"], 1 + p["current"]["dependent_slot_count"])
         with self.f.store.connect() as c:
             self.assertEqual(list(c.iterdump()), facts)
         r = self.activate(preview=p)

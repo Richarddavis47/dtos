@@ -795,7 +795,17 @@
       const customGauge = gauge('Custom DTOS · ' + (workspace.personalization?.method_label || 'saved rankings'),
         personalDisplay, personalTotals, personalScale, personalTotals.every(n => n !== null));
       customGauge.classList.add('tw-personal-comparison');
-      if (personalRows.flat().some(value => !knownPersonal(value))) customGauge.append(node('p', 'This package includes an asset without a verified personal value. Check its saved rank in My DTOS, or use Neutral DTOS.'));
+      const missingPersonal = [...selected.sent, ...selected.received].filter(id => !knownPersonal(values[id]));
+      if (missingPersonal.length) {
+        customGauge.append(node('p', 'This package includes an asset without a verified personal value.'));
+        for (const id of missingPersonal.slice(0, 2)) {
+          const row = asset(id);
+          const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
+            ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
+          customGauge.append(node('p', `${row?.label || id}: ${reason}`));
+        }
+        customGauge.append(node('p', 'Check My DTOS or use Neutral DTOS.'));
+      }
       box.prepend(customGauge, priorNeutral);
     }
     const locks = [...new Set([...session.protectedAssets, ...session.excludedAssets, session.requiredOutgoingAsset, session.requiredIncomingAsset].filter(Boolean))];
