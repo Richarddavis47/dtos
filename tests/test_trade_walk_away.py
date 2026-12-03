@@ -95,7 +95,7 @@ class TradeWalkAwayTests(unittest.TestCase):
         self.assertFalse(larger['credible'])
         self.assertIsNone(larger['impact']['lineup'])
         self.assertIsNone(larger['impact']['reserves'])
-        self.assertIn('No supported Sleeper projection', larger['reason'])
+        self.assertEqual(larger['reason'], 'Sleeper did not supply a projection for this player and week.')
 
     def test_unknown_burrow_partner_has_no_cutoff_or_recommendation(self):
         original = self.fixture.evaluate()
