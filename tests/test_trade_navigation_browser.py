@@ -149,6 +149,8 @@ class TradeNavigationBrowserTests(unittest.TestCase):
 
                 with self.subTest(width=width, code=code), fixture.page(width, api=reject) as (page, requests):
                     fixture.ready(page, '/trades/trade-for?asset_id=player:x&owner_roster_id=1')
+                    self.assertEqual(requests, [])
+                    page.click('#trade-find')
                     page.wait_for_function('document.querySelector("#trade-builder").getAttribute("aria-busy")==="false"')
                     if code == 'canonical_evidence_changed':
                         self.assertEqual(len(requests), 2)

@@ -328,11 +328,14 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
             (1280, 900),
         ]:
             with self.subTest(width=width), self.browser(width, height) as page:
+                before = len(self.requests)
                 self.ready(page, "/trades/shop?front_office=1&asset_id=a")
+                self.assertEqual(page.evaluate("scrollY"), 0)
+                self.assertEqual(len(self.requests), before)
+                page.locator("#trade-find").click()
                 page.locator(
                     "#recommendation-status[data-search-state=complete]"
                 ).wait_for()
-                self.assertEqual(page.evaluate("scrollY"), 0)
                 row = {"width": width, "height": height}
                 for key, selector in [
                     ("target_y", "#trade-target"),
