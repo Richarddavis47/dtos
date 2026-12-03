@@ -115,7 +115,10 @@ def front_office_center(view: dict) -> str:
             query = urlencode({'front_office': active.roster_id, 'partner': partner_id, 'partner_league': league,
                                'partner_context': view['partner_search_binding']})
             search = f'<a class="ds-action" href="/trades/recommended?{escape(query, quote=True)}">Set up trade search</a>'
-        detail = (f'<p>{escape(item.forecast.expected_counter)}</p>'
+        complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches)))
+        opening = '' if complementary_needs else '<p>No specific need-based negotiation angle is established.</p>'
+        detail = (opening + f'<p><b>Complementary position needs:</b> {escape(complementary_needs or "None confirmed")}</p>'
+                  f'<p>{escape(item.forecast.expected_counter)}</p>'
                   '<p>Current-week Sleeper lineup and reserve scenarios. Verify player availability and evaluate both sides before acting.</p>'
                   f'<ul>{_evidence(item.evidence[-2:])}</ul>')
         compatibility.append(f'<article class="foi-card" data-partner-id="{partner_id}"><h3>{escape(partner.team_name)}</h3>'
@@ -123,7 +126,7 @@ def front_office_center(view: dict) -> str:
                              + source_details(detail, summary="Why this partner may fit") + '</article>')
     goal = view.get('partner_search_strategy')
     goal_context = f'<p>Team strategy for this search · {escape(goal.title())}</p>' if goal else ''
-    summary_note = 'Current roster context can guide an explicit search. It is not a qualified offer or a prediction of acceptance.'
+    summary_note = 'Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.'
     if partners and not any_match:
         summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
                          if any(not item.roster_coverage_complete for item in partners)
