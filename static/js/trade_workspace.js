@@ -343,6 +343,9 @@
   function searchControlsChanged(text) {
     cancelBalance(); revision++; lastOffers = null; lastOffersIsBalance = false;
     hasDiscovered = false; displayedFamilies = []; excludedFamilies.clear(); searchExhausted = false;
+    // Keep the recorded draft assessment, but retire its current-result slot.
+    el('trade-evaluation-retained')?.remove();
+    delete el('trade-result').dataset.assessment;
     el('trade-result').hidden = true;
     previousSearch(); paint(); persist();
     searchStatus(text || 'Search inputs changed. Choose Find offers to search again.', 'ready');
