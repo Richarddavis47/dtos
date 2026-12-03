@@ -93,8 +93,9 @@ class MatchupPortraitBrowserTests(unittest.TestCase):
                         # Observe native keyboard navigation without requiring another dossier engine.
                         bc.route('**/players/**', lambda r:r.fulfill(status=200, body='Canonical dossier navigation'))
                         link.press('Enter')
-                        self.assertTrue(page.url.endswith(href))
-                        page.go_back(wait_until='domcontentloaded')
+                        page.wait_for_url('https://dtos.test' + href, wait_until='load')
+                        page.evaluate('history.back()')
+                        page.wait_for_url('https://dtos.test/matchups/2?week=2', wait_until='domcontentloaded')
                         self.geometry(page)
                         # Existing shared portrait contract on non-matchup pages stays 52px.
                         page.evaluate('(html)=>{let d=document.createElement("div");d.id="shared-portrait-control";d.innerHTML=html;document.body.append(d)}', player_summary(player_id='',name='Shared player',position='WR',nfl_team='BUF'))
