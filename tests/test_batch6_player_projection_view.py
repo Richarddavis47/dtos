@@ -68,9 +68,11 @@ class PlayerProjectionViewTests(unittest.TestCase):
         data, service, calls = self.prepared()
         views = player_projection_views(data, ['1', '2', 'missing'], service, 3)
         self.assertEqual(len(calls), 1)
-        for pid, expected in [('1', '0.00'), ('2', '27.33'), ('missing', 'Unavailable')]:
+        for pid, expected in [('1', 'Sleeper 0.00'), ('2', 'Sleeper 27.33'), ('missing', 'No usable Sleeper projection')]:
             body = player_summary(player_id=pid, name=pid, position='QB', nfl_team=None, projection=views[pid])
-            self.assertIn(f'Week 3 · Sleeper {expected}', body)
+            self.assertIn(f'Week 3 · {expected}', body)
+            state = 'unavailable' if pid == 'missing' else 'available'
+            self.assertIn(f'data-projection-availability="{state}"', body)
             self.assertNotIn('<select', body)
 
     def test_active_week_endpoint_never_builds_dossier_intelligence(self):
