@@ -1,0 +1,832 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 5f3570e..8610c35 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.86 / build 2301 — Front Office trade partners
++
++- See how each franchise’s modeled depth could address the other team’s lineup needs. If evidence cannot distinguish partners, Front Office shows the gap without a fallback rating.
++- Open a search for a specific partner using your current team goal. Review the inputs and start the search when ready.
++
+ ## v1.22.85 / build 2300 — Custom Rankings pricing explanations
+ 
+ - Compare how many assets each pricing method can value on the same saved board. See which assets lack a Market quote and which Absolute Slot values depend on those missing quotes.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 3653143..91ae60b 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.86 / build 2301 — Front Office trade partners
++
++- See how each franchise’s modeled depth could address the other team’s lineup needs. If evidence cannot distinguish partners, Front Office shows the gap without a fallback rating.
++- Open a search for a specific partner using your current team goal. Review the inputs and start the search when ready.
++
+ ## v1.22.85 / build 2300 — Custom Rankings pricing explanations
+ 
+ - Compare how many assets each pricing method can value on the same saved board. See which assets lack a Market quote and which Absolute Slot values depend on those missing quotes.
+diff --git a/app_metadata.py b/app_metadata.py
+index f210dc0..c5dc132 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.85"
+-PRODUCT_VERSION = "1.22.85"
+-BUILD_NUMBER = 2300
++VERSION = "1.22.86"
++PRODUCT_VERSION = "1.22.86"
++BUILD_NUMBER = 2301
+ RELEASE_CODENAME = "Player-Week Projection Reasons"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index af250a9..5875783 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -2,6 +2,8 @@
+ from __future__ import annotations
+ 
+ from html import escape
++from collections import Counter
++from urllib.parse import urlencode
+ 
+ from src.ui import recommendation_panel
+ from src.ui.customer_experience import plain_reason, source_details
+@@ -75,14 +77,62 @@ def front_office_center(view: dict) -> str:
+     strengths = ", ".join(escape(plain_reason(item)) for item in active.strengths)
+     constraints = ", ".join(escape(plain_reason(item)) for item in active.constraints)
+     compatibility = []
+-    for item in view["compatibilities"]:
+-        partner = next(report for report in view["reports"] if report.roster_id in {item.first_roster_id, item.second_roster_id} and report.roster_id != active.roster_id)
+-        detail = (f'<p>Possible approach (inference): {escape(item.forecast.opening_recommendation)}</p>'
+-                  f'<p>{escape(item.forecast.expected_counter)}</p><ul>{_evidence(item.evidence)}</ul>')
+-        compatibility.append(f'<article class="foi-card"><h3>{escape(partner.team_name)}</h3>'
+-                             f'<p>Roster-context fit: {item.score}/100 · {escape(item.difficulty)}</p>'
+-                             f'<p>{escape(", ".join(item.best_trade_themes))}</p>'
++    partners = view["compatibilities"]
++    ties = Counter(item.discovery_score for item in partners if item.discovery_score is not None)
++    any_match = any(item.first_matches or item.second_matches for item in partners)
++    for item in partners:
++        first_active = item.first_roster_id == active.roster_id
++        partner_id = item.second_roster_id if first_active else item.first_roster_id
++        partner = next(report for report in view["reports"] if report.roster_id == partner_id)
++        own_matches, own_needs = (item.first_matches, item.first_needs) if first_active else (item.second_matches, item.second_needs)
++        other_matches, other_needs = (item.second_matches, item.second_needs) if first_active else (item.first_matches, item.first_needs)
++        if item.discovery_score is not None:
++            status = f'Roster-context fit: {item.discovery_score}/100'
++            if ties[item.discovery_score] > 1:
++                status += ' · tied'
++        elif own_matches or other_matches:
++            status = 'Some roster fit supported'
++        elif item.roster_coverage_complete:
++            status = 'No complementary depth established'
++        else:
++            status = 'Roster fit unconfirmed'
++        sides = []
++        for name, donor, matches, needs in (
++            (active.team_name, partner.team_name, own_matches, own_needs),
++            (partner.team_name, active.team_name, other_matches, other_needs),
++        ):
++            if matches:
++                fact = f'{donor} has modeled {", ".join(matches)} depth that could help.'
++            elif needs:
++                fact = f'Projected {", ".join(needs)} need. Matching depth is unconfirmed.'
++            elif not item.roster_coverage_complete:
++                fact = 'Lineup need or available depth could not be confirmed.'
++            else:
++                fact = 'No matching lineup need and depth established.'
++            sides.append(f'<p><b>{escape(name)}</b> · {escape(fact)}</p>')
++        search = ''
++        if league := view.get('partner_search_league'):
++            query = urlencode({'front_office': active.roster_id, 'partner': partner_id, 'partner_league': league,
++                               'partner_context': view['partner_search_binding']})
++            search = f'<a class="ds-action" href="/trades/recommended?{escape(query, quote=True)}">Set up trade search</a>'
++        complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches)))
++        opening = ('Review the positions above and evaluate the exact package.'
++                   if complementary_needs else 'No specific need-based negotiation angle is established.')
++        detail = (f'<p>Possible approach (inference): {opening}</p>'
++                  f'<p><b>Complementary position needs:</b> {escape(complementary_needs or "None confirmed")}</p>'
++                  f'<p>{escape(item.forecast.expected_counter)}</p>'
++                  '<p>Current-week Sleeper lineup and reserve scenarios. Verify player availability and evaluate both sides before acting.</p>'
++                  f'<ul>{_evidence(item.evidence[-2:])}</ul>')
++        compatibility.append(f'<article class="foi-card" data-partner-id="{partner_id}"><h3>{escape(partner.team_name)}</h3>'
++                             f'<p><b>{escape(status)}</b></p>' + ''.join(sides) + search
+                              + source_details(detail, summary="Why this partner may fit") + '</article>')
++    goal = view.get('partner_search_strategy')
++    goal_context = f'<p>Team strategy for this search · {escape(goal.title())}</p>' if goal else ''
++    summary_note = 'Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.'
++    if partners and not any_match:
++        summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
++                         if any(not item.roster_coverage_complete for item in partners)
++                         else ' No complementary lineup need and verified depth were found.')
+     primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not)
+     profile_details = (f'<p>Original assessment: {escape(active.executive_summary)}</p>'
+                        f'<p>Profile evidence confidence: {active.confidence}%.</p>'
+@@ -98,5 +148,5 @@ def front_office_center(view: dict) -> str:
+             + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p>'
+             + _lineup_evidence(view.get('lineup_coverage')) + '</article></section>'
+             + source_details(profile_details, summary="Profile calculations and sources")
+-            + '<h2>Potential trade partners</h2><p>Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.</p>'
++            + f'<h2>Potential trade partners</h2>{goal_context}<p>{escape(summary_note)}</p>'
+             + '<section class="foi-grid">' + ''.join(compatibility) + '</section>')
+diff --git a/components/trade_workspace.py b/components/trade_workspace.py
+index a611948..6bed78c 100644
+--- a/components/trade_workspace.py
++++ b/components/trade_workspace.py
+@@ -59,6 +59,12 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+     heading = f'<div class="tw-heading"><h2>{escape(title)}</h2></div>'
+     discovery = ('<button id="trade-find" class="tw-primary-action" type="button" disabled>Generate Trades</button>' if workflow == 'recommended' else '<button id="trade-find" class="tw-primary-action" type="button" disabled>Find offers</button>' if workflow in ('shop', 'trade-for') else '')
+     partner_controls = f'<div class="tw-partner-controls"><label for="trade-partner">Trade partner</label><select id="trade-partner"><option value="">{partner_placeholder}</option></select>{partner_help}</div>'
++    scoped_partner = view.get('recommendation_partner')
++    partner_scope = ''
++    if scoped_partner:
++        name = next(team['team_name'] for team in view['teams'] if int(team['roster_id']) == scoped_partner)
++        partner_scope = (f'<p><b>Search only {escape(name)}</b> · '
++                         f'<a href="/trades/recommended?front_office={active}">Search all teams instead</a></p>')
+     strategy_controls = f'{strategy_open}<label class="tw-control-label" for="trade-strategy">Trade strategy <small class="tw-intent-help" id="trade-strategy-help">Not your saved goal</small></label><select id="trade-strategy" aria-label="Trade strategy" aria-describedby="trade-strategy-help" disabled><option value="">No goal</option><option value="WIN NOW">Win Now</option><option value="RETOOL">Retool</option><option value="REBUILD">Rebuild</option></select>{strategy_close}'
+     is_discovery = workflow in ('recommended', 'shop', 'trade-for')
+     pick_options = '<label class="tw-check"><input id="trade-include-picks" type="checkbox" checked disabled>Include draft picks in this search</label><p class="muted">Turning picks off excludes exact current picks from generated packages only. It does not change your entered offer or saved preferences.</p>'
+@@ -72,7 +78,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+                       if workflow in ('shop', 'trade-for') else '')
+     if is_discovery:
+         strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')
+-    intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>'
++    intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>{partner_scope}'
+     primary = discovery
+     next_ideas = '<button id="recommendation-refresh" type="button" disabled hidden aria-describedby="recommendation-status">Show Next 5</button>' if workflow == 'recommended' else ''
+     tray = '<div id="trade-tray" class="tw-tray" hidden><span id="trade-tray-text"></span><button id="trade-tray-view" type="button">View Trade</button></div>'
+@@ -88,7 +94,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+     )
+     return f'''<link rel="stylesheet" href="/static/css/trade_workspace.css">
+ {market_origin}
+-<section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
++<section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-recommendation-partner="{int(scoped_partner or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
+ {heading}
+ {intent_nav}
+ <p id="trade-context" class="muted">Loading current league assets…</p>
+diff --git a/routes/front_offices.py b/routes/front_offices.py
+index 0fad874..b7ff76d 100644
+--- a/routes/front_offices.py
++++ b/routes/front_offices.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ from dataclasses import asdict
+ from typing import Any, Awaitable, Callable
+ 
+-from fastapi import APIRouter, HTTPException
++from fastapi import APIRouter, HTTPException, Request
+ from fastapi.encoders import jsonable_encoder
+ from fastapi.responses import HTMLResponse, JSONResponse
+ 
+@@ -17,27 +17,29 @@ from src.core.request_execution import run_manager_read
+ def create_front_offices_router(*, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
+     router = APIRouter(tags=["front-office-intelligence"])
+ 
+-    async def view(roster_id: int | None):
++    async def view(request: Request, roster_id: int | None):
++        from services.strategy_session import COOKIE
++        raw = request.cookies.get(COOKIE)
+         try:
+             return await run_manager_read(
+-                lambda: build_front_office_center(require_data(), roster_id),
++                lambda: build_front_office_center(require_data(), roster_id, **({"strategy_cookie": raw} if raw else {})),
+             )
+         except ValueError as exc:
+             raise HTTPException(404, str(exc)) from exc
+ 
+     @router.get("/front-offices", response_class=HTMLResponse)
+-    async def front_offices_page(front_office: int | None = None) -> HTMLResponse:
++    async def front_offices_page(request: Request, front_office: int | None = None) -> HTMLResponse:
+         await ensure_fresh()
+         return page(
+             "Front Office Intelligence",
+             '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
+-            + front_office_center(await view(front_office)),
++            + front_office_center(await view(request, front_office)),
+         )
+ 
+     @router.get("/api/front-offices", response_class=JSONResponse)
+-    async def front_offices_api(front_office: int | None = None) -> JSONResponse:
++    async def front_offices_api(request: Request, front_office: int | None = None) -> JSONResponse:
+         await ensure_fresh()
+-        result = await view(front_office)
++        result = await view(request, front_office)
+         history = {
+             roster_id: {
+                 "franchise_id": item["franchise_id"],
+@@ -49,7 +51,7 @@ def create_front_offices_router(*, ensure_fresh: Callable[[], Awaitable[None]],
+             }
+             for roster_id, item in result["franchise_histories"].items()
+         }
+-        payload = {"active_front_office": result["active"].roster_id, "organizations": [asdict(item) for item in result["reports"]], "compatibilities": [asdict(item) for item in result["compatibilities"]], "relationships": [asdict(item) for item in result["relationships"]], "historical_contract_version": result["historical_contract_version"], "franchise_history": history, "fois": result["fois"], **recommendation_contract(result["unified_recommendation"], result.get("brain_recommendation"))}
++        payload = {"active_front_office": result["active"].roster_id, "organizations": [asdict(item) for item in result["reports"]], "compatibilities": [item.discovery_payload() for item in result["compatibilities"]], "relationships": result["relationships"], "historical_contract_version": result["historical_contract_version"], "franchise_history": history, "fois": result["fois"], **recommendation_contract(result["unified_recommendation"], result.get("brain_recommendation"))}
+         return JSONResponse(jsonable_encoder(payload))
+ 
+     return router
+diff --git a/routes/trades.py b/routes/trades.py
+index 7b0810f..d4ff438 100644
+--- a/routes/trades.py
++++ b/routes/trades.py
+@@ -298,7 +298,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+             return page("Trade Intelligence", manager_context_selection(list(require_data().get("teams") or [])))
+         return page("Trade Intelligence", trade_center(await view(front_office)))
+ 
+-    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None) -> HTMLResponse:
++    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
+         await ensure_fresh()
+         if front_office is None:
+             return page("Trade Center", manager_context_selection(list(require_data().get("teams") or []), workflow=workflow))
+@@ -309,6 +309,18 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+                 from services.team_assessment_presentation import prepared_comparison
+                 data = require_data()
+                 context['recommended_positions'] = supported_positions(data)
++                if partner is not None or partner_league is not None or partner_context is not None:
++                    from src.platform.account_context import current_account
++                    from services.trade_workspace_context import workspace_binding
++                    account = current_account()
++                    membership = account.membership if account else None
++                    active = int(context['active_team']['roster_id'])
++                    league = str(context['manager_context'].league_id)
++                    if (not membership or membership.roster_id != active or membership.league_id != league
++                            or partner_league != league or partner_context != workspace_binding(league, active) or partner == active
++                            or not any(int(team['roster_id']) == partner for team in context['teams'])):
++                        raise HTTPException(404, 'That partner is unavailable in the selected league. Return to Front Office for a current link.')
++                    context['recommendation_partner'] = partner
+                 if team_need:
+                     need = prepared_need(data, int(context['active_team']['roster_id']), prepared_comparison(data))
+                     context['team_need'] = need if (need and need['fingerprint'] == team_need
+@@ -354,8 +366,10 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+         return await workflow_page("shop", front_office, asset_id, owner_roster_id)
+ 
+     @router.get("/trades/recommended", response_class=HTMLResponse)
+-    async def recommended_trades_page(front_office: int | None = None, team_need: str | None = None) -> HTMLResponse:
+-        return await workflow_page("recommended", front_office, team_need=team_need)
++    async def recommended_trades_page(front_office: int | None = None, team_need: str | None = None,
++                                      partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
++        return await workflow_page("recommended", front_office, team_need=team_need,
++                                   partner=partner, partner_league=partner_league, partner_context=partner_context)
+ 
+     @router.get("/api/trades", response_class=JSONResponse)
+     async def trades_api(front_office: int | None = None) -> JSONResponse:
+@@ -527,7 +541,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+                     payload.get('protected_assets') or [], payload.get('excluded_assets') or []) != key:
+                     raise TradeInputError('canonical_evidence_changed', 'Prepared evidence changed. Try the same search again.')
+                 trade_checkpoint()
+-                if not payload.get('_personal_context') and not payload.get('recommendation_position'):
++                if not any(payload.get(key) for key in ('_personal_context', 'recommendation_position', 'recommendation_partner')):
+                     home_ideas.publish(key, result, payload)
+                 return result
+             def bounded_discover():
+diff --git a/services/crawl.py b/services/crawl.py
+index e0585d4..c91aeab 100644
+--- a/services/crawl.py
++++ b/services/crawl.py
+@@ -245,7 +245,7 @@ def public_front_offices(data: dict[str, Any]) -> dict[str, Any]:
+         "team_intelligence_schema_version": TEAM_INTELLIGENCE_SCHEMA_VERSION,
+         "active_front_office": view["active"].roster_id,
+         "organizations": _safe(view["reports"]),
+-        "compatibilities": _safe(view["compatibilities"]),
++        "compatibilities": _safe([item.discovery_payload() for item in view["compatibilities"]]),
+         "relationships": _safe(view["relationships"]),
+         "recommendation": _safe(view["unified_recommendation"]),
+         "decision_contract": _safe(recommendation_contract(view["unified_recommendation"], view.get("brain_recommendation"))),
+diff --git a/services/front_office_intelligence.py b/services/front_office_intelligence.py
+index 4a08ef8..62cdf62 100644
+--- a/services/front_office_intelligence.py
++++ b/services/front_office_intelligence.py
+@@ -63,16 +63,33 @@ def prepared_lineup_coverage(data, roster_id):
+     return {'week': pinned['week'], 'weeks': coverage}
+ 
+ 
+-def build_front_office_center(data: dict[str, Any], roster_id: int | None = None) -> dict[str, Any]:
++def build_front_office_center(data: dict[str, Any], roster_id: int | None = None, *, strategy_cookie: str | None = None) -> dict[str, Any]:
+     teams = data.get("teams") or []
+     if not teams:
+         raise ValueError("No Front Office is available.")
+     valid_ids = {int(team.get("roster_id") or 0) for team in teams}
+-    selected = roster_id if roster_id in valid_ids else min(valid_ids)
+-    intelligence = intelligence_orchestrator.analyze(data, selected)
++    from services.strategy_session import selected_strategy
++    from src.platform.account_context import current_account
++
++    league_id = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
++    account = current_account()
++    membership = account.membership if account else None
++    owned = membership.roster_id if membership and membership.league_id == league_id else None
++    selected = roster_id if roster_id in valid_ids else owned if owned in valid_ids else min(valid_ids)
++    controlled = owned == selected
++    from services.trade_workspace_context import workspace_binding
++    goal = selected_strategy(strategy_cookie, league_id, selected) if controlled else ''
++    intelligence = intelligence_orchestrator.analyze(
++        data, selected, {'strategy': goal} if goal else None, include_trade_opportunities=False,
++    )
+     model = intelligence.front_office_model
+     reports = model.reports
+-    league_id = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
++    partners = [model.compatibility(selected, key) for key in reports if key != selected]
++    partners.sort(key=lambda pair: (
++        -len(pair.first_matches) - len(pair.second_matches),
++        reports[pair.second_roster_id if pair.first_roster_id == selected else pair.first_roster_id].team_name.casefold(),
++        pair.first_roster_id, pair.second_roster_id,
++    ))
+     graph = historical_graph(canonical_history_store, league_id, data)
+     histories = {str(selected): graph.franchise_history(str(selected))}
+     selected_team = next((row for row in teams if int(row.get("roster_id") or 0) == selected), {})
+@@ -88,8 +105,15 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+         "active": reports[selected],
+         "lineup_coverage": prepared_lineup_coverage(data, selected),
+         "reports": tuple(reports[key] for key in sorted(reports)),
+-        "compatibilities": tuple(model.compatibility(selected, key) for key in sorted(model.reports) if key != selected),
+-        "relationships": model.relationships,
++        "compatibilities": tuple(partners),
++        "partner_search_league": league_id if controlled else None,
++        "partner_search_binding": workspace_binding(league_id, selected) if controlled else None,
++        "partner_search_strategy": goal,
++        "relationships": tuple({
++            "first_roster_id": edge.first_roster_id, "second_roster_id": edge.second_roster_id,
++            "bilateral_trades": edge.bilateral_trades,
++            "compatibility_score": model.compatibility(edge.first_roster_id, edge.second_roster_id).discovery_score,
++        } for edge in model.relationships),
+         "unified_recommendation": intelligence.recommendation,
+         "brain": intelligence.brain,
+         "brain_recommendation": intelligence.brain_decision,
+diff --git a/services/recommended_trade_search.py b/services/recommended_trade_search.py
+index e0a04b3..8dabfbe 100644
+--- a/services/recommended_trade_search.py
++++ b/services/recommended_trade_search.py
+@@ -28,7 +28,7 @@ def session_constraints(payload):
+     return selected, set(excluded)
+ 
+ 
+-def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excluded_families=(), search_phase=0):
++def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excluded_families=(), search_phase=0, partner_ids=None):
+     """Supported slot opportunities first; bounded Market construction expansion.
+ 
+     A potential incoming player must beat an eligible supported optimal slot in
+@@ -40,7 +40,7 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
+     started = perf_counter()
+     profile = compatible_profile(data, reader.snapshot())
+     active = workspace['active_roster_id']
+-    partners = sorted(rid for rid in workspace['pools'] if rid != active)
++    partners = partner_ids if partner_ids is not None else sorted(rid for rid in workspace['pools'] if rid != active)
+     report = {'methodology': METHOD, 'potential_counterparties': len(partners),
+               'discovered_counterparties': 0, 'theses': [], 'omitted_theses': [],
+               'limitations': [], 'durable_writes': 0}
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index f78a63a..d4d0cc9 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -1906,8 +1906,11 @@ def _generate_recommended(data, payload):
+     position = requested_position(data, payload.get('recommendation_position'))
+     if payload.get('asset_id') or payload.get('partner_roster_id'):
+         raise ValueError('Recommended Trades discovers its own targets and counterparties.')
++    partner = payload.get('recommendation_partner')
++    if partner is not None and (type(partner) is not int or partner <= 0):
++        raise ValueError('Choose a supported trade partner in the selected league.')
+     if selected_filter == 'sell_high':
+-        return {'workflow': 'recommended', 'count': 0, 'results': [], 'result_state': 'UNSUPPORTED GOAL',
++        return {'workflow': 'recommended', 'recommendation_partner': partner, 'count': 0, 'results': [], 'result_state': 'UNSUPPORTED GOAL',
+                 'quiet_state': 'Sell High requires comparable Market movement and a supported sale rationale; that evidence is unavailable.',
+                 'search_evidence': {'full_evaluations': 0, 'bounded': True}, 'provider_requests': 0, 'durable_writes': 0}
+     protected = {str(a) for a in payload.get('protected_assets') or []}
+@@ -1915,6 +1918,11 @@ def _generate_recommended(data, payload):
+     boundary = _trade_search_boundary(data)
+     reader = _search_reader(data, payload, boundary)
+     workspace = build_trade_workspace(data, int(payload.get('active_roster_id') or 0))
++    partner_ids = sorted(rid for rid in workspace['pools'] if rid != workspace['active_roster_id'])
++    if partner is not None:
++        if partner not in partner_ids:
++            raise TradeInputError('legality_rejected', 'The partner is unavailable in this league.')
++        partner_ids = [partner]
+     workspace = personal_workspace(workspace, payload)
+     _requested_strategy(workspace, payload)
+     from services.trade_candidate_admission import admit_workspace
+@@ -1922,7 +1930,7 @@ def _generate_recommended(data, payload):
+     assets = {a.asset_id: a for pool in workspace['pools'].values() for a in pool}
+     projection_available = bool(reader.snapshot() and str(reader.snapshot().get('league_id')) == str(workspace['manager_context'].league_id))
+     evidence_context = build_trade_evidence_context(data, assets.values())
+-    funnel = SearchFunnel(180, [rid for rid in workspace['pools'] if rid != workspace['active_roster_id']], workspace['pools'])
++    funnel = SearchFunnel(180, partner_ids, workspace['pools'])
+     evaluated, constructed, seen = [], 0, set()
+     construction_seconds = evaluation_seconds = derivation_seconds = 0.0
+     tag = {'win_now': 'WIN-NOW OPPORTUNITY', 'value': 'VALUE OPPORTUNITY', 'roster_fit': 'ROSTER CONSTRUCTION',
+@@ -1932,7 +1940,8 @@ def _generate_recommended(data, payload):
+     for phase in range(3):
+         trade_checkpoint()
+         discovery = discover(data, workspace, reader, protected, excluded, max_theses=(6, 24, 48)[phase],
+-                             excluded_families=excluded_families, search_phase=phase)
++                             excluded_families=excluded_families, search_phase=phase,
++                             **({'partner_ids': partner_ids} if partner is not None else {}))
+         discoveries.append(discovery)
+         # Round-robin theses across teams before considering variants.
+         packages = []
+@@ -1992,7 +2001,8 @@ def _generate_recommended(data, payload):
+             'near_misses': funnel.near(),
+             'quiet_state': guidance['message'] if guidance else None,
+             'zero_result_guidance': guidance,
+-            'recommendation_filter': selected_filter, 'recommendation_position': position, 'discovery': discovery,
++            'recommendation_filter': selected_filter, 'recommendation_position': position,
++            'recommendation_partner': partner, 'discovery': discovery,
+             'has_more': bool(results and projection_available and (discovery.get('omitted_theses') or len(evaluated) > len(results) or phase < 2)),
+             'search_evidence': {**funnel.result(len(results)), 'stages': funnel.stages, 'phases': len(discoveries),
+                 'construction_admission': workspace['candidate_admission'].summary(),
+diff --git a/src/core/front_office_intelligence/engine.py b/src/core/front_office_intelligence/engine.py
+index 4e3c32b..12ce998 100644
+--- a/src/core/front_office_intelligence/engine.py
++++ b/src/core/front_office_intelligence/engine.py
+@@ -136,6 +136,29 @@ def _surpluses(decision: TeamDecision) -> set[str]:
+             if row['surplus_assets']}
+ 
+ 
++def _discovery_needs(decision: TeamDecision) -> tuple[str, ...]:
++    diagnostics = decision.diagnostics or {}
++    if (diagnostics.get('strategy') or {}).get('strategy') == 'REBUILD':
++        return ()
++    supported = {position for position, row in (diagnostics.get('positions') or {}).items()
++                 if row.get('objective_need') and row.get('conclusion_state') in {'current', 'provisional'}}
++    for position, evidence in (diagnostics.get('presentation_positions') or {}).items():
++        if (evidence.get('starter_need') and evidence.get('comparisons_supported')
++                and evidence.get('conclusion_state') in {'current', 'provisional'}):
++            supported.add(position)
++    return tuple(sorted(supported))
++
++
++def _discovery_matches(recipient: FrontOfficeReport, supplier: FrontOfficeReport, needs) -> tuple[str, ...]:
++    positions = (supplier.decision.diagnostics or {}).get('positions') or {}
++    return tuple(position for position in needs
++                 if (positions.get(position) or {}).get('conclusion_state') in {'current', 'provisional'} and any(
++        str(observation['roster_id']) == str(recipient.roster_id)
++        for asset in (positions.get(position) or {}).get('surplus_assets') or ()
++        for observation in asset.get('recipient_opportunities') or ()
++    ))
++
++
+ def _compatibility(data: dict[str, Any], first: FrontOfficeReport, second: FrontOfficeReport) -> CompatibilityReport:
+     first_matches = _needs(first.decision) & _surpluses(second.decision)
+     second_matches = _needs(second.decision) & _surpluses(first.decision)
+@@ -183,7 +206,16 @@ def _compatibility(data: dict[str, Any], first: FrontOfficeReport, second: Front
+         evidence,
+     )
+     difficulty = "Favorable" if score >= 75 else "Workable" if score >= 55 else "Difficult"
+-    return CompatibilityReport(first.roster_id, second.roster_id, score, difficulty, shared, conflicts, themes, bilateral, forecast, evidence)
++    first_needs, second_needs = _discovery_needs(first.decision), _discovery_needs(second.decision)
++    return CompatibilityReport(
++        first.roster_id, second.roster_id, score, difficulty, shared, conflicts, themes, bilateral, forecast, evidence,
++        first_needs, second_needs, _discovery_matches(first, second, first_needs),
++        _discovery_matches(second, first, second_needs),
++        needs_available and all(
++            ((report.decision.diagnostics or {}).get('evidence') or {}).get('conclusion_state') in {'current', 'provisional'}
++            for report in (first, second)
++        ),
++    )
+ 
+ 
+ def build_league_model(data: dict[str, Any], decisions: dict[int, TeamDecision] | None = None) -> LeagueFrontOfficeModel:
+diff --git a/src/core/front_office_intelligence/models.py b/src/core/front_office_intelligence/models.py
+index b37a673..ff7d598 100644
+--- a/src/core/front_office_intelligence/models.py
++++ b/src/core/front_office_intelligence/models.py
+@@ -1,7 +1,7 @@
+ """Explainable Front Office Intelligence contracts."""
+ from __future__ import annotations
+ 
+-from dataclasses import dataclass, field
++from dataclasses import asdict, dataclass, field
+ from typing import Any
+ 
+ from src.core.asset_intelligence import Evidence
+@@ -72,6 +72,27 @@ class CompatibilityReport:
+     forecast: NegotiationForecast
+     evidence: tuple[Evidence, ...]
+ 
++    # Presentation evidence is recipient-specific. The legacy score remains
++    # an input to the existing Trade evaluator.
++    first_needs: tuple[str, ...] = ()
++    second_needs: tuple[str, ...] = ()
++    first_matches: tuple[str, ...] = ()
++    second_matches: tuple[str, ...] = ()
++    roster_coverage_complete: bool = False
++
++    @property
++    def discovery_score(self) -> int | None:
++        matches = len(self.first_matches) + len(self.second_matches)
++        return min(100, 40 + 15 * matches) if self.roster_coverage_complete and matches else None
++
++    def discovery_payload(self) -> dict[str, Any]:
++        score = self.discovery_score
++        difficulty = None if score is None else 'Favorable' if score >= 75 else 'Workable'
++        return asdict(self) | {
++            'score': score, 'difficulty': difficulty,
++            'score_basis': 'recipient-specific current roster fit' if score is not None else None,
++        }
++
+ 
+ @dataclass(frozen=True)
+ class RelationshipEdge:
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 5ed5702..141f65b 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -100,13 +100,17 @@
+   const discoveryFlow = targeted || flow === 'recommended';
+   const goalLabels = {'WIN NOW': 'Win Now', RETOOL: 'Retool', REBUILD: 'Rebuild', '': 'No explicit goal'};
+   let savedGoal = '', savedGoalOrigin = '', draftGoal = '', workflowGoals = {}, displayedSearch = null;
+-  const goalOrigin = () => Object.hasOwn(workflowGoals, flow) ? 'Temporary override for this workflow' : savedGoalOrigin;
++  const recommendationPartner = Number(root.dataset.recommendationPartner || 0);
++  let partnerGoalOverride = null;
++  const goalOverridden = () => recommendationPartner ? partnerGoalOverride !== null : Object.hasOwn(workflowGoals, flow);
++  const goalOrigin = () => goalOverridden() ? 'Temporary override for this workflow' : savedGoalOrigin;
+   const targetId = () => flow === 'shop' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
+   const targetOwner = id => workspace.teams.find(t => t.assets.some(a => a.asset_id === id));
+   function searchLabel(run) {
+     const goal = run ? (goalLabels[run.goal] || 'Goal not recorded') : 'Goal not recorded';
+     return 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
+-      + (run?.target ? ' · Target: ' + run.label + ' · Exact asset: ' + run.target : '');
++      + (run?.target ? ' · Target: ' + run.label + ' · Exact asset: ' + run.target : '')
++      + (run?.partner ? ' · Partner: ' + run.partnerLabel : '');
+   }
+   let balanceFeedback = null;
+   let searchFeedback = null;
+@@ -525,7 +529,7 @@
+     el('trade-strategy').disabled = false;
+     if (discoveryFlow) {
+       el('trade-strategy-help').textContent = goalOrigin();
+-      el('trade-goal-reset').hidden = !Object.hasOwn(workflowGoals, flow);
++      el('trade-goal-reset').hidden = !goalOverridden();
+     }
+     const targetPicker = el('trade-search-target');
+     if (targetPicker) {
+@@ -2288,6 +2292,7 @@
+     if (path === 'generate' && flow === 'trade_for')
+       extra = {...extra, partner_roster_id: targetOwner(targetId())?.roster_id, asset_id: targetId()};
+     if (path === 'generate' && flow === 'recommended') extra = {...extra, partner_roster_id: 0, asset_id: null,
++      ...(recommendationPartner ? {recommendation_partner: recommendationPartner} : {}),
+       protected_assets: [...session.recommendationProtectedAssets],
+       recommendation_filter: el('recommendation-filter').value, recommendation_position: el('recommendation-position').value || null,
+       excluded_recommendation_families: [...excludedFamilies]};
+@@ -2325,7 +2330,8 @@
+     // must never reinterpret it under a newer navigation or strategy intent.
+     const requestPayload = {...payload(), ...extra};
+     const search = path === 'generate' ? {goal: requestPayload.strategy || '', origin: goalOrigin(),
+-      target: requestPayload.asset_id || null, label: asset(requestPayload.asset_id) ? label(asset(requestPayload.asset_id)) : requestPayload.asset_id} : null;
++      target: requestPayload.asset_id || null, partner: requestPayload.recommendation_partner || null,
++      partnerLabel: team(requestPayload.recommendation_partner)?.team_name, label: asset(requestPayload.asset_id) ? label(asset(requestPayload.asset_id)) : requestPayload.asset_id} : null;
+     if (path === 'generate') el('trade-results-home').after(el('trade-result'));
+     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
+     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
+@@ -2340,6 +2346,11 @@
+         body = await post(path, requestPayload, controller?.signal);
+       }
+       if (started !== revision || startedRun !== runSequence || departed) return;
++      if (search?.partner && (body.recommendation_partner !== search.partner ||
++          ['results', 'near_misses', 'exploratory_results'].some(key =>
++            (body[key] || []).some(row => row.proposal?.partner_roster_id !== search.partner)))) {
++        throw new Error('Search returned a different partner. Run the search again.');
++      }
+       if (search && body.target_asset_id && body.target_asset_id !== search.target) throw new Error('Search returned a different target. Run the search again.');
+       const validSearchRows = Array.isArray(body.results) || (flow === 'shop' && Array.isArray(body.markets) && body.markets.every(m => Array.isArray(m.returns)));
+       if (path === 'generate' && ((body.workflow != null && body.workflow !== flow) || !validSearchRows)) throw new Error('Search response was incomplete. Your offer is unchanged; try generating again.');
+@@ -2527,7 +2538,8 @@
+   el('trade-partner').onchange = () => { if (flow === 'shop') { session.shopSearchPartner = Number(el('trade-partner').value || 0); if (!selected.received.length) selected.partner = session.shopSearchPartner; searchControlsChanged(); return; } if (session.requiredIncomingAsset) { el('trade-partner').value = String(partner()); return message('The required target stays with its actual owner. Choose Build My Own to change the objective.', true); } setPartner(el('trade-partner').value); selected.received = []; changed();  };
+   el('trade-strategy').onchange = () => {
+     if (discoveryFlow) {
+-      workflowGoals[flow] = el('trade-strategy').value;
++      if (recommendationPartner) partnerGoalOverride = el('trade-strategy').value;
++      else workflowGoals[flow] = el('trade-strategy').value;
+       searchControlsChanged(flow === 'recommended' ? 'Strategy changed. Choose Generate Trades to search again.' : 'Strategy changed. Choose Find offers to search again.');
+       comparison?.refresh();
+       return;
+@@ -2537,7 +2549,8 @@
+     paint(); searchStatus('Strategy changed. Evaluate again to use this goal.', 'ready'); persist(); comparison?.refresh();
+   };
+   if (discoveryFlow) el('trade-goal-reset').onclick = () => {
+-    delete workflowGoals[flow];
++    if (recommendationPartner) partnerGoalOverride = null;
++    else delete workflowGoals[flow];
+     el('trade-strategy').value = savedGoal;
+     searchControlsChanged('Team goal restored. Run a search to use it.');
+     comparison?.refresh();
+@@ -2743,7 +2756,7 @@
+         if (saved.ownership !== data.workspace_context.ownership_generation) message('Ownership has changed. Your proposal is retained for review; evaluation will identify any assets that moved.', true);
+       }
+     } catch (_) { /* No persisted draft is required. */ }
+-    if (discoveryFlow) el('trade-strategy').value = workflowGoals[flow] ?? savedGoal;
++    if (discoveryFlow) el('trade-strategy').value = recommendationPartner ? savedGoal : (workflowGoals[flow] ?? savedGoal);
+     previousSearch();
+     const entry = history.state?.dtosTrade;
+     const restoringTarget = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)
+diff --git a/tests/test_customer_specialist_presentation.py b/tests/test_customer_specialist_presentation.py
+index 3727301..dbe1980 100644
+--- a/tests/test_customer_specialist_presentation.py
++++ b/tests/test_customer_specialist_presentation.py
+@@ -71,13 +71,16 @@ class CustomerSpecialistPresentationTests(unittest.TestCase):
+         self.assertIn('href="/teams/1"', html)
+         self.assertEqual(asdict(active), before)
+ 
+-    def test_supported_profile_preserves_score_and_possible_partner_evidence_without_recalculation(self):
++    def test_profile_explains_missing_partner_fit_without_recalculation(self):
+         view = build_front_office_center(fixture_data(), 1)
+         before = asdict(view["active"])
+         with patch("services.front_office_intelligence.build_front_office_center", side_effect=AssertionError("render must not prepare")):
+             html = front_office_center(view)
+         for partner in view["compatibilities"]:
+-            self.assertIn(f"Roster-context fit: {partner.score}/100", html)
++            self.assertEqual(partner.score, 40)
++            self.assertIsNone(partner.discovery_score)
++            self.assertNotIn(f"Roster-context fit: {partner.score}/100", html)
++            self.assertIn("Roster fit unconfirmed", html)
+             self.assertIn("Why this partner may fit", html)
+         self.assertNotIn("Show Evidence & Forecast", html)
+         self.assertEqual(asdict(view["active"]), before)
+diff --git a/tests/test_front_office_partner_discovery.py b/tests/test_front_office_partner_discovery.py
+new file mode 100644
+index 0000000..5904692
+--- /dev/null
++++ b/tests/test_front_office_partner_discovery.py
+@@ -0,0 +1,185 @@
++"""Controlled roster coverage and account-bound partner handoffs."""
++from copy import deepcopy
++from dataclasses import replace
++import os
++from pathlib import Path
++import unittest
++from unittest.mock import AsyncMock, patch
++from urllib.parse import urlsplit
++
++from fastapi.responses import HTMLResponse
++from playwright.sync_api import sync_playwright
++
++from components.front_office_intelligence import front_office_center
++from routes.front_offices import create_front_offices_router
++from services.front_office_intelligence import build_front_office_center
++from src.core.front_office_intelligence.engine import _compatibility
++from tests import test_dynamic_needs as needs_controls
++from tests import test_trade_workspace_batch1 as boundary
++from tests.test_trade_intelligence import fixture_data
++from tools.validation.browser_runtime import launch_chromium
++
++
++def day_traders_shape():
++    data = fixture_data()
++    data['league']['name'] = 'Day Traders fixture'
++    data['league']['roster_positions'] = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'SUPER_FLEX']
++    for rid in range(4, 11):
++        row = deepcopy(data['teams'][0])
++        row.update(roster_id=rid, owner=f'Owner {rid}', team_name=f'Team {rid}')
++        for player in row['players']:
++            original = player['id']
++            current = f'{rid}-{original.split("-", 1)[1]}'
++            player.update(id=current, name=f'Player {current}')
++            data['players'][current] = dict(data['players'][original], full_name=player['name'])
++        row['picks_owned'] = []
++        data['teams'].append(row)
++    return data
++
++
++class FrontOfficePartnerDiscoveryTests(unittest.TestCase):
++    def test_nine_fallbacks_are_unconfirmed_without_a_trade_search(self):
++        data = day_traders_shape()
++        with patch('src.core.trade_intelligence.trade_intelligence.opportunities',
++                   side_effect=AssertionError('Front Office opening must not search')):
++            view = build_front_office_center(data, 1)
++        self.assertEqual(len(view['compatibilities']), 9)
++        self.assertTrue(all(pair.score == 40 and pair.discovery_score is None for pair in view['compatibilities']))
++        html = front_office_center(view)
++        self.assertEqual(html.count('Roster fit unconfirmed'), 9)
++        self.assertIn('cannot distinguish partners by roster fit', html)
++        self.assertNotIn('40/100', html)
++
++    def test_one_qb_recipient_specific_depth_and_a_supported_tie(self):
++        fixture = needs_controls.CanonicalDiagnosticTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        shapes = [
++            [('QB', 22), ('QB', 16), ('RB', 22), ('RB', 20), ('RB', 19), ('WR', 8), ('WR', 7)],
++            [('QB', 22), ('QB', 16), ('RB', 8), ('RB', 7), ('WR', 22), ('WR', 20), ('WR', 19)],
++        ]
++        fixture.publish([[(f'{rid}-{i}', pos, points) for i, (pos, points) in enumerate(shape)]
++                         for rid, shape in enumerate([*shapes, shapes[1]], 1)],
++                        ['QB', 'RB', 'WR', 'BN', 'BN', 'BN', 'BN'], league='separate-one-qb')
++        with patch('src.core.projection_intelligence.projection_service', fixture.service):
++            view = build_front_office_center(fixture.data, 1)
++        first_pair, second_pair = view['compatibilities']
++        for pair in (first_pair, second_pair):
++            self.assertEqual(pair.first_matches, ('WR',))
++            self.assertEqual(pair.second_matches, ('RB',))
++            self.assertEqual(pair.discovery_score, 70)
++        html = front_office_center(view)
++        self.assertEqual(html.count('70/100 · tied'), 2)
++        self.assertIn('Team 1 has modeled RB depth that could help', html)
++        self.assertIn('Team 2 has modeled WR depth that could help', html)
++
++        first, second, _ = view['reports']
++        diagnostics = deepcopy(second.decision.diagnostics)
++        for asset in diagnostics['positions']['WR']['surplus_assets']:
++            asset['recipient_opportunities'] = [{'roster_id': 3, 'lineup_gain': 4}]
++        diagnostics['coverage'] = 'partial / unavailable'
++        one_sided = _compatibility(fixture.data, first, replace(second, decision=replace(second.decision, diagnostics=diagnostics)))
++        self.assertEqual(one_sided.first_matches, ())
++        self.assertEqual(one_sided.second_matches, ('RB',))
++        self.assertIsNone(one_sided.discovery_score)
++        html = front_office_center({**view, 'compatibilities': (one_sided,)})
++        self.assertIn('Some roster fit supported', html)
++        self.assertIn('Projected WR need. Matching depth is unconfirmed.', html)
++
++    def test_account_and_league_scope_recheck_the_real_search(self):
++        fixture = boundary.AuthenticatedTradeBoundaryTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        app = fixture.client.app
++        app.include_router(create_front_offices_router(ensure_fresh=AsyncMock(),
++            require_data=lambda: fixture.data, page=lambda title, body: HTMLResponse(body)))
++        binding = fixture.client.get('/api/trades/workspace').json()['workspace_context']['binding']
++        link = '/trades/recommended?front_office=1&partner=2&partner_league=league-1&partner_context=' + binding
++        self.assertIn('data-recommendation-partner="2"', fixture.client.get(link).text)
++        self.assertEqual(fixture.client.get(link.replace('league-1','league-2')).status_code, 404)
++        self.assertEqual(fixture.client.get(link.replace(binding,'different-account-and-session')).status_code, 404)
++        with patch('services.home_trade_opportunities.publish') as home_cache:
++            response = fixture._post({'workflow':'recommended', 'partner_roster_id':0,
++                'recommendation_partner':2, 'assets_sent':[], 'assets_received':[]}, path='generate')
++        self.assertEqual(response.status_code, 200, response.text)
++        result = response.json()
++        self.assertEqual(result['recommendation_partner'], 2)
++        for key in ('results', 'near_misses', 'exploratory_results'):
++            self.assertTrue(all(row['proposal']['partner_roster_id'] == 2 for row in result[key]))
++        self.assertTrue(all(thesis['partner_id'] == 2 for thesis in result['discovery']['theses']))
++        self.assertEqual(result['discovery']['potential_counterparties'], 1)
++        home_cache.assert_not_called()
++        rejected = fixture._post({'workflow':'recommended', 'partner_roster_id':0,
++            'recommendation_partner':1}, path='generate')
++        self.assertEqual(rejected.status_code, 422)
++        from src.core.accounts import AccountService
++        service = AccountService(fixture.store)
++        other, _ = service.create_account('second-manager', 'Second', 'second fixture password')
++        fixture.store.link_sleeper(other, sleeper_user_id='second-user', username='second-manager', display_name='Second')
++        fixture.store.upsert_membership(other, {'league_id':'league-1', 'season':'2026'},
++            'second-user', 3, 'Team 3', 'active')
++        fixture.store.activate(other, 'league-1')
++        token, _csrf = service.new_session(other)
++        fixture.client.cookies.set('dtos_session',token)
++        self.assertEqual(fixture.client.get(link).status_code, 404)
++        self.assertIn('Team 3', fixture.client.get('/front-offices').text)
++
++    def test_phone_handoff_waits_for_explicit_search_and_preserves_goal(self):
++        fixture = boundary.AuthenticatedTradeBoundaryTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        fixture.client.app.include_router(create_front_offices_router(
++            ensure_fresh=AsyncMock(), require_data=lambda: fixture.data,
++            page=lambda title, body: HTMLResponse('<meta name="viewport" content="width=device-width, initial-scale=1">' + body)))
++        with fixture.store.connect() as db:
++            db.execute("INSERT INTO account_franchise_goals(account_id,league_id,roster_id,strategy,revision,updated_at) VALUES(?,?,?,?,?,?)",
++                       (fixture.account_id,'league-1',1,'WIN NOW',1,'2026-12-03T00:00:00Z'))
++        out = Path(os.environ['DTOS_PARTNER_EVIDENCE']) if os.getenv('DTOS_PARTNER_EVIDENCE') else None
++        if out:
++            out.mkdir(parents=True, exist_ok=True)
++        with sync_playwright() as engine:
++            browser = launch_chromium(engine, headless=True)
++            try:
++                for width in (320, 390):
++                    with self.subTest(width=width):
++                        page = browser.new_page(viewport={'width':width,'height':780}, has_touch=True)
++                        searches = []
++                        def dispatch(route):
++                            request = route.request
++                            url = urlsplit(request.url)
++                            if url.netloc != 'dtos.test':
++                                return route.abort()
++                            if url.path == '/api/trades/generate':
++                                searches.append(request.post_data_json)
++                                return route.fulfill(json={'workflow':'recommended','recommendation_partner':2,
++                                    'results':[], 'quiet_state':'Scoped test search completed.'})
++                            response = fixture.client.request(request.method, url.path + '?' + url.query,
++                                content=request.post_data, headers={k:v for k,v in request.headers.items() if k in ('content-type','x-csrf-token')})
++                            body = response.content
++                            if url.path.startswith('/trades/') and b'<meta name="viewport"' not in body:
++                                body = b'<meta name="viewport" content="width=device-width, initial-scale=1">' + body
++                            route.fulfill(status=response.status_code, content_type=response.headers.get('content-type'), body=body)
++                        page.route('**/*', dispatch)
++                        page.goto('https://dtos.test/front-offices')
++                        card = page.locator('[data-partner-id="2"]')
++                        self.assertIn('Roster fit unconfirmed', card.inner_text())
++                        self.assertIn('Team strategy for this search · Win Now', page.locator('body').inner_text())
++                        if out:
++                            card.screenshot(path=str(out/f'partner-after-{width}.png'))
++                        card.get_by_role('link', name='Set up trade search').click()
++                        page.wait_for_function("document.querySelector('#trade-strategy')?.value === 'WIN NOW'")
++                        self.assertIn('Search only Team 2', page.locator('body').inner_text())
++                        self.assertEqual(searches, [])
++                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),width)
++                        if out:
++                            page.screenshot(path=str(out/f'partner-trade-handoff-{width}.png'))
++                        page.get_by_role('button', name='Generate Trades').click()
++                        page.get_by_text('Scoped test search completed.', exact=False).first.wait_for()
++                        self.assertEqual(len(searches), 1)
++                        self.assertEqual(searches[0]['recommendation_partner'],2)
++                        self.assertEqual(searches[0]['strategy'],'WIN NOW')
++                        self.assertEqual(searches[0]['workspace_context']['league_id'],'league-1')
++                        self.assertIn('Partner: Team 2', page.locator('#trade-result').inner_text())
++                        page.close()
++            finally:
++                browser.close()
