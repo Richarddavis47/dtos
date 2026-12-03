@@ -245,7 +245,7 @@ def public_front_offices(data: dict[str, Any]) -> dict[str, Any]:
         "team_intelligence_schema_version": TEAM_INTELLIGENCE_SCHEMA_VERSION,
         "active_front_office": view["active"].roster_id,
         "organizations": _safe(view["reports"]),
-        "compatibilities": _safe(view["compatibilities"]),
+        "compatibilities": _safe([item.discovery_payload() for item in view["compatibilities"]]),
         "relationships": _safe(view["relationships"]),
         "recommendation": _safe(view["unified_recommendation"]),
         "decision_contract": _safe(recommendation_contract(view["unified_recommendation"], view.get("brain_recommendation"))),

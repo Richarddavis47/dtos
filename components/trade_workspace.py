@@ -59,6 +59,12 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     heading = f'<div class="tw-heading"><h2>{escape(title)}</h2></div>'
     discovery = ('<button id="trade-find" class="tw-primary-action" type="button" disabled>Generate Trades</button>' if workflow == 'recommended' else '<button id="trade-find" class="tw-primary-action" type="button" disabled>Find offers</button>' if workflow in ('shop', 'trade-for') else '')
     partner_controls = f'<div class="tw-partner-controls"><label for="trade-partner">Trade partner</label><select id="trade-partner"><option value="">{partner_placeholder}</option></select>{partner_help}</div>'
+    scoped_partner = view.get('recommendation_partner')
+    partner_scope = ''
+    if scoped_partner:
+        name = next(team['team_name'] for team in view['teams'] if int(team['roster_id']) == scoped_partner)
+        partner_scope = (f'<p><b>Search only {escape(name)}</b> · '
+                         f'<a href="/trades/recommended?front_office={active}">Search all teams instead</a></p>')
     strategy_controls = f'{strategy_open}<label class="tw-control-label" for="trade-strategy">Trade strategy <small class="tw-intent-help" id="trade-strategy-help">Not your saved goal</small></label><select id="trade-strategy" aria-label="Trade strategy" aria-describedby="trade-strategy-help" disabled><option value="">No goal</option><option value="WIN NOW">Win Now</option><option value="RETOOL">Retool</option><option value="REBUILD">Rebuild</option></select>{strategy_close}'
     is_discovery = workflow in ('recommended', 'shop', 'trade-for')
     pick_options = '<label class="tw-check"><input id="trade-include-picks" type="checkbox" checked disabled>Include draft picks in this search</label><p class="muted">Turning picks off excludes exact current picks from generated packages only. It does not change your entered offer or saved preferences.</p>'
@@ -72,7 +78,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
                       if workflow in ('shop', 'trade-for') else '')
     if is_discovery:
         strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')
-    intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>'
+    intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>{partner_scope}'
     primary = discovery
     next_ideas = '<button id="recommendation-refresh" type="button" disabled hidden aria-describedby="recommendation-status">Show Next 5</button>' if workflow == 'recommended' else ''
     tray = '<div id="trade-tray" class="tw-tray" hidden><span id="trade-tray-text"></span><button id="trade-tray-view" type="button">View Trade</button></div>'
@@ -88,7 +94,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     )
     return f'''<link rel="stylesheet" href="/static/css/trade_workspace.css">
 {market_origin}
-<section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
+<section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-recommendation-partner="{int(scoped_partner or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
 {heading}
 {intent_nav}
 <p id="trade-context" class="muted">Loading current league assets…</p>

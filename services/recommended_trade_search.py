@@ -28,7 +28,7 @@ def session_constraints(payload):
     return selected, set(excluded)
 
 
-def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excluded_families=(), search_phase=0):
+def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excluded_families=(), search_phase=0, partner_ids=None):
     """Supported slot opportunities first; bounded Market construction expansion.
 
     A potential incoming player must beat an eligible supported optimal slot in
@@ -40,7 +40,7 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
     started = perf_counter()
     profile = compatible_profile(data, reader.snapshot())
     active = workspace['active_roster_id']
-    partners = sorted(rid for rid in workspace['pools'] if rid != active)
+    partners = partner_ids if partner_ids is not None else sorted(rid for rid in workspace['pools'] if rid != active)
     report = {'methodology': METHOD, 'potential_counterparties': len(partners),
               'discovered_counterparties': 0, 'theses': [], 'omitted_theses': [],
               'limitations': [], 'durable_writes': 0}

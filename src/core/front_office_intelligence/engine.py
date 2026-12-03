@@ -136,6 +136,29 @@ def _surpluses(decision: TeamDecision) -> set[str]:
             if row['surplus_assets']}
 
 
+def _discovery_needs(decision: TeamDecision) -> tuple[str, ...]:
+    diagnostics = decision.diagnostics or {}
+    if (diagnostics.get('strategy') or {}).get('strategy') == 'REBUILD':
+        return ()
+    supported = {position for position, row in (diagnostics.get('positions') or {}).items()
+                 if row.get('objective_need') and row.get('conclusion_state') in {'current', 'provisional'}}
+    for position, evidence in (diagnostics.get('presentation_positions') or {}).items():
+        if (evidence.get('starter_need') and evidence.get('comparisons_supported')
+                and evidence.get('conclusion_state') in {'current', 'provisional'}):
+            supported.add(position)
+    return tuple(sorted(supported))
+
+
+def _discovery_matches(recipient: FrontOfficeReport, supplier: FrontOfficeReport, needs) -> tuple[str, ...]:
+    positions = (supplier.decision.diagnostics or {}).get('positions') or {}
+    return tuple(position for position in needs
+                 if (positions.get(position) or {}).get('conclusion_state') in {'current', 'provisional'} and any(
+        str(observation['roster_id']) == str(recipient.roster_id)
+        for asset in (positions.get(position) or {}).get('surplus_assets') or ()
+        for observation in asset.get('recipient_opportunities') or ()
+    ))
+
+
 def _compatibility(data: dict[str, Any], first: FrontOfficeReport, second: FrontOfficeReport) -> CompatibilityReport:
     first_matches = _needs(first.decision) & _surpluses(second.decision)
     second_matches = _needs(second.decision) & _surpluses(first.decision)
@@ -183,7 +206,16 @@ def _compatibility(data: dict[str, Any], first: FrontOfficeReport, second: Front
         evidence,
     )
     difficulty = "Favorable" if score >= 75 else "Workable" if score >= 55 else "Difficult"
-    return CompatibilityReport(first.roster_id, second.roster_id, score, difficulty, shared, conflicts, themes, bilateral, forecast, evidence)
+    first_needs, second_needs = _discovery_needs(first.decision), _discovery_needs(second.decision)
+    return CompatibilityReport(
+        first.roster_id, second.roster_id, score, difficulty, shared, conflicts, themes, bilateral, forecast, evidence,
+        first_needs, second_needs, _discovery_matches(first, second, first_needs),
+        _discovery_matches(second, first, second_needs),
+        needs_available and all(
+            ((report.decision.diagnostics or {}).get('evidence') or {}).get('conclusion_state') in {'current', 'provisional'}
+            for report in (first, second)
+        ),
+    )
 
 
 def build_league_model(data: dict[str, Any], decisions: dict[int, TeamDecision] | None = None) -> LeagueFrontOfficeModel:

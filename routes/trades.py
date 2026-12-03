@@ -298,7 +298,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
             return page("Trade Intelligence", manager_context_selection(list(require_data().get("teams") or [])))
         return page("Trade Intelligence", trade_center(await view(front_office)))
 
-    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None) -> HTMLResponse:
+    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
         await ensure_fresh()
         if front_office is None:
             return page("Trade Center", manager_context_selection(list(require_data().get("teams") or []), workflow=workflow))
@@ -309,6 +309,18 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                 from services.team_assessment_presentation import prepared_comparison
                 data = require_data()
                 context['recommended_positions'] = supported_positions(data)
+                if partner is not None or partner_league is not None or partner_context is not None:
+                    from src.platform.account_context import current_account
+                    from services.trade_workspace_context import workspace_binding
+                    account = current_account()
+                    membership = account.membership if account else None
+                    active = int(context['active_team']['roster_id'])
+                    league = str(context['manager_context'].league_id)
+                    if (not membership or membership.roster_id != active or membership.league_id != league
+                            or partner_league != league or partner_context != workspace_binding(league, active) or partner == active
+                            or not any(int(team['roster_id']) == partner for team in context['teams'])):
+                        raise HTTPException(404, 'That partner is unavailable in the selected league. Return to Front Office for a current link.')
+                    context['recommendation_partner'] = partner
                 if team_need:
                     need = prepared_need(data, int(context['active_team']['roster_id']), prepared_comparison(data))
                     context['team_need'] = need if (need and need['fingerprint'] == team_need
@@ -354,8 +366,10 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         return await workflow_page("shop", front_office, asset_id, owner_roster_id)
 
     @router.get("/trades/recommended", response_class=HTMLResponse)
-    async def recommended_trades_page(front_office: int | None = None, team_need: str | None = None) -> HTMLResponse:
-        return await workflow_page("recommended", front_office, team_need=team_need)
+    async def recommended_trades_page(front_office: int | None = None, team_need: str | None = None,
+                                      partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
+        return await workflow_page("recommended", front_office, team_need=team_need,
+                                   partner=partner, partner_league=partner_league, partner_context=partner_context)
 
     @router.get("/api/trades", response_class=JSONResponse)
     async def trades_api(front_office: int | None = None) -> JSONResponse:
@@ -527,7 +541,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                     payload.get('protected_assets') or [], payload.get('excluded_assets') or []) != key:
                     raise TradeInputError('canonical_evidence_changed', 'Prepared evidence changed. Try the same search again.')
                 trade_checkpoint()
-                if not payload.get('_personal_context') and not payload.get('recommendation_position'):
+                if not any(payload.get(key) for key in ('_personal_context', 'recommendation_position', 'recommendation_partner')):
                     home_ideas.publish(key, result, payload)
                 return result
             def bounded_discover():

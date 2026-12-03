@@ -71,13 +71,16 @@ class CustomerSpecialistPresentationTests(unittest.TestCase):
         self.assertIn('href="/teams/1"', html)
         self.assertEqual(asdict(active), before)
 
-    def test_supported_profile_preserves_score_and_possible_partner_evidence_without_recalculation(self):
+    def test_profile_explains_missing_partner_fit_without_recalculation(self):
         view = build_front_office_center(fixture_data(), 1)
         before = asdict(view["active"])
         with patch("services.front_office_intelligence.build_front_office_center", side_effect=AssertionError("render must not prepare")):
             html = front_office_center(view)
         for partner in view["compatibilities"]:
-            self.assertIn(f"Roster-context fit: {partner.score}/100", html)
+            self.assertEqual(partner.score, 40)
+            self.assertIsNone(partner.discovery_score)
+            self.assertNotIn(f"Roster-context fit: {partner.score}/100", html)
+            self.assertIn("Roster fit unconfirmed", html)
             self.assertIn("Why this partner may fit", html)
         self.assertNotIn("Show Evidence & Forecast", html)
         self.assertEqual(asdict(view["active"]), before)
