@@ -25,7 +25,6 @@ COMPACT_TREND_FIELDS = (
     "comparison_end_at",
     "current_qualification",
     "comparison_units",
-    "comparison_providers",
 )
 
 
