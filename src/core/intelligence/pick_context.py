@@ -4,7 +4,7 @@ import hashlib
 import json
 
 RANGE_METHOD = 'pick-slot-interval-1'
-STANDINGS_METHOD = 'pick-standings-thirds-1'
+STANDINGS_METHOD = 'pick-standings-thirds-2'
 MAX_RANGE_TRANSITIONS = 128
 
 
@@ -153,7 +153,7 @@ def publish_pick_context(data):
     through = (league.get('settings') or {}).get('last_scored_leg')
     basis = f"{season} standings" + (f" through Week {through}" if type(through) is int and through > 0 else '')
     ref = f'Sleeper {basis} · record, then Points For'
-    generation = hashlib.sha256(json.dumps([league_id, season, through, sorted(placements.items())],
+    generation = hashlib.sha256(json.dumps([STANDINGS_METHOD, league_id, season, through, sorted(placements.items())],
                                           separators=(',', ':')).encode()).hexdigest()
     qb_slots = data.get('roster_positions') or league.get('roster_positions') or ()
     two_qb = 'SUPER_FLEX' in qb_slots or qb_slots.count('QB') >= 2
@@ -174,11 +174,7 @@ def publish_pick_context(data):
         if year == int(season) and exact is None:
             prepared.append(assess_pick_range({**pick, 'range_evidence': None}, league_id=league_id))
             continue
-        if year > int(season) + 1:
-            first = last = None
-            reason = 'this draft class is too far out for a standings-based estimate.'
-        else:
-            reason = order['reason'].removeprefix('Ranking unavailable: ') if not placements and order['reason'] else None
+        reason = order['reason'].removeprefix('Ranking unavailable: ') if not placements and order['reason'] else None
         evidence = dict(concept='sleeper_standings_thirds', league_id=league_id, year=year,
                         round=rd, original_roster_id=rid, league_size=size, first_rank=first, last_rank=last,
                         basis=basis, reference=f'Sleeper draft {draft_id}' if exact is not None else ref,
