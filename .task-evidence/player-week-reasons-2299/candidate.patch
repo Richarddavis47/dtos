@@ -1,0 +1,642 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c43652f..81fc3f9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.84 / build 2299 — Player-week projection reasons
++
++- My Team, Matchups, Player Details and Trade share prepared player-week projection and availability reasons. Home’s bye action identifies the affected starters when supported.
++- Matchups show submitted starter coverage and a known subtotal when byes, absences or missing projections prevent a full projection. Recorded numbers remain visible separately from availability, including supported zeroes and official historical scores.
++
+ ## v1.22.83 / build 2298 — Trade search goals and targets
+ 
+ - Show the active search goal and its origin beside the search button. Temporary goals stay with Recommended, Trade For or Trade Away.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 935d12a..34ac5e0 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.84 / build 2299 — Player-week projection reasons
++
++- My Team, Matchups, Player Details and Trade share prepared player-week projection and availability reasons. Home’s bye action identifies the affected starters when supported.
++- Matchups show submitted starter coverage and a known subtotal when byes, absences or missing projections prevent a full projection. Recorded numbers remain visible separately from availability, including supported zeroes and official historical scores.
++
+ ## v1.22.83 / build 2298 — Trade search goals and targets
+ 
+ - Show the active search goal and its origin beside the search button. Temporary goals stay with Recommended, Trade For or Trade Away.
+diff --git a/app_metadata.py b/app_metadata.py
+index b7677c0..3fafc21 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.83"
+-PRODUCT_VERSION = "1.22.83"
+-BUILD_NUMBER = 2298
+-RELEASE_CODENAME = "Trade Search Goals and Targets"
++VERSION = "1.22.84"
++PRODUCT_VERSION = "1.22.84"
++BUILD_NUMBER = 2299
++RELEASE_CODENAME = "Player-Week Projection Reasons"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/teams.py b/routes/teams.py
+index 5dd3eaa..9f85b76 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -211,7 +211,10 @@ def _roster_rooms(view: dict[str, Any]) -> str:
+                 weeks.add(projection['week'])
+             # A numeric observation and its precision remain unchanged. The
+             # repeated long precision explanation belongs in the source list.
+-            compact_projection = {**projection, 'display_reason': None} if has_projection else None
++            compact_projection = (
++                {**projection, 'display_reason': None}
++                if projection and (has_projection or projection.get('participation_label')) else None
++            )
+             status = 'Participation unconfirmed' if has_projection else None
+             if has_status:
+                 raw_status = str(player['availability_status']).strip()
+diff --git a/services/front_office_brief.py b/services/front_office_brief.py
+index 880c9bf..07530d0 100644
+--- a/services/front_office_brief.py
++++ b/services/front_office_brief.py
+@@ -58,7 +58,7 @@ def first_action(team, week, review, byes, items, *, now=None):
+             situation = f'{len(affected)} starters are on bye.' if len(affected) > 1 else 'A starter is on bye.'
+         title = f'Plan for Week {week} byes'
+         if row['state'] == 'shortfall' and row.get('unfilled'):
+-            reason = 'Your roster can’t fill every starting slot with the confirmed byes.'
++            reason = situation + ' Your roster can’t fill every starting slot with the confirmed byes.'
+         elif row['state'] == 'covered' and row.get('moves'):
+             title = f'Set your Week {week} lineup'
+             reason = situation + ' Your roster has a legal cover plan.'
+diff --git a/services/matchup_projections.py b/services/matchup_projections.py
+index 7285394..f6c86c0 100644
+--- a/services/matchup_projections.py
++++ b/services/matchup_projections.py
+@@ -5,23 +5,18 @@ import json
+ 
+ from src.core.intelligence.lineup_review import METHOD as SCHEDULE_METHOD, player_kickoff, timestamp
+ from src.core.player_value_projection.sleeper_actuals import score_number, scoring_identity
+-from src.core.projection_intelligence.service import projection_row_compatible, snapshot_compatibility
++from services.player_week_evidence import PROJECTION_GAPS, player_projection
++from src.core.projection_intelligence.service import snapshot_compatibility
+ 
+ ARCHIVE_METHOD = 'sleeper-submitted-pregame-v1'
+ CAPTURE_METHOD = 'verified-before-kickoff-v1'
+ 
+ PLAYER_GAPS = {
++    **PROJECTION_GAPS,
+     'empty': 'Empty submitted slot. No player is assigned.',
+     'duplicate': 'This player appears in more than one submitted slot. Verify the lineup in Sleeper.',
+-    'missing': 'No projection for this player is prepared for this week.',
+-    'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
+-    'conflict': 'This player’s projection does not match the selected week, season, player or scoring rules.',
+-    'NO_SCORING_STATISTICS': 'Sleeper supplied a record without usable scoring statistics.',
+-    'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
+-    'no_points': 'The prepared Sleeper record does not establish projected points.',
+ }
+ 
+-
+ def starting_slots(league, data=None):
+     positions = (data or {}).get('roster_positions') or league.get('roster_positions') or []
+     return [slot for slot in positions if slot not in {'BN', 'BENCH', 'IR', 'TAXI', 'RESERVE'}]
+@@ -31,24 +26,6 @@ def starter_ids(row):
+     return [str(pid) if pid is not None else '' for pid in row.get('starters') or []]
+ 
+ 
+-def player_projection(snapshot, pid):
+-    row = ((snapshot or {}).get('players') or {}).get(pid)
+-    if not row:
+-        return None, {}, 'missing'
+-    if (not projection_row_compatible(snapshot, pid, row)
+-            or row.get('provider') not in (None, 'Sleeper')
+-            or row.get('provider_id') not in (None, 'sleeper_projections')
+-            or (row.get('league_id') is not None and str(row['league_id']) != str(snapshot.get('league_id')))):
+-        return None, {}, 'conflict'
+-    if row.get('missing_projection_reason') == 'NO_PLAYER_RECORD':
+-        return None, row, 'NO_PLAYER_RECORD'
+-    value = score_number(row.get('canonical_projection'))
+-    if value is not None:
+-        return value, row, None
+-    missing = row.get('missing_projection_reason')
+-    return None, row, missing if missing in PLAYER_GAPS else 'no_points'
+-
+-
+ def _scoring(data):
+     league = data.get('league') or {}
+     native = league.get('scoring_settings') or {}
+@@ -212,7 +189,12 @@ def historical_lineup_projection(data, prepared, rows, row, week, slots):
+ 
+ def lineup_gaps(lineup, expected):
+     """Separate slots, source gaps and absent submitted assignments."""
+-    counts = Counter(player['projection_gap'] for player in lineup if player['projection_gap'])
+-    return {'empty': counts['empty'], 'missing': sum(counts[key] for key in
++    counts = Counter(
++        player['projection_gap'] if player['projection_gap'] in {'conflict', 'duplicate', 'empty'}
++        else player['participation_gap'] or player['projection_gap']
++        for player in lineup
++    )
++    return {'empty': counts['empty'], 'unprepared': counts['unprepared'], 'missing': sum(counts[key] for key in
+             ('missing', 'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'no_points')),
++            'bye': counts['bye'], 'absent': counts['absent'],
+             'conflict': counts['conflict'] + counts['duplicate'], 'unrecorded': max(0, expected - len(lineup))}
+diff --git a/services/matchup_season.py b/services/matchup_season.py
+index 804e80f..537af46 100644
+--- a/services/matchup_season.py
++++ b/services/matchup_season.py
+@@ -13,8 +13,9 @@ from typing import Any
+ 
+ from services.matchup_projections import (
+     ARCHIVE_METHOD, PLAYER_GAPS, historical_lineup_projection, lineup_gaps,
+-    player_projection, starter_ids, starting_slots,
++    starter_ids, starting_slots,
+ )
++from services.player_week_evidence import current_availability_week, known_byes, participation, player_projection
+ from src.core.intelligence.season_calendar import matchup_calendar
+ from src.core.history_context.playoffs import playoff_facts
+ from src.core.intelligence.team_strength import compatible_profile
+@@ -309,7 +310,9 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+             projection_reason = 'The prepared projection snapshot does not match the selected week or scoring publication. Check the league refresh status.'
+     teams = {int(t["roster_id"]): t for t in data.get("teams") or [] if str(t.get("roster_id")).isdecimal()}
+     preview = preview_roster_id is not None
+-    strength = compatible_profile(data, pinned) if snapshot and not historical and not preview else None
++    strength = compatible_profile(data, pinned) if pinned and not historical else None
++    bye_ids = set(known_byes(strength or {}, week)) if week >= current and not historical else set()
++    current_status = not historical and current_availability_week(data, week)
+     refresh = (projection_service.refresh_evidence(pinned) if not preview and pinned and hasattr(projection_service, 'refresh_evidence') else {})
+     players = data.get("players") or {}
+     slots = starting_slots(league, data)
+@@ -350,24 +353,29 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+                         reason = 'The saved pregame snapshot did not include a verified projection for this starter.'
+                         gap = 'no_points'
+             elif snapshot is None:
++                gap = 'unprepared'
+                 reason = projection_reason
+             else:
+                 value, projection, gap = player_projection(snapshot, pid)
++            absence, label, note = participation(
++                projection, week, on_bye=pid in bye_ids, current=current_status)
+             reason = reason or PLAYER_GAPS.get(gap)
+             return {"player_id": pid, "name": "Empty slot" if pid == '0' else identity['name'],
+                            "position": identity['position'], "nfl_team": player.get("team"),
+-                           "status": player.get("injury_status") or player.get("status"),
++                           "status": projection.get("availability") if current_status else None,
+                            "identity_available": identity['identity_available'], "slot": slot,
+                            "actual": actual, "projection": value,
+                            "projection_display": projection.get("sleeper_web_display_projection") if value is not None else None,
+                            "projection_display_reason": reason or projection.get("display_reason"),
+                            "availability_reason": reason, "projection_gap": gap,
++                           "participation_gap": absence, "participation_label": label, "participation_note": note,
+                            "show_projection": not historical or (saved is not None and submitted)}
+         lineup = []
+         for index, pid in enumerate(submitted_ids):
+             actual = source_player_actual(row, pid, index)
+             lineup.append(player_row(pid, slots[index] if index < len(slots) else "Source starter", actual, submitted=True))
+-        supported = [p["projection"] for p in lineup if p["projection"] is not None]
++        supported = [p["projection"] for p in lineup
++                     if p["projection"] is not None and not p["participation_gap"]]
+         total = float(sum((Decimal(str(value)) for value in supported), Decimal(0))) if supported else None
+         complete = bool(slots) and len(lineup) == len(slots) and len(supported) == len(slots)
+         gap_counts = lineup_gaps(lineup, len(slots))
+@@ -437,16 +445,6 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+             from src.core.intelligence.lineup_review import player_identity
+             side['optimal_display_entries'] = [dict(entry, **player_identity(players, entry['asset_id'], season=season, league_id=league_id))
+                                                for entry in side['optimal'].get('entries') or []]
+-        for player in lineup + bench + reserve + taxi:
+-            if player['player_id'] in weekly_strength.get('known_bye_player_ids', []):
+-                player['participation_note'] = f'NFL bye in Week {week}; not available for that week’s playable lineup.'
+-            else:
+-                from src.core.projection_intelligence.service import UNAVAILABLE_PLAYER_STATUSES
+-                status = str(player.get('status') or '').casefold()
+-                player['participation_note'] = (f'Listed {status.upper()} at preparation; excluded from current-week playable cover.'
+-                    if week == current and status in UNAVAILABLE_PLAYER_STATUSES else
+-                    'No current NFL team is recorded; future participation is not established.'
+-                    if (((snapshot or {}).get('players') or {}).get(player['player_id']) or {}).get('nfl_team_state') == 'unassigned' else None)
+         from src.core.intelligence.lineup_review import review_lineup
+         side['lineup_review'] = review_lineup(data, side, snapshot, strength, week=week,
+                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+diff --git a/services/player_projection_view.py b/services/player_projection_view.py
+index c7f2023..0c13f49 100644
+--- a/services/player_projection_view.py
++++ b/services/player_projection_view.py
+@@ -1,5 +1,8 @@
+ """Read-only player/week presentation over one published projection horizon."""
+-from services.matchup_season import number
++from services.player_week_evidence import (
++    PROJECTION_GAPS, current_availability_week, known_byes, participation, player_projection,
++)
++from src.core.intelligence.team_strength import compatible_profile
+ from types import SimpleNamespace
+ 
+ 
+@@ -12,19 +15,19 @@ def player_projection_views(data: dict, player_ids, service, week: int | None =
+             cache[selected] = service.week_snapshot(selected, generation_snapshot=pinned)
+         return cache[selected]
+     reader = SimpleNamespace(snapshot=lambda: pinned, week_snapshot=read)
+-    from src.core.intelligence.team_strength import compatible_profile
+-    prepared = compatible_profile(data, pinned) or {}
+-    return {str(pid): player_projection_view(data, str(pid), reader, week,
+-                                            prepared_profile=prepared) for pid in player_ids}
++    selected = week if week is not None else int(data.get('week') or 1)
++    byes = set(known_byes(compatible_profile(data, pinned) or {}, selected))
++    return {str(pid): player_projection_view(data, str(pid), reader, selected,
++                                            bye_ids=byes) for pid in player_ids}
+ 
+ 
+ def player_projection_view(data: dict, player_id: str, service, week: int | None = None,
+-                           *, prepared_profile=None) -> dict:
++                           *, bye_ids=None) -> dict:
+     league = data.get('league') or {}
+     selected = week if week is not None else int(data.get('week') or 1)
+     result = {'player_id': player_id, 'league_id': str(league.get('league_id') or ''), 'season': league.get('season'), 'week': selected, 'weeks': [], 'value': None,
+               'display': 'Unavailable', 'availability': 'unavailable', 'generation': None,
+-              'confidence': None,
++              'confidence': None, 'gap_label': 'No prepared Sleeper projection',
+               'reason': 'Weekly projections have not been prepared for this league and scoring setup. Check the league refresh status, then retry.'}
+     pinned = service.snapshot() if service is not None else None
+     scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
+@@ -32,6 +35,12 @@ def player_projection_view(data: dict, player_id: str, service, week: int | None
+             and str(pinned.get('season')) == str(league.get('season'))
+             and pinned.get('scoring_settings', {}) == scoring and pinned.get('horizon_generation')):
+         return result
++    if bye_ids is None:
++        bye_ids = set(known_byes(compatible_profile(data, pinned) or {}, selected))
++    current = current_availability_week(data, selected)
++    on_bye = selected >= int(data.get('week') or 1) and str(player_id) in bye_ids
++    _, label, note = participation({}, selected, on_bye=on_bye, current=current)
++    result.update(participation_label=label, participation_note=note)
+     manifest = pinned.get('horizon_snapshot_ids') or {}
+     result['weeks'] = sorted(int(w) for w in manifest if str(w).isdecimal() and 1 <= int(w) <= 18)
+     result['generation'] = pinned['horizon_generation']
+@@ -46,33 +55,12 @@ def player_projection_view(data: dict, player_id: str, service, week: int | None
+             and snapshot.get('scoring_settings', {}) == scoring):
+         result['reason'] = 'The weekly projection update does not match the current league snapshot. Retry after the league refresh; no older projection was substituted.'
+         return result
+-    row = (snapshot.get('players') or {}).get(str(player_id)) or {}
+-    from src.core.projection_intelligence.service import projection_row_compatible
+-    if not projection_row_compatible(snapshot, str(player_id), row):
+-        result['reason'] = 'This player’s prepared projection conflicts with the selected player, week, season or scoring publication. Retry after the league refresh; no other projection was substituted.'
+-        return result
+-    if prepared_profile is None:
+-        from src.core.intelligence.team_strength import compatible_profile
+-        prepared_profile = compatible_profile(data, pinned) or {}
+-    known_bye = (prepared_profile.get('projection_generation') == pinned.get('horizon_generation')
+-                 and prepared_profile.get('league_id') == pinned.get('league_id')
+-                 and prepared_profile.get('season') == pinned.get('season')
+-                 and any(str(player_id) in ((team.get('weekly') or {}).get(selected)
+-                         or (team.get('weekly') or {}).get(str(selected)) or {}).get('known_bye_player_ids', [])
+-                         for team in (prepared_profile.get('teams') or {}).values()))
+-    status = str(row.get('availability') or '').casefold()
+-    from src.core.projection_intelligence.service import UNAVAILABLE_PLAYER_STATUSES
+-    participation = (f"NFL bye in Week {selected}; this player is excluded from that week's playable-lineup comparison."
+-                     if known_bye else
+-                     f"Listed {status.upper()} at preparation; this player is excluded from current-week playable lineup cover."
+-                     if status in UNAVAILABLE_PLAYER_STATUSES and selected == pinned.get('week') else
+-                     'No current NFL team is recorded. This does not establish future signing or playing time.'
+-                     if row.get('nfl_team_state') == 'unassigned' else None)
+-    result['participation_note'] = participation
++    value, row, gap = player_projection(snapshot, str(player_id))
++    _, label, note = participation(row, selected, on_bye=on_bye, current=current)
++    result.update(participation_label=label, participation_note=note)
+     positions = row.get('fantasy_positions')
+     if isinstance(positions, list) and len(positions) > 1:
+         result['eligibility_note'] = 'Sleeper fantasy eligibility: ' + ' / '.join(positions) + '. League slot rules determine lineup use.'
+-    value = number(row.get('canonical_projection'))
+     result.update(value=value, snapshot_id=snapshot.get('projection_snapshot_id'),
+                   confidence=row.get('projection_confidence'))
+     if value is not None:
+@@ -83,10 +71,6 @@ def player_projection_view(data: dict, player_id: str, service, week: int | None
+                       availability='available', reason=None,
+                       display_reason=None if display is not None else row.get('display_reason') or 'Canonical league-scored Sleeper statistics; exact Sleeper display replay is unverified.')
+     else:
+-        reasons = {
+-            'NO_PLAYER_RECORD': f'No supported Sleeper projection for Week {selected}: no matching player-week record was supplied.',
+-            'NO_SCORING_STATISTICS': f'No supported Sleeper projection for Week {selected}: a player-week record exists, but contains no usable scoring statistics.',
+-            'UNSUPPORTED_SCORING': f'No supported Sleeper projection for Week {selected}: the supplied statistics cannot establish points in this scoring setup.',
+-        }
+-        result['reason'] = row.get('availability_reason') or reasons.get(row.get('missing_projection_reason')) or 'No supported Sleeper projection is available for this player in the selected week. This is missing evidence, not a zero projection.'
++        result['reason'] = PROJECTION_GAPS[gap]
++        result['gap_label'] = ('Projection does not match' if gap == 'conflict' else 'No usable Sleeper projection')
+     return result
+diff --git a/services/player_week_evidence.py b/services/player_week_evidence.py
+new file mode 100644
+index 0000000..d5e65b0
+--- /dev/null
++++ b/services/player_week_evidence.py
+@@ -0,0 +1,63 @@
++"""Read compatible Sleeper player-week scoring and participation independently."""
++
++from src.core.player_value_projection.sleeper_actuals import score_number
++from src.core.projection_intelligence.service import projection_row_compatible
++
++
++PROJECTION_GAPS = {
++    'missing': 'No projection for this player is prepared for this week.',
++    'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
++    'conflict': 'This projection conflicts with the prepared evidence and does not match the selected week, season, player or league scoring.',
++    'NO_SCORING_STATISTICS': 'In Sleeper, a player-week record exists, but contains no usable scoring statistics.',
++    'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
++    'no_points': 'No supported Sleeper projection is available for this player in the selected week. This is missing evidence, not a zero projection.',
++}
++
++_ABSENCE = {
++    'out': 'Out', 'ir': 'Injured reserve', 'pup': 'Physically unable to perform',
++    'suspended': 'Suspended', 'inactive': 'Inactive', 'retired': 'Retired',
++}
++
++
++def player_projection(snapshot, player_id):
++    row = ((snapshot or {}).get('players') or {}).get(player_id)
++    if not row:
++        return None, {}, 'missing'
++    if (not projection_row_compatible(snapshot, player_id, row)
++            or row.get('provider') not in (None, 'Sleeper')
++            or row.get('provider_id') not in (None, 'sleeper_projections')
++            or (row.get('league_id') is not None and str(row['league_id']) != str(snapshot.get('league_id')))):
++        return None, {}, 'conflict'
++    missing = row.get('missing_projection_reason')
++    if missing in {'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING'}:
++        return None, row, missing
++    value = score_number(row.get('canonical_projection'))
++    return value, row, 'no_points' if value is None else None
++
++
++def known_byes(profile, week):
++    """Read exact player identities from an already admitted team profile."""
++    for team in (profile.get('teams') or {}).values():
++        weekly = team.get('weekly') or {}
++        yield from (weekly.get(week) or weekly.get(str(week)) or {}).get('known_bye_player_ids', ())
++
++
++def current_availability_week(data, week):
++    completed = ((data.get('league') or {}).get('settings') or {}).get('last_scored_leg')
++    return week == data.get('week') and (type(completed) is not int or week > completed)
++
++
++def participation(row, week, *, on_bye=False, current=False):
++    """Return an availability category, short label and explanation.
++
++    Future leaves can repeat the current NFL status. That status is evidence
++    for the current week only. A bye comes from the admitted target-week schedule.
++    """
++    if on_bye:
++        return 'bye', 'On bye', f'NFL bye in Week {week}; excluded from the playable lineup.'
++    status = str(row.get('availability') or '').casefold()
++    if current and status in _ABSENCE:
++        return 'absent', _ABSENCE[status], f'Listed {status.upper()} at preparation; excluded from current-week playable lineup cover.'
++    if current and row.get('nfl_team_state') == 'unassigned':
++        return None, None, 'No current NFL team is recorded. This does not establish future signing or playing time.'
++    return None, None, None
+diff --git a/services/trade_decision.py b/services/trade_decision.py
+index 9f00b24..59f57e1 100644
+--- a/services/trade_decision.py
++++ b/services/trade_decision.py
+@@ -352,6 +352,7 @@ def selected_player_facts(data, assets, projections, *, scoring_supported=None):
+             projection.update(
+                 value=None,
+                 display="Unavailable",
++                gap_label="League scoring is unverified",
+                 availability="unavailable",
+                 reason="Insufficient supported scoring evidence; missing or unsupported scoring is not zero.",
+             )
+diff --git a/services/trade_explanation.py b/services/trade_explanation.py
+index 19cf5fb..9b5d500 100644
+--- a/services/trade_explanation.py
++++ b/services/trade_explanation.py
+@@ -424,11 +424,14 @@ def _decision_primary(result, decision, admissions=None):
+             brief += paragraph('Listed position eligibility: ' + ', '.join(row['eligible_positions']) + '. Availability and roster rules are assessed separately in the legal lineup.')
+             brief += paragraph(f"Market positional rank: {row['market_rank']['rank'] or 'Unavailable'} · {row['market_rank']['cohort']}.")
+             brief += paragraph(f"Current Market: {row['current_market'] if row['current_market'] is not None else 'Unavailable'}.")
+-            brief += paragraph(f"Sleeper projection: {projection.get('display') or 'Unavailable'} · Season {projection['season']} · Week {projection['week']} · {projection['freshness']}.")
++            display = projection.get('display') if projection.get('value') is not None else (
++                projection.get('gap_label') or projection.get('display') or 'Unavailable')
++            brief += paragraph(f"Sleeper projection: {display} · Season {projection['season']} · Week {projection['week']} · {projection['freshness']}.")
+             if projection.get('retained_qualification') not in (None, 'Fresh', projection['freshness']):
+                 brief += paragraph('Publication qualification: ' + projection['retained_qualification'])
+             if (projection.get('refresh_evidence') or {}).get('retained_publication'):
+                 brief += paragraph('Using retained projection evidence; latest refresh did not complete.')
++            brief += paragraph(projection.get('participation_note'))
+             brief += paragraph(projection.get('reason') or projection.get('display_reason'))
+             brief += paragraph(f"Sleeper actual production: {actual_display(production.get('points_per_observation'))} points per completed-week score observation · {production.get('sample_observations') if production.get('sample_observations') is not None else 'Unknown'} observations · Season {production['season']} · Selected league. This is not a games-played average.")
+             brief += paragraph('Season fantasy-points rank / points-per-game rank: unavailable; no complete compatible cohort is prepared.')
+diff --git a/src/ui/design_system.py b/src/ui/design_system.py
+index f244546..2ef33c8 100644
+--- a/src/ui/design_system.py
++++ b/src/ui/design_system.py
+@@ -129,10 +129,18 @@ def player_summary(*, player_id: str, name: str, position: str | None, nfl_team:
+     safe_id = "".join(character for character in str(player_id) if character.isalnum() or character in {"-", "_"})
+     initials = "".join(part[:1] for part in name.split()[:2]).upper() or "DT"
+     metadata = " · ".join(item for item in (nfl_team, context) if item)
++    projection_label = ''
++    if projection is not None:
++        if projection.get('value') is not None or projection['availability'] == 'available':
++            projection_label = 'Sleeper ' + str(projection['display'])
++            if projection.get('participation_label'):
++                projection_label += ' · ' + projection['participation_label']
++        else:
++            projection_label = projection.get('participation_label') or projection.get('gap_label') or 'No usable Sleeper projection'
+     weekly = '' if projection is None else (
+         f'<span class="player-week-projection" data-projection-week="{int(projection["week"])}" '
+         f'data-projection-availability="{escape(projection["availability"])}">'
+-        f'Week {int(projection["week"])} · Sleeper {escape(projection["display"])}</span>'
++        f'Week {int(projection["week"])} · {escape(projection_label)}</span>'
+         + (f'<small class="player-projection-qualification">{escape(projection["display_reason"])}</small>' if projection.get('display_reason') else ''))
+     image = (
+         f'<img class="player-headshot" src="https://sleepercdn.com/content/nfl/players/{escape(safe_id)}.jpg" alt="{escape(name)} headshot" loading="lazy" onerror="this.hidden=true">'
+diff --git a/src/ui/matchup_season.py b/src/ui/matchup_season.py
+index 46a2e89..3a62adc 100644
+--- a/src/ui/matchup_season.py
++++ b/src/ui/matchup_season.py
+@@ -91,7 +91,9 @@ def lineup_projection_summary(side, period, *, pregame=False):
+         counts = side.get('projection_gaps') or {}
+         coverage = f'{side["supported_slots"]}/{side["expected_slots"]} slots projected' if side['expected_slots'] else 'Starting slot rules are not verified'
+         gaps = [f'{counts[key]} {text}' for key, text in (
+-            ('empty', 'empty'), ('missing', 'missing a player projection'), ('conflict', 'with conflicting evidence'),
++            ('empty', 'empty'), ('bye', 'on bye'), ('absent', 'with confirmed absences'),
++            ('missing', 'missing a player projection'), ('unprepared', 'without prepared evidence'),
++            ('conflict', 'with conflicting evidence'),
+             ('unrecorded', 'without a recorded assignment')) if counts.get(key)]
+         note = ' · '.join([coverage, *gaps])
+         parts.append(f'<small>No full projection · {escape(note)}.</small>')
+@@ -108,7 +110,8 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
+     pid = player['player_id']
+     known = player.get('identity_available', True) and pid and pid != '0' and all(c.isalnum() or c in {'-', '_'} for c in pid)
+     content = player_summary(player_id=pid if known else '', name=player['name'], position=player.get('position'),
+-                             nfl_team=player.get('nfl_team'), context=player.get('status'))
++                             nfl_team=player.get('nfl_team'), context=player.get('participation_label')
++                             or (str(player['status']).capitalize() if player.get('status') else None))
+     if known:
+         query = urlencode({'week': week, 'matchup': identity})
+         content = f'<a class="matchup-player-link" href="/players/{escape(pid)}?{escape(query)}" aria-label="Open {escape(player["name"])} player dossier">{content}</a>'
+@@ -121,6 +124,8 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
+     projection = ''
+     if player.get('show_projection', True):
+         label = 'Pregame projection · Sleeper' if state in ('pregame', 'final') else 'Sleeper projection'
++        if value is not None and player.get('participation_gap'):
++            label = 'Recorded Sleeper projection · excluded from subtotal' if starter else 'Recorded Sleeper projection'
+         projection = (f'<span data-dtos-semantic-field="pregame_projection" data-dtos-availability="{"available" if value is not None else "unavailable"}" '
+                       f'data-dtos-value="{projected}" data-canonical-value="{value if value is not None else ""}">'
+                       f'<small>{label}</small>{f"<b>{projected}</b>" if projected else ""}{qualification}</span>')
+diff --git a/src/ui/player_projections.py b/src/ui/player_projections.py
+index e002dc9..80f3438 100644
+--- a/src/ui/player_projections.py
++++ b/src/ui/player_projections.py
+@@ -32,10 +32,14 @@ def player_projection_panel(view: dict, front_office: int | None = None) -> str:
+     reason = ''.join(f'<p>{escape(note)}</p>' for note in notes)
+     if view.get('display_reason'):
+         reason += '<p>Exact Sleeper display precision has not been verified.</p>'
++    display = view['display'] if view.get('value') is not None else (
++        view.get('participation_label') or view.get('gap_label') or view['display'])
++    status = (f' <span>· {escape(view["participation_label"])}</span>'
++              if view.get('value') is not None and view.get('participation_label') else '')
+     return ('<link rel="stylesheet" href="/static/css/matchups.css">'
+         f'<section class="card" id="player-weekly-projections" data-week-endpoint="{path}/projections" aria-label="Weekly Sleeper projections"><h2>Weekly Sleeper projections</h2>'
+         f'<p>Week {selected} · <strong data-projection-week="{selected}" '
+-        f'data-projection-availability="{view["availability"]}">{escape(view["display"])}</strong></p>'
++        f'data-projection-availability="{view["availability"]}">{escape(display)}</strong>{status}</p>'
+         f'{reason}<nav class="season-week-nav" aria-label="Player projection week navigation">'
+         + ''.join(links) + f'<form method="get" action="{path}">{office}'
+         f'<label for="player-projection-week">Week</label><select id="player-projection-week" name="week">{options}</select>'
+diff --git a/tests/test_player_week_reasons.py b/tests/test_player_week_reasons.py
+new file mode 100644
+index 0000000..dd4daed
+--- /dev/null
++++ b/tests/test_player_week_reasons.py
+@@ -0,0 +1,134 @@
++"""Matched disposable Week 13 roster with a recorded bye and distinct score gaps."""
++import asyncio
++from copy import deepcopy
++from datetime import datetime, timezone
++from types import SimpleNamespace
++import unittest
++from unittest.mock import AsyncMock, patch
++
++from routes.matchups import create_matchups_router
++from services.matchup_season import prepare_season_matchups, season_week_view
++from src.core.intelligence.team_strength import prepare_for_data
++from tests.projection_coverage_fixture import prepared
++
++
++def reason_fixture(owner, *, one_qb=False):
++    import dtos_app
++
++    fixture, data, service = prepared(owner)
++    slots = ['QB', 'RB', 'WR'] if one_qb else ['QB', 'RB', 'WR', 'TE', 'FLEX', 'SUPER_FLEX']
++    data['week'] = 13
++    data['nfl_state']['week'] = 13
++    league = data['league']
++    league.update(name='Granite format fixture' if one_qb else 'Day Traders format fixture',
++                  roster_positions=slots + ['BN'] * 4)
++    league['settings'].update(leg=13, last_scored_leg=12, best_ball=0)
++    if one_qb:
++        league['scoring_settings'] = {**league['scoring_settings'], 'pass_td': 6}
++        data['scoring_settings'] = league['scoring_settings']
++    henry = dict(data['players'].pop('1-r'), id='584', player_id='584',
++                 name='Derrick Henry', full_name='Derrick Henry', team='BAL')
++    data['players']['584'] = henry
++    data['players']['1-t']['injury_status'] = 'Out'
++    data['players']['1-rb-ir'] = dict(henry, id='1-rb-ir', player_id='1-rb-ir',
++                                    name='Reserve Fixture', injury_status='IR', roster_slot='IR')
++    data['teams'][0]['players'] = [deepcopy(henry if player['id'] == '1-r' else data['players'][player['id']])
++                                  for player in data['teams'][0]['players']]
++    data['teams'][0]['players'].append(deepcopy(data['players']['1-rb-ir']))
++    now = datetime.now(timezone.utc).isoformat()
++    payload = [dict(player_id=pid, season=2026, week=13, team=row['team'], position=row['position'],
++                    updated_at=now, stats=({'adp_dd_ppr': 103} if pid == '1-w' else
++                                          {'rec': 0} if pid == '1-q' else {'rec': 7}))
++               for pid, row in data['players'].items() if pid != '584']
++    service.publish_horizon({13: payload}, data=data, league_id=league['league_id'], season=2026, current_week=13)
++    with patch('services.global_evidence.retained_global_evidence', return_value=None):
++        prepare_for_data(service, data, bye_evidence={'season': 2026, 'reference': 'fixture-nfl-byes',
++                                                     'player_weeks': {'584': 13}})
++    rows = [dict(roster_id=rid, matchup_id=1, points=0, starters=ids[:len(slots)], players=ids)
++            for rid, ids in ((1, ['1-q', '584', '1-w', '1-t', '1-f', '1-s']),
++                             (2, ['2-q', '2-r', '2-w', '2-t', '2-f', '2-s']))]
++    past = [dict(row, points=99 + index, starters_points=[0] * len(slots)) for index, row in enumerate(rows)]
++
++    async def fetch(path):
++        return past if path.endswith('/12') else []
++
++    data['season_matchups'] = asyncio.run(prepare_season_matchups(league, 13, rows, fetch, observed_at=now))
++    fixture.f.f.client.app.include_router(create_matchups_router(
++        ensure_fresh=AsyncMock(), require_data=lambda: data, page=dtos_app.page))
++    owner.enterContext(patch('routes.matchups.current_league_context', return_value=SimpleNamespace(projection=service)))
++    return fixture, data, service
++
++
++class PlayerWeekReasonsTests(unittest.TestCase):
++    def test_submitted_lineup_distinguishes_bye_out_zero_source_gap_and_history(self):
++        _, data, service = reason_fixture(self)
++        side = season_week_view(data, 13, service)['groups']['1'][0]
++        rows = {row['player_id']: row for row in side['lineup']}
++        self.assertEqual(side['projection_gaps']['bye'], 1)
++        self.assertEqual(side['projection_gaps']['absent'], 1)
++        self.assertEqual(side['projection_gaps']['missing'], 1)
++        self.assertEqual(side['known_subtotal'], 14)
++        self.assertIsNone(side['projection'])
++        self.assertEqual(rows['584']['participation_label'], 'On bye')
++        self.assertEqual(rows['1-q']['projection'], 0)
++        self.assertEqual(rows['1-t']['projection'], 7)
++        self.assertEqual(rows['1-t']['participation_label'], 'Out')
++        self.assertEqual(side['reserve'][0]['participation_label'], 'Injured reserve')
++        past = season_week_view(data, 12, service)['groups']['1'][0]
++        self.assertEqual(past['actual'], 99)
++        self.assertTrue(all(row['actual'] == 0 for row in past['lineup']))
++        self.assertTrue(all(not row.get('participation_label') and not row['status'] for row in past['lineup']))
++
++    def test_second_format_and_foreign_publication_do_not_borrow_availability(self):
++        from services.player_projection_view import player_projection_view
++
++        _, data, service = reason_fixture(self, one_qb=True)
++        view = season_week_view(data, 13, service)['groups']['1'][0]
++        self.assertEqual(view['expected_slots'], 3)
++        self.assertEqual(view['known_subtotal'], 0)
++        self.assertEqual(view['supported_slots'], 1)
++        self.assertEqual(view['projection_gaps']['bye'], 1)
++        self.assertEqual(view['projection_gaps']['missing'], 1)
++        self.assertEqual(view['projection_gaps']['absent'], 0)
++        pinned = service.snapshot()
++        foreign = SimpleNamespace(snapshot=lambda: {**pinned, 'league_id': 'different-league'})
++        view = player_projection_view(data, '584', foreign, 13)
++        self.assertIsNone(view.get('participation_label'))
++        self.assertIsNone(view['value'])
++        past = player_projection_view(data, '1-t', service, 12)
++        self.assertIsNone(past.get('participation_label'))
++
++    def test_submitted_starter_matchup_and_dossier_agree_on_phone(self):
++        from playwright.sync_api import sync_playwright
++        from tools.validation.browser_runtime import launch_chromium
++
++        editor, _, _ = reason_fixture(self)
++        with sync_playwright() as engine:
++            browser = launch_chromium(engine, headless=True)
++            try:
++                for width in (320, 390):
++                    with self.subTest(width=width):
++                        page = editor.f.browser_page(browser, width, 844)
++                        try:
++                            for path, selector in (
++                                ('/teams/1#my-team-submitted', '#my-team-submitted a[href*="/players/584?"]'),
++                                ('/matchups/1?week=13', '.matchup-player:has(a[href^="/players/584?"])'),
++                                ('/players/584?week=13', '#player-weekly-projections'),
++                            ):
++                                self.assertEqual(page.goto('https://dtos.test' + path).status, 200)
++                                row = page.locator(selector).first
++                                self.assertTrue(row.is_visible())
++                                self.assertIn('On bye', row.inner_text())
++                                self.assertNotIn('Sleeper Unavailable', row.inner_text())
++                                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                            page.goto('https://dtos.test/matchups/1?week=13')
++                            self.assertIn('1 on bye', page.locator('.matchup-projected').first.inner_text())
++                            self.assertIn('1 missing a player projection', page.locator('.matchup-projected').first.inner_text())
++                            out = page.locator('.matchup-player:has(a[href^="/players/1-t?"])').first.inner_text()
++                            self.assertIn('Out', out)
++                            self.assertIn('excluded from subtotal', out)
++                            self.assertIn('7.00', out)
++                        finally:
++                            page.close()
++            finally:
++                browser.close()

@@ -1,0 +1,97 @@
+2147483648
+All checks passed!
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{"timestamp":"2026-12-03T06:35:34.573398+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":76402688,"limit_bytes":2147483648,"raw_headroom_bytes":2071080960,"clean_inactive_file_bytes":0,"conditional_file_credit_bytes":0,"admission_headroom_bytes":2071080960,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-03T06:35:34.578707+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:34.588648+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":76644352,"limit_bytes":2147483648,"raw_headroom_bytes":2070839296,"clean_inactive_file_bytes":0,"conditional_file_credit_bytes":0,"admission_headroom_bytes":2070839296,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-03T06:35:34.658492+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":70.81,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-03T06:35:34.661392+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:34.678064+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:34.696063+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:34.735465+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 294912, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 192}, 'free_bytes': 8617791488, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 144}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-03T06:35:36.239221+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.463697+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.464785+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"169678c4a3584145bd7bae04311bee7b","event":"request_complete","duration_ms":149.914,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-03T06:35:36.479741+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.483140+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"b38bbb03051a41bcb90b625fe0ce8583","event":"request_complete","duration_ms":7.674,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-03T06:35:36.528473+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/my-team.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.529703+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"4326e9432d224afab8379a44f9a1ac70","event":"request_complete","duration_ms":33.578,"status_code":200,"method":"GET","path":"/static/css/my-team.css"}
+{"timestamp":"2026-12-03T06:35:36.542123+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.558774+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/my-team-sections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.559676+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"dadbaab4066043f891da18dba5ca468a","event":"request_complete","duration_ms":3.179,"status_code":200,"method":"GET","path":"/static/js/my-team-sections.js"}
+{"timestamp":"2026-12-03T06:35:36.826439+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=13 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.878867+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.879558+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"72aac6b31f614f8bbe30d8f0d1c6db17","event":"request_complete","duration_ms":2.954,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-03T06:35:36.893146+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.893953+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"c3c2946ac7a04c9e999c0b9ea4265bab","event":"request_complete","duration_ms":2.947,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-03T06:35:36.902268+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.903018+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"31a5ea097acc44cc95b6cfd0914023e9","event":"request_complete","duration_ms":3.207,"status_code":200,"method":"GET","path":"/static/css/matchups.css"}
+{"timestamp":"2026-12-03T06:35:36.911757+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:36.912518+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"44177cff8dc34ca5bbeb9000ab7fa78c","event":"request_complete","duration_ms":3.957,"status_code":200,"method":"GET","path":"/static/lineup-review.js"}
+{"timestamp":"2026-12-03T06:35:37.423437+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/584?week=13 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:37.472977+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:37.474162+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"d0ecf965f1f54699a22f727b53ecfd53","event":"request_complete","duration_ms":3.503,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-03T06:35:37.482975+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:37.483520+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"de8a248ae4914c05a0d596c6aa363e4d","event":"request_complete","duration_ms":3.694,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-03T06:35:37.494062+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:37.495053+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"20ad3c0bf09844b6a15b11267fca9535","event":"request_complete","duration_ms":2.989,"status_code":200,"method":"GET","path":"/static/css/matchups.css"}
+{"timestamp":"2026-12-03T06:35:37.520139+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:37.521424+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"7c31fd9b6c054f16a351ab1f047c0c0d","event":"request_complete","duration_ms":17.451,"status_code":200,"method":"GET","path":"/static/js/player-projections.js"}
+{"timestamp":"2026-12-03T06:35:38.023943+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.147531+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.149601+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"aee703a36d6549588e375b536998d8e1","event":"request_complete","duration_ms":3.784,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-03T06:35:38.203742+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.206831+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"61f36602d59d45138cf367b13c28755a","event":"request_complete","duration_ms":47.241,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-03T06:35:38.227234+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/my-team.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.230461+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"d1c007b132f442a2954aafc6ad84c9fd","event":"request_complete","duration_ms":7.375,"status_code":200,"method":"GET","path":"/static/css/my-team.css"}
+{"timestamp":"2026-12-03T06:35:38.245716+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.304491+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/my-team-sections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.307956+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"9bb849c33f7d4ca59f56a7ba497954c0","event":"request_complete","duration_ms":7.542,"status_code":200,"method":"GET","path":"/static/js/my-team-sections.js"}
+{"timestamp":"2026-12-03T06:35:38.680684+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=13 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.717385+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.718268+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"296da4cdadda4c97bf35dd741be8a971","event":"request_complete","duration_ms":2.675,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-03T06:35:38.727041+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.728206+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"00fd81defdf84e5ebe23d7dd3912577d","event":"request_complete","duration_ms":3.334,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-03T06:35:38.737633+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.738222+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"6d39f8595cff4e6ea35aa926203d21e3","event":"request_complete","duration_ms":2.457,"status_code":200,"method":"GET","path":"/static/css/matchups.css"}
+{"timestamp":"2026-12-03T06:35:38.745055+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:38.745880+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"dbb96346e4cd4ac6b8ffdbdcdf9616fc","event":"request_complete","duration_ms":2.217,"status_code":200,"method":"GET","path":"/static/lineup-review.js"}
+{"timestamp":"2026-12-03T06:35:38.958230+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/584?week=13 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:39.019060+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:39.019892+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"bbfc2d78db224c9aabbf1b70ba4a8dc4","event":"request_complete","duration_ms":2.723,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-03T06:35:39.030702+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:39.032929+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"d548be012b5a4eb59621ba0e03afecb2","event":"request_complete","duration_ms":6.318,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-03T06:35:39.042021+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:39.043071+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"ddcf2302535e4d1aa7aeddaf9a1a6d81","event":"request_complete","duration_ms":2.537,"status_code":200,"method":"GET","path":"/static/css/matchups.css"}
+{"timestamp":"2026-12-03T06:35:39.052300+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/player-projections.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-03T06:35:39.053143+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"62f01e52c224459ebde68daace77ffb2","event":"request_complete","duration_ms":2.522,"status_code":200,"method":"GET","path":"/static/js/player-projections.js"}
+{
+  "gap_counts": {
+    "empty": 0,
+    "unprepared": 0,
+    "missing": 1,
+    "bye": 1,
+    "absent": 1,
+    "conflict": 0,
+    "unrecorded": 0
+  },
+  "subtotal": 14.0,
+  "pages": {
+    "team-320": "DH\nDerrick Henry\nRBBAL \u00b7 Submitted starter\nWeek 13 \u00b7 On bye",
+    "matchup-320": "Franchise 1\nDH\nDerrick Henry\nRBBAL \u00b7 On bye\nPregame projection \u00b7 Sleeper\nSleeper did not supply a projection for this player and week.\nNFL bye in Week 13; excluded from the playable lineup.",
+    "player-320": "Weekly Sleeper projections\n\nWeek 13 \u00b7 On bye\n\nSleeper did not supply a projection for this player and week.\n\nNFL bye in Week 13; excluded from the playable lineup.\n\nWeek\nWeek 13\nShow projection\n\nSleeper\u2019s projection uses this league\u2019s scoring. Browsing does not change your active league week.\n\nProjection sources and coverage",
+    "team-390": "DH\nDerrick Henry\nRBBAL \u00b7 Submitted starter\nWeek 13 \u00b7 On bye",
+    "matchup-390": "DH\nDerrick Henry\nRBBAL \u00b7 On bye\nPregame projection \u00b7 Sleeper\nSleeper did not supply a projection for this player and week.\nNFL bye in Week 13; excluded from the playable lineup.",
+    "player-390": "Weekly Sleeper projections\n\nWeek 13 \u00b7 On bye\n\nSleeper did not supply a projection for this player and week.\n\nNFL bye in Week 13; excluded from the playable lineup.\n\nWeek\nWeek 13\nShow projection\n\nSleeper\u2019s projection uses this league\u2019s scoring. Browsing does not change your active league week.\n\nProjection sources and coverage"
+  }
+}
+405991424
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
