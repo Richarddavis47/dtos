@@ -1,0 +1,36 @@
+{
+  "readiness": {
+    "build": 2298,
+    "deployment": {
+      "branch": "main",
+      "commit": "cbf21b8cf786feb89e17f0693a2d534f73988b18",
+      "deployed_at": "2026-12-03T06:02:09.300107+00:00"
+    },
+    "reason": "Application ready.",
+    "status": "ready",
+    "version": "1.22.83"
+  },
+  "reads": [
+    {
+      "path": "/health/live",
+      "status": 200
+    },
+    {
+      "path": "/welcome",
+      "status": 200
+    },
+    {
+      "path": "/account/sign-in",
+      "status": 200
+    },
+    {
+      "path": "/api/my-dtos",
+      "status": 401
+    },
+    {
+      "path": "/api/inspect/live/teams",
+      "status": 401
+    }
+  ],
+  "scope": "Bounded public read-only requests; no private-account mutations or heavy production workloads."
+}
