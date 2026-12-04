@@ -1,0 +1,422 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d36e246..4640cfd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.90 / build 2305 — Custom pricing recovery
++
++- Open missing Market inputs from My DTOS or a blocked Custom trade and jump to the exact saved row.
++- Preview coverage and personal values under both Custom methods before confirming a change.
++
+ ## v1.22.89 / build 2304 — Trade decisions at a glance
+ 
+ - Put the valuation direction, supported lineup impact and selected goal together at the top of trade reviews.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 6534bd7..61f6ee4 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.90 / build 2305 — Custom pricing recovery
++
++- Open missing Market inputs from My DTOS or a blocked Custom trade and jump to the exact saved row.
++- Preview coverage and personal values under both Custom methods before confirming a change.
++
+ ## v1.22.89 / build 2304 — Trade decisions at a glance
+ 
+ - Put the valuation direction, supported lineup impact and selected goal together at the top of trade reviews.
+diff --git a/app_metadata.py b/app_metadata.py
+index d14678d..695ce46 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.89"
+-PRODUCT_VERSION = "1.22.89"
+-BUILD_NUMBER = 2304
+-RELEASE_CODENAME = "Trade Decisions at a Glance"
++VERSION = "1.22.90"
++PRODUCT_VERSION = "1.22.90"
++BUILD_NUMBER = 2305
++RELEASE_CODENAME = "Custom Pricing Recovery"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/requirements.txt b/requirements.txt
+index 23d996b..44ff03e 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,4 +1,6 @@
+ fastapi>=0.116,<1.0
++# FastAPI 0.165.1 uses the pre-1.46 OpenTelemetry logs API.
++opentelemetry-api>=1.44,<1.46
+ uvicorn[standard]>=0.35,<1.0
+ httpx>=0.28,<1.0
+ psutil>=6.0,<8.0
+diff --git a/routes/personal_rankings.py b/routes/personal_rankings.py
+index e1dbc6c..9622ad6 100644
+--- a/routes/personal_rankings.py
++++ b/routes/personal_rankings.py
+@@ -102,11 +102,11 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
+ <div id="personal-recovery" class="personal-actions" hidden><button class="btn" id="personal-retry" type="button">Retry rankings</button><a class="btn" href="/market">Check Market</a><a class="btn" href="/trades">Use Neutral Trade</a></div>
+ <p id="personal-warnings" class="personal-qualification" hidden></p>
+ <details id="personal-warning-details" class="personal-explanation" hidden><summary>Personal value limits</summary><ul id="personal-warning-list"></ul></details>
+-<details id="personal-compatibility" class="personal-explanation personal-compatibility" hidden><summary id="personal-compatibility-summary">Review assets needing attention</summary>
+-<p>Your saved order, tiers and Target/Avoid/Protect choices are intact. Missing prices can affect other personal rank values. Any personal values that can still be verified remain usable; calculations needing unresolved values stay paused. Neutral Trade remains available.</p>
++<details id="personal-compatibility" class="personal-explanation personal-compatibility" hidden><summary id="personal-compatibility-summary">See missing prices</summary>
++<p id="personal-compatibility-method"></p>
+ <p id="personal-compatibility-counts" class="muted"></p>
+ <ul id="personal-compatibility-issues" class="personal-compatibility-issues"></ul>
+-<div class="personal-actions"><button class="btn" id="personal-compatibility-retry" type="button">Retry asset evidence</button><a class="btn" href="/trades">Use Neutral Trade</a></div>
++<div class="personal-actions"><button class="btn" id="personal-compatibility-preview" type="button" disabled>Preview other method</button><button class="btn" id="personal-compatibility-retry" type="button">Retry asset evidence</button><a class="btn" href="/trades">Use Neutral Trade</a></div>
+ </details>
+ <p id="personal-results-count" class="muted"></p>
+ <details id="personal-settings" class="personal-explanation"><summary>Ranking settings &amp; explanation</summary>
+diff --git a/static/js/personal_rankings.js b/static/js/personal_rankings.js
+index b49752d..66a3e86 100644
+--- a/static/js/personal_rankings.js
++++ b/static/js/personal_rankings.js
+@@ -6,29 +6,42 @@
+   const el = id => document.getElementById(id), PAGE_SIZE = 25;
+   let state = null, page = 0, busy = false, ready = false, requestSequence = 0, controller = null, drag = null, pendingRemoval = null, compatibilityFragmentFocused = false;
+   const openRows = new Set();
+-  let pendingMethodPreview = null;
++  let pendingMethodPreview = null, methodPreviewOrigin = null;
+   function closeMethodPreview() {
+     pendingMethodPreview = null;
+     if (el('personal-method-dialog').open) el('personal-method-dialog').close();
+   }
+-  async function previewMethod() {
++  function cancelMethodPreview() {
++    closeMethodPreview();
++    methodPreviewOrigin?.focus();
++  }
++  async function previewMethod(event) {
+     if (busy || !ready || !state?.initialized) return;
++    methodPreviewOrigin = event.currentTarget;
++    const methods = el('personal-method-select');
++    const target = methodPreviewOrigin.id === 'personal-compatibility-preview'
++      ? Array.from(methods.options).find(option => option.value !== state.method)?.value
++      : methods.value;
++    if (!target) return;
+     const prior = state, sequence = ++requestSequence;
+     busy = true; error(''); render(); status('Comparing methods with the current Market evidence…');
+     try {
+       const response = await fetch('/api/my-dtos', {method: 'POST', credentials: 'same-origin', cache: 'no-store',
+         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': prior.csrf_token},
+         body: JSON.stringify({command: 'method_preview', expected_revision: prior.revision,
+-          market_generation: prior.generation, context: prior.context, valuation_method: el('personal-method-select').value})});
++          market_generation: prior.generation, context: prior.context, valuation_method: target})});
+       const result = await response.json();
+       if (sequence !== requestSequence) return;
+       if (!response.ok) throw new Error(result.message || result.detail || 'Comparison could not load. Retry rankings.');
+       if (result.csrf_token !== prior.csrf_token || JSON.stringify(result.account_scope) !== JSON.stringify(prior.account_scope)) throw new Error('Your session or league changed. Reload rankings.');
+       const preview = result.method_preview; pendingMethodPreview = preview;
+       const box = el('personal-method-comparison'); box.replaceChildren();
+-      for (const [label, method] of [['Current', preview.current], ['Proposed', preview.proposed]]) {
+-        box.append(node('p', `${label}: ${method.label} · ${method.personal_value_count} personal values · ${method.owned_value_count} for your saved assets.`));
+-        if (method.unpriced_count) box.append(node('p', `${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
++      const methods = [['Current', preview.current], ['Proposed', preview.proposed]];
++      for (const [label, method] of methods) {
++        box.append(node('p', `${label}: ${method.label} · ${method.personal_value_count} personal values (${method.owned_value_count} on your roster).`));
++      }
++      for (const [label, method] of methods) {
++        if (method.unpriced_count) box.append(node('p', `${label}: ${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
+       }
+       if (preview.proposed.missing_quote_count) box.append(node('p', `Saved assets missing a compatible Market quote: ${preview.proposed.missing_quote_count}.`));
+       const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Source ${preview.source_generation} · ${preview.generated_at || 'Publication time not supplied'} · ranking revision ${preview.ranking_revision}`)); box.append(source);
+@@ -103,6 +116,21 @@
+       (!position || String(row.position || (row.asset_type === 'pick' ? 'PICK' : '')).toUpperCase() === position)
+       && (!search || [row.label, row.asset_id, row.original_franchise_name, row.year, row.season].filter(Boolean).join(' ').toLocaleLowerCase().includes(search)));
+   }
++  function assetAnchor(id) { return 'personal-asset-' + encodeURIComponent(id); }
++  function revealAsset(id) {
++    let index = filtered().findIndex(({row}) => rowId(row) === id);
++    if (index < 0) {
++      el('personal-search').value = '';
++      el('personal-position').value = '';
++      index = filtered().findIndex(({row}) => rowId(row) === id);
++    }
++    if (index < 0) return;
++    page = Math.floor(index / PAGE_SIZE);
++    render();
++    const row = rowFor(id);
++    row.focus({preventScroll: true});
++    row.scrollIntoView({block: 'center'});
++  }
+   function button(text, accessible, operation, focusKey) {
+     const control = node('button', text, 'btn'); control.type = 'button'; control.setAttribute('aria-label', accessible);
+     if (focusKey) control.dataset.focusKey = focusKey;
+@@ -128,13 +156,22 @@
+   function renderCompatibility() {
+     const issues = state?.compatibility_issues || [], container = el('personal-compatibility');
+     container.hidden = !issues.length;
+-    el('personal-compatibility-summary').textContent = `Review ${issues.length} ${issues.length === 1 ? 'asset' : 'assets'} needing attention${issues.length ? ': ' + (issues[0].label || issues[0].asset_id) + (issues.length > 1 ? ' and others' : '') : ''}`;
++    el('personal-compatibility-summary').textContent = `See missing prices · ${issues.length} ${issues.length === 1 ? 'input' : 'inputs'}`;
++    el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
++      ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
++      : 'Absolute Slot uses the full set of Market prices for your saved board. A missing input below can leave other assets without a Custom value even when they have a Neutral price.';
++    el('personal-compatibility-preview').disabled = busy || !ready || !state.initialized;
+     el('personal-compatibility-retry').disabled = busy || !ready;
+     el('personal-compatibility-counts').textContent = `${state.saved_asset_count ?? (state.rows || []).filter(row => row.custom_ranked).length} assets in your saved order · ${state.eligible_asset_count ?? (state.rows || []).filter(row => row.identity_available !== false).length} currently eligible Market assets. These counts can differ; new eligible assets are not added to your saved order automatically.`;
+     const list = el('personal-compatibility-issues'); list.replaceChildren();
+     for (const issue of issues) {
+       const item = node('li', null, 'personal-compatibility-issue');
+       item.append(node('strong', issue.label || issue.asset_id), node('p', issue.reason));
++      const rowLink = node('a', `Go to saved rank #${issue.saved_rank}`);
++      rowLink.href = '#' + encodeURIComponent(assetAnchor(issue.asset_id));
++      rowLink.setAttribute('aria-label', `Go to saved rank #${issue.saved_rank}, ${issue.label || issue.asset_id}`);
++      rowLink.addEventListener('click', event => { event.preventDefault(); revealAsset(issue.asset_id); });
++      item.append(rowLink);
+       const identity = node('details', null, 'personal-asset-identity'); identity.append(node('summary', 'Exact asset identity'), node('p', issue.asset_id)); item.append(identity);
+       item.append(node('p', issue.retryable
+         ? 'Its evidence may return. Retry to check the latest prepared Market list; no saved rankings change.'
+@@ -205,6 +242,7 @@
+     for (const {row, index} of rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
+       const id = rowId(row), label = row.label || id, rank = index + 1, editable = initialized && custom && row.custom_ranked !== false;
+       const item = node('li', null, 'personal-row'); item.dataset.assetId = id; item.dataset.overallRank = String(rank); item.dataset.customRanked = String(row.custom_ranked === true); item.value = rank;
++      item.id = assetAnchor(id); item.tabIndex = -1;
+       const header = node('div', null, 'personal-row-heading');
+       let details;
+       const handle = button('↕', `Reorder or drag ${label} to another overall position`, () => { details.open = !details.open; }, `${id}:drag`);
+@@ -313,9 +351,10 @@
+   el('personal-neutral').onclick = () => { if (!state?.initialized) { status('Neutral DTOS is active. No saved rankings were created.'); return; } command('mode', {mode: 'neutral'}, ''); };
+   el('personal-custom').onclick = () => state?.initialized ? command('mode', {mode: 'custom'}, '') : command('initialize', {}, '');
+   el('personal-method-preview').onclick = previewMethod;
++  el('personal-compatibility-preview').onclick = previewMethod;
+   el('personal-method-select').onchange = closeMethodPreview;
+-  el('personal-method-cancel').onclick = () => { closeMethodPreview(); el('personal-method-preview').focus(); };
+-  el('personal-method-dialog').addEventListener('cancel', () => { pendingMethodPreview = null; requestAnimationFrame(() => el('personal-method-preview').focus()); });
++  el('personal-method-cancel').onclick = cancelMethodPreview;
++  el('personal-method-dialog').addEventListener('cancel', event => { event.preventDefault(); cancelMethodPreview(); });
+   el('personal-method-confirm').onclick = () => {
+     const preview = pendingMethodPreview;
+     if (preview) command('valuation_method', {valuation_method: preview.proposed.method, preview_token: preview.preview_token, confirmation: 'APPLY VALUATION METHOD'});
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 785d5ec..09bc6cc 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -623,6 +623,11 @@
+     panel.append(track, labels);
+     return panel;
+   }
++  function missingPricesLink() {
++    const link = node('a', 'See missing prices', 'btn');
++    link.href = '/account/my-dtos#personal-compatibility';
++    return link;
++  }
+   function assessedGauge(e, retained) {
+     const personal = e.personalization?.mode === 'custom';
+     const value = personal ? e.personal_value_evidence : e.market_evidence;
+@@ -637,8 +642,12 @@
+     const parts = valid ? [sent, received].map(marketParts) : [];
+     const scale = valid ? Math.max(...parts.map(p => p.scale)) : 0;
+     const totals = parts.map(p => p.integer * 10n ** BigInt(scale - p.scale));
+-    return valuationGauge({mode, sent: amount('sent'), received: amount('received'),
++    const gauge = valuationGauge({mode, sent: amount('sent'), received: amount('received'),
+       comparison: valid ? {difference: totals[1] - totals[0], totals, scale} : null, retained});
++    if (personal && !valid && !retained && workspace.personalization?.compatibility_issues?.length) {
++      gauge.append(missingPricesLink());
++    }
++    return gauge;
+   }
+   function appendTradeDecision(summary, e, decision, {retained = false, compact = false} = {}) {
+     summary.classList.add('tw-decision-first');
+@@ -831,13 +840,14 @@
+       const missingPersonal = [...selected.sent, ...selected.received].filter(id => !knownPersonal(values[id]));
+       if (missingPersonal.length) {
+         customGauge.append(node('p', 'This package includes an asset without a verified personal value.'));
+-        for (const id of missingPersonal.slice(0, 2)) {
++        for (const id of missingPersonal) {
+           const row = asset(id);
+           const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
+             ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
+           customGauge.append(node('p', `${row?.label || id}: ${reason}`));
+         }
+-        customGauge.append(node('p', 'Check My DTOS or use Neutral DTOS.'));
++        if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
++        else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
+       }
+       box.prepend(customGauge, priorNeutral);
+     }
+@@ -2494,13 +2504,18 @@
+       }
+       if (path === 'generate') searchStatus(feedback, capacityDeferred ? 'deferred' : 'error', started, startedRun);
+       else operationStatus('This operation could not complete. Review the explanation below; your offer is retained.', 'error');
++      const hasMissingPrices = error.code === 'personal_evidence_unavailable'
++        && workspace.personalization?.compatibility_issues?.length;
+       if (path === 'evaluate' && session.currentAssessment) {
+         staleAssessment(error.code === 'ownership_changed' ? 'Current ownership blocker: ' + feedback : 'Reevaluation failed or incomplete: ' + feedback);
+         showEvaluation(session.currentAssessment.evaluation, session.currentAssessment.opportunity, session.currentAssessment);
++        if (hasMissingPrices) el('trade-result').append(missingPricesLink());
+         return;
+       }
+       message(feedback, true);
+-      if (error.personalRecovery) {
++      if (hasMissingPrices) {
++        el('trade-result').append(missingPricesLink());
++      } else if (error.personalRecovery) {
+         const link = node('a', 'Review affected Custom Rankings assets'); link.href = '/account/my-dtos#personal-compatibility';
+         el('trade-result').append(link);
+       }
+@@ -2694,8 +2709,8 @@
+       for (const [value, text] of [['neutral', 'Neutral Market'], ['custom', p.available === true ? 'Custom DTOS' : p.revision > 0 ? preparing ? 'Custom · prepare Market' : 'Custom · review prices' : 'Custom · create rankings']]) { const option = node('option', text); option.value = value; option.disabled = value === 'custom' && (!(p.revision > 0) || p.available !== true); select.append(option); }
+       select.value = valuationMode;
+       const needsReview = p.revision > 0 && p.compatibility_issues?.length;
+-      const edit = node('a', needsReview ? 'Review affected Custom Rankings assets' : 'Edit My DTOS rankings');
+-      edit.href = needsReview ? '/account/my-dtos#personal-compatibility' : '/account/my-dtos';
++      const edit = needsReview ? missingPricesLink() : node('a', 'Edit My DTOS rankings');
++      if (!needsReview) edit.href = '/account/my-dtos';
+       const customPricing = node('details', null, 'tw-custom-pricing');
+       customPricing.append(node('summary', 'Custom pricing'), node('p', 'Neutral Market and Sleeper lineup facts stay unchanged. Custom uses your saved ranking values for your decision.'));
+       const notice = node('section', null, 'tw-active-valuation-notice'); notice.setAttribute('aria-live', 'polite');
+diff --git a/tests/test_personal_rankings_partial.py b/tests/test_personal_rankings_partial.py
+index 72167a8..5d97bd1 100644
+--- a/tests/test_personal_rankings_partial.py
++++ b/tests/test_personal_rankings_partial.py
+@@ -12,7 +12,7 @@ from pathlib import Path
+ import unittest
+ from unittest.mock import AsyncMock, patch
+ 
+-from services.personal_rankings import personal_values
++from services.personal_rankings import RELATIVE_METHOD, personal_values
+ from src.core.accounts.personal_store import load_personal
+ from tests import test_personal_rankings as fixtures
+ from tests import test_personal_rankings_recovery_trade as recovery
+@@ -62,13 +62,27 @@ class PartialSlotProofTests(unittest.TestCase):
+                  'top_middle_bottom_missing_positions': True, 'unsupported_inputs_never_assigned': True})
+ 
+     def test_no_compression_or_assumed_unrelated_value_in_a_strict_curve(self):
+-        order = ['player:a', 'player:x', 'player:b']
+-        result = personal_values({'order': order, 'baseline': {'ids': order}},
+-                                 {'rows': [{'asset_id': 'player:a', 'market_value': 800},
+-                                           {'asset_id': 'player:b', 'market_value': 300}]})
++        order = ['player:9509', 'pick:2029:3:2', 'player:6770']
++        doc = {'order': order, 'baseline': {'ids': order}}
++        universe = {'rows': [{'asset_id': 'player:9509', 'market_value': 821},
++                             {'asset_id': 'player:6770', 'market_value': 773}],
++                    'unavailable_rows': {
++                        'pick:2029:3:2': {'asset_id': 'pick:2029:3:2',
++                                          'label': '2029 Round 3 (Runaway McBride)',
++                                          'reason': 'No compatible Market price for this exact pick.'}}}
++        result = personal_values(doc, universe)
+         self.assertFalse(result['available'])
+         self.assertFalse(result['partial_available'])
+         self.assertEqual(result['values'], {})
++        self.assertEqual([(issue['asset_id'], issue['saved_rank']) for issue in result['compatibility_issues']],
++                         [('pick:2029:3:2', 2)])
++        preview = personal_values({**doc, 'schema': 2, 'valuation_method': RELATIVE_METHOD}, universe)
++        self.assertEqual(preview['values'], {'player:9509': 821, 'player:6770': 773})
++        self.assertEqual(preview['compatibility_issues'], result['compatibility_issues'])
++        evidence('priced-offer-missing-exact-input', {
++            'scope': 'Controlled missing exact-pick quote on the Day Traders asset identities; not the owner board',
++            'absolute': result, 'relative': preview, 'inputs': universe,
++        })
+ 
+     def test_equal_slots_zero_and_full_reappearance_preserve_the_original_rule(self):
+         order = ['player:a', 'player:x', 'player:b', 'player:c']
+diff --git a/tests/test_personal_rankings_partial_browser.py b/tests/test_personal_rankings_partial_browser.py
+index c80a535..913a108 100644
+--- a/tests/test_personal_rankings_partial_browser.py
++++ b/tests/test_personal_rankings_partial_browser.py
+@@ -49,6 +49,30 @@ class PartialCustomBrowserTests(unittest.TestCase):
+                             self.assertNotEqual(disclosure.evaluate('e=>getComputedStyle(e).outlineStyle'), 'none')
+                             disclosure.press('Enter')
+                             self.assertTrue(page.locator('#personal-compatibility').evaluate('e=>e.open'))
++                            self.assertIn('See missing prices', disclosure.inner_text())
++                            issues = page.locator('#personal-compatibility-issues > li')
++                            self.assertEqual(issues.count(), 1)
++                            self.assertEqual(issues.locator('strong').inner_text(), 'b')
++                            preview = page.get_by_role('button', name='Preview other method')
++                            if output:
++                                page.screenshot(path=str(output / f'missing-inputs-{width}.png'), full_page=True)
++                            preview.click()
++                            dialog = page.locator('#personal-method-dialog')
++                            dialog.wait_for(state='visible')
++                            comparison = dialog.locator('#personal-method-comparison').inner_text()
++                            self.assertIn('Current: Absolute Slot · 6 personal values', comparison)
++                            expected_priced = sum(row['custom_ranked'] and row['identity_available']
++                                                  for row in fixture.f.editor.state()['rows'])
++                            self.assertIn(f'Proposed: Relative Priced-Order · {expected_priced} personal values', comparison)
++                            if output:
++                                page.screenshot(path=str(output / f'method-preview-{width}.png'))
++                            dialog.get_by_role('button', name='Keep current method').click()
++                            self.assertTrue(preview.evaluate('e=>e===document.activeElement'))
++                            self.assertEqual(fixture.f.document(), saved)
++                            page.locator('#personal-search').fill('player:a')
++                            issues.get_by_role('link', name='Go to saved rank', exact=False).click()
++                            self.assertEqual(page.evaluate('document.activeElement.dataset.assetId'), 'player:b')
++                            self.assertEqual(page.locator('#personal-search').input_value(), '')
+                             if width < 500:
+                                 disclosure.scroll_into_view_if_needed()
+                                 box = disclosure.bounding_box()
+@@ -79,11 +103,25 @@ class PartialCustomBrowserTests(unittest.TestCase):
+                             page.locator('#trade-received-board button[data-asset-id="c"]').click()
+                             self.assertIn('without a verified personal value', page.locator('.tw-personal-comparison').inner_text())
+                             self.assertIn(dependence, page.locator('.tw-personal-comparison').inner_text())
++                            recovery = page.locator('.tw-personal-comparison').get_by_role('link', name='See missing prices')
++                            self.assertEqual(recovery.get_attribute('href'), '/account/my-dtos#personal-compatibility')
++                            if output:
++                                recovery.scroll_into_view_if_needed()
++                                page.screenshot(path=str(output / f'blocked-trade-{width}.png'))
+                             page.locator('#trade-run').click()
+                             page.wait_for_function("document.querySelector('#trade-result.tw-error')?.textContent.includes('personal value')")
+                             self.assertEqual(records[-1]['response']['detail']['code'], 'personal_evidence_unavailable')
+                             self.assertIn(dependence, records[-1]['response']['detail']['message'])
+                             self.assertNotIn('evaluation', records[-1]['response'])
++                            draft = helper.draft(page)
++                            page.locator('#trade-result').get_by_role('link', name='See missing prices').click()
++                            page.wait_for_url('**/account/my-dtos#personal-compatibility')
++                            page.locator('#personal-compatibility-issues > li').wait_for(state='visible')
++                            page.go_back()
++                            page.locator('.tw-personal-comparison').get_by_role('link', name='See missing prices').wait_for()
++                            restored = helper.draft(page)
++                            for key in ('currentProposal', 'protectedAssets', 'valuationMode'):
++                                self.assertEqual(restored[key], draft[key])
+                             self.assertEqual(fixture.f.document(), saved)
+                             self.assertFalse(errors, errors)
+                             row = page.evaluate("()=>({viewport:[innerWidth,innerHeight],overflow:document.documentElement.scrollWidth-innerWidth,components:[...document.querySelectorAll('.tw-personal-comparison,.tw-valuation-mode')].map(e=>({width:e.clientWidth,overflow:e.scrollWidth-e.clientWidth}))})")
+@@ -96,6 +134,20 @@ class PartialCustomBrowserTests(unittest.TestCase):
+                             if output:
+                                 page.screenshot(path=str(output / f'partial-mixed-package-{width}.png'), full_page=True)
+                                 (output / f'partial-ui-{width}.json').write_text(json.dumps(row, indent=2))
++                            if width == 390:
++                                # Prepare the same owned board for a legal two-QB-slot
++                                # format and check the recovery flow with its new publication.
++                                trade.capital.data['league']['roster_positions'][1] = 'SUPER_FLEX'
++                                trade.capital.publish()
++                                trade.editor.market.data = deepcopy(trade.editor.data)
++                                page.reload()
++                                page.locator('.tw-personal-comparison').get_by_role('link', name='See missing prices').click()
++                                page.locator('#personal-compatibility-issues > li').wait_for(state='visible')
++                                page.get_by_role('button', name='Preview other method').click()
++                                dialog.wait_for(state='visible')
++                                dialog.get_by_role('button', name='Keep current method').click()
++                                self.assertEqual(fixture.f.document(), saved)
++                                self.assertFalse(errors, errors)
+                         finally:
+                             if page:
+                                 page.close()
+diff --git a/tests/test_personal_rankings_recovery_trade_browser.py b/tests/test_personal_rankings_recovery_trade_browser.py
+index 7eabe21..c017224 100644
+--- a/tests/test_personal_rankings_recovery_trade_browser.py
++++ b/tests/test_personal_rankings_recovery_trade_browser.py
+@@ -51,7 +51,7 @@ class PersonalRankingsRecoveryTradeBrowserTests(unittest.TestCase):
+                             pricing.locator('summary').focus()
+                             pricing.locator('summary').press('Enter')
+                             self.assertIsNotNone(pricing.get_attribute('open'))
+-                            review = page.get_by_role('link', name='Review affected Custom Rankings assets', exact=True)
++                            review = pricing.get_by_role('link', name='See missing prices', exact=True)
+                             review.wait_for(state='visible')
+                             self.assertEqual(review.get_attribute('href'), '/account/my-dtos#personal-compatibility')
+                             self.assertIn('b', page.locator('.tw-valuation-mode').inner_text())
+@@ -64,7 +64,7 @@ class PersonalRankingsRecoveryTradeBrowserTests(unittest.TestCase):
+                             review.focus()
+                             page.keyboard.press('Tab')
+                             page.keyboard.press('Shift+Tab')
+-                            self.assertEqual(page.evaluate('document.activeElement.textContent'), 'Review affected Custom Rankings assets')
++                            self.assertEqual(page.evaluate('document.activeElement.textContent'), 'See missing prices')
+                             self.assertNotEqual(review.evaluate('element=>getComputedStyle(element).outlineStyle'), 'none')
+                             page.keyboard.press('Enter')
+                             page.wait_for_url('**/account/my-dtos#personal-compatibility')
