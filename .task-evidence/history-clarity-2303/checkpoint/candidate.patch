@@ -1,0 +1,476 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 93b421e..ea10b76 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.88 / build 2303 — Clearer history and trade evidence
++
++- The History index shows the prepared archive status, standings week and recorded coverage.
++- Completed trades distinguish eligible individual quotes from comparable package totals and explain withheld totals.
++- Home trade cards label the current Market snapshot and keep source qualifications in pricing details.
++
+ ## v1.22.87 / build 2302 — Market comparison evidence
+ 
+ - Show the provider behind the dated Market price comparison, including comparisons between two saved prices.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 8b44dbc..0d9ec6d 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.88 / build 2303 — Clearer history and trade evidence
++
++- The History index shows the prepared archive status, standings week and recorded coverage.
++- Completed trades distinguish eligible individual quotes from comparable package totals and explain withheld totals.
++- Home trade cards label the current Market snapshot and keep source qualifications in pricing details.
++
+ ## v1.22.87 / build 2302 — Market comparison evidence
+ 
+ - Show the provider behind the dated Market price comparison, including comparisons between two saved prices.
+diff --git a/app_metadata.py b/app_metadata.py
+index 589203f..7ad99d8 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.87"
+-PRODUCT_VERSION = "1.22.87"
+-BUILD_NUMBER = 2302
+-RELEASE_CODENAME = "Player-Week Projection Reasons"
++VERSION = "1.22.88"
++PRODUCT_VERSION = "1.22.88"
++BUILD_NUMBER = 2303
++RELEASE_CODENAME = "Prepared History and Trade Evidence"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/history.py b/routes/history.py
+index 83a543e..a39f8bc 100644
+--- a/routes/history.py
++++ b/routes/history.py
+@@ -2,7 +2,6 @@
+ from __future__ import annotations
+ 
+ import asyncio
+-from datetime import date
+ from html import escape
+ from typing import Callable
+ 
+@@ -20,6 +19,7 @@ from services.history import (
+     provider_coverage,
+     season_archive,
+     season_archive_section,
++    season_archive_summary,
+     season_index,
+ )
+ 
+@@ -74,8 +74,8 @@ def create_history_router(
+     @router.get("/history", response_class=HTMLResponse)
+     async def league_history_page() -> HTMLResponse:
+         selected = selected_league()
+-        seasons = history_records(selected, "league_season", limit=20)
+-        standings = history_records(selected, "season_standing", limit=100)
++        seasons = history_records(selected, "league_season", limit=20, allow_partial=True)
++        standings = history_records(selected, "season_standing", limit=100, allow_partial=True)
+         quality = data_quality(selected)
+         status = import_status(selected)
+         completeness = import_completeness(selected)
+@@ -90,19 +90,40 @@ def create_history_router(
+             if progress["percentage"] is not None else ""
+         )
+         pending_detail = (
+-            f'<p><b>Pending:</b> {escape(pending_seasons)} — '
++            f'<p><b>Historical import pending:</b> {escape(pending_seasons)} — '
+             f'{escape(str(progress["pending_reason"]))}</p>'
+             if progress["pending_seasons"] else ""
+         )
+-        season_cards = "".join(
+-            f'<a class="card season-card" href="/history/{row["season"]}"><span class="ds-eyebrow">Season archive</span><h3>{row["season"]}</h3><p>{escape(str(row["payload"].get("league_name") or "Sleeper League"))}</p><p class="muted">{"Current Season" if int(row["season"]) == date.today().year else "Open standings, results, draft, transactions, and player leaders."}</p><span class="season-action">Explore season →</span></a>'
+-            for row in seasons["records"]
+-        ) or '<article class="card"><p class="muted">Historical import is waiting or no season records are available.</p></article>'
++        def archive_cards() -> str:
++            cards = []
++            for row in seasons["records"]:
++                year = int(row["season"])
++                summary = season_archive_summary(selected, year)
++                coverage = []
++                if summary["standings_week"]:
++                    coverage.append(f'Standings through Week {summary["standings_week"]}')
++                if summary["weeks"]:
++                    coverage.append(f'{summary["matchups"]} recorded matchups across {summary["weeks"]} weeks')
++                if summary["transactions"]:
++                    coverage.append(f'{summary["transactions"]} recorded transactions')
++                if not coverage:
++                    coverage.append("Standings week, results and transactions unavailable" if summary["prepared"]
++                                    else "No prepared standings, results or transactions")
++                name = escape(str(row["payload"].get("league_name") or "Sleeper League"))
++                cards.append(f'<a class="card season-card" href="/history/{year}"><span class="ds-eyebrow">Season archive</span>'
++                             f'<h3>{year}</h3><p>{name}</p><p><b>{escape(summary["display_status"])}</b></p>'
++                             f'<p class="muted">{escape(" · ".join(coverage))}</p><span class="season-action">Explore season →</span></a>')
++            return "".join(cards)
++
++        season_cards = await asyncio.to_thread(archive_cards)
++        archive_summary = ('Season cards show prepared records. Missing weeks may still be awaiting evidence.'
++                           if season_cards else historical_availability(progress) + '.')
++        season_cards = season_cards or '<article class="card"><p class="muted">No season records are prepared.</p></article>'
+         body = f"""
+ <h2>League History</h2>
+ <p class="muted">Explore past seasons, completed moves and the story of each franchise.</p>
+ <div class="summary-grid"><article class="metric"><b>{seasons['count']}</b><span>Seasons</span></article><article class="metric"><b>{standings['count']}</b><span>Recorded team seasons</span></article><article class="metric"><b>{quality['blocking_count']}</b><span>Coverage gaps to review</span></article><article class="metric"><b>{escape(human_status(progress['status']))}</b><span>Archive preparation</span></article></div>
+-<p class="history-evidence-summary">{escape(historical_availability(progress))}. Completed seasons and pending evidence are separate; pending does not mean an empty history.</p>
++<p class="history-evidence-summary">{escape(archive_summary)}</p>
+ <h3>Choose a season</h3><div class="grid">{season_cards}</div>
+ <details class="card technical-details"><summary>Historical Import Reliability</summary><p><b>Historical coverage:</b> {escape(human_status(progress['status']))} <code>{escape(str(progress['status']))}</code></p><p><b>Progress:</b> {progress['completed_steps']}/{progress['total_steps']} seasons{percentage}</p><p><b>Completed:</b> {escape(completed_seasons)}</p>{pending_detail}<p><b>Current refresh job:</b> {escape(str(latest_progress.get('current_season') or latest_job.get('current_season') or 'waiting'))} {escape(str(latest_progress.get('current_data_type') or 'player_week'))} · {latest_progress.get('completed_steps', 0)}/{latest_progress.get('total_steps', 0)} {escape(str(latest_progress.get('status') or 'waiting'))}</p><p><b>Foundation import:</b> {escape(str(completeness['status']).title())}</p><p><b>Overall historical readiness:</b> {escape('Ready with expected current-season evidence pending' if progress['status'] == 'completed_with_pending' else progress['display_status'])}</p><p class="muted">Current segment: {escape(str(progress.get('current_season') or 'waiting'))} / {escape(str(progress.get('current_data_type') or 'player_week'))}. Progress consistent: {str(progress['consistent']).lower()}. Retry count: {escape(str(latest_job.get('retry_count') or 0))}. Last progress: {escape(str(latest_job.get('last_progress_at') or 'No persisted progress yet'))}.</p><p>Provider coverage: {escape(', '.join(item['name'] for item in providers['providers']))}</p></details>
+ <p><a class="btn" href="/search">Find a player or pick in history</a></p><details class="cx-evidence"><summary>History data and exports</summary><a class="btn" href="/api/crawl/history">Historical API</a> <a class="btn" href="/api/history/coverage">Coverage data</a></details>
+diff --git a/services/history.py b/services/history.py
+index 71f0449..99b1819 100644
+--- a/services/history.py
++++ b/services/history.py
+@@ -636,6 +636,42 @@ def history_records(
+     }
+ 
+ 
++def _season_display_status(status: str | None, season: int, *, complete_coverage=False) -> tuple[str, str]:
++    if status == "in_season" or (status is None and season == date.today().year):
++        return "current", "In progress"
++    if status == "complete" or (status is None and complete_coverage):
++        return "complete", "Complete"
++    return "partial", "Partial"
++
++
++def season_archive_summary(league_id: str, season: int) -> dict[str, Any]:
++    """Read the index card from the same prepared sections as the archive."""
++    identity = season_archive_section(league_id, season, "identity")
++    status = identity["season_status"]
++    if status is None and season != date.today().year:
++        # Older archives infer completion from all six evidence families.
++        archive = season_archive(league_id, season)
++        return {
++            "display_status": archive["display_status"],
++            "standings_week": archive.get("standings_week"),
++            "matchups": archive["counts"]["matchups"],
++            "weeks": len(archive["weeks"]),
++            "transactions": archive["counts"]["transactions"],
++            "prepared": any(archive["availability"].values()),
++        }
++    standings = season_archive_section(league_id, season, "standings")
++    weeks = season_archive_section(league_id, season, "weeks")
++    transactions = season_archive_section(league_id, season, "transactions")
++    return {
++        "display_status": _season_display_status(status, season)[1],
++        "standings_week": standings.get("standings_week"),
++        "matchups": weeks["count"],
++        "weeks": len(weeks["weeks"]),
++        "transactions": transactions["count"],
++        "prepared": bool(standings["standings"] or weeks["count"] or transactions["count"]),
++    }
++
++
+ def season_archive(league_id: str, season: int) -> dict[str, Any]:
+     """Compose cached section read models without provider access."""
+     sections = {
+@@ -661,14 +697,13 @@ def season_archive(league_id: str, season: int) -> dict[str, Any]:
+         "player_production": bool(leaders["player_week_count"]),
+     }
+     status = identity.get("season_status")
+-    current = status == "in_season" or (status is None and season == date.today().year)
+-    complete = status == "complete" or (status is None and all(expected.values()) and not current)
++    state, display_status = _season_display_status(status, season, complete_coverage=all(expected.values()))
+     coverage = historical_store.source_coverage(league_id) if hasattr(historical_store, 'source_coverage') else {}
+     return {
+         "schema_version": HISTORICAL_SCHEMA_VERSION,
+         "season": season,
+-        "state": "current" if current else "complete" if complete else "partial",
+-        "display_status": "In progress" if current else "Complete" if complete else "Partial",
++        "state": state,
++        "display_status": display_status,
+         "season_status": status,
+         "league_name": identity["league_name"],
+         "champion": playoffs["champion"],
+diff --git a/src/ui/home_trade_news.py b/src/ui/home_trade_news.py
+index 8ba3d75..faad29d 100644
+--- a/src/ui/home_trade_news.py
++++ b/src/ui/home_trade_news.py
+@@ -55,13 +55,13 @@ def _market_edge(card):
+     elif not all(side["received"] for side in sides):
+         reason = "A received package could not be established for both franchises."
+     elif not card["complete"]:
+-        reason = "One or more assets lack comparable Market values."
++        reason = "One or more assets lack comparable Market values in the current snapshot."
+     elif not card.get("valuation_at"):
+-        reason = "The date of the Market valuation could not be verified."
++        reason = "The date of the current Market valuation could not be verified."
+     else:
+         reason = None
+     if reason:
+-        return ('<p class="news-advantage"><b>Market edge unavailable.</b> '
++        return ('<p class="news-advantage"><b>Current Market edge unavailable.</b> '
+                 + _safe(reason) + '</p>')
+ 
+     left, right = sides
+@@ -71,10 +71,8 @@ def _market_edge(card):
+     favored = "left" if a > b else "right" if b > a else "even"
+     name = left["name"] if a > b else right["name"]
+     verdict = f"{name} received {gap:g} more Market points" if gap else "Even · equal Market totals"
+-    stamp = card["valuation_at"]
+-    date = datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")
+     return (f'<div class="news-edge" data-edge="{favored}">'
+-            f'<p class="news-market-label">Market edge · <time datetime="{escape(stamp, quote=True)}">{date}</time></p>'
++            '<p class="news-market-label">Current Market edge</p>'
+             f'<div class="news-bar" aria-hidden="true" style="--share:{share:.3f}%"><span></span></div>'
+             f'<p class="news-advantage"><b>{_safe(verdict)}</b></p></div>')
+ 
+@@ -390,8 +388,8 @@ def render_news(model, *, viewer=None, compact=False):
+         )
+         if compact:
+             compact_notes = ('<p>Compares what each team received using one current Market snapshot. '
+-                             'Trade-date prices, roster fit and later results are separate.</p>')
+-            body = (heading + _market_edge(card) + qualifications
++                             'Trade-date prices and their sources are available in the original trade where supported.</p>')
++            body = (heading + _market_edge(card)
+                     + '<details class="news-evaluation"><summary>Why this edge</summary>'
+                     + compact_notes + partial + received_sides + complete_assets
+                     + "".join(_evaluation(s) for s in card["sides"])
+@@ -404,6 +402,9 @@ def render_news(model, *, viewer=None, compact=False):
+                 + "".join(_evaluation(s) for s in card["sides"])
+                 + '<p>Market advantage, strategic fit, production while held and later outcomes are separate. Open the original trade for admitted historical evidence; retained FOIS grades remain NOT REVALIDATED.</p></details>'
+             )
++        stamp = card.get("valuation_at")
++        snapshot_date = (f'<p>Current Market snapshot · <time datetime="{escape(stamp, quote=True)}">'
++                         f'{datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")}</time></p>' if stamp else "")
+         cards.append(
+             opening + body + '<div class="news-footer"><a class="ds-action" href="'
+             + escape(trade_url, quote=True)
+@@ -419,7 +420,10 @@ def render_news(model, *, viewer=None, compact=False):
+             )
+             + "</p><p>"
+             + _safe(card["pricing_state"])
+-            + "</p><ul>"
++            + "</p>"
++            + snapshot_date
++            + (qualifications if compact else "")
++            + "<ul>"
+             + "".join(pricing_details)
+             + "</ul><p>Shared current snapshot: <code>"
+             + _safe(card["snapshot"])
+diff --git a/src/ui/trade_timeline.py b/src/ui/trade_timeline.py
+index ae40482..146884a 100644
+--- a/src/ui/trade_timeline.py
++++ b/src/ui/trade_timeline.py
+@@ -70,6 +70,40 @@ def _quote_age(seconds):
+     return f"{count} second{'s' if count != 1 else ''} before the trade"
+ 
+ 
++_PACKAGE_PRICE_REASONS = {
++    "provider_timestamp_unavailable": "the trade time could not be verified.",
++    "historical_market_package_empty": "there are no eligible player or pick records.",
++    "historical_market_package_incomplete": "some assets lack an eligible pre-trade price.",
++    "historical_market_comparison_identity_unavailable": "the price basis could not be verified for every quote.",
++    "historical_market_value_concept_not_market": "the quoted values do not all measure Market price.",
++    "historical_market_quote_not_decision_eligible": "the quote timing does not meet the pre-trade cutoff.",
++    "historical_market_observation_time_unavailable": "a quote time could not be verified.",
++    "historical_market_source_context_normalization_or_concept_incompatible": (
++        "the quotes do not share a compatible provider, format or price scale."
++    ),
++}
++
++
++def _package_price_summary(evidence, model, *, has_faab):
++    if has_faab:
++        reason = "waiver budget is separate from player and pick prices."
++    elif model.get("unresolved_consideration"):
++        reason = "some original consideration could not be verified."
++    elif evidence.get("reason") in _PACKAGE_PRICE_REASONS:
++        reason = _PACKAGE_PRICE_REASONS[evidence["reason"]]
++    elif evidence.get("fairness_state") == "comparable_exact_evidence":
++        totals = evidence["side_totals"]
++        return "Comparable recorded quotes at the trade time · " + " · ".join(
++            f'{p["name"]} received {totals[p["id"]]:g} Market points'
++            for p in model["participants"] if p.get("id") in totals
++        ) + "."
++    elif evidence.get("side_totals"):
++        reason = "the figures are dated estimates and whole-package freshness was not verified."
++    else:
++        reason = "a priced package could not be verified for each side."
++    return "Package totals are not shown because " + reason
++
++
+ def _quote_card(row, label):
+     def safe(value):
+         return escape(str(value))
+@@ -228,13 +262,9 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
+         summary.append(
+             f"<li class='timeline-faab'><b>{safe(amount)} FAAB</b><div>{safe(movement['sent_by']['name'])} → {safe(movement['received_by']['name'])}</div><details><summary>FAAB source</summary><p>{safe(movement['provenance'])}</p><p>Source league: {safe(movement['source_league_id'])} · Transaction: {safe(movement['transaction_id'])}</p></details></li>"
+         )
+-    package_policy = ("Individual retained quotes only; they are not a verdict on the manager’s decision. "
+-                      "Package totals are not shown: useful complete retained coverage, historical league-format "
+-                      "alignment and package freshness have not been established.")
+-    price_text = ("Individual pre-trade prices are shown where supported. A package total cannot be established from the available coverage.")
+-    if dossier.get("faab"):
+-        package_policy += " FAAB is shown as original trade consideration; player/pick Market totals do not value FAAB or establish fairness of the whole trade."
+-        price_text += " FAAB is separate from player and pick prices."
++    package_policy = ("Individual retained quotes use their recorded basis. They do not certify historical "
++                      "league-format parity, whole-package freshness or the quality of the decision.")
++    price_text = _package_price_summary(evidence, model, has_faab=bool(dossier.get("faab")))
+     labels = {b['asset_id']: b['label'] for b in model['branches']}
+     quotes = [_quote_card(row, labels.get(row['asset_id'], 'Asset identity unavailable')) for row in evidence['assets']]
+     participants = ''.join(f"<article class='card'><h3>{safe(g['party']['name'])}</h3><p>Season-observed manager: {safe(g['party']['manager'] or 'Unavailable')}</p><h4>Sent</h4><ul>{''.join(g['sent']) or '<li>No supported player/pick transfer displayed.</li>'}</ul><h4>Received</h4><ul>{''.join(g['received']) or '<li>No supported player/pick transfer displayed.</li>'}</ul></article>" for g in groups.values())
+@@ -254,7 +284,7 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
+     technical.append('Exact transaction timestamp: ' + str(model.get('occurred_at') or 'not recorded'))
+     return (
+         CSS
+-        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{price_text}</p><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} assets have supported pre-trade values. Partial coverage cannot establish a package comparison.</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Retained quote coverage check: {safe(str(evidence.get('reason') or 'Unavailable').replace('_', ' '))}. This does not certify whole-package freshness or historical league-format parity. Trade reference date: {safe(trade_date)}. Production, present Market value and later team outcomes are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary><p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}<pre>{safe(chr(10).join(technical))}</pre></details></section>'''
++        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} player and pick assets have eligible individual pre-trade prices.</p><p>{safe(price_text)}</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Package compatibility check: {safe(str(evidence.get('reason') or 'Unavailable').replace('_', ' '))}. This does not certify whole-package freshness or historical league-format parity. Trade reference date: {safe(trade_date)}. Production, present Market value and later team outcomes are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary><p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}<pre>{safe(chr(10).join(technical))}</pre></details></section>'''
+     )
+ 
+ 
+diff --git a/tests/test_history_season_archive.py b/tests/test_history_season_archive.py
+index 74afa25..4c36c05 100644
+--- a/tests/test_history_season_archive.py
++++ b/tests/test_history_season_archive.py
+@@ -208,6 +208,7 @@ class SeasonArchiveTests(unittest.TestCase):
+         self.assertEqual(len(changed["picks"]), 2)
+ 
+     def test_active_archive_uses_scoped_prepared_order_while_retained_history_is_sparse(self):
++        from tests.test_history_progress_presentation import progress_contract
+         from tests.test_standings_positioning import source_fixture
+         from src.core.history_context.store import CanonicalHistoryStore
+         from src.core.history_context.season_cache import SleeperSeasonCache
+@@ -220,6 +221,10 @@ class SeasonArchiveTests(unittest.TestCase):
+             league_id="L", page=lambda title, body: HTMLResponse(body),
+         ))
+         with (patch("services.history.historical_store", store),
++              patch("routes.history.import_status", return_value={
++                  "jobs": [], "canonical_history_progress": progress_contract(),
++              }),
++              patch("routes.history.import_completeness", return_value={"status": "complete"}),
+               patch("src.core.history_context.store.sleeper_season_cache",
+                     SleeperSeasonCache(Path(self.temporary.name) / "seasons")), TestClient(app) as client):
+             active = client.get("/api/history/seasons/2026").json()
+@@ -230,6 +235,14 @@ class SeasonArchiveTests(unittest.TestCase):
+                              active["standings"])
+             rendered = client.get("/history/2026").text
+             self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Verified season achievements"))
++            index = client.get("/history")
++            self.assertEqual(index.status_code, 200)
++            self.assertIn('href="/history/2026"', index.text)
++            self.assertIn("<b>In progress</b>", index.text)
++            self.assertIn("Standings through Week 4", index.text)
++            if active["weeks"]:
++                self.assertIn(f'{active["counts"]["matchups"]} recorded matchups across {len(active["weeks"])} weeks', index.text)
++            self.assertNotIn("2026 pending provider evidence", index.text.split('<details', 1)[0])
+             self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Pending / unavailable"))
+             self.assertEqual(client.get("/api/history/seasons/2025").status_code, 404)
+             from copy import deepcopy
+@@ -237,7 +250,15 @@ class SeasonArchiveTests(unittest.TestCase):
+             final["league"]["status"] = "complete"
+             store.update_current("L", final)
+             self.assertIn("Final recorded standings through Week 4", client.get("/history/2026").text)
++            self.assertIn("<b>Complete</b>", client.get("/history").text)
+             self.assertEqual(client.get("/api/history/seasons/2027").status_code, 404)
++            empty = deepcopy(data)
++            empty["league"]["status"] = "pre_draft"
++            empty["teams"] = []
++            empty.pop("season_matchups")
++            empty["matchups"] = []
++            store.update_current("L", empty)
++            self.assertIn("No prepared standings, results or transactions", client.get("/history").text)
+ 
+     def test_completed_retained_archive_withholds_an_unresolved_tie(self):
+         self.store = HistoricalStore(Path(self.temporary.name) / "final.sqlite3")
+diff --git a/tests/test_home_trade_news_browser.py b/tests/test_home_trade_news_browser.py
+index 1991a12..68b7e01 100644
+--- a/tests/test_home_trade_news_browser.py
++++ b/tests/test_home_trade_news_browser.py
+@@ -351,7 +351,8 @@ class TradeNewsBrowserTests(unittest.TestCase):
+                     self.assertEqual(page.locator(".news-card:visible").count(), 6)
+                     last = page.locator('[data-news-trade="unknown"]')
+                     self.assertIn("Unpriced", last.text_content())
+-                    self.assertIn("Market edge unavailable", last.inner_text())
++                    self.assertIn("Current Market edge unavailable", last.inner_text())
++                    self.assertNotIn("source time unknown", last.inner_text())
+                     self.assertEqual(last.locator(".news-bar").count(), 0)
+                     self.assertEqual(page.locator(".news-evaluation[open]").count(), 0)
+                     self.assertLessEqual(
+diff --git a/tests/test_standings_positioning_browser.py b/tests/test_standings_positioning_browser.py
+index 40b3e95..30c6541 100644
+--- a/tests/test_standings_positioning_browser.py
++++ b/tests/test_standings_positioning_browser.py
+@@ -58,6 +58,11 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
+         account = SimpleNamespace(
+             membership=SimpleNamespace(league_id="1313066632158924800", roster_id=1)
+         )
++        from tests.test_history_progress_presentation import progress_contract
++        self.enterContext(patch("routes.history.import_status", return_value={
++            "jobs": [], "canonical_history_progress": progress_contract(),
++        }))
++        self.enterContext(patch("routes.history.import_completeness", return_value={"status": "complete"}))
+         self.enterContext(patch("services.history.historical_store", store))
+         self.enterContext(patch("src.core.history_context.store.sleeper_season_cache", SleeperSeasonCache(Path(directory.name))))
+         with (
+@@ -141,7 +146,16 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
+                             bc.route("**/*", transport)
+                             page = bc.new_page()
+                             if (width, height) in ((320, 432), (390, 677), (1280, 757)):
+-                                page.goto("https://dtos.test/history/2026")
++                                page.goto("https://dtos.test/history")
++                                season = page.locator('.season-card[href="/history/2026"]')
++                                self.assertIn("In progress", season.inner_text())
++                                self.assertIn("Standings through Week 4", season.inner_text())
++                                self.assertIn("recorded matchups across", season.inner_text())
++                                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
++                                if output:
++                                    season.screenshot(path=str(Path(output)/f"season-index-{index}-{width}.png"))
++                                season.click()
++                                page.wait_for_url("https://dtos.test/history/2026")
+                                 self.assertIn("Standings through Week 4", page.locator("body").inner_text())
+                                 rows = page.get_by_role("region", name="Season standings").locator("tbody tr")
+                                 self.assertEqual(rows.count(), 10)
+diff --git a/tests/test_trade_time_market_evidence.py b/tests/test_trade_time_market_evidence.py
+index 1de1d72..f573ff4 100644
+--- a/tests/test_trade_time_market_evidence.py
++++ b/tests/test_trade_time_market_evidence.py
+@@ -170,9 +170,42 @@ class TradeTimeMarketEvidenceTests(unittest.TestCase):
+         self.assertEqual(response.status_code,200)
+         self.assertIn('321.0',response.text)
+         self.assertIn('Value withheld',response.text)
++        self.assertIn('some assets lack an eligible pre-trade price', response.text)
+         self.assertIn('No quote in available exact asset/context evidence',response.text)
+         self.assertNotIn('Complete comparable decision-time Market evidence is available',response.text)
+ 
++    def test_full_individual_coverage_with_old_estimate_has_no_package_total(self):
++        for asset in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['assets']:
++            asset_id = asset['asset_id']
++            if asset_id.startswith('PICK-'):
++                year, rnd, original = asset_id.split('-')[1:]
++                self.capture(f'pick:{year}:{rnd[1:]}:{original[4:]}', kind='future_pick')
++            else:
++                seconds = -54 * 86400 if asset_id == 'DTOS-P-12506' else -3600
++                self.capture('player:' + asset_id.removeprefix('DTOS-P-'), seconds=seconds)
++        result = self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']
++        self.assertGreater(result['total_assets'], 1)
++        self.assertEqual(result['valued_assets'], result['total_assets'])
++        self.assertEqual(result['fairness_state'], 'estimated_comparison')
++        response = self.f.client.get('/trades/history/' + fixtures.ROOT)
++        self.assertIn('whole-package freshness was not verified', response.text)
++        self.assertIn('54 days before the trade', response.text)
++        self.assertIn(f'{result["total_assets"]} / {result["total_assets"]} player and pick assets', response.text)
++        self.assertNotIn('Comparable recorded quotes at the trade time', response.text)
++
++    def test_complete_exact_compatible_package_renders_recorded_totals(self):
++        for asset in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['assets']:
++            asset_id = asset['asset_id']
++            if asset_id.startswith('PICK-'):
++                year, rnd, original = asset_id.split('-')[1:]
++                self.capture(f'pick:{year}:{rnd[1:]}:{original[4:]}', kind='future_pick', seconds=0)
++            else:
++                self.capture('player:' + asset_id.removeprefix('DTOS-P-'), seconds=0)
++        response = self.f.client.get('/trades/history/' + fixtures.ROOT)
++        self.assertIn('Comparable recorded quotes at the trade time', response.text)
++        for points in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['side_totals'].values():
++            self.assertIn(f'received {points:g} Market points', response.text)
++
+     def test_conversion_does_not_price_the_original_pick(self):
+         self.capture('player:13346',value=600)
+         graph=self.f.graph()
