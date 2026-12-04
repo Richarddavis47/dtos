@@ -95,6 +95,36 @@
     return compatibility(entries, current, window);
   }
 
+  const isPick = id => /^(?:\d{4}-R\d+-\d+|pick:\d{4}:\d+:\d+)$/.test(id);
+  function tradeIdeaKey(row, kind) {
+    const p = row.proposal;
+    const sides = [p.assets_sent, p.assets_received].map(ids => {
+      const players = ids.filter(id => kind(id) !== 'pick' && !isPick(id)).sort();
+      if (players.length) return players;
+      // A pick-only return in a different class or round is a different idea.
+      return ids.map(id => id.replace(/^(\d{4}-R\d+)-\d+$/, '$1').replace(/^(pick:\d{4}:\d+):\d+$/, '$1')).sort();
+    });
+    return JSON.stringify([p.partner_roster_id, ...sides]);
+  }
+
+  function addedPick(entries) {
+    if (entries.length !== 2 || !entries[0].proposal || !entries[1].proposal ||
+        String(entries[0].proposal.partner_roster_id) !== String(entries[1].proposal.partner_roster_id)) return null;
+    for (const [base, revised] of [[0, 1], [1, 0]]) {
+      const additions = [];
+      let removed = false;
+      for (const side of ['sent', 'received']) {
+        const prior = new Set(entries[base].assets[side].map(a => a.id));
+        const next = new Set(entries[revised].assets[side].map(a => a.id));
+        removed ||= [...prior].some(id => !next.has(id));
+        for (const item of entries[revised].assets[side]) if (!prior.has(item.id)) additions.push({side, item});
+      }
+      if (!removed && additions.length === 1 && (isPick(additions[0].item.id) || additions[0].item.kind === 'pick'))
+        return {base, revised, ...additions[0]};
+    }
+    return null;
+  }
+
   function readCapital(record, scope) {
     try {
       if (!record || !Array.isArray(record.parts) || record.parts.length > 8 ||
@@ -272,6 +302,38 @@
       const focus = returnFocus?.isConnected ? returnFocus : tray.querySelector('button');
       focus?.focus({preventScroll: true});
     }
+    function appendPickChange(rows, comparison, window = 'current_week') {
+      const change = addedPick(rows);
+      if (!change) return;
+      const before = rows[change.base], after = rows[change.revised];
+      const section = node('section', null, 'tw-pick-change');
+      section.append(node('h4', 'What the added pick changed'),
+        node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ')
+          + change.item.label + ' · Exact asset ' + change.item.id));
+      const a = before.summary, b = after.summary;
+      if (a.strategy === b.strategy && comparison.supported) {
+        const delta = selectedPeriod(after, window).delta - selectedPeriod(before, window).delta;
+        section.append(node('p', 'Your lineup impact · ' + (delta === 0 ? 'unchanged' : signed(delta) + ' projected points') +
+          ' · Week' + (comparison.weeks.length === 1 ? ' ' : 's ') + comparison.weeks.join(', ')));
+        section.append(node('p', 'Recorded verdict · ' + (a.verdict === b.verdict ? 'unchanged · ' + b.verdict : a.verdict + ' → ' + b.verdict)));
+      } else {
+        section.append(node('p', 'Direct lineup or verdict comparison needs matching, supported evaluations using the same goal.'));
+        section.append(node('p', 'Recorded verdicts · ' + a.verdict + ' / ' + b.verdict));
+      }
+      const sameBasis = a.mode === b.mode && a.method === b.method &&
+        before.context?.identity?.market && before.context.identity.market === after.context?.identity?.market &&
+        (a.mode !== 'custom' || ['revision', 'market', 'baseline', 'method'].every(key =>
+          known(a.personalContext?.[key]) && a.personalContext[key] === b.personalContext?.[key]));
+      const x = a.mode === 'custom' ? a.personal : a.neutral, y = b.mode === 'custom' ? b.personal : b.neutral;
+      if (sameBasis && x?.availability === 'full' && y?.availability === 'full' &&
+          [x.sent, x.received, y.sent, y.received].every(number)) {
+        const changeInNet = (y.received - y.sent) - (x.received - x.sent);
+        section.append(node('p', (a.mode === 'custom' ? 'Custom DTOS' : 'Neutral Market') + ' · ' +
+          (changeInNet > 0 ? '+' : changeInNet < 0 ? '−' : '') + market(Math.abs(changeInNet)) + ' points in recorded net value'));
+      } else section.append(node('p', 'Net change could not be verified on the same valuation basis.'));
+      panel.append(section);
+    }
+
     function renderTargets(rows, heading) {
       const basis = options.selectedBasis();
       const result = targetCompatibility(rows, environment(), basis, comparisonWindow);
@@ -304,6 +366,7 @@
         }
         panel.append(node('h4', 'Projected starting-lineup points vs keeping your roster'), gains);
       }
+      appendPickChange(rows, result, comparisonWindow);
       const cards = node('div', null, 'tw-comparison-grid');
       const keep = node('section', null, 'tw-comparison-keep');
       keep.append(node('h4', 'Keep your roster'), node('p', result.supported ?
@@ -346,6 +409,7 @@
       panel.append(node('small', 'Analytical optimal lineups are separate from your submitted Sleeper lineup, which this view never changes.'));
       if (rows.length === 2 && (rows[0].summary.mode !== rows[1].summary.mode || rows[0].summary.method !== rows[1].summary.method))
         panel.append(node('p', 'Valuation modes or methods differ. Personal and Neutral values are separate; this view does not choose a preferred deal.'));
+      appendPickChange(rows, result);
       const grid = node('div', null, 'tw-comparison-grid'), keep = node('section', null, 'tw-comparison-keep');
       keep.append(node('h4', 'Keep the roster · no trade'), node('p', 'No players or picks exchanged. Existing depth and roster spots are unchanged by a trade.'));
       keep.append(node('p', result.supported ? 'Season ' + result.season + ' · week ' + result.week + ': ' + points(result.baseline) + ' recorded optimal-lineup points; 0.00 trade-related change.' : 'A shared supported lineup total is unavailable. No zero projection is inferred.'));
@@ -396,7 +460,7 @@
     refresh();
     return {add, refresh, open};
   }
-  const api = {recordedPeriod, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+  const api = {recordedPeriod, tradeIdeaKey, addedPick, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.DTOSOfferComparison = api;
 })();

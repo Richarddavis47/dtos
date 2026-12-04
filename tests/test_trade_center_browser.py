@@ -199,6 +199,10 @@ class TradeCenterBrowserTests(unittest.TestCase):
             self.assertEqual(page.locator("#trade-sent-chips .tw-asset").count(), 2)
             page.click("#trade-run")
             page.locator('#trade-result[data-assessment=true] > .tw-evaluation-overview').wait_for()
+            decision = page.locator('#trade-result .tw-decision-first').first
+            self.assertIn("Neutral Market", decision.inner_text())
+            self.assertIn("Goal fit", decision.inner_text())
+            self.assertIn("Selected week", decision.inner_text())
             self.assertEqual(requests[0]["assets_sent"], ["a", "p"])
             self.assertEqual(requests[0]["assets_received"], ["x", "y"])
 
@@ -230,6 +234,97 @@ class TradeCenterBrowserTests(unittest.TestCase):
             self.assertEqual(page.locator('#trade-sent-chips .tw-asset').count(), 1)
             self.assertIn('Original proposal kept', page.locator('#trade-result').inner_text())
             self.assertEqual(page.locator("body").evaluate("node => node.scrollWidth <= node.clientWidth"), True)
+            browser.close()
+
+    def test_rebuild_pick_variants_stay_reviewable_in_original_order_on_phone(self):
+        html = trade_workflow({"active_team": {"roster_id": 1, "team_name": "Active"}}, "recommended")
+        picks = [f"2028-R1-{i}" for i in range(1, 6)]
+        workspace = {
+            "workspace_context": {"binding": "fixture", "ownership_generation": "fixture"},
+            "manager_context": {"league_id": "fixture"},
+            "teams": [
+                {"roster_id": 1, "team_name": "Active", "assets": [
+                    {"asset_id": "11563", "label": "Bo Nix", "kind": "player"}]},
+                {"roster_id": 2, "team_name": "Partner", "assets": [
+                    {"asset_id": "6865", "label": "Colby Parkinson", "kind": "player"},
+                    {"asset_id": "another", "label": "Different player return", "kind": "player"},
+                    *[{"asset_id": pick, "label": pick, "kind": "pick", "season": 2028,
+                       "round": 1, "original_roster_id": index}
+                      for index, pick in enumerate(picks, 1)]]},
+            ],
+        }
+
+        def row(received, points):
+            return {
+                "workflow": "recommended",
+                "proposal": {"active_roster_id": 1, "partner_roster_id": 2,
+                             "assets_sent": ["11563"], "assets_received": received},
+                "evaluation": {
+                    "recommendation": "WORTH PURSUING", "generated_trade_eligible": True,
+                    "market_evidence": {"availability": "full", "sent": {"total": 448}, "received": {"total": points}},
+                    "decision_context": {"strategy": {"resolved": "REBUILD"}},
+                },
+            }
+
+        rows = [row(["6865", pick], 475 + index) for index, pick in enumerate(picks)]
+        rows.append(row(["another", picks[0]], 480))
+        for index, result in enumerate(rows, 1):
+            result["family_id"] = f"family-{index}"
+        with sync_playwright() as playwright:
+            browser = launch_chromium(playwright, headless=True)
+            page = browser.new_page(viewport={"width": 320, "height": 680})
+            page.set_default_timeout(8000)
+            posted = []
+            browser_errors = []
+            page.on("pageerror", lambda error: browser_errors.append(str(error)))
+
+            def transport(route):
+                url = route.request.url
+                if "/static/" in url:
+                    file = Path(url.split("dtos.test/", 1)[1])
+                    route.fulfill(body=file.read_text(), content_type=("text/css" if file.suffix == ".css" else "text/javascript") + "; charset=utf-8")
+                elif "/api/trades/workspace" in url:
+                    route.fulfill(json=workspace)
+                elif url.endswith("/api/trades/generate"):
+                    posted.append(route.request.post_data_json)
+                    route.fulfill(json={"workflow": "recommended", "count": len(rows), "results": rows})
+                elif url.endswith("/trades/recommended"):
+                    route.fulfill(body=html, content_type="text/html; charset=utf-8")
+                else:
+                    route.abort()
+
+            page.route("**/*", transport)
+            page.goto("https://dtos.test/trades/recommended")
+            page.locator("#trade-context", has_text="Active league").wait_for()
+            page.select_option("#trade-strategy", "REBUILD")
+            self.assertEqual(posted, [])
+            page.locator("#trade-find").click()
+            result = page.locator("#trade-result")
+            try:
+                result.get_by_text("Qualified recommendations · 6", exact=True).wait_for()
+            except Exception as error:
+                self.fail(f"Search did not render. Requests: {posted!r}; errors: {browser_errors!r}; "
+                          f"result: {result.text_content()!r}; wait: {error}")
+            leaders = result.locator(":scope > .tw-offer-summary")
+            self.assertEqual(leaders.count(), 2)
+            self.assertIn("Different player return", leaders.nth(1).inner_text())
+            detail = leaders.first.get_by_text("4 related package options", exact=True)
+            detail.press("Enter")
+            variants = leaders.first.locator(".tw-related-offers .tw-offer-summary")
+            variants.last.wait_for()
+            self.assertEqual(variants.count(), 4)
+            for index in range(4):
+                card = variants.nth(index)
+                self.assertIn(f"Search rank {index + 2}", card.inner_text())
+                self.assertIn(picks[index + 1], card.inner_text())
+                self.assertIn(f"{476 + index} received", card.inner_text())
+            self.assertEqual(variants.get_by_role("button", name="Review trade").count(), 4)
+            variants.last.get_by_role("button", name="Review trade").click()
+            result.get_by_role("button", name="Back to offers").click()
+            self.assertTrue(variants.last.is_visible())
+            self.assertIn("Search rank 5", variants.last.inner_text())
+            self.assertEqual([r["strategy"] for r in posted], ["REBUILD"])
+            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
             browser.close()
 
 

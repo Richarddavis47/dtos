@@ -553,7 +553,7 @@
     el('trade-apply-adjust').disabled = busy;
     for (const id of ['trade-alternatives', 'calculator-lock', 'trade-release-lock']) if (el(id)) el(id).disabled = busy;
     {
-      el('trade-balance-offer').textContent = balanceRequest ? 'Finding balancing options…' : 'Balance offer · preview options';
+      el('trade-balance-offer').textContent = balanceRequest ? 'Finding balancing options…' : 'Even out the price · preview options';
       el('trade-balance-offer').setAttribute('aria-busy', String(Boolean(balanceRequest)));
     }
     el('trade-build-own').disabled = busy && !balanceRequest;
@@ -640,8 +640,27 @@
     return valuationGauge({mode, sent: amount('sent'), received: amount('received'),
       comparison: valid ? {difference: totals[1] - totals[0], totals, scale} : null, retained});
   }
+  function appendTradeDecision(out, e, decision, retained) {
+    const summary = node('section', null, 'tw-decision-first');
+    summary.setAttribute('aria-label', 'Trade decision at a glance');
+    const custom = e.personalization?.mode === 'custom';
+    const value = custom ? e.personal_value_evidence : e.market_evidence;
+    const sent = value?.sent?.total, received = value?.received?.total;
+    const complete = value?.availability === 'full' && [sent, received].every(Number.isFinite);
+    const direction = !complete ? 'Package value is incomplete.'
+      : received > sent ? 'You receive more value.'
+      : received < sent ? 'Their team receives more value.' : 'Both sides receive equal value.';
+    summary.append(node('p', (custom ? 'Custom DTOS' : 'Neutral Market') + ' · ' + direction));
+    appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
+    const goal = decision.strategy?.resolved;
+    if (retained) summary.prepend(node('small', 'Recorded decision · NOT REVALIDATED'));
+    summary.append(node('p', (goal ? 'Goal: ' + (goalLabels[goal] || customerText(goal)) : 'Goal fit') + ' · ' + finalVerdict(e)));
+    out.append(summary);
+  }
   function evaluationOverview(e, proposal, presentation, retained, betterOffer = null, walkAway = null) {
     const header = node('section', null, 'tw-evaluation-overview');
+    const decision = decisionPresentation(e);
+    appendTradeDecision(header, e, decision, retained);
     const packages = node('div', null, 'tw-review-packages');
     for (const [title, ids, facts] of [['You send', proposal.assets_sent, presentation?.send],
                                       ['You receive', proposal.assets_received, presentation?.receive]]) {
@@ -664,8 +683,6 @@
       panel.append(node('small', 'This affects recommendations. The totals above are the sum of the individual values.'));
       header.append(panel);
     }
-    const decision = decisionPresentation(e);
-    appendCurrentLineupSummary(header, decision);
     const benefit = decision.decisive_reason || e.why_you_would_do_it;
     const cost = decision.main_cost || e.major_drawback;
     const concern = decision.partner_cost;
@@ -778,7 +795,12 @@
     const neutralGauge = gauge('Neutral Market', amounts, totals, scale, complete);
     box.prepend(neutralGauge);
     if (ownershipInvalid) box.append(node('p', 'Ownership invalid or unavailable: this retained hypothetical offer is not executable. Remove moved assets or select their current owner before balancing.', 'tw-error'));
-    box.append(node('small', 'Market value ≠ lineup impact ≠ future capital ≠ strategy fit. Evaluate separately.'));
+    const pending = el('trade-draft-decision');
+    if (pending) {
+      pending.hidden = !rows.every(row => row.length);
+      const goal = el('trade-strategy').value;
+      pending.textContent = 'Evaluate to see lineup impact and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
+    }
     let selectedValueComplete = complete, selectedValueDifference = difference;
     if (valuationMode === 'custom') {
       const values = workspace.personalization?.values || {};
@@ -828,6 +850,8 @@
         const owner = workspace.teams.find(t => t.assets.some(item => item.asset_id === id));
         const identity = node('span', null, 'tw-calculator-identity');
         identity.append(node('b', a ? label(a) : 'Ownership unavailable'), node('small', [a?.kind === 'pick' ? 'Originally ' + (team(a.original_roster_id)?.team_name || 'franchise #' + a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
+        if (a?.kind === 'pick') identity.append(node('small',
+          [a.exact_slot || 'Exact pick ' + a.asset_id, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
         row.append(identity);
         const remove = node('button', 'Remove'); remove.type = 'button'; remove.disabled = busy; remove.setAttribute('aria-label', 'Remove ' + (a ? label(a) : id) + ' from calculator'); remove.onclick = () => toggle(which, id); row.append(remove); const protection = lockDetail(id); if (protection) row.append(protection); list.append(row);
         const evidence = marketEvidence(a); if (evidence) list.append(evidence);
@@ -1178,8 +1202,15 @@
             const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
             return {id, label: packageText([id], presented, true).slice(0,512)};
           }
-          const a = asset(id), pick = a?.kind === 'pick' ? ` · ${a.season} round ${a.round} · Original franchise: ${team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'}` : '';
-          return {id, label: String((a ? label(a) : id) + pick).slice(0,512), ...(pin && a?.kind === 'pick' ? {kind: 'pick'} : {})};
+          const a = asset(id);
+          const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
+          const pick = a?.kind === 'pick' ? [
+            a.season + ' round ' + a.round,
+            'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
+            fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
+          ] : [];
+          const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
+          return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
         });
       }
       const depth = {}, capacity = {};
@@ -1532,7 +1563,7 @@
       }
       out.append(...document.body.childNodes);
       if (!previousContainer && e.decision_context?.strategy?.selection_required) strategyAction(out);
-      const balanceLink = node('a', 'Options to balance this trade', 'ds-action'); balanceLink.href = '#trade-balancing';
+      const balanceLink = node('a', 'See ways to even out the price', 'ds-action'); balanceLink.href = '#trade-balancing';
       if (!previousContainer) out.querySelector('.dtos-explanation > p')?.after(balanceLink);
       if (e.legality?.execution_status && !retained && (!incomplete || e.legal === false || e.legality.execution_status === 'REQUIRES ROSTER RESOLUTION')) out.append(node('p', e.legality.execution_status));
     } else {
@@ -1739,7 +1770,7 @@
     if (walkAway ? session.originWorkflow !== 'trade_for' || !original.assets_received.includes(session.requiredIncomingAsset)
       : evaluation.generated_trade_eligible !== false || !(evaluation.recommendation || evaluation.decision_context?.blocker)) return null;
     const panel = node('section', null, 'tw-trade-essentials ' + (walkAway ? 'tw-walk-away' : 'tw-better-offer'));
-    const search = node('button', walkAway ? 'What can I afford to add?' : 'Show me a better offer', 'ds-action'); search.type = 'button';
+    const search = node('button', walkAway ? 'What can I afford to add?' : 'Find a better deal for both teams', 'ds-action'); search.type = 'button';
     search.dataset.betterOfferAction = 'true'; search.disabled = busy;
     const status = node('p'); status.setAttribute('role', 'status'); status.hidden = true;
     const results = node('div', null, walkAway ? null : 'tw-revision-grid'); results.hidden = true;
@@ -1983,7 +2014,7 @@
     if (!supplied) return null;
     return boundedEvidence(Object.fromEntries(['send', 'receive'].map(side => [side,
       Array.isArray(supplied[side]) ? supplied[side].slice(0, 32).map(item => Object.fromEntries(
-        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'pick_tier_label', 'pick_price_label'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
+        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'exact_slot', 'pick_tier_label', 'pick_price_label'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
   }
   function packageText(ids, presented, retained = false) {
     return ids.map(id => {
@@ -1992,13 +2023,13 @@
       if (retained) {
         if (original?.kind !== 'pick') return name;
         return name + ' · ' + (original.year || 'Year not recorded') + ' round ' + (original.round || 'not recorded')
-          + ' · original franchise #' + (original.original_franchise || 'not recorded') + (original.pick_tier_label ? ' · At assessment: ' + [original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
+          + ' · original franchise #' + (original.original_franchise || 'not recorded') + (original.pick_tier_label || original.exact_slot ? ' · At assessment: ' + [original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
       }
       if (current?.kind !== 'pick') return name;
       const origin = team(current.original_roster_id)?.team_name || 'Franchise ' + current.original_roster_id;
       const captured = original?.pick_tier_label ? original : current;
       return [name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')',
-        captured.pick_tier_label, captured.pick_price_label].filter(Boolean).join(' · ');
+        captured.exact_slot, captured.pick_tier_label, captured.pick_price_label].filter(Boolean).join(' · ');
     }).join(' + ') || 'None';
   }
   function valuationSummary(e) {
@@ -2009,13 +2040,14 @@
       : e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'method not recorded';
     return (personal ? 'Your Custom values · ' + method : 'Neutral Market') + ': ' + side('sent') + ' sent / ' + side('received') + ' received';
   }
-  function appendCurrentLineupSummary(card, decision) {
+  function appendCurrentLineupSummary(card, decision, selectedWeek) {
     const effects = node('div', null, 'tw-offer-effects'); effects.setAttribute('aria-label', 'Projected lineup effects');
     for (const [side, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
       const period = (side === 'active' ? decision.lineup_comparisons : decision.partner_lineup_comparisons)?.current_week;
       const verified = period && ['supported', 'provisional'].includes(period.state) && typeof period.delta === 'number' && Number.isFinite(period.delta);
-      const text = verified ? 'Week ' + (period.weeks || []).join(', ') + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
-        : 'Projected lineup change not established';
+      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : selectedWeek ? 'Week ' + selectedWeek : 'Selected week';
+      const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
+        : week + ': projected lineup change could not be verified.';
       const row = node('p'); row.append(node('b', title + ': '), document.createTextNode(text)); effects.append(row);
     }
     card.append(effects);
@@ -2024,7 +2056,7 @@
     if (!e.explanation_html) return [];
     return [...new Set(Array.from(parsedExplanation(e).querySelectorAll('.dtos-explanation > .tw-lineup-warning')).map(p => p.textContent.trim()).filter(Boolean))];
   }
-  function offerCard(row, preview = false) {
+  function offerCard(row, preview = false, grouped = false) {
     const context = assessmentContext(row), retained = Boolean(contextQualification(context, row.proposal));
     assessedOfferContexts.set(row, context);
     const e = row.evaluation || row.proposal.preview_assessment || {}, decision = decisionPresentation(e);
@@ -2044,6 +2076,7 @@
     if (preview) card.append(evaluationOverview(e, row.proposal, row.proposal_presentation || row.proposal.preview_presentation, retained,
       retained || session.originWorkflow !== 'trade_for' ? null : betterOfferControl(e, row.proposal, context),
       retained ? null : betterOfferControl(e, row.proposal, context, true)));
+    if (!preview && !balance) appendTradeDecision(card, e, decision, retained);
     if (!preview) card.append(node('p', 'You send: ' + packageText(row.proposal.assets_sent, (row.proposal_presentation || row.proposal.preview_presentation)?.send, retained), 'tw-offer-package'),
       node('p', 'You receive: ' + packageText(row.proposal.assets_received, (row.proposal_presentation || row.proposal.preview_presentation)?.receive, retained), 'tw-offer-package'));
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
@@ -2061,7 +2094,7 @@
       }).map(line => line.replace(/ · Season (\d+) · Week (\d+): /, ' · week $2: '));
       lead.append(node('p', 'Availability and depth: ' + cautions.length + ' player-specific caution' + (cautions.length === 1 ? '' : 's') + '. ' + material.join(' ') + ' Full player details in Review trade.', 'tw-risk-summary'));
     }
-    if (!preview) appendCurrentLineupSummary(lead, decision);
+    if (!preview && balance) appendCurrentLineupSummary(lead, decision);
     const balanceShown = balance ? balanceMarketDisplay(balance, 'suggested') : null;
     lead.append(node('p', balanceShown ? (balance.valuation_context?.startsWith('Custom') ? 'Your personal valuation' : 'Current Market') + ': You send ' + balanceShown.sent + ' / You receive ' + balanceShown.received + '. Difference: ' + balanceShown.gap + '.' : valuationSummary(e), 'tw-offer-market'));
     card.append(lead);
@@ -2123,7 +2156,7 @@
     addComparisonControl(actions, row, context, true, true);
     for (const id of [...row.proposal.assets_sent, ...row.proposal.assets_received]) { const protection = lockDetail(id); if (protection) actions.append(protection); }
     card.append(actions);
-    if (row.variants?.length) {
+    if (!grouped && row.variants?.length) {
       const variants = node('div'); for (const variant of row.variants) variants.append(offerCard(variant)); card.append(disclosure('Related package options', variants));
     }
     return card;
@@ -2205,6 +2238,45 @@
     }
     if (body.search_evidence) { const detail = node('details'); detail.append(node('summary', 'Technical search details'), node('pre', JSON.stringify(body.search_evidence, null, 2))); out.append(detail); }
   }
+  const expandedTradeIdeas = new WeakMap();
+  function appendRankedOffers(out, rows, originalOrder = rows) {
+    if (!rows.length) return;
+    if (!expandedTradeIdeas.has(originalOrder)) expandedTradeIdeas.set(originalOrder, new Set());
+    const expanded = expandedTradeIdeas.get(originalOrder);
+    const groups = new Map();
+    rows.forEach((row, index) => {
+      const key = window.DTOSOfferComparison.tradeIdeaKey(row, id => asset(id)?.kind);
+      const entries = groups.get(key) || [];
+      const rank = originalOrder.indexOf(row) + 1 || index + 1;
+      entries.push({row, rank, variant: 0});
+      for (const [variant, related] of (row.variants || []).entries()) {
+        entries.push({row: related, rank, variant: variant + 1});
+      }
+      groups.set(key, entries);
+    });
+    const view = ({row, rank, variant}) => {
+      const card = offerCard(row, false, true);
+      card.prepend(node('small', 'Search rank ' + rank + (variant ? ' · Variant ' + variant : ''), 'tw-result-rank'));
+      return card;
+    };
+    for (const [key, entries] of groups) {
+      const first = view(entries[0]);
+      if (entries.length > 1) {
+        const related = node('div', null, 'tw-related-offers');
+        const detail = disclosure((entries.length - 1) + ' related package ' + (entries.length === 2 ? 'option' : 'options'), related);
+        const sync = () => {
+          if (!detail.open) { expanded.delete(key); return; }
+          expanded.add(key);
+          if (!related.childElementCount) related.append(...entries.slice(1).map(view));
+        };
+        detail.open = expanded.has(key);
+        if (detail.open) sync();
+        detail.addEventListener('toggle', sync);
+        first.append(detail);
+      }
+      out.append(first);
+    }
+  }
   function showOffers(body, isBalance, search) {
     displayedSearch = search;
     offers(body, isBalance, search);
@@ -2232,13 +2304,11 @@
       const other = (body.results || []).filter(row => !qualifiedOffer(row));
       out.append(node('h3', qualified.length ? `Qualified recommendations · ${qualified.length}` : 'No qualified recommendations'));
       if (!qualified.length) out.append(node('p', customerText(body.quiet_state) || 'No offer is endorsed as Worth Pursuing in this search. Optional or limited offers are shown separately.'));
-      for (const row of qualified) {
-        out.append(offerCard(row));
-      }
+      appendRankedOffers(out, qualified, body.results);
       if (other.length) {
         const section = node('section'); section.setAttribute('aria-label', 'Other evaluated offers · not qualified');
         section.append(node('h3', 'Other evaluated offers · not qualified'));
-        for (const row of other) section.append(offerCard(row));
+        appendRankedOffers(section, other, body.results);
         out.append(section);
       }
       const bounds = new Set(['BOUNDED_PLAYER_AND_CAPITAL_DISCOVERY', 'NOT_EXHAUSTIVE_DYNASTY_OR_PICK_OPPORTUNITY_SEARCH']);
@@ -2258,14 +2328,15 @@
       for (const market of body.markets) {
         out.append(node('h3', team(market.counterparty_roster_id)?.team_name || 'Counterparty'),
           node('p', market.buyer_rationale?.explanation || 'Review the shared counterparty evidence.'));
-        for (const row of market.returns) out.append(offerCard(row));
+        appendRankedOffers(out, market.returns);
       }
       searchDetails(body, out);
       return;
     }
     if (!body.results?.length) { message(body.conflict_explanation || body.quiet_state || 'No credible adjustment found. Your proposal is unchanged.'); searchDetails(body, el('trade-result')); return; }
     const out = el('trade-result'); out.hidden = false; out.replaceChildren();
-    for (const row of body.results) out.append(offerCard(row));
+    if (!isBalance && search) appendRankedOffers(out, body.results);
+    else for (const row of body.results) out.append(offerCard(row));
     searchDetails(body, out);
   }
   function qualifiedOffer(row) {
