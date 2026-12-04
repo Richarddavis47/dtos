@@ -624,7 +624,7 @@
     return panel;
   }
   function missingPricesLink() {
-    const link = node('a', 'See missing prices');
+    const link = node('a', 'See missing prices', 'btn');
     link.href = '/account/my-dtos#personal-compatibility';
     return link;
   }

@@ -36,9 +36,12 @@
       if (result.csrf_token !== prior.csrf_token || JSON.stringify(result.account_scope) !== JSON.stringify(prior.account_scope)) throw new Error('Your session or league changed. Reload rankings.');
       const preview = result.method_preview; pendingMethodPreview = preview;
       const box = el('personal-method-comparison'); box.replaceChildren();
-      for (const [label, method] of [['Current', preview.current], ['Proposed', preview.proposed]]) {
-        box.append(node('p', `${label}: ${method.label} · ${method.personal_value_count} personal values · ${method.owned_value_count} for your saved assets.`));
-        if (method.unpriced_count) box.append(node('p', `${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
+      const methods = [['Current', preview.current], ['Proposed', preview.proposed]];
+      for (const [label, method] of methods) {
+        box.append(node('p', `${label}: ${method.label} · ${method.personal_value_count} personal values (${method.owned_value_count} on your roster).`));
+      }
+      for (const [label, method] of methods) {
+        if (method.unpriced_count) box.append(node('p', `${label}: ${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
       }
       if (preview.proposed.missing_quote_count) box.append(node('p', `Saved assets missing a compatible Market quote: ${preview.proposed.missing_quote_count}.`));
       const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Source ${preview.source_generation} · ${preview.generated_at || 'Publication time not supplied'} · ranking revision ${preview.ranking_revision}`)); box.append(source);
