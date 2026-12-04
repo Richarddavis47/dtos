@@ -351,7 +351,8 @@ class TradeNewsBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator(".news-card:visible").count(), 6)
                     last = page.locator('[data-news-trade="unknown"]')
                     self.assertIn("Unpriced", last.text_content())
-                    self.assertIn("Market edge unavailable", last.inner_text())
+                    self.assertIn("Current Market edge unavailable", last.inner_text())
+                    self.assertNotIn("source time unknown", last.inner_text())
                     self.assertEqual(last.locator(".news-bar").count(), 0)
                     self.assertEqual(page.locator(".news-evaluation[open]").count(), 0)
                     self.assertLessEqual(

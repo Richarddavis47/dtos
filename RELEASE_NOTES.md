@@ -1,3 +1,9 @@
+## v1.22.88 / build 2303 — Clearer history and trade evidence
+
+- The History index shows the prepared archive status, standings week and recorded coverage.
+- Completed trades distinguish eligible individual quotes from comparable package totals and explain withheld totals.
+- Home trade cards label the current Market snapshot and keep source qualifications in pricing details.
+
 ## v1.22.87 / build 2302 — Market comparison evidence
 
 - Show the provider behind the dated Market price comparison, including comparisons between two saved prices.

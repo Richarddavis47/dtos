@@ -55,13 +55,13 @@ def _market_edge(card):
     elif not all(side["received"] for side in sides):
         reason = "A received package could not be established for both franchises."
     elif not card["complete"]:
-        reason = "One or more assets lack comparable Market values."
+        reason = "Comparable prices for both sides could not be verified in the current snapshot."
     elif not card.get("valuation_at"):
-        reason = "The date of the Market valuation could not be verified."
+        reason = "The current snapshot date could not be verified."
     else:
         reason = None
     if reason:
-        return ('<p class="news-advantage"><b>Market edge unavailable.</b> '
+        return ('<p class="news-advantage"><b>Current Market edge unavailable.</b> '
                 + _safe(reason) + '</p>')
 
     left, right = sides
@@ -74,7 +74,7 @@ def _market_edge(card):
     stamp = card["valuation_at"]
     date = datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")
     return (f'<div class="news-edge" data-edge="{favored}">'
-            f'<p class="news-market-label">Market edge · <time datetime="{escape(stamp, quote=True)}">{date}</time></p>'
+            f'<p class="news-market-label">Current Market edge · <time datetime="{escape(stamp, quote=True)}">{date}</time></p>'
             f'<div class="news-bar" aria-hidden="true" style="--share:{share:.3f}%"><span></span></div>'
             f'<p class="news-advantage"><b>{_safe(verdict)}</b></p></div>')
 
@@ -390,8 +390,8 @@ def render_news(model, *, viewer=None, compact=False):
         )
         if compact:
             compact_notes = ('<p>Compares what each team received using one current Market snapshot. '
-                             'Trade-date prices, roster fit and later results are separate.</p>')
-            body = (heading + _market_edge(card) + qualifications
+                             'Trade-date prices and their sources are available in the original trade where supported.</p>')
+            body = (heading + _market_edge(card)
                     + '<details class="news-evaluation"><summary>Why this edge</summary>'
                     + compact_notes + partial + received_sides + complete_assets
                     + "".join(_evaluation(s) for s in card["sides"])
@@ -419,7 +419,9 @@ def render_news(model, *, viewer=None, compact=False):
             )
             + "</p><p>"
             + _safe(card["pricing_state"])
-            + "</p><ul>"
+            + "</p>"
+            + (qualifications if compact else "")
+            + "<ul>"
             + "".join(pricing_details)
             + "</ul><p>Shared current snapshot: <code>"
             + _safe(card["snapshot"])

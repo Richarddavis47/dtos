@@ -208,6 +208,7 @@ class SeasonArchiveTests(unittest.TestCase):
         self.assertEqual(len(changed["picks"]), 2)
 
     def test_active_archive_uses_scoped_prepared_order_while_retained_history_is_sparse(self):
+        from tests.test_history_progress_presentation import progress_contract
         from tests.test_standings_positioning import source_fixture
         from src.core.history_context.store import CanonicalHistoryStore
         from src.core.history_context.season_cache import SleeperSeasonCache
@@ -220,6 +221,10 @@ class SeasonArchiveTests(unittest.TestCase):
             league_id="L", page=lambda title, body: HTMLResponse(body),
         ))
         with (patch("services.history.historical_store", store),
+              patch("routes.history.import_status", return_value={
+                  "jobs": [], "canonical_history_progress": progress_contract(),
+              }),
+              patch("routes.history.import_completeness", return_value={"status": "complete"}),
               patch("src.core.history_context.store.sleeper_season_cache",
                     SleeperSeasonCache(Path(self.temporary.name) / "seasons")), TestClient(app) as client):
             active = client.get("/api/history/seasons/2026").json()
@@ -230,6 +235,14 @@ class SeasonArchiveTests(unittest.TestCase):
                              active["standings"])
             rendered = client.get("/history/2026").text
             self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Verified season achievements"))
+            index = client.get("/history")
+            self.assertEqual(index.status_code, 200)
+            self.assertIn('href="/history/2026"', index.text)
+            self.assertIn("<b>In progress</b>", index.text)
+            self.assertIn("Standings through Week 4", index.text)
+            if active["weeks"]:
+                self.assertIn(f'{active["counts"]["matchups"]} recorded matchups across {len(active["weeks"])} weeks', index.text)
+            self.assertNotIn("2026 pending provider evidence", index.text.split('<details', 1)[0])
             self.assertLess(rendered.index("Standings through Week 4"), rendered.index("Pending / unavailable"))
             self.assertEqual(client.get("/api/history/seasons/2025").status_code, 404)
             from copy import deepcopy
@@ -237,7 +250,15 @@ class SeasonArchiveTests(unittest.TestCase):
             final["league"]["status"] = "complete"
             store.update_current("L", final)
             self.assertIn("Final recorded standings through Week 4", client.get("/history/2026").text)
+            self.assertIn("<b>Complete</b>", client.get("/history").text)
             self.assertEqual(client.get("/api/history/seasons/2027").status_code, 404)
+            empty = deepcopy(data)
+            empty["league"]["status"] = "pre_draft"
+            empty["teams"] = []
+            empty.pop("season_matchups")
+            empty["matchups"] = []
+            store.update_current("L", empty)
+            self.assertIn("No prepared standings, results or transactions", client.get("/history").text)
 
     def test_completed_retained_archive_withholds_an_unresolved_tie(self):
         self.store = HistoricalStore(Path(self.temporary.name) / "final.sqlite3")
