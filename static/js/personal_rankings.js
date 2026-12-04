@@ -6,20 +6,30 @@
   const el = id => document.getElementById(id), PAGE_SIZE = 25;
   let state = null, page = 0, busy = false, ready = false, requestSequence = 0, controller = null, drag = null, pendingRemoval = null, compatibilityFragmentFocused = false;
   const openRows = new Set();
-  let pendingMethodPreview = null;
+  let pendingMethodPreview = null, methodPreviewOrigin = null;
   function closeMethodPreview() {
     pendingMethodPreview = null;
     if (el('personal-method-dialog').open) el('personal-method-dialog').close();
   }
-  async function previewMethod() {
+  function cancelMethodPreview() {
+    closeMethodPreview();
+    methodPreviewOrigin?.focus();
+  }
+  async function previewMethod(event) {
     if (busy || !ready || !state?.initialized) return;
+    methodPreviewOrigin = event.currentTarget;
+    const methods = el('personal-method-select');
+    const target = methodPreviewOrigin.id === 'personal-compatibility-preview'
+      ? Array.from(methods.options).find(option => option.value !== state.method)?.value
+      : methods.value;
+    if (!target) return;
     const prior = state, sequence = ++requestSequence;
     busy = true; error(''); render(); status('Comparing methods with the current Market evidence…');
     try {
       const response = await fetch('/api/my-dtos', {method: 'POST', credentials: 'same-origin', cache: 'no-store',
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': prior.csrf_token},
         body: JSON.stringify({command: 'method_preview', expected_revision: prior.revision,
-          market_generation: prior.generation, context: prior.context, valuation_method: el('personal-method-select').value})});
+          market_generation: prior.generation, context: prior.context, valuation_method: target})});
       const result = await response.json();
       if (sequence !== requestSequence) return;
       if (!response.ok) throw new Error(result.message || result.detail || 'Comparison could not load. Retry rankings.');
@@ -103,6 +113,21 @@
       (!position || String(row.position || (row.asset_type === 'pick' ? 'PICK' : '')).toUpperCase() === position)
       && (!search || [row.label, row.asset_id, row.original_franchise_name, row.year, row.season].filter(Boolean).join(' ').toLocaleLowerCase().includes(search)));
   }
+  function assetAnchor(id) { return 'personal-asset-' + encodeURIComponent(id); }
+  function revealAsset(id) {
+    let index = filtered().findIndex(({row}) => rowId(row) === id);
+    if (index < 0) {
+      el('personal-search').value = '';
+      el('personal-position').value = '';
+      index = filtered().findIndex(({row}) => rowId(row) === id);
+    }
+    if (index < 0) return;
+    page = Math.floor(index / PAGE_SIZE);
+    render();
+    const row = rowFor(id);
+    row.focus({preventScroll: true});
+    row.scrollIntoView({block: 'center'});
+  }
   function button(text, accessible, operation, focusKey) {
     const control = node('button', text, 'btn'); control.type = 'button'; control.setAttribute('aria-label', accessible);
     if (focusKey) control.dataset.focusKey = focusKey;
@@ -128,13 +153,22 @@
   function renderCompatibility() {
     const issues = state?.compatibility_issues || [], container = el('personal-compatibility');
     container.hidden = !issues.length;
-    el('personal-compatibility-summary').textContent = `Review ${issues.length} ${issues.length === 1 ? 'asset' : 'assets'} needing attention${issues.length ? ': ' + (issues[0].label || issues[0].asset_id) + (issues.length > 1 ? ' and others' : '') : ''}`;
+    el('personal-compatibility-summary').textContent = `See missing prices · ${issues.length} ${issues.length === 1 ? 'input' : 'inputs'}`;
+    el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
+      ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
+      : 'Absolute Slot uses the full set of Market prices for your saved board. A missing input below can leave other assets without a Custom value even when they have a Neutral price.';
+    el('personal-compatibility-preview').disabled = busy || !ready || !state.initialized;
     el('personal-compatibility-retry').disabled = busy || !ready;
     el('personal-compatibility-counts').textContent = `${state.saved_asset_count ?? (state.rows || []).filter(row => row.custom_ranked).length} assets in your saved order · ${state.eligible_asset_count ?? (state.rows || []).filter(row => row.identity_available !== false).length} currently eligible Market assets. These counts can differ; new eligible assets are not added to your saved order automatically.`;
     const list = el('personal-compatibility-issues'); list.replaceChildren();
     for (const issue of issues) {
       const item = node('li', null, 'personal-compatibility-issue');
       item.append(node('strong', issue.label || issue.asset_id), node('p', issue.reason));
+      const rowLink = node('a', `Go to saved rank #${issue.saved_rank}`);
+      rowLink.href = '#' + encodeURIComponent(assetAnchor(issue.asset_id));
+      rowLink.setAttribute('aria-label', `Go to saved rank #${issue.saved_rank}, ${issue.label || issue.asset_id}`);
+      rowLink.addEventListener('click', event => { event.preventDefault(); revealAsset(issue.asset_id); });
+      item.append(rowLink);
       const identity = node('details', null, 'personal-asset-identity'); identity.append(node('summary', 'Exact asset identity'), node('p', issue.asset_id)); item.append(identity);
       item.append(node('p', issue.retryable
         ? 'Its evidence may return. Retry to check the latest prepared Market list; no saved rankings change.'
@@ -205,6 +239,7 @@
     for (const {row, index} of rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
       const id = rowId(row), label = row.label || id, rank = index + 1, editable = initialized && custom && row.custom_ranked !== false;
       const item = node('li', null, 'personal-row'); item.dataset.assetId = id; item.dataset.overallRank = String(rank); item.dataset.customRanked = String(row.custom_ranked === true); item.value = rank;
+      item.id = assetAnchor(id); item.tabIndex = -1;
       const header = node('div', null, 'personal-row-heading');
       let details;
       const handle = button('↕', `Reorder or drag ${label} to another overall position`, () => { details.open = !details.open; }, `${id}:drag`);
@@ -313,9 +348,10 @@
   el('personal-neutral').onclick = () => { if (!state?.initialized) { status('Neutral DTOS is active. No saved rankings were created.'); return; } command('mode', {mode: 'neutral'}, ''); };
   el('personal-custom').onclick = () => state?.initialized ? command('mode', {mode: 'custom'}, '') : command('initialize', {}, '');
   el('personal-method-preview').onclick = previewMethod;
+  el('personal-compatibility-preview').onclick = previewMethod;
   el('personal-method-select').onchange = closeMethodPreview;
-  el('personal-method-cancel').onclick = () => { closeMethodPreview(); el('personal-method-preview').focus(); };
-  el('personal-method-dialog').addEventListener('cancel', () => { pendingMethodPreview = null; requestAnimationFrame(() => el('personal-method-preview').focus()); });
+  el('personal-method-cancel').onclick = cancelMethodPreview;
+  el('personal-method-dialog').addEventListener('cancel', event => { event.preventDefault(); cancelMethodPreview(); });
   el('personal-method-confirm').onclick = () => {
     const preview = pendingMethodPreview;
     if (preview) command('valuation_method', {valuation_method: preview.proposed.method, preview_token: preview.preview_token, confirmation: 'APPLY VALUATION METHOD'});

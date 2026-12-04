@@ -102,11 +102,11 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 <div id="personal-recovery" class="personal-actions" hidden><button class="btn" id="personal-retry" type="button">Retry rankings</button><a class="btn" href="/market">Check Market</a><a class="btn" href="/trades">Use Neutral Trade</a></div>
 <p id="personal-warnings" class="personal-qualification" hidden></p>
 <details id="personal-warning-details" class="personal-explanation" hidden><summary>Personal value limits</summary><ul id="personal-warning-list"></ul></details>
-<details id="personal-compatibility" class="personal-explanation personal-compatibility" hidden><summary id="personal-compatibility-summary">Review assets needing attention</summary>
-<p>Your saved order, tiers and Target/Avoid/Protect choices are intact. Missing prices can affect other personal rank values. Any personal values that can still be verified remain usable; calculations needing unresolved values stay paused. Neutral Trade remains available.</p>
+<details id="personal-compatibility" class="personal-explanation personal-compatibility" hidden><summary id="personal-compatibility-summary">See missing prices</summary>
+<p id="personal-compatibility-method"></p>
 <p id="personal-compatibility-counts" class="muted"></p>
 <ul id="personal-compatibility-issues" class="personal-compatibility-issues"></ul>
-<div class="personal-actions"><button class="btn" id="personal-compatibility-retry" type="button">Retry asset evidence</button><a class="btn" href="/trades">Use Neutral Trade</a></div>
+<div class="personal-actions"><button class="btn" id="personal-compatibility-preview" type="button" disabled>Preview other method</button><button class="btn" id="personal-compatibility-retry" type="button">Retry asset evidence</button><a class="btn" href="/trades">Use Neutral Trade</a></div>
 </details>
 <p id="personal-results-count" class="muted"></p>
 <details id="personal-settings" class="personal-explanation"><summary>Ranking settings &amp; explanation</summary>
