@@ -1,3 +1,8 @@
+## v1.22.87 / build 2302 — Market comparison evidence
+
+- Show the provider behind the dated Market price comparison, including comparisons between two saved prices.
+- Count repeated records from a single observation time once when measuring price movement. Zero change requires separate observation times.
+
 ## v1.22.86 / build 2301 — Front Office trade partners
 
 - See how each franchise’s modeled depth could address the other team’s lineup needs. If evidence cannot distinguish partners, Front Office shows the gap without a fallback rating.

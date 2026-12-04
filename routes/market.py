@@ -92,11 +92,14 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
         return (f'{count} retained {checkpoint_word} · observed range '
                 f'{escape(available(trend["observed_low"]))}–{escape(available(trend["observed_high"]))}')
     if trend.get('comparison_reasons') or trend.get('magnitude') is None:
-        excluded = (trend.get('provenance') or {}).get('excluded_evidence_count')
+        provenance = trend.get('provenance') or {}
+        excluded = provenance.get('excluded_evidence_count')
         record_word = 'record' if excluded == 1 else 'records'
         qualification = (f' {excluded} retained {record_word} could not be used as eligible dated prices in this comparison.'
                          if isinstance(excluded, int) and excluded > 0 else '')
-        return (f'{count} dated {checkpoint_word} available to this comparison. '
+        timing = (' These checkpoints share one observation time.'
+                  if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
+        return (f'{count} dated {checkpoint_word} available to this comparison.{timing} '
                 'There is not enough compatible dated evidence to show a numerical change; '
                 'missing history does not mean the value stayed the same.' + qualification)
     scope = ('Saved price to latest update' if trend.get('comparison_scope') == 'historical_to_current'
@@ -104,10 +107,12 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
     magnitude = trend.get('magnitude')
     units = 'Market points' if trend.get('comparison_units') == '0-1000' else str(trend.get('comparison_units') or 'observed units')
     movement = f'{magnitude:+,.2f} {escape(units)}' if magnitude is not None else 'Movement unavailable'
+    providers = ', '.join(trend.get('comparison_providers') or ())
+    source = f'Comparison source: {escape(providers)}. ' if providers else ''
     return (f'{scope} · {movement} · {count} retained {checkpoint_word}. '
             f'{escape(readable_time(trend.get("comparison_start_at")))} → '
             f'{escape(readable_time(trend.get("comparison_end_at")))}. '
-            f'{escape(str(trend.get("current_qualification") or ""))}')
+            f'{source}{escape(str(trend.get("current_qualification") or ""))}')
 
 
 def _trend_checkpoint_details(trend: dict[str, Any]) -> str:

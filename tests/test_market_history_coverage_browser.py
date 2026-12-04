@@ -31,7 +31,8 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
                 for league in ('1314695233040052224','1319750579458686976'):
                     for width,height in ((320,432),(375,667),(390,844),(1280,900)):
                         with self.subTest(league=league,width=width):
-                            f = MarketHistoryFixture(self,league=league,page=dtos_app.page)
+                            f = MarketHistoryFixture(self,league=league,page=dtos_app.page,
+                                                     superflex=league == '1314695233040052224')
                             page = browser.new_page(viewport={'width':width,'height':height})
                             page.on('pageerror',lambda error:errors.append(str(error)))
                             def transport(route):
@@ -78,6 +79,7 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
                                     self.assertEqual(preview.locator('tbody tr').count(),3)
                                     self.assertIn('+120.00 Market points',page.locator('body').inner_text())
                                     self.assertIn('Current Market price provider',page.locator('body').text_content())
+                                    self.assertIn('Comparison source: FantasyCalc',page.locator('body').inner_text())
                                     self.assertNotIn('Participating provider',page.locator('body').text_content())
                                     for point in admitted['checkpoints']:
                                         row = preview.locator('tr[data-observation-id="'+point['observation_id']+'"]')

@@ -180,12 +180,12 @@ class MarketTrendService:
                 self._cache.move_to_end(cache_key)
                 return cached.public(compact=compact)
         reasons = comparison_reasons(observations)
-        by_time: dict[datetime, float] = {}
+        by_time: dict[datetime, dict[str, Any]] = {}
         for row in observations:
             stamp, value = _stamp(row["observed_at"]), float(row["value"])
-            if not isfinite(value) or (stamp in by_time and by_time[stamp] != value):
+            if stamp in by_time and float(by_time[stamp]["value"]) != value:
                 reasons += ("TIME_ORDER_UNAVAILABLE",)
-            by_time[stamp] = value
+            by_time.setdefault(stamp, row)
             source_ids = row.get("source_generations") or {}
             if row.get("source_generation_conflict"):
                 reasons += ("CONFLICTING_SOURCE_GENERATION",)
@@ -204,7 +204,10 @@ class MarketTrendService:
             and comparison_identity(current_semantics or {}) == comparison_identity(observations[-1])
             and not comparison_reasons([observations[-1], current_semantics or {}])
         )
-        historical_values = [] if reasons else [float(row["value"]) for row in observations]
+        # Multiple retained records can describe the same instant. Keep the
+        # records for audit, but count each instant once in the comparison.
+        distinct_observations = list(by_time.values())
+        historical_values = [] if reasons else [float(row["value"]) for row in distinct_observations]
         values = historical_values + ([float(current_value)] if current_comparable and not reasons else [])
         direction, magnitude, volatility = self._direction(values)
         if reasons:
@@ -213,7 +216,7 @@ class MarketTrendService:
         if observations:
             latest_age = max(0, ((_stamp(boundary) if explicit_boundary else now)
                                  - _stamp(observations[-1]["observed_at"])).days)
-        score, confidence, coverage = self._confidence(observations, latest_age)
+        score, confidence, coverage = self._confidence(distinct_observations, latest_age)
         if reasons:
             score, confidence, coverage = 0, "unavailable", "not_comparable"
         material = max(25.0, abs(values[0]) * 0.03) if values else 25.0
@@ -261,6 +264,7 @@ class MarketTrendService:
             comparison_start_at=observations[0]["observed_at"] if values else None,
             comparison_units=((observations[0].get("comparison_semantics") or {}).get("value_scale")
                               if values else None),
+            comparison_providers=tuple(observations[0].get("providers") or ()) if magnitude is not None else (),
             comparison_end_at=(current_evidence_at if current_comparable and not reasons
                                else observations[-1]["observed_at"] if values else None),
             current_qualification=(
@@ -282,6 +286,7 @@ class MarketTrendService:
                 "undated_observations_excluded_from_chronology": invalid_temporal_count,
                 "current_endpoint_comparable": current_comparable and not reasons,
                 "excluded_evidence_count": len(raw_observations) - len(observations),
+                "distinct_observation_times": len(distinct_observations),
                 "current_evidence": current_semantics,
             },
         )
