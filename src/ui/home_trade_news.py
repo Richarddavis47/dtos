@@ -55,9 +55,9 @@ def _market_edge(card):
     elif not all(side["received"] for side in sides):
         reason = "A received package could not be established for both franchises."
     elif not card["complete"]:
-        reason = "Comparable prices for both sides could not be verified in the current snapshot."
+        reason = "One or more assets lack comparable Market values in the current snapshot."
     elif not card.get("valuation_at"):
-        reason = "The current snapshot date could not be verified."
+        reason = "The date of the current Market valuation could not be verified."
     else:
         reason = None
     if reason:
