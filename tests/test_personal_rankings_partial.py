@@ -76,7 +76,7 @@ class PartialSlotProofTests(unittest.TestCase):
         self.assertEqual(result['values'], {})
         self.assertEqual([(issue['asset_id'], issue['saved_rank']) for issue in result['compatibility_issues']],
                          [('pick:2029:3:2', 2)])
-        preview = personal_values({**doc, 'valuation_method': RELATIVE_METHOD}, universe)
+        preview = personal_values({**doc, 'schema': 2, 'valuation_method': RELATIVE_METHOD}, universe)
         self.assertEqual(preview['values'], {'player:9509': 821, 'player:6770': 773})
         self.assertEqual(preview['compatibility_issues'], result['compatibility_issues'])
         evidence('priced-offer-missing-exact-input', {
