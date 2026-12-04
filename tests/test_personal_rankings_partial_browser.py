@@ -49,6 +49,30 @@ class PartialCustomBrowserTests(unittest.TestCase):
                             self.assertNotEqual(disclosure.evaluate('e=>getComputedStyle(e).outlineStyle'), 'none')
                             disclosure.press('Enter')
                             self.assertTrue(page.locator('#personal-compatibility').evaluate('e=>e.open'))
+                            self.assertIn('See missing prices', disclosure.inner_text())
+                            issues = page.locator('#personal-compatibility-issues > li')
+                            self.assertEqual(issues.count(), 1)
+                            self.assertEqual(issues.locator('strong').inner_text(), 'b')
+                            preview = page.get_by_role('button', name='Preview other method')
+                            if output:
+                                page.screenshot(path=str(output / f'missing-inputs-{width}.png'), full_page=True)
+                            preview.click()
+                            dialog = page.locator('#personal-method-dialog')
+                            dialog.wait_for(state='visible')
+                            comparison = dialog.locator('#personal-method-comparison').inner_text()
+                            self.assertIn('Current: Absolute Slot · 6 personal values', comparison)
+                            expected_priced = sum(row['custom_ranked'] and row['identity_available']
+                                                  for row in fixture.f.editor.state()['rows'])
+                            self.assertIn(f'Proposed: Relative Priced-Order · {expected_priced} personal values', comparison)
+                            if output:
+                                page.screenshot(path=str(output / f'method-preview-{width}.png'))
+                            dialog.get_by_role('button', name='Keep current method').click()
+                            self.assertTrue(preview.evaluate('e=>e===document.activeElement'))
+                            self.assertEqual(fixture.f.document(), saved)
+                            page.locator('#personal-search').fill('player:a')
+                            issues.get_by_role('link', name='Go to saved rank', exact=False).click()
+                            self.assertEqual(page.evaluate('document.activeElement.dataset.assetId'), 'player:b')
+                            self.assertEqual(page.locator('#personal-search').input_value(), '')
                             if width < 500:
                                 disclosure.scroll_into_view_if_needed()
                                 box = disclosure.bounding_box()
@@ -79,11 +103,25 @@ class PartialCustomBrowserTests(unittest.TestCase):
                             page.locator('#trade-received-board button[data-asset-id="c"]').click()
                             self.assertIn('without a verified personal value', page.locator('.tw-personal-comparison').inner_text())
                             self.assertIn(dependence, page.locator('.tw-personal-comparison').inner_text())
+                            recovery = page.locator('.tw-personal-comparison').get_by_role('link', name='See missing prices')
+                            self.assertEqual(recovery.get_attribute('href'), '/account/my-dtos#personal-compatibility')
+                            if output:
+                                recovery.scroll_into_view_if_needed()
+                                page.screenshot(path=str(output / f'blocked-trade-{width}.png'))
                             page.locator('#trade-run').click()
                             page.wait_for_function("document.querySelector('#trade-result.tw-error')?.textContent.includes('personal value')")
                             self.assertEqual(records[-1]['response']['detail']['code'], 'personal_evidence_unavailable')
                             self.assertIn(dependence, records[-1]['response']['detail']['message'])
                             self.assertNotIn('evaluation', records[-1]['response'])
+                            draft = helper.draft(page)
+                            page.locator('#trade-result').get_by_role('link', name='See missing prices').click()
+                            page.wait_for_url('**/account/my-dtos#personal-compatibility')
+                            page.locator('#personal-compatibility-issues > li').wait_for(state='visible')
+                            page.go_back()
+                            page.locator('.tw-personal-comparison').get_by_role('link', name='See missing prices').wait_for()
+                            restored = helper.draft(page)
+                            for key in ('currentProposal', 'protectedAssets', 'valuationMode'):
+                                self.assertEqual(restored[key], draft[key])
                             self.assertEqual(fixture.f.document(), saved)
                             self.assertFalse(errors, errors)
                             row = page.evaluate("()=>({viewport:[innerWidth,innerHeight],overflow:document.documentElement.scrollWidth-innerWidth,components:[...document.querySelectorAll('.tw-personal-comparison,.tw-valuation-mode')].map(e=>({width:e.clientWidth,overflow:e.scrollWidth-e.clientWidth}))})")
@@ -96,6 +134,20 @@ class PartialCustomBrowserTests(unittest.TestCase):
                             if output:
                                 page.screenshot(path=str(output / f'partial-mixed-package-{width}.png'), full_page=True)
                                 (output / f'partial-ui-{width}.json').write_text(json.dumps(row, indent=2))
+                            if width == 390:
+                                # Prepare the same owned board for a legal two-QB-slot
+                                # format and check the recovery flow with its new publication.
+                                trade.capital.data['league']['roster_positions'][1] = 'SUPER_FLEX'
+                                trade.capital.publish()
+                                trade.editor.market.data = deepcopy(trade.editor.data)
+                                page.reload()
+                                page.locator('.tw-personal-comparison').get_by_role('link', name='See missing prices').click()
+                                page.locator('#personal-compatibility-issues > li').wait_for(state='visible')
+                                page.get_by_role('button', name='Preview other method').click()
+                                dialog.wait_for(state='visible')
+                                dialog.get_by_role('button', name='Keep current method').click()
+                                self.assertEqual(fixture.f.document(), saved)
+                                self.assertFalse(errors, errors)
                         finally:
                             if page:
                                 page.close()

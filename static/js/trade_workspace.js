@@ -623,6 +623,11 @@
     panel.append(track, labels);
     return panel;
   }
+  function missingPricesLink() {
+    const link = node('a', 'See missing prices', 'btn');
+    link.href = '/account/my-dtos#personal-compatibility';
+    return link;
+  }
   function assessedGauge(e, retained) {
     const personal = e.personalization?.mode === 'custom';
     const value = personal ? e.personal_value_evidence : e.market_evidence;
@@ -637,8 +642,12 @@
     const parts = valid ? [sent, received].map(marketParts) : [];
     const scale = valid ? Math.max(...parts.map(p => p.scale)) : 0;
     const totals = parts.map(p => p.integer * 10n ** BigInt(scale - p.scale));
-    return valuationGauge({mode, sent: amount('sent'), received: amount('received'),
+    const gauge = valuationGauge({mode, sent: amount('sent'), received: amount('received'),
       comparison: valid ? {difference: totals[1] - totals[0], totals, scale} : null, retained});
+    if (personal && !valid && !retained && workspace.personalization?.compatibility_issues?.length) {
+      gauge.append(missingPricesLink());
+    }
+    return gauge;
   }
   function appendTradeDecision(summary, e, decision, {retained = false, compact = false} = {}) {
     summary.classList.add('tw-decision-first');
@@ -831,13 +840,14 @@
       const missingPersonal = [...selected.sent, ...selected.received].filter(id => !knownPersonal(values[id]));
       if (missingPersonal.length) {
         customGauge.append(node('p', 'This package includes an asset without a verified personal value.'));
-        for (const id of missingPersonal.slice(0, 2)) {
+        for (const id of missingPersonal) {
           const row = asset(id);
           const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
             ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
           customGauge.append(node('p', `${row?.label || id}: ${reason}`));
         }
-        customGauge.append(node('p', 'Check My DTOS or use Neutral DTOS.'));
+        if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
+        else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
       }
       box.prepend(customGauge, priorNeutral);
     }
@@ -2494,13 +2504,18 @@
       }
       if (path === 'generate') searchStatus(feedback, capacityDeferred ? 'deferred' : 'error', started, startedRun);
       else operationStatus('This operation could not complete. Review the explanation below; your offer is retained.', 'error');
+      const hasMissingPrices = error.code === 'personal_evidence_unavailable'
+        && workspace.personalization?.compatibility_issues?.length;
       if (path === 'evaluate' && session.currentAssessment) {
         staleAssessment(error.code === 'ownership_changed' ? 'Current ownership blocker: ' + feedback : 'Reevaluation failed or incomplete: ' + feedback);
         showEvaluation(session.currentAssessment.evaluation, session.currentAssessment.opportunity, session.currentAssessment);
+        if (hasMissingPrices) el('trade-result').append(missingPricesLink());
         return;
       }
       message(feedback, true);
-      if (error.personalRecovery) {
+      if (hasMissingPrices) {
+        el('trade-result').append(missingPricesLink());
+      } else if (error.personalRecovery) {
         const link = node('a', 'Review affected Custom Rankings assets'); link.href = '/account/my-dtos#personal-compatibility';
         el('trade-result').append(link);
       }
@@ -2694,8 +2709,8 @@
       for (const [value, text] of [['neutral', 'Neutral Market'], ['custom', p.available === true ? 'Custom DTOS' : p.revision > 0 ? preparing ? 'Custom · prepare Market' : 'Custom · review prices' : 'Custom · create rankings']]) { const option = node('option', text); option.value = value; option.disabled = value === 'custom' && (!(p.revision > 0) || p.available !== true); select.append(option); }
       select.value = valuationMode;
       const needsReview = p.revision > 0 && p.compatibility_issues?.length;
-      const edit = node('a', needsReview ? 'Review affected Custom Rankings assets' : 'Edit My DTOS rankings');
-      edit.href = needsReview ? '/account/my-dtos#personal-compatibility' : '/account/my-dtos';
+      const edit = needsReview ? missingPricesLink() : node('a', 'Edit My DTOS rankings');
+      if (!needsReview) edit.href = '/account/my-dtos';
       const customPricing = node('details', null, 'tw-custom-pricing');
       customPricing.append(node('summary', 'Custom pricing'), node('p', 'Neutral Market and Sleeper lineup facts stay unchanged. Custom uses your saved ranking values for your decision.'));
       const notice = node('section', null, 'tw-active-valuation-notice'); notice.setAttribute('aria-live', 'polite');

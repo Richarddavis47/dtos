@@ -1,3 +1,8 @@
+## v1.22.90 / build 2305 — Custom pricing recovery
+
+- Open missing Market inputs from My DTOS or a blocked Custom trade and jump to the exact saved row.
+- Preview coverage and personal values under both Custom methods before confirming a change.
+
 ## v1.22.89 / build 2304 — Trade decisions at a glance
 
 - Put the valuation direction, supported lineup impact and selected goal together at the top of trade reviews.

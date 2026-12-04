@@ -12,7 +12,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from services.personal_rankings import personal_values
+from services.personal_rankings import RELATIVE_METHOD, personal_values
 from src.core.accounts.personal_store import load_personal
 from tests import test_personal_rankings as fixtures
 from tests import test_personal_rankings_recovery_trade as recovery
@@ -62,13 +62,27 @@ class PartialSlotProofTests(unittest.TestCase):
                  'top_middle_bottom_missing_positions': True, 'unsupported_inputs_never_assigned': True})
 
     def test_no_compression_or_assumed_unrelated_value_in_a_strict_curve(self):
-        order = ['player:a', 'player:x', 'player:b']
-        result = personal_values({'order': order, 'baseline': {'ids': order}},
-                                 {'rows': [{'asset_id': 'player:a', 'market_value': 800},
-                                           {'asset_id': 'player:b', 'market_value': 300}]})
+        order = ['player:9509', 'pick:2029:3:2', 'player:6770']
+        doc = {'order': order, 'baseline': {'ids': order}}
+        universe = {'rows': [{'asset_id': 'player:9509', 'market_value': 821},
+                             {'asset_id': 'player:6770', 'market_value': 773}],
+                    'unavailable_rows': {
+                        'pick:2029:3:2': {'asset_id': 'pick:2029:3:2',
+                                          'label': '2029 Round 3 (Runaway McBride)',
+                                          'reason': 'No compatible Market price for this exact pick.'}}}
+        result = personal_values(doc, universe)
         self.assertFalse(result['available'])
         self.assertFalse(result['partial_available'])
         self.assertEqual(result['values'], {})
+        self.assertEqual([(issue['asset_id'], issue['saved_rank']) for issue in result['compatibility_issues']],
+                         [('pick:2029:3:2', 2)])
+        preview = personal_values({**doc, 'schema': 2, 'valuation_method': RELATIVE_METHOD}, universe)
+        self.assertEqual(preview['values'], {'player:9509': 821, 'player:6770': 773})
+        self.assertEqual(preview['compatibility_issues'], result['compatibility_issues'])
+        evidence('priced-offer-missing-exact-input', {
+            'scope': 'Controlled missing exact-pick quote on the Day Traders asset identities; not the owner board',
+            'absolute': result, 'relative': preview, 'inputs': universe,
+        })
 
     def test_equal_slots_zero_and_full_reappearance_preserve_the_original_rule(self):
         order = ['player:a', 'player:x', 'player:b', 'player:c']
