@@ -640,8 +640,8 @@
     return valuationGauge({mode, sent: amount('sent'), received: amount('received'),
       comparison: valid ? {difference: totals[1] - totals[0], totals, scale} : null, retained});
   }
-  function appendTradeDecision(out, e, decision, retained) {
-    const summary = node('section', null, 'tw-decision-first');
+  function appendTradeDecision(summary, e, decision, {retained = false, compact = false} = {}) {
+    summary.classList.add('tw-decision-first');
     summary.setAttribute('aria-label', 'Trade decision at a glance');
     const custom = e.personalization?.mode === 'custom';
     const value = custom ? e.personal_value_evidence : e.market_evidence;
@@ -650,17 +650,24 @@
     const direction = !complete ? 'Package value is incomplete.'
       : received > sent ? 'You receive more value.'
       : received < sent ? 'Their team receives more value.' : 'Both sides receive equal value.';
-    summary.append(node('p', (custom ? 'Custom DTOS' : 'Neutral Market') + ' · ' + direction));
+    const caption = compact ? valuationSummary(e) : (custom ? 'Custom DTOS' : 'Neutral Market');
+    const result = compact && complete
+      ? received > sent ? 'More to you.' : received < sent ? 'More to their team.' : 'Equal value.'
+      : direction;
+    summary.append(node('p', caption + ' · ' + result, compact ? 'tw-offer-market' : ''));
     appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
     const goal = decision.strategy?.resolved;
     if (retained) summary.prepend(node('small', 'Recorded decision · NOT REVALIDATED'));
-    summary.append(node('p', (goal ? 'Goal: ' + (goalLabels[goal] || customerText(goal)) : 'Goal fit') + ' · ' + finalVerdict(e)));
-    out.append(summary);
+    const verdict = node('p', (goal ? 'Goal: ' + (goalLabels[goal] || customerText(goal)) : 'Goal fit') + ' · ');
+    verdict.append(node('strong', finalVerdict(e), 'tw-offer-verdict'));
+    summary.append(verdict);
   }
   function evaluationOverview(e, proposal, presentation, retained, betterOffer = null, walkAway = null) {
     const header = node('section', null, 'tw-evaluation-overview');
     const decision = decisionPresentation(e);
-    appendTradeDecision(header, e, decision, retained);
+    const summary = node('section');
+    appendTradeDecision(summary, e, decision, {retained});
+    header.append(summary);
     const packages = node('div', null, 'tw-review-packages');
     for (const [title, ids, facts] of [['You send', proposal.assets_sent, presentation?.send],
                                       ['You receive', proposal.assets_received, presentation?.receive]]) {
@@ -2072,15 +2079,21 @@
       ? 'Negotiation option · partner benefit unconfirmed' : 'Exploratory only · not a recommendation', 'tw-drawback'));
     if (retained) card.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
     const partnerName = context.identity?.counterparty || (retained ? 'Franchise #' + row.proposal.partner_roster_id + ' · recorded name unavailable' : team(row.proposal.partner_roster_id)?.team_name || 'the selected partner');
-    card.append(node('h3', partnerName, 'tw-offer-partner'), node('p', finalVerdict(e), 'tw-offer-verdict'));
+    card.append(node('h3', partnerName, 'tw-offer-partner'));
+    if (preview || balance) card.append(node('p', finalVerdict(e), 'tw-offer-verdict'));
     if (preview) card.append(evaluationOverview(e, row.proposal, row.proposal_presentation || row.proposal.preview_presentation, retained,
       retained || session.originWorkflow !== 'trade_for' ? null : betterOfferControl(e, row.proposal, context),
       retained ? null : betterOfferControl(e, row.proposal, context, true)));
-    if (!preview && !balance) appendTradeDecision(card, e, decision, retained);
+    const lead = node('section', null, 'tw-decision-lead');
+    if (!preview && !balance) {
+      // Keep the compact decision and the existing Review action in one
+      // reading sequence. Exact packages and qualifications still follow.
+      appendTradeDecision(lead, e, decision, {compact: true});
+      card.append(lead);
+    }
     if (!preview) card.append(node('p', 'You send: ' + packageText(row.proposal.assets_sent, (row.proposal_presentation || row.proposal.preview_presentation)?.send, retained), 'tw-offer-package'),
       node('p', 'You receive: ' + packageText(row.proposal.assets_received, (row.proposal_presentation || row.proposal.preview_presentation)?.receive, retained), 'tw-offer-package'));
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
-    const lead = node('section', null, 'tw-decision-lead');
     const reason = decision.decisive_reason || decision.summary || e.why_you_would_do_it || e.dominant_reason;
     if (reason && !preview) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')
@@ -2096,8 +2109,10 @@
     }
     if (!preview && balance) appendCurrentLineupSummary(lead, decision);
     const balanceShown = balance ? balanceMarketDisplay(balance, 'suggested') : null;
-    lead.append(node('p', balanceShown ? (balance.valuation_context?.startsWith('Custom') ? 'Your personal valuation' : 'Current Market') + ': You send ' + balanceShown.sent + ' / You receive ' + balanceShown.received + '. Difference: ' + balanceShown.gap + '.' : valuationSummary(e), 'tw-offer-market'));
-    card.append(lead);
+    if (preview || balance) {
+      lead.append(node('p', balanceShown ? (balance.valuation_context?.startsWith('Custom') ? 'Your personal valuation' : 'Current Market') + ': You send ' + balanceShown.sent + ' / You receive ' + balanceShown.received + '. Difference: ' + balanceShown.gap + '.' : valuationSummary(e), 'tw-offer-market'));
+      card.append(lead);
+    }
     window.DTOSOfferComparison.acquisitionView(card, context?.acquisition_comparison, node, displayMarket, retained, !preview);
     const matches = row.personal_preference_matches;
     if (matches?.avoid_received?.length) card.append(node('p', 'Includes an asset you prefer to avoid.', 'tw-drawback'));
