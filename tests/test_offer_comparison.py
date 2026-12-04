@@ -31,6 +31,28 @@ class OfferComparisonTests(unittest.TestCase):
                                           json.dumps(dict(entries=entries, current=current, basis=basis, window=window))], text=True)
         return json.loads(result)
 
+    def test_five_pick_variants_share_a_trade_idea_without_merging_other_player_returns(self):
+        bundled = Path(playwright.__file__).parent / 'driver' / ('node.exe' if os.name == 'nt' else 'node')
+        node = shutil.which('node') or (str(bundled) if bundled.is_file() else None)
+        self.assertIsNotNone(node)
+        module = Path(__file__).resolve().parents[1] / 'static/js/trade_comparison.js'
+        script = """
+const {tradeIdeaKey} = require(process.argv[1]);
+const offer = (partner, received) => ({proposal: {
+  partner_roster_id: partner, assets_sent: ['11563'], assets_received: received
+}});
+const variants = Array.from({length:5}, (_, i) => offer(4, ['6865', '2028-R1-' + (i + 1)]));
+const different = [offer(4, ['different', '2028-R1-1']), offer(3, ['6865', '2028-R1-1'])];
+const rows = [...variants, ...different];
+const original = JSON.stringify(rows);
+const keys = rows.map(row => tradeIdeaKey(row, () => undefined));
+if (JSON.stringify(rows) !== original) throw Error('offer mutations');
+console.log(JSON.stringify(keys));
+"""
+        keys = json.loads(subprocess.check_output([node, '-e', script, str(module)], text=True))
+        self.assertEqual(len(set(keys[:5])), 1)
+        self.assertEqual(len(set(keys)), 3)
+
     def test_complete_and_explicit_zero_use_the_same_recorded_roster(self):
         entries, current = self.fixture()
         entries[1]['summary']['lineup'].update(post_total=100, delta=0)

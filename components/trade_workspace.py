@@ -25,11 +25,11 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     strategy_open = '<section class="tw-strategy-detail" aria-label="Team strategy">'
     strategy_close = '</section>'
     market_panel = '<section id="trade-balance" class="ti-market-balance" aria-live="polite" tabindex="-1"></section>'
-    balance_controls = '<section id="trade-balancing" aria-label="Options to balance this trade"><h3>Options to balance this trade</h3><button id="trade-balance-offer" type="button" disabled aria-describedby="calculator-balance-status">Balance offer · preview options</button><p id="calculator-balance-status" class="tw-balance-status" role="status" aria-live="polite" aria-atomic="true"></p></section>'
+    balance_controls = '<section id="trade-balancing" aria-label="Ways to even out the price"><h3>Ways to even out the price</h3><button id="trade-balance-offer" type="button" disabled aria-describedby="calculator-balance-status">Even out the price · preview options</button><p id="calculator-balance-status" class="tw-balance-status" role="status" aria-live="polite" aria-atomic="true"></p></section>'
     calculator_panel = (f'''<section class="tw-calculator" aria-label="Editable trade draft">
 <div class="tw-draft-packages"><section><h3>You send</h3><div id="calculator-sent"></div><button type="button" class="tw-add-asset" data-add-side="sent">Add asset to send</button></section>
 <section><h3>You receive</h3><div id="calculator-received"></div><button type="button" class="tw-add-asset" data-add-side="received">Add asset to receive</button></section></div>
-{market_panel}<div class="tw-primary-actions"><button id="trade-run" class="tw-primary-action" type="button" disabled>Evaluate Trade</button></div>
+{market_panel}<p id="trade-draft-decision" class="tw-draft-pending" hidden></p><div class="tw-primary-actions"><button id="trade-run" class="tw-primary-action" type="button" disabled>Evaluate Trade</button></div>
 {balance_controls}<button id="calculator-protect" type="button">Protect assets</button></section>''' if market_editor else '')
     market_detail = '' if market_editor else f'<details class="tw-market-detail"><summary>Market Balance · acquisition-price evidence</summary>{market_panel}</details>'
     calculator_link = '' if calculator else f'<a class="ti-action" href="/trades/calculator?front_office={active}">Open this workspace in Calculator</a>'

@@ -79,6 +79,33 @@ class OfferComparisonBrowserTests(unittest.TestCase):
             self.assertEqual(requests, before)
         return before
 
+    def test_added_exact_pick_explains_recorded_value_lineup_and_verdict(self):
+        _, helper, fixture = self.fixture()
+        pw = self.enterContext(sync_playwright())
+        browser = launch_chromium(pw, headless=True)
+        self.addCleanup(browser.close)
+        page, requests, _, _, errors = helper.page(browser, fixture)
+        helper.ready(page)
+        self.evaluate(page, helper, 'c')
+        page.locator('#trade-result > .tw-compare-add').click()
+        self.evaluate(page, helper, 'c', with_pick=True)
+        page.locator('#trade-result > .tw-compare-add').click()
+        original = helper.draft(page)
+        entries = original['comparisonOffers']
+        expected_market = entries[1]['summary']['neutral']['sent'] - entries[0]['summary']['neutral']['sent']
+        for width in (320, 390):
+            page.set_viewport_size(dict(width=width, height=680))
+            self.open_readonly(page, requests)
+            difference = page.locator('.tw-pick-change')
+            self.assertIn('Exact asset 2028-R1-3', difference.inner_text())
+            self.assertIn('Your lineup impact · unchanged', difference.inner_text())
+            self.assertIn(f'−{expected_market:g} points in recorded net value', difference.inner_text())
+            self.assertIn('Recorded verdict', difference.inner_text())
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+            page.get_by_role('button', name='Return to my offer or draft').click()
+            self.assertEqual(helper.draft(page)['currentProposal'], original['currentProposal'])
+        self.assertFalse(errors)
+
     def test_phone_two_real_evaluations_keep_packages_costs_and_exact_draft(self):
         source, helper, f = self.fixture()
         saved = deepcopy(f.editor.state())

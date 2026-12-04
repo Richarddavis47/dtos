@@ -1,3 +1,9 @@
+## v1.22.89 / build 2304 — Trade decisions at a glance
+
+- Put the valuation direction, supported lineup impact and selected goal together at the top of trade reviews.
+- Keep related recommendations together and show the exact pick added between evaluated versions.
+- Clarify price-balancing and two-sided improvement actions without changing qualification or valuation rules.
+
 ## v1.22.88 / build 2303 — Clearer history and trade evidence
 
 - The History index shows the prepared archive status, standings week and recorded coverage.
