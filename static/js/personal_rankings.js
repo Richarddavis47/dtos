@@ -155,8 +155,11 @@
   }
   function renderCompatibility() {
     const issues = state?.compatibility_issues || [], container = el('personal-compatibility');
+    const first = issues[0];
     container.hidden = !issues.length;
-    el('personal-compatibility-summary').textContent = `See missing prices · ${issues.length} ${issues.length === 1 ? 'input' : 'inputs'}`;
+    el('personal-compatibility-summary').textContent = first
+      ? `See missing prices · ${first.label || first.asset_id}${issues.length > 1 ? ` and ${issues.length - 1} more` : ''}`
+      : 'See missing prices';
     el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
       ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
       : 'Absolute Slot uses the full set of Market prices for your saved board. A missing input below can leave other assets without a Custom value even when they have a Neutral price.';
