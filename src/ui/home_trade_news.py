@@ -55,13 +55,13 @@ def _market_edge(card):
     elif not all(side["received"] for side in sides):
         reason = "A received package could not be established for both franchises."
     elif not card["complete"]:
-        reason = "One or more assets lack comparable Market values."
+        reason = "One or more assets lack comparable Market values in the current snapshot."
     elif not card.get("valuation_at"):
-        reason = "The date of the Market valuation could not be verified."
+        reason = "The date of the current Market valuation could not be verified."
     else:
         reason = None
     if reason:
-        return ('<p class="news-advantage"><b>Market edge unavailable.</b> '
+        return ('<p class="news-advantage"><b>Current Market edge unavailable.</b> '
                 + _safe(reason) + '</p>')
 
     left, right = sides
@@ -71,10 +71,8 @@ def _market_edge(card):
     favored = "left" if a > b else "right" if b > a else "even"
     name = left["name"] if a > b else right["name"]
     verdict = f"{name} received {gap:g} more Market points" if gap else "Even · equal Market totals"
-    stamp = card["valuation_at"]
-    date = datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")
     return (f'<div class="news-edge" data-edge="{favored}">'
-            f'<p class="news-market-label">Market edge · <time datetime="{escape(stamp, quote=True)}">{date}</time></p>'
+            '<p class="news-market-label">Current Market edge</p>'
             f'<div class="news-bar" aria-hidden="true" style="--share:{share:.3f}%"><span></span></div>'
             f'<p class="news-advantage"><b>{_safe(verdict)}</b></p></div>')
 
@@ -390,8 +388,8 @@ def render_news(model, *, viewer=None, compact=False):
         )
         if compact:
             compact_notes = ('<p>Compares what each team received using one current Market snapshot. '
-                             'Trade-date prices, roster fit and later results are separate.</p>')
-            body = (heading + _market_edge(card) + qualifications
+                             'Trade-date prices and their sources are available in the original trade where supported.</p>')
+            body = (heading + _market_edge(card)
                     + '<details class="news-evaluation"><summary>Why this edge</summary>'
                     + compact_notes + partial + received_sides + complete_assets
                     + "".join(_evaluation(s) for s in card["sides"])
@@ -404,6 +402,9 @@ def render_news(model, *, viewer=None, compact=False):
                 + "".join(_evaluation(s) for s in card["sides"])
                 + '<p>Market advantage, strategic fit, production while held and later outcomes are separate. Open the original trade for admitted historical evidence; retained FOIS grades remain NOT REVALIDATED.</p></details>'
             )
+        stamp = card.get("valuation_at")
+        snapshot_date = (f'<p>Current Market snapshot · <time datetime="{escape(stamp, quote=True)}">'
+                         f'{datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")}</time></p>' if stamp else "")
         cards.append(
             opening + body + '<div class="news-footer"><a class="ds-action" href="'
             + escape(trade_url, quote=True)
@@ -419,7 +420,10 @@ def render_news(model, *, viewer=None, compact=False):
             )
             + "</p><p>"
             + _safe(card["pricing_state"])
-            + "</p><ul>"
+            + "</p>"
+            + snapshot_date
+            + (qualifications if compact else "")
+            + "<ul>"
             + "".join(pricing_details)
             + "</ul><p>Shared current snapshot: <code>"
             + _safe(card["snapshot"])

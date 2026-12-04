@@ -58,6 +58,11 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
         account = SimpleNamespace(
             membership=SimpleNamespace(league_id="1313066632158924800", roster_id=1)
         )
+        from tests.test_history_progress_presentation import progress_contract
+        self.enterContext(patch("routes.history.import_status", return_value={
+            "jobs": [], "canonical_history_progress": progress_contract(),
+        }))
+        self.enterContext(patch("routes.history.import_completeness", return_value={"status": "complete"}))
         self.enterContext(patch("services.history.historical_store", store))
         self.enterContext(patch("src.core.history_context.store.sleeper_season_cache", SleeperSeasonCache(Path(directory.name))))
         with (
@@ -141,7 +146,16 @@ class StandingsPositioningBrowserTests(unittest.TestCase):
                             bc.route("**/*", transport)
                             page = bc.new_page()
                             if (width, height) in ((320, 432), (390, 677), (1280, 757)):
-                                page.goto("https://dtos.test/history/2026")
+                                page.goto("https://dtos.test/history")
+                                season = page.locator('.season-card[href="/history/2026"]')
+                                self.assertIn("In progress", season.inner_text())
+                                self.assertIn("Standings through Week 4", season.inner_text())
+                                self.assertIn("recorded matchups across", season.inner_text())
+                                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                                if output:
+                                    season.screenshot(path=str(Path(output)/f"season-index-{index}-{width}.png"))
+                                season.click()
+                                page.wait_for_url("https://dtos.test/history/2026")
                                 self.assertIn("Standings through Week 4", page.locator("body").inner_text())
                                 rows = page.get_by_role("region", name="Season standings").locator("tbody tr")
                                 self.assertEqual(rows.count(), 10)

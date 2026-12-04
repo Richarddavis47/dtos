@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
 from html import escape
 from typing import Callable
 
@@ -20,6 +19,7 @@ from services.history import (
     provider_coverage,
     season_archive,
     season_archive_section,
+    season_archive_summary,
     season_index,
 )
 
@@ -74,8 +74,8 @@ def create_history_router(
     @router.get("/history", response_class=HTMLResponse)
     async def league_history_page() -> HTMLResponse:
         selected = selected_league()
-        seasons = history_records(selected, "league_season", limit=20)
-        standings = history_records(selected, "season_standing", limit=100)
+        seasons = history_records(selected, "league_season", limit=20, allow_partial=True)
+        standings = history_records(selected, "season_standing", limit=100, allow_partial=True)
         quality = data_quality(selected)
         status = import_status(selected)
         completeness = import_completeness(selected)
@@ -90,19 +90,40 @@ def create_history_router(
             if progress["percentage"] is not None else ""
         )
         pending_detail = (
-            f'<p><b>Pending:</b> {escape(pending_seasons)} — '
+            f'<p><b>Historical import pending:</b> {escape(pending_seasons)} — '
             f'{escape(str(progress["pending_reason"]))}</p>'
             if progress["pending_seasons"] else ""
         )
-        season_cards = "".join(
-            f'<a class="card season-card" href="/history/{row["season"]}"><span class="ds-eyebrow">Season archive</span><h3>{row["season"]}</h3><p>{escape(str(row["payload"].get("league_name") or "Sleeper League"))}</p><p class="muted">{"Current Season" if int(row["season"]) == date.today().year else "Open standings, results, draft, transactions, and player leaders."}</p><span class="season-action">Explore season →</span></a>'
-            for row in seasons["records"]
-        ) or '<article class="card"><p class="muted">Historical import is waiting or no season records are available.</p></article>'
+        def archive_cards() -> str:
+            cards = []
+            for row in seasons["records"]:
+                year = int(row["season"])
+                summary = season_archive_summary(selected, year)
+                coverage = []
+                if summary["standings_week"]:
+                    coverage.append(f'Standings through Week {summary["standings_week"]}')
+                if summary["weeks"]:
+                    coverage.append(f'{summary["matchups"]} recorded matchups across {summary["weeks"]} weeks')
+                if summary["transactions"]:
+                    coverage.append(f'{summary["transactions"]} recorded transactions')
+                if not coverage:
+                    coverage.append("Standings week, results and transactions unavailable" if summary["prepared"]
+                                    else "No prepared standings, results or transactions")
+                name = escape(str(row["payload"].get("league_name") or "Sleeper League"))
+                cards.append(f'<a class="card season-card" href="/history/{year}"><span class="ds-eyebrow">Season archive</span>'
+                             f'<h3>{year}</h3><p>{name}</p><p><b>{escape(summary["display_status"])}</b></p>'
+                             f'<p class="muted">{escape(" · ".join(coverage))}</p><span class="season-action">Explore season →</span></a>')
+            return "".join(cards)
+
+        season_cards = await asyncio.to_thread(archive_cards)
+        archive_summary = ('Season cards show prepared records. Missing weeks may still be awaiting evidence.'
+                           if season_cards else historical_availability(progress) + '.')
+        season_cards = season_cards or '<article class="card"><p class="muted">No season records are prepared.</p></article>'
         body = f"""
 <h2>League History</h2>
 <p class="muted">Explore past seasons, completed moves and the story of each franchise.</p>
 <div class="summary-grid"><article class="metric"><b>{seasons['count']}</b><span>Seasons</span></article><article class="metric"><b>{standings['count']}</b><span>Recorded team seasons</span></article><article class="metric"><b>{quality['blocking_count']}</b><span>Coverage gaps to review</span></article><article class="metric"><b>{escape(human_status(progress['status']))}</b><span>Archive preparation</span></article></div>
-<p class="history-evidence-summary">{escape(historical_availability(progress))}. Completed seasons and pending evidence are separate; pending does not mean an empty history.</p>
+<p class="history-evidence-summary">{escape(archive_summary)}</p>
 <h3>Choose a season</h3><div class="grid">{season_cards}</div>
 <details class="card technical-details"><summary>Historical Import Reliability</summary><p><b>Historical coverage:</b> {escape(human_status(progress['status']))} <code>{escape(str(progress['status']))}</code></p><p><b>Progress:</b> {progress['completed_steps']}/{progress['total_steps']} seasons{percentage}</p><p><b>Completed:</b> {escape(completed_seasons)}</p>{pending_detail}<p><b>Current refresh job:</b> {escape(str(latest_progress.get('current_season') or latest_job.get('current_season') or 'waiting'))} {escape(str(latest_progress.get('current_data_type') or 'player_week'))} · {latest_progress.get('completed_steps', 0)}/{latest_progress.get('total_steps', 0)} {escape(str(latest_progress.get('status') or 'waiting'))}</p><p><b>Foundation import:</b> {escape(str(completeness['status']).title())}</p><p><b>Overall historical readiness:</b> {escape('Ready with expected current-season evidence pending' if progress['status'] == 'completed_with_pending' else progress['display_status'])}</p><p class="muted">Current segment: {escape(str(progress.get('current_season') or 'waiting'))} / {escape(str(progress.get('current_data_type') or 'player_week'))}. Progress consistent: {str(progress['consistent']).lower()}. Retry count: {escape(str(latest_job.get('retry_count') or 0))}. Last progress: {escape(str(latest_job.get('last_progress_at') or 'No persisted progress yet'))}.</p><p>Provider coverage: {escape(', '.join(item['name'] for item in providers['providers']))}</p></details>
 <p><a class="btn" href="/search">Find a player or pick in history</a></p><details class="cx-evidence"><summary>History data and exports</summary><a class="btn" href="/api/crawl/history">Historical API</a> <a class="btn" href="/api/history/coverage">Coverage data</a></details>

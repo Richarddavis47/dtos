@@ -636,6 +636,42 @@ def history_records(
     }
 
 
+def _season_display_status(status: str | None, season: int, *, complete_coverage=False) -> tuple[str, str]:
+    if status == "in_season" or (status is None and season == date.today().year):
+        return "current", "In progress"
+    if status == "complete" or (status is None and complete_coverage):
+        return "complete", "Complete"
+    return "partial", "Partial"
+
+
+def season_archive_summary(league_id: str, season: int) -> dict[str, Any]:
+    """Read the index card from the same prepared sections as the archive."""
+    identity = season_archive_section(league_id, season, "identity")
+    status = identity["season_status"]
+    if status is None and season != date.today().year:
+        # Older archives infer completion from all six evidence families.
+        archive = season_archive(league_id, season)
+        return {
+            "display_status": archive["display_status"],
+            "standings_week": archive.get("standings_week"),
+            "matchups": archive["counts"]["matchups"],
+            "weeks": len(archive["weeks"]),
+            "transactions": archive["counts"]["transactions"],
+            "prepared": any(archive["availability"].values()),
+        }
+    standings = season_archive_section(league_id, season, "standings")
+    weeks = season_archive_section(league_id, season, "weeks")
+    transactions = season_archive_section(league_id, season, "transactions")
+    return {
+        "display_status": _season_display_status(status, season)[1],
+        "standings_week": standings.get("standings_week"),
+        "matchups": weeks["count"],
+        "weeks": len(weeks["weeks"]),
+        "transactions": transactions["count"],
+        "prepared": bool(standings["standings"] or weeks["count"] or transactions["count"]),
+    }
+
+
 def season_archive(league_id: str, season: int) -> dict[str, Any]:
     """Compose cached section read models without provider access."""
     sections = {
@@ -661,14 +697,13 @@ def season_archive(league_id: str, season: int) -> dict[str, Any]:
         "player_production": bool(leaders["player_week_count"]),
     }
     status = identity.get("season_status")
-    current = status == "in_season" or (status is None and season == date.today().year)
-    complete = status == "complete" or (status is None and all(expected.values()) and not current)
+    state, display_status = _season_display_status(status, season, complete_coverage=all(expected.values()))
     coverage = historical_store.source_coverage(league_id) if hasattr(historical_store, 'source_coverage') else {}
     return {
         "schema_version": HISTORICAL_SCHEMA_VERSION,
         "season": season,
-        "state": "current" if current else "complete" if complete else "partial",
-        "display_status": "In progress" if current else "Complete" if complete else "Partial",
+        "state": state,
+        "display_status": display_status,
         "season_status": status,
         "league_name": identity["league_name"],
         "champion": playoffs["champion"],

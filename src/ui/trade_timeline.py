@@ -70,6 +70,40 @@ def _quote_age(seconds):
     return f"{count} second{'s' if count != 1 else ''} before the trade"
 
 
+_PACKAGE_PRICE_REASONS = {
+    "provider_timestamp_unavailable": "the trade time could not be verified.",
+    "historical_market_package_empty": "there are no eligible player or pick records.",
+    "historical_market_package_incomplete": "some assets lack an eligible pre-trade price.",
+    "historical_market_comparison_identity_unavailable": "the price basis could not be verified for every quote.",
+    "historical_market_value_concept_not_market": "the quoted values do not all measure Market price.",
+    "historical_market_quote_not_decision_eligible": "the quote timing does not meet the pre-trade cutoff.",
+    "historical_market_observation_time_unavailable": "a quote time could not be verified.",
+    "historical_market_source_context_normalization_or_concept_incompatible": (
+        "the quotes do not share a compatible provider, format or price scale."
+    ),
+}
+
+
+def _package_price_summary(evidence, model, *, has_faab):
+    if has_faab:
+        reason = "waiver budget is separate from player and pick prices."
+    elif model.get("unresolved_consideration"):
+        reason = "some original consideration could not be verified."
+    elif evidence.get("reason") in _PACKAGE_PRICE_REASONS:
+        reason = _PACKAGE_PRICE_REASONS[evidence["reason"]]
+    elif evidence.get("fairness_state") == "comparable_exact_evidence":
+        totals = evidence["side_totals"]
+        return "Comparable recorded quotes at the trade time · " + " · ".join(
+            f'{p["name"]} received {totals[p["id"]]:g} Market points'
+            for p in model["participants"] if p.get("id") in totals
+        ) + "."
+    elif evidence.get("side_totals"):
+        reason = "the figures are dated estimates and whole-package freshness was not verified."
+    else:
+        reason = "a priced package could not be verified for each side."
+    return "Package totals are not shown because " + reason
+
+
 def _quote_card(row, label):
     def safe(value):
         return escape(str(value))
@@ -228,13 +262,9 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
         summary.append(
             f"<li class='timeline-faab'><b>{safe(amount)} FAAB</b><div>{safe(movement['sent_by']['name'])} → {safe(movement['received_by']['name'])}</div><details><summary>FAAB source</summary><p>{safe(movement['provenance'])}</p><p>Source league: {safe(movement['source_league_id'])} · Transaction: {safe(movement['transaction_id'])}</p></details></li>"
         )
-    package_policy = ("Individual retained quotes only; they are not a verdict on the manager’s decision. "
-                      "Package totals are not shown: useful complete retained coverage, historical league-format "
-                      "alignment and package freshness have not been established.")
-    price_text = ("Individual pre-trade prices are shown where supported. A package total cannot be established from the available coverage.")
-    if dossier.get("faab"):
-        package_policy += " FAAB is shown as original trade consideration; player/pick Market totals do not value FAAB or establish fairness of the whole trade."
-        price_text += " FAAB is separate from player and pick prices."
+    package_policy = ("Individual retained quotes use their recorded basis. They do not certify historical "
+                      "league-format parity, whole-package freshness or the quality of the decision.")
+    price_text = _package_price_summary(evidence, model, has_faab=bool(dossier.get("faab")))
     labels = {b['asset_id']: b['label'] for b in model['branches']}
     quotes = [_quote_card(row, labels.get(row['asset_id'], 'Asset identity unavailable')) for row in evidence['assets']]
     participants = ''.join(f"<article class='card'><h3>{safe(g['party']['name'])}</h3><p>Season-observed manager: {safe(g['party']['manager'] or 'Unavailable')}</p><h4>Sent</h4><ul>{''.join(g['sent']) or '<li>No supported player/pick transfer displayed.</li>'}</ul><h4>Received</h4><ul>{''.join(g['received']) or '<li>No supported player/pick transfer displayed.</li>'}</ul></article>" for g in groups.values())
@@ -254,7 +284,7 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
     technical.append('Exact transaction timestamp: ' + str(model.get('occurred_at') or 'not recorded'))
     return (
         CSS
-        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{price_text}</p><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} assets have supported pre-trade values. Partial coverage cannot establish a package comparison.</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Retained quote coverage check: {safe(str(evidence.get('reason') or 'Unavailable').replace('_', ' '))}. This does not certify whole-package freshness or historical league-format parity. Trade reference date: {safe(trade_date)}. Production, present Market value and later team outcomes are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary><p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}<pre>{safe(chr(10).join(technical))}</pre></details></section>'''
+        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} player and pick assets have eligible individual pre-trade prices.</p><p>{safe(price_text)}</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Package compatibility check: {safe(str(evidence.get('reason') or 'Unavailable').replace('_', ' '))}. This does not certify whole-package freshness or historical league-format parity. Trade reference date: {safe(trade_date)}. Production, present Market value and later team outcomes are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary><p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}<pre>{safe(chr(10).join(technical))}</pre></details></section>'''
     )
 
 

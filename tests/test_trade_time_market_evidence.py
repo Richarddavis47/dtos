@@ -170,8 +170,41 @@ class TradeTimeMarketEvidenceTests(unittest.TestCase):
         self.assertEqual(response.status_code,200)
         self.assertIn('321.0',response.text)
         self.assertIn('Value withheld',response.text)
+        self.assertIn('some assets lack an eligible pre-trade price', response.text)
         self.assertIn('No quote in available exact asset/context evidence',response.text)
         self.assertNotIn('Complete comparable decision-time Market evidence is available',response.text)
+
+    def test_full_individual_coverage_with_old_estimate_has_no_package_total(self):
+        for asset in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['assets']:
+            asset_id = asset['asset_id']
+            if asset_id.startswith('PICK-'):
+                year, rnd, original = asset_id.split('-')[1:]
+                self.capture(f'pick:{year}:{rnd[1:]}:{original[4:]}', kind='future_pick')
+            else:
+                seconds = -54 * 86400 if asset_id == 'DTOS-P-12506' else -3600
+                self.capture('player:' + asset_id.removeprefix('DTOS-P-'), seconds=seconds)
+        result = self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']
+        self.assertGreater(result['total_assets'], 1)
+        self.assertEqual(result['valued_assets'], result['total_assets'])
+        self.assertEqual(result['fairness_state'], 'estimated_comparison')
+        response = self.f.client.get('/trades/history/' + fixtures.ROOT)
+        self.assertIn('whole-package freshness was not verified', response.text)
+        self.assertIn('54 days before the trade', response.text)
+        self.assertIn(f'{result["total_assets"]} / {result["total_assets"]} player and pick assets', response.text)
+        self.assertNotIn('Comparable recorded quotes at the trade time', response.text)
+
+    def test_complete_exact_compatible_package_renders_recorded_totals(self):
+        for asset in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['assets']:
+            asset_id = asset['asset_id']
+            if asset_id.startswith('PICK-'):
+                year, rnd, original = asset_id.split('-')[1:]
+                self.capture(f'pick:{year}:{rnd[1:]}:{original[4:]}', kind='future_pick', seconds=0)
+            else:
+                self.capture('player:' + asset_id.removeprefix('DTOS-P-'), seconds=0)
+        response = self.f.client.get('/trades/history/' + fixtures.ROOT)
+        self.assertIn('Comparable recorded quotes at the trade time', response.text)
+        for points in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['side_totals'].values():
+            self.assertIn(f'received {points:g} Market points', response.text)
 
     def test_conversion_does_not_price_the_original_pick(self):
         self.capture('player:13346',value=600)
