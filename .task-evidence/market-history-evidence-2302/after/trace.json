@@ -1,0 +1,291 @@
+{
+  "scope": "candidate",
+  "cases": [
+    {
+      "example": "allen-shaped",
+      "scoring_format": "Superflex",
+      "current_value": 865.0,
+      "magnitude": null,
+      "direction": "insufficient_evidence",
+      "comparison_scope": "unavailable",
+      "comparison_units": null,
+      "comparison_providers": [],
+      "comparison_start_at": null,
+      "comparison_end_at": null,
+      "checkpoint_count": 0,
+      "observations": [],
+      "current_source": {
+        "comparison_semantics": {
+          "value_concept": "external_market_normalized_index",
+          "value_scale": "0-1000",
+          "format_key": "[{\"concept\":{\"type\":\"player\"},\"details\":{\"num_qbs\":2,\"num_teams\":12,\"ppr\":1},\"format\":\"dynasty_2qb\",\"method\":\"provider_range_linear\",\"normalization\":\"1.1\",\"provider\":\"FantasyCalc\",\"source_scale\":null}]",
+          "methodology": "compatible-consensus-or-primary-source-2:observation-identity-1"
+        },
+        "providers": [
+          "FantasyCalc"
+        ],
+        "provider_normalization_version": "1.1",
+        "asset_id": "player:1",
+        "observed_at": "2026-08-31T12:00:00+00:00",
+        "oldest_observed_at": "2026-08-31T12:00:00+00:00",
+        "source_generations": {
+          "FantasyCalc": "3ec399a8309e6fa8d3938d183fee563578590efb629d54400c8b44d2d949bc2d"
+        },
+        "market_generation": "f949ea4594df7da8e5139e116b7df49a8d3fec2b9073d5d671a30d76d9fdd4a8",
+        "freshness": "unknown",
+        "observation_clock": "canonical_selected_price_observation",
+        "source_times": [
+          {
+            "provider": "FantasyCalc",
+            "observed_at": "2026-08-31T12:00:00+00:00",
+            "source_updated_at": null,
+            "retrieved_at": "2026-08-31T12:00:00+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "example": "maye-shaped",
+      "scoring_format": "1-QB",
+      "current_value": 650.0,
+      "magnitude": -39.0,
+      "direction": "falling",
+      "comparison_scope": "history_only",
+      "comparison_units": "0-1000",
+      "comparison_providers": [
+        "FantasyCalc"
+      ],
+      "comparison_start_at": "2026-08-24T12:00:00Z",
+      "comparison_end_at": "2026-08-31T12:00:00Z",
+      "checkpoint_count": 2,
+      "observations": [
+        {
+          "observation_id": "764942e8d81afc0418c8a96d1d56f1a63e5dce9f4207206e1d9b91330973529e",
+          "observed_at": "2026-08-24T12:00:00Z",
+          "value": 689.0,
+          "confidence": 80,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        },
+        {
+          "observation_id": "862bd03b663902d4ff814da5c4ef5b5618b035856a0cc1a431a167fd1caf85fc",
+          "observed_at": "2026-08-31T12:00:00Z",
+          "value": 650.0,
+          "confidence": 95,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        }
+      ],
+      "current_source": {
+        "comparison_semantics": {
+          "value_concept": "external_market_normalized_index",
+          "value_scale": "0-1000",
+          "format_key": "[{\"concept\":{\"type\":\"player\"},\"details\":{\"num_qbs\":2,\"num_teams\":12,\"ppr\":1},\"format\":\"dynasty_2qb\",\"method\":\"provider_range_linear\",\"normalization\":\"1.1\",\"provider\":\"FantasyCalc\",\"source_scale\":null}]",
+          "methodology": "compatible-consensus-or-primary-source-2:observation-identity-1"
+        },
+        "providers": [
+          "FantasyCalc"
+        ],
+        "provider_normalization_version": "1.1",
+        "asset_id": "player:1",
+        "observed_at": "2026-08-31T12:00:00+00:00",
+        "oldest_observed_at": "2026-08-31T12:00:00+00:00",
+        "source_generations": {
+          "FantasyCalc": "58d65d1b0b298e0223026bc111dbc86a682483dd73d088a85cb629fe7824dc26"
+        },
+        "market_generation": "14ea3f26159744482562fe8c9f0ff650b302b52f73e024c50525ab2480d4d9ea",
+        "freshness": "unknown",
+        "observation_clock": "canonical_selected_price_observation",
+        "source_times": [
+          {
+            "provider": "FantasyCalc",
+            "observed_at": "2026-08-31T12:00:00+00:00",
+            "source_updated_at": null,
+            "retrieved_at": "2026-08-31T12:00:00+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "example": "same-instant",
+      "scoring_format": "1-QB",
+      "current_value": 650.0,
+      "magnitude": null,
+      "direction": "insufficient_evidence",
+      "comparison_scope": "unavailable",
+      "comparison_units": "0-1000",
+      "comparison_providers": [],
+      "comparison_start_at": "2026-08-31T12:00:00Z",
+      "comparison_end_at": "2026-08-31T12:00:00Z",
+      "checkpoint_count": 2,
+      "observations": [
+        {
+          "observation_id": "59ea1c465d105c5a88a9a8966f76ac61c15eb9751784c38689d606970d0a9591",
+          "observed_at": "2026-08-31T12:00:00Z",
+          "value": 650.0,
+          "confidence": 80,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        },
+        {
+          "observation_id": "862bd03b663902d4ff814da5c4ef5b5618b035856a0cc1a431a167fd1caf85fc",
+          "observed_at": "2026-08-31T12:00:00Z",
+          "value": 650.0,
+          "confidence": 95,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        }
+      ],
+      "current_source": {
+        "comparison_semantics": {
+          "value_concept": "external_market_normalized_index",
+          "value_scale": "0-1000",
+          "format_key": "[{\"concept\":{\"type\":\"player\"},\"details\":{\"num_qbs\":2,\"num_teams\":12,\"ppr\":1},\"format\":\"dynasty_2qb\",\"method\":\"provider_range_linear\",\"normalization\":\"1.1\",\"provider\":\"FantasyCalc\",\"source_scale\":null}]",
+          "methodology": "compatible-consensus-or-primary-source-2:observation-identity-1"
+        },
+        "providers": [
+          "FantasyCalc"
+        ],
+        "provider_normalization_version": "1.1",
+        "asset_id": "player:1",
+        "observed_at": "2026-08-31T12:00:00+00:00",
+        "oldest_observed_at": "2026-08-31T12:00:00+00:00",
+        "source_generations": {
+          "FantasyCalc": "58d65d1b0b298e0223026bc111dbc86a682483dd73d088a85cb629fe7824dc26"
+        },
+        "market_generation": "14ea3f26159744482562fe8c9f0ff650b302b52f73e024c50525ab2480d4d9ea",
+        "freshness": "unknown",
+        "observation_clock": "canonical_selected_price_observation",
+        "source_times": [
+          {
+            "provider": "FantasyCalc",
+            "observed_at": "2026-08-31T12:00:00+00:00",
+            "source_updated_at": null,
+            "retrieved_at": "2026-08-31T12:00:00+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "example": "true-zero",
+      "scoring_format": "1-QB",
+      "current_value": 650.0,
+      "magnitude": 0.0,
+      "direction": "insufficient_evidence",
+      "comparison_scope": "history_only",
+      "comparison_units": "0-1000",
+      "comparison_providers": [
+        "FantasyCalc"
+      ],
+      "comparison_start_at": "2026-08-24T12:00:00Z",
+      "comparison_end_at": "2026-08-31T12:00:00Z",
+      "checkpoint_count": 3,
+      "observations": [
+        {
+          "observation_id": "a77c73dcf5318cfefb3901320d9f52438eafa6a8c01dde4af10e1fa6ffb0c004",
+          "observed_at": "2026-08-24T12:00:00Z",
+          "value": 650.0,
+          "confidence": 80,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        },
+        {
+          "observation_id": "59ea1c465d105c5a88a9a8966f76ac61c15eb9751784c38689d606970d0a9591",
+          "observed_at": "2026-08-31T12:00:00Z",
+          "value": 650.0,
+          "confidence": 80,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        },
+        {
+          "observation_id": "862bd03b663902d4ff814da5c4ef5b5618b035856a0cc1a431a167fd1caf85fc",
+          "observed_at": "2026-08-31T12:00:00Z",
+          "value": 650.0,
+          "confidence": 95,
+          "reason_codes": [
+            "season_start"
+          ],
+          "provider_count": 1,
+          "related_asset_ids": []
+        }
+      ],
+      "current_source": {
+        "comparison_semantics": {
+          "value_concept": "external_market_normalized_index",
+          "value_scale": "0-1000",
+          "format_key": "[{\"concept\":{\"type\":\"player\"},\"details\":{\"num_qbs\":2,\"num_teams\":12,\"ppr\":1},\"format\":\"dynasty_2qb\",\"method\":\"provider_range_linear\",\"normalization\":\"1.1\",\"provider\":\"FantasyCalc\",\"source_scale\":null}]",
+          "methodology": "compatible-consensus-or-primary-source-2:observation-identity-1"
+        },
+        "providers": [
+          "FantasyCalc"
+        ],
+        "provider_normalization_version": "1.1",
+        "asset_id": "player:1",
+        "observed_at": "2026-08-31T12:00:00+00:00",
+        "oldest_observed_at": "2026-08-31T12:00:00+00:00",
+        "source_generations": {
+          "FantasyCalc": "58d65d1b0b298e0223026bc111dbc86a682483dd73d088a85cb629fe7824dc26"
+        },
+        "market_generation": "14ea3f26159744482562fe8c9f0ff650b302b52f73e024c50525ab2480d4d9ea",
+        "freshness": "unknown",
+        "observation_clock": "canonical_selected_price_observation",
+        "source_times": [
+          {
+            "provider": "FantasyCalc",
+            "observed_at": "2026-08-31T12:00:00+00:00",
+            "source_updated_at": null,
+            "retrieved_at": "2026-08-31T12:00:00+00:00"
+          }
+        ]
+      }
+    },
+    {
+      "example": "completed-player",
+      "evidence": "Sleeper transaction snapshot with controlled Market quotes",
+      "transaction": "1414718106177122304",
+      "asset_id": "player:13346",
+      "cutoff": "2026-10-10T18:39:50.006000Z",
+      "observed_at": "2026-10-10T15:39:50.006000Z",
+      "source_knowledge_at": "2026-10-10T15:39:50.006000Z",
+      "value": 470,
+      "excluded_later_value": 570,
+      "excluded_later_at": "2026-10-10T18:39:50.007000+00:00",
+      "provider": "FantasyCalc",
+      "normalized_scale": "0\u20131000",
+      "unavailable_assets": 2
+    },
+    {
+      "example": "completed-pick",
+      "evidence": "Sleeper transaction snapshot with controlled Market quotes",
+      "transaction": "1333655835015942144",
+      "asset_id": "pick:2026:2:7",
+      "cutoff": "2026-03-01T02:07:18.497000Z",
+      "observed_at": "2026-02-28T23:07:18.497000Z",
+      "source_knowledge_at": "2026-02-28T23:07:18.497000Z",
+      "value": 320,
+      "excluded_later_value": 420,
+      "excluded_later_at": "2026-03-01T02:07:18.498000+00:00",
+      "provider": "FantasyCalc",
+      "normalized_scale": "0\u20131000",
+      "unavailable_assets": 7
+    }
+  ]
+}

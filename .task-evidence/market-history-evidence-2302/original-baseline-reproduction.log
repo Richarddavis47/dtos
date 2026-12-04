@@ -1,0 +1,57 @@
+2147483648
+All checks passed!
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_audit_price_without_history_and_history_only_provider_attribution (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_audit_price_without_history_and_history_only_provider_attribution) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+ERROR
+test_same_instant_snapshots_cannot_establish_zero_movement (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_same_instant_snapshots_cannot_establish_zero_movement) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+FAIL
+
+======================================================================
+ERROR: test_audit_price_without_history_and_history_only_provider_attribution (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_audit_price_without_history_and_history_only_provider_attribution)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_market_history_coverage.py", line 130, in test_audit_price_without_history_and_history_only_provider_attribution
+    self.assertEqual(trend['comparison_providers'], ['FantasyCalc'])
+                     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'comparison_providers'
+
+======================================================================
+FAIL: test_same_instant_snapshots_cannot_establish_zero_movement (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_same_instant_snapshots_cannot_establish_zero_movement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_market_history_coverage.py", line 142, in test_same_instant_snapshots_cannot_establish_zero_movement
+    self.assertIsNone(trend['magnitude'])
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0.0 is not None
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.933s
+
+FAILED (failures=1, errors=1)
+122785792
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0

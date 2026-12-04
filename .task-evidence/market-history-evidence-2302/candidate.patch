@@ -1,0 +1,354 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8610c35..93b421e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.87 / build 2302 — Market comparison evidence
++
++- Show the provider behind the dated Market price comparison, including comparisons between two saved prices.
++- Count repeated records from a single observation time once when measuring price movement. Zero change requires separate observation times.
++
+ ## v1.22.86 / build 2301 — Front Office trade partners
+ 
+ - See how each franchise’s modeled depth could address the other team’s lineup needs. If evidence cannot distinguish partners, Front Office shows the gap without a fallback rating.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 91ae60b..8b44dbc 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.87 / build 2302 — Market comparison evidence
++
++- Show the provider behind the dated Market price comparison, including comparisons between two saved prices.
++- Count repeated records from a single observation time once when measuring price movement. Zero change requires separate observation times.
++
+ ## v1.22.86 / build 2301 — Front Office trade partners
+ 
+ - See how each franchise’s modeled depth could address the other team’s lineup needs. If evidence cannot distinguish partners, Front Office shows the gap without a fallback rating.
+diff --git a/app_metadata.py b/app_metadata.py
+index c5dc132..589203f 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.86"
+-PRODUCT_VERSION = "1.22.86"
+-BUILD_NUMBER = 2301
++VERSION = "1.22.87"
++PRODUCT_VERSION = "1.22.87"
++BUILD_NUMBER = 2302
+ RELEASE_CODENAME = "Player-Week Projection Reasons"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/routes/market.py b/routes/market.py
+index 79c2b22..2eada52 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -92,11 +92,14 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
+         return (f'{count} retained {checkpoint_word} · observed range '
+                 f'{escape(available(trend["observed_low"]))}–{escape(available(trend["observed_high"]))}')
+     if trend.get('comparison_reasons') or trend.get('magnitude') is None:
+-        excluded = (trend.get('provenance') or {}).get('excluded_evidence_count')
++        provenance = trend.get('provenance') or {}
++        excluded = provenance.get('excluded_evidence_count')
+         record_word = 'record' if excluded == 1 else 'records'
+         qualification = (f' {excluded} retained {record_word} could not be used as eligible dated prices in this comparison.'
+                          if isinstance(excluded, int) and excluded > 0 else '')
+-        return (f'{count} dated {checkpoint_word} available to this comparison. '
++        timing = (' These checkpoints share one observation time.'
++                  if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
++        return (f'{count} dated {checkpoint_word} available to this comparison.{timing} '
+                 'There is not enough compatible dated evidence to show a numerical change; '
+                 'missing history does not mean the value stayed the same.' + qualification)
+     scope = ('Saved price to latest update' if trend.get('comparison_scope') == 'historical_to_current'
+@@ -104,10 +107,12 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
+     magnitude = trend.get('magnitude')
+     units = 'Market points' if trend.get('comparison_units') == '0-1000' else str(trend.get('comparison_units') or 'observed units')
+     movement = f'{magnitude:+,.2f} {escape(units)}' if magnitude is not None else 'Movement unavailable'
++    providers = ', '.join(trend.get('comparison_providers') or ())
++    source = f'Comparison source: {escape(providers)}. ' if providers else ''
+     return (f'{scope} · {movement} · {count} retained {checkpoint_word}. '
+             f'{escape(readable_time(trend.get("comparison_start_at")))} → '
+             f'{escape(readable_time(trend.get("comparison_end_at")))}. '
+-            f'{escape(str(trend.get("current_qualification") or ""))}')
++            f'{source}{escape(str(trend.get("current_qualification") or ""))}')
+ 
+ 
+ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
+diff --git a/services/market_roster_relevance.py b/services/market_roster_relevance.py
+index 5b86dc2..601459e 100644
+--- a/services/market_roster_relevance.py
++++ b/services/market_roster_relevance.py
+@@ -143,6 +143,7 @@ def movement_inputs(rows, selected=""):
+         "comparison_end_at",
+         "checkpoint_count",
+         "comparison_scope",
++        "comparison_providers",
+         "current_qualification",
+     )
+     result = []
+@@ -209,14 +210,10 @@ def movement_view(
+             and "TRADE_FOR" in resolved.get("actions", ())
+         )
+         token = handoff_token(market_data or data, need, identity) if related else None
+-        providers = ((trend.get("provenance") or {}).get("current_evidence") or {}).get(
+-            "providers"
+-        ) or ()
++        providers = trend.get("comparison_providers") or ()
+         source = (
+             "Canonical Market · " + ", ".join(str(p)[:80] for p in providers[:5])
+-            if providers
+-            and (trend.get("provenance") or {}).get("current_endpoint_comparable")
+-            else "Retained canonical Market observations; provider identities are not included in this summary"
++            if providers else "Retained canonical Market observations"
+         )
+         href = (
+             "/trades/trade-for?"
+diff --git a/src/core/market_trends/models.py b/src/core/market_trends/models.py
+index 405d910..5bd62a5 100644
+--- a/src/core/market_trends/models.py
++++ b/src/core/market_trends/models.py
+@@ -100,6 +100,7 @@ class MarketTrend:
+     comparison_end_at: str | None = None
+     current_qualification: str | None = None
+     comparison_units: str | None = None
++    comparison_providers: tuple[str, ...] = ()
+     schema_version: str = TREND_SCHEMA_VERSION
+     method_version: str = TREND_METHOD_VERSION
+ 
+diff --git a/src/core/market_trends/service.py b/src/core/market_trends/service.py
+index 0152e1f..a1b0c26 100644
+--- a/src/core/market_trends/service.py
++++ b/src/core/market_trends/service.py
+@@ -180,12 +180,12 @@ class MarketTrendService:
+                 self._cache.move_to_end(cache_key)
+                 return cached.public(compact=compact)
+         reasons = comparison_reasons(observations)
+-        by_time: dict[datetime, float] = {}
++        by_time: dict[datetime, dict[str, Any]] = {}
+         for row in observations:
+             stamp, value = _stamp(row["observed_at"]), float(row["value"])
+-            if not isfinite(value) or (stamp in by_time and by_time[stamp] != value):
++            if stamp in by_time and float(by_time[stamp]["value"]) != value:
+                 reasons += ("TIME_ORDER_UNAVAILABLE",)
+-            by_time[stamp] = value
++            by_time.setdefault(stamp, row)
+             source_ids = row.get("source_generations") or {}
+             if row.get("source_generation_conflict"):
+                 reasons += ("CONFLICTING_SOURCE_GENERATION",)
+@@ -204,7 +204,10 @@ class MarketTrendService:
+             and comparison_identity(current_semantics or {}) == comparison_identity(observations[-1])
+             and not comparison_reasons([observations[-1], current_semantics or {}])
+         )
+-        historical_values = [] if reasons else [float(row["value"]) for row in observations]
++        # Multiple retained records can describe the same instant. Keep the
++        # records for audit, but count each instant once in the comparison.
++        distinct_observations = list(by_time.values())
++        historical_values = [] if reasons else [float(row["value"]) for row in distinct_observations]
+         values = historical_values + ([float(current_value)] if current_comparable and not reasons else [])
+         direction, magnitude, volatility = self._direction(values)
+         if reasons:
+@@ -213,7 +216,7 @@ class MarketTrendService:
+         if observations:
+             latest_age = max(0, ((_stamp(boundary) if explicit_boundary else now)
+                                  - _stamp(observations[-1]["observed_at"])).days)
+-        score, confidence, coverage = self._confidence(observations, latest_age)
++        score, confidence, coverage = self._confidence(distinct_observations, latest_age)
+         if reasons:
+             score, confidence, coverage = 0, "unavailable", "not_comparable"
+         material = max(25.0, abs(values[0]) * 0.03) if values else 25.0
+@@ -261,6 +264,7 @@ class MarketTrendService:
+             comparison_start_at=observations[0]["observed_at"] if values else None,
+             comparison_units=((observations[0].get("comparison_semantics") or {}).get("value_scale")
+                               if values else None),
++            comparison_providers=tuple(observations[0].get("providers") or ()) if magnitude is not None else (),
+             comparison_end_at=(current_evidence_at if current_comparable and not reasons
+                                else observations[-1]["observed_at"] if values else None),
+             current_qualification=(
+@@ -282,6 +286,7 @@ class MarketTrendService:
+                 "undated_observations_excluded_from_chronology": invalid_temporal_count,
+                 "current_endpoint_comparable": current_comparable and not reasons,
+                 "excluded_evidence_count": len(raw_observations) - len(observations),
++                "distinct_observation_times": len(distinct_observations),
+                 "current_evidence": current_semantics,
+             },
+         )
+diff --git a/tests/test_market_history_coverage.py b/tests/test_market_history_coverage.py
+index 3fce56d..f896a9d 100644
+--- a/tests/test_market_history_coverage.py
++++ b/tests/test_market_history_coverage.py
+@@ -27,7 +27,8 @@ from tests.html_document import _Document, _elements, _text
+ class MarketHistoryFixture:
+     """Existing real producers, stores and Market routes with disposable evidence."""
+     def __init__(self, case, *, points=((1200, '2026-07-01'), (1440, '2026-07-02')),
+-                 current_raw=2400, league='2300000000000000001', page=None, picks=False, raw_trend=None):
++                 current_raw=2400, league='2300000000000000001', page=None, picks=False, raw_trend=None,
++                 superflex=False):
+         self.temp = TemporaryDirectory()
+         case.addCleanup(self.temp.cleanup)
+         self.root = Path(self.temp.name)
+@@ -41,6 +42,8 @@ class MarketHistoryFixture:
+         # conversion to their different lineup/scoring rules.
+         self.data['league'] = {'league_id': league, 'name': 'Disposable Market league',
+             'season': '2026', 'roster_positions': ['QB','RB','WR','TE','FLEX','K','DEF','BN']}
++        if superflex:
++            self.data['league']['roster_positions'].append('SUPER_FLEX')
+         self.data['players'] = deepcopy(self.data['normalized_players'])
+         if raw_trend is not None:
+             self.data['market_data']['providers']['FantasyCalc']['1']['trend_30_day'] = raw_trend
+@@ -85,7 +88,8 @@ class MarketHistoryFixture:
+         return data, asset
+ 
+     def add_point(self, identity, raw, day, *, trigger=CheckpointTrigger.SEASON_START,
+-                  quote_day=None, context='fixture', semantics=None, asset_id='player:1'):
++                  quote_day=None, context='fixture', semantics=None, asset_id='player:1',
++                  confidence=80):
+         data, asset = self.priced_data(raw)
+         stamp = day+'T12:00:00+00:00'
+         quote_stamp = (quote_day or day)+'T12:00:00+00:00'
+@@ -96,7 +100,7 @@ class MarketHistoryFixture:
+                 'comparison_semantics': {**row.metadata['comparison_semantics'], **semantics}})
+                 for row in observations)
+         value = data['valuation_intelligence']['assets'][asset_id]['valuation_layers']['market_value']['value']
+-        point = replace(checkpoint(identity, value, stamp), trigger_type=trigger,
++        point = replace(checkpoint(identity, value, stamp), trigger_type=trigger, confidence=confidence,
+                         asset_id=asset_id, asset_type='future_pick' if asset_id.startswith('pick:') else 'player')
+         return self.memory.put_sparse(point, market_context_id=context, provider_evidence=observations)
+ 
+@@ -112,6 +116,43 @@ class MarketHistoryFixture:
+ 
+ 
+ class MarketHistoryCoverageTests(unittest.TestCase):
++    def test_audit_price_without_history_and_history_only_provider_attribution(self):
++        allen = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=True)
++        self.assertEqual(allen.trend()['current_value'], 865)
++        self.assertIsNone(allen.trend()['magnitude'])
++        self.assertIn('Market value:</b> 865', allen.html())
++        self.assertIn('not enough compatible dated evidence', allen.html())
++
++        maye = MarketHistoryFixture(self, points=((8268, '2026-08-24'),),
++                                    current_raw=7800, league='2300000000000000002')
++        maye.add_point('maye-latest', 7800, '2026-08-31', confidence=95)
++        trend = maye.trend()
++        self.assertEqual((trend['current_value'], trend['magnitude'], trend['comparison_scope']),
++                         (650, -39, 'history_only'))
++        self.assertEqual([point['value'] for point in trend['checkpoints']], [689, 650])
++        self.assertEqual(trend['comparison_providers'], ['FantasyCalc'])
++        html = maye.html()
++        self.assertIn('Market value:</b> 650', html)
++        self.assertIn('-39.00 Market points', html)
++        self.assertIn('Comparison source: FantasyCalc', html)
++
++    def test_same_instant_snapshots_cannot_establish_zero_movement(self):
++        fixture = MarketHistoryFixture(self, points=((7800, '2026-08-31'),), current_raw=7800)
++        fixture.add_point('same-observation-instant', 7800, '2026-08-31', confidence=95)
++        trend = fixture.trend()
++        self.assertEqual(trend['checkpoint_count'], 2)
++        self.assertEqual(len({point['observed_at'] for point in trend['checkpoints']}), 1)
++        self.assertIsNone(trend['magnitude'])
++        self.assertNotIn('+0.00 Market points', fixture.html())
++        self.assertIn('These checkpoints share one observation time.', fixture.html())
++
++        fixture.add_point('separate-earlier-observation', 7800, '2026-08-24')
++        trend = fixture.trend()
++        self.assertEqual(trend['magnitude'], 0)
++        self.assertNotEqual(trend['comparison_start_at'], trend['comparison_end_at'])
++        self.assertEqual(trend['direction'], 'insufficient_evidence')
++        self.assertIn('+0.00 Market points', fixture.html())
++
+     def test_new_checkpoint_invalidates_both_html_caches_without_price_refresh(self):
+         f = MarketHistoryFixture(self)
+         before = f.html()
+diff --git a/tests/test_market_history_coverage_browser.py b/tests/test_market_history_coverage_browser.py
+index 091cc5c..28675c4 100644
+--- a/tests/test_market_history_coverage_browser.py
++++ b/tests/test_market_history_coverage_browser.py
+@@ -31,7 +31,8 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
+                 for league in ('1314695233040052224','1319750579458686976'):
+                     for width,height in ((320,432),(375,667),(390,844),(1280,900)):
+                         with self.subTest(league=league,width=width):
+-                            f = MarketHistoryFixture(self,league=league,page=dtos_app.page)
++                            f = MarketHistoryFixture(self,league=league,page=dtos_app.page,
++                                                     superflex=league == '1314695233040052224')
+                             page = browser.new_page(viewport={'width':width,'height':height})
+                             page.on('pageerror',lambda error:errors.append(str(error)))
+                             def transport(route):
+@@ -78,6 +79,7 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
+                                     self.assertEqual(preview.locator('tbody tr').count(),3)
+                                     self.assertIn('+120.00 Market points',page.locator('body').inner_text())
+                                     self.assertIn('Current Market price provider',page.locator('body').text_content())
++                                    self.assertIn('Comparison source: FantasyCalc',page.locator('body').inner_text())
+                                     self.assertNotIn('Participating provider',page.locator('body').text_content())
+                                     for point in admitted['checkpoints']:
+                                         row = preview.locator('tr[data-observation-id="'+point['observation_id']+'"]')
+diff --git a/tests/test_matchup_portraits_browser.py b/tests/test_matchup_portraits_browser.py
+index 8695d6b..52a7eea 100644
+--- a/tests/test_matchup_portraits_browser.py
++++ b/tests/test_matchup_portraits_browser.py
+@@ -93,8 +93,9 @@ class MatchupPortraitBrowserTests(unittest.TestCase):
+                         # Observe native keyboard navigation without requiring another dossier engine.
+                         bc.route('**/players/**', lambda r:r.fulfill(status=200, body='Canonical dossier navigation'))
+                         link.press('Enter')
+-                        self.assertTrue(page.url.endswith(href))
+-                        page.go_back(wait_until='domcontentloaded')
++                        page.wait_for_url('https://dtos.test' + href, wait_until='load')
++                        page.evaluate('history.back()')
++                        page.wait_for_url('https://dtos.test/matchups/2?week=2', wait_until='domcontentloaded')
+                         self.geometry(page)
+                         # Existing shared portrait contract on non-matchup pages stays 52px.
+                         page.evaluate('(html)=>{let d=document.createElement("div");d.id="shared-portrait-control";d.innerHTML=html;document.body.append(d)}', player_summary(player_id='',name='Shared player',position='WR',nfl_team='BUF'))
+diff --git a/tools/validation/restoration_unused_memory.py b/tools/validation/restoration_unused_memory.py
+index f69d3cc..21188d7 100644
+--- a/tools/validation/restoration_unused_memory.py
++++ b/tools/validation/restoration_unused_memory.py
+@@ -5,12 +5,14 @@ Explicit harness pressure is included in raw cgroup usage without deductions.
+ """
+ import argparse
+ import asyncio
++from datetime import datetime, timezone
+ import gc
+ import hashlib
+ import json
+ import logging
+ import os
+ from pathlib import Path
++import re
+ import shutil
+ import subprocess
+ import tempfile
+@@ -23,6 +25,19 @@ import zipfile
+ STUDY_SHA256 = "df5c88eda13a0671104c76a943b05032d7adfa089d11e738785b11e35a932439"
+ LIMIT = 2 * 1024**3
+ MIB = 1024**2
++FIXTURE_SYNC_TIMESTAMP = re.compile(rb'("last_sync"\s*:\s*")([0-9T:.+\-]+)(")')
++
++
++def refresh_fixture_cache_timestamp(path: Path, timestamp: str) -> str:
++    """Date the disposable cache envelope without changing its league data."""
++    original = path.read_bytes()
++    matches = list(FIXTURE_SYNC_TIMESTAMP.finditer(original))
++    assert len(matches) == 1, path
++    start, end = matches[0].span(2)
++    replacement = timestamp.encode("ascii")
++    assert len(replacement) == end - start
++    path.write_bytes(original[:start] + replacement + original[end:])
++    return original[start:end].decode("ascii")
+ 
+ 
+ def main():
+@@ -48,6 +63,14 @@ def main():
+         for name in ('oneqb.json', 'superflex.json', 'projections.sqlite3'):
+             with archive.open('granite-scale/' + name) as reader, (root/name).open('wb') as writer:
+                 shutil.copyfileobj(reader, writer)
++    # The sealed archive supplies the payload and memory footprint. Its
++    # original last_sync eventually expires under the real retention guard.
++    timestamp = datetime.now(timezone.utc).isoformat(timespec="microseconds")
++    result['fixture_cache_envelopes'] = {
++        name: {'archived_last_sync': refresh_fixture_cache_timestamp(root/name, timestamp),
++               'disposable_last_sync': timestamp}
++        for name in ('oneqb.json', 'superflex.json')
++    }
+     for key in ('CACHE', 'METADATA_DB', 'INTELLIGENCE_CHECKPOINT', 'FOIS_DB', 'HISTORY_DB', 'ACCOUNT_DB'):
+         os.environ['DTOS_' + key + '_FILE'] = str(root / (key.lower() + '.sqlite3'))
+     os.environ.update(DTOS_PROJECTION_DB_FILE=str(root/'projections.sqlite3'),
