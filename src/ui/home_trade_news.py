@@ -71,10 +71,8 @@ def _market_edge(card):
     favored = "left" if a > b else "right" if b > a else "even"
     name = left["name"] if a > b else right["name"]
     verdict = f"{name} received {gap:g} more Market points" if gap else "Even · equal Market totals"
-    stamp = card["valuation_at"]
-    date = datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")
     return (f'<div class="news-edge" data-edge="{favored}">'
-            f'<p class="news-market-label">Current Market edge · <time datetime="{escape(stamp, quote=True)}">{date}</time></p>'
+            '<p class="news-market-label">Current Market edge</p>'
             f'<div class="news-bar" aria-hidden="true" style="--share:{share:.3f}%"><span></span></div>'
             f'<p class="news-advantage"><b>{_safe(verdict)}</b></p></div>')
 
@@ -404,6 +402,9 @@ def render_news(model, *, viewer=None, compact=False):
                 + "".join(_evaluation(s) for s in card["sides"])
                 + '<p>Market advantage, strategic fit, production while held and later outcomes are separate. Open the original trade for admitted historical evidence; retained FOIS grades remain NOT REVALIDATED.</p></details>'
             )
+        stamp = card.get("valuation_at")
+        snapshot_date = (f'<p>Current Market snapshot · <time datetime="{escape(stamp, quote=True)}">'
+                         f'{datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")}</time></p>' if stamp else "")
         cards.append(
             opening + body + '<div class="news-footer"><a class="ds-action" href="'
             + escape(trade_url, quote=True)
@@ -420,6 +421,7 @@ def render_news(model, *, viewer=None, compact=False):
             + "</p><p>"
             + _safe(card["pricing_state"])
             + "</p>"
+            + snapshot_date
             + (qualifications if compact else "")
             + "<ul>"
             + "".join(pricing_details)
