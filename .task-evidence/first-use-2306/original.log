@@ -1,0 +1,137 @@
+2147483648
+All checks passed!
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_capacity_deferral_and_failure_preserve_prior_results_without_false_completion (tests.test_customer_home_team.CustomerHomeFailureBrowserTests.test_capacity_deferral_and_failure_preserve_prior_results_without_false_completion) ... {"timestamp":"2026-12-05T00:22:22.578513+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":79175680,"limit_bytes":2147483648,"raw_headroom_bytes":2068307968,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2068346880,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-05T00:22:22.580600+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:22.586610+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":78884864,"limit_bytes":2147483648,"raw_headroom_bytes":2068598784,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2068637696,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-05T00:22:22.622063+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":36.028,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-05T00:22:22.624324+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:22.636070+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:22.648250+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:22.693022+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:22.705801+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:22.748977+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+{"timestamp":"2026-12-05T00:22:23.593279+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:23.999128+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.000919+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"783ccab799904c31880e8c3465bc79f6","event":"request_complete","duration_ms":317.963,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-05T00:22:24.011990+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.012777+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"70fc5577f34f42ae9a6ea39bc33bcd06","event":"request_complete","duration_ms":4.328,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-05T00:22:24.020909+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.028970+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.073971+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.074716+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"fcd013d8230646b2ad29ba2f89b84fb0","event":"request_complete","duration_ms":3.481,"status_code":200,"method":"GET","path":"/static/css/matchups.css"}
+{"timestamp":"2026-12-05T00:22:24.082556+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.191402+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.690014+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.789704+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.790716+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"f8f7b1bbfb844a7fa481e78b0a35969f","event":"request_complete","duration_ms":3.986,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-05T00:22:24.800858+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.802213+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"aa03472c1f894512ae98158c61e059ba","event":"request_complete","duration_ms":4.734,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-05T00:22:24.811502+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.819749+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.874944+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.875722+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"40d56766f49042ddb96db02a6b05ae5d","event":"request_complete","duration_ms":2.972,"status_code":200,"method":"GET","path":"/static/css/matchups.css"}
+{"timestamp":"2026-12-05T00:22:24.883057+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:24.969353+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_directory_omits_unimplemented_forecasts_but_keeps_prepared_weekly_comparison (tests.test_customer_home_team.CustomerHomeTeamHTTPTests.test_directory_omits_unimplemented_forecasts_but_keeps_prepared_weekly_comparison) ... {"timestamp":"2026-12-05T00:22:25.428758+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":94334976,"limit_bytes":2147483648,"raw_headroom_bytes":2053148672,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2053187584,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-05T00:22:25.430736+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.436287+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":94048256,"limit_bytes":2147483648,"raw_headroom_bytes":2053435392,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2053474304,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-05T00:22:25.467548+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":31.65,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-05T00:22:25.468463+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.477778+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.491581+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.549977+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_home_manager_grades_stay_secondary_and_retained_status_is_exact (tests.test_customer_home_team.CustomerHomeTeamHTTPTests.test_home_manager_grades_stay_secondary_and_retained_status_is_exact) ... {"timestamp":"2026-12-05T00:22:25.684451+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":98099200,"limit_bytes":2147483648,"raw_headroom_bytes":2049384448,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2049423360,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-05T00:22:25.686366+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.692538+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":97812480,"limit_bytes":2147483648,"raw_headroom_bytes":2049671168,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2049710080,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-05T00:22:25.725708+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":33.635,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-05T00:22:25.726699+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.737823+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.750756+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.787585+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_normal_my_team_keeps_supported_comparison_without_internal_market_labels (tests.test_customer_home_team.CustomerHomeTeamHTTPTests.test_normal_my_team_keeps_supported_comparison_without_internal_market_labels) ... {"timestamp":"2026-12-05T00:22:25.935159+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":100732928,"limit_bytes":2147483648,"raw_headroom_bytes":2046750720,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2046789632,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-05T00:22:25.937088+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:25.942867+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":100716544,"limit_bytes":2147483648,"raw_headroom_bytes":2046767104,"clean_inactive_file_bytes":77824,"conditional_file_credit_bytes":38912,"admission_headroom_bytes":2046806016,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-05T00:22:25.974733+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":32.359,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-05T00:22:25.975919+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:26.136015+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:26.166507+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-05T00:22:26.234370+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_depth_claim_and_uncertainty_are_short_with_original_details_retained (tests.test_customer_home_team.CustomerTeamPresentationTests.test_depth_claim_and_uncertainty_are_short_with_original_details_retained) ... ok
+test_depth_missing_totals_are_summarized_once_and_zero_and_negative_stay_visible (tests.test_customer_home_team.CustomerTeamPresentationTests.test_depth_missing_totals_are_summarized_once_and_zero_and_negative_stay_visible) ... ok
+test_empty_home_does_not_turn_missing_rosters_into_weakness (tests.test_customer_home_team.CustomerTeamPresentationTests.test_empty_home_does_not_turn_missing_rosters_into_weakness) ... {"timestamp":"2026-12-05T00:22:26.252430+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_existing_normalized_transaction_clock_is_not_lost (tests.test_customer_home_team.CustomerTeamPresentationTests.test_existing_normalized_transaction_clock_is_not_lost) ... ok
+test_owned_exact_picks_zero_missing_and_unknown_origin (tests.test_customer_home_team.CustomerTeamPresentationTests.test_owned_exact_picks_zero_missing_and_unknown_origin) ... ok
+test_roster_coverage_consolidates_unknowns_but_keeps_known_risks_and_scores (tests.test_customer_home_team.CustomerTeamPresentationTests.test_roster_coverage_consolidates_unknowns_but_keeps_known_risks_and_scores) ... ok
+test_unknown_pick_range_sentinels_do_not_create_forecast_claims (tests.test_customer_home_team.CustomerTeamPresentationTests.test_unknown_pick_range_sentinels_do_not_create_forecast_claims) ... ok
+test_frozen_assets_numbers_capital_and_account_return_navigation (tests.test_public_welcome_browser.PublicWelcomeBrowserTests.test_frozen_assets_numbers_capital_and_account_return_navigation) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_native_demo_remains_usable_with_javascript_disabled (tests.test_public_welcome_browser.PublicWelcomeBrowserTests.test_native_demo_remains_usable_with_javascript_disabled) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_public_http_phone_hierarchy_keyboard_and_disclosures (tests.test_public_welcome_browser.PublicWelcomeBrowserTests.test_public_http_phone_hierarchy_keyboard_and_disclosures) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_compact_offer_review_compare_and_back_keeps_original_work (tests.test_customer_trade_experience.CustomerTradeJourneyTests.test_compact_offer_review_compare_and_back_keeps_original_work) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_optional_custom_pricing_stays_collapsed_until_selected_or_opened (tests.test_customer_trade_experience.CustomerTradeJourneyTests.test_optional_custom_pricing_stays_collapsed_until_selected_or_opened) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_retained_pick_label_does_not_follow_today_franchise_rename (tests.test_customer_trade_experience.CustomerTradeJourneyTests.test_retained_pick_label_does_not_follow_today_franchise_rename) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.108
+ok
+test_current_effects_and_principal_risk_lead_without_mutating_results (tests.test_customer_trade_experience.CustomerTradePresentationTests.test_current_effects_and_principal_risk_lead_without_mutating_results) ... ok
+test_missing_def_remains_incomplete_in_rendered_lineups (tests.test_customer_trade_experience.CustomerTradePresentationTests.test_missing_def_remains_incomplete_in_rendered_lineups) ... {"timestamp":"2026-12-05T00:22:53.830534+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 479232, 'rows': {'projection_snapshots': 4, 'projection_source_history': 2, 'projection_player_states': 396}, 'free_bytes': 8923521024, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 132}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+ok
+test_depth_evidence_status_explains_missing_and_provisional (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_depth_evidence_status_explains_missing_and_provisional) ... ok
+test_exact_pick_uses_known_team_label_and_keeps_source_identity_in_disclosure (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_exact_pick_uses_known_team_label_and_keeps_source_identity_in_disclosure) ... ok
+test_incompatible_summary_explains_next_step_without_diagnosing_weakness (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_incompatible_summary_explains_next_step_without_diagnosing_weakness) ... ok
+test_missing_price_preserves_conditional_heading_and_supported_zero (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_missing_price_preserves_conditional_heading_and_supported_zero) ... {"timestamp":"2026-12-05T00:22:54.356194+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 364544, 'rows': {'projection_snapshots': 10, 'projection_source_history': 8, 'projection_player_states': 272}, 'free_bytes': 8923738112, 'row_delta': {'projection_snapshots': 5, 'projection_source_history': 4, 'projection_player_states': 224}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+ok
+test_reassuring_goal_information_is_not_labeled_a_tradeoff (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_reassuring_goal_information_is_not_labeled_a_tradeoff) ... ok
+test_unavailable_trend_is_not_flat_and_supported_zero_remains_numeric (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_unavailable_trend_is_not_flat_and_supported_zero_remains_numeric) ... ok
+test_unknown_depth_is_not_a_proven_risk_in_compact_takeaway (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_unknown_depth_is_not_a_proven_risk_in_compact_takeaway) ... ok
+test_weekly_gain_and_incomplete_recommendation_explain_coverage (tests.test_plain_english_decisions.PlainEnglishDecisionTests.test_weekly_gain_and_incomplete_recommendation_explain_coverage) ... {"timestamp":"2026-12-05T00:22:54.575014+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 364544, 'rows': {'projection_snapshots': 10, 'projection_source_history': 8, 'projection_player_states': 272}, 'free_bytes': 8923734016, 'row_delta': {'projection_snapshots': 5, 'projection_source_history': 4, 'projection_player_states': 224}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 32.480s
+
+OK
+454934528
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
