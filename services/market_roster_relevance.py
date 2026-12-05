@@ -251,3 +251,34 @@ def movement_view(
         has_related=bool(related),
         selected_card=selected_card,
     )
+
+
+def owned_market_rows(data, market, ownership, roster_id, league_id):
+    """Read bounded exact-player summaries for the active member's roster."""
+    account = current_account()
+    membership = account.membership if account else None
+    if (not membership or membership.league_id != league_id or membership.roster_id != roster_id
+            or str((data.get('league') or {}).get('league_id') or '') != league_id
+            or str(market.league_id) != league_id or not ownership.complete):
+        return None
+
+    rows = []
+    owned = sorted(pid for pid, owners in ownership.owners.items()
+                   if any(row['roster_id'] == roster_id for row in owners))
+    if len(owned) > 250:
+        return None  # Keep the existing Market trend read bound.
+    unresolved = 0
+    for pid in owned:
+        if ownership.resolve(pid, roster_id)['state'] != 'OWNED_BY_ME':
+            unresolved += 1
+            continue
+        asset_id = 'player:' + pid
+        asset = market.by_id.get(asset_id)
+        if asset:
+            rows.append(dict(asset))
+        else:
+            player = ownership.players[pid]
+            rows.append(dict(asset_id=asset_id, display_name=player.get('full_name') or player.get('name') or pid,
+                             position=player.get('position'), values={}))
+    rows.sort(key=lambda row: (str(row.get('display_name') or '').casefold(), row['asset_id']))
+    return rows, unresolved

@@ -257,13 +257,30 @@ def _key_players(view):
     ) + '</div>'
 
 
-def _draft_capital(view: dict[str, Any]) -> str:
+def _draft_capital(view: dict[str, Any], watched=None, market_data=None) -> str:
     from src.core.historical_memory.graph import canonical_pick_id
+    from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
+    from services.pick_watchlist import pick_key
+
+    watched = watched or {}
     prepared = (view['team_intelligence'].future_capital_evidence or {}).get('picks') or ()
     by_id = {(str(row['identity'].get('year', row['identity'].get('season'))),
               str(row['identity'].get('round')), str(row['identity'].get('original_roster_id'))): row for row in prepared}
     sections = []
-    for year, picks in sorted(view["picks_by_year"].items(), key=lambda item: str(item[0])):
+    groups = {}
+    seen = set()
+    for year, picks in view['picks_by_year'].items():
+        for pick in picks:
+            key = pick_key({**pick, 'year': year})
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            groups.setdefault(year, []).append(watched.get(key, pick))
+    for key, pick in sorted(watched.items()):
+        if key not in seen:
+            groups.setdefault(key[0], []).append(pick)
+    for year, picks in sorted(groups.items(), key=lambda item: str(item[0])):
         rows = []
         for pick in picks:
             original = pick.get('original_roster_id')
@@ -271,6 +288,10 @@ def _draft_capital(view: dict[str, Any]) -> str:
             exact = original is not None and owner is not None and year is not None and pick.get('round') is not None
             facts = by_id.get((str(year), str(pick.get('round')), str(original)), {})
             identity, market = facts.get('identity', {}), facts.get('market', {})
+            if pick_key(pick) in watched:
+                identity = pick
+                if not market:
+                    market = canonical_pick_market(pick, market_data or {})
             price = market.get('normalized_market_price')
             value = f'{price:g}' if price is not None else 'Unavailable'
             title = f'{year} Round {pick.get("round", "?")} · {pick.get("original_team") or "Original franchise unavailable"}'
@@ -286,11 +307,16 @@ def _draft_capital(view: dict[str, Any]) -> str:
             if range_note and _present_label(identity.get('projected_range_confidence')):
                 range_note += ' · ' + str(identity['projected_range_confidence'])
             if identity.get('pick_tier_label'):
-                from src.core.data_platform.pick_quotes import pick_price_text
                 range_note = ' · ' + identity['pick_tier_label'] + ' · ' + pick_price_text(market)
+            change = pick.get('watch_change')
+            if change and ' → ' in change and (market.get('quote') or {}).get('pick_type') == 'generic_round':
+                change += ' The provider quotes one price for this round, so a tier change can leave the price unchanged.'
+            movement = f'<small>{escape(change)}</small>' if change else ''
             own = str(original) == str(view['team']['roster_id']) if original is not None else None
             origin_label = 'Your original pick' if own else 'Acquired pick' if own is False else 'Original franchise unresolved'
-            rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market_label + range_note)}</small><div class="thq-actions">{actions}</div></div></article>')
+            if own and str(owner) != str(view['team']['roster_id']):
+                origin_label = 'Your original pick · traded away'
+            rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market_label + range_note)}</small>{movement}<div class="thq-actions">{actions}</div></div></article>')
         sections.append(f'<section class="thq-pick-year"><h3>{escape(str(year))}</h3>{"".join(rows)}</section>')
     return "".join(sections) or '<p class="muted">No owned future pick evidence is available.</p>'
 
@@ -440,6 +466,13 @@ def create_teams_router(
         team = view["team"]
         franchise_history_url = '/history/team/' + quote(str((data.get('league') or {}).get('league_id') or '') + ':franchise:' + str(roster_id), safe='')
         view['can_shop'] = editable
+        watch_enabled = editable and (account is None or account.membership.league_id == league_id)
+        from services.pick_watchlist import watchlist
+
+        watched = await run_manager_read(lambda: watchlist(data, roster_id)) if watch_enabled else {}
+        picks_html = await run_manager_read(lambda: _draft_capital(view, watched, data.get('market_data')))
+        picks_caption = ('Pick watchlist · your holdings and original picks held elsewhere'
+                         if watch_enabled else 'Owned future picks')
         active_context = current_league_context()
         service = active_context.projection if active_context else projection_service
         pinned_service = SimpleNamespace(snapshot=lambda: view['projection_snapshot'], week_snapshot=service.week_snapshot,
@@ -597,7 +630,7 @@ def create_teams_router(
 <section id="team-byes" data-team-section aria-label="Byes">
 {upcoming_byes or '<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2><p>A bye plan is available for your own team when upcoming weeks are prepared.</p></section>'}
 </section>
-<section id="team-picks" data-team-section aria-label="Picks"><section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>Your owned future picks</span></div><div class="thq-picks">{_draft_capital(view)}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
+<section id="team-picks" data-team-section aria-label="Picks"><section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>{picks_caption}</span></div><div class="thq-picks">{picks_html}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
 </section><script src="/static/js/strategy_session.js" defer></script><script src="/static/js/my-team-sections.js" defer></script>
 """
         return page(f'{team["team_name"]} Headquarters', body)
