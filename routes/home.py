@@ -129,7 +129,7 @@ def create_home_router(
             wording = ('Manager grades are temporarily unavailable.' if state == 'failed' else
                        'Manager grades are being prepared.' if active.fois_state == 'pending' else
                        'Current manager grades are unavailable.')
-            retained = ' You can still see the last calculated grades. They have not been revalidated.' if active.fois_state == 'retained' else ''
+            retained = ' You can still see the last calculated grades. Status: RETAINED / NOT REVALIDATED.' if active.fois_state == 'retained' else ''
             body += ('<details class="cx-evidence" data-fois-availability="' + active.fois_state + '"><summary>Manager-grade status</summary><p role="status">'
                      + wording + retained + ' Your roster, Market and Trade remain usable. '
                      '<a href="/fois">Review manager grades</a></p></details>')
