@@ -260,6 +260,7 @@ class PublicOnboardingTests(unittest.TestCase):
                 # A fresh isolated account context has no Sleeper identity or imported league.
                 self.client.get("/account")
                 page.goto(self.origin + "/account/sleeper")
+                self.assertIn('username shown in your Sleeper profile', page.locator('body').inner_text())
                 bounds = page.locator('input[name="sleeper_username"]').bounding_box()
                 card = page.locator('.card').bounding_box()
                 self.assertLessEqual(bounds['x'] + bounds['width'], card['x'] + card['width'])

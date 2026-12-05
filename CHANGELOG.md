@@ -1,3 +1,8 @@
+## v1.22.91 / build 2306 — First-use clarity
+
+- Find account setup from Welcome and see which Sleeper league is active.
+- Read trade goals, lineup and backup explanations, Market price gaps, and saved manager grades in plain language.
+
 ## v1.22.90 / build 2305 — Custom pricing recovery
 
 - Open missing Market inputs from My DTOS or a blocked Custom trade and jump to the exact saved row.

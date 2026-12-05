@@ -21,7 +21,7 @@ def cards(items):
                           if line and plain_reason(line) not in visible_reasons)
         label = ('Evidence limit' if item['family'] == 'attention' else
                  'Cost and uncertainty' if item['family'] in {'need', 'depth', 'capital'} else 'Keep in mind')
-        output.append(f'''<article class="home-brief-insight" data-brief-family="{escape(item['family'])}">{"<p class=identity-kicker>Next action</p>" if not output else ""}<h3>{escape(item['title'])}</h3><p><b>Why:</b> {escape(plain_reason(item['reason']))}</p><p><b>{label}:</b> {escape(item['drawback'])}</p><a class="ds-action" href="{escape(item['href'], quote=True)}">{escape(item['action'])} →</a>''' +
+        output.append(f'''<article class="home-brief-insight" data-brief-family="{escape(item['family'])}">{"<p class=identity-kicker>Next action</p>" if not output else ""}<h3>{escape(item['title'])}</h3><p><b>Why:</b> {escape(plain_reason(item['reason']))}</p><p><b>{label}:</b> {escape(plain_reason(item['drawback']))}</p><a class="ds-action" href="{escape(item['href'], quote=True)}">{escape(item['action'])} →</a>''' +
                       (f'<details><summary>Supporting evidence</summary>{details}</details>' if details else '') + '</article>')
     return ''.join(output[:2]) + ('<details class="ds-home-detail" id="home-brief-more"><summary>More ideas for your team</summary>' + ''.join(output[2:]) + '</details>' if len(output) > 2 else '')
 

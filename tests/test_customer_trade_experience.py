@@ -33,7 +33,7 @@ class CustomerTradePresentationTests(unittest.TestCase):
         self.assertIsNotNone(deeper)
         self.assertNotIn('open', deeper['attrs'])
         self.assertIn('replacement', _text(deeper).lower())
-        self.assertIn(result['decision_context']['main_cost'], _text(lead))
+        self.assertIn(result['decision_context']['main_cost'].replace('Optimal legal-lineup production falls', 'Projected points from the best lineup fall'), _text(lead))
         self.assertEqual(result, original)
 
     def test_missing_def_remains_incomplete_in_rendered_lineups(self):
@@ -147,7 +147,7 @@ class CustomerTradeJourneyTests(unittest.TestCase):
                     self.assertIn('FLEX, K, DEF', detail.inner_text())
                     review.locator('.tw-depth-details > summary').click()
                     self.assertIn('Usable replacement-depth coverage is incomplete', review.inner_text())
-                    self.assertIn('Excluded from usable cover · IR', review.inner_text())
+                    self.assertIn('Excluded from backup options · IR', review.inner_text())
                     self.assertEqual(harness.proposal(page), before)
                     self.assertEqual(len(requests), count)
                     review.get_by_role('button', name='Add to comparison', exact=True).click()

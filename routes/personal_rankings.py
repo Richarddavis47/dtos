@@ -110,7 +110,7 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 </details>
 <p id="personal-results-count" class="muted"></p>
 <details id="personal-settings" class="personal-explanation"><summary>Ranking settings &amp; explanation</summary>
-<p>Rank players and exact draft picks in your own order. Neutral keeps Market values; Custom uses your saved order.</p>
+<p>Rank players and exact draft picks in your own order. Neutral shows Market values. Custom assigns values using your saved order.</p>
 <p id="personal-scope" class="muted"></p><p id="personal-mode-description">Neutral values. Your saved rankings are preserved.</p>
 <div class="personal-actions"><button class="btn" id="personal-reload" type="button">Reload rankings</button><button class="btn" id="personal-restart" type="button" disabled>Restart Rankings</button><a class="btn" href="/trades">Trade Center</a><a class="btn" href="<!--neutral-market-link-->">Market</a></div>
 <p id="personal-method">How personal values are assigned will appear here when rankings load.</p><p>Target and Avoid guide suggestions. Protect keeps an exact owned asset out of generated outgoing offers. These saved choices are separate from temporary Trade choices; you can still evaluate a manual offer with a conflict warning.</p><p>Tier breaks organize your list without making unlike assets equally valuable. Restart Rankings replaces your order and tiers with the latest Market order only after confirmation.</p></details>

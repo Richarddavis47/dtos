@@ -80,7 +80,7 @@ def row_evidence(view, ownership_reason=""):
         fit = "A supported fit for this asset has not been established."
     else:
         fit = relevance_reason(view["reason"])
-    movement = '<p>No comparable dated Market prices are available for this asset.</p>'
+    movement = '<p>An earlier comparable Market price is missing. Open the price history for details.</p>'
     action = ""
     if card:
         trend = card["trend"]
@@ -89,7 +89,7 @@ def row_evidence(view, ownership_reason=""):
         amount = f"{delta:+,.2f}" if delta else "0"
         qualification = escape(str(trend.get("current_qualification") or ""))
         movement = (
-            f'<p><b>{amount} Market points</b> · {dates}.</p>'
+            f'<p><b>{"Price unchanged · " if delta == 0 else ""}{amount} Market points</b> · {dates}.</p>'
             '<details class="market-row-sources"><summary>Movement sources and limits</summary>'
             f'<p>{escape(card["source"])} · {escape(card["age"])}. {qualification}</p>'
             f'<p>{escape(str(trend.get("checkpoint_count", "Unknown")))} saved checkpoints. '
