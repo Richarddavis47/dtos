@@ -1,0 +1,11 @@
+# Build 2307 weekly-action evidence trace
+
+The roster diagnostic prepares best-lineup and disjoint reserve assignments separately. Roster-wide missing projection IDs qualify comparative needs, reserve quality and individual sale scenarios. This is why the 24/31 projection fixture can fill all 11 starting slots while partner fit remains undetermined. FLEX and Superflex dependencies can connect otherwise different nominal positions. The fallback must remain available when those dependencies are unresolved.
+
+Home and Front Office reuse the same reviewed lineup move and priority order. The existing expiry and earliest lock checks still govern the proposed move. The prepared positional comparison can provide a position and week without implying a qualified offer. A complete starting assignment by itself carries no conclusion about the bench.
+
+The Front Office presentation combines an independently supported position need with the other team's prepared disjoint reserve assignment. A supporting projected backup must be eligible, have an Active designation, and have a fresh compatible Sleeper observation. A failed refresh suppresses this additional lead. The evidence describes a direction to explore and leaves the full roster costs and qualification to the existing bilateral evaluator.
+
+The initial focused attempt uncovered partner qualification and presentation checks that needed correction. The first hosted candidate then failed three standing Front Office brief assertions. The brief now retains the original supporting reason when the projection delta or added-slot evidence is missing. The original failed hosted console and the interrupted earlier local run are archived separately. The corrected candidate passed the expanded 72-test focus under 2 GiB with no OOM events.
+
+Local and hosted both found that the intermediate candidate removed the established distinction between roster-fit inference, a qualified offer, and acceptance. The final candidate restores that qualification. The expanded focus includes both trust browser suites, the independently supported positional browser, Market roster relevance and the complete brief tests. The full gates must still pass on this exact source.
