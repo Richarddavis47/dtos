@@ -79,30 +79,37 @@ def front_office_center(view: dict) -> str:
     compatibility = []
     partners = view["compatibilities"]
     ties = Counter(item.discovery_score for item in partners if item.discovery_score is not None)
-    any_match = any(item.first_matches or item.second_matches for item in partners)
+    any_match = any(item.first_matches or item.second_matches or item.first_leads or item.second_leads for item in partners)
     for item in partners:
         first_active = item.first_roster_id == active.roster_id
         partner_id = item.second_roster_id if first_active else item.first_roster_id
         partner = next(report for report in view["reports"] if report.roster_id == partner_id)
         own_matches, own_needs = (item.first_matches, item.first_needs) if first_active else (item.second_matches, item.second_needs)
         other_matches, other_needs = (item.second_matches, item.second_needs) if first_active else (item.first_matches, item.first_needs)
-        if item.discovery_score is not None:
+        own_leads, other_leads = (item.first_leads, item.second_leads) if first_active else (item.second_leads, item.first_leads)
+        two_way = bool((own_matches or own_leads) and (other_matches or other_leads))
+        if item.discovery_score is not None and own_matches and other_matches:
             status = f'Roster-context fit: {item.discovery_score}/100'
             if ties[item.discovery_score] > 1:
                 status += ' · tied'
-        elif own_matches or other_matches:
-            status = 'Some roster fit supported'
+        elif two_way:
+            status = 'Two-way roster lead'
+        elif own_matches or other_matches or own_leads or other_leads:
+            status = 'One-sided lead'
         elif item.roster_coverage_complete:
             status = 'No complementary depth established'
         else:
             status = 'Roster fit unconfirmed'
         sides = []
-        for name, donor, matches, needs in (
-            (active.team_name, partner.team_name, own_matches, own_needs),
-            (partner.team_name, active.team_name, other_matches, other_needs),
+        for name, donor, matches, leads, needs in (
+            (active.team_name, partner.team_name, own_matches, own_leads, own_needs),
+            (partner.team_name, active.team_name, other_matches, other_leads, other_needs),
         ):
             if matches:
                 fact = f'{donor} has modeled {", ".join(matches)} depth that could help.'
+            elif leads:
+                positions = ", ".join(leads)
+                fact = f'Projected {positions} need. {donor} has projected backups there. Check what they can spare.'
             elif needs:
                 fact = f'Projected {", ".join(needs)} need. Matching depth is unconfirmed.'
             elif not item.roster_coverage_complete:
@@ -115,7 +122,7 @@ def front_office_center(view: dict) -> str:
             query = urlencode({'front_office': active.roster_id, 'partner': partner_id, 'partner_league': league,
                                'partner_context': view['partner_search_binding']})
             search = f'<a class="ds-action" href="/trades/recommended?{escape(query, quote=True)}">Set up trade search</a>'
-        complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches)))
+        complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches, *own_leads, *other_leads)))
         opening = ('Review the positions above and evaluate the exact package.'
                    if complementary_needs else 'No specific need-based negotiation angle is established.')
         detail = (f'<p>Possible approach (inference): {opening}</p>'
@@ -128,12 +135,30 @@ def front_office_center(view: dict) -> str:
                              + source_details(detail, summary="Why this partner may fit") + '</article>')
     goal = view.get('partner_search_strategy')
     goal_context = f'<p>Team strategy for this search · {escape(goal.title())}</p>' if goal else ''
-    summary_note = 'Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.'
+    week = view.get('week')
+    summary_note = (f'Week {week} roster evidence. ' if week else '') + 'Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.'
     if partners and not any_match:
         summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
                          if any(not item.roster_coverage_complete for item in partners)
                          else ' No complementary lineup need and verified depth were found.')
     primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not)
+    weekly = ''
+    if action := view.get('weekly_action'):
+        link = (f'<a class="ds-action" href="{escape(action["href"], quote=True)}">'
+                f'{escape(action["action"])}</a>')
+        reason = f'<p>{escape(action["reason"])}</p>'
+        expiry = ''
+        if action.get('valid_until'):
+            expiry = (f' data-review-until="{escape(action["valid_until"], quote=True)}"'
+                      f' data-review-checked-at="{escape(action["verified_at"], quote=True)}"')
+            reason = ('<div data-review-current>' + reason + '</div>'
+                      '<p data-review-expired role="status" hidden>This lineup check expired. Open My Team to recheck.</p>')
+        weekly = (f'<section class="foi-card" id="foi-weekly-action"{expiry}><h3>{escape(action["title"])}</h3>'
+                  + reason + link + '</section>')
+        if expiry:
+            weekly += '<script src="/static/lineup-review.js" defer></script>'
+    if gap := view.get('weekly_gap'):
+        weekly += f'<p>{escape(gap)}</p>'
     profile_details = (f'<p>Original assessment: {escape(active.executive_summary)}</p>'
                        f'<p>Profile evidence confidence: {active.confidence}%.</p>'
                        '<p>This describes support from roster, pick and activity records. It is not an acceptance probability.</p>'
@@ -141,7 +166,7 @@ def front_office_center(view: dict) -> str:
                        '<p>DTOS describes observed fantasy-football activity, not personality or private intent.</p>')
     return (CSS + f'<section class="card foi-hero"><div><div class="identity-kicker">Franchise Management Profile</div>'
             f'<h2><a href="/teams/{active.roster_id}">{escape(active.team_name)}</a></h2><p>{escape(summary)}</p></div>'
-            '<a class="secondary" href="/fois">Manager grades</a></section>' + primary
+            '<a class="secondary" href="/fois">Manager grades</a></section>' + weekly + primary
             + f'<section class="foi-grid"><article class="foi-card"><h3>{escape(window_label)}</h3>'
             + outlook_limit + source_details(f'<ul>{reasons}</ul>', summary="Outlook evidence") + '</article>'
             + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p></article>'

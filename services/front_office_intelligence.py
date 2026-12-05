@@ -1,6 +1,8 @@
 """Application-facing Front Office Intelligence views."""
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import datetime, timezone
 from typing import Any
 
 from config import LEAGUE_ID
@@ -63,6 +65,28 @@ def prepared_lineup_coverage(data, roster_id):
     return {'week': pinned['week'], 'weeks': coverage}
 
 
+
+def _projected_backup_positions(diagnostic, snapshot, *, now):
+    """Read existing disjoint reserve assignments, preserving partial coverage."""
+    from src.core.projection_intelligence.sleeper_provider import freshness_state
+
+    if (not diagnostic or not snapshot
+            or diagnostic.get('projection_generation') != snapshot.get('projection_snapshot_id')
+            or not (evidence := diagnostic.get('evidence') or {}).get('calculation_supported')
+            or (evidence.get('refresh') or {}).get('retained_publication')):
+        return set()
+    values = snapshot.get('players') or {}
+    players = set()
+    for row in diagnostic.get('eligibility') or ():
+        pid = row['player_id']
+        value = values.get(pid) or {}
+        if (not row['excluded'] and row['status'] == 'active'
+                and value.get('source_freshness') in (None, 'Fresh')
+                and freshness_state(value.get('source_timestamp'), now=now) == 'Fresh'):
+            players.add(pid)
+    return {pos for pos, row in (diagnostic.get('positions') or {}).items()
+            if players.intersection(row.get('disjoint_reserve_ids') or ())}
+
 def build_front_office_center(data: dict[str, Any], roster_id: int | None = None, *, strategy_cookie: str | None = None) -> dict[str, Any]:
     teams = data.get("teams") or []
     if not teams:
@@ -84,9 +108,24 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
     )
     model = intelligence.front_office_model
     reports = model.reports
-    partners = [model.compatibility(selected, key) for key in reports if key != selected]
+    now = datetime.now(timezone.utc)
+    snapshot = intelligence.context.projection_snapshot
+    backup_positions = {rid: _projected_backup_positions(report.decision.diagnostics, snapshot, now=now)
+                        for rid, report in reports.items()}
+    partners = []
+    for key in reports:
+        if key == selected:
+            continue
+        pair = model.compatibility(selected, key)
+        partners.append(replace(pair,
+            first_leads=tuple(pos for pos in pair.first_needs
+                              if pos not in pair.first_matches and pos in backup_positions[pair.second_roster_id]),
+            second_leads=tuple(pos for pos in pair.second_needs
+                               if pos not in pair.second_matches and pos in backup_positions[pair.first_roster_id])))
     partners.sort(key=lambda pair: (
+        -(bool(pair.first_matches or pair.first_leads) and bool(pair.second_matches or pair.second_leads)),
         -len(pair.first_matches) - len(pair.second_matches),
+        -len(pair.first_leads) - len(pair.second_leads),
         reports[pair.second_roster_id if pair.first_roster_id == selected else pair.first_roster_id].team_name.casefold(),
         pair.first_roster_id, pair.second_roster_id,
     ))
@@ -101,8 +140,26 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
         fois_service.repository.score_for_gm(league_id, gm_id, FOIS_MODEL_VERSION)
         if gm_id else None
     )
+    weekly_action = weekly_gap = None
+    if controlled:
+        from services.front_office_brief import prepared_first_action, select_insights, weekly_evidence_gap
+        from src.core.intelligence.roster_diagnostics import _projection_service
+        from src.core.intelligence.team_strength import compatible_profile
+
+        reader = _projection_service(data)
+        profile = compatible_profile(data, snapshot)
+        diagnostic = reports[selected].decision.diagnostics
+        weekly_gap = weekly_evidence_gap(diagnostic, data.get('week'))
+        facts = {'roster_id': selected, 'strategy': goal, 'week': data.get('week'),
+                 'league_name': (data.get('league') or {}).get('name') or 'Selected league',
+                 'diagnostics': {'teams': {str(selected): diagnostic}}, 'strength': profile}
+        findings = select_insights(facts, (), ())
+        weekly_action = prepared_first_action(data, selected, profile, reader, findings)
     return {
         "active": reports[selected],
+        "weekly_action": weekly_action,
+        "weekly_gap": weekly_gap,
+        "week": data.get("week"),
         "lineup_coverage": prepared_lineup_coverage(data, selected),
         "reports": tuple(reports[key] for key in sorted(reports)),
         "compatibilities": tuple(partners),

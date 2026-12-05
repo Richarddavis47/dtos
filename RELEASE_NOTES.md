@@ -1,3 +1,8 @@
+## v1.22.92 / build 2307 — Weekly actions and trade leads
+
+- See which player or starting slot needs attention and where to review the next move.
+- Find one-sided and two-way trade leads backed by current roster evidence. Trade still evaluates the complete offer for both teams.
+
 ## v1.22.91 / build 2306 — First-use clarity
 
 - Find account setup from Welcome and see which Sleeper league is active.

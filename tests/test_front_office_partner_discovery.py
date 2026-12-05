@@ -1,6 +1,7 @@
 """Controlled roster coverage and account-bound partner handoffs."""
 from copy import deepcopy
 from dataclasses import replace
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import unittest
@@ -77,14 +78,84 @@ class FrontOfficePartnerDiscoveryTests(unittest.TestCase):
         diagnostics = deepcopy(second.decision.diagnostics)
         for asset in diagnostics['positions']['WR']['surplus_assets']:
             asset['recipient_opportunities'] = [{'roster_id': 3, 'lineup_gain': 4}]
+        diagnostics['positions']['WR']['disjoint_reserve_ids'] = []
         diagnostics['coverage'] = 'partial / unavailable'
         one_sided = _compatibility(fixture.data, first, replace(second, decision=replace(second.decision, diagnostics=diagnostics)))
         self.assertEqual(one_sided.first_matches, ())
         self.assertEqual(one_sided.second_matches, ('RB',))
         self.assertIsNone(one_sided.discovery_score)
         html = front_office_center({**view, 'compatibilities': (one_sided,)})
-        self.assertIn('Some roster fit supported', html)
+        self.assertIn('One-sided lead', html)
         self.assertIn('Projected WR need. Matching depth is unconfirmed.', html)
+
+    def test_independent_two_way_lead_with_unprojected_qb_reserve(self):
+        fixture = needs_controls.CanonicalDiagnosticTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        shapes = [
+            [('QB', 22), ('QB', None), ('RB', 22), ('RB', 20), ('RB', 19), ('WR', 8), ('WR', 7)],
+            [('QB', 22), ('QB', 16), ('RB', 8), ('RB', 7), ('WR', 22), ('WR', 20), ('WR', 19)],
+            [('QB', 22), ('QB', 16), ('RB', 8), ('RB', 7), ('WR', 22), ('WR', 20), ('WR', 19)],
+        ]
+        rooms = [[(f'{rid}-{i}', pos, points) for i, (pos, points) in enumerate(shape)]
+                 for rid, shape in enumerate(shapes, 1)]
+        fixture.publish(rooms, ['QB', 'RB', 'WR', 'BN', 'BN', 'BN', 'BN'],
+                        statuses={pid: {'status': 'Active'} for room in rooms for pid, _, _ in room},
+                        league='weekly-leads-one-qb', observed_at=datetime.now(timezone.utc).isoformat())
+        with patch('src.core.projection_intelligence.projection_service', fixture.service):
+            view = build_front_office_center(fixture.data, 1)
+        own = view['active'].decision.diagnostics
+        self.assertEqual(len(own['optimal_ids']), 3)
+        self.assertEqual(own['missing_projection_ids'], ['1-1'])
+        self.assertFalse(own['positions']['RB']['surplus_assets'])
+        pair = view['compatibilities'][0]
+        self.assertEqual(pair.first_leads, ('WR',))
+        self.assertEqual(pair.second_leads, ('RB',))
+        self.assertIsNone(pair.discovery_score)
+        rendered = front_office_center(view)
+        self.assertIn('Two-way roster lead', rendered)
+        self.assertIn('Team 1 has projected backups there. Check what they can spare.', rendered)
+        self.assertIn('Team 2 has projected backups there. Check what they can spare.', rendered)
+        out = Path(os.environ['DTOS_PARTNER_EVIDENCE']) if os.getenv('DTOS_PARTNER_EVIDENCE') else None
+        if out:
+            out.mkdir(parents=True, exist_ok=True)
+        with sync_playwright() as engine:
+            browser = launch_chromium(engine, headless=True)
+            try:
+                for width in (320, 390):
+                    page = browser.new_page(viewport={'width': width, 'height': 780}, has_touch=True)
+                    page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1">' + rendered)
+                    card = page.locator('[data-partner-id="2"]')
+                    card.get_by_text('Two-way roster lead', exact=True).wait_for()
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                    if out:
+                        card.screenshot(path=str(out / f'partner-two-way-{width}.png'))
+                    page.close()
+            finally:
+                browser.close()
+
+    def test_24_of_31_superflex_fixture_does_not_infer_weak_depth(self):
+        from services.front_office_brief import select_insights, weekly_evidence_gap
+        fixture = needs_controls.CanonicalDiagnosticTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        positions = ['QB'] * 4 + ['RB'] * 9 + ['WR'] * 13 + ['TE'] * 5
+        rooms = [[(f'{rid}-{i}', pos, None if i in {3, 11, 12, 23, 24, 25, 30} else 25 - i / 2)
+                  for i, pos in enumerate(positions)] for rid in range(1, 11)]
+        league = 'day-traders-weekly-shape-fictional'
+        fixture.publish(rooms, ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'FLEX', 'FLEX', 'SUPER_FLEX'],
+                        statuses={pid: {'status': 'Active'} for room in rooms for pid, _, _ in room}, league=league)
+        with patch('src.core.projection_intelligence.projection_service', fixture.service):
+            view = build_front_office_center(fixture.data, 1)
+        own = view['active'].decision.diagnostics
+        self.assertEqual(len(own['optimal_ids']), 11)
+        self.assertEqual(own['evidence']['projection_coverage']['supported'], 24)
+        self.assertEqual(len(own['missing_projection_ids']), 7)
+        self.assertIn('all starting slots have a projected option', weekly_evidence_gap(own, 1))
+        findings = select_insights({'roster_id': 1, 'strategy': 'WIN NOW', 'week': 1,
+            'diagnostics': {'teams': {'1': own}}, 'league_name': league}, (), ())
+        self.assertFalse(any(item['family'] == 'need' for item in findings))
+        self.assertIn('cannot distinguish partners by roster fit', front_office_center(view))
 
     def test_account_and_league_scope_recheck_the_real_search(self):
         fixture = boundary.AuthenticatedTradeBoundaryTests()

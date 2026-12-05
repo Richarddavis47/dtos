@@ -19,6 +19,7 @@ class HomePriorityTests(unittest.TestCase):
         review = {'actionable': True, 'empty_slots': 1,
                   'kickoff_deadline': (now + timedelta(hours=1)).isoformat(),
                   'valid_until': (now + timedelta(minutes=10)).isoformat()}
+        review['changes'] = [{'slot': 'RB', 'in': {'name': 'River Runner'}, 'out': {'name': 'Empty slot'}}]
         byes = [{'week': 11, 'state': 'shortfall', 'bye_starters': [[1, '1-RB-1']], 'unfilled': ['RB']}]
         goal = dict(family='goal', title='Choose a goal', reason='Set a strategy.',
                     action='Choose goal', href='/teams/1#my-team-strategy')
@@ -26,6 +27,7 @@ class HomePriorityTests(unittest.TestCase):
                     action='Review depth', href='/teams/1#positional-depth')
         self.assertEqual(first_action(team, 10, review, byes, [goal, need], now=now)['href'],
                          '/teams/1#lineup-action')
+        self.assertIn('RB starting slot is empty. River Runner can fill it', first_action(team, 10, review, byes, [], now=now)['reason'])
         stale = {**review, 'valid_until': now.isoformat()}
         self.assertEqual(first_action(team, 10, stale, byes, [goal, need], now=now)['title'], 'Plan for Week 11 byes')
         self.assertEqual(first_action(team, 10, stale, None, [goal, need], now=now)['title'], need['title'])

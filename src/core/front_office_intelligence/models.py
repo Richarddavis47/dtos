@@ -79,6 +79,8 @@ class CompatibilityReport:
     first_matches: tuple[str, ...] = ()
     second_matches: tuple[str, ...] = ()
     roster_coverage_complete: bool = False
+    first_leads: tuple[str, ...] = ()
+    second_leads: tuple[str, ...] = ()
 
     @property
     def discovery_score(self) -> int | None:
