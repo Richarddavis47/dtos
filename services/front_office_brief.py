@@ -28,12 +28,27 @@ def first_action(team, week, review, byes, items, *, now=None):
             continue
         if conditional and plan.get('starter'):
             title = 'Have a backup ready'
-            reason = f'If {plan["starter"]} can’t play, you have a verified backup. Check the earliest kickoff.'
+            reason = f'If {plan["starter"]} can’t play in Week {week}, check the backup plan and earliest kickoff.'
+            if moves := plan.get('moves'):
+                slot, incoming, _ = moves[0]
+                slot = 'Superflex' if slot in {'SUPER_FLEX', 'SUPERFLEX'} else slot
+                move = f'{incoming} can cover {slot}.' if len(moves) == 1 else f'The linked moves start with {incoming} at {slot}.'
+                reason = f'If {plan["starter"]} can’t play in Week {week}, review the backup plan. {move}'
         elif not conditional and plan.get('actionable'):
             title = f'Check your Week {week} lineup'
             reason = ('A starting slot is empty and a legal replacement is available.'
                       if plan.get('empty_slots') else
                       'A legal lineup change could add projected points before kickoff.')
+            if changes := plan.get('changes'):
+                fills = [change for change in changes if change['out']['name'] == 'Empty slot']
+                change = (fills or changes)[0]
+                slot = 'Superflex' if change['slot'] in {'SUPER_FLEX', 'SUPERFLEX'} else change['slot']
+                if len(changes) > 1:
+                    reason = f"{change['in']['name']} would move to {slot} as part of a linked lineup change. Check the earliest kickoff."
+                elif fills:
+                    reason = f"The {slot} starting slot is empty. {change['in']['name']} can fill it before kickoff."
+                else:
+                    reason = f"{change['in']['name']} in for {change['out']['name']} at {slot} could add projected points."
         else:
             continue
         lineup.append(((conditional, kickoff), dict(
@@ -58,7 +73,7 @@ def first_action(team, week, review, byes, items, *, now=None):
             situation = f'{len(affected)} starters are on bye.' if len(affected) > 1 else 'A starter is on bye.'
         title = f'Plan for Week {week} byes'
         if row['state'] == 'shortfall' and row.get('unfilled'):
-            reason = situation + ' Your roster can’t fill every starting slot with the confirmed byes.'
+            reason = situation + ' The lineup still needs ' + ', '.join(row['unfilled']) + ' cover.'
         elif row['state'] == 'covered' and row.get('moves'):
             title = f'Set your Week {week} lineup'
             reason = situation + ' Your roster has a legal cover plan.'
@@ -100,6 +115,18 @@ def prepared_first_action(data, roster_id, profile, reader, items):
     return first_action(team, week, review, weeks, items)
 
 
+def weekly_evidence_gap(diagnostic, week):
+    if not diagnostic or not diagnostic.get('evidence', {}).get('calculation_supported'):
+        return None
+    if diagnostic.get('unsupported_slots'):
+        slots = ', '.join(diagnostic['unsupported_slots'])
+        return f'Week {week}: projected starting points are incomplete at {slots}. Check My Team for the affected slots.'
+    if diagnostic.get('missing_projection_ids') and diagnostic.get('optimal_points') is not None:
+        return (f'Week {week}: all starting slots have a projected option. Some eligible players have no projection, '
+                'so DTOS can’t confirm every backup comparison.')
+    return None
+
+
 def prepared_evidence(data, roster_id, strategy, *, market_compatible=False):
     context = intelligence_orchestrator.context(data, roster_id, {'strategy': strategy})
     prefix = f'snapshot:{context.snapshot_key}:'
@@ -115,7 +142,9 @@ def prepared_evidence(data, roster_id, strategy, *, market_compatible=False):
     trade_need = prepared_need(data, roster_id, diagnostics) if diagnostics else None
     from services.franchise_outlook import franchise_outlook
     outlook = franchise_outlook(data, result, strategy=strategy) if assessment is not None else None
+    own = ((diagnostics or {}).get('teams') or {}).get(str(roster_id))
     return {'league_id': context.league_id, 'roster_id': roster_id,
+            'weekly_gap': weekly_evidence_gap(own, data.get('week')),
             'strategy': strategy if strategy in {'WIN NOW', 'REBUILD', 'RETOOL'} else '',
             'generation': context.evidence_generation, 'assessment': assessment, 'outlook': outlook,
             'market_compatible': market_compatible,
@@ -147,11 +176,6 @@ def select_insights(facts, attention, offers):
     positions = positional_display_rows(own)
     trade_need = facts.get('trade_need') or {}
     profile = facts.get('strength') or {}
-    strength = (profile.get('teams') or {}).get(str(rid)) or {}
-    weekly = (strength.get('weekly') or {}).get(str(facts['week'])) or (strength.get('weekly') or {}).get(facts['week']) or {}
-    optimal = weekly.get('optimal') or {}
-    context = (f"Week {facts['week']} best projected starting lineup: {manager_points(optimal['projected_points'])} points using {facts['league_name']} scoring and lineup rules. "
-               if optimal.get('available') and _number(optimal.get('projected_points')) else '')
     for pos, d in positions.items():
         evidence = d.get('evidence') or own.get('evidence') or {}
         if not evidence.get('calculation_supported') or d.get('conclusion_state') == 'unavailable':
@@ -162,10 +186,19 @@ def select_insights(facts, attention, offers):
         starter = d.get('starter_need')
         quality = d.get('quality_depth_need')
         if quality or d.get('resilience_need') or starter:
-            title = (f'A supported {pos} addition could improve the lineup' if starter else
-                     f'{pos} replacement production needs review' if quality else
-                     f'{pos} backup cover needs review')
-            reason = context + (d.get('base_reason') or 'Supported starting-lineup and backup comparisons show room to improve.')
+            title = (f'Review Week {facts["week"]} {pos} starters' if starter else
+                     f'Review Week {facts["week"]} {pos} backup points' if quality else
+                     f'Review Week {facts["week"]} {pos} backup options')
+            gain = d.get('add_one_gain')
+            reason = (
+                f'A league-reference {pos} adds {manager_points(gain)} projected points to your best lineup.'
+                if starter and _number(gain) and gain > 0 else
+                f'A league-reference {pos} fills a starting slot with no supported projection.'
+                if starter else
+                f'Your projected {pos} replacements trail comparable backups in this league.'
+                if quality else
+                f'Testing a {pos} starter absence leaves a starting slot without projected cover.'
+            )
             drawback = ('This is a current production gap, not evidence to buy an aging starter under REBUILD.'
                         if goal == 'REBUILD' else
                         'An upgrade has a Market and capital cost; this is not an endorsed trade.')
@@ -184,6 +217,17 @@ def select_insights(facts, attention, offers):
                 'Having useful backups does not mean they are safe to trade. These scenarios do not cover simultaneous absences.',
                 'Review removal costs', team_url + '#positional-depth', issues=[issue],
                 details=own.get('limitations', [])))
+    for pos, scoped in (own.get('presentation_positions') or {}).items():
+        if (not scoped.get('starter_need') or not scoped.get('comparisons_supported')
+                or scoped.get('conclusion_state') not in {'current', 'provisional'}
+                or any(item['key'] == f'position:{pos}' for item in candidates)):
+            continue
+        qualifier = 'Provisional: ' if scoped['conclusion_state'] == 'provisional' else ''
+        candidates.append(_item(f'position:{pos}', 'need', f'{qualifier}Review Week {facts["week"]} {pos}',
+            f'A supported {pos} reference improves the projected lineup under your league rules.',
+            'This is a weekly comparison. Review replacement evidence and the costs before changing your roster.',
+            'Review positional depth', team_url + '#positional-depth', issues=[f'position:{pos}'], priority=3,
+            details=[scoped['reason'], scoped['limitation'], *scoped.get('source_limitations', [])]))
     assessment = facts.get('assessment')
     capital = assessment.team.future_capital_evidence if assessment else {}
     capital_action = (facts.get('outlook') or {}).get('capital_action')

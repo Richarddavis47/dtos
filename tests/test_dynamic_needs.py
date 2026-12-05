@@ -26,7 +26,7 @@ class CanonicalDiagnosticTests(unittest.TestCase):
         self.service = ProjectionService(Path(self.folder.name) / "p.sqlite3")
 
     def publish(
-        self, teams, slots, *, statuses=None, league="1313066632158924800", scoring=None
+        self, teams, slots, *, statuses=None, league="1313066632158924800", scoring=None, observed_at=None
     ):
         self.data = {
             "league": {
@@ -67,6 +67,7 @@ class CanonicalDiagnosticTests(unittest.TestCase):
                             "week": 1,
                             "player": {"position": pos},
                             "stats": {stat: value},
+                            **({"updated_at": observed_at} if observed_at else {}),
                         }
                     )
             self.data["teams"].append(

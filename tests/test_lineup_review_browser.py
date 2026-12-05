@@ -98,7 +98,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
                 top = page.locator('#home-priority')
                 action = top.get_by_role('link', name='Review lineup', exact=True)
                 action.wait_for()
-                self.assertIn('starting slot is empty', top.inner_text())
+                self.assertIn('QB starting slot is empty. Example BQ 1 can fill it before kickoff.', top.inner_text())
                 self.assertEqual(action.get_attribute('href'), '/teams/1#lineup-action')
                 self.assertEqual(action.get_attribute('data-dtos-action'), 'primary')
                 directory = os.environ.get('DTOS_BRIEF_EVIDENCE')

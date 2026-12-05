@@ -18,7 +18,7 @@
     expired: ['Lineup advice needs a recheck', 'The lineup check expired. Open My Team to recheck it.'],
   };
   let priorityExpiry, displayedPriority;
-  function showPriority(item, state, requestStartedAt) {
+  function showPriority(item, state, requestStartedAt, gap) {
     if (!priority) return;
     const remaining = item?.valid_until
       ? Date.parse(item.valid_until) - Date.parse(item.verified_at) - (performance.now() - requestStartedAt)
@@ -30,14 +30,14 @@
     clearTimeout(priorityExpiry);
     if (item && remaining !== null) priorityExpiry = setTimeout(
       () => showPriority(null, 'expired'), remaining);
-    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, state]);
+    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, state, gap]);
     if (nextPriority === displayedPriority) return;
     displayedPriority = nextPriority;
     const heading = document.createElement('h3'), reason = document.createElement('p');
     const link = document.createElement('a');
     const [title, explanation] = priorityMessages[state] || priorityMessages.ready;
     heading.textContent = item?.title || title;
-    reason.textContent = item?.reason || explanation;
+    reason.textContent = item?.reason || (state === 'insufficient_evidence' && gap) || explanation;
     link.textContent = item?.action || 'Open My Team';
     link.href = item?.href || teamUrl;
     link.className = 'ux-primary-action';
@@ -90,7 +90,7 @@
       if (initial && (locks().protected_assets.length || locks().excluded_assets.length)) return load();
       const html = body.brief_html ?? body.html;
       if (cards.innerHTML !== html) cards.innerHTML = html;
-      showPriority(body.priority, body.priority_state, requestStartedAt);
+      showPriority(body.priority, body.priority_state, requestStartedAt, body.priority_limit);
       displayedIdentity = identity(); // Escaped same-origin canonical presentation, no scoring here.
       status.textContent = body.count ? 'Recently completed search · matches the current team and data. These offers have not been submitted.' : body.retained ? (body.reason || 'No supported opportunities in this bounded search.') : 'No current matching search has been completed. Find Trade Ideas when ready.';
       if (!body.source_identity) status.textContent = 'Trade prices are unavailable or changing. Your roster facts are still shown separately. Review My Team or try again shortly.';
