@@ -1,0 +1,23 @@
+# Scout handoff — Pick tracking and roster Market moves
+
+Candidate `67d057e4b86e7a4e1b46972ec9e20b34cd2ee5d1` and tree `819e3be50a11ff35c8cea9b33262ca6762b37e56`   
+[PR #397](https://github.com/Richarddavis47/dtos/pull/397) · [Verified baseline v1.22.92 / build 2307](https://github.com/Richarddavis47/dtos/releases/tag/v1.22.92)
+
+| Check | Released baseline | Candidate evidence |
+| --- | --- | --- |
+| Chase Bank's original 2027 first held by Week3 is a bigger joke | My Team's Picks view listed the manager's current holdings. | The exact original right remains visible after transfer. The prepared Superflex and 1-QB fixtures show the same holder and an Early → Late estimate. FantasyCalc's one-price-per-round fallback explains why moving tiers can leave the quote unchanged. |
+| Confirmed slot and a missing prior week | A pick's current estimate or slot could be explored. | The confirmed Sleeper slot takes precedence. Without a verified prior score, the watchlist names the missing week instead of claiming a change. |
+| Roster Market comparison | League-wide saved price movement and position-related leads were available. | My roster price history joins only the active member's roster. The dated FantasyCalc control shows +100 Market points and both endpoints. A competing league scope receives no roster rows. |
+| Equal prices and missing history | General Market already qualified incomparable observations. | The roster view says Price unchanged for a real zero across distinct dates. Same-instant records and absent earlier prices keep the current price visible and withhold the move. |
+
+## Independent acceptance
+
+1. In an already prepared Day Traders session as Chase Bank, open My Team → Picks. Find the original 2027 first by original franchise and round. Compare its holder to the exact pick dossier. The Week3 holder and Early → Late change in this evidence are fixture values.
+2. Open Market → Market Movement → View my roster price history. Check a movement's endpoints and provider. A priced roster player without a verified earlier price should retain their current price. Use Review asset evidence for the underlying observations.
+3. Recheck at 320px and 390px. Use an authorized isolated league context for a second membership check. No trade, league, roster or settings writes are required.
+
+## Allen trace
+
+The historical Day Traders audit observed 865 for Josh Allen, Sleeper `4984`. Step 7's faithful replay reproduced 865 with no eligible historical pair. The roster view reads the same exact-player quote and batched Market history. Compatible dates reach the screen in the controls. The scoped production inspection returned HTTP 401, so the private Day Traders historical records and the reason an earlier Allen quote was absent could not be verified directly. The evidence does not demonstrate a source-ingestion defect. A FantasyCalc raw trend cannot substitute for comparable retained DTOS observations.
+
+The fixture screenshots use responsive Chromium. Authenticated production owner acceptance and physical iPhone Safari require separate checks with available access. See the verified release assets for exact test and deployment identities.
