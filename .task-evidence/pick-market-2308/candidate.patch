@@ -1,0 +1,514 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9d296fa..b88f3bf 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.93 / build 2308 — Pick watchlist and roster Market history
++
++- Track exact current holdings and original picks held elsewhere from My Team, with verified prior-week tier comparisons where available.
++- Review your roster’s Neutral Market prices and dated price changes from Market Movement.
++
+ ## v1.22.92 / build 2307 — Weekly actions and trade leads
+ 
+ - See which player or starting slot needs attention and where to review the next move.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index e187318..595dcf1 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.93 / build 2308 — Pick watchlist and roster Market history
++
++- Track exact current holdings and original picks held elsewhere from My Team, with verified prior-week tier comparisons where available.
++- Review your roster’s Neutral Market prices and dated price changes from Market Movement.
++
+ ## v1.22.92 / build 2307 — Weekly actions and trade leads
+ 
+ - See which player or starting slot needs attention and where to review the next move.
+diff --git a/app_metadata.py b/app_metadata.py
+index 0fddd60..fb6ae53 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.92"
+-PRODUCT_VERSION = "1.22.92"
+-BUILD_NUMBER = 2307
+-RELEASE_CODENAME = "Weekly actions and trade leads"
++VERSION = "1.22.93"
++PRODUCT_VERSION = "1.22.93"
++BUILD_NUMBER = 2308
++RELEASE_CODENAME = "Pick watchlist and roster Market history"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/market.py b/routes/market.py
+index 341ea5b..c2974eb 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -117,6 +117,25 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
+             f'{source}{escape(str(trend.get("current_qualification") or ""))}')
+ 
+ 
++
++def _owned_movement_panel(rows, unresolved, query):
++    cards = []
++    for row in rows:
++        trend = row.get('market_trend') or {}
++        value = (row.get('values') or {}).get('market_value')
++        price = f'{value:g} Market points' if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) else 'Current Market price unavailable'
++        comparison = _trend_observation_summary(trend)
++        detail = '/market?' + _market_query(**query, selected=row['asset_id'], movement='roster') + '#selected-asset'
++        cards.append(
++            f'<article class="market-roster-card" data-roster-market-asset="{escape(row["asset_id"])}">'
++            f'<h3>{escape(str(row.get("display_name") or row["asset_id"]))}</h3>'
++            f'<p>{escape(price)}</p><p>{comparison}</p><a class="ds-action" href="{escape(detail)}">Review asset evidence</a></article>'
++        )
++    gap = f'<p>Ownership or player identity could not be confirmed for {unresolved} roster entries.</p>' if unresolved else ''
++    return ('<section class="card" id="owned-market-movement" style="min-width:0;overflow-wrap:anywhere">'
++            '<h3>My roster price history</h3><p>Neutral prices and dated comparisons for your current league roster.</p>'
++            + gap + (''.join(cards) or '<p>No verified roster players are available for this view.</p>') + '</section>')
++
+ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
+     """Render already-admitted sparse evidence; never calculate another trend."""
+     points = trend.get('checkpoints') or ()
+@@ -510,6 +529,7 @@ def create_market_router(
+         bye_week: int | None = Query(None, ge=1, le=18), market_league: str = "",
+         season: int | None = None, from_team: int | None = None,
+         compare_pickup: str = Query('', max_length=128), compare_drop: str = Query('', max_length=128),
++        movement: str = '',
+     ) -> HTMLResponse:
+         if bye_week is not None:
+             return bye_pickups_page(bye_week, market_league, season, from_team, compare_pickup, compare_drop)
+@@ -799,7 +819,7 @@ def create_market_router(
+                 <details class="technical-details"><summary>Full market evidence table</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Full Market evidence"><table><caption>Filtered asset results · order is not a dynasty rank</caption><thead><tr><th>Result</th><th>Asset</th><th>Owner</th><th>Market</th><th>Intrinsic</th><th>Contender</th><th>Rebuilder</th><th>Confidence</th><th>Agreement</th><th>Evidence</th></tr></thead><tbody>{''.join(table_rows) or '<tr><td colspan="10">No assets match these filters.</td></tr>'}</tbody></table></div></details>
+                 </section><section class="ux-section" id="market-movers"><div class="ux-section-head">
+                 <h2>Market Movement</h2><p>Changes supported by saved dated prices</p></div>
+-                {movers_html}<!--market-roster-movement-slot--></section>{expanded}
++                {movers_html}<!--owned-market-movement-slot--><!--market-roster-movement-slot--></section>{expanded}
+                 <details class="market-view-evidence"><summary>About Neutral and Custom values</summary>
+                 <p class="muted">Prices here are Neutral Market. Open My DTOS to see your saved rankings and Custom values.</p></details></div>'''
+             body += (
+@@ -835,6 +855,24 @@ def create_market_router(
+         body = body.replace('<!--market-roster-movement-slot-->', movement_panel(relevance,
+             dict(q=q, position=position, availability=availability, sort=sort,
+                  direction=direction, front_office=front_office, offset=offset, limit=limit)), 1)
++        roster_html = ''
++        if membership and membership.league_id == selected_league and membership.roster_id == front_office:
++            roster_query = dict(q=q, position=position, availability=availability, sort=sort,
++                                direction=direction, front_office=front_office, offset=offset, limit=limit)
++            if movement == 'roster':
++                from services.market_roster_relevance import owned_market_rows
++
++                owned = owned_market_rows(data, market, ownership, front_office, selected_league)
++                if owned is None:
++                    roster_html = '<p>Current roster ownership could not be verified for this Market view.</p>'
++                else:
++                    rows, unresolved = owned
++                    add_trends(market, rows, selected_league, compact=False)
++                    roster_html = _owned_movement_panel(rows, unresolved, roster_query)
++            else:
++                href = '/market?' + _market_query(**roster_query, movement='roster') + '#owned-market-movement'
++                roster_html = f'<p><a class="ds-action" href="{escape(href)}">View my roster price history</a></p>'
++        body = body.replace('<!--owned-market-movement-slot-->', roster_html, 1)
+         selected_state, selected_league, cache = dependencies()
+         if hasattr(cache, 'preparation_status'):
+             observed = cache.preparation_status(
+diff --git a/routes/teams.py b/routes/teams.py
+index 9f85b76..b51ae1b 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -257,13 +257,28 @@ def _key_players(view):
+     ) + '</div>'
+ 
+ 
+-def _draft_capital(view: dict[str, Any]) -> str:
++def _draft_capital(view: dict[str, Any], watched=None, market_data=None) -> str:
+     from src.core.historical_memory.graph import canonical_pick_id
++    from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
++    from services.pick_watchlist import pick_key
++
++    watched = watched or {}
+     prepared = (view['team_intelligence'].future_capital_evidence or {}).get('picks') or ()
+     by_id = {(str(row['identity'].get('year', row['identity'].get('season'))),
+               str(row['identity'].get('round')), str(row['identity'].get('original_roster_id'))): row for row in prepared}
+     sections = []
+-    for year, picks in sorted(view["picks_by_year"].items(), key=lambda item: str(item[0])):
++    groups = {}
++    seen = set()
++    for pick in (pick for picks in view['picks_by_year'].values() for pick in picks):
++        key = pick_key(pick)
++        if key and key in seen:
++            continue
++        seen.add(key)
++        groups.setdefault(pick.get('year', pick.get('season')) or 'Unknown', []).append(watched.get(key, pick))
++    for key, pick in sorted(watched.items()):
++        if key not in seen:
++            groups.setdefault(key[0], []).append(pick)
++    for year, picks in sorted(groups.items(), key=lambda item: str(item[0])):
+         rows = []
+         for pick in picks:
+             original = pick.get('original_roster_id')
+@@ -271,6 +286,10 @@ def _draft_capital(view: dict[str, Any]) -> str:
+             exact = original is not None and owner is not None and year is not None and pick.get('round') is not None
+             facts = by_id.get((str(year), str(pick.get('round')), str(original)), {})
+             identity, market = facts.get('identity', {}), facts.get('market', {})
++            if pick_key(pick) in watched:
++                identity = pick
++                if not market:
++                    market = canonical_pick_market(pick, market_data or {})
+             price = market.get('normalized_market_price')
+             value = f'{price:g}' if price is not None else 'Unavailable'
+             title = f'{year} Round {pick.get("round", "?")} · {pick.get("original_team") or "Original franchise unavailable"}'
+@@ -286,11 +305,16 @@ def _draft_capital(view: dict[str, Any]) -> str:
+             if range_note and _present_label(identity.get('projected_range_confidence')):
+                 range_note += ' · ' + str(identity['projected_range_confidence'])
+             if identity.get('pick_tier_label'):
+-                from src.core.data_platform.pick_quotes import pick_price_text
+                 range_note = ' · ' + identity['pick_tier_label'] + ' · ' + pick_price_text(market)
++            change = pick.get('watch_change')
++            if change and ' → ' in change and (market.get('quote') or {}).get('pick_type') == 'generic_round':
++                change += ' The provider quotes one price for this round, so a tier change can leave the price unchanged.'
++            movement = f'<small>{escape(change)}</small>' if change else ''
+             own = str(original) == str(view['team']['roster_id']) if original is not None else None
+             origin_label = 'Your original pick' if own else 'Acquired pick' if own is False else 'Original franchise unresolved'
+-            rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market_label + range_note)}</small><div class="thq-actions">{actions}</div></div></article>')
++            if own and str(owner) != str(view['team']['roster_id']):
++                origin_label = 'Your original pick · traded away'
++            rows.append(f'<article class="thq-pick"><div><b>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(pick.get("current_owner") or view["team"]["team_name"]))}</small><small>{escape(market_label + range_note)}</small>{movement}<div class="thq-actions">{actions}</div></div></article>')
+         sections.append(f'<section class="thq-pick-year"><h3>{escape(str(year))}</h3>{"".join(rows)}</section>')
+     return "".join(sections) or '<p class="muted">No owned future pick evidence is available.</p>'
+ 
+@@ -440,6 +464,13 @@ def create_teams_router(
+         team = view["team"]
+         franchise_history_url = '/history/team/' + quote(str((data.get('league') or {}).get('league_id') or '') + ':franchise:' + str(roster_id), safe='')
+         view['can_shop'] = editable
++        watch_enabled = editable and (account is None or account.membership.league_id == league_id)
++        from services.pick_watchlist import watchlist
++
++        watched = await run_manager_read(lambda: watchlist(data, roster_id)) if watch_enabled else {}
++        picks_html = await run_manager_read(lambda: _draft_capital(view, watched, data.get('market_data')))
++        picks_caption = ('Pick watchlist · your holdings and original picks held elsewhere'
++                         if watch_enabled else 'Owned future picks')
+         active_context = current_league_context()
+         service = active_context.projection if active_context else projection_service
+         pinned_service = SimpleNamespace(snapshot=lambda: view['projection_snapshot'], week_snapshot=service.week_snapshot,
+@@ -597,7 +628,7 @@ def create_teams_router(
+ <section id="team-byes" data-team-section aria-label="Byes">
+ {upcoming_byes or '<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2><p>A bye plan is available for your own team when upcoming weeks are prepared.</p></section>'}
+ </section>
+-<section id="team-picks" data-team-section aria-label="Picks"><section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>Your owned future picks</span></div><div class="thq-picks">{_draft_capital(view)}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
++<section id="team-picks" data-team-section aria-label="Picks"><section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>{picks_caption}</span></div><div class="thq-picks">{picks_html}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
+ </section><script src="/static/js/strategy_session.js" defer></script><script src="/static/js/my-team-sections.js" defer></script>
+ """
+         return page(f'{team["team_name"]} Headquarters', body)
+diff --git a/services/market_roster_relevance.py b/services/market_roster_relevance.py
+index 601459e..1a7e5b6 100644
+--- a/services/market_roster_relevance.py
++++ b/services/market_roster_relevance.py
+@@ -251,3 +251,34 @@ def movement_view(
+         has_related=bool(related),
+         selected_card=selected_card,
+     )
++
++
++def owned_market_rows(data, market, ownership, roster_id, league_id):
++    """Read bounded exact-player summaries for the active member's roster."""
++    account = current_account()
++    membership = account.membership if account else None
++    if (not membership or membership.league_id != league_id or membership.roster_id != roster_id
++            or str((data.get('league') or {}).get('league_id') or '') != league_id
++            or str(market.league_id) != league_id or not ownership.complete):
++        return None
++
++    rows = []
++    owned = sorted(pid for pid, owners in ownership.owners.items()
++                   if any(row['roster_id'] == roster_id for row in owners))
++    if len(owned) > 250:
++        return None  # Keep the existing Market trend read bound.
++    unresolved = 0
++    for pid in owned:
++        if ownership.resolve(pid, roster_id)['state'] != 'OWNED_BY_ME':
++            unresolved += 1
++            continue
++        asset_id = 'player:' + pid
++        asset = market.by_id.get(asset_id)
++        if asset:
++            rows.append(dict(asset))
++        else:
++            player = ownership.players[pid]
++            rows.append(dict(asset_id=asset_id, display_name=player.get('full_name') or player.get('name') or pid,
++                             position=player.get('position'), values={}))
++    rows.sort(key=lambda row: (str(row.get('display_name') or '').casefold(), row['asset_id']))
++    return rows, unresolved
+diff --git a/services/pick_watchlist.py b/services/pick_watchlist.py
+new file mode 100644
+index 0000000..3b22559
+--- /dev/null
++++ b/services/pick_watchlist.py
+@@ -0,0 +1,66 @@
++"""Current pick identity and the prior completed week's standings estimate."""
++from services.standings import reconstructed_movement, standings_order
++from src.core.intelligence.pick_context import STANDINGS_METHOD, assess_pick_range
++
++
++def pick_key(pick):
++    parts = (pick.get('year', pick.get('season')), pick.get('round'), pick.get('original_roster_id'))
++    return parts if all(type(part) is int and part > 0 for part in parts) else None
++
++
++def watchlist(data, roster_id):
++    league = data.get('league') or {}
++    league_id = str(league.get('league_id') or '')
++    season = str(league.get('season') or '')
++    if not league_id or not season.isdecimal() or str(data.get('season', season)) != season:
++        return {}
++    through = (league.get('settings') or {}).get('last_scored_leg')
++    teams = {row.get('roster_id'): row.get('team_name') or row.get('owner') for row in data.get('teams') or ()}
++    rows = {}
++    conflicts = set()
++    for pick in data.get('pick_ledger') or ():
++        key = pick_key(pick)
++        owner = pick.get('current_owner_id')
++        if (not key or key[0] < int(season)
++                or pick.get('league_id') not in (None, league_id) or key[2] not in teams or owner not in teams):
++            continue
++        if key in rows and pick != rows[key]:
++            conflicts.add(key)
++        rows.setdefault(key, pick)
++    relevant = {key: pick for key, pick in rows.items()
++                if key not in conflicts and (pick['current_owner_id'] == roster_id or key[2] == roster_id)}
++    if not relevant:
++        return {}
++    comparison = reconstructed_movement(data, standings_order(data))
++    watched = {}
++    for key, pick in relevant.items():
++        note = _change(pick, league_id, season, through, comparison)
++        owner = pick['current_owner_id']
++        watched[key] = {**pick, 'original_team': teams[key[2]] or f'Franchise {key[2]}',
++                        'current_owner': teams[owner] or f'Franchise {owner}', 'watch_change': note}
++    return watched
++
++
++def _change(pick, league_id, season, through, comparison):
++    if pick.get('exact_slot_established'):
++        return 'Sleeper has confirmed the slot. An earlier confirmed slot is not retained for comparison.'
++    evidence = pick.get('range_evidence') or {}
++    basis = f'{season} standings through Week {through}'
++    if (pick.get('range_method') != STANDINGS_METHOD or not pick.get('range_supported')
++            or evidence.get('concept') != 'sleeper_standings_thirds' or evidence.get('basis') != basis):
++        return 'Previous-week tier comparison needs a verified current standings estimate.'
++    if comparison.get('through_week') != through:
++        if comparison.get('placements'):
++            return 'The latest verified completed regular-season week does not match this estimate.'
++        return (comparison.get('reason') or 'A previous completed week could not be verified.').removeprefix(
++            'Standings movement unavailable: ')
++    first, last = (comparison.get('placements') or {}).get(pick['original_roster_id'], (None, None))
++    prior = assess_pick_range({**pick, 'range_evidence': {**evidence, 'first_rank': first, 'last_rank': last,
++                                                        'basis': f'{season} standings through Week {through - 1}'}},
++                              league_id=league_id)
++    if not prior['range_supported']:
++        return f'Week {through - 1}: {prior["pick_tier_label"]}'
++    before, now = prior['projected_range'].title(), pick['projected_range'].title()
++    if before == now:
++        return f'Tier unchanged since completed Week {through - 1}: {now} estimate.'
++    return f'Tier estimate: {before} → {now} since completed Week {through - 1}.'
+diff --git a/services/standings.py b/services/standings.py
+index 528a813..08836de 100644
+--- a/services/standings.py
++++ b/services/standings.py
+@@ -341,6 +341,8 @@ def reconstructed_movement(data, current_order, *, completed=None):
+         return unavailable((previous or {}).get("reason") or "Previous-week placements could not be verified.")
+     return {
+         "ranks": previous["ranks"],
++        "placements": previous["placements"],
++        "through_week": done,
+         "period": f"completed Week {done - 1} to Week {done}",
+         "reason": f"DTOS-derived movement: completed Week {done - 1} to Week {done}, reconstructed from weekly actuals. Current records and ordering reconcile to source standings; cumulative PF/PA remain source values. This is not an observed Sleeper historical rank."
+                   + (f' Previous week: {previous["reason"]}' if previous["reason"] else ""),
+diff --git a/tests/test_pick_watch_and_roster_market.py b/tests/test_pick_watch_and_roster_market.py
+new file mode 100644
+index 0000000..3359a54
+--- /dev/null
++++ b/tests/test_pick_watch_and_roster_market.py
+@@ -0,0 +1,179 @@
++"""Prepared pick and dated roster evidence through the rendered phone routes."""
++import os
++from pathlib import Path
++from types import SimpleNamespace
++import unittest
++from unittest.mock import AsyncMock, patch
++from urllib.parse import urlsplit
++
++from playwright.sync_api import sync_playwright
++
++from routes.teams import create_teams_router
++from services.pick_watchlist import watchlist
++from src.core.intelligence.pick_context import publish_pick_context
++from tests import test_dynamic_pick_tiers as picks
++from tests import test_market_trend_current_integration as market_fixture
++from tests import test_standings_positioning as standings
++from tests import test_trade_workspace_batch1 as auth
++from tools.validation.browser_runtime import launch_chromium
++
++
++def pick_fixture(league='league-1', *, superflex=True):
++    data = picks.source(league_id=league, superflex=superflex)
++    rules = standings.source_fixture()['league']
++    rules.update(league_id=league, season='2026', name='Day Traders fixture' if superflex else '1-QB fixture')
++    rules['settings'].update(leg=3, last_scored_leg=2, league_average_match=0)
++    data.update(league=rules, week=3)
++    weeks = {
++        '1': [{'roster_id': rid, 'matchup_id': (rid + 1) // 2,
++               'points': 120 + rid if rid % 2 else 70 - rid} for rid in range(1, 11)],
++        '2': [{'roster_id': rid, 'matchup_id': (rid + 1) // 2,
++               'points': 250 if rid == 1 else 150 + rid if rid % 2 == 0 else 100}
++              for rid in range(1, 11)],
++    }
++    # Chase Bank starts last, then wins in Week 2 and leads the 1–1 cohort in Points For.
++    weeks['1'][0]['points'] = 2
++    weeks['2'][0]['points'] = 500
++    for team in data['teams']:
++        rid = team['roster_id']
++        opponent = rid + 1 if rid % 2 else rid - 1
++        wins = sum(rows[rid - 1]['points'] > rows[opponent - 1]['points'] for rows in weeks.values())
++        team.update(wins=wins, losses=2-wins, points_for=sum(rows[rid - 1]['points'] for rows in weeks.values()),
++                    owner=f'Owner {rid}')
++        if rid in (1, 4):
++            team['team_name'] = 'Chase Bank' if rid == 1 else 'Week3 is a bigger joke'
++    for row in data['pick_ledger']:
++        if row['original_roster_id'] == 1 and row['season'] == 2027 and row['round'] == 1:
++            row['current_owner_id'] = 4
++        row.update(original_team=data['teams'][row['original_roster_id'] - 1]['team_name'],
++                   current_owner=data['teams'][row['current_owner_id'] - 1]['team_name'])
++    data['market_data']['pick_quotes']['FantasyCalc'] = [
++        row for row in data['market_data']['pick_quotes']['FantasyCalc'] if row['pick_type'] == 'generic_round']
++    standings.prepare(data, weeks)
++    publish_pick_context(data)
++    return data
++
++
++class WatchlistTests(unittest.TestCase):
++    def test_exact_transfer_comparison_and_confirmed_slot(self):
++        data = pick_fixture()
++        row = watchlist(data, 1)[(2027, 1, 1)]
++        self.assertEqual(row['current_owner_id'], 4)
++        self.assertEqual(row['watch_change'], 'Tier estimate: Early → Late since completed Week 1.')
++        key = (2027, 1, 1)
++        data['pick_ledger'].append(dict(row, league_id='other-league', current_owner_id=9))
++        self.assertEqual(watchlist(data, 1)[key]['current_owner_id'], 4)
++        data['season_matchups']['weeks']['1']['availability'] = 'unavailable'
++        self.assertIn('missing a verified score', watchlist(data, 1)[key]['watch_change'])
++        data['pick_ledger'].pop()
++        data['drafts'] = [dict(league_id='league-1', draft_id='native', season='2027', type='linear',
++            status='drafting', settings={'player_type': 1, 'rounds': 4, 'teams': 10},
++            slot_to_roster_id={str(i): i for i in range(1, 11)})]
++        publish_pick_context(data)
++        self.assertEqual(watchlist(data, 1)[key]['pick_tier_label'], 'Confirmed Sleeper slot 1.01')
++
++    def test_phone_my_team_shows_moved_tier_and_exact_holder(self):
++        import dtos_app
++        fixture = auth.AuthenticatedTradeBoundaryTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        variants = [(320, pick_fixture()), (390, pick_fixture(superflex=False))]
++        fixture.client.app.include_router(create_teams_router(ensure_fresh=AsyncMock(),
++            require_data=lambda: fixture.data, state={'data': fixture.data}, page=dtos_app.page))
++        target = '/teams/1#team-picks'
++        with sync_playwright() as pw:
++            browser = launch_chromium(pw, headless=True)
++            for width, data in variants:
++                fixture.data.clear()
++                fixture.data.update(data)
++                page = browser.new_page(viewport={'width': width, 'height': 844})
++                page.route('**/*', lambda route: self.bridge(route, fixture.client))
++                self.assertEqual(page.goto('http://fixture' + target).status, 200)
++                card = page.locator('.thq-pick').filter(has_text='2027 Round 1 · Chase Bank')
++                self.assertEqual(card.count(), 1)
++                text = card.inner_text()
++                self.assertIn('Week3 is a bigger joke', text)
++                self.assertIn('Early → Late', text)
++                self.assertIn('tier change can leave the price unchanged', text)
++                self.assertEqual(card.get_by_role('link', name='Shop pick').count(), 0)
++                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                self.capture(page, f'picks-{width}.png')
++                page.close()
++            browser.close()
++
++    def test_roster_market_missing_same_instant_and_zero(self):
++        from routes.market import _owned_movement_panel
++        from tests.test_market_history_coverage import MarketHistoryFixture
++
++        for case, dates in (
++            ('missing', ()),
++            ('same', ('2026-08-31', '2026-08-31')),
++            ('zero', ('2026-08-31', '2026-08-31', '2026-08-24')),
++        ):
++            with self.subTest(case=case):
++                fixture = MarketHistoryFixture(self, points=(), current_raw=7800)
++                for n, day in enumerate(dates):
++                    fixture.add_point(f'{case}-{n}', 7800, day, confidence=95 if n == 1 else 80)
++                panel = _owned_movement_panel([{'asset_id': 'player:1', 'display_name': 'Fixture QB',
++                                               'values': {'market_value': 650}, 'market_trend': fixture.trend()}], 0, {})
++                self.assertIn('650 Market points', panel)
++                if case == 'zero':
++                    self.assertIn('Price unchanged', panel)
++                    self.assertIn('FantasyCalc', panel)
++                    self.assertIn('Aug 31, 2026', panel)
++                else:
++                    self.assertNotIn('Price unchanged', panel)
++                    self.assertIn('earlier comparable Market price is missing', panel)
++                    if case == 'same':
++                        self.assertIn('share one observation time', panel)
++
++    def test_roster_market_real_dated_comparison_and_access_boundary(self):
++        import dtos_app
++        fixture = market_fixture.CurrentMarketHTTPTests()
++        fixture.page_renderer = dtos_app.page
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        league = fixture.data['league']['league_id']
++        fixture.data['teams'] = [{'roster_id': 1, 'team_name': 'Fixture Team', 'players': [{'id': '1'}]},
++                                 {'roster_id': 2, 'team_name': 'Other Team', 'players': []}]
++        account = SimpleNamespace(membership=SimpleNamespace(roster_id=1, league_id=league))
++        fixture.cache.get(fixture.data, fixture.state, fixture.history, league)
++        with (patch('routes.market.current_account', return_value=account),
++              patch('services.market_roster_relevance.current_account', return_value=account),
++              sync_playwright() as pw):
++            browser = launch_chromium(pw, headless=True)
++            for width in (320, 390):
++                page = browser.new_page(viewport={'width': width, 'height': 844})
++                page.route('**/*', lambda route: self.bridge(route, fixture.client))
++                page.goto('http://fixture/market')
++                page.get_by_role('link', name='View my roster price history').click()
++                card = page.locator('[data-roster-market-asset="player:1"]')
++                self.assertIn('200 Market points', card.inner_text())
++                self.assertIn('+100.00 Market points', card.inner_text())
++                self.assertIn('FantasyCalc', card.inner_text())
++                self.assertIn('Jul 1, 2026', card.inner_text())
++                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                self.capture(page, f'market-roster-{width}.png')
++                page.close()
++            browser.close()
++            account.membership.league_id = 'other-account-league'
++            denied = fixture.client.get('/market?movement=roster&front_office=1')
++            self.assertNotIn('data-roster-market-asset=', denied.text)
++
++    @staticmethod
++    def bridge(route, client):
++        url = urlsplit(route.request.url)
++        if url.netloc != 'fixture':
++            return route.fulfill(status=404)
++        if url.path.startswith('/static/'):
++            local = Path(url.path.lstrip('/'))
++            if local.is_file():
++                return route.fulfill(path=str(local))
++        response = client.get(url.path + ('?' + url.query if url.query else ''))
++        route.fulfill(status=response.status_code, body=response.content,
++                      content_type=response.headers.get('content-type', 'text/html'))
++
++    @staticmethod
++    def capture(page, name):
++        if path := os.getenv('DTOS_WATCH_EVIDENCE'):
++            page.screenshot(path=str(Path(path) / name))
