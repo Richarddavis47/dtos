@@ -186,6 +186,9 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
                     "button", name="Choose analysis strategy", exact=True
                 )
                 choose.wait_for()
+                self.assertEqual(page.locator("#trade-result").evaluate(
+                    "node => node.scrollWidth - node.clientWidth"
+                ), 0)
                 self.assertIn(
                     "Current evaluation completed · incomplete evidence",
                     page.locator("#trade-result").inner_text(),

@@ -99,14 +99,16 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
                          if isinstance(excluded, int) and excluded > 0 else '')
         timing = (' These checkpoints share one observation time.'
                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
-        return (f'{count} dated {checkpoint_word} available to this comparison.{timing} '
+        lead = ('Earlier prices use a different Market method or format.' if set(trend.get('comparison_reasons') or ()) & {'METHODOLOGY_VERSION_CHANGED', 'INCOMPATIBLE_OBSERVATION_BOUNDARY'}
+                else 'An earlier comparable Market price is missing.')
+        return (f'{lead}{timing} {count} dated {checkpoint_word} available to this comparison. '
                 'There is not enough compatible dated evidence to show a numerical change; '
                 'missing history does not mean the value stayed the same.' + qualification)
     scope = ('Saved price to latest update' if trend.get('comparison_scope') == 'historical_to_current'
              else 'Saved prices')
     magnitude = trend.get('magnitude')
     units = 'Market points' if trend.get('comparison_units') == '0-1000' else str(trend.get('comparison_units') or 'observed units')
-    movement = f'{magnitude:+,.2f} {escape(units)}' if magnitude is not None else 'Movement unavailable'
+    movement = 'Price unchanged · +0.00 ' + escape(units) if magnitude == 0 else f'{magnitude:+,.2f} {escape(units)}'
     providers = ', '.join(trend.get('comparison_providers') or ())
     source = f'Comparison source: {escape(providers)}. ' if providers else ''
     return (f'{scope} · {movement} · {count} retained {checkpoint_word}. '

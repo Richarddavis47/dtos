@@ -1411,7 +1411,7 @@
     const primary = parsed.querySelector('.dtos-explanation > p');
     // Translate only the displayed decision copy, including retained HTML.
     // The recorded evaluation, source payload and qualifications stay untouched.
-    for (const section of parsed.querySelectorAll('.tw-decision')) {
+    for (const section of parsed.querySelectorAll('.tw-decision, .dtos-explanation > .tw-lineup-warning')) {
       const text = parsed.createTreeWalker(section, NodeFilter.SHOW_TEXT);
       while (text.nextNode()) text.currentNode.textContent = customerText(text.currentNode.textContent);
     }

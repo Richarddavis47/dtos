@@ -63,7 +63,7 @@ class DiagnosticBrowserTests(unittest.TestCase):
                             self.assertNotIn("'preserves_lineup'", body)
                             if rid == 1:
                                 self.assertIn("Supported QB Reserve", body)
-                                self.assertIn("excluded from usable cover", body)
+                                self.assertIn("excluded from backup options", body)
                             self.assertLessEqual(
                                 page.evaluate("document.documentElement.scrollWidth"),
                                 width,

@@ -4,6 +4,10 @@
   function customerText(value) {
     return String(value || '').replaceAll('compatible prepared publication', 'league data for this week')
       .replaceAll('Canonical Market', 'Market value').replaceAll('canonical Market', 'Market value')
+      .replaceAll('Optimal legal-lineup production falls', 'Projected points from the best lineup fall')
+      .replaceAll('Optimal legal-lineup production improves', 'Projected points from the best lineup rise')
+      .replaceAll('excluded from usable cover', 'excluded from backup options')
+      .replaceAll('Excluded from usable cover', 'Excluded from backup options')
       .replaceAll('disjoint reserve cover', 'different eligible backups')
       .replaceAll('No legitimate bilateral construction clears the current constraints.', 'No offers met the requirements for both teams in this search.')
       .replaceAll('Useful replacement production declines without a material supported starter gain or Market compensation.', 'Projected points from eligible backups fall without a meaningful starting-lineup gain or Market value to offset the loss.')

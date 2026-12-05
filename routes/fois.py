@@ -18,7 +18,7 @@ from src.core.fois.render_cache import FOISRenderCache
 from src.core.fois.service import FOISService, fois_enabled
 from src.core.fois.state_delta import InvalidDeltaError
 from src.ui.intelligence_presentation import exact_rank, human_status, technical_details
-from src.ui.customer_experience import source_details
+from src.ui.customer_experience import readable_time, source_details
 from src.platform.account_context import current_account
 from src.platform.league_context import current_league_context
 from src.core.fois.process_execution import FOISExecutionBusy
@@ -349,7 +349,10 @@ def create_fois_router(
             f'<article class="card fois-leader" data-fois-current="true" data-fois-rank="{rank if score.overall_score is not None else "unavailable"}" data-fois-gm="{escape(score.gm_id or "")}">'
             f'<div class="fois-rank"><span>Manager grade rank</span><b>{exact_rank(rank if score.overall_score is not None else None)}</b></div>'
             f'<div><p class="eyebrow">{"RETAINED / NOT REVALIDATED" if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else "CURRENT"} · {exact_rank(rank if score.overall_score is not None else None, sum(row.overall_score is not None for row in ranked_scores))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
-            f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p></div>'
+            f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
+            + (f'<p class="muted">Last calculated grade · {escape(readable_time(score.generated_at))}</p>'
+               if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
+            + '</div>'
             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
             f'<div class="fois-evidence"><b>{score.confidence:.0f}% confidence</b><span>{score.completeness:.0f}% evidence coverage</span></div>'
             f'<div><b>Strength:</b> {escape(score.strengths[0] if score.strengths else "Not yet supported")}'

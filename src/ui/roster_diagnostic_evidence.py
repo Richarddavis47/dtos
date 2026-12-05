@@ -62,7 +62,7 @@ def evidence_html(diagnostic, players, source_identity=None):
         if e.get("excluded") or e.get("status") != "active"
     ]
     status = "".join(
-        f"<li>{escape(e['name'])} · {escape(e.get('position') or 'Position unknown')}: {escape(e['reason'])}{' — excluded from usable cover' if e['excluded'] else ' — availability not verified'}.</li>"
+        f"<li>{escape(e['name'])} · {escape(e.get('position') or 'Position unknown')}: {escape(e['reason'])}{' — excluded from backup options' if e['excluded'] else ' — availability not verified'}.</li>"
         for e in exclusions
     )
     warnings = " ".join((diagnostic.get("evidence") or {}).get("limitations") or [])

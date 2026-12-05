@@ -17,7 +17,10 @@ class PlainEnglishDecisionTests(unittest.TestCase):
         self.assertNotIn('Step 2', unavailable)
         zero = _trend_observation_summary({'checkpoint_count':2, 'direction':'stable', 'magnitude':0,
             'comparison_units':'0-1000', 'comparison_scope':'historical_only'})
-        self.assertIn('+0.00 Market points', zero)
+        self.assertIn('Price unchanged · +0.00 Market points', zero)
+        self.assertIn('An earlier comparable Market price is missing.', unavailable)
+        incompatible = _trend_observation_summary({'comparison_reasons': ['METHODOLOGY_VERSION_CHANGED']})
+        self.assertIn('Earlier prices use a different Market method or format.', incompatible)
         self.assertNotIn('not enough', zero)
 
     def test_exact_pick_uses_known_team_label_and_keeps_source_identity_in_disclosure(self):

@@ -227,7 +227,7 @@ def create_history_router(
                 for matchup in week["matchups"]
             ) + "</details>"
             for week in archive["weeks"]
-        ) or '<p class="muted">Weekly matchup evidence is unavailable.</p>'
+        ) or '<p class="muted">No completed matchup scores are saved for this season.</p>'
         leaders = "".join(
             f'<li><a href="/history/player/{escape(row["player_id"])}">{escape(row["player_name"])}</a> — {escape(str(row.get("position") or "Unknown"))} — {row["fantasy_points"]}</li>'
             for row in archive["leaders"][:12]
