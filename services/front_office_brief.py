@@ -176,6 +176,8 @@ def select_insights(facts, attention, offers):
     positions = positional_display_rows(own)
     trade_need = facts.get('trade_need') or {}
     profile = facts.get('strength') or {}
+    week = facts.get('week')
+    horizon = f'Week {week}: ' if type(week) is int else ''
     for pos, d in positions.items():
         evidence = d.get('evidence') or own.get('evidence') or {}
         if not evidence.get('calculation_supported') or d.get('conclusion_state') == 'unavailable':
@@ -186,19 +188,19 @@ def select_insights(facts, attention, offers):
         starter = d.get('starter_need')
         quality = d.get('quality_depth_need')
         if quality or d.get('resilience_need') or starter:
-            title = (f'Review Week {facts["week"]} {pos} starters' if starter else
-                     f'Review Week {facts["week"]} {pos} backup points' if quality else
-                     f'Review Week {facts["week"]} {pos} backup options')
+            title = horizon + (f'A {pos} addition could improve the lineup' if starter else
+                               f'Review {pos} replacement points' if quality else
+                               f'Review {pos} backup options')
             gain = d.get('add_one_gain')
-            reason = (
-                f'A league-reference {pos} adds {manager_points(gain)} projected points to your best lineup.'
-                if starter and _number(gain) and gain > 0 else
-                f'A league-reference {pos} fills a starting slot with no supported projection.'
-                if starter else
-                f'Your projected {pos} replacements trail comparable backups in this league.'
-                if quality else
-                f'Testing a {pos} starter absence leaves a starting slot without projected cover.'
-            )
+            reason = d.get('base_reason') or 'Review the prepared starting-lineup and backup comparisons.'
+            if starter and _number(gain) and gain > 0:
+                reason = f'A comparable {pos} adds {manager_points(gain)} projected points to your best lineup.'
+            elif starter and (d.get('add_one_supported_slots') or 0) > 0:
+                reason = f'A comparable {pos} fills a starting slot with no supported projection.'
+            elif quality and not starter:
+                reason = f'Your projected {pos} replacements trail comparable backups in this league.'
+            elif not starter:
+                reason = f'Testing a {pos} starter absence leaves a starting slot without projected cover.'
             drawback = ('This is a current production gap, not evidence to buy an aging starter under REBUILD.'
                         if goal == 'REBUILD' else
                         'An upgrade has a Market and capital cost; this is not an endorsed trade.')
@@ -212,7 +214,7 @@ def select_insights(facts, attention, offers):
             # Useful reserve evidence is not permission to sell; use supported
             # removal scenarios, never headcount or an invented injury model.
             points = manager_points(min(v for v in d['observed_replacement_points'] if _number(v)))
-            candidates.append(_item(issue, 'depth', qualifier + f'Keep {pos} replacement production in view',
+            candidates.append(_item(issue, 'depth', qualifier + f'Review {pos} replacement points',
                 f'If a {pos} starter is unavailable, the supported backups offer at least {points} projected replacement points under {facts["league_name"]} scoring in week {facts["week"]}.',
                 'Having useful backups does not mean they are safe to trade. These scenarios do not cover simultaneous absences.',
                 'Review removal costs', team_url + '#positional-depth', issues=[issue],
