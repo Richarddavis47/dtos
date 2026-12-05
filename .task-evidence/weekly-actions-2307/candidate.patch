@@ -1,0 +1,591 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 3352f10..9d296fa 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.92 / build 2307 — Weekly actions and trade leads
++
++- See which player or starting slot needs attention and where to review the next move.
++- Find one-sided and two-way trade leads backed by current roster evidence. Trade still evaluates the complete offer for both teams.
++
+ ## v1.22.91 / build 2306 — First-use clarity
+ 
+ - Find account setup from Welcome and see which Sleeper league is active.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index edececc..e187318 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.92 / build 2307 — Weekly actions and trade leads
++
++- See which player or starting slot needs attention and where to review the next move.
++- Find one-sided and two-way trade leads backed by current roster evidence. Trade still evaluates the complete offer for both teams.
++
+ ## v1.22.91 / build 2306 — First-use clarity
+ 
+ - Find account setup from Welcome and see which Sleeper league is active.
+diff --git a/app_metadata.py b/app_metadata.py
+index 869104d..0fddd60 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.91"
+-PRODUCT_VERSION = "1.22.91"
+-BUILD_NUMBER = 2306
+-RELEASE_CODENAME = "First-use clarity"
++VERSION = "1.22.92"
++PRODUCT_VERSION = "1.22.92"
++BUILD_NUMBER = 2307
++RELEASE_CODENAME = "Weekly actions and trade leads"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index 5875783..dcf5b53 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -79,30 +79,37 @@ def front_office_center(view: dict) -> str:
+     compatibility = []
+     partners = view["compatibilities"]
+     ties = Counter(item.discovery_score for item in partners if item.discovery_score is not None)
+-    any_match = any(item.first_matches or item.second_matches for item in partners)
++    any_match = any(item.first_matches or item.second_matches or item.first_leads or item.second_leads for item in partners)
+     for item in partners:
+         first_active = item.first_roster_id == active.roster_id
+         partner_id = item.second_roster_id if first_active else item.first_roster_id
+         partner = next(report for report in view["reports"] if report.roster_id == partner_id)
+         own_matches, own_needs = (item.first_matches, item.first_needs) if first_active else (item.second_matches, item.second_needs)
+         other_matches, other_needs = (item.second_matches, item.second_needs) if first_active else (item.first_matches, item.first_needs)
+-        if item.discovery_score is not None:
++        own_leads, other_leads = (item.first_leads, item.second_leads) if first_active else (item.second_leads, item.first_leads)
++        two_way = bool((own_matches or own_leads) and (other_matches or other_leads))
++        if item.discovery_score is not None and own_matches and other_matches:
+             status = f'Roster-context fit: {item.discovery_score}/100'
+             if ties[item.discovery_score] > 1:
+                 status += ' · tied'
+-        elif own_matches or other_matches:
+-            status = 'Some roster fit supported'
++        elif two_way:
++            status = 'Two-way roster lead'
++        elif own_matches or other_matches or own_leads or other_leads:
++            status = 'One-sided lead'
+         elif item.roster_coverage_complete:
+             status = 'No complementary depth established'
+         else:
+             status = 'Roster fit unconfirmed'
+         sides = []
+-        for name, donor, matches, needs in (
+-            (active.team_name, partner.team_name, own_matches, own_needs),
+-            (partner.team_name, active.team_name, other_matches, other_needs),
++        for name, donor, matches, leads, needs in (
++            (active.team_name, partner.team_name, own_matches, own_leads, own_needs),
++            (partner.team_name, active.team_name, other_matches, other_leads, other_needs),
+         ):
+             if matches:
+                 fact = f'{donor} has modeled {", ".join(matches)} depth that could help.'
++            elif leads:
++                positions = ", ".join(leads)
++                fact = f'Projected {positions} need. {donor} has projected backups there. Check what they can spare.'
+             elif needs:
+                 fact = f'Projected {", ".join(needs)} need. Matching depth is unconfirmed.'
+             elif not item.roster_coverage_complete:
+@@ -115,7 +122,7 @@ def front_office_center(view: dict) -> str:
+             query = urlencode({'front_office': active.roster_id, 'partner': partner_id, 'partner_league': league,
+                                'partner_context': view['partner_search_binding']})
+             search = f'<a class="ds-action" href="/trades/recommended?{escape(query, quote=True)}">Set up trade search</a>'
+-        complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches)))
++        complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches, *own_leads, *other_leads)))
+         opening = ('Review the positions above and evaluate the exact package.'
+                    if complementary_needs else 'No specific need-based negotiation angle is established.')
+         detail = (f'<p>Possible approach (inference): {opening}</p>'
+@@ -128,12 +135,30 @@ def front_office_center(view: dict) -> str:
+                              + source_details(detail, summary="Why this partner may fit") + '</article>')
+     goal = view.get('partner_search_strategy')
+     goal_context = f'<p>Team strategy for this search · {escape(goal.title())}</p>' if goal else ''
+-    summary_note = 'Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.'
++    week = view.get('week')
++    summary_note = (f'Week {week} roster evidence. ' if week else '') + 'A roster lead is not a qualified offer. Review both lineups and costs in Trade.'
+     if partners and not any_match:
+         summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
+                          if any(not item.roster_coverage_complete for item in partners)
+                          else ' No complementary lineup need and verified depth were found.')
+     primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not)
++    weekly = ''
++    if action := view.get('weekly_action'):
++        link = (f'<a class="ds-action" href="{escape(action["href"], quote=True)}">'
++                f'{escape(action["action"])}</a>')
++        reason = f'<p>{escape(action["reason"])}</p>'
++        expiry = ''
++        if action.get('valid_until'):
++            expiry = (f' data-review-until="{escape(action["valid_until"], quote=True)}"'
++                      f' data-review-checked-at="{escape(action["verified_at"], quote=True)}"')
++            reason = ('<div data-review-current>' + reason + '</div>'
++                      '<p data-review-expired role="status" hidden>This lineup check expired. Open My Team to recheck.</p>')
++        weekly = (f'<section class="foi-card" id="foi-weekly-action"{expiry}><h3>{escape(action["title"])}</h3>'
++                  + reason + link + '</section>')
++        if expiry:
++            weekly += '<script src="/static/lineup-review.js" defer></script>'
++    if gap := view.get('weekly_gap'):
++        weekly += f'<p>{escape(gap)}</p>'
+     profile_details = (f'<p>Original assessment: {escape(active.executive_summary)}</p>'
+                        f'<p>Profile evidence confidence: {active.confidence}%.</p>'
+                        '<p>This describes support from roster, pick and activity records. It is not an acceptance probability.</p>'
+@@ -141,7 +166,7 @@ def front_office_center(view: dict) -> str:
+                        '<p>DTOS describes observed fantasy-football activity, not personality or private intent.</p>')
+     return (CSS + f'<section class="card foi-hero"><div><div class="identity-kicker">Franchise Management Profile</div>'
+             f'<h2><a href="/teams/{active.roster_id}">{escape(active.team_name)}</a></h2><p>{escape(summary)}</p></div>'
+-            '<a class="secondary" href="/fois">Manager grades</a></section>' + primary
++            '<a class="secondary" href="/fois">Manager grades</a></section>' + weekly + primary
+             + f'<section class="foi-grid"><article class="foi-card"><h3>{escape(window_label)}</h3>'
+             + outlook_limit + source_details(f'<ul>{reasons}</ul>', summary="Outlook evidence") + '</article>'
+             + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p></article>'
+diff --git a/routes/trades.py b/routes/trades.py
+index d4ff438..139337c 100644
+--- a/routes/trades.py
++++ b/routes/trades.py
+@@ -273,7 +273,8 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+             'strategy': strategy, 'source_identity': key[1] if key else None, 'count': len(result['rows']),
+             'brief_html': brief_html, 'brief_count': len(items), 'brief_generation': facts['generation'],
+             'priority': priority,
+-            'priority_state': 'insufficient_evidence' if priority is None and needs_preparation else 'ready',
++            'priority_state': 'insufficient_evidence' if priority is None and (needs_preparation or facts['weekly_gap']) else 'ready',
++            'priority_limit': facts['weekly_gap'],
+             'state': result['state'], 'reason': result.get('reason'), 'html': opportunity_cards(result['rows'], rid),
+             'retained': bool(result.get('source_identity'))}, headers={"Cache-Control": "no-store"})
+ 
+diff --git a/services/front_office_brief.py b/services/front_office_brief.py
+index 07530d0..86d71f8 100644
+--- a/services/front_office_brief.py
++++ b/services/front_office_brief.py
+@@ -28,12 +28,27 @@ def first_action(team, week, review, byes, items, *, now=None):
+             continue
+         if conditional and plan.get('starter'):
+             title = 'Have a backup ready'
+-            reason = f'If {plan["starter"]} can’t play, you have a verified backup. Check the earliest kickoff.'
++            reason = f'If {plan["starter"]} can’t play in Week {week}, check the backup plan and earliest kickoff.'
++            if moves := plan.get('moves'):
++                slot, incoming, _ = moves[0]
++                slot = 'Superflex' if slot in {'SUPER_FLEX', 'SUPERFLEX'} else slot
++                move = f'{incoming} can cover {slot}.' if len(moves) == 1 else f'The linked moves start with {incoming} at {slot}.'
++                reason = f'If {plan["starter"]} can’t play in Week {week}, review the backup plan. {move}'
+         elif not conditional and plan.get('actionable'):
+             title = f'Check your Week {week} lineup'
+             reason = ('A starting slot is empty and a legal replacement is available.'
+                       if plan.get('empty_slots') else
+                       'A legal lineup change could add projected points before kickoff.')
++            if changes := plan.get('changes'):
++                fills = [change for change in changes if change['out']['name'] == 'Empty slot']
++                change = (fills or changes)[0]
++                slot = 'Superflex' if change['slot'] in {'SUPER_FLEX', 'SUPERFLEX'} else change['slot']
++                if len(changes) > 1:
++                    reason = f"{change['in']['name']} would move to {slot} as part of a linked lineup change. Check the earliest kickoff."
++                elif fills:
++                    reason = f"The {slot} starting slot is empty. {change['in']['name']} can fill it before kickoff."
++                else:
++                    reason = f"{change['in']['name']} in for {change['out']['name']} at {slot} could add projected points."
+         else:
+             continue
+         lineup.append(((conditional, kickoff), dict(
+@@ -58,7 +73,7 @@ def first_action(team, week, review, byes, items, *, now=None):
+             situation = f'{len(affected)} starters are on bye.' if len(affected) > 1 else 'A starter is on bye.'
+         title = f'Plan for Week {week} byes'
+         if row['state'] == 'shortfall' and row.get('unfilled'):
+-            reason = situation + ' Your roster can’t fill every starting slot with the confirmed byes.'
++            reason = situation + ' The lineup still needs ' + ', '.join(row['unfilled']) + ' cover.'
+         elif row['state'] == 'covered' and row.get('moves'):
+             title = f'Set your Week {week} lineup'
+             reason = situation + ' Your roster has a legal cover plan.'
+@@ -100,6 +115,18 @@ def prepared_first_action(data, roster_id, profile, reader, items):
+     return first_action(team, week, review, weeks, items)
+ 
+ 
++def weekly_evidence_gap(diagnostic, week):
++    if not diagnostic or not diagnostic.get('evidence', {}).get('calculation_supported'):
++        return None
++    if diagnostic.get('unsupported_slots'):
++        slots = ', '.join(diagnostic['unsupported_slots'])
++        return f'Week {week}: projected starting points are incomplete at {slots}. Check My Team for the affected slots.'
++    if diagnostic.get('missing_projection_ids') and diagnostic.get('optimal_points') is not None:
++        return (f'Week {week}: all starting slots have a projected option. Some eligible players have no projection, '
++                'so DTOS can’t confirm every backup comparison.')
++    return None
++
++
+ def prepared_evidence(data, roster_id, strategy, *, market_compatible=False):
+     context = intelligence_orchestrator.context(data, roster_id, {'strategy': strategy})
+     prefix = f'snapshot:{context.snapshot_key}:'
+@@ -115,7 +142,9 @@ def prepared_evidence(data, roster_id, strategy, *, market_compatible=False):
+     trade_need = prepared_need(data, roster_id, diagnostics) if diagnostics else None
+     from services.franchise_outlook import franchise_outlook
+     outlook = franchise_outlook(data, result, strategy=strategy) if assessment is not None else None
++    own = ((diagnostics or {}).get('teams') or {}).get(str(roster_id))
+     return {'league_id': context.league_id, 'roster_id': roster_id,
++            'weekly_gap': weekly_evidence_gap(own, data.get('week')),
+             'strategy': strategy if strategy in {'WIN NOW', 'REBUILD', 'RETOOL'} else '',
+             'generation': context.evidence_generation, 'assessment': assessment, 'outlook': outlook,
+             'market_compatible': market_compatible,
+@@ -147,11 +176,8 @@ def select_insights(facts, attention, offers):
+     positions = positional_display_rows(own)
+     trade_need = facts.get('trade_need') or {}
+     profile = facts.get('strength') or {}
+-    strength = (profile.get('teams') or {}).get(str(rid)) or {}
+-    weekly = (strength.get('weekly') or {}).get(str(facts['week'])) or (strength.get('weekly') or {}).get(facts['week']) or {}
+-    optimal = weekly.get('optimal') or {}
+-    context = (f"Week {facts['week']} best projected starting lineup: {manager_points(optimal['projected_points'])} points using {facts['league_name']} scoring and lineup rules. "
+-               if optimal.get('available') and _number(optimal.get('projected_points')) else '')
++    week = facts.get('week')
++    horizon = f'Week {week}: ' if type(week) is int else ''
+     for pos, d in positions.items():
+         evidence = d.get('evidence') or own.get('evidence') or {}
+         if not evidence.get('calculation_supported') or d.get('conclusion_state') == 'unavailable':
+@@ -162,10 +188,19 @@ def select_insights(facts, attention, offers):
+         starter = d.get('starter_need')
+         quality = d.get('quality_depth_need')
+         if quality or d.get('resilience_need') or starter:
+-            title = (f'A supported {pos} addition could improve the lineup' if starter else
+-                     f'{pos} replacement production needs review' if quality else
+-                     f'{pos} backup cover needs review')
+-            reason = context + (d.get('base_reason') or 'Supported starting-lineup and backup comparisons show room to improve.')
++            title = horizon + (f'A {pos} addition could improve the lineup' if starter else
++                               f'Review {pos} replacement points' if quality else
++                               f'Review {pos} backup options')
++            gain = d.get('add_one_gain')
++            reason = d.get('base_reason') or 'Review the prepared starting-lineup and backup comparisons.'
++            if starter and _number(gain) and gain > 0:
++                reason = f'A comparable {pos} adds {manager_points(gain)} projected points to your best lineup.'
++            elif starter and (d.get('add_one_supported_slots') or 0) > 0:
++                reason = f'A comparable {pos} fills a starting slot with no supported projection.'
++            elif quality and not starter:
++                reason = f'Your projected {pos} replacements trail comparable backups in this league.'
++            elif not starter:
++                reason = f'Testing a {pos} starter absence leaves a starting slot without projected cover.'
+             drawback = ('This is a current production gap, not evidence to buy an aging starter under REBUILD.'
+                         if goal == 'REBUILD' else
+                         'An upgrade has a Market and capital cost; this is not an endorsed trade.')
+@@ -179,11 +214,22 @@ def select_insights(facts, attention, offers):
+             # Useful reserve evidence is not permission to sell; use supported
+             # removal scenarios, never headcount or an invented injury model.
+             points = manager_points(min(v for v in d['observed_replacement_points'] if _number(v)))
+-            candidates.append(_item(issue, 'depth', qualifier + f'Keep {pos} replacement production in view',
++            candidates.append(_item(issue, 'depth', qualifier + f'Review {pos} replacement points',
+                 f'If a {pos} starter is unavailable, the supported backups offer at least {points} projected replacement points under {facts["league_name"]} scoring in week {facts["week"]}.',
+                 'Having useful backups does not mean they are safe to trade. These scenarios do not cover simultaneous absences.',
+                 'Review removal costs', team_url + '#positional-depth', issues=[issue],
+                 details=own.get('limitations', [])))
++    for pos, scoped in (own.get('presentation_positions') or {}).items():
++        if (not scoped.get('starter_need') or not scoped.get('comparisons_supported')
++                or scoped.get('conclusion_state') not in {'current', 'provisional'}
++                or any(item['key'] == f'position:{pos}' for item in candidates)):
++            continue
++        qualifier = 'Provisional: ' if scoped['conclusion_state'] == 'provisional' else ''
++        candidates.append(_item(f'position:{pos}', 'need', f'{qualifier}Review Week {facts["week"]} {pos}',
++            f'A supported {pos} reference improves the projected lineup under your league rules.',
++            'This is a weekly comparison. Review replacement evidence and the costs before changing your roster.',
++            'Review positional depth', team_url + '#positional-depth', issues=[f'position:{pos}'], priority=3,
++            details=[scoped['reason'], scoped['limitation'], *scoped.get('source_limitations', [])]))
+     assessment = facts.get('assessment')
+     capital = assessment.team.future_capital_evidence if assessment else {}
+     capital_action = (facts.get('outlook') or {}).get('capital_action')
+diff --git a/services/front_office_intelligence.py b/services/front_office_intelligence.py
+index 62cdf62..7713a22 100644
+--- a/services/front_office_intelligence.py
++++ b/services/front_office_intelligence.py
+@@ -1,6 +1,8 @@
+ """Application-facing Front Office Intelligence views."""
+ from __future__ import annotations
+ 
++from dataclasses import replace
++from datetime import datetime, timezone
+ from typing import Any
+ 
+ from config import LEAGUE_ID
+@@ -63,6 +65,28 @@ def prepared_lineup_coverage(data, roster_id):
+     return {'week': pinned['week'], 'weeks': coverage}
+ 
+ 
++
++def _projected_backup_positions(diagnostic, snapshot, *, now):
++    """Read existing disjoint reserve assignments, preserving partial coverage."""
++    from src.core.projection_intelligence.sleeper_provider import freshness_state
++
++    if (not diagnostic or not snapshot
++            or diagnostic.get('projection_generation') != snapshot.get('projection_snapshot_id')
++            or not (evidence := diagnostic.get('evidence') or {}).get('calculation_supported')
++            or (evidence.get('refresh') or {}).get('retained_publication')):
++        return set()
++    values = snapshot.get('players') or {}
++    players = set()
++    for row in diagnostic.get('eligibility') or ():
++        pid = row['player_id']
++        value = values.get(pid) or {}
++        if (not row['excluded'] and row['status'] == 'active'
++                and value.get('source_freshness') in (None, 'Fresh')
++                and freshness_state(value.get('source_timestamp'), now=now) == 'Fresh'):
++            players.add(pid)
++    return {pos for pos, row in (diagnostic.get('positions') or {}).items()
++            if players.intersection(row.get('disjoint_reserve_ids') or ())}
++
+ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None, *, strategy_cookie: str | None = None) -> dict[str, Any]:
+     teams = data.get("teams") or []
+     if not teams:
+@@ -84,9 +108,24 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+     )
+     model = intelligence.front_office_model
+     reports = model.reports
+-    partners = [model.compatibility(selected, key) for key in reports if key != selected]
++    now = datetime.now(timezone.utc)
++    snapshot = intelligence.context.projection_snapshot
++    backup_positions = {rid: _projected_backup_positions(report.decision.diagnostics, snapshot, now=now)
++                        for rid, report in reports.items()}
++    partners = []
++    for key in reports:
++        if key == selected:
++            continue
++        pair = model.compatibility(selected, key)
++        partners.append(replace(pair,
++            first_leads=tuple(pos for pos in pair.first_needs
++                              if pos not in pair.first_matches and pos in backup_positions[pair.second_roster_id]),
++            second_leads=tuple(pos for pos in pair.second_needs
++                               if pos not in pair.second_matches and pos in backup_positions[pair.first_roster_id])))
+     partners.sort(key=lambda pair: (
++        -(bool(pair.first_matches or pair.first_leads) and bool(pair.second_matches or pair.second_leads)),
+         -len(pair.first_matches) - len(pair.second_matches),
++        -len(pair.first_leads) - len(pair.second_leads),
+         reports[pair.second_roster_id if pair.first_roster_id == selected else pair.first_roster_id].team_name.casefold(),
+         pair.first_roster_id, pair.second_roster_id,
+     ))
+@@ -101,8 +140,26 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+         fois_service.repository.score_for_gm(league_id, gm_id, FOIS_MODEL_VERSION)
+         if gm_id else None
+     )
++    weekly_action = weekly_gap = None
++    if controlled:
++        from services.front_office_brief import prepared_first_action, select_insights, weekly_evidence_gap
++        from src.core.intelligence.roster_diagnostics import _projection_service
++        from src.core.intelligence.team_strength import compatible_profile
++
++        reader = _projection_service(data)
++        profile = compatible_profile(data, snapshot)
++        diagnostic = reports[selected].decision.diagnostics
++        weekly_gap = weekly_evidence_gap(diagnostic, data.get('week'))
++        facts = {'roster_id': selected, 'strategy': goal, 'week': data.get('week'),
++                 'league_name': (data.get('league') or {}).get('name') or 'Selected league',
++                 'diagnostics': {'teams': {str(selected): diagnostic}}, 'strength': profile}
++        findings = select_insights(facts, (), ())
++        weekly_action = prepared_first_action(data, selected, profile, reader, findings)
+     return {
+         "active": reports[selected],
++        "weekly_action": weekly_action,
++        "weekly_gap": weekly_gap,
++        "week": data.get("week"),
+         "lineup_coverage": prepared_lineup_coverage(data, selected),
+         "reports": tuple(reports[key] for key in sorted(reports)),
+         "compatibilities": tuple(partners),
+diff --git a/src/core/front_office_intelligence/models.py b/src/core/front_office_intelligence/models.py
+index ff7d598..5449cb6 100644
+--- a/src/core/front_office_intelligence/models.py
++++ b/src/core/front_office_intelligence/models.py
+@@ -79,6 +79,8 @@ class CompatibilityReport:
+     first_matches: tuple[str, ...] = ()
+     second_matches: tuple[str, ...] = ()
+     roster_coverage_complete: bool = False
++    first_leads: tuple[str, ...] = ()
++    second_leads: tuple[str, ...] = ()
+ 
+     @property
+     def discovery_score(self) -> int | None:
+diff --git a/static/js/home-opportunities.js b/static/js/home-opportunities.js
+index 0b294df..abe30b0 100644
+--- a/static/js/home-opportunities.js
++++ b/static/js/home-opportunities.js
+@@ -18,7 +18,7 @@
+     expired: ['Lineup advice needs a recheck', 'The lineup check expired. Open My Team to recheck it.'],
+   };
+   let priorityExpiry, displayedPriority;
+-  function showPriority(item, state, requestStartedAt) {
++  function showPriority(item, state, requestStartedAt, gap) {
+     if (!priority) return;
+     const remaining = item?.valid_until
+       ? Date.parse(item.valid_until) - Date.parse(item.verified_at) - (performance.now() - requestStartedAt)
+@@ -30,14 +30,14 @@
+     clearTimeout(priorityExpiry);
+     if (item && remaining !== null) priorityExpiry = setTimeout(
+       () => showPriority(null, 'expired'), remaining);
+-    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, state]);
++    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, state, gap]);
+     if (nextPriority === displayedPriority) return;
+     displayedPriority = nextPriority;
+     const heading = document.createElement('h3'), reason = document.createElement('p');
+     const link = document.createElement('a');
+     const [title, explanation] = priorityMessages[state] || priorityMessages.ready;
+     heading.textContent = item?.title || title;
+-    reason.textContent = item?.reason || explanation;
++    reason.textContent = item?.reason || (state === 'insufficient_evidence' && gap) || explanation;
+     link.textContent = item?.action || 'Open My Team';
+     link.href = item?.href || teamUrl;
+     link.className = 'ux-primary-action';
+@@ -90,7 +90,7 @@
+       if (initial && (locks().protected_assets.length || locks().excluded_assets.length)) return load();
+       const html = body.brief_html ?? body.html;
+       if (cards.innerHTML !== html) cards.innerHTML = html;
+-      showPriority(body.priority, body.priority_state, requestStartedAt);
++      showPriority(body.priority, body.priority_state, requestStartedAt, body.priority_limit);
+       displayedIdentity = identity(); // Escaped same-origin canonical presentation, no scoring here.
+       status.textContent = body.count ? 'Recently completed search · matches the current team and data. These offers have not been submitted.' : body.retained ? (body.reason || 'No supported opportunities in this bounded search.') : 'No current matching search has been completed. Find Trade Ideas when ready.';
+       if (!body.source_identity) status.textContent = 'Trade prices are unavailable or changing. Your roster facts are still shown separately. Review My Team or try again shortly.';
+diff --git a/tests/test_dynamic_needs.py b/tests/test_dynamic_needs.py
+index e7adfe1..eabbc7b 100644
+--- a/tests/test_dynamic_needs.py
++++ b/tests/test_dynamic_needs.py
+@@ -26,7 +26,7 @@ class CanonicalDiagnosticTests(unittest.TestCase):
+         self.service = ProjectionService(Path(self.folder.name) / "p.sqlite3")
+ 
+     def publish(
+-        self, teams, slots, *, statuses=None, league="1313066632158924800", scoring=None
++        self, teams, slots, *, statuses=None, league="1313066632158924800", scoring=None, observed_at=None
+     ):
+         self.data = {
+             "league": {
+@@ -67,6 +67,7 @@ class CanonicalDiagnosticTests(unittest.TestCase):
+                             "week": 1,
+                             "player": {"position": pos},
+                             "stats": {stat: value},
++                            **({"updated_at": observed_at} if observed_at else {}),
+                         }
+                     )
+             self.data["teams"].append(
+diff --git a/tests/test_front_office_brief_http.py b/tests/test_front_office_brief_http.py
+index 97b571a..1fe7107 100644
+--- a/tests/test_front_office_brief_http.py
++++ b/tests/test_front_office_brief_http.py
+@@ -19,6 +19,7 @@ class HomePriorityTests(unittest.TestCase):
+         review = {'actionable': True, 'empty_slots': 1,
+                   'kickoff_deadline': (now + timedelta(hours=1)).isoformat(),
+                   'valid_until': (now + timedelta(minutes=10)).isoformat()}
++        review['changes'] = [{'slot': 'RB', 'in': {'name': 'River Runner'}, 'out': {'name': 'Empty slot'}}]
+         byes = [{'week': 11, 'state': 'shortfall', 'bye_starters': [[1, '1-RB-1']], 'unfilled': ['RB']}]
+         goal = dict(family='goal', title='Choose a goal', reason='Set a strategy.',
+                     action='Choose goal', href='/teams/1#my-team-strategy')
+@@ -26,6 +27,7 @@ class HomePriorityTests(unittest.TestCase):
+                     action='Review depth', href='/teams/1#positional-depth')
+         self.assertEqual(first_action(team, 10, review, byes, [goal, need], now=now)['href'],
+                          '/teams/1#lineup-action')
++        self.assertIn('RB starting slot is empty. River Runner can fill it', first_action(team, 10, review, byes, [], now=now)['reason'])
+         stale = {**review, 'valid_until': now.isoformat()}
+         self.assertEqual(first_action(team, 10, stale, byes, [goal, need], now=now)['title'], 'Plan for Week 11 byes')
+         self.assertEqual(first_action(team, 10, stale, None, [goal, need], now=now)['title'], need['title'])
+diff --git a/tests/test_front_office_partner_discovery.py b/tests/test_front_office_partner_discovery.py
+index 5904692..f4b8fa3 100644
+--- a/tests/test_front_office_partner_discovery.py
++++ b/tests/test_front_office_partner_discovery.py
+@@ -1,6 +1,7 @@
+ """Controlled roster coverage and account-bound partner handoffs."""
+ from copy import deepcopy
+ from dataclasses import replace
++from datetime import datetime, timezone
+ import os
+ from pathlib import Path
+ import unittest
+@@ -77,15 +78,85 @@ class FrontOfficePartnerDiscoveryTests(unittest.TestCase):
+         diagnostics = deepcopy(second.decision.diagnostics)
+         for asset in diagnostics['positions']['WR']['surplus_assets']:
+             asset['recipient_opportunities'] = [{'roster_id': 3, 'lineup_gain': 4}]
++        diagnostics['positions']['WR']['disjoint_reserve_ids'] = []
+         diagnostics['coverage'] = 'partial / unavailable'
+         one_sided = _compatibility(fixture.data, first, replace(second, decision=replace(second.decision, diagnostics=diagnostics)))
+         self.assertEqual(one_sided.first_matches, ())
+         self.assertEqual(one_sided.second_matches, ('RB',))
+         self.assertIsNone(one_sided.discovery_score)
+         html = front_office_center({**view, 'compatibilities': (one_sided,)})
+-        self.assertIn('Some roster fit supported', html)
++        self.assertIn('One-sided lead', html)
+         self.assertIn('Projected WR need. Matching depth is unconfirmed.', html)
+ 
++    def test_independent_two_way_lead_with_unprojected_qb_reserve(self):
++        fixture = needs_controls.CanonicalDiagnosticTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        shapes = [
++            [('QB', 22), ('QB', None), ('RB', 22), ('RB', 20), ('RB', 19), ('WR', 8), ('WR', 7)],
++            [('QB', 22), ('QB', 16), ('RB', 8), ('RB', 7), ('WR', 22), ('WR', 20), ('WR', 19)],
++            [('QB', 22), ('QB', 16), ('RB', 8), ('RB', 7), ('WR', 22), ('WR', 20), ('WR', 19)],
++        ]
++        rooms = [[(f'{rid}-{i}', pos, points) for i, (pos, points) in enumerate(shape)]
++                 for rid, shape in enumerate(shapes, 1)]
++        fixture.publish(rooms, ['QB', 'RB', 'WR', 'BN', 'BN', 'BN', 'BN'],
++                        statuses={pid: {'status': 'Active'} for room in rooms for pid, _, _ in room},
++                        league='weekly-leads-one-qb', observed_at=datetime.now(timezone.utc).isoformat())
++        with patch('src.core.projection_intelligence.projection_service', fixture.service):
++            view = build_front_office_center(fixture.data, 1)
++        own = view['active'].decision.diagnostics
++        self.assertEqual(len(own['optimal_ids']), 3)
++        self.assertEqual(own['missing_projection_ids'], ['1-1'])
++        self.assertFalse(own['positions']['RB']['surplus_assets'])
++        pair = view['compatibilities'][0]
++        self.assertEqual(pair.first_leads, ('WR',))
++        self.assertEqual(pair.second_leads, ('RB',))
++        self.assertIsNone(pair.discovery_score)
++        rendered = front_office_center(view)
++        self.assertIn('Two-way roster lead', rendered)
++        self.assertIn('Team 1 has projected backups there. Check what they can spare.', rendered)
++        self.assertIn('Team 2 has projected backups there. Check what they can spare.', rendered)
++        out = Path(os.environ['DTOS_PARTNER_EVIDENCE']) if os.getenv('DTOS_PARTNER_EVIDENCE') else None
++        if out:
++            out.mkdir(parents=True, exist_ok=True)
++        with sync_playwright() as engine:
++            browser = launch_chromium(engine, headless=True)
++            try:
++                for width in (320, 390):
++                    page = browser.new_page(viewport={'width': width, 'height': 780}, has_touch=True)
++                    page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1">' + rendered)
++                    card = page.locator('[data-partner-id="2"]')
++                    card.get_by_text('Two-way roster lead', exact=True).wait_for()
++                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                    if out:
++                        card.screenshot(path=str(out / f'partner-two-way-{width}.png'))
++                    page.close()
++            finally:
++                browser.close()
++
++    def test_24_of_31_superflex_fixture_does_not_infer_weak_depth(self):
++        from services.front_office_brief import select_insights, weekly_evidence_gap
++        fixture = needs_controls.CanonicalDiagnosticTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        positions = ['QB'] * 4 + ['RB'] * 9 + ['WR'] * 13 + ['TE'] * 5
++        rooms = [[(f'{rid}-{i}', pos, None if i in {3, 11, 12, 23, 24, 25, 30} else 25 - i / 2)
++                  for i, pos in enumerate(positions)] for rid in range(1, 11)]
++        league = 'day-traders-weekly-shape-fictional'
++        fixture.publish(rooms, ['QB', 'RB', 'RB', 'WR', 'WR', 'WR', 'TE', 'FLEX', 'FLEX', 'FLEX', 'SUPER_FLEX'],
++                        statuses={pid: {'status': 'Active'} for room in rooms for pid, _, _ in room}, league=league)
++        with patch('src.core.projection_intelligence.projection_service', fixture.service):
++            view = build_front_office_center(fixture.data, 1)
++        own = view['active'].decision.diagnostics
++        self.assertEqual(len(own['optimal_ids']), 11)
++        self.assertEqual(own['evidence']['projection_coverage']['supported'], 24)
++        self.assertEqual(len(own['missing_projection_ids']), 7)
++        self.assertIn('all starting slots have a projected option', weekly_evidence_gap(own, 1))
++        findings = select_insights({'roster_id': 1, 'strategy': 'WIN NOW', 'week': 1,
++            'diagnostics': {'teams': {'1': own}}, 'league_name': league}, (), ())
++        self.assertFalse(any(item['family'] == 'need' for item in findings))
++        self.assertIn('cannot distinguish partners by roster fit', front_office_center(view))
++
+     def test_account_and_league_scope_recheck_the_real_search(self):
+         fixture = boundary.AuthenticatedTradeBoundaryTests()
+         fixture.setUp()
+diff --git a/tests/test_lineup_review_browser.py b/tests/test_lineup_review_browser.py
+index a787408..08de116 100644
+--- a/tests/test_lineup_review_browser.py
++++ b/tests/test_lineup_review_browser.py
+@@ -98,7 +98,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
+                 top = page.locator('#home-priority')
+                 action = top.get_by_role('link', name='Review lineup', exact=True)
+                 action.wait_for()
+-                self.assertIn('starting slot is empty', top.inner_text())
++                self.assertIn('QB starting slot is empty. Example BQ 1 can fill it before kickoff.', top.inner_text())
+                 self.assertEqual(action.get_attribute('href'), '/teams/1#lineup-action')
+                 self.assertEqual(action.get_attribute('data-dtos-action'), 'primary')
+                 directory = os.environ.get('DTOS_BRIEF_EVIDENCE')
