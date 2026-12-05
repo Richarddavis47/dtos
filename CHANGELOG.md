@@ -1,3 +1,8 @@
+## v1.22.93 / build 2308 — Pick watchlist and roster Market history
+
+- Track exact current holdings and original picks held elsewhere from My Team, with verified prior-week tier comparisons where available.
+- Review your roster’s Neutral Market prices and dated price changes from Market Movement.
+
 ## v1.22.92 / build 2307 — Weekly actions and trade leads
 
 - See which player or starting slot needs attention and where to review the next move.

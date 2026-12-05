@@ -117,6 +117,25 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
             f'{source}{escape(str(trend.get("current_qualification") or ""))}')
 
 
+
+def _owned_movement_panel(rows, unresolved, query):
+    cards = []
+    for row in rows:
+        trend = row.get('market_trend') or {}
+        value = (row.get('values') or {}).get('market_value')
+        price = f'{value:g} Market points' if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) else 'Current Market price unavailable'
+        comparison = _trend_observation_summary(trend)
+        detail = '/market?' + _market_query(**query, selected=row['asset_id'], movement='roster') + '#selected-asset'
+        cards.append(
+            f'<article class="market-roster-card" data-roster-market-asset="{escape(row["asset_id"])}">'
+            f'<h3>{escape(str(row.get("display_name") or row["asset_id"]))}</h3>'
+            f'<p>{escape(price)}</p><p>{comparison}</p><a class="ds-action" href="{escape(detail)}">Review asset evidence</a></article>'
+        )
+    gap = f'<p>Ownership or player identity could not be confirmed for {unresolved} roster entries.</p>' if unresolved else ''
+    return ('<section class="card" id="owned-market-movement" style="min-width:0;overflow-wrap:anywhere">'
+            '<h3>My roster price history</h3><p>Neutral prices and dated comparisons for your current league roster.</p>'
+            + gap + (''.join(cards) or '<p>No verified roster players are available for this view.</p>') + '</section>')
+
 def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
     """Render already-admitted sparse evidence; never calculate another trend."""
     points = trend.get('checkpoints') or ()
@@ -510,6 +529,7 @@ def create_market_router(
         bye_week: int | None = Query(None, ge=1, le=18), market_league: str = "",
         season: int | None = None, from_team: int | None = None,
         compare_pickup: str = Query('', max_length=128), compare_drop: str = Query('', max_length=128),
+        movement: str = '',
     ) -> HTMLResponse:
         if bye_week is not None:
             return bye_pickups_page(bye_week, market_league, season, from_team, compare_pickup, compare_drop)
@@ -799,7 +819,7 @@ def create_market_router(
                 <details class="technical-details"><summary>Full market evidence table</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Full Market evidence"><table><caption>Filtered asset results · order is not a dynasty rank</caption><thead><tr><th>Result</th><th>Asset</th><th>Owner</th><th>Market</th><th>Intrinsic</th><th>Contender</th><th>Rebuilder</th><th>Confidence</th><th>Agreement</th><th>Evidence</th></tr></thead><tbody>{''.join(table_rows) or '<tr><td colspan="10">No assets match these filters.</td></tr>'}</tbody></table></div></details>
                 </section><section class="ux-section" id="market-movers"><div class="ux-section-head">
                 <h2>Market Movement</h2><p>Changes supported by saved dated prices</p></div>
-                {movers_html}<!--market-roster-movement-slot--></section>{expanded}
+                {movers_html}<!--owned-market-movement-slot--><!--market-roster-movement-slot--></section>{expanded}
                 <details class="market-view-evidence"><summary>About Neutral and Custom values</summary>
                 <p class="muted">Prices here are Neutral Market. Open My DTOS to see your saved rankings and Custom values.</p></details></div>'''
             body += (
@@ -835,6 +855,24 @@ def create_market_router(
         body = body.replace('<!--market-roster-movement-slot-->', movement_panel(relevance,
             dict(q=q, position=position, availability=availability, sort=sort,
                  direction=direction, front_office=front_office, offset=offset, limit=limit)), 1)
+        roster_html = ''
+        if membership and membership.league_id == selected_league and membership.roster_id == front_office:
+            roster_query = dict(q=q, position=position, availability=availability, sort=sort,
+                                direction=direction, front_office=front_office, offset=offset, limit=limit)
+            if movement == 'roster':
+                from services.market_roster_relevance import owned_market_rows
+
+                owned = owned_market_rows(data, market, ownership, front_office, selected_league)
+                if owned is None:
+                    roster_html = '<p>Current roster ownership could not be verified for this Market view.</p>'
+                else:
+                    rows, unresolved = owned
+                    add_trends(market, rows, selected_league, compact=False)
+                    roster_html = _owned_movement_panel(rows, unresolved, roster_query)
+            else:
+                href = '/market?' + _market_query(**roster_query, movement='roster') + '#owned-market-movement'
+                roster_html = f'<p><a class="ds-action" href="{escape(href)}">View my roster price history</a></p>'
+        body = body.replace('<!--owned-market-movement-slot-->', roster_html, 1)
         selected_state, selected_league, cache = dependencies()
         if hasattr(cache, 'preparation_status'):
             observed = cache.preparation_status(

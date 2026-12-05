@@ -341,6 +341,8 @@ def reconstructed_movement(data, current_order, *, completed=None):
         return unavailable((previous or {}).get("reason") or "Previous-week placements could not be verified.")
     return {
         "ranks": previous["ranks"],
+        "placements": previous["placements"],
+        "through_week": done,
         "period": f"completed Week {done - 1} to Week {done}",
         "reason": f"DTOS-derived movement: completed Week {done - 1} to Week {done}, reconstructed from weekly actuals. Current records and ordering reconcile to source standings; cumulative PF/PA remain source values. This is not an observed Sleeper historical rank."
                   + (f' Previous week: {previous["reason"]}' if previous["reason"] else ""),

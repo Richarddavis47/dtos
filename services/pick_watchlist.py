@@ -1,0 +1,66 @@
+"""Current pick identity and the prior completed week's standings estimate."""
+from services.standings import reconstructed_movement, standings_order
+from src.core.intelligence.pick_context import STANDINGS_METHOD, assess_pick_range
+
+
+def pick_key(pick):
+    parts = (pick.get('year', pick.get('season')), pick.get('round'), pick.get('original_roster_id'))
+    return parts if all(type(part) is int and part > 0 for part in parts) else None
+
+
+def watchlist(data, roster_id):
+    league = data.get('league') or {}
+    league_id = str(league.get('league_id') or '')
+    season = str(league.get('season') or '')
+    if not league_id or not season.isdecimal() or str(data.get('season', season)) != season:
+        return {}
+    through = (league.get('settings') or {}).get('last_scored_leg')
+    teams = {row.get('roster_id'): row.get('team_name') or row.get('owner') for row in data.get('teams') or ()}
+    rows = {}
+    conflicts = set()
+    for pick in data.get('pick_ledger') or ():
+        key = pick_key(pick)
+        owner = pick.get('current_owner_id')
+        if (not key or key[0] < int(season)
+                or pick.get('league_id') not in (None, league_id) or key[2] not in teams or owner not in teams):
+            continue
+        if key in rows and pick != rows[key]:
+            conflicts.add(key)
+        rows.setdefault(key, pick)
+    relevant = {key: pick for key, pick in rows.items()
+                if key not in conflicts and (pick['current_owner_id'] == roster_id or key[2] == roster_id)}
+    if not relevant:
+        return {}
+    comparison = reconstructed_movement(data, standings_order(data))
+    watched = {}
+    for key, pick in relevant.items():
+        note = _change(pick, league_id, season, through, comparison)
+        owner = pick['current_owner_id']
+        watched[key] = {**pick, 'original_team': teams[key[2]] or f'Franchise {key[2]}',
+                        'current_owner': teams[owner] or f'Franchise {owner}', 'watch_change': note}
+    return watched
+
+
+def _change(pick, league_id, season, through, comparison):
+    if pick.get('exact_slot_established'):
+        return 'Sleeper has confirmed the slot. An earlier confirmed slot is not retained for comparison.'
+    evidence = pick.get('range_evidence') or {}
+    basis = f'{season} standings through Week {through}'
+    if (pick.get('range_method') != STANDINGS_METHOD or not pick.get('range_supported')
+            or evidence.get('concept') != 'sleeper_standings_thirds' or evidence.get('basis') != basis):
+        return 'Previous-week tier comparison needs a verified current standings estimate.'
+    if comparison.get('through_week') != through:
+        if comparison.get('placements'):
+            return 'The latest verified completed regular-season week does not match this estimate.'
+        return (comparison.get('reason') or 'A previous completed week could not be verified.').removeprefix(
+            'Standings movement unavailable: ')
+    first, last = (comparison.get('placements') or {}).get(pick['original_roster_id'], (None, None))
+    prior = assess_pick_range({**pick, 'range_evidence': {**evidence, 'first_rank': first, 'last_rank': last,
+                                                        'basis': f'{season} standings through Week {through - 1}'}},
+                              league_id=league_id)
+    if not prior['range_supported']:
+        return f'Week {through - 1}: {prior["pick_tier_label"]}'
+    before, now = prior['projected_range'].title(), pick['projected_range'].title()
+    if before == now:
+        return f'Tier unchanged since completed Week {through - 1}: {now} estimate.'
+    return f'Tier estimate: {before} → {now} since completed Week {through - 1}.'
