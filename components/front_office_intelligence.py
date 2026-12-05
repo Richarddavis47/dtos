@@ -136,7 +136,7 @@ def front_office_center(view: dict) -> str:
     goal = view.get('partner_search_strategy')
     goal_context = f'<p>Team strategy for this search · {escape(goal.title())}</p>' if goal else ''
     week = view.get('week')
-    summary_note = (f'Week {week} roster evidence. ' if week else '') + 'A roster lead is not a qualified offer. Review both lineups and costs in Trade.'
+    summary_note = (f'Week {week} roster evidence. ' if week else '') + 'Fit is an inference from roster context, not a qualified offer or a prediction of acceptance.'
     if partners and not any_match:
         summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
                          if any(not item.roster_coverage_complete for item in partners)

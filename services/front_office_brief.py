@@ -177,7 +177,7 @@ def select_insights(facts, attention, offers):
     trade_need = facts.get('trade_need') or {}
     profile = facts.get('strength') or {}
     week = facts.get('week')
-    horizon = f'Week {week}: ' if type(week) is int else ''
+    horizon = f' in Week {week}' if type(week) is int else ''
     for pos, d in positions.items():
         evidence = d.get('evidence') or own.get('evidence') or {}
         if not evidence.get('calculation_supported') or d.get('conclusion_state') == 'unavailable':
@@ -188,9 +188,9 @@ def select_insights(facts, attention, offers):
         starter = d.get('starter_need')
         quality = d.get('quality_depth_need')
         if quality or d.get('resilience_need') or starter:
-            title = horizon + (f'A {pos} addition could improve the lineup' if starter else
-                               f'Review {pos} replacement points' if quality else
-                               f'Review {pos} backup options')
+            title = (f'A supported {pos} addition could improve the lineup' if starter else
+                     f'Review {pos} replacement points' if quality else
+                     f'Review {pos} backup options') + horizon
             gain = d.get('add_one_gain')
             reason = d.get('base_reason') or 'Review the prepared starting-lineup and backup comparisons.'
             if starter and _number(gain) and gain > 0:
