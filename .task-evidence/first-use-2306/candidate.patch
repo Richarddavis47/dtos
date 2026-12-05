@@ -1,0 +1,408 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4640cfd..3352f10 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.91 / build 2306 — First-use clarity
++
++- Find account setup from Welcome and see which Sleeper league is active.
++- Read trade goals, lineup and backup explanations, Market price gaps, and saved manager grades in plain language.
++
+ ## v1.22.90 / build 2305 — Custom pricing recovery
+ 
+ - Open missing Market inputs from My DTOS or a blocked Custom trade and jump to the exact saved row.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 61f6ee4..edececc 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.91 / build 2306 — First-use clarity
++
++- Find account setup from Welcome and see which Sleeper league is active.
++- Read trade goals, lineup and backup explanations, Market price gaps, and saved manager grades in plain language.
++
+ ## v1.22.90 / build 2305 — Custom pricing recovery
+ 
+ - Open missing Market inputs from My DTOS or a blocked Custom trade and jump to the exact saved row.
+diff --git a/app_metadata.py b/app_metadata.py
+index 695ce46..869104d 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.90"
+-PRODUCT_VERSION = "1.22.90"
+-BUILD_NUMBER = 2305
+-RELEASE_CODENAME = "Custom Pricing Recovery"
++VERSION = "1.22.91"
++PRODUCT_VERSION = "1.22.91"
++BUILD_NUMBER = 2306
++RELEASE_CODENAME = "First-use clarity"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/trade_workspace.py b/components/trade_workspace.py
+index 38667af..eaed633 100644
+--- a/components/trade_workspace.py
++++ b/components/trade_workspace.py
+@@ -65,7 +65,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+         name = next(team['team_name'] for team in view['teams'] if int(team['roster_id']) == scoped_partner)
+         partner_scope = (f'<p><b>Search only {escape(name)}</b> · '
+                          f'<a href="/trades/recommended?front_office={active}">Search all teams instead</a></p>')
+-    strategy_controls = f'{strategy_open}<label class="tw-control-label" for="trade-strategy">Trade strategy <small class="tw-intent-help" id="trade-strategy-help">Not your saved goal</small></label><select id="trade-strategy" aria-label="Trade strategy" aria-describedby="trade-strategy-help" disabled><option value="">No goal</option><option value="WIN NOW">Win Now</option><option value="RETOOL">Retool</option><option value="REBUILD">Rebuild</option></select>{strategy_close}'
++    strategy_controls = f'{strategy_open}<label class="tw-control-label" for="trade-strategy">Trade strategy <small class="tw-intent-help" id="trade-strategy-help">Not your saved goal</small></label><select id="trade-strategy" aria-label="Trade strategy" aria-describedby="trade-strategy-help trade-goal-guide" disabled><option value="">No goal</option><option value="WIN NOW">Win Now</option><option value="RETOOL">Retool</option><option value="REBUILD">Rebuild</option></select><p class="tw-intent-help" id="trade-goal-guide">Win Now prioritizes current lineup points. Retool looks to improve your roster while keeping it competitive. Rebuild prioritizes future value.</p>{strategy_close}'
+     is_discovery = workflow in ('recommended', 'shop', 'trade-for')
+     pick_options = '<label class="tw-check"><input id="trade-include-picks" type="checkbox" checked disabled>Include draft picks in this search</label><p class="muted">Turning picks off excludes exact current picks from generated packages only. It does not change your entered offer or saved preferences.</p>'
+     optional_search = (shop_controls.replace('</details>', pick_options + '</details>') if workflow == 'shop' else f'<details id="trade-search-options"><summary>Search options · optional</summary>{recommended_controls}{pick_options}</details>') if is_discovery else ''
+diff --git a/routes/accounts.py b/routes/accounts.py
+index 24f0566..62726f7 100644
+--- a/routes/accounts.py
++++ b/routes/accounts.py
+@@ -53,7 +53,7 @@ def _preparation_unavailable() -> HTMLResponse:
+ 
+ def _preparation_waiting() -> HTMLResponse:
+     response = _shell("League preparation waiting", '<section class="card"><h2>League preparation is waiting</h2>'
+-                      '<p>DTOS is waiting for safe capacity before preparing this league. Another preparation task may still be active.</p>'
++                      '<p>DTOS needs to wait before it can get this league ready. Another league update may still be running.</p>'
+                       '<p>Your saved choices were not changed by this attempt. Wait about a minute, then retry from Your leagues. Capacity is checked again on each manual attempt.</p>'
+                       '<p>No Trade search has run.</p><a class="btn" href="/account/leagues">Your leagues</a></section>', status_code=503)
+     response.headers.update({**PRIVATE_HEADERS, "Retry-After": "60"})
+@@ -209,7 +209,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) ->
+     @router.get("/account/sign-in")
+     async def sign_in_page(error: str = "") -> HTMLResponse:
+         message = '<p class="error">Sign-in failed. Check your details and try again.</p>' if error else ""
+-        return _shell("Sign in", f'<section class="card" aria-label="DTOS sign-in">{message}<form class="grid" method="post" action="/account/sign-in"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="sign-in" type="submit">Sign in</button></form><p><a href="/account/recover">Recover your account</a></p><p class="muted">New to DTOS? <a href="/account/create">Create an account</a>.</p></section>', purpose="Use your DTOS credentials to return to your saved leagues.")
++        return _shell("Sign in", f'<section class="card" aria-label="DTOS sign-in">{message}<form class="grid" method="post" action="/account/sign-in"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="sign-in" type="submit">Sign in</button></form><p><a href="/account/recover">Recover your account</a></p><p class="muted">New to DTOS? <a href="/account/create">Create an account</a>.</p></section>', purpose="Use the username and password you chose for DTOS.")
+ 
+     @router.post("/account/sign-in")
+     async def sign_in(request: Request) -> Response:
+@@ -232,7 +232,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) ->
+     @router.get("/account/create")
+     async def create_page(error: str = "") -> HTMLResponse:
+         message = f'<p class="error">{escape(error)}</p>' if error else ""
+-        return _shell("Create account", f'<section class="card"><h2>Create your DTOS account</h2>{message}<form class="grid" method="post" action="/account/create"><label>Display name<input name="display_name" autocomplete="name" required></label><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="create-account" type="submit">Create account</button></form><p class="muted">Your DTOS account is separate from your Sleeper account.</p></section>', purpose="Create your DTOS account, then connect Sleeper.")
++        return _shell("Create account", f'<section class="card"><h2>Create your DTOS account</h2>{message}<form class="grid" method="post" action="/account/create"><label>Display name<input name="display_name" autocomplete="name" required></label><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="create-account" type="submit">Create account</button></form><p class="muted">Choose a username and a password of at least 12 characters. After setup, DTOS asks for your Sleeper username to find your teams.</p></section>', purpose="Create your DTOS account, then connect Sleeper.")
+ 
+     @router.post("/account/create")
+     async def create_account(request: Request) -> Response:
+@@ -299,7 +299,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) ->
+         if context is None:
+             return RedirectResponse("/account/sign-in", status_code=303)
+         message = f'<p class="error">{escape(error)}</p>' if error else ""
+-        return _shell("Connect Sleeper", f'<section class="card"><h2>Connect your Sleeper account</h2><p>Enter your Sleeper username to find your public account and leagues.</p>{message}<form class="grid" method="post" action="/account/sleeper"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper username<input name="sleeper_username" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="connect-sleeper" type="submit">Find my Sleeper account</button></form><p class="muted">Sleeper lets DTOS find public account information. It does not provide proof that you control that account.</p></section>', purpose="Find your Sleeper leagues, then choose your team.")
++        return _shell("Connect Sleeper", f'<section class="card"><h2>Connect your Sleeper account</h2><p>Enter the username shown in your Sleeper profile. DTOS uses it to find the leagues and teams linked to that profile.</p>{message}<form class="grid" method="post" action="/account/sleeper"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper username<input name="sleeper_username" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="connect-sleeper" type="submit">Find my Sleeper account</button></form><p class="muted">Sleeper lets DTOS find public account information. It does not provide proof that you control that account.</p></section>', purpose="Find your Sleeper leagues, then choose your team.")
+ 
+     @router.post("/account/sleeper")
+     async def link_sleeper(request: Request) -> Response:
+@@ -372,7 +372,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) ->
+             years = ", ".join(str(row.get("season")) for row in history if row.get("season"))
+             coverage = "Saved connection · discovery not refreshed" if league.get("saved_connection") else f"Current season: {escape(str(league.get('season') or 'Unknown'))} · {int(league.get('total_rosters') or 0)} teams"
+             cards.append(f'<article class="card"><h2>{escape(str(league.get("name") or "Sleeper league"))}</h2>{active_label}<p>{coverage}</p>{f"<p>History: {escape(years)}</p>" if years else ""}<p>{"Your team: <b>" + escape(membership.franchise_name or "Team found on Sleeper") + "</b>" if membership else "DTOS will look for the team linked to your Sleeper account."}</p><form method="post" action="{escape(action)}"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">{state}</button></form></article>')
+-        return _shell("Your leagues", f'{saved_notice}<p class="muted">Your active league is first, followed by other connected leagues.</p>{"".join(cards) or "<section class=\"card\"><h2>No eligible leagues found</h2><p>Check the linked Sleeper username or try again later.</p></section>"}<section class="card"><h2>Add another league</h2><p>Enter a Sleeper league ID. DTOS can add the league only when your Sleeper account matches exactly one team.</p><form class="grid" method="post" action="/account/leagues/import"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper league ID<input name="league_id" inputmode="numeric" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="import-league" type="submit">Add to DTOS</button></form></section>', purpose="Choose a connected league or add another league you belong to.")
++        return _shell("Your leagues", f'{saved_notice}<p class="muted">Choose the league you want to use. The Active league label shows which league is open now.</p>{"".join(cards) or "<section class=\"card\"><h2>No eligible leagues found</h2><p>Check the linked Sleeper username or try again later.</p></section>"}<section class="card"><h2>Add another league</h2><p>Enter a Sleeper league ID. DTOS can add the league only when your Sleeper account matches exactly one team.</p><form class="grid" method="post" action="/account/leagues/import"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper league ID<input name="league_id" inputmode="numeric" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="import-league" type="submit">Add to DTOS</button></form></section>', purpose="Choose a connected league or add another league you belong to.")
+ 
+     @router.post("/account/leagues/import")
+     async def import_league(request: Request) -> Response:
+diff --git a/routes/fois.py b/routes/fois.py
+index e134c8c..ff846b7 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -18,7 +18,7 @@ from src.core.fois.render_cache import FOISRenderCache
+ from src.core.fois.service import FOISService, fois_enabled
+ from src.core.fois.state_delta import InvalidDeltaError
+ from src.ui.intelligence_presentation import exact_rank, human_status, technical_details
+-from src.ui.customer_experience import source_details
++from src.ui.customer_experience import readable_time, source_details
+ from src.platform.account_context import current_account
+ from src.platform.league_context import current_league_context
+ from src.core.fois.process_execution import FOISExecutionBusy
+@@ -349,7 +349,10 @@ def create_fois_router(
+             f'<article class="card fois-leader" data-fois-current="true" data-fois-rank="{rank if score.overall_score is not None else "unavailable"}" data-fois-gm="{escape(score.gm_id or "")}">'
+             f'<div class="fois-rank"><span>Manager grade rank</span><b>{exact_rank(rank if score.overall_score is not None else None)}</b></div>'
+             f'<div><p class="eyebrow">{"RETAINED / NOT REVALIDATED" if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else "CURRENT"} · {exact_rank(rank if score.overall_score is not None else None, sum(row.overall_score is not None for row in ranked_scores))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
+-            f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p></div>'
++            f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
++            + (f'<p class="muted">Last calculated grade · {escape(readable_time(score.generated_at))}</p>'
++               if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
++            + '</div>'
+             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
+             f'<div class="fois-evidence"><b>{score.confidence:.0f}% confidence</b><span>{score.completeness:.0f}% evidence coverage</span></div>'
+             f'<div><b>Strength:</b> {escape(score.strengths[0] if score.strengths else "Not yet supported")}'
+diff --git a/routes/history.py b/routes/history.py
+index a39f8bc..3797eb3 100644
+--- a/routes/history.py
++++ b/routes/history.py
+@@ -227,7 +227,7 @@ def create_history_router(
+                 for matchup in week["matchups"]
+             ) + "</details>"
+             for week in archive["weeks"]
+-        ) or '<p class="muted">Weekly matchup evidence is unavailable.</p>'
++        ) or '<p class="muted">No completed matchup scores are saved for this season.</p>'
+         leaders = "".join(
+             f'<li><a href="/history/player/{escape(row["player_id"])}">{escape(row["player_name"])}</a> — {escape(str(row.get("position") or "Unknown"))} — {row["fantasy_points"]}</li>'
+             for row in archive["leaders"][:12]
+diff --git a/routes/home.py b/routes/home.py
+index 625eacf..a781b31 100644
+--- a/routes/home.py
++++ b/routes/home.py
+@@ -129,7 +129,7 @@ def create_home_router(
+             wording = ('Manager grades are temporarily unavailable.' if state == 'failed' else
+                        'Manager grades are being prepared.' if active.fois_state == 'pending' else
+                        'Current manager grades are unavailable.')
+-            retained = ' Previous grades are RETAINED / NOT REVALIDATED.' if active.fois_state == 'retained' else ''
++            retained = ' You can still see the last calculated grades. They have not been revalidated.' if active.fois_state == 'retained' else ''
+             body += ('<details class="cx-evidence" data-fois-availability="' + active.fois_state + '"><summary>Manager-grade status</summary><p role="status">'
+                      + wording + retained + ' Your roster, Market and Trade remain usable. '
+                      '<a href="/fois">Review manager grades</a></p></details>')
+diff --git a/routes/market.py b/routes/market.py
+index 2eada52..341ea5b 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -99,14 +99,16 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
+                          if isinstance(excluded, int) and excluded > 0 else '')
+         timing = (' These checkpoints share one observation time.'
+                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
+-        return (f'{count} dated {checkpoint_word} available to this comparison.{timing} '
++        lead = ('Earlier prices use a different Market method or format.' if set(trend.get('comparison_reasons') or ()) & {'METHODOLOGY_VERSION_CHANGED', 'INCOMPATIBLE_OBSERVATION_BOUNDARY'}
++                else 'An earlier comparable Market price is missing.')
++        return (f'{lead}{timing} {count} dated {checkpoint_word} available to this comparison. '
+                 'There is not enough compatible dated evidence to show a numerical change; '
+                 'missing history does not mean the value stayed the same.' + qualification)
+     scope = ('Saved price to latest update' if trend.get('comparison_scope') == 'historical_to_current'
+              else 'Saved prices')
+     magnitude = trend.get('magnitude')
+     units = 'Market points' if trend.get('comparison_units') == '0-1000' else str(trend.get('comparison_units') or 'observed units')
+-    movement = f'{magnitude:+,.2f} {escape(units)}' if magnitude is not None else 'Movement unavailable'
++    movement = 'Price unchanged · +0.00 ' + escape(units) if magnitude == 0 else f'{magnitude:+,.2f} {escape(units)}'
+     providers = ', '.join(trend.get('comparison_providers') or ())
+     source = f'Comparison source: {escape(providers)}. ' if providers else ''
+     return (f'{scope} · {movement} · {count} retained {checkpoint_word}. '
+diff --git a/routes/personal_rankings.py b/routes/personal_rankings.py
+index 9622ad6..f519a36 100644
+--- a/routes/personal_rankings.py
++++ b/routes/personal_rankings.py
+@@ -110,7 +110,7 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
+ </details>
+ <p id="personal-results-count" class="muted"></p>
+ <details id="personal-settings" class="personal-explanation"><summary>Ranking settings &amp; explanation</summary>
+-<p>Rank players and exact draft picks in your own order. Neutral keeps Market values; Custom uses your saved order.</p>
++<p>Rank players and exact draft picks in your own order. Neutral shows Market values. Custom assigns values using your saved order.</p>
+ <p id="personal-scope" class="muted"></p><p id="personal-mode-description">Neutral values. Your saved rankings are preserved.</p>
+ <div class="personal-actions"><button class="btn" id="personal-reload" type="button">Reload rankings</button><button class="btn" id="personal-restart" type="button" disabled>Restart Rankings</button><a class="btn" href="/trades">Trade Center</a><a class="btn" href="<!--neutral-market-link-->">Market</a></div>
+ <p id="personal-method">How personal values are assigned will appear here when rankings load.</p><p>Target and Avoid guide suggestions. Protect keeps an exact owned asset out of generated outgoing offers. These saved choices are separate from temporary Trade choices; you can still evaluate a manual offer with a conflict warning.</p><p>Tier breaks organize your list without making unlike assets equally valuable. Restart Rankings replaces your order and tiers with the latest Market order only after confirmation.</p></details>
+diff --git a/src/ui/customer_experience.py b/src/ui/customer_experience.py
+index 4267dcb..ecb4f9a 100644
+--- a/src/ui/customer_experience.py
++++ b/src/ui/customer_experience.py
+@@ -48,6 +48,10 @@ def plain_reason(value: object) -> str:
+         ('compatible projection publication', 'projections for this league and week'),
+         ('Canonical Market', 'Market value'),
+         ('canonical Market', 'Market value'),
++        ('Optimal legal-lineup production falls', 'Projected points from the best lineup fall'),
++        ('Optimal legal-lineup production improves', 'Projected points from the best lineup rise'),
++        ('excluded from usable cover', 'excluded from backup options'),
++        ('Excluded from usable cover', 'Excluded from backup options'),
+         ('disjoint reserve cover', 'different eligible backups'),
+         ('No legitimate bilateral construction clears the current constraints.',
+          'No offers met the requirements for both teams in this search.'),
+diff --git a/src/ui/front_office_brief.py b/src/ui/front_office_brief.py
+index 0a850ef..f23ccb1 100644
+--- a/src/ui/front_office_brief.py
++++ b/src/ui/front_office_brief.py
+@@ -21,7 +21,7 @@ def cards(items):
+                           if line and plain_reason(line) not in visible_reasons)
+         label = ('Evidence limit' if item['family'] == 'attention' else
+                  'Cost and uncertainty' if item['family'] in {'need', 'depth', 'capital'} else 'Keep in mind')
+-        output.append(f'''<article class="home-brief-insight" data-brief-family="{escape(item['family'])}">{"<p class=identity-kicker>Next action</p>" if not output else ""}<h3>{escape(item['title'])}</h3><p><b>Why:</b> {escape(plain_reason(item['reason']))}</p><p><b>{label}:</b> {escape(item['drawback'])}</p><a class="ds-action" href="{escape(item['href'], quote=True)}">{escape(item['action'])} →</a>''' +
++        output.append(f'''<article class="home-brief-insight" data-brief-family="{escape(item['family'])}">{"<p class=identity-kicker>Next action</p>" if not output else ""}<h3>{escape(item['title'])}</h3><p><b>Why:</b> {escape(plain_reason(item['reason']))}</p><p><b>{label}:</b> {escape(plain_reason(item['drawback']))}</p><a class="ds-action" href="{escape(item['href'], quote=True)}">{escape(item['action'])} →</a>''' +
+                       (f'<details><summary>Supporting evidence</summary>{details}</details>' if details else '') + '</article>')
+     return ''.join(output[:2]) + ('<details class="ds-home-detail" id="home-brief-more"><summary>More ideas for your team</summary>' + ''.join(output[2:]) + '</details>' if len(output) > 2 else '')
+ 
+diff --git a/src/ui/lineup_review.py b/src/ui/lineup_review.py
+index 3383bc8..b6856c7 100644
+--- a/src/ui/lineup_review.py
++++ b/src/ui/lineup_review.py
+@@ -88,6 +88,8 @@ def fallback_panel(fallback):
+         plan = f"<p>If {starter} is ruled out, make these moves together.</p><ul>"
+         plan += "".join(f"<li>{slot_name(slot)}: {escape(incoming)} in for {escape(outgoing)}.</li>"
+                         for slot, incoming, outgoing in moves) + "</ul>"
++    if any(slot in {"SUPER_FLEX", "SUPERFLEX"} for slot, _, _ in moves):
++        plan += "<p>A Superflex slot can start a QB, RB, WR, or TE if eligible under your league rules.</p>"
+     note = " A required game starts before the starter’s game." if fallback["earlier_game"] else ""
+     return (
+         f'<section class="lineup-review" data-lineup-review="fallback" data-review-until="{escape(fallback["valid_until"])}"'
+diff --git a/src/ui/market_directory.py b/src/ui/market_directory.py
+index d398a82..8adc082 100644
+--- a/src/ui/market_directory.py
++++ b/src/ui/market_directory.py
+@@ -80,7 +80,7 @@ def row_evidence(view, ownership_reason=""):
+         fit = "A supported fit for this asset has not been established."
+     else:
+         fit = relevance_reason(view["reason"])
+-    movement = '<p>No comparable dated Market prices are available for this asset.</p>'
++    movement = '<p>An earlier comparable Market price is missing. Open the price history for details.</p>'
+     action = ""
+     if card:
+         trend = card["trend"]
+@@ -89,7 +89,7 @@ def row_evidence(view, ownership_reason=""):
+         amount = f"{delta:+,.2f}" if delta else "0"
+         qualification = escape(str(trend.get("current_qualification") or ""))
+         movement = (
+-            f'<p><b>{amount} Market points</b> · {dates}.</p>'
++            f'<p><b>{"Price unchanged · " if delta == 0 else ""}{amount} Market points</b> · {dates}.</p>'
+             '<details class="market-row-sources"><summary>Movement sources and limits</summary>'
+             f'<p>{escape(card["source"])} · {escape(card["age"])}. {qualification}</p>'
+             f'<p>{escape(str(trend.get("checkpoint_count", "Unknown")))} saved checkpoints. '
+diff --git a/src/ui/public_welcome.py b/src/ui/public_welcome.py
+index b790feb..8b544c2 100644
+--- a/src/ui/public_welcome.py
++++ b/src/ui/public_welcome.py
+@@ -180,7 +180,7 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
+ <p class="pw-eyebrow">Dynasty football · Sleeper</p><h1 id="welcome-title">A clearer view of your dynasty.</h1>
+ <p class="pw-value">Understand your team, weigh both sides of a trade, and bring your own player values.</p>
+ <a class="pw-action pw-primary" href="#demo">Explore the Demo</a>
+-<p class="pw-access">Explore the read-only examples, or sign in to use your league.</p>
++<p class="pw-access"><a class="pw-action" href="/account/create">Create an account</a></p>
+ </section><section class="pw-demo-group" id="demo" tabindex="-1" aria-label="Read-only product demonstrations">
+ <nav class="pw-demo-nav" aria-label="Explore the demonstrations"><a href="#demo-team">Team</a><a href="#demo-trade">Trade</a><a href="#demo-values">Your values</a></nav>
+ <details class="pw-demo" id="demo-team" open><summary><h2><span class="pw-index">01</span>Understand Your Team</h2></summary>
+@@ -202,5 +202,5 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
+ </details>
+ <details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(league["starter_slots"]))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>Frozen fictional fixture: {_text(data["fixture_id"])} · version {_text(data["version"])}. No live analysis runs when you open or explore this page.</p></details>
+ </section></div>
+-<section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create your DTOS account, enter your public Sleeper username, then review your franchise match. Your DTOS account is separate from Sleeper; resolving a username does not independently prove control of that Sleeper account.</p><p><b>Already have an account?</b> Use the existing account destinations below.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
++<section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. Enter your Sleeper username, choose your league, and check that DTOS found your team. Your DTOS account is separate from Sleeper; resolving a username does not independently prove control of that Sleeper account.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
+ </main><footer class="pw-footer">DTOS · Dynasty front office intelligence. Real names are used only to identify players in fictional examples. No affiliation, sponsorship or endorsement by the players, their teams or the NFL is implied. These examples are not your league, saved rankings or current player advice.</footer></div></body></html>'''
+diff --git a/src/ui/roster_diagnostic_evidence.py b/src/ui/roster_diagnostic_evidence.py
+index 31ab06e..23be9aa 100644
+--- a/src/ui/roster_diagnostic_evidence.py
++++ b/src/ui/roster_diagnostic_evidence.py
+@@ -62,7 +62,7 @@ def evidence_html(diagnostic, players, source_identity=None):
+         if e.get("excluded") or e.get("status") != "active"
+     ]
+     status = "".join(
+-        f"<li>{escape(e['name'])} · {escape(e.get('position') or 'Position unknown')}: {escape(e['reason'])}{' — excluded from usable cover' if e['excluded'] else ' — availability not verified'}.</li>"
++        f"<li>{escape(e['name'])} · {escape(e.get('position') or 'Position unknown')}: {escape(e['reason'])}{' — excluded from backup options' if e['excluded'] else ' — availability not verified'}.</li>"
+         for e in exclusions
+     )
+     warnings = " ".join((diagnostic.get("evidence") or {}).get("limitations") or [])
+diff --git a/static/css/trade_workspace.css b/static/css/trade_workspace.css
+index bf0c026..da4aad7 100644
+--- a/static/css/trade_workspace.css
++++ b/static/css/trade_workspace.css
+@@ -166,7 +166,7 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
+ .tw-review-packages ul{margin:6px 0;padding-inline-start:16px}
+ .tw-offer-summary .tw-offer-verdict{font-weight:700;margin:0;color:var(--text-primary)}
+ .tw-offer-summary .tw-offer-effects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+-.tw-review-verdict{margin:6px 0 10px;color:var(--text-primary)}
++.tw-review-verdict,.tw-assessment-status{margin:6px 0 10px;color:var(--text-primary);min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .tw-better-offer>button,.tw-walk-away>button,.tw-revision-grid button{min-height:44px;scroll-margin-block-end:calc(5rem + env(safe-area-inset-bottom))}
+ .tw-revision-grid:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-block-start:8px}
+ .tw-revision-grid>.tw-offer{min-width:0;margin:0}
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index 7a280b7..dae9342 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -4,6 +4,10 @@
+   function customerText(value) {
+     return String(value || '').replaceAll('compatible prepared publication', 'league data for this week')
+       .replaceAll('Canonical Market', 'Market value').replaceAll('canonical Market', 'Market value')
++      .replaceAll('Optimal legal-lineup production falls', 'Projected points from the best lineup fall')
++      .replaceAll('Optimal legal-lineup production improves', 'Projected points from the best lineup rise')
++      .replaceAll('excluded from usable cover', 'excluded from backup options')
++      .replaceAll('Excluded from usable cover', 'Excluded from backup options')
+       .replaceAll('disjoint reserve cover', 'different eligible backups')
+       .replaceAll('No legitimate bilateral construction clears the current constraints.', 'No offers met the requirements for both teams in this search.')
+       .replaceAll('Useful replacement production declines without a material supported starter gain or Market compensation.', 'Projected points from eligible backups fall without a meaningful starting-lineup gain or Market value to offset the loss.')
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 09bc6cc..752a583 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -1411,7 +1411,7 @@
+     const primary = parsed.querySelector('.dtos-explanation > p');
+     // Translate only the displayed decision copy, including retained HTML.
+     // The recorded evaluation, source payload and qualifications stay untouched.
+-    for (const section of parsed.querySelectorAll('.tw-decision')) {
++    for (const section of parsed.querySelectorAll('.tw-decision, .dtos-explanation > .tw-lineup-warning')) {
+       const text = parsed.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+       while (text.nextNode()) text.currentNode.textContent = customerText(text.currentNode.textContent);
+     }
+diff --git a/tests/test_customer_trade_experience.py b/tests/test_customer_trade_experience.py
+index c232a11..31d2ceb 100644
+--- a/tests/test_customer_trade_experience.py
++++ b/tests/test_customer_trade_experience.py
+@@ -33,7 +33,7 @@ class CustomerTradePresentationTests(unittest.TestCase):
+         self.assertIsNotNone(deeper)
+         self.assertNotIn('open', deeper['attrs'])
+         self.assertIn('replacement', _text(deeper).lower())
+-        self.assertIn(result['decision_context']['main_cost'], _text(lead))
++        self.assertIn(result['decision_context']['main_cost'].replace('Optimal legal-lineup production falls', 'Projected points from the best lineup fall'), _text(lead))
+         self.assertEqual(result, original)
+ 
+     def test_missing_def_remains_incomplete_in_rendered_lineups(self):
+@@ -147,7 +147,7 @@ class CustomerTradeJourneyTests(unittest.TestCase):
+                     self.assertIn('FLEX, K, DEF', detail.inner_text())
+                     review.locator('.tw-depth-details > summary').click()
+                     self.assertIn('Usable replacement-depth coverage is incomplete', review.inner_text())
+-                    self.assertIn('Excluded from usable cover · IR', review.inner_text())
++                    self.assertIn('Excluded from backup options · IR', review.inner_text())
+                     self.assertEqual(harness.proposal(page), before)
+                     self.assertEqual(len(requests), count)
+                     review.get_by_role('button', name='Add to comparison', exact=True).click()
+diff --git a/tests/test_plain_english_decisions.py b/tests/test_plain_english_decisions.py
+index 14339cc..f7b065e 100644
+--- a/tests/test_plain_english_decisions.py
++++ b/tests/test_plain_english_decisions.py
+@@ -17,7 +17,10 @@ class PlainEnglishDecisionTests(unittest.TestCase):
+         self.assertNotIn('Step 2', unavailable)
+         zero = _trend_observation_summary({'checkpoint_count':2, 'direction':'stable', 'magnitude':0,
+             'comparison_units':'0-1000', 'comparison_scope':'historical_only'})
+-        self.assertIn('+0.00 Market points', zero)
++        self.assertIn('Price unchanged · +0.00 Market points', zero)
++        self.assertIn('An earlier comparable Market price is missing.', unavailable)
++        incompatible = _trend_observation_summary({'comparison_reasons': ['METHODOLOGY_VERSION_CHANGED']})
++        self.assertIn('Earlier prices use a different Market method or format.', incompatible)
+         self.assertNotIn('not enough', zero)
+ 
+     def test_exact_pick_uses_known_team_label_and_keeps_source_identity_in_disclosure(self):
+diff --git a/tests/test_public_readiness.py b/tests/test_public_readiness.py
+index c2b2db9..137b210 100644
+--- a/tests/test_public_readiness.py
++++ b/tests/test_public_readiness.py
+@@ -260,6 +260,7 @@ class PublicOnboardingTests(unittest.TestCase):
+                 # A fresh isolated account context has no Sleeper identity or imported league.
+                 self.client.get("/account")
+                 page.goto(self.origin + "/account/sleeper")
++                self.assertIn('username shown in your Sleeper profile', page.locator('body').inner_text())
+                 bounds = page.locator('input[name="sleeper_username"]').bounding_box()
+                 card = page.locator('.card').bounding_box()
+                 self.assertLessEqual(bounds['x'] + bounds['width'], card['x'] + card['width'])
+diff --git a/tests/test_roster_diagnostic_browser.py b/tests/test_roster_diagnostic_browser.py
+index bb22c0f..4908a56 100644
+--- a/tests/test_roster_diagnostic_browser.py
++++ b/tests/test_roster_diagnostic_browser.py
+@@ -63,7 +63,7 @@ class DiagnosticBrowserTests(unittest.TestCase):
+                             self.assertNotIn("'preserves_lineup'", body)
+                             if rid == 1:
+                                 self.assertIn("Supported QB Reserve", body)
+-                                self.assertIn("excluded from usable cover", body)
++                                self.assertIn("excluded from backup options", body)
+                             self.assertLessEqual(
+                                 page.evaluate("document.documentElement.scrollWidth"),
+                                 width,
+diff --git a/tests/test_trade_decision_http_browser.py b/tests/test_trade_decision_http_browser.py
+index d3881e2..bbdcecb 100644
+--- a/tests/test_trade_decision_http_browser.py
++++ b/tests/test_trade_decision_http_browser.py
+@@ -186,6 +186,9 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
+                     "button", name="Choose analysis strategy", exact=True
+                 )
+                 choose.wait_for()
++                self.assertEqual(page.locator("#trade-result").evaluate(
++                    "node => node.scrollWidth - node.clientWidth"
++                ), 0)
+                 self.assertIn(
+                     "Current evaluation completed · incomplete evidence",
+                     page.locator("#trade-result").inner_text(),
