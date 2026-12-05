@@ -269,12 +269,14 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None) -> str:
     sections = []
     groups = {}
     seen = set()
-    for pick in (pick for picks in view['picks_by_year'].values() for pick in picks):
-        key = pick_key(pick)
-        if key and key in seen:
-            continue
-        seen.add(key)
-        groups.setdefault(pick.get('year', pick.get('season')) or 'Unknown', []).append(watched.get(key, pick))
+    for year, picks in view['picks_by_year'].items():
+        for pick in picks:
+            key = pick_key({**pick, 'year': year})
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            groups.setdefault(year, []).append(watched.get(key, pick))
     for key, pick in sorted(watched.items()):
         if key not in seen:
             groups.setdefault(key[0], []).append(pick)
