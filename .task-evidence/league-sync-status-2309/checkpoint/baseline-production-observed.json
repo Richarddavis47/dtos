@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-07T11:17:12.416292+00:00",
+  "scope": "Production health and bounded read-only operational authorization probe. No owner login, league navigation or sync.",
+  "observations": [
+    {
+      "path": "/health/ready",
+      "status": 200,
+      "readiness": {
+        "status": "ready",
+        "version": "1.22.93",
+        "build": 2308,
+        "deployment": {
+          "branch": "main",
+          "commit": "6b8d1ac71b238ab2066332d3c1e94d00136507c5",
+          "deployed_at": "2026-12-05T09:58:48.651813+00:00"
+        },
+        "reason": "Application ready."
+      },
+      "inspection_header_present": false
+    },
+    {
+      "path": "/api/inspect/live/health",
+      "status": 401,
+      "inspection_header_present": true
+    }
+  ]
+}
