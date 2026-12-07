@@ -28,3 +28,9 @@ The matchup settings, player scores and exact pick ledger were read from public 
 The superseded hosted Public Welcome Browser job ran 423 tests and failed four widths of the restored Trade Review journey. The current-week number (6.31) survived, but shared JavaScript had replaced its “Current week” label even when the evaluation had no shifted week. The corrected review retains that label and names the actual week for shifted assessments. The same existing preview, reload and adopt test passed with all eight subcases, and its original assertions are unchanged. The failing hosted log and artifact are preserved separately.
 
 - [Superseded failing Public Welcome Browser job](https://github.com/Richarddavis47/dtos/actions/runs/47898968587/job/146909049784)
+
+## Incomplete manual evaluation label
+
+The 4,758-test local run on `03710eefd9ec9d961342d119959c3f106819865b` had a single failure. The legacy incomplete Trade Center preview lacked timing evidence and displayed “First week assessed” in place of “Selected week.” The corrected headline preserves the original label for records without timing. Explicitly analyzed timing still identifies the week. The original browser assertion, all seven new timing regressions, and the restored review control passed together under 2 GiB before the exact-source rerun.
+
+- [Original failed local run and console](https://github.com/Richarddavis47/dtos/tree/7c3358d80c7b24d42fcfe4131422e7d25eece80b/.task-evidence/trade-actionable-week-2310/local-failed)

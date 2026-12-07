@@ -673,7 +673,7 @@ index dae9342..fbe4301 100644
          out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
          for (const item of entry.assets[side]) {
 diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
-index 752a583..af2c9d9 100644
+index 752a583..fede85e 100644
 --- a/static/js/trade_workspace.js
 +++ b/static/js/trade_workspace.js
 @@ -717,32 +717,25 @@
@@ -763,7 +763,7 @@ index 752a583..af2c9d9 100644
 -      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : selectedWeek ? 'Week ' + selectedWeek : 'Selected week';
 +      const status = timing.sides?.[side];
 +      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : status?.week ? 'Week ' + status.week
-+        : !status && selectedWeek ? 'Week ' + selectedWeek : 'First week assessed';
++        : !status && selectedWeek ? 'Week ' + selectedWeek : status ? 'First week assessed' : 'Selected week';
        const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
 -        : week + ': projected lineup change could not be verified.';
 +        : status?.state === 'closed' || status?.state === 'no_week' ? 'No actionable lineup week was established.'
