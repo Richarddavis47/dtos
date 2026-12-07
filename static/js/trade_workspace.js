@@ -1471,7 +1471,12 @@
         out.append(node('small', 'Next-N and longer-period changes are totals across the listed weeks, not per-week averages.'));
       for (const [key, horizon] of Object.entries(horizons)) {
         if (!horizon || typeof horizon !== 'object') continue;
-        const label = {current_week: 'First week assessed', next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
+        const sourceWeek = e.decision_context?.lineup_timing?.source_week;
+        const assessedWeek = horizon.weeks?.[0];
+        const opening = sourceWeek && sourceWeek !== assessedWeek
+          ? assessedWeek ? 'Week ' + assessedWeek : 'First week assessed'
+          : 'Current week';
+        const label = {current_week: opening, next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
         out.append(node('p', `${title} · ${label}: ${displayPoints(horizon.delta)}`),
           node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Source-qualified optimal before versus optimal after; availability remains conditional where stated.' : 'A complete source-compatible comparison cannot be verified.'}`));
         if (retained && horizon.pre_total != null && horizon.post_total != null)
