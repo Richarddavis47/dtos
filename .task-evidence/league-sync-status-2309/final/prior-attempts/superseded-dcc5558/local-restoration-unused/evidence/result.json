@@ -1,0 +1,413 @@
+{
+  "scope": "Real 2 GiB unused-reference recovery; reuse the sealed prior study's inputs.\n\nThis is not a Granite payload profile or a proposed allocation multiplier.\nExplicit harness pressure is included in raw cgroup usage without deductions.\n",
+  "prior_archive_sha256": "df5c88eda13a0671104c76a943b05032d7adfa089d11e738785b11e35a932439",
+  "head": "dcc5558a259cb7c6cadffdc0ec792d85985b4641",
+  "tree": "0088cb8fb1693771a9c5de2a95ced599118972af",
+  "working_tree_clean": true,
+  "samples": [
+    {
+      "label": "warm_and_expired_ownership",
+      "monotonic": 2712.850300687,
+      "rss_bytes": 409374720,
+      "vms_bytes": 721035264,
+      "system_available_bytes": 16905334784,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 493834240,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 436879360,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 436879360,
+      "file": 53944320,
+      "inactive_file": 0,
+      "kernel": 2207744,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 409522176
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        },
+        {
+          "pid": 19,
+          "parent": 7,
+          "rss": 48750592
+        }
+      ]
+    },
+    {
+      "label": "before_restore",
+      "monotonic": 2715.816228454,
+      "rss_bytes": 1744412672,
+      "vms_bytes": 2055905280,
+      "system_available_bytes": 15590039552,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 1831284736,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 1771786240,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 1771786240,
+      "file": 53944320,
+      "inactive_file": 0,
+      "kernel": 4730880,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 1744412672
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        },
+        {
+          "pid": 19,
+          "parent": 7,
+          "rss": 48750592
+        }
+      ]
+    },
+    {
+      "label": "restored",
+      "monotonic": 2717.100558584,
+      "rss_bytes": 1642463232,
+      "vms_bytes": 2046418944,
+      "system_available_bytes": 15612977152,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 1694834688,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 1635602432,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 1635602432,
+      "file": 54026240,
+      "inactive_file": 0,
+      "kernel": 4247552,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 1642463232
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        }
+      ]
+    },
+    {
+      "label": "unexpired_contexts",
+      "monotonic": 2718.325767643,
+      "rss_bytes": 484737024,
+      "vms_bytes": 872263680,
+      "system_available_bytes": 16777334784,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 534765568,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 477859840,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 477859840,
+      "file": 54026240,
+      "inactive_file": 0,
+      "kernel": 1986560,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 484753408
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        }
+      ]
+    },
+    {
+      "label": "recovered_after_pressure_relief",
+      "monotonic": 2720.754392792,
+      "rss_bytes": 586612736,
+      "vms_bytes": 973410304,
+      "system_available_bytes": 16498724864,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 636547072,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 579751936,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 579751936,
+      "file": 54026240,
+      "inactive_file": 0,
+      "kernel": 2129920,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 586612736
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        }
+      ]
+    },
+    {
+      "label": "fois_reserved",
+      "monotonic": 2722.10950368,
+      "rss_bytes": 586690560,
+      "vms_bytes": 973479936,
+      "system_available_bytes": 16500215808,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 671145984,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 614031360,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 614031360,
+      "file": 54046720,
+      "inactive_file": 0,
+      "kernel": 2514944,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 586690560
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        },
+        {
+          "pid": 32,
+          "parent": 7,
+          "rss": 48766976
+        }
+      ]
+    },
+    {
+      "label": "after_cleanup",
+      "monotonic": 2723.540145103,
+      "rss_bytes": 150274048,
+      "vms_bytes": 665702400,
+      "system_available_bytes": 16589438976,
+      "memory_accounting_scope": "cgroup",
+      "cgroup_current_bytes": 199688192,
+      "cgroup_limit_bytes": 2147483648,
+      "cgroup_inactive_file_bytes": 0,
+      "cgroup_anonymous_bytes": 143409152,
+      "cgroup_memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "anon": 143409152,
+      "file": 54026240,
+      "inactive_file": 0,
+      "kernel": 1601536,
+      "processes": [
+        {
+          "pid": 7,
+          "parent": 1,
+          "rss": 150278144
+        },
+        {
+          "pid": 18,
+          "parent": 7,
+          "rss": 18739200
+        }
+      ]
+    }
+  ],
+  "liveness": [
+    {
+      "label": "restored_with_warm_resources",
+      "server_ms": 14.849,
+      "client_ms": 35.24771799993687
+    },
+    {
+      "label": "capacity_deferred",
+      "server_ms": 5.741,
+      "client_ms": 9.93646400002035
+    },
+    {
+      "label": "recovered",
+      "server_ms": 5.341,
+      "client_ms": 10.483024999757617
+    },
+    {
+      "label": "fois_reserved_deferral",
+      "server_ms": 2.906,
+      "client_ms": 7.674758999655751
+    }
+  ],
+  "passed": true,
+  "fixture_cache_envelopes": {
+    "oneqb.json": {
+      "archived_last_sync": "2026-11-03T19:32:38.581774+00:00",
+      "disposable_last_sync": "2026-12-07T11:34:24.779639+00:00"
+    },
+    "superflex.json": {
+      "archived_last_sync": "2026-11-03T19:32:39.894867+00:00",
+      "disposable_last_sync": "2026-12-07T11:34:24.779639+00:00"
+    }
+  },
+  "native_fixture_scope": "New explicit fictional matchup rows added to copies only; original archive unchanged. Not live scores or a private Granite profile.",
+  "cache_bytes": 23244281,
+  "cache_sha256": "9982998f45596232ac7d113f37617623efae84a8c2a3d19a9ffaf8ed68f99311",
+  "limitations": [
+    "Reused 10000-identity/two-week synthetic catalog, not private Granite payload.",
+    "Expired ownership graphs are real cache/context types; no completed FOIS/intelligence grade is claimed.",
+    "Five-ms samples may miss brief peaks. Kernel lifetime peak includes harness pressure.",
+    "This is disposable execution, not live league recovery or Sleeper parity."
+  ],
+  "warm_structures": [
+    {
+      "teams": 12,
+      "players": 10788,
+      "normalized_players": 10788
+    },
+    {
+      "teams": 12,
+      "players": 10788,
+      "normalized_players": 10788
+    }
+  ],
+  "idle_worker_pid": 19,
+  "harness_padding_bytes": 1334882304,
+  "before_plan": {
+    "telemetry_valid": true,
+    "file_size_valid": true,
+    "reservation_valid": true,
+    "working_bytes": 371908496,
+    "cache_safety_bytes": 134217728,
+    "safety_bytes": 134217728,
+    "fois_working_bytes": 0,
+    "fois_safety_bytes": 0,
+    "required_bytes": 506126224,
+    "service_limit_bytes": 2147483648,
+    "effective_limit_bytes": 2147483648,
+    "headroom_bytes": 316198912,
+    "would_admit": false,
+    "reason": "insufficient_headroom"
+  },
+  "attached_projection_rows": false,
+  "restore_seconds": 1.2826036299998123,
+  "recovery": {
+    "attempted": true,
+    "before_bytes": 1831284736,
+    "expired_entries": 3,
+    "idle_worker_retired": true,
+    "allocator_trimmed": true,
+    "after_bytes": 1610207232,
+    "required_bytes": 506126224,
+    "would_admit": true
+  },
+  "raw_bytes_released": 221077504,
+  "sampled_increment_from_post_cleanup_bytes": 221073408,
+  "native_actuals": {
+    "passed": true,
+    "source_generation": "0830063998ab53df3c196fef532b8be405b0a7692bd9b8ab3292ec83c358d1be",
+    "admitted_generation": "0830063998ab53df3c196fef532b8be405b0a7692bd9b8ab3292ec83c358d1be",
+    "method": "sleeper-matchup-actuals-v1",
+    "expected_first_scores": [
+      0,
+      -2.125
+    ],
+    "admitted_first_scores": [
+      0.0,
+      -2.125
+    ],
+    "league_id": "oneqb-rich",
+    "season": "2026",
+    "scoring_fingerprint": "43f9d5e4053e85a86e369b580ca583e3fbe1dafa66bd2aee28a302ed2ec8ade9",
+    "observations": 2592
+  },
+  "expired_released_active_and_fresh_preserved": true,
+  "held_harness_padding_bytes": 1293950976,
+  "unsafe_pressure_deferred": {
+    "attempted": true,
+    "before_bytes": 1831067648,
+    "expired_entries": 0,
+    "idle_worker_retired": false,
+    "allocator_trimmed": true,
+    "after_bytes": 1831051264,
+    "required_bytes": 506126224,
+    "would_admit": false
+  },
+  "explicit_retry_completed": true,
+  "fois_reserved_plan": {
+    "attempted": true,
+    "before_bytes": 1519955968,
+    "expired_entries": 0,
+    "idle_worker_retired": false,
+    "allocator_trimmed": true,
+    "after_bytes": 1493741568,
+    "required_bytes": 1177214864,
+    "would_admit": false
+  },
+  "fois_reserve_preserved": true,
+  "cleanup_processes": [
+    {
+      "pid": 18,
+      "name": "python",
+      "resource_tracker": true
+    }
+  ],
+  "kernel_lifetime_peak_bytes": 1831313408,
+  "scratch_removed": true
+}

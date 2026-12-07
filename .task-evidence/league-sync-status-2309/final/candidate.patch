@@ -1,0 +1,899 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b88f3bf..4a92917 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.94 / build 2309 — League update status across DTOS
++
++- Home, Trade and Market share the active league’s last successful update and show when a newer update is waiting, running or failed.
++- Settings → Sync Status explains which saved views are available, how Market prices are prepared and when Trade checks search capacity.
++
+ ## v1.22.93 / build 2308 — Pick watchlist and roster Market history
+ 
+ - Track exact current holdings and original picks held elsewhere from My Team, with verified prior-week tier comparisons where available.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 595dcf1..5d0412f 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.94 / build 2309 — League update status across DTOS
++
++- Home, Trade and Market share the active league’s last successful update and show when a newer update is waiting, running or failed.
++- Settings → Sync Status explains which saved views are available, how Market prices are prepared and when Trade checks search capacity.
++
+ ## v1.22.93 / build 2308 — Pick watchlist and roster Market history
+ 
+ - Track exact current holdings and original picks held elsewhere from My Team, with verified prior-week tier comparisons where available.
+diff --git a/app_metadata.py b/app_metadata.py
+index fb6ae53..d58b1a2 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.93"
+-PRODUCT_VERSION = "1.22.93"
+-BUILD_NUMBER = 2308
+-RELEASE_CODENAME = "Pick watchlist and roster Market history"
++VERSION = "1.22.94"
++PRODUCT_VERSION = "1.22.94"
++BUILD_NUMBER = 2309
++RELEASE_CODENAME = "League update status across DTOS"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/dtos_app.py b/dtos_app.py
+index be429c8..28b5eb5 100644
+--- a/dtos_app.py
++++ b/dtos_app.py
+@@ -10,11 +10,12 @@ from math import isfinite
+ from time import monotonic, perf_counter
+ from typing import Any
+ 
+-from fastapi import FastAPI, HTTPException
++from fastapi import FastAPI, HTTPException, Request
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import HTMLResponse
+ 
+-from src.core.sync_status import synchronization_warning
++from src.core.sync_status import league_update, synchronization_warning
++from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
+ from src.ui.customer_experience import readable_time
+ 
+ from app_metadata import APPLICATION_NAME, VERSION
+@@ -46,6 +47,7 @@ from routes.market import create_market_router
+ from routes.personal_rankings import create_personal_rankings_router
+ from routes.public_entry import create_public_entry_router
+ from routes.settings import create_settings_router
++from services.league_sync_status import settings_status
+ from routes.teams import create_teams_router
+ from routes.trades import create_trades_router
+ from routes.trade_shortlist import create_trade_shortlist_router
+@@ -895,6 +897,7 @@ button,input,select,textarea{font:inherit}
+ input,select,textarea{min-height:42px;background:var(--surface-0);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 11px}
+ label{color:var(--muted);font-size:12px;font-weight:750}
+ """
++CSS += LEAGUE_SYNC_STATUS_CSS
+ 
+ 
+ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLResponse:
+@@ -914,6 +917,7 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+         }}}
+     else:
+         selected_state = context.state if context is not None else STATE
++    league = (selected_state.get("data") or {}).get("league") or {}
+     sync = selected_state.get("last_sync") or "Never"
+     error = selected_state.get("last_error")
+     error_html = f'<div class="error"><b>Sync error:</b> {escape(synchronization_warning(selected_state))}</div>' if error else ""
+@@ -928,6 +932,24 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+                        + escape(readable_time(selected_state.get('last_sync')))
+                        + '. Current projections and Market values retain their own availability checks.</p>')
+     league_name = str(((selected_state.get("data") or {}).get("league") or {}).get("name") or "Sleeper League")
++    shared_status = title in {"Home", "Trade Center", "Trade Intelligence", "Asset Market"}
++    if shared_status:
++        summary = league_status_summary(league_update(
++            selected_state, str(league.get("league_id") or ""), league_name=league_name,
++            runtime=getattr(context, "runtime", None),
++        ))
++        # Preserve Home's action and shortcuts as the first things managers see.
++        if "<!--home-league-update-->" in body:
++            body = body.replace("<!--home-league-update-->", summary, 1)
++            error_html = ""
++        elif title == "Trade Center":
++            # Keep the offer and search controls within easy reach on a phone.
++            body += summary
++            error_html = ""
++        else:
++            error_html = summary
++    elif title == "League Settings":
++        error_html = ""
+     account = current_account()
+     account_html = ""
+     market_screen = title == "Asset Market" and 'class="market-directory"' in body
+@@ -960,7 +982,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+         body = body.replace('<div class="thq-identity">', '<div class="thq-identity dtos-page-title">' + back, 1)
+     elif own_heading:
+         body = with_back(body, back)
+-    header = with_back(page_header("Market" if market_screen else title, league_name=league_name, last_updated=str(sync)), '' if own_heading else back)
++    header_update = None if shared_status or title == "League Settings" else str(sync)
++    header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
++                                  last_updated=header_update), '' if own_heading else back)
+     sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
+     tools = secondary_navigation()
+     brand_mark = f'<a class="brand-mark" href="/" aria-label="DTOS Home">{APPLICATION_NAME}</a>'
+@@ -987,16 +1011,37 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+     standard_chrome = f"""<div class="ds-shell">{top}{account_html}
+ {manager_navigation("Market" if 'id="my-dtos"' in body else title, roster_id=navigation_roster_id, include_tools=False)}</div>{header}"""
+     footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: <code>{escape(str(sync))}</code>. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
++    if shared_status or title == "League Settings":
++        footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
++                  f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '
++                  'Projections, results and Market prices each have their own source dates.</p></details></footer>')
+     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {APPLICATION_NAME}</title><style>{CSS}</style>{navigation_head}</head>
+ <body><main class="wrap">{"" if commissioner_chrome else standard_chrome}{error_html}{body}{"" if commissioner_chrome else footer}</main></body></html>"""
+     return HTMLResponse(html)
+ 
+ 
++class LeagueDataUnavailable(HTTPException):
++    pass
++
++
++@app.exception_handler(LeagueDataUnavailable)
++async def league_data_unavailable(request: Request, error: LeagueDataUnavailable):
++    from fastapi.exception_handlers import http_exception_handler
++    from src.platform.league_context import unavailable_league_page
++
++    path = request.url.path
++    if (request.method == "GET" and "text/html" in request.headers.get("accept", "")
++            and (path in {"/", "/market", "/settings", "/trades"} or path.startswith("/trades/"))):
++        _, update, _ = settings_status(league_runtime_manager, LEAGUE_ID, canonical_history_store)
++        return unavailable_league_page(request.scope, status=503, deferred=update.status == "queued", update=update)
++    return await http_exception_handler(request, error)
++
++
+ def require_data() -> dict[str, Any]:
+     context = current_league_context()
+     data = context.data if context is not None else STATE.get("data") or {}
+     if not data:
+-        raise HTTPException(503, "DTOS has not completed its first Sleeper sync.")
++        raise LeagueDataUnavailable(503, "DTOS has not completed its first Sleeper sync.")
+     return data
+ 
+ 
+@@ -1235,6 +1280,7 @@ app.include_router(
+         ensure_fresh=ensure_fresh,
+         require_data=require_data,
+         page=page,
++        observe_status=lambda: settings_status(league_runtime_manager, LEAGUE_ID, canonical_history_store),
+     )
+ )
+ 
+diff --git a/routes/home.py b/routes/home.py
+index 3af102f..56d38df 100644
+--- a/routes/home.py
++++ b/routes/home.py
+@@ -259,6 +259,7 @@ def create_home_router(
+               </details>
+             </section>'''
+             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
++                    + '<!--home-league-update-->'
+                     + this_week + '<!--home-trade-news-->'
+                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
+                     + '<details class="ds-home-detail"><summary>League standings</summary>'
+diff --git a/routes/market.py b/routes/market.py
+index c2974eb..a687d65 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -536,14 +536,18 @@ def create_market_router(
+         try:
+             market = model()
+         except HTTPException as exc:
+-            if exc.status_code != 503 or 'text/html' not in request.headers.get('accept', ''):
++            if not (exc.headers or {}).get('X-DTOS-Market-Refresh') or 'text/html' not in request.headers.get('accept', ''):
+                 raise
+             from src.platform.market_warming import warming_page
++            from src.core.sync_status import league_update
+             selected_state, selected_league, cache = dependencies()
+             snapshot = cache.preparation_status(
+                 selected_state.get('data') or {}, selected_state, historical_store, selected_league,
+             ) if hasattr(cache, 'preparation_status') else None
+-            return warming_page(request.url.query, headers=exc.headers, snapshot=snapshot)
++            context = context_resolver() if context_resolver is not None else None
++            return warming_page(request.url.query, headers=exc.headers, snapshot=snapshot,
++                                update=league_update(selected_state, selected_league,
++                                                     runtime=getattr(context, 'runtime', None)))
+         selected_state, selected_league, _cache = dependencies()
+         data = selected_state.get("data") or {}
+         account = current_account()
+diff --git a/routes/settings.py b/routes/settings.py
+index 0976a2a..0a611c5 100644
+--- a/routes/settings.py
++++ b/routes/settings.py
+@@ -10,6 +10,10 @@ from fastapi.responses import HTMLResponse
+ from app_metadata import BUILD_NUMBER, PRODUCT_VERSION, repository_metadata
+ from src.core.history_context.coverage import list_state
+ from src.core.history_context.transaction_periods import admitted_metadata, compatible
++from src.core.sync_status import league_update
++from src.platform.league_context import current_league_context
++from src.ui.customer_experience import readable_time
++from src.ui.league_sync_status import league_status_summary, market_status_details
+ 
+ 
+ EnsureFresh = Callable[[], Awaitable[None]]
+@@ -61,27 +65,38 @@ def create_settings_router(
+     ensure_fresh: EnsureFresh,
+     require_data: RequireData,
+     page: PageRenderer,
++    observe_status=None,
+ ) -> APIRouter:
+     """Create the League Settings router using shared app dependencies."""
+     router = APIRouter()
+ 
+     @router.get("/settings", response_class=HTMLResponse)
+-    async def settings_page() -> HTMLResponse:
+-        await ensure_fresh()
+-        data = require_data()
++    async def settings_page(view: str = "") -> HTMLResponse:
++        focus_status = view == "sync"
++        if not focus_status:
++            await ensure_fresh()
++        if observe_status is not None:
++            data, update, prices = observe_status()
++        else:
++            data = {} if focus_status else require_data()
++            context = current_league_context()
++            league_id = str((data.get("league") or {}).get("league_id") or "")
++            update = league_update(context.state if context else {"data": data}, league_id,
++                                   runtime=context.runtime if context else None)
++            prices = None
+         branch, commit = repository_metadata()
+         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
+         scoring_rows = "".join(
+             f"<tr><td>{escape(scoring_labels.get(key, str(key).replace("_", " ").title()))}<details><summary>Source key</summary><code>{escape(str(key))}</code></details></td><td>{escape(str(value))}</td></tr>"
+-            for key, value in sorted(data["scoring_settings"].items())
++            for key, value in sorted((data.get("scoring_settings") or {}).items())
+         )
+         setting_rows = "".join(
+             f"<tr><td>{escape(str(key))}</td><td>{escape(str(value))}</td></tr>"
+-            for key, value in sorted(data["league_settings"].items())
++            for key, value in sorted((data.get("league_settings") or {}).items())
+         )
+         positions = " ".join(
+             f'<span class="pill">{escape(str(position))}</span>'
+-            for position in data["roster_positions"]
++            for position in data.get("roster_positions") or ()
+         )
+         provider_status = (data.get('market_data') or {}).get('provider_status') or {}
+         prepared_status = [('Sleeper transactions', _transaction_source_status(data))]
+@@ -91,14 +106,29 @@ def create_settings_router(
+             f"<tr><th scope='row'>{escape(name)}</th><td>{escape(status)}</td></tr>"
+             for name, status in prepared_status
+         )
+-        body = f"""
++        league_rules = f"""
+ <h2>Your league rules</h2>
+ <section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p><p class="muted">Rules below belong to the active league.</p></section>
+ <div class="grid">
+   <div class="card ds-table-wrap"><h3>Scoring Settings</h3><table><tbody>{scoring_rows}</tbody></table></div>
+   <details class="card ds-table-wrap"><summary>Additional league settings</summary><h3>League Settings</h3><table><tbody>{setting_rows}</tbody></table></details>
+ </div>
+-<details class="card" id="sync-status"><summary>Application &amp; source status</summary>
++""" if data else '<p>League rules will appear after a usable league update is available.</p>'
++        previous = '<p>The previous league update failed.</p>' if update.previous_failure else ''
++        market_date = (
++            f' Last compatible Market preparation · {escape(readable_time(prices["updated_at"]))}.'
++            if prices and prices.get("updated_at") else ""
++        )
++        body = f"""
++<details class="card" id="sync-status"{' open' if focus_status else ''}><summary>Sync Status</summary>
++  <h2>{escape(update.league_name)}</h2>
++  {league_status_summary(update, details=True)}{previous}
++  <h3>What you can use</h3>
++  <ul>
++    <li><b>League views.</b> {'You can review saved rosters, lineups and results where evidence is available.' if update.has_data else 'DTOS needs a usable league update to show rosters, lineups and results.'}</li>
++    <li><b>Market prices.</b> {escape(market_status_details(prices))}{market_date} Individual prices have their own source dates.</li>
++    <li><b>Trade search.</b> DTOS checks league evidence and capacity when you start a search.</li>
++  </ul>
+   <div class="ds-table-wrap">
+     <h3>Application version</h3>
+     <table><tbody>
+@@ -109,6 +139,7 @@ def create_settings_router(
+     </tbody></table>
+   </div>
+ <div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
++{league_rules}
+ """
+         return page("League Settings", body)
+ 
+diff --git a/services/league_sync_status.py b/services/league_sync_status.py
+new file mode 100644
+index 0000000..7f1a54b
+--- /dev/null
++++ b/services/league_sync_status.py
+@@ -0,0 +1,24 @@
++"""Read active-league status without acquiring or refreshing a runtime."""
++from src.core.sync_status import league_update
++from src.platform.account_context import current_account
++from src.platform.league_context import current_league_context
++
++
++def settings_status(manager, default_league_id, historical_store):
++    account = current_account()
++    member = account.membership if account else None
++    active = current_league_context()
++    league_id = str(member.league_id) if member else str(active.league_id if active else default_league_id) if not account else ""
++    league_name = (member.league_name or "Selected league") if member else "Selected league"
++    runtime = manager.resident(league_id)
++    state = runtime.state if runtime and runtime.status not in {"evicting", "closed"} else {}
++    update = league_update(state, league_id, league_name=league_name, runtime=runtime)
++    if not update.has_data:
++        return {}, update, None
++
++    data = state["data"]
++    context = runtime.canonical_context
++    market = context.market if context else runtime.market_context
++    store = getattr(context, "historical_store", historical_store)
++    prices = market.preparation_status(data, state, store, league_id) if hasattr(market, "preparation_status") else None
++    return data, update, prices
+diff --git a/services/market_preparation.py b/services/market_preparation.py
+index e9561c6..7469724 100644
+--- a/services/market_preparation.py
++++ b/services/market_preparation.py
+@@ -28,7 +28,7 @@ MESSAGES = {
+     "ready": ("Market is ready", "Compatible Market values are ready for this league."),
+     "stale": (
+         "Last successful Market available",
+-        "The latest league update failed. You can still use the last compatible Market shown below; its preparation date is shown here.",
++        "You can still use the last compatible Market shown below. These prices have their own source dates.",
+     ),
+ }
+ STAGES = {
+diff --git a/services/sleeper.py b/services/sleeper.py
+index f3e115e..54206bc 100644
+--- a/services/sleeper.py
++++ b/services/sleeper.py
+@@ -28,7 +28,7 @@ from src.core.projection_intelligence.sleeper_provider import SleeperProjectionC
+ from src.platform.lifecycle import HeavyWorkDeferred, lifecycle_coordinator
+ from src.platform.sync_diagnostics import SyncDiagnostics
+ from src.platform.runtime_errors import log_sync_failure
+-from src.core.sync_status import safe_sync_state, synchronization_warning
++from src.core.sync_status import SYNC_ATTEMPT_BASELINE, safe_sync_state, synchronization_warning
+ from src.core.intelligence import sleeper_membership_verified
+ from src.platform.request_diagnostics import diagnosed, source_hooks, span
+ from src.core.valuation.automation import audit_market_calibration
+@@ -195,6 +195,7 @@ async def _sync_sleeper(
+             "transactions_last_sync": state.get("transactions_last_sync"),
+             "transactions_last_error": state.get("transactions_last_error"),
+         }
++        state[SYNC_ATTEMPT_BASELINE] = (bool(last_valid["data"].get("teams")), last_valid["last_sync"])
+         try:
+             lifecycle_context = lifecycle_coordinator.phase("sleeper_sync")
+             lifecycle_context.__enter__()
+@@ -690,6 +691,7 @@ async def _sync_sleeper(
+             log_sync_failure(exc, operation="league_sync")
+         finally:
+             state["syncing"] = False
++            state.pop(SYNC_ATTEMPT_BASELINE, None)
+             if "lifecycle_context" in locals():
+                 lifecycle_context.__exit__(None, None, None)
+             diagnostics.finish(failed=bool(state.get('last_error')),
+diff --git a/src/core/sync_status.py b/src/core/sync_status.py
+index f4ff320..2111938 100644
+--- a/src/core/sync_status.py
++++ b/src/core/sync_status.py
+@@ -1,8 +1,55 @@
+ """Fixed synchronization status messages; cached exception text is never evidence."""
+ from __future__ import annotations
+ 
++from dataclasses import dataclass
+ from typing import Any, Mapping
+ 
++from src.core.history_context.timestamps import canonical_utc_timestamp
++
++SYNC_ATTEMPT_BASELINE = "_league_update_before_attempt"
++
++
++@dataclass(frozen=True, slots=True)
++class LeagueUpdate:
++    league_name: str
++    status: str
++    has_data: bool
++    updated_at: str | None
++    previous_failure: bool
++
++
++def league_update(state: Mapping[str, Any], league_id: str, *,
++                  league_name: str = "Selected league", runtime=None) -> LeagueUpdate:
++    """Describe the admitted league snapshot and its latest update separately."""
++    data = state.get("data") or {}
++    league = data.get("league") or {}
++    if league and str(league.get("league_id") or "") != league_id:
++        return LeagueUpdate(league_name, "unavailable", False, None, False)
++    has_data = bool(league and data.get("teams"))
++    synced_at = state.get("last_sync")
++    prior = state.get(SYNC_ATTEMPT_BASELINE) if state.get("syncing") else None
++    if prior is not None:
++        # The working roster and its source clock can be installed partway
++        # through sync. Keep the previous successful clock until it finishes.
++        has_data, synced_at = prior
++    updated_at = canonical_utc_timestamp(synced_at) if has_data else None
++    lifecycle = getattr(runtime, "lifecycle", {})
++    runtime_status = getattr(runtime, "status", None)
++    preparation = state.get("preparation_state") or lifecycle.get("preparation_state")
++    failed = bool(state.get("last_error")) or preparation == "failed"
++    if state.get("syncing") or runtime_status == "hydrating":
++        status = "refreshing"
++    elif preparation == "waiting_for_capacity" or runtime_status == "deferred":
++        status = "queued"
++    elif failed or runtime_status == "failed" or lifecycle.get("refresh_state") == "failed":
++        status = "failed"
++    elif has_data:
++        status = "saved" if preparation == "last_valid" else "available"
++    else:
++        status = "unavailable"
++    return LeagueUpdate(str(league.get("name") or league_name), status, has_data, updated_at,
++                        failed and status in {"queued", "refreshing"})
++
+ 
+ def synchronization_warning(state: Mapping[str, Any], *, transactions: bool = False) -> str:
+     """Describe availability without reading or formatting an exception message.
+@@ -20,6 +67,7 @@ def synchronization_warning(state: Mapping[str, Any], *, transactions: bool = Fa
+ def safe_sync_state(state: Mapping[str, Any]) -> dict[str, Any]:
+     """Shallow cache/status copy that also handles legacy raw error strings."""
+     result = dict(state)
++    result.pop(SYNC_ATTEMPT_BASELINE, None)
+     for key, transactions in (("last_error", False), ("transactions_last_error", True)):
+         if key in result:
+             result[key] = synchronization_warning(state, transactions=transactions) if result[key] else None
+diff --git a/src/platform/league_context.py b/src/platform/league_context.py
+index 14dfcb6..7966c90 100644
+--- a/src/platform/league_context.py
++++ b/src/platform/league_context.py
+@@ -15,6 +15,8 @@ from src.core.league_runtime import (
+     CanonicalLeagueContext, LeagueRuntimeError, LeagueRuntimeManager,
+     LeagueRuntimeNotFound, LeagueRuntimeDeferred,
+ )
++from src.core.sync_status import LeagueUpdate, league_update
++from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
+ 
+ _CURRENT_CONTEXT: ContextVar[CanonicalLeagueContext | None] = ContextVar(
+     "dtos_canonical_league_context", default=None,
+@@ -81,7 +83,8 @@ def _source_independent(path: str) -> bool:
+     )
+ 
+ 
+-def _unavailable_response(scope: dict[str, Any], *, status: int, deferred: bool = False):
++def unavailable_league_page(scope: dict[str, Any], *, status: int, deferred: bool = False,
++                            update: LeagueUpdate | None = None):
+     path = str(scope.get("path") or "/")
+     accept = next((value.decode("latin-1") for key, value in scope.get("headers") or () if key.lower() == b"accept"), "")
+     if scope.get("method") != "GET" or path.startswith("/api/") or "text/html" not in accept:
+@@ -92,6 +95,9 @@ def _unavailable_response(scope: dict[str, Any], *, status: int, deferred: bool
+ 
+     account = current_account()
+     league = account.membership.league_name if account and account.membership else "Selected league"
++    if update is None:
++        preparation = "waiting_for_capacity" if deferred else "failed" if status == 503 else None
++        update = league_update({"preparation_state": preparation}, "", league_name=league or "Selected league")
+     retry = quote(path, safe="/") if path.startswith("/") and not path.startswith("//") else "/"
+     query = urlencode(parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True))
+     if query:
+@@ -109,18 +115,19 @@ def _unavailable_response(scope: dict[str, Any], *, status: int, deferred: bool
+     return HTMLResponse(
+         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+         '<meta name="viewport" content="width=device-width,initial-scale=1">'
+-        '<title>League data unavailable · DTOS</title><style>' + DESIGN_SYSTEM_CSS +
++        '<title>League data unavailable · DTOS</title><style>' + DESIGN_SYSTEM_CSS + LEAGUE_SYNC_STATUS_CSS +
+         'body{margin:0;background:var(--background,#141617);color:var(--text,#f1f5f3);font:16px system-ui}'
+         'main{max-width:640px;margin:auto;padding:24px 16px;box-sizing:border-box;overflow-wrap:anywhere}'
+         'h1{font-size:clamp(26px,7vw,32px);line-height:1.2}'
+         'nav{display:flex;flex-wrap:wrap;gap:12px}nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px}</style>' + navigation_head + '</head>'
+         '<body><main><p>' + escape(league or "Selected league") + '</p>'
+         + heading_html +
+-        '<p>' + explanation + '</p>'
++        '<p>' + explanation + '</p>' +
+         '<nav aria-label="League recovery">'
+         f'<a class="ds-action primary" href="{escape(retry, quote=True)}">Try this page again</a>'
+         '<a class="ds-action" href="/account/leagues">Choose a connected league</a>'
+         '<a class="ds-action" href="/account">Your account</a></nav>'
++        + league_status_summary(update) +
+         '<p>Your account and saved leagues are unchanged.</p></main></body></html>',
+         status_code=status, headers={**PRIVATE_HEADERS, **({"Retry-After": "60"} if deferred else {})},
+     )
+@@ -143,6 +150,11 @@ class LeagueContextMiddleware:
+             await self.app(scope, receive, send)
+             return
+         query = parse_qs(scope.get("query_string", b"").decode("latin-1"))
++        if (scope.get("path") == "/settings" and scope.get("method") in {"GET", "HEAD"}
++                and (query.get("view") or [])[-1:] == ["sync"]):
++            # Observing status must never hydrate the league it is describing.
++            await self.app(scope, receive, send)
++            return
+         trusted = scope.get("dtos_authorized_league")
+         requested = (
+             trusted
+@@ -164,15 +176,15 @@ class LeagueContextMiddleware:
+                 runtime = await self.manager.acquire_request(str(requested), hydrate=not scope.get("dtos_lineup_recheck"))
+         except LeagueRuntimeNotFound as exc:
+             log_runtime_failure(exc, operation="request_acquisition", status=422)
+-            await _unavailable_response(scope, status=422)(scope, receive, send)
++            await unavailable_league_page(scope, status=422)(scope, receive, send)
+             return
+         except LeagueRuntimeDeferred as exc:
+             log_runtime_failure(exc, operation="request_deferred", status=503)
+-            await _unavailable_response(scope, status=503, deferred=True)(scope, receive, send)
++            await unavailable_league_page(scope, status=503, deferred=True)(scope, receive, send)
+             return
+         except LeagueRuntimeError as exc:
+             log_runtime_failure(exc, operation="request_acquisition", status=503)
+-            await _unavailable_response(scope, status=503)(scope, receive, send)
++            await unavailable_league_page(scope, status=503)(scope, receive, send)
+             return
+         context = runtime.canonical_context if runtime is not None else None
+         if runtime is not None:
+diff --git a/src/platform/market_warming.py b/src/platform/market_warming.py
+index 8b73a06..b05b33c 100644
+--- a/src/platform/market_warming.py
++++ b/src/platform/market_warming.py
+@@ -8,6 +8,8 @@ from html import escape
+ from starlette.background import BackgroundTask
+ from starlette.responses import HTMLResponse, JSONResponse, Response
+ from starlette.types import ASGIApp, Receive, Scope, Send
++from src.core.sync_status import LeagueUpdate, league_update
++from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
+ 
+ MARKET_WARMING_DETAIL = (
+     "Asset Market generation is building safely in the background; retry shortly."
+@@ -17,7 +19,8 @@ MARKET_WARMING_METHODS = frozenset({"GET", "HEAD"})
+ 
+ 
+ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
+-                 snapshot: dict[str, Any] | None = None) -> HTMLResponse:
++                 snapshot: dict[str, Any] | None = None,
++                 update: LeagueUpdate | None = None) -> HTMLResponse:
+     """Browser-only presentation; source admission and the JSON contract stay intact."""
+     from src.ui.theme import DESIGN_SYSTEM_CSS
+ 
+@@ -30,7 +33,7 @@ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
+     return HTMLResponse(
+         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+         '<meta name="viewport" content="width=device-width,initial-scale=1">'
+-        '<title>Market is preparing · DTOS</title><style>' + DESIGN_SYSTEM_CSS +
++        '<title>Market is preparing · DTOS</title><style>' + DESIGN_SYSTEM_CSS + LEAGUE_SYNC_STATUS_CSS +
+         'body{color:var(--text-primary);margin:0}'
+         'main{max-width:640px;margin:auto;padding:24px 16px;box-sizing:border-box;overflow-wrap:anywhere}'
+         '.preparation-detail{color:var(--text-secondary)}'
+@@ -47,7 +50,8 @@ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
+         '<nav class="recovery-actions" aria-label="Market recovery">'
+         f'<a id="market-preparation-retry" class="ds-action primary" href="{escape(href, quote=True)}">Try Market again</a>'
+         '<a class="ds-action" href="/">Home</a><a class="ds-action" href="/teams">My Team</a>'
+-        '</nav><details><summary>About Market preparation</summary><p>Only compatible prepared prices are displayed. '
++        '</nav>' + (league_status_summary(update) if update else "") +
++        '<details><summary>About Market preparation</summary><p>Only compatible prepared prices are displayed. '
+         'No missing prices are replaced with zero. Custom ranking setup or asset-specific limitations are separate from overall Market readiness.</p></details>'
+         '<noscript><p>Automatic completion checks need JavaScript. Use Try Market again to check manually.</p></noscript></main></body></html>',
+         status_code=503, headers={**(headers or {}), 'Cache-Control': 'no-store'},
+@@ -109,7 +113,8 @@ class AssetMarketWarmingMiddleware:
+             snapshot = self.cache.preparation_status(
+                 self.data_provider(), self.state, self.store, self.league_id,
+             ) if hasattr(self.cache, 'preparation_status') else None
+-            response = warming_page(scope.get('query_string', b'').decode('latin-1'), headers=headers, snapshot=snapshot)
++            response = warming_page(scope.get('query_string', b'').decode('latin-1'), headers=headers,
++                                    snapshot=snapshot, update=league_update(self.state, str(self.league_id)))
+             response.background = background
+         else:
+             response = JSONResponse(
+diff --git a/src/ui/design_system.py b/src/ui/design_system.py
+index 2ef33c8..3fe8ed3 100644
+--- a/src/ui/design_system.py
++++ b/src/ui/design_system.py
+@@ -54,17 +54,23 @@ def _presentation(title: str) -> PagePresentation:
+     if "transaction" in normalized:
+         return PagePresentation("See what changed across the league and which assets moved.", "League activity", "League", "/league", variant="search")
+     if "setting" in normalized:
+-        return PagePresentation("Review league rules, synchronization state, and application information.", "League configuration", "Review Sync Status", "/settings#sync-status")
++        from src.ui.league_sync_status import SYNC_STATUS_URL
++        return PagePresentation("Review league rules, synchronization state, and application information.", "League configuration", "Review Sync Status", SYNC_STATUS_URL)
+     return PagePresentation("Choose a league page to review your team and its next move.", "League overview", "View teams", "/teams")
+ 
+ 
+-def page_header(title: str, *, league_name: str, last_updated: str) -> str:
++def page_header(title: str, *, league_name: str, last_updated: str | None) -> str:
+     if title == "Home":
+         return f'<header class="ds-page-header ds-overview-header" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><h1>Home</h1><span class="ds-context">{escape(league_name)}</span></header>'
+     presentation = _presentation(title)
+     actions = f'<div class="ds-header-side"><div class="ds-actions"><a class="ds-action primary" href="{escape(presentation.primary_href)}">{escape(presentation.primary_label)}</a><a class="ds-action" href="{escape(presentation.secondary_href)}">{escape(presentation.secondary_label)}</a></div></div>'
+     task_first = presentation.variant in {"search", "identity"}
+-    return f'''<header class="ds-page-header ds-page-header--{presentation.variant}" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><div><h1>{escape(title)}</h1><details class="ds-page-guide"><summary>How it works</summary><p class="ds-purpose">{escape(presentation.purpose)}</p><div class="ds-context">{escape(league_name)} · {escape(presentation.context)}</div><div class="ds-freshness">League data updated: <b>{escape(readable_time(last_updated))}</b><details class="cx-evidence"><summary>Exact sync time</summary><p>League Sync: <code>{escape(last_updated or "Not recorded")}</code></p></details></div>{actions if task_first else ""}</details></div>{"" if task_first else actions}</header>'''
++    freshness = ""
++    if last_updated is not None:
++        freshness = (f'<div class="ds-freshness">League data updated: <b>{escape(readable_time(last_updated))}</b>'
++                     '<details class="cx-evidence"><summary>Exact sync time</summary>'
++                     f'<p>League Sync: <code>{escape(last_updated or "Not recorded")}</code></p></details></div>')
++    return f'''<header class="ds-page-header ds-page-header--{presentation.variant}" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><div><h1>{escape(title)}</h1><details class="ds-page-guide"><summary>How it works</summary><p class="ds-purpose">{escape(presentation.purpose)}</p><div class="ds-context">{escape(league_name)} · {escape(presentation.context)}</div>{freshness}{actions if task_first else ""}</details></div>{"" if task_first else actions}</header>'''
+ 
+ 
+ def account_page_header(title: str, *, purpose: str) -> str:
+diff --git a/src/ui/league_sync_status.py b/src/ui/league_sync_status.py
+new file mode 100644
+index 0000000..9fee11c
+--- /dev/null
++++ b/src/ui/league_sync_status.py
+@@ -0,0 +1,60 @@
++"""Shared customer copy for league updates and action-specific evidence."""
++from html import escape
++
++from src.core.sync_status import LeagueUpdate
++from src.ui.customer_experience import readable_time
++
++SYNC_STATUS_URL = "/settings?view=sync#sync-status"
++TRADE_STATUS = "Trade search checks availability when you start."
++LEAGUE_SYNC_STATUS_CSS = """
++.league-sync-summary{margin:.65rem 0;color:var(--muted,var(--text-secondary));overflow-wrap:anywhere}
++.league-sync-summary p{margin:.2rem 0}
++.league-sync-summary b{color:var(--text,var(--text-primary))}
++.league-sync-summary a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:.4rem;text-decoration:underline;color:var(--accent,var(--accent-primary))}
++"""
++STATUS_LABELS = {
++    "available": "League data is available.",
++    "saved": "Using your last league update.",
++    "queued": "League update is waiting for capacity.",
++    "refreshing": "League update in progress.",
++    "failed": "The latest league update failed.",
++    "unavailable": "No usable league data yet.",
++}
++
++
++def league_status_summary(update: LeagueUpdate, *, details: bool = False) -> str:
++    label = STATUS_LABELS[update.status]
++    if update.status in {"queued", "refreshing", "failed"}:
++        label += " Using your last league update." if update.has_data else " No usable league data yet."
++    if update.updated_at:
++        stamp = f'<time datetime="{escape(update.updated_at)}">{escape(readable_time(update.updated_at))}</time>'
++    else:
++        stamp = "Time not recorded" if update.has_data else "None recorded"
++    # Explicitly qualify individual actions. Being able to view a saved roster
++    # makes no claim about current prices or admission for a new Trade search.
++    note = TRADE_STATUS if update.has_data else "League views need a successful update."
++    link = "" if details else f' <a id="league-sync-status-link" href="{SYNC_STATUS_URL}">Review Sync Status</a>'
++    return (f'<div class="league-sync-summary" data-league-update="{update.status}" '
++            f'role="group" aria-label="League update for {escape(update.league_name, quote=True)}">'
++            f'<p><b>{label}</b> {note}</p><p>Last successful league update · {stamp}{link}</p></div>')
++
++
++def market_status_details(snapshot: dict | None) -> str:
++    """Use the existing compatible Market publication's independent status."""
++    if not snapshot:
++        return "Market status has not been checked here. Open Market to see available prices."
++    state = snapshot.get("state")
++    messages = {
++        "ready": "Compatible Market prices are available.",
++        "waiting": "Market is waiting for compatible prepared prices.",
++        "preparing": "Market prices are being prepared.",
++        "incompatible": "The saved prices do not match the current league evidence.",
++        "empty": "The prepared Market contains no assets.",
++        "failed": "The latest Market preparation failed.",
++        "source_failed": "A source update failed and compatible Market prices are not ready.",
++        "stale": "The last compatible Market prices are available.",
++    }
++    message = messages.get(state, "Market price status is unknown.")
++    if state == "stale" and snapshot.get("stale_cause") == "market":
++        message += " A Market source could not update."
++    return message
+diff --git a/tests/test_league_sync_status.py b/tests/test_league_sync_status.py
+new file mode 100644
+index 0000000..458c49c
+--- /dev/null
++++ b/tests/test_league_sync_status.py
+@@ -0,0 +1,210 @@
++"""Status replay through ordinary authenticated product routes and admission."""
++from pathlib import Path
++from tempfile import TemporaryDirectory
++import os
++import unittest
++from types import SimpleNamespace
++from unittest.mock import AsyncMock, patch
++from urllib.parse import urlsplit
++
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++from playwright.sync_api import sync_playwright
++from starlette.staticfiles import StaticFiles
++
++from routes.accounts import create_accounts_router
++from routes.home import create_home_router
++from routes.market import create_market_router
++from routes.navigation import create_navigation_router
++from routes.settings import create_settings_router
++from routes.trades import create_trades_router
++from services.league_sync_status import settings_status
++from src.core.accounts import AccountService, AccountStore
++from src.core.league_runtime import LeagueRuntimeManager
++from src.core.projection_intelligence.service import ProjectionService
++from src.core.sync_status import SYNC_ATTEMPT_BASELINE, league_update, safe_sync_state
++from src.platform.account_context import AccountContextMiddleware
++from src.platform.league_context import LeagueContextMiddleware, current_league_context
++from tests.test_market_render_cache import _Cache, _Market
++from tests.test_trade_intelligence import fixture_data
++from tools.validation.browser_runtime import launch_chromium
++
++STAMP = "2026-12-03T16:25:00Z"
++SECOND_STAMP = "2026-12-04T15:30:00Z"
++DAY_TRADERS = "100"
++SECOND_LEAGUE = "200"
++NOT_PREPARED = "300"
++
++
++class StatusCache(_Cache):
++    def preparation_status(self, data, state, store, league_id):
++        return {"state": "preparing" if league_id == DAY_TRADERS else "ready",
++                "updated_at": None if league_id == DAY_TRADERS else STAMP}
++
++
++class LeagueSyncStatusTests(unittest.TestCase):
++    def setUp(self):
++        import dtos_app
++        folder = Path(self.enterContext(TemporaryDirectory()))
++        self.store = AccountStore(folder / "accounts.sqlite3")
++        service = AccountService(self.store)
++        self.identity, _ = service.create_account("manager", "Manager", "fixture-only secure password")
++        self.manager = LeagueRuntimeManager(max_warm=2, hydrator=AsyncMock(side_effect=AssertionError("No hydration on status reads")))
++        for league, name, superflex in (
++            (DAY_TRADERS, "Day Traders fixture", True), (SECOND_LEAGUE, "One-QB fixture", False),
++            (NOT_PREPARED, "Unprepared fixture", False),
++        ):
++            self.store.upsert_membership(self.identity, {"league_id": league, "name": name, "season": "2026"},
++                                         "fixture-user", 1, name + " team", "active")
++            if league == NOT_PREPARED:
++                continue
++            data = fixture_data()
++            slots = ["QB", "RB", "WR", "TE", "FLEX"] + (["SUPER_FLEX"] if superflex else [])
++            data["league"].update(league_id=league, name=name, season="2026", roster_positions=slots)
++            data.update(scoring_settings={"rec": 1 if superflex else 0.5}, league_settings={}, roster_positions=slots, week=2)
++            data["teams"][0]["team_name"] = name + " team"
++            market = _Market("publication-" + league)
++            market.assets = [{
++                "asset_id": "player:4984", "display_name": name + " Market asset", "asset_type": "player",
++                "position": "QB", "nfl_team": "BUF", "rank": 1, "values": {"market_value": 865},
++            }]
++            state = {"data": data, "last_sync": STAMP if superflex else SECOND_STAMP, "last_error": None,
++                     "preparation_state": "waiting_for_capacity" if superflex else "ready"}
++            runtime = self.manager.attach_default(league, state, warm=True)
++            runtime.canonical_context = SimpleNamespace(runtime=runtime, league_id=league, state=state, data=data,
++                market=StatusCache(market), projection=ProjectionService(folder / f"{league}.sqlite", league_id=league),
++                fois_state="ready")
++        self.store.activate(self.identity, DAY_TRADERS)
++        token, self.csrf = service.new_session(self.identity)
++        app = FastAPI()
++        app.add_middleware(LeagueContextMiddleware, manager=self.manager, default_league_id=DAY_TRADERS, import_enabled=False)
++        app.add_middleware(AccountContextMiddleware, service=service, required=True)
++        shared = dict(ensure_fresh=AsyncMock(), require_data=lambda: current_league_context().data, page=dtos_app.page)
++        app.include_router(create_accounts_router(service=service, runtime_manager=self.manager))
++        app.include_router(create_navigation_router())
++        app.include_router(create_home_router(**shared))
++        app.include_router(create_trades_router(**shared))
++        app.include_router(create_market_router(require_data=shared["require_data"], page=dtos_app.page,
++            state={}, league_id=DAY_TRADERS, context_resolver=current_league_context))
++        app.include_router(create_settings_router(**shared,
++            observe_status=lambda: settings_status(self.manager, DAY_TRADERS, None)))
++        app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parents[1] / "static"))
++        self.enterContext(patch.object(dtos_app, "account_store", self.store))
++        self.enterContext(patch("services.sleeper.sleeper_get", side_effect=AssertionError("Unexpected provider call")))
++        self.client = self.enterContext(TestClient(app))
++        self.client.cookies.set("dtos_session", token)
++        self.fresh = shared["ensure_fresh"]
++        self.state = self.manager.resident(DAY_TRADERS).state
++
++    def test_cached_queued_update_keeps_trade_admission_available(self):
++        home = self.client.get("/")
++        self.assertEqual(home.status_code, 200)
++        self.assertIn("Using your last league update.", home.text)
++        self.assertIn("Trade search checks availability when you start.", home.text)
++        self.assertNotIn("<b>Sync error:", home.text)
++        workspace = self.client.get("/api/trades/workspace").json()
++        result = self.client.post("/api/trades/generate", headers={"X-CSRF-Token": self.csrf}, json={
++            "workflow": "trade_for", "asset_id": "2-QB-0", "active_roster_id": 1,
++            "partner_roster_id": 2, "workspace_context": workspace["workspace_context"],
++        })
++        self.assertEqual(result.status_code, 200, result.text)
++        self.assertEqual(self.state["preparation_state"], "waiting_for_capacity")
++
++    def test_refresh_states_retained_time_and_read_only_cold_settings(self):
++        for prepared, syncing, status in (
++            ("ready", False, "available"), ("last_valid", False, "saved"),
++            ("waiting_for_capacity", False, "queued"), ("waiting_for_capacity", True, "refreshing"),
++            ("failed", False, "failed"),
++        ):
++            with self.subTest(status=status):
++                self.state.update(preparation_state=prepared, syncing=syncing, last_error="private error" if prepared != "ready" else None)
++                if prepared == "last_valid":
++                    self.state["last_error"] = None
++                for path in ("/", "/trades", "/market", "/settings?view=sync"):
++                    response = self.client.get(path)
++                    self.assertEqual(response.status_code, 200)
++                    self.assertIn(f'data-league-update="{status}"', response.text)
++                    self.assertIn(f'datetime="{STAMP}"', response.text)
++                    self.assertNotIn("private error", response.text)
++        self.assertIsNone(league_update(self.state, SECOND_LEAGUE).updated_at)
++        self.state.update(syncing=True, last_sync=SECOND_STAMP)
++        self.state[SYNC_ATTEMPT_BASELINE] = (True, STAMP)
++        self.assertEqual(league_update(self.state, DAY_TRADERS).updated_at, STAMP)
++        self.assertNotIn(SYNC_ATTEMPT_BASELINE, safe_sync_state(self.state))
++        for path in ("/", "/trades", "/market", "/settings?view=sync"):
++            response = self.client.get(path)
++            self.assertEqual(response.status_code, 200)
++            self.assertIn(f'datetime="{STAMP}"', response.text)
++            self.assertNotIn(SECOND_STAMP, response.text)
++        self.state[SYNC_ATTEMPT_BASELINE] = (False, None)
++        self.assertFalse(league_update(self.state, DAY_TRADERS).has_data)
++        self.store.activate(self.identity, NOT_PREPARED)
++        self.fresh.reset_mock()
++        response = self.client.get("/settings?view=sync")
++        self.assertEqual(response.status_code, 200)
++        self.assertIn('data-league-update="unavailable"', response.text)
++        self.assertIn("Unprepared fixture", response.text)
++        self.assertNotIn(STAMP, response.text)
++        self.assertIsNone(self.manager.resident(NOT_PREPARED))
++        self.fresh.assert_not_awaited()
++
++    def test_phone_status_back_and_league_switch(self):
++        folder = os.environ.get("DTOS_SYNC_STATUS_EVIDENCE")
++        with sync_playwright() as playwright:
++            browser = launch_chromium(playwright, headless=True)
++            try:
++                for width in (320, 390):
++                    self.store.activate(self.identity, DAY_TRADERS)
++                    page = browser.new_page(viewport={"width": width, "height": 844})
++                    writes = []
++
++                    def transport(route):
++                        req = route.request
++                        url = urlsplit(req.url)
++                        if url.netloc != "testserver":
++                            return route.fulfill(status=404)
++                        if req.method != "GET":
++                            writes.append(url.path)
++                        response = self.client.request(req.method, req.url, content=req.post_data,
++                            headers={key: value for key, value in req.headers.items() if key != "cookie"})
++                        route.fulfill(status=response.status_code, body=response.content,
++                                      content_type=response.headers.get("content-type", "text/html"))
++
++                    page.route("**/*", transport)
++                    page.goto("http://testserver/")
++                    for league, name, status in (
++                        (DAY_TRADERS, "Day Traders fixture", "queued"),
++                        (SECOND_LEAGUE, "One-QB fixture", "available"),
++                    ):
++                        if league == SECOND_LEAGUE:
++                            page.locator(".account-context > summary").click()
++                            page.get_by_role("button", name=name, exact=True).click()
++                            page.get_by_role("group", name=f"League update for {name}").wait_for()
++                        for label, path in (("home", "/"), ("trade", "/trades"), ("market", "/market")):
++                            page.goto(f"http://testserver{path}")
++                            summary = page.get_by_role("group", name=f"League update for {name}")
++                            self.assertEqual(summary.get_attribute("data-league-update"), status)
++                            self.assertEqual(summary.locator("time").get_attribute("datetime"),
++                                             STAMP if league == DAY_TRADERS else SECOND_STAMP)
++                            self.assertIn("Trade search checks availability when you start.", summary.inner_text())
++                            summary.scroll_into_view_if_needed()
++                            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
++                            if folder:
++                                page.screenshot(path=f"{folder}/{label}-{league}-{width}.png")
++                            if label == "home":
++                                summary.get_by_role("link", name="Review Sync Status").click()
++                                observed = page.locator("#sync-status")
++                                self.assertTrue(observed.evaluate("element => element.open"))
++                                self.assertIn(name, observed.inner_text())
++                                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
++                                self.assertIn("being prepared" if league == DAY_TRADERS else "Market prices are available", observed.inner_text())
++                                if folder:
++                                    page.screenshot(path=f"{folder}/settings-{league}-{width}.png")
++                                page.get_by_role("link", name="Go back to Home").click()
++                                page.wait_for_url("http://testserver/")
++                                summary.wait_for()
++                        page.goto("http://testserver/")
++                    self.assertEqual(writes, [f"/account/leagues/{SECOND_LEAGUE}/activate"])
++                    page.close()
++            finally:
++                browser.close()
