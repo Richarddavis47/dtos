@@ -1009,7 +1009,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
 {manager_navigation("Market" if 'id="my-dtos"' in body else title, roster_id=navigation_roster_id, include_tools=False)}</div>{header}"""
     footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: <code>{escape(str(sync))}</code>. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
     if shared_status or title == "League Settings":
-        footer = ""
+        footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
+                  f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '
+                  'Projections, results and Market prices each have their own source dates.</p></details></footer>')
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {APPLICATION_NAME}</title><style>{CSS}</style>{navigation_head}</head>
 <body><main class="wrap">{"" if commissioner_chrome else standard_chrome}{error_html}{body}{"" if commissioner_chrome else footer}</main></body></html>"""
     return HTMLResponse(html)
