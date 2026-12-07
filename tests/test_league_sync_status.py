@@ -131,6 +131,11 @@ class LeagueSyncStatusTests(unittest.TestCase):
         self.state[SYNC_ATTEMPT_BASELINE] = (True, STAMP)
         self.assertEqual(league_update(self.state, DAY_TRADERS).updated_at, STAMP)
         self.assertNotIn(SYNC_ATTEMPT_BASELINE, safe_sync_state(self.state))
+        for path in ("/", "/trades", "/market", "/settings?view=sync"):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn(f'datetime="{STAMP}"', response.text)
+            self.assertNotIn(SECOND_STAMP, response.text)
         self.state[SYNC_ATTEMPT_BASELINE] = (False, None)
         self.assertFalse(league_update(self.state, DAY_TRADERS).has_data)
         self.store.activate(self.identity, NOT_PREPARED)

@@ -981,7 +981,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         body = body.replace('<div class="thq-identity">', '<div class="thq-identity dtos-page-title">' + back, 1)
     elif own_heading:
         body = with_back(body, back)
-    header = with_back(page_header("Market" if market_screen else title, league_name=league_name, last_updated=str(sync)), '' if own_heading else back)
+    header_update = None if shared_status or title == "League Settings" else str(sync)
+    header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
+                                  last_updated=header_update), '' if own_heading else back)
     sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
     tools = secondary_navigation()
     brand_mark = f'<a class="brand-mark" href="/" aria-label="DTOS Home">{APPLICATION_NAME}</a>'
