@@ -10,11 +10,12 @@ from math import isfinite
 from time import monotonic, perf_counter
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 
-from src.core.sync_status import synchronization_warning
+from src.core.sync_status import league_update, synchronization_warning
+from src.ui.league_sync_status import league_status_summary
 from src.ui.customer_experience import readable_time
 
 from app_metadata import APPLICATION_NAME, VERSION
@@ -46,6 +47,7 @@ from routes.market import create_market_router
 from routes.personal_rankings import create_personal_rankings_router
 from routes.public_entry import create_public_entry_router
 from routes.settings import create_settings_router
+from services.league_sync_status import settings_status
 from routes.teams import create_teams_router
 from routes.trades import create_trades_router
 from routes.trade_shortlist import create_trade_shortlist_router
@@ -894,6 +896,10 @@ CSS += """
 button,input,select,textarea{font:inherit}
 input,select,textarea{min-height:42px;background:var(--surface-0);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 11px}
 label{color:var(--muted);font-size:12px;font-weight:750}
+.league-sync-summary{margin:.65rem 0;color:var(--muted);overflow-wrap:anywhere}
+.league-sync-summary p{margin:.2rem 0}
+.league-sync-summary b{color:var(--text)}
+.league-sync-summary a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:.4rem;text-decoration:underline;color:var(--accent)}
 """
 
 
@@ -914,6 +920,7 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         }}}
     else:
         selected_state = context.state if context is not None else STATE
+    league = (selected_state.get("data") or {}).get("league") or {}
     sync = selected_state.get("last_sync") or "Never"
     error = selected_state.get("last_error")
     error_html = f'<div class="error"><b>Sync error:</b> {escape(synchronization_warning(selected_state))}</div>' if error else ""
@@ -928,6 +935,20 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
                        + escape(readable_time(selected_state.get('last_sync')))
                        + '. Current projections and Market values retain their own availability checks.</p>')
     league_name = str(((selected_state.get("data") or {}).get("league") or {}).get("name") or "Sleeper League")
+    shared_status = title in {"Home", "Trade Center", "Trade Intelligence", "Asset Market"}
+    if shared_status:
+        summary = league_status_summary(league_update(
+            selected_state, str(league.get("league_id") or ""), league_name=league_name,
+            runtime=getattr(context, "runtime", None),
+        ))
+        # Preserve Home's action and shortcuts as the first things managers see.
+        if "<!--home-league-update-->" in body:
+            body = body.replace("<!--home-league-update-->", summary, 1)
+            error_html = ""
+        else:
+            error_html = summary
+    elif title == "League Settings":
+        error_html = ""
     account = current_account()
     account_html = ""
     market_screen = title == "Asset Market" and 'class="market-directory"' in body
@@ -987,16 +1008,35 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
     standard_chrome = f"""<div class="ds-shell">{top}{account_html}
 {manager_navigation("Market" if 'id="my-dtos"' in body else title, roster_id=navigation_roster_id, include_tools=False)}</div>{header}"""
     footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: <code>{escape(str(sync))}</code>. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
+    if shared_status or title == "League Settings":
+        footer = ""
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {APPLICATION_NAME}</title><style>{CSS}</style>{navigation_head}</head>
 <body><main class="wrap">{"" if commissioner_chrome else standard_chrome}{error_html}{body}{"" if commissioner_chrome else footer}</main></body></html>"""
     return HTMLResponse(html)
+
+
+class LeagueDataUnavailable(HTTPException):
+    pass
+
+
+@app.exception_handler(LeagueDataUnavailable)
+async def league_data_unavailable(request: Request, error: LeagueDataUnavailable):
+    from fastapi.exception_handlers import http_exception_handler
+    from src.platform.league_context import unavailable_league_page
+
+    path = request.url.path
+    if (request.method == "GET" and "text/html" in request.headers.get("accept", "")
+            and (path in {"/", "/market", "/settings", "/trades"} or path.startswith("/trades/"))):
+        _, update, _ = settings_status(league_runtime_manager, LEAGUE_ID, canonical_history_store)
+        return unavailable_league_page(request.scope, status=503, deferred=update.status == "queued", update=update)
+    return await http_exception_handler(request, error)
 
 
 def require_data() -> dict[str, Any]:
     context = current_league_context()
     data = context.data if context is not None else STATE.get("data") or {}
     if not data:
-        raise HTTPException(503, "DTOS has not completed its first Sleeper sync.")
+        raise LeagueDataUnavailable(503, "DTOS has not completed its first Sleeper sync.")
     return data
 
 
@@ -1235,6 +1275,7 @@ app.include_router(
         ensure_fresh=ensure_fresh,
         require_data=require_data,
         page=page,
+        observe_status=lambda: settings_status(league_runtime_manager, LEAGUE_ID, canonical_history_store),
     )
 )
 

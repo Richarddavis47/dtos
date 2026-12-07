@@ -28,7 +28,7 @@ from src.core.projection_intelligence.sleeper_provider import SleeperProjectionC
 from src.platform.lifecycle import HeavyWorkDeferred, lifecycle_coordinator
 from src.platform.sync_diagnostics import SyncDiagnostics
 from src.platform.runtime_errors import log_sync_failure
-from src.core.sync_status import safe_sync_state, synchronization_warning
+from src.core.sync_status import SYNC_ATTEMPT_BASELINE, safe_sync_state, synchronization_warning
 from src.core.intelligence import sleeper_membership_verified
 from src.platform.request_diagnostics import diagnosed, source_hooks, span
 from src.core.valuation.automation import audit_market_calibration
@@ -195,6 +195,7 @@ async def _sync_sleeper(
             "transactions_last_sync": state.get("transactions_last_sync"),
             "transactions_last_error": state.get("transactions_last_error"),
         }
+        state[SYNC_ATTEMPT_BASELINE] = (bool(last_valid["data"].get("teams")), last_valid["last_sync"])
         try:
             lifecycle_context = lifecycle_coordinator.phase("sleeper_sync")
             lifecycle_context.__enter__()
@@ -690,6 +691,7 @@ async def _sync_sleeper(
             log_sync_failure(exc, operation="league_sync")
         finally:
             state["syncing"] = False
+            state.pop(SYNC_ATTEMPT_BASELINE, None)
             if "lifecycle_context" in locals():
                 lifecycle_context.__exit__(None, None, None)
             diagnostics.finish(failed=bool(state.get('last_error')),

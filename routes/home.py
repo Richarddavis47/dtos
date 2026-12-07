@@ -259,6 +259,7 @@ def create_home_router(
               </details>
             </section>'''
             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
+                    + '<!--home-league-update-->'
                     + this_week + '<!--home-trade-news-->'
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'

@@ -8,6 +8,8 @@ from html import escape
 from starlette.background import BackgroundTask
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
+from src.core.sync_status import LeagueUpdate, league_update
+from src.ui.league_sync_status import league_status_summary
 
 MARKET_WARMING_DETAIL = (
     "Asset Market generation is building safely in the background; retry shortly."
@@ -17,7 +19,8 @@ MARKET_WARMING_METHODS = frozenset({"GET", "HEAD"})
 
 
 def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
-                 snapshot: dict[str, Any] | None = None) -> HTMLResponse:
+                 snapshot: dict[str, Any] | None = None,
+                 update: LeagueUpdate | None = None) -> HTMLResponse:
     """Browser-only presentation; source admission and the JSON contract stay intact."""
     from src.ui.theme import DESIGN_SYSTEM_CSS
 
@@ -39,6 +42,7 @@ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
         'a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}</style>' + navigation_head +
         '<script src="/static/js/market_preparation.js" defer></script></head>'
         '<body><main id="market-preparation">' + heading +
+        (league_status_summary(update) if update else "") +
         '<div role="status" aria-live="polite" aria-atomic="true" id="market-preparation-status">'
         f'<p id="market-preparation-message">{escape(status["message"])}</p>'
         f'<p class="preparation-detail" id="market-preparation-stage">{escape(status["stage"])}</p></div>'
@@ -109,7 +113,8 @@ class AssetMarketWarmingMiddleware:
             snapshot = self.cache.preparation_status(
                 self.data_provider(), self.state, self.store, self.league_id,
             ) if hasattr(self.cache, 'preparation_status') else None
-            response = warming_page(scope.get('query_string', b'').decode('latin-1'), headers=headers, snapshot=snapshot)
+            response = warming_page(scope.get('query_string', b'').decode('latin-1'), headers=headers,
+                                    snapshot=snapshot, update=league_update(self.state, str(self.league_id)))
             response.background = background
         else:
             response = JSONResponse(

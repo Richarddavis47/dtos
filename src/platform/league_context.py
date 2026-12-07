@@ -15,6 +15,8 @@ from src.core.league_runtime import (
     CanonicalLeagueContext, LeagueRuntimeError, LeagueRuntimeManager,
     LeagueRuntimeNotFound, LeagueRuntimeDeferred,
 )
+from src.core.sync_status import LeagueUpdate, league_update
+from src.ui.league_sync_status import league_status_summary
 
 _CURRENT_CONTEXT: ContextVar[CanonicalLeagueContext | None] = ContextVar(
     "dtos_canonical_league_context", default=None,
@@ -81,7 +83,8 @@ def _source_independent(path: str) -> bool:
     )
 
 
-def _unavailable_response(scope: dict[str, Any], *, status: int, deferred: bool = False):
+def unavailable_league_page(scope: dict[str, Any], *, status: int, deferred: bool = False,
+                            update: LeagueUpdate | None = None):
     path = str(scope.get("path") or "/")
     accept = next((value.decode("latin-1") for key, value in scope.get("headers") or () if key.lower() == b"accept"), "")
     if scope.get("method") != "GET" or path.startswith("/api/") or "text/html" not in accept:
@@ -92,6 +95,9 @@ def _unavailable_response(scope: dict[str, Any], *, status: int, deferred: bool 
 
     account = current_account()
     league = account.membership.league_name if account and account.membership else "Selected league"
+    if update is None:
+        preparation = "waiting_for_capacity" if deferred else "failed" if status == 503 else None
+        update = league_update({"preparation_state": preparation}, "", league_name=league or "Selected league")
     retry = quote(path, safe="/") if path.startswith("/") and not path.startswith("//") else "/"
     query = urlencode(parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True))
     if query:
@@ -116,7 +122,7 @@ def _unavailable_response(scope: dict[str, Any], *, status: int, deferred: bool 
         'nav{display:flex;flex-wrap:wrap;gap:12px}nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px}</style>' + navigation_head + '</head>'
         '<body><main><p>' + escape(league or "Selected league") + '</p>'
         + heading_html +
-        '<p>' + explanation + '</p>'
+        '<p>' + explanation + '</p>' + league_status_summary(update) +
         '<nav aria-label="League recovery">'
         f'<a class="ds-action primary" href="{escape(retry, quote=True)}">Try this page again</a>'
         '<a class="ds-action" href="/account/leagues">Choose a connected league</a>'
@@ -143,6 +149,11 @@ class LeagueContextMiddleware:
             await self.app(scope, receive, send)
             return
         query = parse_qs(scope.get("query_string", b"").decode("latin-1"))
+        if (scope.get("path") == "/settings" and scope.get("method") in {"GET", "HEAD"}
+                and (query.get("view") or [])[-1:] == ["sync"]):
+            # Observing status must never hydrate the league it is describing.
+            await self.app(scope, receive, send)
+            return
         trusted = scope.get("dtos_authorized_league")
         requested = (
             trusted
@@ -164,15 +175,15 @@ class LeagueContextMiddleware:
                 runtime = await self.manager.acquire_request(str(requested), hydrate=not scope.get("dtos_lineup_recheck"))
         except LeagueRuntimeNotFound as exc:
             log_runtime_failure(exc, operation="request_acquisition", status=422)
-            await _unavailable_response(scope, status=422)(scope, receive, send)
+            await unavailable_league_page(scope, status=422)(scope, receive, send)
             return
         except LeagueRuntimeDeferred as exc:
             log_runtime_failure(exc, operation="request_deferred", status=503)
-            await _unavailable_response(scope, status=503, deferred=True)(scope, receive, send)
+            await unavailable_league_page(scope, status=503, deferred=True)(scope, receive, send)
             return
         except LeagueRuntimeError as exc:
             log_runtime_failure(exc, operation="request_acquisition", status=503)
-            await _unavailable_response(scope, status=503)(scope, receive, send)
+            await unavailable_league_page(scope, status=503)(scope, receive, send)
             return
         context = runtime.canonical_context if runtime is not None else None
         if runtime is not None:
