@@ -122,11 +122,12 @@ def unavailable_league_page(scope: dict[str, Any], *, status: int, deferred: boo
         'nav{display:flex;flex-wrap:wrap;gap:12px}nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px}</style>' + navigation_head + '</head>'
         '<body><main><p>' + escape(league or "Selected league") + '</p>'
         + heading_html +
-        '<p>' + explanation + '</p>' + league_status_summary(update) +
+        '<p>' + explanation + '</p>' +
         '<nav aria-label="League recovery">'
         f'<a class="ds-action primary" href="{escape(retry, quote=True)}">Try this page again</a>'
         '<a class="ds-action" href="/account/leagues">Choose a connected league</a>'
         '<a class="ds-action" href="/account">Your account</a></nav>'
+        + league_status_summary(update) +
         '<p>Your account and saved leagues are unchanged.</p></main></body></html>',
         status_code=status, headers={**PRIVATE_HEADERS, **({"Retry-After": "60"} if deferred else {})},
     )
