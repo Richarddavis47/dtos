@@ -1,0 +1,104 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_missing_timing_is_conditional_and_rollover_closes_deadline (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_missing_timing_is_conditional_and_rollover_closes_deadline) ... ok
+test_missing_week_is_not_replaced_with_a_later_projection (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_missing_week_is_not_replaced_with_a_later_projection) ... ok
+test_open_games_and_later_processing_in_one_qb (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_open_games_and_later_processing_in_one_qb) ... ok
+test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-07T18:58:06.133289+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.223874+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.238456+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.250386+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.258122+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.275372+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.288873+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:06.447072+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":1674481664,"limit_bytes":2147483648,"raw_headroom_bytes":473001984,"clean_inactive_file_bytes":96825344,"conditional_file_credit_bytes":48412672,"admission_headroom_bytes":521414656,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-07T18:58:06.468040+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:07.447279+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":1804636160,"limit_bytes":2147483648,"raw_headroom_bytes":342847488,"clean_inactive_file_bytes":92594176,"conditional_file_credit_bytes":46297088,"admission_headroom_bytes":389144576,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":{"expired_entries":0,"idle_worker_retired":false,"allocator_trimmed":true}}}
+{"timestamp":"2026-12-07T18:58:07.447395+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":7.988,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-07T18:58:07.453507+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+
+  test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=True, width=320) ... FAIL
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-07T18:58:08.634079+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.684168+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.692283+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.700396+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.707203+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.715903+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.725761+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:08.866228+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":1749958656,"limit_bytes":2147483648,"raw_headroom_bytes":397524992,"clean_inactive_file_bytes":92430336,"conditional_file_credit_bytes":46215168,"admission_headroom_bytes":443740160,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-07T18:58:08.876009+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:09.603917+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":1809944576,"limit_bytes":2147483648,"raw_headroom_bytes":337539072,"clean_inactive_file_bytes":92430336,"conditional_file_credit_bytes":46215168,"admission_headroom_bytes":383754240,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":{"expired_entries":0,"idle_worker_retired":false,"allocator_trimmed":true}}}
+{"timestamp":"2026-12-07T18:58:09.604167+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":1.832,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-07T18:58:09.605526+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+  test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=True, width=390) ... FAIL
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-07T18:58:11.001787+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.058386+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.069660+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.075715+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.100036+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.142720+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.156926+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:11.463418+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":1751371776,"limit_bytes":2147483648,"raw_headroom_bytes":396111872,"clean_inactive_file_bytes":92418048,"conditional_file_credit_bytes":46209024,"admission_headroom_bytes":442320896,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-07T18:58:11.474221+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:12.492529+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":1808318464,"limit_bytes":2147483648,"raw_headroom_bytes":339165184,"clean_inactive_file_bytes":92418048,"conditional_file_credit_bytes":46209024,"admission_headroom_bytes":385374208,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":{"expired_entries":0,"idle_worker_retired":false,"allocator_trimmed":true}}}
+{"timestamp":"2026-12-07T18:58:12.492651+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":1.664,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-07T18:58:12.494702+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+  test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=False, width=320) ... FAIL
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-07T18:58:13.878536+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:13.915693+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:13.928709+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:13.937098+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:13.947612+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:13.955515+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:13.961920+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:14.089528+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":1756585984,"limit_bytes":2147483648,"raw_headroom_bytes":390897664,"clean_inactive_file_bytes":92381184,"conditional_file_credit_bytes":46190592,"admission_headroom_bytes":437088256,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-07T18:58:14.093851+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T18:58:14.955294+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":1811968000,"limit_bytes":2147483648,"raw_headroom_bytes":335515648,"clean_inactive_file_bytes":92381184,"conditional_file_credit_bytes":46190592,"admission_headroom_bytes":381706240,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":{"expired_entries":0,"idle_worker_retired":false,"allocator_trimmed":true}}}
+{"timestamp":"2026-12-07T18:58:14.955418+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":2.885,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-07T18:58:14.957791+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+  test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=False, width=390) ... FAIL
+test_same_package_and_market_across_trade_entry_workflows (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_same_package_and_market_across_trade_entry_workflows) ... ok
+
+======================================================================
+FAIL: test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=True, width=320)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_actionable_week.py", line 168, in test_phone_build_review_in_both_league_formats
+    self.assertEqual(response.value.status, 200, response.value.text())
+AssertionError: 503 != 200 : {"detail":{"code":"trade_capacity_deferred","message":"Trade work is temporarily paused because safe capacity could not be established. Wait briefly, then retry explicitly; your offer and prepared evidence are unchanged.","retry":"explicit"}}
+
+======================================================================
+FAIL: test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=True, width=390)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_actionable_week.py", line 168, in test_phone_build_review_in_both_league_formats
+    self.assertEqual(response.value.status, 200, response.value.text())
+AssertionError: 503 != 200 : {"detail":{"code":"trade_capacity_deferred","message":"Trade work is temporarily paused because safe capacity could not be established. Wait briefly, then retry explicitly; your offer and prepared evidence are unchanged.","retry":"explicit"}}
+
+======================================================================
+FAIL: test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=False, width=320)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_actionable_week.py", line 168, in test_phone_build_review_in_both_league_formats
+    self.assertEqual(response.value.status, 200, response.value.text())
+AssertionError: 503 != 200 : {"detail":{"code":"trade_capacity_deferred","message":"Trade work is temporarily paused because safe capacity could not be established. Wait briefly, then retry explicitly; your offer and prepared evidence are unchanged.","retry":"explicit"}}
+
+======================================================================
+FAIL: test_phone_build_review_in_both_league_formats (tests.test_trade_actionable_week.ActionableTradeWeekTests.test_phone_build_review_in_both_league_formats) (superflex=False, width=390)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_actionable_week.py", line 168, in test_phone_build_review_in_both_league_formats
+    self.assertEqual(response.value.status, 200, response.value.text())
+AssertionError: 503 != 200 : {"detail":{"code":"trade_capacity_deferred","message":"Trade work is temporarily paused because safe capacity could not be established. Wait briefly, then retry explicitly; your offer and prepared evidence are unchanged.","retry":"explicit"}}
+
+----------------------------------------------------------------------
+Ran 5 tests in 12.547s
+
+FAILED (failures=4)
