@@ -54,17 +54,23 @@ def _presentation(title: str) -> PagePresentation:
     if "transaction" in normalized:
         return PagePresentation("See what changed across the league and which assets moved.", "League activity", "League", "/league", variant="search")
     if "setting" in normalized:
-        return PagePresentation("Review league rules, synchronization state, and application information.", "League configuration", "Review Sync Status", "/settings#sync-status")
+        from src.ui.league_sync_status import SYNC_STATUS_URL
+        return PagePresentation("Review league rules, synchronization state, and application information.", "League configuration", "Review Sync Status", SYNC_STATUS_URL)
     return PagePresentation("Choose a league page to review your team and its next move.", "League overview", "View teams", "/teams")
 
 
-def page_header(title: str, *, league_name: str, last_updated: str) -> str:
+def page_header(title: str, *, league_name: str, last_updated: str | None) -> str:
     if title == "Home":
         return f'<header class="ds-page-header ds-overview-header" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><h1>Home</h1><span class="ds-context">{escape(league_name)}</span></header>'
     presentation = _presentation(title)
     actions = f'<div class="ds-header-side"><div class="ds-actions"><a class="ds-action primary" href="{escape(presentation.primary_href)}">{escape(presentation.primary_label)}</a><a class="ds-action" href="{escape(presentation.secondary_href)}">{escape(presentation.secondary_label)}</a></div></div>'
     task_first = presentation.variant in {"search", "identity"}
-    return f'''<header class="ds-page-header ds-page-header--{presentation.variant}" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><div><h1>{escape(title)}</h1><details class="ds-page-guide"><summary>How it works</summary><p class="ds-purpose">{escape(presentation.purpose)}</p><div class="ds-context">{escape(league_name)} · {escape(presentation.context)}</div><div class="ds-freshness">League data updated: <b>{escape(readable_time(last_updated))}</b><details class="cx-evidence"><summary>Exact sync time</summary><p>League Sync: <code>{escape(last_updated or "Not recorded")}</code></p></details></div>{actions if task_first else ""}</details></div>{"" if task_first else actions}</header>'''
+    freshness = ""
+    if last_updated is not None:
+        freshness = (f'<div class="ds-freshness">League data updated: <b>{escape(readable_time(last_updated))}</b>'
+                     '<details class="cx-evidence"><summary>Exact sync time</summary>'
+                     f'<p>League Sync: <code>{escape(last_updated or "Not recorded")}</code></p></details></div>')
+    return f'''<header class="ds-page-header ds-page-header--{presentation.variant}" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><div><h1>{escape(title)}</h1><details class="ds-page-guide"><summary>How it works</summary><p class="ds-purpose">{escape(presentation.purpose)}</p><div class="ds-context">{escape(league_name)} · {escape(presentation.context)}</div>{freshness}{actions if task_first else ""}</details></div>{"" if task_first else actions}</header>'''
 
 
 def account_page_header(title: str, *, purpose: str) -> str:

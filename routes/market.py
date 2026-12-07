@@ -536,14 +536,18 @@ def create_market_router(
         try:
             market = model()
         except HTTPException as exc:
-            if exc.status_code != 503 or 'text/html' not in request.headers.get('accept', ''):
+            if not (exc.headers or {}).get('X-DTOS-Market-Refresh') or 'text/html' not in request.headers.get('accept', ''):
                 raise
             from src.platform.market_warming import warming_page
+            from src.core.sync_status import league_update
             selected_state, selected_league, cache = dependencies()
             snapshot = cache.preparation_status(
                 selected_state.get('data') or {}, selected_state, historical_store, selected_league,
             ) if hasattr(cache, 'preparation_status') else None
-            return warming_page(request.url.query, headers=exc.headers, snapshot=snapshot)
+            context = context_resolver() if context_resolver is not None else None
+            return warming_page(request.url.query, headers=exc.headers, snapshot=snapshot,
+                                update=league_update(selected_state, selected_league,
+                                                     runtime=getattr(context, 'runtime', None)))
         selected_state, selected_league, _cache = dependencies()
         data = selected_state.get("data") or {}
         account = current_account()

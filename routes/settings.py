@@ -10,6 +10,10 @@ from fastapi.responses import HTMLResponse
 from app_metadata import BUILD_NUMBER, PRODUCT_VERSION, repository_metadata
 from src.core.history_context.coverage import list_state
 from src.core.history_context.transaction_periods import admitted_metadata, compatible
+from src.core.sync_status import league_update
+from src.platform.league_context import current_league_context
+from src.ui.customer_experience import readable_time
+from src.ui.league_sync_status import league_status_summary, market_status_details
 
 
 EnsureFresh = Callable[[], Awaitable[None]]
@@ -61,27 +65,38 @@ def create_settings_router(
     ensure_fresh: EnsureFresh,
     require_data: RequireData,
     page: PageRenderer,
+    observe_status=None,
 ) -> APIRouter:
     """Create the League Settings router using shared app dependencies."""
     router = APIRouter()
 
     @router.get("/settings", response_class=HTMLResponse)
-    async def settings_page() -> HTMLResponse:
-        await ensure_fresh()
-        data = require_data()
+    async def settings_page(view: str = "") -> HTMLResponse:
+        focus_status = view == "sync"
+        if not focus_status:
+            await ensure_fresh()
+        if observe_status is not None:
+            data, update, prices = observe_status()
+        else:
+            data = {} if focus_status else require_data()
+            context = current_league_context()
+            league_id = str((data.get("league") or {}).get("league_id") or "")
+            update = league_update(context.state if context else {"data": data}, league_id,
+                                   runtime=context.runtime if context else None)
+            prices = None
         branch, commit = repository_metadata()
         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
         scoring_rows = "".join(
             f"<tr><td>{escape(scoring_labels.get(key, str(key).replace("_", " ").title()))}<details><summary>Source key</summary><code>{escape(str(key))}</code></details></td><td>{escape(str(value))}</td></tr>"
-            for key, value in sorted(data["scoring_settings"].items())
+            for key, value in sorted((data.get("scoring_settings") or {}).items())
         )
         setting_rows = "".join(
             f"<tr><td>{escape(str(key))}</td><td>{escape(str(value))}</td></tr>"
-            for key, value in sorted(data["league_settings"].items())
+            for key, value in sorted((data.get("league_settings") or {}).items())
         )
         positions = " ".join(
             f'<span class="pill">{escape(str(position))}</span>'
-            for position in data["roster_positions"]
+            for position in data.get("roster_positions") or ()
         )
         provider_status = (data.get('market_data') or {}).get('provider_status') or {}
         prepared_status = [('Sleeper transactions', _transaction_source_status(data))]
@@ -91,14 +106,29 @@ def create_settings_router(
             f"<tr><th scope='row'>{escape(name)}</th><td>{escape(status)}</td></tr>"
             for name, status in prepared_status
         )
-        body = f"""
+        league_rules = f"""
 <h2>Your league rules</h2>
 <section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p><p class="muted">Rules below belong to the active league.</p></section>
 <div class="grid">
   <div class="card ds-table-wrap"><h3>Scoring Settings</h3><table><tbody>{scoring_rows}</tbody></table></div>
   <details class="card ds-table-wrap"><summary>Additional league settings</summary><h3>League Settings</h3><table><tbody>{setting_rows}</tbody></table></details>
 </div>
-<details class="card" id="sync-status"><summary>Application &amp; source status</summary>
+""" if data else '<p>League rules will appear after a usable league update is available.</p>'
+        previous = '<p>The previous league update failed.</p>' if update.previous_failure else ''
+        market_date = (
+            f' Last compatible Market preparation · {escape(readable_time(prices["updated_at"]))}.'
+            if prices and prices.get("updated_at") else ""
+        )
+        body = f"""
+<details class="card" id="sync-status"{' open' if focus_status else ''}><summary>Sync Status</summary>
+  <h2>{escape(update.league_name)}</h2>
+  {league_status_summary(update, details=True)}{previous}
+  <h3>What you can use</h3>
+  <ul>
+    <li><b>League views.</b> {'You can review saved rosters, lineups and results where evidence is available.' if update.has_data else 'DTOS needs a usable league update to show rosters, lineups and results.'}</li>
+    <li><b>Market prices.</b> {escape(market_status_details(prices))}{market_date} Individual prices have their own source dates.</li>
+    <li><b>Trade search.</b> DTOS checks league evidence and capacity when you start a search.</li>
+  </ul>
   <div class="ds-table-wrap">
     <h3>Application version</h3>
     <table><tbody>
@@ -109,6 +139,7 @@ def create_settings_router(
     </tbody></table>
   </div>
 <div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
+{league_rules}
 """
         return page("League Settings", body)
 

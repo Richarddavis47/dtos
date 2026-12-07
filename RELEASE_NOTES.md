@@ -1,3 +1,8 @@
+## v1.22.94 / build 2309 — League update status across DTOS
+
+- Home, Trade and Market share the active league’s last successful update and show when a newer update is waiting, running or failed.
+- Settings → Sync Status explains which saved views are available, how Market prices are prepared and when Trade checks search capacity.
+
 ## v1.22.93 / build 2308 — Pick watchlist and roster Market history
 
 - Track exact current holdings and original picks held elsewhere from My Team, with verified prior-week tier comparisons where available.

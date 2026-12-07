@@ -28,7 +28,7 @@ MESSAGES = {
     "ready": ("Market is ready", "Compatible Market values are ready for this league."),
     "stale": (
         "Last successful Market available",
-        "The latest league update failed. You can still use the last compatible Market shown below; its preparation date is shown here.",
+        "You can still use the last compatible Market shown below. These prices have their own source dates.",
     ),
 }
 STAGES = {
