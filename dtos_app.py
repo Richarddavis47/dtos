@@ -945,6 +945,10 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         if "<!--home-league-update-->" in body:
             body = body.replace("<!--home-league-update-->", summary, 1)
             error_html = ""
+        elif title == "Trade Center":
+            # Keep the offer and search controls within easy reach on a phone.
+            body += summary
+            error_html = ""
         else:
             error_html = summary
     elif title == "League Settings":
