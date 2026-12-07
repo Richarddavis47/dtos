@@ -7,7 +7,9 @@ from collections import Counter
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from src.core.intelligence.lineup_review import METHOD, manual_substitutions_supported, player_kickoff, timestamp
+from src.core.intelligence.lineup_review import (
+    MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_kickoff, timestamp,
+)
 from src.core.intelligence.season_calendar import season_calendar
 from src.core.trade_intelligence.lineup import BENCH_SLOTS
 from src.core.projection_intelligence.service import projection_row_compatible
@@ -24,14 +26,7 @@ def _processing_time(now, review_days):
     return datetime.combine(review_ends.date() + timedelta(days=1), time.min, pacific)
 
 
-def _unchanged_locked_slots(team, before, after, locks, slots, setting):
-    if not locks:
-        return True
-    if setting != 1:
-        return False
-    starters = team.get('starters') or []
-    if len(starters) != len(slots) or any(pid not in locks for pid in starters if pid != '0'):
-        return False
+def _unchanged_locked_slots(starters, before, after, locks, slots):
     fixed = Counter((pid, slot) for pid, slot in zip(starters, slots) if locks.get(pid) is True)
     return all(
         Counter((e['asset_id'], e['slot']) for e in (phase or {}).get('optimal', {}).get('entries', ())
@@ -84,6 +79,7 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
     owned = {str(p.get('id')): p for rid in teams.values() for p in rosters.get(rid, ())}
     observed = timestamp(evidence.get('observed_at'))
     played = set(evidence.get('played') or ()) if observed and observed <= now else set()
+    fresh_submission = observed is not None and timedelta(0) <= now - observed <= MAX_REVIEW_AGE
     deadline_condition = ' if accepted before the trade deadline' if current == deadline else ' if accepted and processed in time'
 
     def kickoff(week, pid, rows, publication):
@@ -118,7 +114,9 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
         if finished:
             shift = f'Week {current} is complete.'
         elif known_locked:
-            shift = (f'At least one traded player has already played in Week {current}. '
+            played_subject = 'Both traded players have' if len(known_locked) == len(assets) == 2 else (
+                'The traded players have' if len(known_locked) == len(assets) > 2 else 'A traded player has')
+            shift = (f'{played_subject} already played in Week {current}. '
                      'Sleeper keeps those players and their points with the original teams for that week.')
             if known_locked != assets:
                 shift += ' A partial move may still affect this week. A complete split-week comparison could not be verified.'
@@ -137,10 +135,14 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
                 locks = {pid: pid in played or dates[pid] <= clears for pid in involved if dates.get(pid) or pid in played}
                 fully_observed = involved <= locks.keys()
                 locked = any(locks.values())
-                if fully_observed and _unchanged_locked_slots(submitted, current_rows.get('pre'),
-                        current_rows.get('post'), locks if locked else {}, slots, settings.get('bench_lock')):
+                starters = submitted.get('starters') or []
+                nonempty = [pid for pid in starters if pid != '0']
+                fixed_slots_known = (fresh_submission and settings.get('bench_lock') == 1
+                                     and len(starters) == len(slots) and len(set(nonempty)) == len(nonempty))
+                if fully_observed and (not locked or (fixed_slots_known and _unchanged_locked_slots(
+                        starters, current_rows.get('pre'), current_rows.get('post'), locks, slots))):
                     side.update(state='possible', reason=f'Week {current} could be affected{deadline_condition}. The compared assignments respect the recorded kickoff locks.')
-                elif fully_observed and locked and len(submitted.get('starters') or []) == len(slots):
+                elif fully_observed and locked and fixed_slots_known:
                     shift = (f'Week {current} has locked players or slots this lineup comparison would have to change. '
                              'A different legal move this week could still be possible.')
                 else:

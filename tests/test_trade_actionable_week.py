@@ -123,6 +123,21 @@ class ActionableTradeWeekTests(unittest.TestCase):
         self.assertIn('processing would miss', delayed['decision_context']['lineup_timing']['sides']['active']['reason'])
         self.assertEqual(allowed['market_evidence'], delayed['market_evidence'])
 
+    def test_locked_slot_needs_current_submitted_evidence(self):
+        f = self.fixture(superflex=False, played=False)
+        weekly = f.data['season_matchups']['weeks']['13']
+        weekly['rows'][0]['starters'] = ['b', BIJAN, '0']
+        weekly['rows'][1]['starters'] = ['d', 'i', 'j']
+        schedule = f.data['team_strength']['lineup_review_schedule']
+        schedule['games']['13:BUF']['kickoff'] = (OBSERVED - timedelta(hours=1)).isoformat()
+        result = self.evaluate(f)
+        self.assertEqual(self.lead(result)['weeks'], [14])
+        self.assertIn('locked players or slots', result['decision_context']['lineup_timing']['sides']['active']['reason'])
+        weekly['observed_at'] = (OBSERVED - timedelta(minutes=16)).isoformat()
+        result = self.evaluate(f)
+        self.assertEqual(self.lead(result)['weeks'], [13])
+        self.assertEqual(result['decision_context']['lineup_timing']['sides']['active']['state'], 'unverified')
+
     def test_missing_timing_is_conditional_and_rollover_closes_deadline(self):
         f = self.fixture(played=False, kickoff=False, current=14)
         self.assertEqual(self.evaluate(f)['decision_context']['lineup_timing']['sides']['active']['state'], 'closed')
