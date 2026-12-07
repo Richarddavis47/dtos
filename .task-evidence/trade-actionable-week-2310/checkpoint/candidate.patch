@@ -316,10 +316,10 @@ index 83e2141..844bff7 100644
              == before["evidence"]["conclusion_state"]
 diff --git a/src/core/trade_intelligence/actionable_week.py b/src/core/trade_intelligence/actionable_week.py
 new file mode 100644
-index 0000000..43bba31
+index 0000000..e1ccdc7
 --- /dev/null
 +++ b/src/core/trade_intelligence/actionable_week.py
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,165 @@
 +"""Sleeper's acceptance window and package-local lineup timing.
 +
 +The published weekly optima do not simulate a split trade midweek. Only use them
@@ -410,8 +410,10 @@ index 0000000..43bba31
 +            return None
 +        return player_kickoff(data, schedule, week, pid, row, owned.get(pid) or {})
 +
-+    def future_start():
++    def future_start(roster_id):
 +        for week in later:
++            if prepared_week(week, roster_id).get('postseason') == 'bye':
++                continue
 +            published = service.week_snapshot(week, generation_snapshot=snapshot) if schedule_ok and assets else None
 +            dates = [kickoff(week, pid, (published or {}).get('players') or {}, published or {}) for pid in assets]
 +            if clears is not None and any(date is not None and date <= clears for date in dates):
@@ -419,8 +421,8 @@ index 0000000..43bba31
 +            return week
 +        return None
 +
-+    next_week = None
 +    for label, rid in teams.items():
++        roster_id = int(rid)
 +        side = {'week': current, 'state': 'unverified',
 +                'reason': 'Trade processing or lineup locks could not be verified. These lineup effects are conditional.'}
 +        result['sides'][label] = side
@@ -433,7 +435,9 @@ index 0000000..43bba31
 +        known_locked = assets & played
 +        finished = type(completed) is int and completed >= current
 +        shift = None
-+        if finished:
++        if prepared_week(current, roster_id).get('postseason') == 'bye':
++            shift = f'This team has a confirmed Week {current} playoff bye and no matchup that week.'
++        elif finished:
 +            shift = f'Week {current} is complete.'
 +        elif known_locked:
 +            played_subject = 'Both traded players have' if len(known_locked) == len(assets) == 2 else (
@@ -470,19 +474,16 @@ index 0000000..43bba31
 +                else:
 +                    side['reason'] = f'DTOS could not verify that both Week {current} lineups respect the submitted slots and kickoff locks. Those effects are conditional.'
 +        if shift:
-+            if next_week is None:
-+                next_week = future_start()
++            next_week = future_start(roster_id)
 +            later_reason = (f' Week {next_week} is the first full-package planning week{deadline_condition}.'
 +                            if next_week else ' No later lineup week could be verified.')
 +            if not basic or clears is None:
 +                later_reason += ' Trade processing settings could not be confirmed.'
 +            side.update(week=next_week, state='later' if next_week else 'no_week', reason=shift + later_reason)
 +        if side['week'] and any(side['week'] in group for group in calendar.get('playoff_rounds') or []):
-+            opponent = prepared_week(side['week'], int(rid)).get('postseason')
++            opponent = prepared_week(side['week'], roster_id).get('postseason')
 +            if opponent == 'pending':
 +                side['reason'] += ' Playoff opponent pending. Roster effects are shown without a head-to-head estimate.'
-+            elif opponent == 'bye':
-+                side['reason'] += ' This team has a confirmed playoff bye. The numbers describe roster strength only.'
 +    return result
 diff --git a/src/core/trade_intelligence/capital_assessment.py b/src/core/trade_intelligence/capital_assessment.py
 index 92ac9c0..fe0727f 100644
@@ -778,10 +779,10 @@ index 752a583..df4b89a 100644
      if (!e.explanation_html) return [];
 diff --git a/tests/test_trade_actionable_week.py b/tests/test_trade_actionable_week.py
 new file mode 100644
-index 0000000..72b9719
+index 0000000..6afe305
 --- /dev/null
 +++ b/tests/test_trade_actionable_week.py
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,224 @@
 +"""Sleeper-scoped timing and matched responsive trade review replays."""
 +import asyncio
 +from datetime import datetime, timedelta, timezone
@@ -803,7 +804,7 @@ index 0000000..72b9719
 +
 +class ActionableTradeWeekTests(unittest.TestCase):
 +    def fixture(self, *, superflex=True, current=13, deadline=13, review=0,
-+                played=True, kickoff=True, missing_week=False):
++                played=True, kickoff=True, missing_week=False, bracket=()):
 +        f = rendered_fixture.DecisionHTTPBrowserTests()
 +        f.setUp()
 +        self.addCleanup(f.doCleanups)
@@ -874,8 +875,8 @@ index 0000000..72b9719
 +                     players_points={pid: points for pid, points in ((BIJAN, 15.2), (BURROW, 10.24))
 +                                     if pid in ids and played}, points=92.7 if rid == 1 else 169.82)
 +                for rid, ids in enumerate(roster_ids, 1)]
-+        async def archived(_):
-+            return []
++        async def archived(path):
++            return list(bracket) if path.endswith('/winners_bracket') else []
 +        data['season_matchups'] = asyncio.run(prepare_season_matchups(
 +            league, current, rows, archived, observed_at=(OBSERVED - timedelta(minutes=1)).isoformat()))
 +        if os.environ.get('DTOS_ACTIONABLE_WEEK_BASELINE') != '1':
@@ -930,6 +931,22 @@ index 0000000..72b9719
 +        self.assertEqual(unknown['decision_context']['lineup_timing']['sides']['active']['state'], 'unverified')
 +        from services.matchup_season import trade_timing_evidence
 +        self.assertFalse(trade_timing_evidence(f.data, 14).get('played'))
++
++    def test_confirmed_playoff_bye_shifts_only_one_side(self):
++        bracket = [
++            {'r': 1, 'm': 1, 't1': 2, 't2': 3},
++            {'r': 1, 'm': 2, 't1': 4, 't2': 5},
++            {'r': 2, 'm': 3, 't1': 1, 't2_from': {'w': 1}},
++            {'r': 2, 'm': 4, 't1': 6, 't2_from': {'w': 2}},
++        ]
++        f = self.fixture(played=False, current=14, deadline=16, bracket=bracket)
++        result = self.evaluate(f)
++        self.assertEqual(self.lead(result)['weeks'], [15])
++        self.assertEqual(self.lead(result, 'partner')['weeks'], [14])
++        timing = result['decision_context']['lineup_timing']['sides']
++        self.assertIn('confirmed Week 14 playoff bye', timing['active']['reason'])
++        self.assertNotIn('opponent pending', timing['partner']['reason'])
++        self.assertNotIn(14, result['dimensions']['strategic_fit']['active']['production_evidence']['weeks_counted_once'])
 +
 +    def test_missing_week_is_not_replaced_with_a_later_projection(self):
 +        f = self.fixture(missing_week=True)
