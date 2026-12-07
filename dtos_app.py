@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 
 from src.core.sync_status import league_update, synchronization_warning
-from src.ui.league_sync_status import league_status_summary
+from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
 from src.ui.customer_experience import readable_time
 
 from app_metadata import APPLICATION_NAME, VERSION
@@ -896,11 +896,8 @@ CSS += """
 button,input,select,textarea{font:inherit}
 input,select,textarea{min-height:42px;background:var(--surface-0);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 11px}
 label{color:var(--muted);font-size:12px;font-weight:750}
-.league-sync-summary{margin:.65rem 0;color:var(--muted);overflow-wrap:anywhere}
-.league-sync-summary p{margin:.2rem 0}
-.league-sync-summary b{color:var(--text)}
-.league-sync-summary a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:.4rem;text-decoration:underline;color:var(--accent)}
 """
+CSS += LEAGUE_SYNC_STATUS_CSS
 
 
 def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLResponse:

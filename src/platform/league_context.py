@@ -16,7 +16,7 @@ from src.core.league_runtime import (
     LeagueRuntimeNotFound, LeagueRuntimeDeferred,
 )
 from src.core.sync_status import LeagueUpdate, league_update
-from src.ui.league_sync_status import league_status_summary
+from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
 
 _CURRENT_CONTEXT: ContextVar[CanonicalLeagueContext | None] = ContextVar(
     "dtos_canonical_league_context", default=None,
@@ -115,7 +115,7 @@ def unavailable_league_page(scope: dict[str, Any], *, status: int, deferred: boo
     return HTMLResponse(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>League data unavailable · DTOS</title><style>' + DESIGN_SYSTEM_CSS +
+        '<title>League data unavailable · DTOS</title><style>' + DESIGN_SYSTEM_CSS + LEAGUE_SYNC_STATUS_CSS +
         'body{margin:0;background:var(--background,#141617);color:var(--text,#f1f5f3);font:16px system-ui}'
         'main{max-width:640px;margin:auto;padding:24px 16px;box-sizing:border-box;overflow-wrap:anywhere}'
         'h1{font-size:clamp(26px,7vw,32px);line-height:1.2}'

@@ -9,7 +9,7 @@ from starlette.background import BackgroundTask
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 from src.core.sync_status import LeagueUpdate, league_update
-from src.ui.league_sync_status import league_status_summary
+from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
 
 MARKET_WARMING_DETAIL = (
     "Asset Market generation is building safely in the background; retry shortly."
@@ -33,7 +33,7 @@ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
     return HTMLResponse(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<title>Market is preparing · DTOS</title><style>' + DESIGN_SYSTEM_CSS +
+        '<title>Market is preparing · DTOS</title><style>' + DESIGN_SYSTEM_CSS + LEAGUE_SYNC_STATUS_CSS +
         'body{color:var(--text-primary);margin:0}'
         'main{max-width:640px;margin:auto;padding:24px 16px;box-sizing:border-box;overflow-wrap:anywhere}'
         '.preparation-detail{color:var(--text-secondary)}'
@@ -42,7 +42,6 @@ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
         'a:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}</style>' + navigation_head +
         '<script src="/static/js/market_preparation.js" defer></script></head>'
         '<body><main id="market-preparation">' + heading +
-        (league_status_summary(update) if update else "") +
         '<div role="status" aria-live="polite" aria-atomic="true" id="market-preparation-status">'
         f'<p id="market-preparation-message">{escape(status["message"])}</p>'
         f'<p class="preparation-detail" id="market-preparation-stage">{escape(status["stage"])}</p></div>'
@@ -51,7 +50,8 @@ def warming_page(query: str = "", *, headers: dict[str, str] | None = None,
         '<nav class="recovery-actions" aria-label="Market recovery">'
         f'<a id="market-preparation-retry" class="ds-action primary" href="{escape(href, quote=True)}">Try Market again</a>'
         '<a class="ds-action" href="/">Home</a><a class="ds-action" href="/teams">My Team</a>'
-        '</nav><details><summary>About Market preparation</summary><p>Only compatible prepared prices are displayed. '
+        '</nav>' + (league_status_summary(update) if update else "") +
+        '<details><summary>About Market preparation</summary><p>Only compatible prepared prices are displayed. '
         'No missing prices are replaced with zero. Custom ranking setup or asset-specific limitations are separate from overall Market readiness.</p></details>'
         '<noscript><p>Automatic completion checks need JavaScript. Use Try Market again to check manually.</p></noscript></main></body></html>',
         status_code=503, headers={**(headers or {}), 'Cache-Control': 'no-store'},

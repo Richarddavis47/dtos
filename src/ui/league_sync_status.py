@@ -6,6 +6,12 @@ from src.ui.customer_experience import readable_time
 
 SYNC_STATUS_URL = "/settings?view=sync#sync-status"
 TRADE_STATUS = "Trade search checks availability when you start."
+LEAGUE_SYNC_STATUS_CSS = """
+.league-sync-summary{margin:.65rem 0;color:var(--muted,var(--text-secondary));overflow-wrap:anywhere}
+.league-sync-summary p{margin:.2rem 0}
+.league-sync-summary b{color:var(--text,var(--text-primary))}
+.league-sync-summary a{display:inline-flex;align-items:center;min-height:44px;margin-inline-start:.4rem;text-decoration:underline;color:var(--accent,var(--accent-primary))}
+"""
 STATUS_LABELS = {
     "available": "League data is available.",
     "saved": "Using your last league update.",
