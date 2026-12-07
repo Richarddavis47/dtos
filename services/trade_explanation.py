@@ -195,6 +195,9 @@ def trade_explanation(result: dict, *, league_id: str, _admissions=None) -> Expl
         for horizon, title in HORIZONS.items():
             row = (strategy.get('horizons') or {}).get(horizon) or {}
             admitted = lineup_comparisons(result, side, _admissions=admissions).get(horizon) or {}
+            if horizon == 'current_week' and admitted.get('weeks') and admitted['weeks'] != [
+                    (result.get('multi_horizon_impact') or {}).get('current_week')]:
+                title = 'Selected week'
             value = admitted.get('delta')
             weeks = ', '.join(map(str, admitted.get('weeks') or []))
             title += (' · Season ' + str(admitted['season']) if admitted.get('season') else '') + (' · weeks ' + weeks if weeks else '')

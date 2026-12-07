@@ -75,11 +75,13 @@
       return stop('incompatible', 'The recorded before-trade lineup totals differ; keeping the roster is not the same baseline.');
     for (const [index, entry] of entries.entries()) {
       const row = periods[index];
+      const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.active;
+      const assessedWeek = timing ? timing.week : entry.baseline.week;
       if (row.state !== 'supported' || ![row.pre_total, row.post_total, row.delta].every(number))
         return {...stop('incomplete', 'A complete, nonprovisional legal-lineup comparison is not supported for every offer. Supported individual effects remain separate; missing evidence is not zero.'), shared_identity: true};
       if (!Array.isArray(weeks) || !weeks.length || weeks.some(w => !Number.isInteger(w) || w < 1 || w > 22) ||
           new Set(weeks).size !== weeks.length ||
-          (window === 'current_week' && (weeks.length !== 1 || String(weeks[0]) !== String(entry.baseline.week))) ||
+          (window === 'current_week' && (weeks.length !== 1 || String(weeks[0]) !== String(assessedWeek))) ||
           Math.abs(row.post_total - row.pre_total - row.delta) > 1e-8)
         return stop('unknown', 'The recorded lineup totals, week and change cannot be reconciled.');
     }
@@ -88,7 +90,7 @@
       reason: 'Same recorded roster baseline, scoring, week and projection generation. ' +
         (retained ? 'Retained evidence · NOT REVALIDATED. ' : '') +
         'These are projections at assessment time, not a new evaluation or a guarantee of current availability.',
-      baseline: periods[0].pre_total, week: first.baseline.week, season: first.baseline.season, weeks};
+      baseline: periods[0].pre_total, week: weeks[0], season: first.baseline.season, weeks};
   }
 
   function targetCompatibility(entries, current, basis, window) {
@@ -266,6 +268,8 @@
         'Week ' + individual.week + ' lineup change vs keeping the roster: ' + signed(s.lineup.delta) + ' projected points.', 'tw-comparison-gain'),
         node('p', points(individual.baseline) + ' → ' + points(s.lineup.post_total) + ' optimal-lineup points.'));
       else out.append(node('p', 'Shared lineup comparison withheld. Original results below remain separate recorded evidence.', 'tw-drawback'));
+      const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.active;
+      if (timing?.reason) out.append(node('p', timing.reason, 'tw-timing-note'));
       for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
         out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
         for (const item of entry.assets[side]) {

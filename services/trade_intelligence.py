@@ -490,6 +490,10 @@ def evaluate_trade_request(
         evaluation.setdefault('dimensions', {})['roster_diagnostics'] = diagnostic
         active_diagnostic = diagnostic['sides']['active']
         partner_diagnostic = diagnostic['sides']['partner']
+        timing = (horizon_impact or {}).get('timing') or {}
+        timing_sides = timing.get('sides') or {}
+        same_opening_week = {side: (side not in timing_sides or timing_sides[side].get('week') == timing.get('source_week'))
+                             for side in ('active', 'partner')}
         from src.core.gm_behavioral_intelligence.diagnostics import partner_context
         partner_history = partner_context(prepared_context.league_observations, partner_id,
             partner_diagnostic, (asset.position for asset in proposal.assets_sent if asset.position))
@@ -498,14 +502,15 @@ def evaluate_trade_request(
             prepared_context.behavior_by_roster.get(str(partner_id)))
         evaluation['dimensions']['league_partner_context'] = partner_history
         evaluation['why_this_partner'] = partner_history.get('short_summary') or partner_history['summary']
-        if active_diagnostic['coverage'] == 'supported current week' and active_diagnostic['need_positions_received']:
+        if same_opening_week['active'] and active_diagnostic['coverage'] == 'supported current week' and active_diagnostic['need_positions_received']:
             evaluation['why_you_would_do_it'] = (evaluation.get('why_you_would_do_it') or '') + ' Addresses supported ' + ', '.join(active_diagnostic['need_positions_received']) + ' lineup/depth context; package effects remain separate.'
         qualifications = active_diagnostic.get('evidence', {}).get('limitations') or []
-        if qualifications:
+        if qualifications and same_opening_week['active']:
             evidence = active_diagnostic['evidence']
             from src.ui.intelligence_presentation import projection_evidence_summary
             evaluation['why_you_would_do_it'] = (evaluation.get('why_you_would_do_it') or '') + ' ' + projection_evidence_summary(evidence, concise=True)
-        evaluation['counterparty_summary'] = (evaluation.get('counterparty_summary') or '') + ' ' + partner_diagnostic['summary']
+        if same_opening_week['partner']:
+            evaluation['counterparty_summary'] = (evaluation.get('counterparty_summary') or '') + ' ' + partner_diagnostic['summary']
     except Exception as exc:
         # Once input/ownership checks passed, an evaluator exception is not a
         # stale proposal and must not expose internal exception text to users.
@@ -802,7 +807,8 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
         production, week = partner_production(current)
         comparable = bool(prior['weeks_counted_once'] and prior['weeks_counted_once'] == production['weeks_counted_once']
                           and prior['mean_weekly_delta'] is not None and production['mean_weekly_delta'] is not None)
-        weekly_comparable = prior_selected is not None and week.get('delta') is not None
+        weekly_comparable = (prior_selected is not None and week.get('delta') is not None
+                             and prior_week.get('weeks_requested') == week.get('weeks_requested'))
         if partner_loss and (not comparable
                              or production['mean_weekly_delta'] - prior['mean_weekly_delta'] < prior['material_weekly_threshold']
                              or (prior_week_loss and (not weekly_comparable or week['delta'] - prior_selected < week_threshold))):
@@ -897,7 +903,9 @@ def _walk_away_checks(data, payload, workspace, evidence, reader, boundary):
         response['quiet_state'] = str(exc)
         return finish('MISSING_REQUIRED_EVIDENCE')
     inputs = before['provenance']['inputs']
-    week = (inputs.get('projection_evidence') or {}).get('week')
+    timing = (before.get('decision_context') or {}).get('lineup_timing') or {}
+    active_timing = (timing.get('sides') or {}).get('active')
+    week = active_timing.get('week') if active_timing else (inputs.get('projection_evidence') or {}).get('week')
     decision = before['decision_context']
     response.update(evaluation={'provenance': {'inputs': inputs}},
                     current_verdict=decision['final_decision']['headline'], strategy=decision['strategy']['resolved'])
@@ -1250,6 +1258,7 @@ def assist_trade_request(data: dict[str, Any], payload: dict[str, Any]) -> dict[
             current, original = near(result), near(original_result)
             comparable = [(current.get(h) or {}, original.get(h) or {}) for h in ('current_week', 'next_n')]
             if (any(a.get('availability') != 'complete' or b.get('availability') != 'complete'
+                    or a.get('weeks_requested') != b.get('weeks_requested')
                     or a.get('delta') is None or b.get('delta') is None for a, b in comparable)
                     or not any(a['delta'] > b['delta'] for a, b in comparable)
                     or any(a['delta'] < b['delta'] for a, b in comparable)):
@@ -1607,10 +1616,13 @@ def _with_lineup_details(data, response, reader):
 class _SearchProjectionReader:
     """Request-local immutable-generation reads; no cross-search cache/storage."""
     def __init__(self, service, *, reuse_scope=None, defer_lineup_details=False):
+        from datetime import datetime, timezone
         from src.core.intelligence import SearchLineupMemo
         self.service = service
         self.pinned = service.snapshot()
         self.weeks = {}
+        self.timing_observed_at = datetime.now(timezone.utc)
+        self.timing_evidence = {}
         self.defer_lineup_details = defer_lineup_details
         self.lineup_memo = SearchLineupMemo(reuse_scope if reuse_scope is not None else object())
         self.lineup_solver = self.lineup_memo.solve

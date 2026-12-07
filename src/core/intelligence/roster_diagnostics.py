@@ -1158,6 +1158,19 @@ def package_diagnostics(
             or (side.get("weekly") or {}).get(str(week))
             or {}
         )
+        timing = (((impact or {}).get('timing') or {}).get('sides') or {}).get(label) or {}
+        selected = timing.get('week', week)
+        if selected != week:
+            selected_row = (side.get('weekly') or {}).get(selected) or {}
+            for phase in ('pre', 'post'):
+                observation = selected_row.get(phase) or {}
+                if (observation.get('reserve_capacity') or {}).get('qualification', {}).get('conclusion_state') != 'current':
+                    post_evidence['conclusion_state'] = 'provisional'
+            pre_selected = ((selected_row.get('pre') or {}).get('optimal') or {}).get('projected_points')
+            post_selected = ((selected_row.get('post') or {}).get('optimal') or {}).get('projected_points')
+        else:
+            pre_selected = ((weekly.get('pre') or {}).get('optimal') or {}).get('projected_points')
+            post_selected = ((weekly.get('post') or {}).get('optimal') or {}).get('projected_points')
         canonical_pre = ((weekly.get("pre") or {}).get("optimal") or {}).get(
             "projected_points"
         )
@@ -1206,8 +1219,8 @@ def package_diagnostics(
             ],
             "numeric_impact_state": "unsupported"
             if not post_evidence["calculation_supported"]
-            or canonical_pre is None
-            or canonical_post is None
+            or pre_selected is None
+            or post_selected is None
             else "supported"
             if post_evidence["conclusion_state"]
             == before["evidence"]["conclusion_state"]
