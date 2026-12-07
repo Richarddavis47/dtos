@@ -22,3 +22,9 @@ The matchup settings, player scores and exact pick ledger were read from public 
 - [Sleeper trade deadline](https://support.sleeper.com/en/articles/2435411-when-is-my-trade-deadline)
 - [Sleeper processing and review period](https://support.sleeper.com/en/articles/3188802-how-to-trade)
 - [Prior exact-pick Market trace](https://github.com/Richarddavis47/dtos/blob/4cc0e05f2afb541d053ca5ac6bdb8fb2cc2c5852/.task-evidence/custom-price-recovery-2305/replay-2304.json)
+
+## Restored review check
+
+The superseded hosted Public Welcome Browser job ran 423 tests and failed four widths of the restored Trade Review journey. The current-week number (6.31) survived, but shared JavaScript had replaced its “Current week” label even when the evaluation had no shifted week. The corrected review retains that label and names the actual week for shifted assessments. The same existing preview, reload and adopt test passed with all eight subcases, and its original assertions are unchanged. The failing hosted log and artifact are preserved separately.
+
+- [Superseded failing Public Welcome Browser job](https://github.com/Richarddavis47/dtos/actions/runs/47898968587/job/146909049784)

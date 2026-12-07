@@ -673,7 +673,7 @@ index dae9342..fbe4301 100644
          out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
          for (const item of entry.assets[side]) {
 diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
-index 752a583..df4b89a 100644
+index 752a583..af2c9d9 100644
 --- a/static/js/trade_workspace.js
 +++ b/static/js/trade_workspace.js
 @@ -717,32 +717,25 @@
@@ -724,16 +724,21 @@ index 752a583..df4b89a 100644
      }
      let selectedValueComplete = complete, selectedValueDifference = difference;
      if (valuationMode === 'custom') {
-@@ -1478,7 +1471,7 @@
+@@ -1478,7 +1471,12 @@
          out.append(node('small', 'Next-N and longer-period changes are totals across the listed weeks, not per-week averages.'));
        for (const [key, horizon] of Object.entries(horizons)) {
          if (!horizon || typeof horizon !== 'object') continue;
 -        const label = {current_week: 'Current week', next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
-+        const label = {current_week: 'First week assessed', next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
++        const sourceWeek = e.decision_context?.lineup_timing?.source_week;
++        const assessedWeek = horizon.weeks?.[0];
++        const opening = sourceWeek && sourceWeek !== assessedWeek
++          ? assessedWeek ? 'Week ' + assessedWeek : 'First week assessed'
++          : 'Current week';
++        const label = {current_week: opening, next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
          out.append(node('p', `${title} · ${label}: ${displayPoints(horizon.delta)}`),
            node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Source-qualified optimal before versus optimal after; availability remains conditional where stated.' : 'A complete source-compatible comparison cannot be verified.'}`));
          if (retained && horizon.pre_total != null && horizon.post_total != null)
-@@ -2057,17 +2050,41 @@
+@@ -2057,17 +2055,41 @@
        : e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'method not recorded';
      return (personal ? 'Your Custom values · ' + method : 'Neutral Market') + ': ' + side('sent') + ' sent / ' + side('received') + ' received';
    }
