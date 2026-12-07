@@ -2075,7 +2075,7 @@
       const verified = period && ['supported', 'provisional'].includes(period.state) && typeof period.delta === 'number' && Number.isFinite(period.delta);
       const status = timing.sides?.[side];
       const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : status?.week ? 'Week ' + status.week
-        : !status && selectedWeek ? 'Week ' + selectedWeek : 'First week assessed';
+        : !status && selectedWeek ? 'Week ' + selectedWeek : status ? 'First week assessed' : 'Selected week';
       const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
         : status?.state === 'closed' || status?.state === 'no_week' ? 'No actionable lineup week was established.'
         : week + ': ' + ((status && lineupReason(decision.remaining_lineup_points?.sides?.[side]?.selected_reason))
