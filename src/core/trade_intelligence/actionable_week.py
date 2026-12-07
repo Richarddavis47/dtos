@@ -88,8 +88,10 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
             return None
         return player_kickoff(data, schedule, week, pid, row, owned.get(pid) or {})
 
-    def future_start():
+    def future_start(roster_id):
         for week in later:
+            if prepared_week(week, roster_id).get('postseason') == 'bye':
+                continue
             published = service.week_snapshot(week, generation_snapshot=snapshot) if schedule_ok and assets else None
             dates = [kickoff(week, pid, (published or {}).get('players') or {}, published or {}) for pid in assets]
             if clears is not None and any(date is not None and date <= clears for date in dates):
@@ -97,8 +99,8 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
             return week
         return None
 
-    next_week = None
     for label, rid in teams.items():
+        roster_id = int(rid)
         side = {'week': current, 'state': 'unverified',
                 'reason': 'Trade processing or lineup locks could not be verified. These lineup effects are conditional.'}
         result['sides'][label] = side
@@ -111,7 +113,9 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
         known_locked = assets & played
         finished = type(completed) is int and completed >= current
         shift = None
-        if finished:
+        if prepared_week(current, roster_id).get('postseason') == 'bye':
+            shift = f'This team has a confirmed Week {current} playoff bye and no matchup that week.'
+        elif finished:
             shift = f'Week {current} is complete.'
         elif known_locked:
             played_subject = 'Both traded players have' if len(known_locked) == len(assets) == 2 else (
@@ -148,17 +152,14 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
                 else:
                     side['reason'] = f'DTOS could not verify that both Week {current} lineups respect the submitted slots and kickoff locks. Those effects are conditional.'
         if shift:
-            if next_week is None:
-                next_week = future_start()
+            next_week = future_start(roster_id)
             later_reason = (f' Week {next_week} is the first full-package planning week{deadline_condition}.'
                             if next_week else ' No later lineup week could be verified.')
             if not basic or clears is None:
                 later_reason += ' Trade processing settings could not be confirmed.'
             side.update(week=next_week, state='later' if next_week else 'no_week', reason=shift + later_reason)
         if side['week'] and any(side['week'] in group for group in calendar.get('playoff_rounds') or []):
-            opponent = prepared_week(side['week'], int(rid)).get('postseason')
+            opponent = prepared_week(side['week'], roster_id).get('postseason')
             if opponent == 'pending':
                 side['reason'] += ' Playoff opponent pending. Roster effects are shown without a head-to-head estimate.'
-            elif opponent == 'bye':
-                side['reason'] += ' This team has a confirmed playoff bye. The numbers describe roster strength only.'
     return result

@@ -19,7 +19,7 @@ OBSERVED = datetime(2026, 12, 7, 18, tzinfo=timezone.utc)
 
 class ActionableTradeWeekTests(unittest.TestCase):
     def fixture(self, *, superflex=True, current=13, deadline=13, review=0,
-                played=True, kickoff=True, missing_week=False):
+                played=True, kickoff=True, missing_week=False, bracket=()):
         f = rendered_fixture.DecisionHTTPBrowserTests()
         f.setUp()
         self.addCleanup(f.doCleanups)
@@ -90,8 +90,8 @@ class ActionableTradeWeekTests(unittest.TestCase):
                      players_points={pid: points for pid, points in ((BIJAN, 15.2), (BURROW, 10.24))
                                      if pid in ids and played}, points=92.7 if rid == 1 else 169.82)
                 for rid, ids in enumerate(roster_ids, 1)]
-        async def archived(_):
-            return []
+        async def archived(path):
+            return list(bracket) if path.endswith('/winners_bracket') else []
         data['season_matchups'] = asyncio.run(prepare_season_matchups(
             league, current, rows, archived, observed_at=(OBSERVED - timedelta(minutes=1)).isoformat()))
         if os.environ.get('DTOS_ACTIONABLE_WEEK_BASELINE') != '1':
@@ -146,6 +146,22 @@ class ActionableTradeWeekTests(unittest.TestCase):
         self.assertEqual(unknown['decision_context']['lineup_timing']['sides']['active']['state'], 'unverified')
         from services.matchup_season import trade_timing_evidence
         self.assertFalse(trade_timing_evidence(f.data, 14).get('played'))
+
+    def test_confirmed_playoff_bye_shifts_only_one_side(self):
+        bracket = [
+            {'r': 1, 'm': 1, 't1': 2, 't2': 3},
+            {'r': 1, 'm': 2, 't1': 4, 't2': 5},
+            {'r': 2, 'm': 3, 't1': 1, 't2_from': {'w': 1}},
+            {'r': 2, 'm': 4, 't1': 6, 't2_from': {'w': 2}},
+        ]
+        f = self.fixture(played=False, current=14, deadline=16, bracket=bracket)
+        result = self.evaluate(f)
+        self.assertEqual(self.lead(result)['weeks'], [15])
+        self.assertEqual(self.lead(result, 'partner')['weeks'], [14])
+        timing = result['decision_context']['lineup_timing']['sides']
+        self.assertIn('confirmed Week 14 playoff bye', timing['active']['reason'])
+        self.assertNotIn('opponent pending', timing['partner']['reason'])
+        self.assertNotIn(14, result['dimensions']['strategic_fit']['active']['production_evidence']['weeks_counted_once'])
 
     def test_missing_week_is_not_replaced_with_a_later_projection(self):
         f = self.fixture(missing_week=True)
