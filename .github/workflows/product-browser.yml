@@ -185,7 +185,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - name: Fetch the exact prior publisher source
+        run: git fetch --no-tags --depth=1 origin tag v1.21.34
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -208,7 +211,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+      - name: Fetch the exact prior publisher source
+        run: git fetch --no-tags --depth=1 origin 93c74af40952e906fecfac570454739239196289
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

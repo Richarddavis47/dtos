@@ -252,8 +252,7 @@
       handle.disabled ||= !editable; handle.classList.add('personal-drag'); handle.draggable = !handle.disabled; handle.dataset.dragHandle = id; header.append(handle);
       const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
       const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
-      const rankText = rankLabel != null ? rankLabel + '.' : row.personal_rank != null ? `Saved #${row.personal_rank} ·` : 'Unranked';
-      const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankText} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
+      const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
       const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : row.personal_value_reason ? 'Personal value depends on missing prices' : 'Personal value needs evidence') : 'Create rankings to personalize')); identity.append(values);
       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
