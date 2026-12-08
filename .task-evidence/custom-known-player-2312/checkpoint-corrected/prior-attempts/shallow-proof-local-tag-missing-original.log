@@ -1,0 +1,17 @@
+From https://github.com/Richarddavis47/dtos
+ * branch            4bec1830980ed0119352e864305a62836cc1bcb3 -> FETCH_HEAD
+4bec1830980ed0119352e864305a62836cc1bcb3 8f3ac5fb40f5eecfd3c2338dd703f87f160cd6f5 8.224
+From https://github.com/Richarddavis47/dtos
+ * [new tag]         v1.21.34   -> v1.21.34
+fatal: ambiguous argument 'v1.21.34^{tree}': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+Traceback (most recent call last):
+  File "<stdin>", line 21, in <module>
+  File "<stdin>", line 11, in run
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['git', '-C', '/workspace/dtos', 'rev-parse', 'v1.21.34^{tree}']' returned non-zero exit status 128.
