@@ -206,6 +206,66 @@ class TradeTimeMarketEvidenceTests(unittest.TestCase):
         for points in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['side_totals'].values():
             self.assertIn(f'received {points:g} Market points', response.text)
 
+    def test_day_traders_five_assets_keep_current_and_pretrade_clocks_independent(self):
+        from services.home_trade_news import build_news, recent_candidates
+        from src.core.valuation.normalization import prepare_market_normalization
+        from src.ui.home_trade_news import render_news
+        from tests.test_home_trade_news import fixture as current_market_fixture
+
+        # Exact public Sleeper identities from Day Traders Week 13. The two
+        # Market publications are synthetic and use separate clocks.
+        trade_id = '1434302289622859776'
+        picks = (('2027', 2, 6), ('2028', 2, 6), ('2029', 1, 6), ('2028', 3, 7))
+        raw = dict(transaction_id=trade_id, type='trade', status='complete',
+                   status_updated=1796327127449, roster_ids=[6, 10],
+                   adds={'13345': 6}, drops={'13345': 10}, draft_picks=[
+            dict(season=season, round=round_number, roster_id=original,
+                 owner_id=10, previous_owner_id=6)
+            for season, round_number, original in picks
+        ])
+        facts = deepcopy(self.f.fixture.sources[0])
+        facts['transactions']['13'] = [raw]
+        data = self.f.data
+        data.update(week=13, transactions=[raw], season_transactions={'13': [raw]})
+        next(team for team in data['teams'] if team['roster_id'] == 6)['team_name'] = 'Markgus13'
+        next(team for team in data['teams'] if team['roster_id'] == 10)['team_name'] = 'Connecticut Clams'
+        self.f.publish(facts)
+        dossier = self.f.graph().trade_dossier(trade_id)
+        self.when = datetime.fromisoformat(dossier['occurred_at'].replace('Z', '+00:00'))
+        self.capture('player:13345', seconds=-54 * 86400)
+        for season, round_number, original in picks:
+            self.capture(f'pick:{season}:{round_number}:{original}', kind='future_pick')
+        self.capture('player:13345', seconds=1, value=919)
+
+        now = self.when + timedelta(hours=2)
+        retrieved = now - timedelta(minutes=11)
+        market = current_market_fixture(retrieved)['market_data']
+        fc = market['providers']['FantasyCalc']
+        fc['13345'] = fc.pop('13346')
+        market['generated_at'] = now.isoformat()
+        prepare_market_normalization(market)
+        data['market_data'] = market
+        rows, limits = recent_candidates(data, now=now)
+        model = build_news(data, rows, limits, now=now)
+        card = model['cards'][0]
+        self.assertEqual(card['id'], trade_id)
+        self.assertEqual(card['asset_count'], 5)
+        self.assertFalse(card['complete'])
+        html = render_news(model, viewer=1, compact=True)
+        self.assertIn('Current Market edge unavailable', html)
+        self.assertIn('DTOS retrieved Dec 3, 2026', html)
+        self.assertIn('Provider update time unknown', html)
+        self.assertIn(retrieved.isoformat(), html)
+        self.assertIn(f'/trades/history/{trade_id}?from_home=1', html)
+
+        history = self.f.client.get(f'/trades/history/{trade_id}?from_home=1')
+        self.assertEqual(history.status_code, 200)
+        self.assertIn('5 / 5 player and pick assets have eligible individual pre-trade prices', history.text)
+        self.assertIn('54 days before the trade', history.text)
+        self.assertIn('whole-package freshness was not verified', history.text)
+        self.assertNotIn('919.0', history.text)
+        self.assertIn('href="/"', history.text)
+
     def test_conversion_does_not_price_the_original_pick(self):
         self.capture('player:13346',value=600)
         graph=self.f.graph()

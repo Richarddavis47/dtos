@@ -1,3 +1,8 @@
+## v1.22.96 / build 2311 — Market price timestamps
+
+- Home and Market distinguish when DTOS retrieved a quote from when its provider last updated it. The original trade keeps its separately dated historical prices.
+- Market keeps the current price visible and explains when the latest saved price uses a different comparison basis.
+
 ## v1.22.95 / build 2310 — First actionable trade week
 
 - Trade reviews show the first week the proposed package could affect under the recorded processing and lineup rules. Earlier projections remain separately labeled when available.

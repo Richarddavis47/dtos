@@ -101,7 +101,11 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
         lead = ('Earlier prices use a different Market method or format.' if set(trend.get('comparison_reasons') or ()) & {'METHODOLOGY_VERSION_CHANGED', 'INCOMPATIBLE_OBSERVATION_BOUNDARY'}
                 else 'An earlier comparable Market price is missing.')
-        return (f'{lead}{timing} {count} dated {checkpoint_word} available to this comparison. '
+        current_qualification = trend.get('current_qualification')
+        current_gap = (f' {escape(current_qualification)}'
+                       if count and not timing and not trend.get('comparison_reasons') and current_qualification
+                       else '')
+        return (f'{lead}{timing}{current_gap} {count} dated {checkpoint_word} available to this comparison. '
                 'There is not enough compatible dated evidence to show a numerical change; '
                 'missing history does not mean the value stayed the same.' + qualification)
     scope = ('Saved price to latest update' if trend.get('comparison_scope') == 'historical_to_current'

@@ -173,7 +173,46 @@ class CurrentMarketHTTPTests(unittest.TestCase):
         self.assertIn('2026-08-31', html)
         self.assertIn('Source update time/freshness is not established', html)
 
+    def test_quote_clocks_reach_market_detail_without_changing_compact_response(self):
+        from src.core.market_trends.models import COMPACT_TREND_FIELDS
+        route = '/market?selected=player%3A1'
+        listing = self.client.get('/api/market/assets').json()
+        asset = next(row for row in listing['assets'] if row['asset_id'] == 'player:1')
+        self.assertEqual(len(asset['market_trend']), 16)
+        self.assertEqual(set(asset['market_trend']), set(COMPACT_TREND_FIELDS))
+        original = self.client.get(route)
+        self.assertEqual(original.status_code, 200)
+        self.assertIn('DTOS retrieved Aug 31, 2026', original.text)
+        self.assertIn('Provider update time unknown', original.text)
+        self.data['market_data']['providers']['FantasyCalc']['1']['source_updated_at'] = '2026-08-29'
+        self.cache.clear()
+        self.cache.get(self.data, self.state, self.history, self.data['league']['league_id'])
+        updated = self.client.get(route)
+        self.assertEqual(updated.status_code, 200)
+        self.assertIn('Provider updated Aug 29, 2026', updated.text)
+        self.assertIn('DTOS retrieved Aug 31, 2026', updated.text)
 
+    def test_incompatible_older_quote_withholds_movement_and_keeps_current_price(self):
+        from copy import deepcopy
+        data, asset = prepared(2400)
+        baseline = CheckpointPipeline._market_observations(data, 'player:1')[0]
+        old_time = '2026-07-01T12:00:00Z'
+        metadata = deepcopy(baseline.metadata)
+        semantic = metadata['comparison_semantics']
+        semantic['format_key'] = semantic['format_key'].replace('dynasty_2qb', 'dynasty_1qb')
+        # Use a fresh store to avoid accidentally using the compatible pair in setUp.
+        memory = IntelligenceCheckpointStore(Path(self.temp.name) / 'incompatible.db')
+        memory.put_sparse(checkpoint('format-change', asset['layers']['market_value']['value'], old_time),
+            market_context_id='fixture', provider_evidence=(replace(baseline, observed_at=old_time, metadata=metadata),))
+        from src.core.market_trends import MarketTrendService
+        from src.core.market_trends.current import current_comparison
+        evidence = current_comparison(self.data, 'player:1', 200)
+        trend = MarketTrendService(memory).trend_for_asset('player:1', 200, current_semantics=evidence)
+        self.assertEqual(trend['current_value'], 200)
+        self.assertIsNone(trend['magnitude'])
+        self.assertIn('latest saved price uses a different Market', trend['current_qualification'])
+        from routes.market import _trend_observation_summary
+        self.assertIn(trend['current_qualification'], _trend_observation_summary(trend))
 
 class CurrentComparisonAdmissionTests(unittest.TestCase):
     def test_selected_canonical_evidence_not_unselected_provider_clock(self):
