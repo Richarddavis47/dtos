@@ -1,0 +1,520 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9298421..cbf10e5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.96 / build 2311 — Market price timestamps
++
++- Home and Market distinguish when DTOS retrieved a quote from when its provider last updated it. The original trade keeps its separately dated historical prices.
++- Market keeps the current price visible and explains when the latest saved price uses a different comparison basis.
++
+ ## v1.22.95 / build 2310 — First actionable trade week
+ 
+ - Trade reviews show the first week the proposed package could affect under the recorded processing and lineup rules. Earlier projections remain separately labeled when available.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 9ff0cda..388d12f 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.96 / build 2311 — Market price timestamps
++
++- Home and Market distinguish when DTOS retrieved a quote from when its provider last updated it. The original trade keeps its separately dated historical prices.
++- Market keeps the current price visible and explains when the latest saved price uses a different comparison basis.
++
+ ## v1.22.95 / build 2310 — First actionable trade week
+ 
+ - Trade reviews show the first week the proposed package could affect under the recorded processing and lineup rules. Earlier projections remain separately labeled when available.
+diff --git a/app_metadata.py b/app_metadata.py
+index 410186b..2072b73 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.95"
+-PRODUCT_VERSION = "1.22.95"
+-BUILD_NUMBER = 2310
+-RELEASE_CODENAME = "First actionable trade week"
++VERSION = "1.22.96"
++PRODUCT_VERSION = "1.22.96"
++BUILD_NUMBER = 2311
++RELEASE_CODENAME = "Market price timestamps"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/market.py b/routes/market.py
+index a687d65..3faa9f6 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -101,7 +101,11 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
+                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
+         lead = ('Earlier prices use a different Market method or format.' if set(trend.get('comparison_reasons') or ()) & {'METHODOLOGY_VERSION_CHANGED', 'INCOMPATIBLE_OBSERVATION_BOUNDARY'}
+                 else 'An earlier comparable Market price is missing.')
+-        return (f'{lead}{timing} {count} dated {checkpoint_word} available to this comparison. '
++        current_qualification = trend.get('current_qualification')
++        current_gap = (f' {escape(current_qualification)}'
++                       if count and not timing and not trend.get('comparison_reasons') and current_qualification
++                       else '')
++        return (f'{lead}{timing}{current_gap} {count} dated {checkpoint_word} available to this comparison. '
+                 'There is not enough compatible dated evidence to show a numerical change; '
+                 'missing history does not mean the value stayed the same.' + qualification)
+     scope = ('Saved price to latest update' if trend.get('comparison_scope') == 'historical_to_current'
+diff --git a/src/core/market_trends/service.py b/src/core/market_trends/service.py
+index a1b0c26..57b2872 100644
+--- a/src/core/market_trends/service.py
++++ b/src/core/market_trends/service.py
+@@ -194,16 +194,16 @@ class MarketTrendService:
+         reasons = tuple(dict.fromkeys(reasons))
+         # A bare current number has no proven comparison identity. Keep it as
+         # current evidence, but never silently append it to a historical series.
+-        current_comparable = bool(
++        dated_current = bool(
+             observations and _supported_value({"value": current_value,
+                 "comparison_semantics": current_semantics.get("comparison_semantics")}) and current_evidence_at
+             and _valid_temporal_observation({"observed_at": current_evidence_at})
+             and _stamp(observations[-1]["observed_at"]) < _stamp(current_evidence_at) <= min(now, _stamp(boundary))
+             and current_semantics.get("asset_id", asset_id) == asset_id
+             and comparison_identity(current_semantics or {}) is not None
+-            and comparison_identity(current_semantics or {}) == comparison_identity(observations[-1])
+-            and not comparison_reasons([observations[-1], current_semantics or {}])
+         )
++        current_reasons = comparison_reasons([observations[-1], current_semantics]) if dated_current else ()
++        current_comparable = bool(dated_current and not current_reasons)
+         # Multiple retained records can describe the same instant. Keep the
+         # records for audit, but count each instant once in the comparison.
+         distinct_observations = list(by_time.values())
+@@ -219,6 +219,22 @@ class MarketTrendService:
+         score, confidence, coverage = self._confidence(distinct_observations, latest_age)
+         if reasons:
+             score, confidence, coverage = 0, "unavailable", "not_comparable"
++        if current_comparable and not reasons:
++            freshness = current_semantics.get("freshness", "unknown")
++            freshness_note = (
++                "Retained/stale source evidence is not a fresh source observation." if freshness == "stale"
++                else "Source update time/freshness is not established." if freshness in {"unknown", "unavailable", "mixed"}
++                else "Source freshness remains separately qualified."
++            )
++            current_qualification = "Current published price compared at its recorded observation time. " + freshness_note
++        elif not _number(current_value):
++            current_qualification = "Current pricing is unavailable; missing observations do not establish unchanged value."
++        elif magnitude is not None:
++            current_qualification = "Current price is not a compatible later observation; any movement shown is history-only."
++        elif {"INCOMPATIBLE_OBSERVATION_BOUNDARY", "METHODOLOGY_VERSION_CHANGED"}.intersection(current_reasons):
++            current_qualification = "The latest saved price uses a different Market source, format, scale or pricing method."
++        else:
++            current_qualification = "A numerical change needs an earlier price on the same basis as the current quote."
+         material = max(25.0, abs(values[0]) * 0.03) if values else 25.0
+         ratio = abs(magnitude or 0) / material
+         band = "unavailable" if magnitude is None else "small" if ratio < 1 else "moderate" if ratio < 3 else "large"
+@@ -267,18 +283,7 @@ class MarketTrendService:
+             comparison_providers=tuple(observations[0].get("providers") or ()) if magnitude is not None else (),
+             comparison_end_at=(current_evidence_at if current_comparable and not reasons
+                                else observations[-1]["observed_at"] if values else None),
+-            current_qualification=(
+-                ("Current published price compared at its recorded observation time. "
+-                 + ("Retained/stale source evidence is not a fresh source observation."
+-                    if current_semantics.get("freshness") == "stale" else
+-                    "Source update time/freshness is not established."
+-                    if current_semantics.get("freshness", "unknown") in {"unknown", "unavailable", "mixed"}
+-                    else "Source freshness remains separately qualified."))
+-                if current_comparable and not reasons else
+-                "Current price is not a compatible later observation; any movement shown is history-only."
+-                if _number(current_value) else
+-                "Current pricing is unavailable; missing observations do not establish unchanged value."
+-            ),
++            current_qualification=current_qualification,
+             provenance={
+                 "source": "step_2_global_market_memory", "provider_calls": 0,
+                 "raw_history_scans": 0, "sparse_observations": True,
+diff --git a/src/ui/home_trade_news.py b/src/ui/home_trade_news.py
+index faad29d..6900877 100644
+--- a/src/ui/home_trade_news.py
++++ b/src/ui/home_trade_news.py
+@@ -3,6 +3,7 @@
+ from html import escape
+ from datetime import datetime
+ from src.ui import player_summary
++from src.ui.market_facts import market_quote_clock_text
+ from urllib.parse import quote, urlencode
+ 
+ 
+@@ -210,7 +211,7 @@ def render_news(model, *, viewer=None, compact=False):
+                 " / ".join(
+                     dict.fromkeys(
+                         q.removeprefix("Source freshness: ").replace(
+-                            "unknown", "source time unknown"
++                            "unknown", "Provider update time unknown"
+                         )
+                         for q in freshness
+                     )
+@@ -224,6 +225,7 @@ def render_news(model, *, viewer=None, compact=False):
+             else ""
+         )
+         pricing_details = []
++        quote_clocks = {}
+         for side in card["sides"]:
+             for asset in side["received"]:
+                 if asset["kind"] == "faab":
+@@ -262,12 +264,16 @@ def render_news(model, *, viewer=None, compact=False):
+                         if asset["kind"] == "pick"
+                         else ""
+                     )
++                    source = t.get("source_updated_at")
++                    retrieved = t.get("retrieved_at")
++                    label = market_quote_clock_text(source, retrieved)
++                    if provider and (source or retrieved):
++                        quote_clocks.setdefault(provider, set()).add(label)
+                     details.append(
+                         _safe(provider or "Provider unavailable")
+-                        + " · Source observation: "
+-                        + _safe(t.get("source_updated_at") or "unavailable")
+-                        + " · Retrieval: "
+-                        + _safe(t.get("retrieved_at") or "unavailable")
++                        + " · " + _safe(label)
++                        + " · Provider update timestamp: " + _safe(source or "Not recorded")
++                        + " · Retrieval timestamp: " + _safe(retrieved or "Not recorded")
+                         + (" · " + _safe(status) if status else "")
+                     )
+                 if asset["kind"] == "pick":
+@@ -387,8 +393,13 @@ def render_news(model, *, viewer=None, compact=False):
+             + '</div>'
+         )
+         if compact:
+-            compact_notes = ('<p>Compares what each team received using one current Market snapshot. '
+-                             'Trade-date prices and their sources are available in the original trade where supported.</p>')
++            clocks = "".join(
++                f'<p class="news-qualification">{_safe(provider)} · '
++                f'{_safe(next(iter(labels)))}</p>'
++                for provider, labels in sorted(quote_clocks.items()) if len(labels) == 1
++            )
++            compact_notes = ('<p>The Current Market comparison uses the latest prepared prices. '
++                             'Trade-date prices and their sources are in the original trade.</p>' + clocks)
+             body = (heading + _market_edge(card)
+                     + '<details class="news-evaluation"><summary>Why this edge</summary>'
+                     + compact_notes + partial + received_sides + complete_assets
+diff --git a/src/ui/market_facts.py b/src/ui/market_facts.py
+index 4a2f731..c0302f9 100644
+--- a/src/ui/market_facts.py
++++ b/src/ui/market_facts.py
+@@ -4,6 +4,17 @@ from html import escape
+ from src.ui.customer_experience import readable_time
+ 
+ 
++def market_quote_clock_text(source, retrieved) -> str:
++    """Keep a provider's own update clock distinct from DTOS's retrieval."""
++    source_label = readable_time(source)
++    retrieval_label = readable_time(retrieved)
++    update = (f'Provider updated {source_label}' if source_label != 'Time not recorded'
++              else 'Provider update time unknown')
++    if retrieval_label != 'Time not recorded':
++        return f'DTOS retrieved {retrieval_label} · {update}'
++    return update
++
++
+ def market_fact_html(fact) -> str:
+     if fact is None:
+         return ""
+@@ -12,9 +23,16 @@ def market_fact_html(fact) -> str:
+     fallback = ' · Last valid provider evidence (refresh unavailable)' if row.get('fallback') else ''
+     source = row.get('source_updated_at')
+     retrieved = row.get('retrieved_at')
+-    time_label = f'Source as of {readable_time(source)}' if source else 'Source date not recorded'
+-    if retrieved:
+-        time_label += f' · Retrieved {readable_time(retrieved)}'
++    clocks = row.get('source_times') or ()
++    time_label = ('See timing by provider' if len(clocks) > 1
++                  else market_quote_clock_text(source, retrieved))
++    clock_details = clocks or ({'source_updated_at': source, 'retrieved_at': retrieved},)
++    provider_times = ''.join(
++        '<p>' + (f'<b>{escape(str(clock["provider"]))}</b> · ' if clock.get('provider') else '')
++        + f'Provider update timestamp: {escape(str(clock.get("source_updated_at") or "Not recorded"))} · '
++        + f'Retrieval timestamp: {escape(str(clock.get("retrieved_at") or "Not recorded"))}</p>'
++        for clock in clock_details
++    )
+     reason = row.get('unavailability_reason')
+     support = ', '.join(row.get('evidence_coverage') or ()) or 'No supported source'
+     return (
+@@ -28,7 +46,7 @@ def market_fact_html(fact) -> str:
+         f'<p>{escape(support)} · Evidence confidence {row.get("confidence", 0)}/100. '
+         'Evidence support and freshness; not recommendation or acceptance confidence.</p>'
+         f'<p>{escape(str(row.get("warning") or ""))}</p>'
+-        f'<p>Source timestamp: {escape(str(source or "Not recorded"))} · Retrieval timestamp: {escape(str(retrieved or "Not recorded"))}</p>'
++        f'{provider_times}'
+         f'<p>Source generation: <code>{escape(str(row.get("generation") or "Unavailable"))}</code></p>'
+         '</details></div>'
+     )
+diff --git a/tests/test_home_news_corrections.py b/tests/test_home_news_corrections.py
+index a43c266..be5d369 100644
+--- a/tests/test_home_news_corrections.py
++++ b/tests/test_home_news_corrections.py
+@@ -178,7 +178,9 @@ class HomeNewsCorrectionsTests(unittest.TestCase):
+         html = render_news(self.read())
+         self.assertIn("Retained fallback", html)
+         self.assertIn("cached_fallback", html)
+-        self.assertIn("Source observation", html)
++        self.assertIn("Provider update time unknown", html)
++        self.assertIn("Retrieval timestamp:", html)
++        self.assertIn(self.data["market_data"]["providers"]["FantasyCalc"]["13346"]["retrieved_at"], html)
+         self.assertIn("Retrieval", html)
+ 
+     def test_material_freshness_and_pick_fallback_survive_adapter(self):
+diff --git a/tests/test_home_trade_news_browser.py b/tests/test_home_trade_news_browser.py
+index 68b7e01..43c1e64 100644
+--- a/tests/test_home_trade_news_browser.py
++++ b/tests/test_home_trade_news_browser.py
+@@ -63,6 +63,27 @@ class TradeNewsBrowserTests(unittest.TestCase):
+         ]
+         data["week"] = 6
+         h.store.update_current(sources.DAY, data)
++        other = h.data[sources.ARK]
++        other_raw = fixtures.trade(now, "1434302289622859000", draft_picks=[])
++        other_id = other_raw["transaction_id"]
++        other["transactions"] = [other_raw]
++        other["season_transactions"] = {"6": [other_raw]}
++        other["week"] = 6
++        other["players"].update(fixtures.fixture(now)["players"])
++        other_market = fixtures.fixture(now)["market_data"]
++        updated = (now - timedelta(days=1)).date().isoformat()
++        other_market["providers"] = {"DynastyProcess": {
++            pid: {"value": value, "format": "dynasty_2qb", "confidence": 75,
++                  "source_updated_at": updated, "retrieved_at": now.isoformat()}
++            for pid, value in (("13346", 6000), ("13406", 4500))
++        }}
++        other_market["pick_quotes"] = {}
++        fixtures.prepare_market_normalization(other_market)
++        other["market_data"] = other_market
++        other_facts = copy.deepcopy(h.sources[1])
++        other_facts["transactions"]["6"] = [other_raw]
++        h.cache.write(h.cache.normalize(sources.ARK, 2026, other_facts))
++        h.store.update_current(sources.ARK, other)
+         f.store.upsert_membership(
+             f.account_id, data["league"], "fixture-user", 1, "Chase Bank", "active"
+         )
+@@ -184,6 +205,8 @@ class TradeNewsBrowserTests(unittest.TestCase):
+                         )
+                     )
+                     self.assertIn("Trade-date prices", card.inner_text())
++                    self.assertIn("DTOS retrieved", card.locator(".news-evaluation").inner_text())
++                    self.assertIn("Provider update time unknown", card.locator(".news-evaluation").inner_text())
+                     self.assertIn("Cost:", card.inner_text())
+                     self.assertNotIn("manager intentionally", card.inner_text())
+                     self.assertLessEqual(
+@@ -225,10 +248,6 @@ class TradeNewsBrowserTests(unittest.TestCase):
+                         page.evaluate("document.documentElement.scrollWidth"), width
+                     )
+                     # Selected league source is independent; same local roster IDs.
+-                    other = h.data[sources.ARK]
+-                    other["transactions"] = []
+-                    other["season_transactions"] = {}
+-                    other["week"] = 6
+                     active[0] = other
+                     f.store.upsert_membership(
+                         f.account_id,
+@@ -240,11 +259,17 @@ class TradeNewsBrowserTests(unittest.TestCase):
+                     )
+                     f.store.activate(f.account_id, sources.ARK)
+                     page.reload(wait_until="networkidle")
+-                    self.assertEqual(page.locator("[data-news-trade]").count(), 0)
+-                    self.assertIn(
+-                        "No completed league trades",
+-                        page.locator(".league-trade-news").inner_text(),
+-                    )
++                    self.assertEqual(page.locator('[data-news-trade="1414718106177122304"]').count(), 0)
++                    other_card = page.locator(f'[data-news-trade="{other_id}"]')
++                    other_card.get_by_text("Why this edge", exact=True).click()
++                    other_text = other_card.locator(".news-evaluation").inner_text()
++                    self.assertIn("Provider updated", other_text)
++                    self.assertIn("DTOS retrieved", other_text)
++                    other_card.get_by_role("link", name="Original trade →").click()
++                    self.assertIn("Historical Trade Timeline", page.title())
++                    page.locator("#dtos-back").click()
++                    other_card.wait_for()
++                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                     active[0] = data
+                     f.store.activate(f.account_id, sources.DAY)
+                     page.reload(wait_until="networkidle")
+@@ -544,9 +569,10 @@ class TradeNewsBrowserTests(unittest.TestCase):
+                         "cached_fallback", boston.locator(".news-evidence").inner_text()
+                     )
+                     self.assertIn(
+-                        "Source observation:",
++                        "Provider update timestamp:",
+                         boston.locator(".news-evidence").inner_text(),
+                     )
++                    self.assertIn("Retrieval timestamp:", boston.locator(".news-evidence").inner_text())
+                     pricing.click()
+                     self.assertFalse(
+                         boston.locator(".news-evaluation").evaluate("e=>e.open")
+diff --git a/tests/test_market_trend_current_browser.py b/tests/test_market_trend_current_browser.py
+index 8b35b2b..d1df6e8 100644
+--- a/tests/test_market_trend_current_browser.py
++++ b/tests/test_market_trend_current_browser.py
+@@ -20,6 +20,7 @@ class MarketTrendCurrentBrowserTests(unittest.TestCase):
+         fixture.setUp()
+         self.addCleanup(fixture.doCleanups)
+         measurements = []
++        screenshots = os.environ.get('DTOS_MARKET_CLOCK_SCREENSHOTS')
+         with patch.dict(dtos_app.STATE, {'data': fixture.data}), sync_playwright() as pw:
+             browser = launch_chromium(pw, headless=True, args=['--no-sandbox'])
+             try:
+@@ -74,6 +75,14 @@ class MarketTrendCurrentBrowserTests(unittest.TestCase):
+                             'comparison': '+100.00', 'source_state': 'unknown source clock explicitly qualified'})
+                         summary.click()
+                         self.assertFalse(summary.evaluate('(e)=>e.parentElement.open'))
++                        page.get_by_text('Valuation and source evidence', exact=True).click()
++                        clock_text = page.locator('#selected-asset .market-fact').inner_text()
++                        self.assertIn('DTOS retrieved Aug 31, 2026', clock_text)
++                        self.assertIn('Provider update time unknown', clock_text)
++                        self.assertNotIn('Provider updated Aug 31, 2026', clock_text)
++                        if screenshots:
++                            page.locator('#selected-asset').screenshot(
++                                path=str(Path(screenshots) / f'market-clock-{league}-{width}.png'))
+                         page.close()
+             finally:
+                 browser.close()
+diff --git a/tests/test_market_trend_current_integration.py b/tests/test_market_trend_current_integration.py
+index bdca9c3..5a84bc1 100644
+--- a/tests/test_market_trend_current_integration.py
++++ b/tests/test_market_trend_current_integration.py
+@@ -173,7 +173,46 @@ class CurrentMarketHTTPTests(unittest.TestCase):
+         self.assertIn('2026-08-31', html)
+         self.assertIn('Source update time/freshness is not established', html)
+ 
++    def test_quote_clocks_reach_market_detail_without_changing_compact_response(self):
++        from src.core.market_trends.models import COMPACT_TREND_FIELDS
++        route = '/market?selected=player%3A1'
++        listing = self.client.get('/api/market/assets').json()
++        asset = next(row for row in listing['assets'] if row['asset_id'] == 'player:1')
++        self.assertEqual(len(asset['market_trend']), 16)
++        self.assertEqual(set(asset['market_trend']), set(COMPACT_TREND_FIELDS))
++        original = self.client.get(route)
++        self.assertEqual(original.status_code, 200)
++        self.assertIn('DTOS retrieved Aug 31, 2026', original.text)
++        self.assertIn('Provider update time unknown', original.text)
++        self.data['market_data']['providers']['FantasyCalc']['1']['source_updated_at'] = '2026-08-29'
++        self.cache.clear()
++        self.cache.get(self.data, self.state, self.history, self.data['league']['league_id'])
++        updated = self.client.get(route)
++        self.assertEqual(updated.status_code, 200)
++        self.assertIn('Provider updated Aug 29, 2026', updated.text)
++        self.assertIn('DTOS retrieved Aug 31, 2026', updated.text)
+ 
++    def test_incompatible_older_quote_withholds_movement_and_keeps_current_price(self):
++        from copy import deepcopy
++        data, asset = prepared(2400)
++        baseline = CheckpointPipeline._market_observations(data, 'player:1')[0]
++        old_time = '2026-07-01T12:00:00Z'
++        metadata = deepcopy(baseline.metadata)
++        semantic = metadata['comparison_semantics']
++        semantic['format_key'] = semantic['format_key'].replace('dynasty_2qb', 'dynasty_1qb')
++        # Use a fresh store to avoid accidentally using the compatible pair in setUp.
++        memory = IntelligenceCheckpointStore(Path(self.temp.name) / 'incompatible.db')
++        memory.put_sparse(checkpoint('format-change', asset['layers']['market_value']['value'], old_time),
++            market_context_id='fixture', provider_evidence=(replace(baseline, observed_at=old_time, metadata=metadata),))
++        from src.core.market_trends import MarketTrendService
++        from src.core.market_trends.current import current_comparison
++        evidence = current_comparison(self.data, 'player:1', 200)
++        trend = MarketTrendService(memory).trend_for_asset('player:1', 200, current_semantics=evidence)
++        self.assertEqual(trend['current_value'], 200)
++        self.assertIsNone(trend['magnitude'])
++        self.assertIn('latest saved price uses a different Market', trend['current_qualification'])
++        from routes.market import _trend_observation_summary
++        self.assertIn(trend['current_qualification'], _trend_observation_summary(trend))
+ 
+ class CurrentComparisonAdmissionTests(unittest.TestCase):
+     def test_selected_canonical_evidence_not_unselected_provider_clock(self):
+diff --git a/tests/test_provider_activation.py b/tests/test_provider_activation.py
+index fd4ff46..ff7c52f 100644
+--- a/tests/test_provider_activation.py
++++ b/tests/test_provider_activation.py
+@@ -99,7 +99,7 @@ class ProviderActivationTests(unittest.IsolatedAsyncioTestCase):
+ 
+     async def test_public_providers_normalize_to_canonical_sleeper_ids(self) -> None:
+         fantasycalc = [{"player": {"id": 9833, "sleeperId": "9509"}, "value": 10213, "overallRank": 2, "positionRank": 1, "trend30Day": 178, "maybeTradeFrequency": .0076}]
+-        values = '"player","value_2qb","ecr_2qb","ecr_pos","fp_id"\n"Bijan Robinson",8262,10.2,1.1,"23133"\n'
++        values = '"player","value_2qb","ecr_2qb","ecr_pos","fp_id","scrape_date"\n"Bijan Robinson",8262,10.2,1.1,"23133","2026-09-01"\n'
+         identities = "fantasypros_id,sleeper_id,name\n23133,9509,Bijan Robinson\n"
+         result = await refresh_public_market(FixtureClient({FANTASYCALC_URL: FixtureResponse(json_value=fantasycalc), DYNASTYPROCESS_VALUES_URL: FixtureResponse(text=values), DYNASTYPROCESS_IDS_URL: FixtureResponse(text=identities)}))
+         self.assertEqual(result["providers"]["FantasyCalc"]["9509"]["value"], 10213)
+@@ -112,6 +112,9 @@ class ProviderActivationTests(unittest.IsolatedAsyncioTestCase):
+         self.assertIsNone(result["providers"]["FantasyCalc"]["9509"]["source_updated_at"])
+         self.assertEqual(result["providers"]["FantasyCalc"]["9509"]["retrieved_at"],
+                          result["providers"]["FantasyCalc"]["9509"]["updated_at"])
++        self.assertEqual(result["providers"]["DynastyProcess"]["9509"]["source_updated_at"], "2026-09-01")
++        self.assertEqual(result["providers"]["DynastyProcess"]["9509"]["retrieved_at"],
++                         result["provider_status"]["DynastyProcess"]["last_refresh"])
+         self.assertEqual(report["provider_details"]["FantasyCalc"]["fantasycalc_id"], 9833)
+ 
+     async def test_empty_partial_failure_and_recovery_are_explicit(self) -> None:
+diff --git a/tests/test_trade_time_market_evidence.py b/tests/test_trade_time_market_evidence.py
+index f573ff4..e65dc3f 100644
+--- a/tests/test_trade_time_market_evidence.py
++++ b/tests/test_trade_time_market_evidence.py
+@@ -206,6 +206,66 @@ class TradeTimeMarketEvidenceTests(unittest.TestCase):
+         for points in self.f.graph().trade_dossier(fixtures.ROOT)['trade_time_intelligence']['side_totals'].values():
+             self.assertIn(f'received {points:g} Market points', response.text)
+ 
++    def test_day_traders_five_assets_keep_current_and_pretrade_clocks_independent(self):
++        from services.home_trade_news import build_news, recent_candidates
++        from src.core.valuation.normalization import prepare_market_normalization
++        from src.ui.home_trade_news import render_news
++        from tests.test_home_trade_news import fixture as current_market_fixture
++
++        # Exact public Sleeper identities from Day Traders Week 13. The two
++        # Market publications are synthetic and use separate clocks.
++        trade_id = '1434302289622859776'
++        picks = (('2027', 2, 6), ('2028', 2, 6), ('2029', 1, 6), ('2028', 3, 7))
++        raw = dict(transaction_id=trade_id, type='trade', status='complete',
++                   status_updated=1796327127449, roster_ids=[6, 10],
++                   adds={'13345': 6}, drops={'13345': 10}, draft_picks=[
++            dict(season=season, round=round_number, roster_id=original,
++                 owner_id=10, previous_owner_id=6)
++            for season, round_number, original in picks
++        ])
++        facts = deepcopy(self.f.fixture.sources[0])
++        facts['transactions']['13'] = [raw]
++        data = self.f.data
++        data.update(week=13, transactions=[raw], season_transactions={'13': [raw]})
++        next(team for team in data['teams'] if team['roster_id'] == 6)['team_name'] = 'Markgus13'
++        next(team for team in data['teams'] if team['roster_id'] == 10)['team_name'] = 'Connecticut Clams'
++        self.f.publish(facts)
++        dossier = self.f.graph().trade_dossier(trade_id)
++        self.when = datetime.fromisoformat(dossier['occurred_at'].replace('Z', '+00:00'))
++        self.capture('player:13345', seconds=-54 * 86400)
++        for season, round_number, original in picks:
++            self.capture(f'pick:{season}:{round_number}:{original}', kind='future_pick')
++        self.capture('player:13345', seconds=1, value=919)
++
++        now = self.when + timedelta(hours=2)
++        retrieved = now - timedelta(minutes=11)
++        market = current_market_fixture(retrieved)['market_data']
++        fc = market['providers']['FantasyCalc']
++        fc['13345'] = fc.pop('13346')
++        market['generated_at'] = now.isoformat()
++        prepare_market_normalization(market)
++        data['market_data'] = market
++        rows, limits = recent_candidates(data, now=now)
++        model = build_news(data, rows, limits, now=now)
++        card = model['cards'][0]
++        self.assertEqual(card['id'], trade_id)
++        self.assertEqual(card['asset_count'], 5)
++        self.assertFalse(card['complete'])
++        html = render_news(model, viewer=1, compact=True)
++        self.assertIn('Current Market edge unavailable', html)
++        self.assertIn('DTOS retrieved Dec 3, 2026', html)
++        self.assertIn('Provider update time unknown', html)
++        self.assertIn(retrieved.isoformat(), html)
++        self.assertIn(f'/trades/history/{trade_id}?from_home=1', html)
++
++        history = self.f.client.get(f'/trades/history/{trade_id}?from_home=1')
++        self.assertEqual(history.status_code, 200)
++        self.assertIn('5 / 5 player and pick assets have eligible individual pre-trade prices', history.text)
++        self.assertIn('54 days before the trade', history.text)
++        self.assertIn('whole-package freshness was not verified', history.text)
++        self.assertNotIn('919.0', history.text)
++        self.assertIn('href="/"', history.text)
++
+     def test_conversion_does_not_price_the_original_pick(self):
+         self.capture('player:13346',value=600)
+         graph=self.f.graph()
