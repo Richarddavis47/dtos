@@ -84,6 +84,8 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
         "active"
     ) or {}
     comparisons = admissions['active']['horizons']
+    timing = (result.get('multi_horizon_impact') or {}).get('timing') or {}
+    active_timing = (timing.get('sides') or {}).get('active') or {}
     current = comparisons.get("current_week") or {}
     delta = current.get("delta")
     numeric_state = current.get("state") or "unavailable"
@@ -150,6 +152,10 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
         )
     if delta is not None and numeric_state != "supported":
         lineup += " This prepared comparison does not establish dependable availability or replacement cover; review the roster limitations."
+    if active_timing.get('week') != timing.get('source_week') and active_timing.get('week') is not None:
+        lineup = lineup.replace('Current-week', 'Selected-week').replace('current-week', 'selected-week')
+    if active_timing.get('state') in {'closed', 'no_week'}:
+        lineup = active_timing['reason']
     final = final_decision(result, _admissions=admissions)
     cost = (
         result.get("major_drawback")
@@ -261,6 +267,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
         },
         "lineup": {**current, "delta": delta, "state": numeric_state, "explanation": lineup},
         "lineup_comparisons": comparisons,
+        **({"lineup_timing": timing} if timing.get('sides') else {}),
         "remaining_lineup_points": remaining_lineup_points(result, admissions),
         "partner_lineup_comparisons": {name: {key: row.get(key) for key in
             ('delta', 'state', 'weeks', 'pre_total', 'post_total', 'subtotal', 'comparable_weeks')}

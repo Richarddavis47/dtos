@@ -37,7 +37,10 @@ def strategic_profile(incoming, outgoing, impact, package):
         reasons.append('FUTURE_CAPITAL_SENT')
     if (package.get('roster_capacity') or {}).get('additional_spots_to_resolve'):
         reasons.append('ROSTER_SPOT_COST')
-    complete = bool(horizons) and all(row.get('availability') == 'complete' and row.get('delta') is not None for row in horizons.values())
+    complete = bool(horizons) and all(
+        row.get('availability') == 'not_applicable'
+        or (row.get('availability') == 'complete' and row.get('delta') is not None)
+        for row in horizons.values())
     if not complete:
         reasons.append('PARTIAL_PROJECTION_EVIDENCE')
     return {'horizons': horizons, 'reserve_slot_changes': depth,
@@ -323,7 +326,8 @@ def reconcile_result(result, proposal, impact, historical=None, *, league=None,
                          'capacity_exception_policy': 'not inferred',
                          'reason_codes': ['ROSTER_SPOT_COST'] if unresolved_capacity else result.get('legality_reasons', [])}
     result['major_risks'] = sorted(set(code for code in codes if any(word in code for word in ('LOSS', 'DOWNGRADE', 'PARTIAL', 'UNAVAILABLE', 'UNESTABLISHED', 'COST', 'LOW_COUNTERPARTY'))))
-    if unresolved_capacity:
+    timing = ((impact.get('timing') or {}).get('sides') or {})
+    if unresolved_capacity or any(row.get('state') == 'closed' for row in timing.values()):
         result['generated_trade_eligible'] = False
     best_for = {}
     for side, strategy in strategies.items():

@@ -25,29 +25,34 @@ def same_number(left, right):
 def remaining_lineup_points(result, admissions):
     """Summarize only recorded, calendar-scoped weeks after the selected week."""
     selected = (((result.get('provenance') or {}).get('inputs') or {}).get('projection_evidence') or {}).get('week')
-    if type(selected) is not int or not 1 <= selected <= 18:
+    timing = ((result.get('multi_horizon_impact') or {}).get('timing') or {}).get('sides') or {}
+    if not timing and (type(selected) is not int or not 1 <= selected <= 18):
         return None
     strategies = (result.get('dimensions') or {}).get('strategic_fit') or {}
     sides = {}
     for side, evidence in admissions.items():
+        week_selected = (timing[side].get('week') if side in timing else selected)
         horizons = (strategies.get(side) or {}).get('horizons') or {}
         periods = [(horizons.get(name) or {}).get('weeks_requested')
                    for name in ('rest_of_regular_season', 'playoff_window')]
         known = [period for period in periods if isinstance(period, (list, tuple))
                  and all(type(week) is int and 1 <= week <= 18 for week in period)]
-        weeks = sorted({week for period in known for week in period if week > selected})
+        weeks = sorted({week for period in known for week in period
+                        if type(week_selected) is int and week > week_selected})
         compared = [week for week in weeks if number((evidence['weekly'].get(week) or {}).get('delta'))]
         missing_reasons = {lineup_point_gap(evidence, week) for week in weeks if week not in compared}
         sides[side] = {
             'weeks': weeks, 'compared': compared, 'calendar_complete': len(known) == len(periods),
+            'selected_week': week_selected,
             'subtotal': total(evidence['weekly'][week]['delta'] for week in compared) if compared else None,
             'provisional': any(evidence['weekly'][week]['state'] != 'supported' for week in compared),
             'selected_reason': None
             if number((evidence['horizons'].get('current_week') or {}).get('delta'))
-            else lineup_point_gap(evidence, selected),
+            else lineup_point_gap(evidence, week_selected),
             'future_reason': next(iter(missing_reasons)) if len(missing_reasons) == 1 else None,
         }
-    return {'selected_week': selected, 'sides': sides}
+    side_weeks = {row['selected_week'] for row in sides.values()}
+    return {'selected_week': next(iter(side_weeks)) if len(side_weeks) == 1 else None, 'sides': sides}
 
 
 def lineup_point_gap(evidence, week):
@@ -150,6 +155,8 @@ def completed_lineup_evidence(result, side="active"):
         "projection_generation": inputs.get("projection_generation"),
     }
     numeric_state = diagnostic.get("numeric_impact_state") or "unavailable"
+    timing = ((impact.get('timing') or {}).get('sides') or {}).get(side)
+    selected = timing.get('week') if timing else projection.get('week')
     weekly = {}
     for key, row in (
         ((impact.get("sides") or {}).get(side) or {}).get("weekly") or {}
@@ -225,7 +232,7 @@ def completed_lineup_evidence(result, side="active"):
             and len(set(requested)) == len(requested)
         )
         if name == "current_week":
-            valid_weeks &= requested == [projection.get("week")]
+            valid_weeks &= requested == [selected]
         complete = (
             valid_weeks
             and row.get("availability") == "complete"

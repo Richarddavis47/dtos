@@ -1,3 +1,8 @@
+## v1.22.95 / build 2310 — First actionable trade week
+
+- Trade reviews show the first week the proposed package could affect under the recorded processing and lineup rules. Earlier projections remain separately labeled when available.
+- A pending playoff opponent does not hide supported lineup effects. The review explains timing limits and missing projections.
+
 ## v1.22.94 / build 2309 — League update status across DTOS
 
 - Home, Trade and Market share the active league’s last successful update and show when a newer update is waiting, running or failed.

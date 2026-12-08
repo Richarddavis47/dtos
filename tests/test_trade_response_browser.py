@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from queue import Queue
 from threading import Event
+from time import monotonic
 import unittest
 
 from playwright.sync_api import sync_playwright
@@ -43,8 +44,16 @@ class TradeResponseBrowserTests(unittest.TestCase):
                     try:
                         page.add_init_script('''(() => {
                           const original = window.setTimeout.bind(window);
-                          window.setTimeout = (fn, ms, ...args) => original(fn,
-                            window.__tradeTimeoutControl && ms === 120000 ? 50 : ms, ...args);
+                          window.setTimeout = (fn, ms, ...args) => {
+                            const timer = original(fn, ms, ...args);
+                            if (window.__tradeTimeoutControl && ms === 120000) {
+                              window.__expireTradeTimeout = () => {
+                                window.clearTimeout(timer);
+                                original(fn, 50, ...args);
+                              };
+                            }
+                            return timer;
+                          };
                           document.addEventListener('DOMContentLoaded', () => {
                             const status = document.querySelector('#recommendation-status');
                             new MutationObserver(() => {
@@ -57,12 +66,19 @@ class TradeResponseBrowserTests(unittest.TestCase):
                         page.evaluate('window.__tradeTimeoutControl=true')
                         hold.set()
                         page.locator('#trade-find').press('Enter')
+                        # The real HTTP handler has computed a response and is holding
+                        # it. Expire the browser timer only after that barrier, so a
+                        # slow dispatch cannot abort the request before it reaches HTTP.
+                        deadline = monotonic() + 10
+                        while pending.empty() and monotonic() < deadline:
+                            page.wait_for_timeout(20)
+                        self.assertFalse(pending.empty(), 'The held Trade response did not reach the HTTP barrier')
+                        release = pending.get_nowait()
+                        self.assertEqual(records[0]['status'], 200)
+                        page.evaluate('window.__expireTradeTimeout()')
                         page.wait_for_function("document.querySelector('#recommendation-status').dataset.state==='error'")
                         self.assertIn('timed out', page.locator('#recommendation-status').inner_text())
                         self.assertTrue(page.locator('#trade-find').is_enabled())
-                        # The browser timeout and the real server computation
-                        # now progress independently on the HTTP connection.
-                        release = pending.get(timeout=10)
                         self.assertEqual(len(records), 1)
                         if output:
                             output.mkdir(parents=True, exist_ok=True)

@@ -717,32 +717,25 @@
     for (const title of ['Period', 'Your team', 'Their team']) { const th = node('th', title); th.scope = 'col'; heading.append(th); }
     heads.append(heading);
     const body = node('tbody'), remaining = decision.remaining_lineup_points;
-    const week = remaining?.selected_week || decision.lineup_comparisons?.current_week?.weeks?.[0] || decision.partner_lineup_comparisons?.current_week?.weeks?.[0];
+    const week = remaining ? remaining.selected_week : decision.lineup_comparisons?.current_week?.weeks?.[0];
     if ([decision.lineup_comparisons, decision.partner_lineup_comparisons].some(side => side?.current_week?.state === 'provisional')) {
       header.append(node('p', 'Selected-week lineup comparison is provisional.', 'tw-risk-summary'));
     }
     const numeric = value => typeof value === 'number' && Number.isFinite(value);
     const signed = value => (value > 0 ? '+' : '') + displayPoints(value);
-    const lineupReason = reason => ({
-      incompatible: 'Projected lineups don’t match this assessment.',
-      missing_context: 'Projection source details are missing.',
-      missing_week: 'No projected lineups were recorded.',
-      missing_before: 'The projected lineup before the trade is missing or couldn’t be verified.',
-      missing_after: 'The projected lineup after the trade is missing or couldn’t be verified.',
-      missing_both: 'Neither projected lineup could be verified.',
-      unverified_change: 'The before-and-after point difference couldn’t be verified.',
-    })[reason];
-    for (const [name, future] of [[week ? 'Week ' + week : 'Selected week', false], ['Rest of season', true]]) {
+    for (const [name, future] of [[week ? 'Week ' + week : 'First week assessed', false], ['Rest of season', true]]) {
       const row = node('tr'), title = node('th', name); title.scope = 'row'; row.append(title);
       for (const side of ['active', 'partner']) {
         const cell = node('td');
         const summary = remaining?.sides?.[side];
         if (!future) {
           const record = (side === 'active' ? decision.lineup_comparisons : decision.partner_lineup_comparisons)?.current_week;
-          const verified = record?.weeks?.length === 1 && record.weeks[0] === week &&
+          const teamWeek = summary?.selected_week ?? week;
+          const verified = record?.weeks?.length === 1 && record.weeks[0] === teamWeek &&
             ['supported', 'provisional'].includes(record.state) && numeric(record.delta);
           const reason = summary?.selected_reason || (record?.state === 'incompatible' ? 'incompatible' : null);
-          cell.append(verified ? node('b', signed(record.delta)) : node('span', week
+          if (teamWeek && teamWeek !== week) cell.append(node('small', 'Week ' + teamWeek));
+          cell.append(verified ? node('b', signed(record.delta)) : node('span', teamWeek
             ? lineupReason(reason) || 'No verified before-and-after comparison for this week.'
             : 'This assessment doesn’t identify the selected week.'));
           if (verified && record.state === 'provisional') cell.append(node('small', 'Provisional'));
@@ -815,7 +808,7 @@
     if (pending) {
       pending.hidden = !rows.every(row => row.length);
       const goal = el('trade-strategy').value;
-      pending.textContent = 'Evaluate to see lineup impact and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
+      pending.textContent = 'Evaluate to see the first week this offer could affect and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
     }
     let selectedValueComplete = complete, selectedValueDifference = difference;
     if (valuationMode === 'custom') {
@@ -1478,7 +1471,12 @@
         out.append(node('small', 'Next-N and longer-period changes are totals across the listed weeks, not per-week averages.'));
       for (const [key, horizon] of Object.entries(horizons)) {
         if (!horizon || typeof horizon !== 'object') continue;
-        const label = {current_week: 'Current week', next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
+        const sourceWeek = e.decision_context?.lineup_timing?.source_week;
+        const assessedWeek = horizon.weeks?.[0];
+        const opening = sourceWeek && sourceWeek !== assessedWeek
+          ? assessedWeek ? 'Week ' + assessedWeek : 'First week assessed'
+          : 'Current week';
+        const label = {current_week: opening, next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
         out.append(node('p', `${title} · ${label}: ${displayPoints(horizon.delta)}`),
           node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Source-qualified optimal before versus optimal after; availability remains conditional where stated.' : 'A complete source-compatible comparison cannot be verified.'}`));
         if (retained && horizon.pre_total != null && horizon.post_total != null)
@@ -2057,17 +2055,41 @@
       : e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'method not recorded';
     return (personal ? 'Your Custom values · ' + method : 'Neutral Market') + ': ' + side('sent') + ' sent / ' + side('received') + ' received';
   }
+  function lineupReason(reason) {
+    return ({
+      incompatible: 'Projected lineups don’t match this assessment.',
+      missing_context: 'Projection source details are missing.',
+      missing_week: 'No projected lineups were recorded.',
+      missing_before: 'The projected lineup before the trade is missing or couldn’t be verified.',
+      missing_after: 'The projected lineup after the trade is missing or couldn’t be verified.',
+      missing_both: 'Neither projected lineup could be verified.',
+      unverified_change: 'The before-and-after point difference couldn’t be verified.',
+    })[reason];
+  }
   function appendCurrentLineupSummary(card, decision, selectedWeek) {
     const effects = node('div', null, 'tw-offer-effects'); effects.setAttribute('aria-label', 'Projected lineup effects');
+    const timing = decision.lineup_timing || {};
+    const reasons = new Map(), earlier = [];
     for (const [side, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
       const period = (side === 'active' ? decision.lineup_comparisons : decision.partner_lineup_comparisons)?.current_week;
       const verified = period && ['supported', 'provisional'].includes(period.state) && typeof period.delta === 'number' && Number.isFinite(period.delta);
-      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : selectedWeek ? 'Week ' + selectedWeek : 'Selected week';
+      const status = timing.sides?.[side];
+      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : status?.week ? 'Week ' + status.week
+        : !status && selectedWeek ? 'Week ' + selectedWeek : status ? 'First week assessed' : 'Selected week';
       const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
-        : week + ': projected lineup change could not be verified.';
+        : status?.state === 'closed' || status?.state === 'no_week' ? 'No actionable lineup week was established.'
+        : week + ': ' + ((status && lineupReason(decision.remaining_lineup_points?.sides?.[side]?.selected_reason))
+          || 'projected lineup change could not be verified.');
       const row = node('p'); row.append(node('b', title + ': '), document.createTextNode(text)); effects.append(row);
+      if (status?.reason) reasons.set(status.reason, reasons.has(status.reason) ? null : title);
+      if (typeof status?.earlier_context_delta === 'number')
+        earlier.push(title + ' ' + displayPoints(status.earlier_context_delta) + ' projected points');
     }
     card.append(effects);
+    for (const [reason, team] of reasons)
+      card.append(node('small', (team ? team + ' · ' : '') + reason, 'tw-timing-note'));
+    if (earlier.length) card.append(disclosure('Week ' + timing.source_week + ' · earlier scenario only',
+      node('p', earlier.join(' · ') + '. These points are outside the verdict’s lineup window.')));
   }
   function availabilityCautions(e) {
     if (!e.explanation_html) return [];

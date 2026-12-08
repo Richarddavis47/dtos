@@ -510,3 +510,35 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
               "byes": [{"roster_id": rid, "team": teams.get(rid, {}).get("team_name") or f"Franchise {rid}"}
                        for rid in postseason["byes"]]}
     return result
+
+
+def trade_timing_evidence(data: dict, week: int, *, roster_id: int | None = None) -> dict:
+    """Read native played-player facts independently of matchup totals and forecasts."""
+    from src.core.player_value_projection.sleeper_actuals import scoring_identity
+
+    league = data.get('league') or {}
+    calendar, prepared = _prepared_schedule(data, int(data.get('week') or 0))
+    scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
+    if prepared.get('scoring_fingerprint') != scoring_identity(scoring):
+        prepared = {}
+    completed = (league.get('settings') or {}).get('last_scored_leg')
+    if roster_id is not None:
+        if not any(week in group for group in calendar.get('playoff_rounds') or []):
+            return {}
+        locked = _postseason(prepared, calendar, week, completed if type(completed) is int else -1)
+        if roster_id in locked['byes']:
+            return {'postseason': 'bye'}
+        matches = [pair for pair in locked['pairs'] if roster_id in pair]
+        return {'postseason': 'confirmed' if len(matches) == 1 else 'pending'}
+    evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
+    if evidence.get('availability') != 'available':
+        return {}
+    rosters, scored = {}, {}
+    for row in evidence.get('rows') or []:
+        rosters[str(row['roster_id'])] = {'starters': [str(pid) for pid in row.get('starters') or []]}
+        for pid in set(map(str, row.get('players') or [])) | set(map(str, row.get('players_points') or {})):
+            points = source_player_actual(row, pid)
+            if points is not None:
+                scored.setdefault(pid, set()).add(points)
+    return {'observed_at': evidence.get('observed_at'), 'rosters': rosters,
+            'played': [pid for pid, scores in scored.items() if len(scores) == 1 and next(iter(scores)) != 0]}

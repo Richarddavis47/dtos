@@ -93,6 +93,7 @@ def source_identity(data):
             ),
             _semantic(market),
             projection,
+            (data.get('season_matchups') or {}).get('semantic_generation'),
             league_gm_observations.source_identity(data),
             manager_source_identity(data),
             data.get("_manager_evidence_publication"),
