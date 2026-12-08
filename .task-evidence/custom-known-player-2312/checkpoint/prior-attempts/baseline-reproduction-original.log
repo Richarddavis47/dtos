@@ -1,0 +1,39 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_retained_sleeper_identity_survives_market_and_catalog_filter (tests.test_personal_rankings_compatibility.PersonalCompatibilityRecoveryTests.test_retained_sleeper_identity_survives_market_and_catalog_filter) ... INFO:httpx:HTTP Request: GET http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+FAIL
+test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player (tests.test_personal_rankings_compatibility.PersonalCompatibilityRecoveryTests.test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player) ... INFO:httpx:HTTP Request: GET http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/my-dtos "HTTP/1.1 200 OK"
+FAIL
+
+======================================================================
+FAIL: test_retained_sleeper_identity_survives_market_and_catalog_filter (tests.test_personal_rankings_compatibility.PersonalCompatibilityRecoveryTests.test_retained_sleeper_identity_survives_market_and_catalog_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_personal_rankings_compatibility.py", line 159, in test_retained_sleeper_identity_survives_market_and_catalog_filter
+    self.assertEqual(issue['label'], 'Verified Sleeper WR')
+AssertionError: 'Player identity not confirmed' != 'Verified Sleeper WR'
+- Player identity not confirmed
++ Verified Sleeper WR
+
+
+======================================================================
+FAIL: test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player (tests.test_personal_rankings_compatibility.PersonalCompatibilityRecoveryTests.test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_personal_rankings_compatibility.py", line 194, in test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player
+    self.assertEqual(issue['label'], 'Player identity not confirmed')
+AssertionError: 'Different Sleeper player' != 'Player identity not confirmed'
+- Different Sleeper player
++ Player identity not confirmed
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.125s
+
+FAILED (failures=2)

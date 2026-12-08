@@ -1,0 +1,417 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index cbf10e5..9e9d4ea 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.97 / build 2312 — Saved player names without Market prices
++
++- My DTOS and Custom Trade keep verified Sleeper player names visible when a current Market price is missing.
++- Missing-price details stay linked to the exact saved rank. A compatible returning price clears the blocker while preserving the saved board.
++
+ ## v1.22.96 / build 2311 — Market price timestamps
+ 
+ - Home and Market distinguish when DTOS retrieved a quote from when its provider last updated it. The original trade keeps its separately dated historical prices.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 388d12f..6853df6 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.97 / build 2312 — Saved player names without Market prices
++
++- My DTOS and Custom Trade keep verified Sleeper player names visible when a current Market price is missing.
++- Missing-price details stay linked to the exact saved rank. A compatible returning price clears the blocker while preserving the saved board.
++
+ ## v1.22.96 / build 2311 — Market price timestamps
+ 
+ - Home and Market distinguish when DTOS retrieved a quote from when its provider last updated it. The original trade keeps its separately dated historical prices.
+diff --git a/app_metadata.py b/app_metadata.py
+index 2072b73..7911da2 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.96"
+-PRODUCT_VERSION = "1.22.96"
+-BUILD_NUMBER = 2311
++VERSION = "1.22.97"
++PRODUCT_VERSION = "1.22.97"
++BUILD_NUMBER = 2312
+ RELEASE_CODENAME = "Market price timestamps"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/services/personal_rankings.py b/services/personal_rankings.py
+index f756c61..73d9744 100644
+--- a/services/personal_rankings.py
++++ b/services/personal_rankings.py
+@@ -17,12 +17,14 @@ from threading import RLock
+ from services.trade_workspace_context import workspace_context
+ from src.platform.account_context import current_account
+ from src.core.accounts.personal_store import ABSOLUTE_METHOD, RELATIVE_METHOD, VALUATION_METHODS
++from src.core.history_context.store import canonical_history_store
+ 
+ METHOD = ABSOLUTE_METHOD
+ METHOD_LABELS = {ABSOLUTE_METHOD: 'Absolute Slot', RELATIVE_METHOD: 'Relative Priced-Order'}
+ MAX_ASSETS = 10_000
+ ABSOLUTE_SLOT_GAP = 'Missing Market prices elsewhere in your saved order can change the value at this Absolute Slot rank.'
+ MISSING_ASSET_QUOTE = 'A compatible current Market price for this asset is missing.'
++ABSENT_MARKET_ASSET = 'This saved asset is absent from the current Market list. A compatible current Market price is missing.'
+ UNRANKED_ASSET = 'This asset has no saved Custom rank.'
+ POSITIONS = {'QB', 'RB', 'WR', 'TE'}
+ # Fixed-size synchronization only, never a per-user cache. Short CAS writes and
+@@ -125,15 +127,42 @@ def _check_market_inputs(data, market_reader):
+             'Custom Rankings need a prepared Market update that matches this league’s current evidence. Your saved rankings are unchanged. Check Market, then retry; Neutral Trade remains available.', 409)
+ 
+ 
+-def _asset_label(data, key, row=None):
++def _sleeper_name(row, player_id):
++    name = str(row.get('full_name') or row.get('name') or row.get('display_name') or ' '.join(
++        str(row.get(part) or '') for part in ('first_name', 'last_name'))).strip()
++    return name if name.casefold() not in {'', player_id.casefold(), 'unknown', 'unavailable'} else None
++
++
++def _saved_player_metadata(data, player_id, roster_player):
++    """Read exact Sleeper names independently of the league's priced population."""
++    raw = (data.get('players') or {}).get(player_id) or {}
++    normalized = (data.get('normalized_players') or {}).get(player_id) or {}
++    candidates = (
++        raw if str(raw.get('player_id', player_id)) == player_id else {},
++        normalized if str(normalized.get('dtos_id', player_id)) == player_id
++        and str((normalized.get('provider_ids') or {}).get('Sleeper', player_id)) == player_id else {},
++        roster_player or {},
++    )
++    for row in candidates:
++        name = _sleeper_name(row, player_id)
++        if name:
++            return name, row.get('position')
++    # Sleeper sync retains public identities before pruning the Market universe.
++    # This exact-ID lookup reads no private league data or historical prices.
++    saved = canonical_history_store.identity_for_provider_id(player_id) or {}
++    metadata = saved.get('metadata') or {}
++    if (saved.get('provider') == 'Sleeper' and saved.get('provider_player_id') == player_id
++            and saved.get('dtos_player_id') == player_id and metadata.get('birth_date_status') != 'identity_mismatch'):
++        return _sleeper_name(saved, player_id), metadata.get('position')
++    return None, None
++
++
++def _asset_label(data, key, row=None, *, player_name=None):
+     """Label an exact identity using only the pinned, already prepared snapshot."""
+     if row and row.get('display_name') and row['display_name'] != key:
+         return str(row['display_name'])
+     if key.startswith('player:'):
+-        player = (data.get('players') or {}).get(key.removeprefix('player:')) or {}
+-        name = player.get('full_name') or player.get('name') or ' '.join(
+-            str(player.get(part) or '') for part in ('first_name', 'last_name')).strip()
+-        return str(name or 'Player identity not confirmed')
++        return player_name or 'Player identity not confirmed'
+     match = re.fullmatch(r'pick:(20\d{2}):([1-9]\d?):([1-9]\d*)', key)
+     if match:
+         year, round_number, original = match.groups()
+@@ -144,13 +173,16 @@ def _asset_label(data, key, row=None):
+     return 'Unconfirmed asset identity'
+ 
+ 
+-def _rejected_row(data, key, row, code, reason, retryable=False):
++def _rejected_row(data, key, row, code, reason, retryable=False, *, roster_player=None):
+     kind = 'pick' if key.startswith('pick:') else 'player'
++    if row.get('asset_id') != key or row.get('asset_type') != kind:
++        row = {}
+     price = (row.get('values') or {}).get('market_value')
+-    neutral_price = price if row.get('asset_id') == key and row.get('asset_type') == kind and _number(price) else None
+-    return {'asset_id': key, 'label': _asset_label(data, key, row),
+-            'position': 'PICK' if key.startswith('pick:') else str(row.get('position') or 'Unavailable'),
+-            'market_value': neutral_price,
++    name, position = (_saved_player_metadata(data, key.removeprefix('player:'), roster_player)
++                      if kind == 'player' else (None, None))
++    return {'asset_id': key, 'label': _asset_label(data, key, row, player_name=name),
++            'position': 'PICK' if kind == 'pick' else str(row.get('position') or position or 'Unavailable'),
++            'market_value': price if _number(price) else None,
+             **({'pick_context': row['pick_context']} if kind == 'pick' and row.get('pick_context') else {}),
+             'code': code, 'reason': reason, 'retryable': retryable}
+ 
+@@ -172,8 +204,13 @@ def build_universe(data, market_reader, *, requested_ids=()):
+     source = identity.get('market_generation')
+     if not isinstance(source, str) or not source:
+         raise PersonalRankingError('market_unavailable', 'Market source identity is unavailable.', 503)
++    requested = tuple(dict.fromkeys(requested_ids))
++    if len(requested) > MAX_ASSETS:
++        raise PersonalRankingError('universe_capacity', 'Saved rankings exceed the supported identity bound; nothing was truncated.', 503)
++    requested_set = set(requested)
+     pick_owners = {}
+     player_owners = {}
++    roster_players = {}
+     for team in data.get('teams') or ():
+         rid = int(team.get('roster_id') or 0)
+         for player in team.get('players') or ():
+@@ -181,6 +218,8 @@ def build_universe(data, market_reader, *, requested_ids=()):
+             if pid:
+                 key = 'player:' + pid
+                 player_owners[key] = None if key in player_owners and player_owners[key] != rid else rid
++                if key in requested_set and str(player.get('player_id', pid)) == pid and _sleeper_name(player, pid):
++                    roster_players[key] = player
+         for pick in team.get('picks_owned') or ():
+             year, season = pick.get('year'), pick.get('season')
+             if year is not None and season is not None and str(year) != str(season):
+@@ -198,19 +237,23 @@ def build_universe(data, market_reader, *, requested_ids=()):
+                         pick_owners[key] = rid
+             except (PersonalRankingError, TypeError, ValueError):
+                 continue
++    def reject(key, row, code, reason, retryable=False):
++        unavailable[key] = _rejected_row(data, key, row, code, reason, retryable,
++            roster_player=roster_players.get(key) if player_owners.get(key) is not None else None)
++
+     def qualify(row, key):
+         kind = row.get('asset_type')
+         position = row.get('position')
+         if (kind == 'player') != key.startswith('player:') or kind not in {'player', 'pick'}:
+-            unavailable[key] = _rejected_row(data, key, row, 'identity_conflict',
++            reject(key, row, 'identity_conflict',
+                 'The Market asset type does not match this saved exact identity. No replacement identity or personal value was assumed.')
+             return None
+         if key in player_owners and player_owners[key] is None:
+-            unavailable[key] = _rejected_row(data, key, row, 'ownership_conflict',
++            reject(key, row, 'ownership_conflict',
+                 'This player appears on conflicting current rosters. Its ownership and personal value cannot be confirmed.', True)
+             return None
+         if kind == 'player' and position not in POSITIONS:
+-            unavailable[key] = _rejected_row(data, key, row, 'position_ineligible',
++            reject(key, row, 'position_ineligible',
+                 'This player does not have a supported QB, RB, WR or TE identity in the current Market list.')
+             return None
+         status = str(row.get('status') or '').lower()
+@@ -218,19 +261,19 @@ def build_universe(data, market_reader, *, requested_ids=()):
+         # An inactive player can still have a verified current Market price.
+         # Require that exact price below; never infer it from status or activity.
+         if status == 'retired':
+-            unavailable[key] = _rejected_row(data, key, row, 'asset_' + status,
++            reject(key, row, 'asset_' + status,
+                 f'The current player record is marked {status}, so this asset is not eligible for the current personal value curve. Your saved opinion has not been deleted.')
+             return None
+         value = (row.get('values') or {}).get('market_value')
+         if not _number(value):
+-            unavailable[key] = _rejected_row(data, key, row,
++            reject(key, row,
+                 'market_price_missing' if value is None else 'market_price_invalid',
+                 'A compatible current Market price is missing. Missing pricing is not a zero value.' if value is None else
+                 'The current Market price is outside the supported price contract. It cannot be used as a personal value.', True)
+             return None
+         owner = player_owners.get(key) if kind == 'player' else pick_owners.get(key)
+         if kind == 'pick' and owner is None:
+-            unavailable[key] = _rejected_row(data, key, row, 'pick_ownership_unavailable',
++            reject(key, row, 'pick_ownership_unavailable',
+                 'The exact pick has no single confirmed current owner in this league. Another same-year or same-round pick cannot replace it.', True)
+             return None
+         return row.get('values', {}).get('market_value')
+@@ -262,7 +305,9 @@ def build_universe(data, market_reader, *, requested_ids=()):
+             kind = row.get('asset_type')
+             owner = player_owners.get(key) if kind == 'player' else pick_owners.get(key)
+             rows.append({'asset_id': key, 'trade_asset_id': trade_id,
+-                         'label': _asset_label(data, key, row),
++                         'label': _asset_label(data, key, row,
++                             player_name=_saved_player_metadata(data, trade_id, roster_players.get(key))[0]
++                             if kind == 'player' and row.get('display_name') in (None, '', key) else None),
+                          'position': 'PICK' if kind == 'pick' else row.get('position'),
+                          'market_value': value, 'owner_roster_id': owner,
+                          'market_rank': len(rows) + 1,
+@@ -274,9 +319,6 @@ def build_universe(data, market_reader, *, requested_ids=()):
+     # only missing saved IDs for diagnostics, rather than scanning all unpriced
+     # players or opening dossiers. The existing indexed filter caps each query
+     # to 250 exact IDs and returns the same immutable publication identity.
+-    requested = tuple(dict.fromkeys(requested_ids))
+-    if len(requested) > MAX_ASSETS:
+-        raise PersonalRankingError('universe_capacity', 'Saved rankings exceed the supported identity bound; nothing was truncated.', 503)
+     known = {row['asset_id'] for row in rows}
+     missing = [key for key in requested if key not in known and key not in unavailable]
+     for begin in range(0, len(missing), 250):
+@@ -300,14 +342,14 @@ def build_universe(data, market_reader, *, requested_ids=()):
+     for key in missing:
+         if key in unavailable:
+             continue
+-        player = ((data.get('players') or {}).get(key.removeprefix('player:')) or {}) if key.startswith('player:') else {}
+-        status = str(player.get('status') or '').lower()
++        player_id = key.removeprefix('player:')
++        player = ((data.get('players') or {}).get(player_id) or {}) if key.startswith('player:') else {}
++        status = str(player.get('status') or '').lower() if str(player.get('player_id', player_id)) == player_id else ''
+         if status == 'retired':
+-            unavailable[key] = _rejected_row(data, key, player, 'asset_' + status,
++            reject(key, {}, 'asset_' + status,
+                 f'The current player record is marked {status}, and the exact asset is absent from the current eligible Market list. Your saved opinion has not been deleted.')
+         else:
+-            unavailable[key] = _rejected_row(data, key, player, 'asset_not_in_market',
+-                'This saved exact asset is absent from the current Market list. Its current identity and price cannot be confirmed; no replacement asset or zero price was assumed.', True)
++            reject(key, {}, 'asset_not_in_market', ABSENT_MARKET_ASSET, True)
+     _check_market_inputs(data, market_reader)
+     if _publication_token(data, market_reader) != publication:
+         raise PersonalRankingError('market_source_changed', 'Market changed while rankings loaded. Your saved rankings are unchanged. Retry rankings.', 409)
+@@ -379,7 +421,7 @@ def _absolute_values(document, universe):
+             issue = dict(rejected.get(key) or {'asset_id': key, 'label': 'An asset in your saved order',
+                 'position': 'PICK' if key.startswith('pick:') else 'Unavailable',
+                 'code': 'asset_not_in_market', 'retryable': True,
+-                'reason': 'This saved exact asset is absent from the current Market list. Its current identity and price cannot be confirmed; no replacement asset or zero price was assumed.'})
++                'reason': ABSENT_MARKET_ASSET})
+             issue.update(saved_rank=saved_rank, can_remove=len(order) > 1)
+             issues.append(issue)
+         first = issues[0]
+diff --git a/static/js/personal_rankings.js b/static/js/personal_rankings.js
+index 8992d63..90167a3 100644
+--- a/static/js/personal_rankings.js
++++ b/static/js/personal_rankings.js
+@@ -252,7 +252,8 @@
+       handle.disabled ||= !editable; handle.classList.add('personal-drag'); handle.draggable = !handle.disabled; handle.dataset.dragHandle = id; header.append(handle);
+       const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
+       const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
+-      const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
++      const rankText = rankLabel != null ? rankLabel + '.' : row.personal_rank != null ? `Saved #${row.personal_rank} ·` : 'Unranked';
++      const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankText} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
+       const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : row.personal_value_reason ? 'Personal value depends on missing prices' : 'Personal value needs evidence') : 'Create rankings to personalize')); identity.append(values);
+       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
+       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
+diff --git a/tests/test_personal_rankings_compatibility.py b/tests/test_personal_rankings_compatibility.py
+index 42bd248..d9ac289 100644
+--- a/tests/test_personal_rankings_compatibility.py
++++ b/tests/test_personal_rankings_compatibility.py
+@@ -140,6 +140,60 @@ class PersonalCompatibilityRecoveryTests(unittest.TestCase):
+         self.assertIn('absent', issue['reason'])
+         self.assertNotIn('retired', issue['reason'])
+ 
++    def test_retained_sleeper_identity_survives_market_and_catalog_filter(self):
++        from src.core.history_context.store import CanonicalHistoryStore, canonical_history_store
++        from src.core.relevant_players import apply_relevant_player_filter
++
++        self.initialize()
++        self.post('reorder', asset_id='player:2', to_position=1)
++        saved = self.saved()
++        retained = CanonicalHistoryStore()
++        self.data['normalized_players'] = {'2': {'dtos_id': '2', 'name': 'Verified Sleeper WR',
++            'position': 'WR', 'provider_ids': {'Sleeper': '2'}}}
++        retained.update_current('league-1', self.data)
++        apply_relevant_player_filter(self.data, {'member_ids': ['1', '3', '4', '5']})
++        removed = self.market.rows.pop(1)
++        self.market.generation = 'Market-B'
++        with patch.object(canonical_history_store, 'identity_for_provider_id', wraps=retained.identity_for_provider_id):
++            issue = self.issue('player:2')
++            self.assertEqual(issue['label'], 'Verified Sleeper WR')
++            self.assertEqual(issue['position'], 'WR')
++            self.assertEqual(issue['saved_rank'], 1)
++            self.assertIsNone(issue['market_value'])
++            self.assertIn('compatible current Market price is missing', issue['reason'])
++            self.assertNotIn('identity', issue['reason'])
++
++            self.market.rows.append({**removed, 'asset_type': 'pick', 'display_name': 'Wrong asset'})
++            self.market.generation = 'Market-C'
++            incompatible = self.issue('player:2')
++            self.assertEqual(incompatible['code'], 'identity_conflict')
++            self.assertEqual(incompatible['label'], 'Verified Sleeper WR')
++            self.assertIsNone(incompatible['market_value'])
++
++            self.market.rows[-1] = {**removed, 'values': {'market_value': 0}}
++            self.market.generation = 'Market-D'
++            restored = self.state()
++            self.assertEqual(restored['compatibility_issues'], [])
++            self.assertEqual(restored['rows'][0]['personal_rank'], 1)
++            self.assertEqual(restored['rows'][0]['market_value'], 0)
++            self.assertTrue(restored['personal_available'])
++        self.assertEqual(self.saved(), saved)
++
++    def test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player(self):
++        from src.core.history_context.store import canonical_history_store
++
++        self.initialize()
++        self.market.rows.pop(1)
++        self.data['players']['2'] = {'player_id': '22', 'full_name': 'Different Sleeper player'}
++        self.data['normalized_players'] = {'2': {'dtos_id': '22', 'name': 'Wrong normalized player',
++            'provider_ids': {'Sleeper': '22'}}}
++        with patch.object(canonical_history_store, 'identity_for_provider_id', return_value={
++                'dtos_player_id': '2', 'provider': 'Sleeper', 'provider_player_id': '22',
++                'display_name': 'Wrong retained player'}):
++            issue = self.issue('player:2')
++        self.assertEqual(issue['label'], 'Player identity not confirmed')
++        self.assertIn('compatible current Market price is missing', issue['reason'])
++
+     def test_pick_owner_transition_preserves_identity_and_saved_protection(self):
+         self.initialize()
+         self.post('preferences', asset_id='pick:2028:1:4', preferences={'protect': True})
+diff --git a/tests/test_personal_rankings_partial_browser.py b/tests/test_personal_rankings_partial_browser.py
+index 913a108..4778a2c 100644
+--- a/tests/test_personal_rankings_partial_browser.py
++++ b/tests/test_personal_rankings_partial_browser.py
+@@ -5,9 +5,12 @@ import os
+ from pathlib import Path
+ from types import SimpleNamespace
+ import unittest
++from unittest.mock import patch
+ 
+ from playwright.sync_api import sync_playwright
+ 
++from src.core.history_context.store import CanonicalHistoryStore, canonical_history_store
++from src.core.relevant_players import apply_relevant_player_filter
+ from tests import test_personal_rankings_partial as controls
+ from tests import test_personal_trade_browser as existing
+ from tools.validation.browser_runtime import launch_chromium
+@@ -156,3 +159,65 @@ class PartialCustomBrowserTests(unittest.TestCase):
+                 browser.close()
+         if output:
+             (output / 'browser-summary.json').write_text(json.dumps(measurements, indent=2))
++
++    def test_missing_market_player_keeps_exact_name_and_trade_back(self):
++        helper = existing.PersonalTradeBrowserTests()
++        output = os.getenv('DTOS_SAVED_IDENTITY_EVIDENCE')
++        with sync_playwright() as pw:
++            browser = launch_chromium(pw, headless=True)
++            for width, height, flex in ((320, 432, True), (390, 844, False)):
++                with self.subTest(width=width, superflex=flex):
++                    fixture = controls.PartialTradeHTTPTests('test_supported_package_and_all_workflows_remain_usable_without_repricing')
++                    fixture.setUp()
++                    page = None
++                    try:
++                        trade = fixture.f.fixture
++                        data = trade.editor.data
++                        if flex:
++                            data['league']['roster_positions'][1] = 'SUPER_FLEX'
++                            trade.capital.publish()
++                        fixture.missing()
++                        self.assertEqual(trade.editor.post('preferences', asset_id='player:e', preferences={'protect': True}).status_code, 200)
++                        saved = fixture.f.document()
++                        retained = CanonicalHistoryStore()
++                        data['normalized_players'] = {'b': {'dtos_id': 'b', 'name': 'Known Sleeper Player',
++                            'position': 'QB', 'provider_ids': {'Sleeper': 'b'}}}
++                        retained.update_current(data['league']['league_id'], data)
++                        apply_relevant_player_filter(data, {'member_ids': [p for p in data['players'] if p != 'b']})
++                        trade.editor.market.data = deepcopy(data)
++                        trade.editor.market.rows = [row for row in trade.editor.market.rows if row['asset_id'] != 'player:b']
++                        with patch.object(canonical_history_store, 'identity_for_provider_id', wraps=retained.identity_for_provider_id):
++                            page, records, errors = helper.page(browser, trade, width, height)
++                            helper.choose_package(page)
++                            pricing = page.locator('.tw-custom-pricing')
++                            pricing.locator('summary').click()
++                            link = pricing.get_by_role('link', name='See missing prices')
++                            draft = helper.draft(page)
++                            link.click()
++                            issues = page.locator('#personal-compatibility-issues')
++                            issue = issues.locator('li')
++                            issue.wait_for()
++                            if output:
++                                issue.screenshot(path=str(Path(output) / f'known-name-{width}.png'))
++                            self.assertEqual(issue.locator('strong').inner_text(), 'Known Sleeper Player')
++                            self.assertIn('A compatible current Market price', issue.inner_text())
++                            rank = saved['order'].index('player:b') + 1
++                            issue.get_by_role('link', name=f'Go to saved rank #{rank}, Known Sleeper Player').click()
++                            row = page.locator('[data-asset-id="player:b"]')
++                            self.assertTrue(row.evaluate('e=>e===document.activeElement'))
++                            self.assertIn(f'{rank}. Known Sleeper Player', row.inner_text())
++                            self.assertIn('Absolute Slot', page.locator('#personal-compatibility-method').inner_text())
++                            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
++                            page.go_back()
++                            page.locator('#trade-valuation-mode').wait_for()
++                            restored = helper.draft(page)
++                            for key in ('currentProposal', 'protectedAssets', 'valuationMode'):
++                                self.assertEqual(restored[key], draft[key])
++                            self.assertEqual(fixture.f.document(), saved)
++                            self.assertFalse(records, records)
++                            self.assertFalse(errors, errors)
++                    finally:
++                        if page:
++                            page.close()
++                        fixture.doCleanups()
++            browser.close()
