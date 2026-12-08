@@ -1,0 +1,57 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_public_providers_normalize_to_canonical_sleeper_ids (tests.test_provider_activation.ProviderActivationTests.test_public_providers_normalize_to_canonical_sleeper_ids) ... FAIL
+test_day_traders_five_assets_keep_current_and_pretrade_clocks_independent (tests.test_trade_time_market_evidence.TradeTimeMarketEvidenceTests.test_day_traders_five_assets_keep_current_and_pretrade_clocks_independent) ... INFO:httpx:HTTP Request: GET http://testserver/trades/history/1434302289622859776?from_home=1 "HTTP/1.1 200 OK"
+ok
+test_quote_clocks_reach_market_detail_without_changing_compact_response (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_quote_clocks_reach_market_detail_without_changing_compact_response) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+ok
+test_incompatible_older_quote_withholds_movement_and_keeps_current_price (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_incompatible_older_quote_withholds_movement_and_keeps_current_price) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+FAIL
+
+======================================================================
+FAIL: test_public_providers_normalize_to_canonical_sleeper_ids (tests.test_provider_activation.ProviderActivationTests.test_public_providers_normalize_to_canonical_sleeper_ids)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/dtos/tests/test_provider_activation.py", line 116, in test_public_providers_normalize_to_canonical_sleeper_ids
+    self.assertEqual(result["providers"]["DynastyProcess"]["9509"]["retrieved_at"],
+AssertionError: '2026-12-08T20:00:19.878688+00:00' != '2026-12-08T20:00:19.878581+00:00'
+- 2026-12-08T20:00:19.878688+00:00
+?                        ^ ^
++ 2026-12-08T20:00:19.878581+00:00
+?                        ^ ^
+
+
+======================================================================
+FAIL: test_incompatible_older_quote_withholds_movement_and_keeps_current_price (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_incompatible_older_quote_withholds_movement_and_keeps_current_price)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_market_trend_current_integration.py", line 213, in test_incompatible_older_quote_withholds_movement_and_keeps_current_price
+    self.assertIn('INCOMPATIBLE_OBSERVATION_BOUNDARY', trend['comparison_reasons'])
+AssertionError: 'INCOMPATIBLE_OBSERVATION_BOUNDARY' not found in ()
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.464s
+
+FAILED (failures=2)
