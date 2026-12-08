@@ -3,6 +3,7 @@
 from html import escape
 from datetime import datetime
 from src.ui import player_summary
+from src.ui.market_facts import market_quote_clock_text
 from urllib.parse import quote, urlencode
 
 
@@ -210,7 +211,7 @@ def render_news(model, *, viewer=None, compact=False):
                 " / ".join(
                     dict.fromkeys(
                         q.removeprefix("Source freshness: ").replace(
-                            "unknown", "source time unknown"
+                            "unknown", "Provider update time unknown"
                         )
                         for q in freshness
                     )
@@ -224,6 +225,7 @@ def render_news(model, *, viewer=None, compact=False):
             else ""
         )
         pricing_details = []
+        quote_clocks = {}
         for side in card["sides"]:
             for asset in side["received"]:
                 if asset["kind"] == "faab":
@@ -262,12 +264,16 @@ def render_news(model, *, viewer=None, compact=False):
                         if asset["kind"] == "pick"
                         else ""
                     )
+                    source = t.get("source_updated_at")
+                    retrieved = t.get("retrieved_at")
+                    label = market_quote_clock_text(source, retrieved)
+                    if provider and (source or retrieved):
+                        quote_clocks.setdefault(provider, set()).add(label)
                     details.append(
                         _safe(provider or "Provider unavailable")
-                        + " · Source observation: "
-                        + _safe(t.get("source_updated_at") or "unavailable")
-                        + " · Retrieval: "
-                        + _safe(t.get("retrieved_at") or "unavailable")
+                        + " · " + _safe(label)
+                        + " · Provider update timestamp: " + _safe(source or "Not recorded")
+                        + " · Retrieval timestamp: " + _safe(retrieved or "Not recorded")
                         + (" · " + _safe(status) if status else "")
                     )
                 if asset["kind"] == "pick":
@@ -387,8 +393,13 @@ def render_news(model, *, viewer=None, compact=False):
             + '</div>'
         )
         if compact:
-            compact_notes = ('<p>Compares what each team received using one current Market snapshot. '
-                             'Trade-date prices and their sources are available in the original trade where supported.</p>')
+            clocks = "".join(
+                f'<p class="news-qualification">{_safe(provider)} · '
+                f'{_safe(next(iter(labels)))}</p>'
+                for provider, labels in sorted(quote_clocks.items()) if len(labels) == 1
+            )
+            compact_notes = ('<p>The Current Market comparison uses the latest prepared prices. '
+                             'Trade-date prices and their sources are in the original trade.</p>' + clocks)
             body = (heading + _market_edge(card)
                     + '<details class="news-evaluation"><summary>Why this edge</summary>'
                     + compact_notes + partial + received_sides + complete_assets

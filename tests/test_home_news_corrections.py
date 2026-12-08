@@ -178,7 +178,9 @@ class HomeNewsCorrectionsTests(unittest.TestCase):
         html = render_news(self.read())
         self.assertIn("Retained fallback", html)
         self.assertIn("cached_fallback", html)
-        self.assertIn("Source observation", html)
+        self.assertIn("Provider update time unknown", html)
+        self.assertIn("Retrieval timestamp:", html)
+        self.assertIn(self.data["market_data"]["providers"]["FantasyCalc"]["13346"]["retrieved_at"], html)
         self.assertIn("Retrieval", html)
 
     def test_material_freshness_and_pick_fallback_survive_adapter(self):

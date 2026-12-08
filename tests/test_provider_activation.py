@@ -99,7 +99,7 @@ class ProviderActivationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_public_providers_normalize_to_canonical_sleeper_ids(self) -> None:
         fantasycalc = [{"player": {"id": 9833, "sleeperId": "9509"}, "value": 10213, "overallRank": 2, "positionRank": 1, "trend30Day": 178, "maybeTradeFrequency": .0076}]
-        values = '"player","value_2qb","ecr_2qb","ecr_pos","fp_id"\n"Bijan Robinson",8262,10.2,1.1,"23133"\n'
+        values = '"player","value_2qb","ecr_2qb","ecr_pos","fp_id","scrape_date"\n"Bijan Robinson",8262,10.2,1.1,"23133","2026-09-01"\n'
         identities = "fantasypros_id,sleeper_id,name\n23133,9509,Bijan Robinson\n"
         result = await refresh_public_market(FixtureClient({FANTASYCALC_URL: FixtureResponse(json_value=fantasycalc), DYNASTYPROCESS_VALUES_URL: FixtureResponse(text=values), DYNASTYPROCESS_IDS_URL: FixtureResponse(text=identities)}))
         self.assertEqual(result["providers"]["FantasyCalc"]["9509"]["value"], 10213)
@@ -112,6 +112,9 @@ class ProviderActivationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(result["providers"]["FantasyCalc"]["9509"]["source_updated_at"])
         self.assertEqual(result["providers"]["FantasyCalc"]["9509"]["retrieved_at"],
                          result["providers"]["FantasyCalc"]["9509"]["updated_at"])
+        self.assertEqual(result["providers"]["DynastyProcess"]["9509"]["source_updated_at"], "2026-09-01")
+        self.assertEqual(result["providers"]["DynastyProcess"]["9509"]["retrieved_at"],
+                         result["provider_status"]["DynastyProcess"]["last_refresh"])
         self.assertEqual(report["provider_details"]["FantasyCalc"]["fantasycalc_id"], 9833)
 
     async def test_empty_partial_failure_and_recovery_are_explicit(self) -> None:

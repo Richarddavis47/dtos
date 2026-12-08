@@ -194,16 +194,16 @@ class MarketTrendService:
         reasons = tuple(dict.fromkeys(reasons))
         # A bare current number has no proven comparison identity. Keep it as
         # current evidence, but never silently append it to a historical series.
-        current_comparable = bool(
+        dated_current = bool(
             observations and _supported_value({"value": current_value,
                 "comparison_semantics": current_semantics.get("comparison_semantics")}) and current_evidence_at
             and _valid_temporal_observation({"observed_at": current_evidence_at})
             and _stamp(observations[-1]["observed_at"]) < _stamp(current_evidence_at) <= min(now, _stamp(boundary))
             and current_semantics.get("asset_id", asset_id) == asset_id
             and comparison_identity(current_semantics or {}) is not None
-            and comparison_identity(current_semantics or {}) == comparison_identity(observations[-1])
-            and not comparison_reasons([observations[-1], current_semantics or {}])
         )
+        current_reasons = comparison_reasons([observations[-1], current_semantics]) if dated_current else ()
+        current_comparable = bool(dated_current and not current_reasons)
         # Multiple retained records can describe the same instant. Keep the
         # records for audit, but count each instant once in the comparison.
         distinct_observations = list(by_time.values())
@@ -219,6 +219,22 @@ class MarketTrendService:
         score, confidence, coverage = self._confidence(distinct_observations, latest_age)
         if reasons:
             score, confidence, coverage = 0, "unavailable", "not_comparable"
+        if current_comparable and not reasons:
+            freshness = current_semantics.get("freshness", "unknown")
+            freshness_note = (
+                "Retained/stale source evidence is not a fresh source observation." if freshness == "stale"
+                else "Source update time/freshness is not established." if freshness in {"unknown", "unavailable", "mixed"}
+                else "Source freshness remains separately qualified."
+            )
+            current_qualification = "Current published price compared at its recorded observation time. " + freshness_note
+        elif not _number(current_value):
+            current_qualification = "Current pricing is unavailable; missing observations do not establish unchanged value."
+        elif magnitude is not None:
+            current_qualification = "Current price is not a compatible later observation; any movement shown is history-only."
+        elif {"INCOMPATIBLE_OBSERVATION_BOUNDARY", "METHODOLOGY_VERSION_CHANGED"}.intersection(current_reasons):
+            current_qualification = "The latest saved price uses a different Market source, format, scale or pricing method."
+        else:
+            current_qualification = "A numerical change needs an earlier price on the same basis as the current quote."
         material = max(25.0, abs(values[0]) * 0.03) if values else 25.0
         ratio = abs(magnitude or 0) / material
         band = "unavailable" if magnitude is None else "small" if ratio < 1 else "moderate" if ratio < 3 else "large"
@@ -267,18 +283,7 @@ class MarketTrendService:
             comparison_providers=tuple(observations[0].get("providers") or ()) if magnitude is not None else (),
             comparison_end_at=(current_evidence_at if current_comparable and not reasons
                                else observations[-1]["observed_at"] if values else None),
-            current_qualification=(
-                ("Current published price compared at its recorded observation time. "
-                 + ("Retained/stale source evidence is not a fresh source observation."
-                    if current_semantics.get("freshness") == "stale" else
-                    "Source update time/freshness is not established."
-                    if current_semantics.get("freshness", "unknown") in {"unknown", "unavailable", "mixed"}
-                    else "Source freshness remains separately qualified."))
-                if current_comparable and not reasons else
-                "Current price is not a compatible later observation; any movement shown is history-only."
-                if _number(current_value) else
-                "Current pricing is unavailable; missing observations do not establish unchanged value."
-            ),
+            current_qualification=current_qualification,
             provenance={
                 "source": "step_2_global_market_memory", "provider_calls": 0,
                 "raw_history_scans": 0, "sparse_observations": True,

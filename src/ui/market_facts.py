@@ -4,6 +4,17 @@ from html import escape
 from src.ui.customer_experience import readable_time
 
 
+def market_quote_clock_text(source, retrieved) -> str:
+    """Keep a provider's own update clock distinct from DTOS's retrieval."""
+    source_label = readable_time(source)
+    retrieval_label = readable_time(retrieved)
+    update = (f'Provider updated {source_label}' if source_label != 'Time not recorded'
+              else 'Provider update time unknown')
+    if retrieval_label != 'Time not recorded':
+        return f'DTOS retrieved {retrieval_label} · {update}'
+    return update
+
+
 def market_fact_html(fact) -> str:
     if fact is None:
         return ""
@@ -12,9 +23,16 @@ def market_fact_html(fact) -> str:
     fallback = ' · Last valid provider evidence (refresh unavailable)' if row.get('fallback') else ''
     source = row.get('source_updated_at')
     retrieved = row.get('retrieved_at')
-    time_label = f'Source as of {readable_time(source)}' if source else 'Source date not recorded'
-    if retrieved:
-        time_label += f' · Retrieved {readable_time(retrieved)}'
+    clocks = row.get('source_times') or ()
+    time_label = ('See timing by provider' if len(clocks) > 1
+                  else market_quote_clock_text(source, retrieved))
+    clock_details = clocks or ({'source_updated_at': source, 'retrieved_at': retrieved},)
+    provider_times = ''.join(
+        '<p>' + (f'<b>{escape(str(clock["provider"]))}</b> · ' if clock.get('provider') else '')
+        + f'Provider update timestamp: {escape(str(clock.get("source_updated_at") or "Not recorded"))} · '
+        + f'Retrieval timestamp: {escape(str(clock.get("retrieved_at") or "Not recorded"))}</p>'
+        for clock in clock_details
+    )
     reason = row.get('unavailability_reason')
     support = ', '.join(row.get('evidence_coverage') or ()) or 'No supported source'
     return (
@@ -28,7 +46,7 @@ def market_fact_html(fact) -> str:
         f'<p>{escape(support)} · Evidence confidence {row.get("confidence", 0)}/100. '
         'Evidence support and freshness; not recommendation or acceptance confidence.</p>'
         f'<p>{escape(str(row.get("warning") or ""))}</p>'
-        f'<p>Source timestamp: {escape(str(source or "Not recorded"))} · Retrieval timestamp: {escape(str(retrieved or "Not recorded"))}</p>'
+        f'{provider_times}'
         f'<p>Source generation: <code>{escape(str(row.get("generation") or "Unavailable"))}</code></p>'
         '</details></div>'
     )

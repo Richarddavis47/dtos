@@ -20,6 +20,7 @@ class MarketTrendCurrentBrowserTests(unittest.TestCase):
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
         measurements = []
+        screenshots = os.environ.get('DTOS_MARKET_CLOCK_SCREENSHOTS')
         with patch.dict(dtos_app.STATE, {'data': fixture.data}), sync_playwright() as pw:
             browser = launch_chromium(pw, headless=True, args=['--no-sandbox'])
             try:
@@ -74,6 +75,14 @@ class MarketTrendCurrentBrowserTests(unittest.TestCase):
                             'comparison': '+100.00', 'source_state': 'unknown source clock explicitly qualified'})
                         summary.click()
                         self.assertFalse(summary.evaluate('(e)=>e.parentElement.open'))
+                        page.get_by_text('Valuation and source evidence', exact=True).click()
+                        clock_text = page.locator('#selected-asset .market-fact').inner_text()
+                        self.assertIn('DTOS retrieved Aug 31, 2026', clock_text)
+                        self.assertIn('Provider update time unknown', clock_text)
+                        self.assertNotIn('Provider updated Aug 31, 2026', clock_text)
+                        if screenshots:
+                            page.locator('#selected-asset').screenshot(
+                                path=str(Path(screenshots) / f'market-clock-{league}-{width}.png'))
                         page.close()
             finally:
                 browser.close()

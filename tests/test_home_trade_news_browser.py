@@ -63,6 +63,27 @@ class TradeNewsBrowserTests(unittest.TestCase):
         ]
         data["week"] = 6
         h.store.update_current(sources.DAY, data)
+        other = h.data[sources.ARK]
+        other_raw = fixtures.trade(now, "1434302289622859000", draft_picks=[])
+        other_id = other_raw["transaction_id"]
+        other["transactions"] = [other_raw]
+        other["season_transactions"] = {"6": [other_raw]}
+        other["week"] = 6
+        other["players"].update(fixtures.fixture(now)["players"])
+        other_market = fixtures.fixture(now)["market_data"]
+        updated = (now - timedelta(days=1)).date().isoformat()
+        other_market["providers"] = {"DynastyProcess": {
+            pid: {"value": value, "format": "dynasty_2qb", "confidence": 75,
+                  "source_updated_at": updated, "retrieved_at": now.isoformat()}
+            for pid, value in (("13346", 6000), ("13406", 4500))
+        }}
+        other_market["pick_quotes"] = {}
+        fixtures.prepare_market_normalization(other_market)
+        other["market_data"] = other_market
+        other_facts = copy.deepcopy(h.sources[1])
+        other_facts["transactions"]["6"] = [other_raw]
+        h.cache.write(h.cache.normalize(sources.ARK, 2026, other_facts))
+        h.store.update_current(sources.ARK, other)
         f.store.upsert_membership(
             f.account_id, data["league"], "fixture-user", 1, "Chase Bank", "active"
         )
@@ -184,6 +205,8 @@ class TradeNewsBrowserTests(unittest.TestCase):
                         )
                     )
                     self.assertIn("Trade-date prices", card.inner_text())
+                    self.assertIn("DTOS retrieved", card.locator(".news-evaluation").inner_text())
+                    self.assertIn("Provider update time unknown", card.locator(".news-evaluation").inner_text())
                     self.assertIn("Cost:", card.inner_text())
                     self.assertNotIn("manager intentionally", card.inner_text())
                     self.assertLessEqual(
@@ -225,10 +248,6 @@ class TradeNewsBrowserTests(unittest.TestCase):
                         page.evaluate("document.documentElement.scrollWidth"), width
                     )
                     # Selected league source is independent; same local roster IDs.
-                    other = h.data[sources.ARK]
-                    other["transactions"] = []
-                    other["season_transactions"] = {}
-                    other["week"] = 6
                     active[0] = other
                     f.store.upsert_membership(
                         f.account_id,
@@ -240,11 +259,17 @@ class TradeNewsBrowserTests(unittest.TestCase):
                     )
                     f.store.activate(f.account_id, sources.ARK)
                     page.reload(wait_until="networkidle")
-                    self.assertEqual(page.locator("[data-news-trade]").count(), 0)
-                    self.assertIn(
-                        "No completed league trades",
-                        page.locator(".league-trade-news").inner_text(),
-                    )
+                    self.assertEqual(page.locator('[data-news-trade="1414718106177122304"]').count(), 0)
+                    other_card = page.locator(f'[data-news-trade="{other_id}"]')
+                    other_card.get_by_text("Why this edge", exact=True).click()
+                    other_text = other_card.locator(".news-evaluation").inner_text()
+                    self.assertIn("Provider updated", other_text)
+                    self.assertIn("DTOS retrieved", other_text)
+                    other_card.get_by_role("link", name="Original trade →").click()
+                    self.assertIn("Historical Trade Timeline", page.title())
+                    page.locator("#dtos-back").click()
+                    other_card.wait_for()
+                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
                     active[0] = data
                     f.store.activate(f.account_id, sources.DAY)
                     page.reload(wait_until="networkidle")
@@ -544,9 +569,10 @@ class TradeNewsBrowserTests(unittest.TestCase):
                         "cached_fallback", boston.locator(".news-evidence").inner_text()
                     )
                     self.assertIn(
-                        "Source observation:",
+                        "Provider update timestamp:",
                         boston.locator(".news-evidence").inner_text(),
                     )
+                    self.assertIn("Retrieval timestamp:", boston.locator(".news-evidence").inner_text())
                     pricing.click()
                     self.assertFalse(
                         boston.locator(".news-evaluation").evaluate("e=>e.open")
