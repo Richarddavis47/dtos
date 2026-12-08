@@ -1,3 +1,8 @@
+## v1.22.97 / build 2312 — Saved player names without Market prices
+
+- My DTOS and Custom Trade keep verified Sleeper player names visible when a current Market price is missing.
+- Missing-price details stay linked to the exact saved rank. A compatible returning price clears the blocker while preserving the saved board.
+
 ## v1.22.96 / build 2311 — Market price timestamps
 
 - Home and Market distinguish when DTOS retrieved a quote from when its provider last updated it. The original trade keeps its separately dated historical prices.

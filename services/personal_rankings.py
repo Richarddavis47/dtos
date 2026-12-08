@@ -17,12 +17,14 @@ from threading import RLock
 from services.trade_workspace_context import workspace_context
 from src.platform.account_context import current_account
 from src.core.accounts.personal_store import ABSOLUTE_METHOD, RELATIVE_METHOD, VALUATION_METHODS
+from src.core.history_context.store import canonical_history_store
 
 METHOD = ABSOLUTE_METHOD
 METHOD_LABELS = {ABSOLUTE_METHOD: 'Absolute Slot', RELATIVE_METHOD: 'Relative Priced-Order'}
 MAX_ASSETS = 10_000
 ABSOLUTE_SLOT_GAP = 'Missing Market prices elsewhere in your saved order can change the value at this Absolute Slot rank.'
 MISSING_ASSET_QUOTE = 'A compatible current Market price for this asset is missing.'
+ABSENT_MARKET_ASSET = 'This saved asset is absent from the current Market list. A compatible current Market price is missing.'
 UNRANKED_ASSET = 'This asset has no saved Custom rank.'
 POSITIONS = {'QB', 'RB', 'WR', 'TE'}
 # Fixed-size synchronization only, never a per-user cache. Short CAS writes and
@@ -125,15 +127,42 @@ def _check_market_inputs(data, market_reader):
             'Custom Rankings need a prepared Market update that matches this league’s current evidence. Your saved rankings are unchanged. Check Market, then retry; Neutral Trade remains available.', 409)
 
 
-def _asset_label(data, key, row=None):
+def _sleeper_name(row, player_id):
+    name = str(row.get('full_name') or row.get('name') or row.get('display_name') or ' '.join(
+        str(row.get(part) or '') for part in ('first_name', 'last_name'))).strip()
+    return name if name.casefold() not in {'', player_id.casefold(), 'unknown', 'unavailable'} else None
+
+
+def _saved_player_metadata(data, player_id, roster_player):
+    """Read exact Sleeper names independently of the league's priced population."""
+    raw = (data.get('players') or {}).get(player_id) or {}
+    normalized = (data.get('normalized_players') or {}).get(player_id) or {}
+    candidates = (
+        raw if str(raw.get('player_id', player_id)) == player_id else {},
+        normalized if str(normalized.get('dtos_id', player_id)) == player_id
+        and str((normalized.get('provider_ids') or {}).get('Sleeper', player_id)) == player_id else {},
+        roster_player or {},
+    )
+    for row in candidates:
+        name = _sleeper_name(row, player_id)
+        if name:
+            return name, row.get('position')
+    # Sleeper sync retains public identities before pruning the Market universe.
+    # This exact-ID lookup reads no private league data or historical prices.
+    saved = canonical_history_store.identity_for_provider_id(player_id) or {}
+    metadata = saved.get('metadata') or {}
+    if (saved.get('provider') == 'Sleeper' and saved.get('provider_player_id') == player_id
+            and saved.get('dtos_player_id') == player_id and metadata.get('birth_date_status') != 'identity_mismatch'):
+        return _sleeper_name(saved, player_id), metadata.get('position')
+    return None, None
+
+
+def _asset_label(data, key, row=None, *, player_name=None):
     """Label an exact identity using only the pinned, already prepared snapshot."""
     if row and row.get('display_name') and row['display_name'] != key:
         return str(row['display_name'])
     if key.startswith('player:'):
-        player = (data.get('players') or {}).get(key.removeprefix('player:')) or {}
-        name = player.get('full_name') or player.get('name') or ' '.join(
-            str(player.get(part) or '') for part in ('first_name', 'last_name')).strip()
-        return str(name or 'Player identity not confirmed')
+        return player_name or 'Player identity not confirmed'
     match = re.fullmatch(r'pick:(20\d{2}):([1-9]\d?):([1-9]\d*)', key)
     if match:
         year, round_number, original = match.groups()
@@ -144,13 +173,16 @@ def _asset_label(data, key, row=None):
     return 'Unconfirmed asset identity'
 
 
-def _rejected_row(data, key, row, code, reason, retryable=False):
+def _rejected_row(data, key, row, code, reason, retryable=False, *, roster_player=None):
     kind = 'pick' if key.startswith('pick:') else 'player'
+    if row.get('asset_id') != key or row.get('asset_type') != kind:
+        row = {}
     price = (row.get('values') or {}).get('market_value')
-    neutral_price = price if row.get('asset_id') == key and row.get('asset_type') == kind and _number(price) else None
-    return {'asset_id': key, 'label': _asset_label(data, key, row),
-            'position': 'PICK' if key.startswith('pick:') else str(row.get('position') or 'Unavailable'),
-            'market_value': neutral_price,
+    name, position = (_saved_player_metadata(data, key.removeprefix('player:'), roster_player)
+                      if kind == 'player' else (None, None))
+    return {'asset_id': key, 'label': _asset_label(data, key, row, player_name=name),
+            'position': 'PICK' if kind == 'pick' else str(row.get('position') or position or 'Unavailable'),
+            'market_value': price if _number(price) else None,
             **({'pick_context': row['pick_context']} if kind == 'pick' and row.get('pick_context') else {}),
             'code': code, 'reason': reason, 'retryable': retryable}
 
@@ -172,8 +204,13 @@ def build_universe(data, market_reader, *, requested_ids=()):
     source = identity.get('market_generation')
     if not isinstance(source, str) or not source:
         raise PersonalRankingError('market_unavailable', 'Market source identity is unavailable.', 503)
+    requested = tuple(dict.fromkeys(requested_ids))
+    if len(requested) > MAX_ASSETS:
+        raise PersonalRankingError('universe_capacity', 'Saved rankings exceed the supported identity bound; nothing was truncated.', 503)
+    requested_set = set(requested)
     pick_owners = {}
     player_owners = {}
+    roster_players = {}
     for team in data.get('teams') or ():
         rid = int(team.get('roster_id') or 0)
         for player in team.get('players') or ():
@@ -181,6 +218,8 @@ def build_universe(data, market_reader, *, requested_ids=()):
             if pid:
                 key = 'player:' + pid
                 player_owners[key] = None if key in player_owners and player_owners[key] != rid else rid
+                if key in requested_set and str(player.get('player_id', pid)) == pid and _sleeper_name(player, pid):
+                    roster_players[key] = player
         for pick in team.get('picks_owned') or ():
             year, season = pick.get('year'), pick.get('season')
             if year is not None and season is not None and str(year) != str(season):
@@ -198,19 +237,23 @@ def build_universe(data, market_reader, *, requested_ids=()):
                         pick_owners[key] = rid
             except (PersonalRankingError, TypeError, ValueError):
                 continue
+    def reject(key, row, code, reason, retryable=False):
+        unavailable[key] = _rejected_row(data, key, row, code, reason, retryable,
+            roster_player=roster_players.get(key) if player_owners.get(key) is not None else None)
+
     def qualify(row, key):
         kind = row.get('asset_type')
         position = row.get('position')
         if (kind == 'player') != key.startswith('player:') or kind not in {'player', 'pick'}:
-            unavailable[key] = _rejected_row(data, key, row, 'identity_conflict',
+            reject(key, row, 'identity_conflict',
                 'The Market asset type does not match this saved exact identity. No replacement identity or personal value was assumed.')
             return None
         if key in player_owners and player_owners[key] is None:
-            unavailable[key] = _rejected_row(data, key, row, 'ownership_conflict',
+            reject(key, row, 'ownership_conflict',
                 'This player appears on conflicting current rosters. Its ownership and personal value cannot be confirmed.', True)
             return None
         if kind == 'player' and position not in POSITIONS:
-            unavailable[key] = _rejected_row(data, key, row, 'position_ineligible',
+            reject(key, row, 'position_ineligible',
                 'This player does not have a supported QB, RB, WR or TE identity in the current Market list.')
             return None
         status = str(row.get('status') or '').lower()
@@ -218,19 +261,19 @@ def build_universe(data, market_reader, *, requested_ids=()):
         # An inactive player can still have a verified current Market price.
         # Require that exact price below; never infer it from status or activity.
         if status == 'retired':
-            unavailable[key] = _rejected_row(data, key, row, 'asset_' + status,
+            reject(key, row, 'asset_' + status,
                 f'The current player record is marked {status}, so this asset is not eligible for the current personal value curve. Your saved opinion has not been deleted.')
             return None
         value = (row.get('values') or {}).get('market_value')
         if not _number(value):
-            unavailable[key] = _rejected_row(data, key, row,
+            reject(key, row,
                 'market_price_missing' if value is None else 'market_price_invalid',
                 'A compatible current Market price is missing. Missing pricing is not a zero value.' if value is None else
                 'The current Market price is outside the supported price contract. It cannot be used as a personal value.', True)
             return None
         owner = player_owners.get(key) if kind == 'player' else pick_owners.get(key)
         if kind == 'pick' and owner is None:
-            unavailable[key] = _rejected_row(data, key, row, 'pick_ownership_unavailable',
+            reject(key, row, 'pick_ownership_unavailable',
                 'The exact pick has no single confirmed current owner in this league. Another same-year or same-round pick cannot replace it.', True)
             return None
         return row.get('values', {}).get('market_value')
@@ -262,7 +305,9 @@ def build_universe(data, market_reader, *, requested_ids=()):
             kind = row.get('asset_type')
             owner = player_owners.get(key) if kind == 'player' else pick_owners.get(key)
             rows.append({'asset_id': key, 'trade_asset_id': trade_id,
-                         'label': _asset_label(data, key, row),
+                         'label': _asset_label(data, key, row,
+                             player_name=_saved_player_metadata(data, trade_id, roster_players.get(key))[0]
+                             if kind == 'player' and row.get('display_name') in (None, '', key) else None),
                          'position': 'PICK' if kind == 'pick' else row.get('position'),
                          'market_value': value, 'owner_roster_id': owner,
                          'market_rank': len(rows) + 1,
@@ -274,9 +319,6 @@ def build_universe(data, market_reader, *, requested_ids=()):
     # only missing saved IDs for diagnostics, rather than scanning all unpriced
     # players or opening dossiers. The existing indexed filter caps each query
     # to 250 exact IDs and returns the same immutable publication identity.
-    requested = tuple(dict.fromkeys(requested_ids))
-    if len(requested) > MAX_ASSETS:
-        raise PersonalRankingError('universe_capacity', 'Saved rankings exceed the supported identity bound; nothing was truncated.', 503)
     known = {row['asset_id'] for row in rows}
     missing = [key for key in requested if key not in known and key not in unavailable]
     for begin in range(0, len(missing), 250):
@@ -300,14 +342,14 @@ def build_universe(data, market_reader, *, requested_ids=()):
     for key in missing:
         if key in unavailable:
             continue
-        player = ((data.get('players') or {}).get(key.removeprefix('player:')) or {}) if key.startswith('player:') else {}
-        status = str(player.get('status') or '').lower()
+        player_id = key.removeprefix('player:')
+        player = ((data.get('players') or {}).get(player_id) or {}) if key.startswith('player:') else {}
+        status = str(player.get('status') or '').lower() if str(player.get('player_id', player_id)) == player_id else ''
         if status == 'retired':
-            unavailable[key] = _rejected_row(data, key, player, 'asset_' + status,
+            reject(key, {}, 'asset_' + status,
                 f'The current player record is marked {status}, and the exact asset is absent from the current eligible Market list. Your saved opinion has not been deleted.')
         else:
-            unavailable[key] = _rejected_row(data, key, player, 'asset_not_in_market',
-                'This saved exact asset is absent from the current Market list. Its current identity and price cannot be confirmed; no replacement asset or zero price was assumed.', True)
+            reject(key, {}, 'asset_not_in_market', ABSENT_MARKET_ASSET, True)
     _check_market_inputs(data, market_reader)
     if _publication_token(data, market_reader) != publication:
         raise PersonalRankingError('market_source_changed', 'Market changed while rankings loaded. Your saved rankings are unchanged. Retry rankings.', 409)
@@ -379,7 +421,7 @@ def _absolute_values(document, universe):
             issue = dict(rejected.get(key) or {'asset_id': key, 'label': 'An asset in your saved order',
                 'position': 'PICK' if key.startswith('pick:') else 'Unavailable',
                 'code': 'asset_not_in_market', 'retryable': True,
-                'reason': 'This saved exact asset is absent from the current Market list. Its current identity and price cannot be confirmed; no replacement asset or zero price was assumed.'})
+                'reason': ABSENT_MARKET_ASSET})
             issue.update(saved_rank=saved_rank, can_remove=len(order) > 1)
             issues.append(issue)
         first = issues[0]

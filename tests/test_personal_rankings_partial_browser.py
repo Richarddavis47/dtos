@@ -5,9 +5,12 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 
+from src.core.history_context.store import CanonicalHistoryStore, canonical_history_store
+from src.core.relevant_players import apply_relevant_player_filter
 from tests import test_personal_rankings_partial as controls
 from tests import test_personal_trade_browser as existing
 from tools.validation.browser_runtime import launch_chromium
@@ -156,3 +159,65 @@ class PartialCustomBrowserTests(unittest.TestCase):
                 browser.close()
         if output:
             (output / 'browser-summary.json').write_text(json.dumps(measurements, indent=2))
+
+    def test_missing_market_player_keeps_exact_name_and_trade_back(self):
+        helper = existing.PersonalTradeBrowserTests()
+        output = os.getenv('DTOS_SAVED_IDENTITY_EVIDENCE')
+        with sync_playwright() as pw:
+            browser = launch_chromium(pw, headless=True)
+            for width, height, flex in ((320, 432, True), (390, 844, False)):
+                with self.subTest(width=width, superflex=flex):
+                    fixture = controls.PartialTradeHTTPTests('test_supported_package_and_all_workflows_remain_usable_without_repricing')
+                    fixture.setUp()
+                    page = None
+                    try:
+                        trade = fixture.f.fixture
+                        data = trade.editor.data
+                        if flex:
+                            data['league']['roster_positions'][1] = 'SUPER_FLEX'
+                            trade.capital.publish()
+                        fixture.missing()
+                        self.assertEqual(trade.editor.post('preferences', asset_id='player:e', preferences={'protect': True}).status_code, 200)
+                        saved = fixture.f.document()
+                        retained = CanonicalHistoryStore()
+                        data['normalized_players'] = {'b': {'dtos_id': 'b', 'name': 'Known Sleeper Player',
+                            'position': 'QB', 'provider_ids': {'Sleeper': 'b'}}}
+                        retained.update_current(data['league']['league_id'], data)
+                        apply_relevant_player_filter(data, {'member_ids': [p for p in data['players'] if p != 'b']})
+                        trade.editor.market.data = deepcopy(data)
+                        trade.editor.market.rows = [row for row in trade.editor.market.rows if row['asset_id'] != 'player:b']
+                        with patch.object(canonical_history_store, 'identity_for_provider_id', wraps=retained.identity_for_provider_id):
+                            page, records, errors = helper.page(browser, trade, width, height)
+                            helper.choose_package(page)
+                            pricing = page.locator('.tw-custom-pricing')
+                            pricing.locator('summary').click()
+                            link = pricing.get_by_role('link', name='See missing prices')
+                            draft = helper.draft(page)
+                            link.click()
+                            issues = page.locator('#personal-compatibility-issues')
+                            issue = issues.locator('li')
+                            issue.wait_for()
+                            if output:
+                                issue.screenshot(path=str(Path(output) / f'known-name-{width}.png'))
+                            self.assertEqual(issue.locator('strong').inner_text(), 'Known Sleeper Player')
+                            self.assertIn('A compatible current Market price', issue.inner_text())
+                            rank = saved['order'].index('player:b') + 1
+                            issue.get_by_role('link', name=f'Go to saved rank #{rank}, Known Sleeper Player').click()
+                            row = page.locator('[data-asset-id="player:b"]')
+                            self.assertTrue(row.evaluate('e=>e===document.activeElement'))
+                            self.assertIn(f'{rank}. Known Sleeper Player', row.inner_text())
+                            self.assertIn('Absolute Slot', page.locator('#personal-compatibility-method').inner_text())
+                            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
+                            page.go_back()
+                            page.locator('#trade-valuation-mode').wait_for()
+                            restored = helper.draft(page)
+                            for key in ('currentProposal', 'protectedAssets', 'valuationMode'):
+                                self.assertEqual(restored[key], draft[key])
+                            self.assertEqual(fixture.f.document(), saved)
+                            self.assertFalse(records, records)
+                            self.assertFalse(errors, errors)
+                    finally:
+                        if page:
+                            page.close()
+                        fixture.doCleanups()
+            browser.close()
