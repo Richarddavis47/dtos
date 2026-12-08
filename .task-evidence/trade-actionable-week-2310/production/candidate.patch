@@ -1,0 +1,1068 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4a92917..9298421 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.95 / build 2310 — First actionable trade week
++
++- Trade reviews show the first week the proposed package could affect under the recorded processing and lineup rules. Earlier projections remain separately labeled when available.
++- A pending playoff opponent does not hide supported lineup effects. The review explains timing limits and missing projections.
++
+ ## v1.22.94 / build 2309 — League update status across DTOS
+ 
+ - Home, Trade and Market share the active league’s last successful update and show when a newer update is waiting, running or failed.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 5d0412f..9ff0cda 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.95 / build 2310 — First actionable trade week
++
++- Trade reviews show the first week the proposed package could affect under the recorded processing and lineup rules. Earlier projections remain separately labeled when available.
++- A pending playoff opponent does not hide supported lineup effects. The review explains timing limits and missing projections.
++
+ ## v1.22.94 / build 2309 — League update status across DTOS
+ 
+ - Home, Trade and Market share the active league’s last successful update and show when a newer update is waiting, running or failed.
+diff --git a/app_metadata.py b/app_metadata.py
+index d58b1a2..410186b 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.94"
+-PRODUCT_VERSION = "1.22.94"
+-BUILD_NUMBER = 2309
+-RELEASE_CODENAME = "League update status across DTOS"
++VERSION = "1.22.95"
++PRODUCT_VERSION = "1.22.95"
++BUILD_NUMBER = 2310
++RELEASE_CODENAME = "First actionable trade week"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/services/home_trade_opportunities.py b/services/home_trade_opportunities.py
+index 3a24bc4..122d0fc 100644
+--- a/services/home_trade_opportunities.py
++++ b/services/home_trade_opportunities.py
+@@ -93,6 +93,7 @@ def source_identity(data):
+             ),
+             _semantic(market),
+             projection,
++            (data.get('season_matchups') or {}).get('semantic_generation'),
+             league_gm_observations.source_identity(data),
+             manager_source_identity(data),
+             data.get("_manager_evidence_publication"),
+diff --git a/services/matchup_season.py b/services/matchup_season.py
+index 537af46..cf14eaf 100644
+--- a/services/matchup_season.py
++++ b/services/matchup_season.py
+@@ -510,3 +510,35 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+               "byes": [{"roster_id": rid, "team": teams.get(rid, {}).get("team_name") or f"Franchise {rid}"}
+                        for rid in postseason["byes"]]}
+     return result
++
++
++def trade_timing_evidence(data: dict, week: int, *, roster_id: int | None = None) -> dict:
++    """Read native played-player facts independently of matchup totals and forecasts."""
++    from src.core.player_value_projection.sleeper_actuals import scoring_identity
++
++    league = data.get('league') or {}
++    calendar, prepared = _prepared_schedule(data, int(data.get('week') or 0))
++    scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
++    if prepared.get('scoring_fingerprint') != scoring_identity(scoring):
++        prepared = {}
++    completed = (league.get('settings') or {}).get('last_scored_leg')
++    if roster_id is not None:
++        if not any(week in group for group in calendar.get('playoff_rounds') or []):
++            return {}
++        locked = _postseason(prepared, calendar, week, completed if type(completed) is int else -1)
++        if roster_id in locked['byes']:
++            return {'postseason': 'bye'}
++        matches = [pair for pair in locked['pairs'] if roster_id in pair]
++        return {'postseason': 'confirmed' if len(matches) == 1 else 'pending'}
++    evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
++    if evidence.get('availability') != 'available':
++        return {}
++    rosters, scored = {}, {}
++    for row in evidence.get('rows') or []:
++        rosters[str(row['roster_id'])] = {'starters': [str(pid) for pid in row.get('starters') or []]}
++        for pid in set(map(str, row.get('players') or [])) | set(map(str, row.get('players_points') or {})):
++            points = source_player_actual(row, pid)
++            if points is not None:
++                scored.setdefault(pid, set()).add(points)
++    return {'observed_at': evidence.get('observed_at'), 'rosters': rosters,
++            'played': [pid for pid, scores in scored.items() if len(scores) == 1 and next(iter(scores)) != 0]}
+diff --git a/services/trade_decision.py b/services/trade_decision.py
+index 59f57e1..0736831 100644
+--- a/services/trade_decision.py
++++ b/services/trade_decision.py
+@@ -84,6 +84,8 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
+         "active"
+     ) or {}
+     comparisons = admissions['active']['horizons']
++    timing = (result.get('multi_horizon_impact') or {}).get('timing') or {}
++    active_timing = (timing.get('sides') or {}).get('active') or {}
+     current = comparisons.get("current_week") or {}
+     delta = current.get("delta")
+     numeric_state = current.get("state") or "unavailable"
+@@ -150,6 +152,10 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
+         )
+     if delta is not None and numeric_state != "supported":
+         lineup += " This prepared comparison does not establish dependable availability or replacement cover; review the roster limitations."
++    if active_timing.get('week') != timing.get('source_week') and active_timing.get('week') is not None:
++        lineup = lineup.replace('Current-week', 'Selected-week').replace('current-week', 'selected-week')
++    if active_timing.get('state') in {'closed', 'no_week'}:
++        lineup = active_timing['reason']
+     final = final_decision(result, _admissions=admissions)
+     cost = (
+         result.get("major_drawback")
+@@ -261,6 +267,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
+         },
+         "lineup": {**current, "delta": delta, "state": numeric_state, "explanation": lineup},
+         "lineup_comparisons": comparisons,
++        **({"lineup_timing": timing} if timing.get('sides') else {}),
+         "remaining_lineup_points": remaining_lineup_points(result, admissions),
+         "partner_lineup_comparisons": {name: {key: row.get(key) for key in
+             ('delta', 'state', 'weeks', 'pre_total', 'post_total', 'subtotal', 'comparable_weeks')}
+diff --git a/services/trade_explanation.py b/services/trade_explanation.py
+index 9b5d500..0b87a63 100644
+--- a/services/trade_explanation.py
++++ b/services/trade_explanation.py
+@@ -195,6 +195,9 @@ def trade_explanation(result: dict, *, league_id: str, _admissions=None) -> Expl
+         for horizon, title in HORIZONS.items():
+             row = (strategy.get('horizons') or {}).get(horizon) or {}
+             admitted = lineup_comparisons(result, side, _admissions=admissions).get(horizon) or {}
++            if horizon == 'current_week' and admitted.get('weeks') and admitted['weeks'] != [
++                    (result.get('multi_horizon_impact') or {}).get('current_week')]:
++                title = 'Selected week'
+             value = admitted.get('delta')
+             weeks = ', '.join(map(str, admitted.get('weeks') or []))
+             title += (' · Season ' + str(admitted['season']) if admitted.get('season') else '') + (' · weeks ' + weeks if weeks else '')
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index d4d0cc9..ce54241 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -490,6 +490,10 @@ def evaluate_trade_request(
+         evaluation.setdefault('dimensions', {})['roster_diagnostics'] = diagnostic
+         active_diagnostic = diagnostic['sides']['active']
+         partner_diagnostic = diagnostic['sides']['partner']
++        timing = (horizon_impact or {}).get('timing') or {}
++        timing_sides = timing.get('sides') or {}
++        same_opening_week = {side: (side not in timing_sides or timing_sides[side].get('week') == timing.get('source_week'))
++                             for side in ('active', 'partner')}
+         from src.core.gm_behavioral_intelligence.diagnostics import partner_context
+         partner_history = partner_context(prepared_context.league_observations, partner_id,
+             partner_diagnostic, (asset.position for asset in proposal.assets_sent if asset.position))
+@@ -498,14 +502,15 @@ def evaluate_trade_request(
+             prepared_context.behavior_by_roster.get(str(partner_id)))
+         evaluation['dimensions']['league_partner_context'] = partner_history
+         evaluation['why_this_partner'] = partner_history.get('short_summary') or partner_history['summary']
+-        if active_diagnostic['coverage'] == 'supported current week' and active_diagnostic['need_positions_received']:
++        if same_opening_week['active'] and active_diagnostic['coverage'] == 'supported current week' and active_diagnostic['need_positions_received']:
+             evaluation['why_you_would_do_it'] = (evaluation.get('why_you_would_do_it') or '') + ' Addresses supported ' + ', '.join(active_diagnostic['need_positions_received']) + ' lineup/depth context; package effects remain separate.'
+         qualifications = active_diagnostic.get('evidence', {}).get('limitations') or []
+-        if qualifications:
++        if qualifications and same_opening_week['active']:
+             evidence = active_diagnostic['evidence']
+             from src.ui.intelligence_presentation import projection_evidence_summary
+             evaluation['why_you_would_do_it'] = (evaluation.get('why_you_would_do_it') or '') + ' ' + projection_evidence_summary(evidence, concise=True)
+-        evaluation['counterparty_summary'] = (evaluation.get('counterparty_summary') or '') + ' ' + partner_diagnostic['summary']
++        if same_opening_week['partner']:
++            evaluation['counterparty_summary'] = (evaluation.get('counterparty_summary') or '') + ' ' + partner_diagnostic['summary']
+     except Exception as exc:
+         # Once input/ownership checks passed, an evaluator exception is not a
+         # stale proposal and must not expose internal exception text to users.
+@@ -802,7 +807,8 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
+         production, week = partner_production(current)
+         comparable = bool(prior['weeks_counted_once'] and prior['weeks_counted_once'] == production['weeks_counted_once']
+                           and prior['mean_weekly_delta'] is not None and production['mean_weekly_delta'] is not None)
+-        weekly_comparable = prior_selected is not None and week.get('delta') is not None
++        weekly_comparable = (prior_selected is not None and week.get('delta') is not None
++                             and prior_week.get('weeks_requested') == week.get('weeks_requested'))
+         if partner_loss and (not comparable
+                              or production['mean_weekly_delta'] - prior['mean_weekly_delta'] < prior['material_weekly_threshold']
+                              or (prior_week_loss and (not weekly_comparable or week['delta'] - prior_selected < week_threshold))):
+@@ -897,7 +903,9 @@ def _walk_away_checks(data, payload, workspace, evidence, reader, boundary):
+         response['quiet_state'] = str(exc)
+         return finish('MISSING_REQUIRED_EVIDENCE')
+     inputs = before['provenance']['inputs']
+-    week = (inputs.get('projection_evidence') or {}).get('week')
++    timing = (before.get('decision_context') or {}).get('lineup_timing') or {}
++    active_timing = (timing.get('sides') or {}).get('active')
++    week = active_timing.get('week') if active_timing else (inputs.get('projection_evidence') or {}).get('week')
+     decision = before['decision_context']
+     response.update(evaluation={'provenance': {'inputs': inputs}},
+                     current_verdict=decision['final_decision']['headline'], strategy=decision['strategy']['resolved'])
+@@ -1250,6 +1258,7 @@ def assist_trade_request(data: dict[str, Any], payload: dict[str, Any]) -> dict[
+             current, original = near(result), near(original_result)
+             comparable = [(current.get(h) or {}, original.get(h) or {}) for h in ('current_week', 'next_n')]
+             if (any(a.get('availability') != 'complete' or b.get('availability') != 'complete'
++                    or a.get('weeks_requested') != b.get('weeks_requested')
+                     or a.get('delta') is None or b.get('delta') is None for a, b in comparable)
+                     or not any(a['delta'] > b['delta'] for a, b in comparable)
+                     or any(a['delta'] < b['delta'] for a, b in comparable)):
+@@ -1607,10 +1616,13 @@ def _with_lineup_details(data, response, reader):
+ class _SearchProjectionReader:
+     """Request-local immutable-generation reads; no cross-search cache/storage."""
+     def __init__(self, service, *, reuse_scope=None, defer_lineup_details=False):
++        from datetime import datetime, timezone
+         from src.core.intelligence import SearchLineupMemo
+         self.service = service
+         self.pinned = service.snapshot()
+         self.weeks = {}
++        self.timing_observed_at = datetime.now(timezone.utc)
++        self.timing_evidence = {}
+         self.defer_lineup_details = defer_lineup_details
+         self.lineup_memo = SearchLineupMemo(reuse_scope if reuse_scope is not None else object())
+         self.lineup_solver = self.lineup_memo.solve
+diff --git a/services/trade_lineup_evidence.py b/services/trade_lineup_evidence.py
+index 5438733..14d7bf4 100644
+--- a/services/trade_lineup_evidence.py
++++ b/services/trade_lineup_evidence.py
+@@ -25,29 +25,34 @@ def same_number(left, right):
+ def remaining_lineup_points(result, admissions):
+     """Summarize only recorded, calendar-scoped weeks after the selected week."""
+     selected = (((result.get('provenance') or {}).get('inputs') or {}).get('projection_evidence') or {}).get('week')
+-    if type(selected) is not int or not 1 <= selected <= 18:
++    timing = ((result.get('multi_horizon_impact') or {}).get('timing') or {}).get('sides') or {}
++    if not timing and (type(selected) is not int or not 1 <= selected <= 18):
+         return None
+     strategies = (result.get('dimensions') or {}).get('strategic_fit') or {}
+     sides = {}
+     for side, evidence in admissions.items():
++        week_selected = (timing[side].get('week') if side in timing else selected)
+         horizons = (strategies.get(side) or {}).get('horizons') or {}
+         periods = [(horizons.get(name) or {}).get('weeks_requested')
+                    for name in ('rest_of_regular_season', 'playoff_window')]
+         known = [period for period in periods if isinstance(period, (list, tuple))
+                  and all(type(week) is int and 1 <= week <= 18 for week in period)]
+-        weeks = sorted({week for period in known for week in period if week > selected})
++        weeks = sorted({week for period in known for week in period
++                        if type(week_selected) is int and week > week_selected})
+         compared = [week for week in weeks if number((evidence['weekly'].get(week) or {}).get('delta'))]
+         missing_reasons = {lineup_point_gap(evidence, week) for week in weeks if week not in compared}
+         sides[side] = {
+             'weeks': weeks, 'compared': compared, 'calendar_complete': len(known) == len(periods),
++            'selected_week': week_selected,
+             'subtotal': total(evidence['weekly'][week]['delta'] for week in compared) if compared else None,
+             'provisional': any(evidence['weekly'][week]['state'] != 'supported' for week in compared),
+             'selected_reason': None
+             if number((evidence['horizons'].get('current_week') or {}).get('delta'))
+-            else lineup_point_gap(evidence, selected),
++            else lineup_point_gap(evidence, week_selected),
+             'future_reason': next(iter(missing_reasons)) if len(missing_reasons) == 1 else None,
+         }
+-    return {'selected_week': selected, 'sides': sides}
++    side_weeks = {row['selected_week'] for row in sides.values()}
++    return {'selected_week': next(iter(side_weeks)) if len(side_weeks) == 1 else None, 'sides': sides}
+ 
+ 
+ def lineup_point_gap(evidence, week):
+@@ -150,6 +155,8 @@ def completed_lineup_evidence(result, side="active"):
+         "projection_generation": inputs.get("projection_generation"),
+     }
+     numeric_state = diagnostic.get("numeric_impact_state") or "unavailable"
++    timing = ((impact.get('timing') or {}).get('sides') or {}).get(side)
++    selected = timing.get('week') if timing else projection.get('week')
+     weekly = {}
+     for key, row in (
+         ((impact.get("sides") or {}).get(side) or {}).get("weekly") or {}
+@@ -225,7 +232,7 @@ def completed_lineup_evidence(result, side="active"):
+             and len(set(requested)) == len(requested)
+         )
+         if name == "current_week":
+-            valid_weeks &= requested == [projection.get("week")]
++            valid_weeks &= requested == [selected]
+         complete = (
+             valid_weeks
+             and row.get("availability") == "complete"
+diff --git a/src/core/intelligence/roster_diagnostics.py b/src/core/intelligence/roster_diagnostics.py
+index 83e2141..844bff7 100644
+--- a/src/core/intelligence/roster_diagnostics.py
++++ b/src/core/intelligence/roster_diagnostics.py
+@@ -1158,6 +1158,19 @@ def package_diagnostics(
+             or (side.get("weekly") or {}).get(str(week))
+             or {}
+         )
++        timing = (((impact or {}).get('timing') or {}).get('sides') or {}).get(label) or {}
++        selected = timing.get('week', week)
++        if selected != week:
++            selected_row = (side.get('weekly') or {}).get(selected) or {}
++            for phase in ('pre', 'post'):
++                observation = selected_row.get(phase) or {}
++                if (observation.get('reserve_capacity') or {}).get('qualification', {}).get('conclusion_state') != 'current':
++                    post_evidence['conclusion_state'] = 'provisional'
++            pre_selected = ((selected_row.get('pre') or {}).get('optimal') or {}).get('projected_points')
++            post_selected = ((selected_row.get('post') or {}).get('optimal') or {}).get('projected_points')
++        else:
++            pre_selected = ((weekly.get('pre') or {}).get('optimal') or {}).get('projected_points')
++            post_selected = ((weekly.get('post') or {}).get('optimal') or {}).get('projected_points')
+         canonical_pre = ((weekly.get("pre") or {}).get("optimal") or {}).get(
+             "projected_points"
+         )
+@@ -1206,8 +1219,8 @@ def package_diagnostics(
+             ],
+             "numeric_impact_state": "unsupported"
+             if not post_evidence["calculation_supported"]
+-            or canonical_pre is None
+-            or canonical_post is None
++            or pre_selected is None
++            or post_selected is None
+             else "supported"
+             if post_evidence["conclusion_state"]
+             == before["evidence"]["conclusion_state"]
+diff --git a/src/core/trade_intelligence/actionable_week.py b/src/core/trade_intelligence/actionable_week.py
+new file mode 100644
+index 0000000..e1ccdc7
+--- /dev/null
++++ b/src/core/trade_intelligence/actionable_week.py
+@@ -0,0 +1,165 @@
++"""Sleeper's acceptance window and package-local lineup timing.
++
++The published weekly optima do not simulate a split trade midweek. Only use them
++for the opening week when both assignments respect the relevant player locks.
++"""
++from collections import Counter
++from datetime import datetime, time, timedelta
++from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
++
++from src.core.intelligence.lineup_review import (
++    MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_kickoff, timestamp,
++)
++from src.core.intelligence.season_calendar import season_calendar
++from src.core.trade_intelligence.lineup import BENCH_SLOTS
++from src.core.projection_intelligence.service import projection_row_compatible
++
++
++def _processing_time(now, review_days):
++    if review_days == 0:
++        return now
++    try:
++        pacific = ZoneInfo('America/Los_Angeles')
++    except ZoneInfoNotFoundError:
++        return None
++    review_ends = (now + timedelta(days=review_days)).astimezone(pacific)
++    return datetime.combine(review_ends.date() + timedelta(days=1), time.min, pacific)
++
++
++def _unchanged_locked_slots(starters, before, after, locks, slots):
++    fixed = Counter((pid, slot) for pid, slot in zip(starters, slots) if locks.get(pid) is True)
++    return all(
++        Counter((e['asset_id'], e['slot']) for e in (phase or {}).get('optimal', {}).get('entries', ())
++                if locks.get(e['asset_id']) is True) == fixed
++        for phase in (before, after)
++    )
++
++
++def resolve_weeks(data, proposal, profile, weekly, service, *, now):
++    from services.matchup_season import trade_timing_evidence
++
++    league = data.get('league') or {}
++    settings = league.get('settings') or {}
++    current = data.get('week')
++    anchor = current if type(current) is int and 1 <= current <= 18 else None
++    result = {'source_week': anchor, 'sides': {}}
++    if (not anchor or league.get('sport') != 'nfl'
++            or not (data.get('season_matchups') or any(k in settings for k in
++                      ('trade_deadline', 'trade_review_days', 'disable_trades')))):
++        return result
++    assets = {a.asset_id.removeprefix('player:') for a in (*proposal.assets_sent, *proposal.assets_received)
++              if a.kind == 'player'}
++    calendar = (profile or {}).get('calendar') or season_calendar(league, nfl_state=data.get('nfl_state'))
++    later = sorted({w for w in (calendar.get('regular_season_weeks') or [])
++                    + [w for group in calendar.get('playoff_rounds') or [] for w in group] if w > current})
++    deadline, review, completed = (settings.get(k) for k in ('trade_deadline', 'trade_review_days', 'last_scored_leg'))
++    closed = settings.get('disable_trades') == 1 or (
++        league.get('status') == 'in_season' and type(deadline) is int and 1 <= deadline <= 18 and (current > deadline
++        or (type(completed) is int and completed >= deadline)))
++    basic = (league.get('sport') == 'nfl' and league.get('status') == 'in_season'
++             and settings.get('disable_trades') == 0 and type(deadline) is int
++             and 1 <= deadline <= 18 and type(completed) is int)
++    clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
++    schedule = (profile or {}).get('lineup_review_schedule') or {}
++    snapshot = service.snapshot() or {}
++    schedule_ok = schedule.get('method') == METHOD and schedule.get('season') == snapshot.get('season') and bool(schedule.get('games'))
++    def prepared_week(week, roster_id=None):
++        memo = getattr(service, 'timing_evidence', None)
++        if memo is None:
++            return trade_timing_evidence(data, week, roster_id=roster_id)
++        key = (week, roster_id)
++        if key not in memo:
++            memo[key] = trade_timing_evidence(data, week, roster_id=roster_id)
++        return memo[key]
++
++    evidence = prepared_week(current)
++    slots = [str(slot).upper() for slot in league.get('roster_positions') or [] if str(slot).upper() not in BENCH_SLOTS]
++    rosters = {str(t['roster_id']): t.get('players') or [] for t in data.get('teams') or []}
++    teams = {'active': str(proposal.active_roster_id), 'partner': str(proposal.partner_roster_id)}
++    owned = {str(p.get('id')): p for rid in teams.values() for p in rosters.get(rid, ())}
++    observed = timestamp(evidence.get('observed_at'))
++    played = set(evidence.get('played') or ()) if observed and observed <= now else set()
++    fresh_submission = observed is not None and timedelta(0) <= now - observed <= MAX_REVIEW_AGE
++    deadline_condition = ' if accepted before the trade deadline' if current == deadline else ' if accepted and processed in time'
++
++    def kickoff(week, pid, rows, publication):
++        row = rows.get(pid) or {}
++        if not schedule_ok or not projection_row_compatible(publication, pid, row):
++            return None
++        return player_kickoff(data, schedule, week, pid, row, owned.get(pid) or {})
++
++    def future_start(roster_id):
++        for week in later:
++            if prepared_week(week, roster_id).get('postseason') == 'bye':
++                continue
++            published = service.week_snapshot(week, generation_snapshot=snapshot) if schedule_ok and assets else None
++            dates = [kickoff(week, pid, (published or {}).get('players') or {}, published or {}) for pid in assets]
++            if clears is not None and any(date is not None and date <= clears for date in dates):
++                continue
++            return week
++        return None
++
++    for label, rid in teams.items():
++        roster_id = int(rid)
++        side = {'week': current, 'state': 'unverified',
++                'reason': 'Trade processing or lineup locks could not be verified. These lineup effects are conditional.'}
++        result['sides'][label] = side
++        if closed:
++            side.update(week=None, state='closed', reason='Sleeper trading is closed for this league. No lineup week is actionable for a new offer.')
++            continue
++        if not assets:
++            side.update(state='capital_only', reason='This picks-only offer does not move players or change the lineup.')
++            continue
++        known_locked = assets & played
++        finished = type(completed) is int and completed >= current
++        shift = None
++        if prepared_week(current, roster_id).get('postseason') == 'bye':
++            shift = f'This team has a confirmed Week {current} playoff bye and no matchup that week.'
++        elif finished:
++            shift = f'Week {current} is complete.'
++        elif known_locked:
++            played_subject = 'Both traded players have' if len(known_locked) == len(assets) == 2 else (
++                'The traded players have' if len(known_locked) == len(assets) > 2 else 'A traded player has')
++            shift = (f'{played_subject} already played in Week {current}. '
++                     'Sleeper keeps those players and their points with the original teams for that week.')
++            if known_locked != assets:
++                shift += ' A partial move may still affect this week. A complete split-week comparison could not be verified.'
++        elif basic and clears is not None:
++            rows = snapshot.get('players') or {}
++            dates = {pid: kickoff(current, pid, rows, snapshot) for pid in owned}
++            if any(dates.get(pid) is not None and dates[pid] <= clears for pid in assets):
++                shift = f'Trade processing would miss a traded player’s Week {current} kickoff under the recorded rules.'
++            elif all(dates.get(pid) is not None for pid in assets) and manual_substitutions_supported(league):
++                current_rows = (weekly.get(label) or {}).get(current) or {}
++                involved = set(assets)
++                for phase in ('pre', 'post'):
++                    involved.update(e['asset_id'] for e in (current_rows.get(phase) or {}).get('optimal', {}).get('entries', ()))
++                submitted = (evidence.get('rosters') or {}).get(rid) or {}
++                involved.update(pid for pid in submitted.get('starters') or [] if pid != '0')
++                locks = {pid: pid in played or dates[pid] <= clears for pid in involved if dates.get(pid) or pid in played}
++                fully_observed = involved <= locks.keys()
++                locked = any(locks.values())
++                starters = submitted.get('starters') or []
++                nonempty = [pid for pid in starters if pid != '0']
++                fixed_slots_known = (fresh_submission and settings.get('bench_lock') == 1
++                                     and len(starters) == len(slots) and len(set(nonempty)) == len(nonempty))
++                if fully_observed and (not locked or (fixed_slots_known and _unchanged_locked_slots(
++                        starters, current_rows.get('pre'), current_rows.get('post'), locks, slots))):
++                    side.update(state='possible', reason=f'Week {current} could be affected{deadline_condition}. The compared assignments respect the recorded kickoff locks.')
++                elif fully_observed and locked and fixed_slots_known:
++                    shift = (f'Week {current} has locked players or slots this lineup comparison would have to change. '
++                             'A different legal move this week could still be possible.')
++                else:
++                    side['reason'] = f'DTOS could not verify that both Week {current} lineups respect the submitted slots and kickoff locks. Those effects are conditional.'
++        if shift:
++            next_week = future_start(roster_id)
++            later_reason = (f' Week {next_week} is the first full-package planning week{deadline_condition}.'
++                            if next_week else ' No later lineup week could be verified.')
++            if not basic or clears is None:
++                later_reason += ' Trade processing settings could not be confirmed.'
++            side.update(week=next_week, state='later' if next_week else 'no_week', reason=shift + later_reason)
++        if side['week'] and any(side['week'] in group for group in calendar.get('playoff_rounds') or []):
++            opponent = prepared_week(side['week'], roster_id).get('postseason')
++            if opponent == 'pending':
++                side['reason'] += ' Playoff opponent pending. Roster effects are shown without a head-to-head estimate.'
++    return result
+diff --git a/src/core/trade_intelligence/capital_assessment.py b/src/core/trade_intelligence/capital_assessment.py
+index 92ac9c0..fe0727f 100644
+--- a/src/core/trade_intelligence/capital_assessment.py
++++ b/src/core/trade_intelligence/capital_assessment.py
+@@ -3,7 +3,7 @@ from decimal import Decimal
+ 
+ # Existing capital and counterparty safety policy, shared by player-only offers.
+ SEVERE_MARKET_LOSS_RATIO = .50
+-TRADE_EVALUATION_POLICY_VERSION = 'scoped-trade-effects-v8-counterparty-fit'
++TRADE_EVALUATION_POLICY_VERSION = 'scoped-trade-effects-v9-actionable-week'
+ 
+ 
+ def pick_identity_errors(asset):
+diff --git a/src/core/trade_intelligence/horizon_impact.py b/src/core/trade_intelligence/horizon_impact.py
+index b80f42c..cfa047e 100644
+--- a/src/core/trade_intelligence/horizon_impact.py
++++ b/src/core/trade_intelligence/horizon_impact.py
+@@ -1,8 +1,10 @@
+ """Proposal-local roster simulation over a single accepted projection generation."""
+ from copy import deepcopy
++from datetime import datetime, timezone
+ from decimal import Decimal
+ 
+-from src.core.intelligence.team_strength import compatible_profile, canonical_rosters, prepare_team_strength
++from src.core.intelligence.team_strength import _horizon, compatible_profile, canonical_rosters, prepare_team_strength
++from src.core.trade_intelligence.actionable_week import resolve_weeks
+ from src.core.trade_intelligence.roster_space import capacity_evidence
+ 
+ 
+@@ -32,8 +34,13 @@ def evaluate_horizon_impact(data, proposal, service):
+     """
+     snapshot = service.snapshot()
+     prepared = compatible_profile(data, snapshot)
++    now = getattr(service, 'timing_observed_at', None) or datetime.now(timezone.utc)
++    def unavailable(reason):
++        timing = resolve_weeks(data, proposal, prepared, {}, service, now=now)
++        return {'availability': 'unavailable', 'reason_codes': [reason], 'timing': timing}
++
+     if prepared is None:
+-        return {'availability': 'unavailable', 'reason_codes': ['COMPATIBLE_TEAM_STRENGTH_UNAVAILABLE']}
++        return unavailable('COMPATIBLE_TEAM_STRENGTH_UNAVAILABLE')
+     from src.core.intelligence.roster_diagnostics import _bounded, _qualification
+     slots = tuple(str(slot).upper() for slot in data['league']['roster_positions'])
+     pools = {str(team['roster_id']): team.get('players') or [] for team in data.get('teams') or []}
+@@ -74,25 +81,53 @@ def evaluate_horizon_impact(data, proposal, service):
+     pre = {'teams': {rid: deepcopy(prepared['teams'][rid]) for rid in (active, partner)}}
+     post = prepare_team_strength(reader, rosters=after,
+         lineup_solver=getattr(service, 'lineup_solver', None), **common)
++    roster_ids = {'active': active, 'partner': partner}
++    weekly = {side: {week: {'pre': row, 'post': post['teams'][rid]['weekly'][week],
++                           'delta': _delta(row['optimal']['projected_points'],
++                                          post['teams'][rid]['weekly'][week]['optimal']['projected_points'])}
++                     for week, row in pre['teams'][rid]['weekly'].items()}
++              for side, rid in roster_ids.items()}
++    timing = resolve_weeks(data, proposal, prepared, weekly, service, now=now)
+     sides = {}
+     for label, rid in (('active', active), ('partner', partner)):
+         pre_team, post_team = pre['teams'][rid], post['teams'][rid]
+         ordinal = 0 if label == 'active' else 1
++        selected = timing['sides'].get(label, {}).get('week', prepared['current_week'])
++        pre_horizons, post_horizons = pre_team['horizons'], post_team['horizons']
++        context_week = None
++        if selected != prepared['current_week']:
++            context_week = weekly[label].get(prepared['current_week'])
++            requested = {name: tuple(w for w in horizon['weeks_requested'] if w >= selected)
++                         if selected is not None and horizon['weeks_requested'] is not None else None
++                         for name, horizon in pre_horizons.items()}
++            requested['current_week'] = (selected,) if selected is not None else None
++            if selected is not None:
++                requested['next_n'] = tuple(range(selected, min(19, selected + prepared['next_n'])))
++            pre_horizons = {name: _horizon(weeks, pre_team['weekly']) for name, weeks in requested.items()}
++            post_horizons = {name: _horizon(weeks, post_team['weekly']) for name, weeks in requested.items()}
++            weekly[label] = {week: row for week, row in weekly[label].items()
++                             if selected is not None and week >= selected}
+         sides[label] = {
+             'roster_id': rid,
+             'roster_capacity': capacity_evidence(before[ordinal], after[ordinal], data['league']['roster_positions']),
+             'horizons': {name: {
+-                'pre_total': horizon['total'], 'post_total': post_team['horizons'][name]['total'],
+-                'delta': _delta(horizon['total'], post_team['horizons'][name]['total']),
++                'pre_total': horizon['total'], 'post_total': post_horizons[name]['total'],
++                'delta': _delta(horizon['total'], post_horizons[name]['total']),
+                 'weeks_requested': horizon['weeks_requested'],
+                 'pre_supported_weeks': horizon['weeks_supported'],
+-                'post_supported_weeks': post_team['horizons'][name]['weeks_supported'],
+-                'availability': 'complete' if horizon['availability'] == post_team['horizons'][name]['availability'] == 'complete' else 'partial_or_unavailable',
+-            } for name, horizon in pre_team['horizons'].items()},
+-            'weekly': {week: {'pre': row, 'post': post_team['weekly'][week],
+-                             'delta': _delta(row['optimal']['projected_points'], post_team['weekly'][week]['optimal']['projected_points'])}
+-                       for week, row in pre_team['weekly'].items()},
++                'post_supported_weeks': post_horizons[name]['weeks_supported'],
++                'availability': ('not_applicable' if selected != prepared['current_week'] and horizon['weeks_requested'] == []
++                                 else 'complete' if horizon['availability'] == post_horizons[name]['availability'] == 'complete'
++                                 else 'partial_or_unavailable'),
++            } for name, horizon in pre_horizons.items()},
++            'weekly': weekly[label],
+         }
++        if context_week is not None:
++            # Earlier points do not take part in the verdict or package ranking.
++            snapshot_id = (snapshot or {}).get('projection_snapshot_id')
++            if snapshot_id and all(context_week[phase].get('projection_snapshot_id') == snapshot_id
++                                   for phase in ('pre', 'post')):
++                timing['sides'][label]['earlier_context_delta'] = context_week['delta']
+         for horizon in sides[label]['horizons'].values():
+             comparable = {week: sides[label]['weekly'][week]['delta']
+                           for week in horizon['weeks_requested'] or []
+@@ -103,6 +138,7 @@ def evaluate_horizon_impact(data, proposal, service):
+                 if comparable else None)
+             horizon['subtotal_meaning'] = 'comparable supported weeks only; not a complete horizon projection'
+     return {'availability': 'supported', 'sides': sides,
++            'timing': timing,
+             'comparison': 'pre_trade_optimal_vs_post_trade_optimal',
+             'projection_generation': prepared['projection_generation'],
+             'season': prepared['season'], 'current_week': prepared['current_week'],
+diff --git a/src/core/trade_intelligence/strategy_dimensions.py b/src/core/trade_intelligence/strategy_dimensions.py
+index 7712d01..f05b7be 100644
+--- a/src/core/trade_intelligence/strategy_dimensions.py
++++ b/src/core/trade_intelligence/strategy_dimensions.py
+@@ -37,7 +37,10 @@ def strategic_profile(incoming, outgoing, impact, package):
+         reasons.append('FUTURE_CAPITAL_SENT')
+     if (package.get('roster_capacity') or {}).get('additional_spots_to_resolve'):
+         reasons.append('ROSTER_SPOT_COST')
+-    complete = bool(horizons) and all(row.get('availability') == 'complete' and row.get('delta') is not None for row in horizons.values())
++    complete = bool(horizons) and all(
++        row.get('availability') == 'not_applicable'
++        or (row.get('availability') == 'complete' and row.get('delta') is not None)
++        for row in horizons.values())
+     if not complete:
+         reasons.append('PARTIAL_PROJECTION_EVIDENCE')
+     return {'horizons': horizons, 'reserve_slot_changes': depth,
+@@ -323,7 +326,8 @@ def reconcile_result(result, proposal, impact, historical=None, *, league=None,
+                          'capacity_exception_policy': 'not inferred',
+                          'reason_codes': ['ROSTER_SPOT_COST'] if unresolved_capacity else result.get('legality_reasons', [])}
+     result['major_risks'] = sorted(set(code for code in codes if any(word in code for word in ('LOSS', 'DOWNGRADE', 'PARTIAL', 'UNAVAILABLE', 'UNESTABLISHED', 'COST', 'LOW_COUNTERPARTY'))))
+-    if unresolved_capacity:
++    timing = ((impact.get('timing') or {}).get('sides') or {})
++    if unresolved_capacity or any(row.get('state') == 'closed' for row in timing.values()):
+         result['generated_trade_eligible'] = False
+     best_for = {}
+     for side, strategy in strategies.items():
+diff --git a/static/css/trade_workspace.css b/static/css/trade_workspace.css
+index da4aad7..d73c58c 100644
+--- a/static/css/trade_workspace.css
++++ b/static/css/trade_workspace.css
+@@ -197,3 +197,5 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
+ .tw-draft-pending{font-size:.875rem;margin:4px 0}
+ .tw-result-rank{display:block;margin-bottom:4px;color:var(--muted)}
+ .tw-related-offers{min-width:0;overflow-wrap:anywhere}
++
++.tw-timing-note { display: block; margin-block: .4rem; }
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index dae9342..fbe4301 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -75,11 +75,13 @@
+       return stop('incompatible', 'The recorded before-trade lineup totals differ; keeping the roster is not the same baseline.');
+     for (const [index, entry] of entries.entries()) {
+       const row = periods[index];
++      const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.active;
++      const assessedWeek = timing ? timing.week : entry.baseline.week;
+       if (row.state !== 'supported' || ![row.pre_total, row.post_total, row.delta].every(number))
+         return {...stop('incomplete', 'A complete, nonprovisional legal-lineup comparison is not supported for every offer. Supported individual effects remain separate; missing evidence is not zero.'), shared_identity: true};
+       if (!Array.isArray(weeks) || !weeks.length || weeks.some(w => !Number.isInteger(w) || w < 1 || w > 22) ||
+           new Set(weeks).size !== weeks.length ||
+-          (window === 'current_week' && (weeks.length !== 1 || String(weeks[0]) !== String(entry.baseline.week))) ||
++          (window === 'current_week' && (weeks.length !== 1 || String(weeks[0]) !== String(assessedWeek))) ||
+           Math.abs(row.post_total - row.pre_total - row.delta) > 1e-8)
+         return stop('unknown', 'The recorded lineup totals, week and change cannot be reconciled.');
+     }
+@@ -88,7 +90,7 @@
+       reason: 'Same recorded roster baseline, scoring, week and projection generation. ' +
+         (retained ? 'Retained evidence · NOT REVALIDATED. ' : '') +
+         'These are projections at assessment time, not a new evaluation or a guarantee of current availability.',
+-      baseline: periods[0].pre_total, week: first.baseline.week, season: first.baseline.season, weeks};
++      baseline: periods[0].pre_total, week: weeks[0], season: first.baseline.season, weeks};
+   }
+ 
+   function targetCompatibility(entries, current, basis, window) {
+@@ -266,6 +268,8 @@
+         'Week ' + individual.week + ' lineup change vs keeping the roster: ' + signed(s.lineup.delta) + ' projected points.', 'tw-comparison-gain'),
+         node('p', points(individual.baseline) + ' → ' + points(s.lineup.post_total) + ' optimal-lineup points.'));
+       else out.append(node('p', 'Shared lineup comparison withheld. Original results below remain separate recorded evidence.', 'tw-drawback'));
++      const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.active;
++      if (timing?.reason) out.append(node('p', timing.reason, 'tw-timing-note'));
+       for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
+         out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
+         for (const item of entry.assets[side]) {
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 752a583..fede85e 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -717,32 +717,25 @@
+     for (const title of ['Period', 'Your team', 'Their team']) { const th = node('th', title); th.scope = 'col'; heading.append(th); }
+     heads.append(heading);
+     const body = node('tbody'), remaining = decision.remaining_lineup_points;
+-    const week = remaining?.selected_week || decision.lineup_comparisons?.current_week?.weeks?.[0] || decision.partner_lineup_comparisons?.current_week?.weeks?.[0];
++    const week = remaining ? remaining.selected_week : decision.lineup_comparisons?.current_week?.weeks?.[0];
+     if ([decision.lineup_comparisons, decision.partner_lineup_comparisons].some(side => side?.current_week?.state === 'provisional')) {
+       header.append(node('p', 'Selected-week lineup comparison is provisional.', 'tw-risk-summary'));
+     }
+     const numeric = value => typeof value === 'number' && Number.isFinite(value);
+     const signed = value => (value > 0 ? '+' : '') + displayPoints(value);
+-    const lineupReason = reason => ({
+-      incompatible: 'Projected lineups don’t match this assessment.',
+-      missing_context: 'Projection source details are missing.',
+-      missing_week: 'No projected lineups were recorded.',
+-      missing_before: 'The projected lineup before the trade is missing or couldn’t be verified.',
+-      missing_after: 'The projected lineup after the trade is missing or couldn’t be verified.',
+-      missing_both: 'Neither projected lineup could be verified.',
+-      unverified_change: 'The before-and-after point difference couldn’t be verified.',
+-    })[reason];
+-    for (const [name, future] of [[week ? 'Week ' + week : 'Selected week', false], ['Rest of season', true]]) {
++    for (const [name, future] of [[week ? 'Week ' + week : 'First week assessed', false], ['Rest of season', true]]) {
+       const row = node('tr'), title = node('th', name); title.scope = 'row'; row.append(title);
+       for (const side of ['active', 'partner']) {
+         const cell = node('td');
+         const summary = remaining?.sides?.[side];
+         if (!future) {
+           const record = (side === 'active' ? decision.lineup_comparisons : decision.partner_lineup_comparisons)?.current_week;
+-          const verified = record?.weeks?.length === 1 && record.weeks[0] === week &&
++          const teamWeek = summary?.selected_week ?? week;
++          const verified = record?.weeks?.length === 1 && record.weeks[0] === teamWeek &&
+             ['supported', 'provisional'].includes(record.state) && numeric(record.delta);
+           const reason = summary?.selected_reason || (record?.state === 'incompatible' ? 'incompatible' : null);
+-          cell.append(verified ? node('b', signed(record.delta)) : node('span', week
++          if (teamWeek && teamWeek !== week) cell.append(node('small', 'Week ' + teamWeek));
++          cell.append(verified ? node('b', signed(record.delta)) : node('span', teamWeek
+             ? lineupReason(reason) || 'No verified before-and-after comparison for this week.'
+             : 'This assessment doesn’t identify the selected week.'));
+           if (verified && record.state === 'provisional') cell.append(node('small', 'Provisional'));
+@@ -815,7 +808,7 @@
+     if (pending) {
+       pending.hidden = !rows.every(row => row.length);
+       const goal = el('trade-strategy').value;
+-      pending.textContent = 'Evaluate to see lineup impact and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
++      pending.textContent = 'Evaluate to see the first week this offer could affect and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
+     }
+     let selectedValueComplete = complete, selectedValueDifference = difference;
+     if (valuationMode === 'custom') {
+@@ -1478,7 +1471,12 @@
+         out.append(node('small', 'Next-N and longer-period changes are totals across the listed weeks, not per-week averages.'));
+       for (const [key, horizon] of Object.entries(horizons)) {
+         if (!horizon || typeof horizon !== 'object') continue;
+-        const label = {current_week: 'Current week', next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
++        const sourceWeek = e.decision_context?.lineup_timing?.source_week;
++        const assessedWeek = horizon.weeks?.[0];
++        const opening = sourceWeek && sourceWeek !== assessedWeek
++          ? assessedWeek ? 'Week ' + assessedWeek : 'First week assessed'
++          : 'Current week';
++        const label = {current_week: opening, next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
+         out.append(node('p', `${title} · ${label}: ${displayPoints(horizon.delta)}`),
+           node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Source-qualified optimal before versus optimal after; availability remains conditional where stated.' : 'A complete source-compatible comparison cannot be verified.'}`));
+         if (retained && horizon.pre_total != null && horizon.post_total != null)
+@@ -2057,17 +2055,41 @@
+       : e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'method not recorded';
+     return (personal ? 'Your Custom values · ' + method : 'Neutral Market') + ': ' + side('sent') + ' sent / ' + side('received') + ' received';
+   }
++  function lineupReason(reason) {
++    return ({
++      incompatible: 'Projected lineups don’t match this assessment.',
++      missing_context: 'Projection source details are missing.',
++      missing_week: 'No projected lineups were recorded.',
++      missing_before: 'The projected lineup before the trade is missing or couldn’t be verified.',
++      missing_after: 'The projected lineup after the trade is missing or couldn’t be verified.',
++      missing_both: 'Neither projected lineup could be verified.',
++      unverified_change: 'The before-and-after point difference couldn’t be verified.',
++    })[reason];
++  }
+   function appendCurrentLineupSummary(card, decision, selectedWeek) {
+     const effects = node('div', null, 'tw-offer-effects'); effects.setAttribute('aria-label', 'Projected lineup effects');
++    const timing = decision.lineup_timing || {};
++    const reasons = new Map(), earlier = [];
+     for (const [side, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
+       const period = (side === 'active' ? decision.lineup_comparisons : decision.partner_lineup_comparisons)?.current_week;
+       const verified = period && ['supported', 'provisional'].includes(period.state) && typeof period.delta === 'number' && Number.isFinite(period.delta);
+-      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : selectedWeek ? 'Week ' + selectedWeek : 'Selected week';
++      const status = timing.sides?.[side];
++      const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : status?.week ? 'Week ' + status.week
++        : !status && selectedWeek ? 'Week ' + selectedWeek : status ? 'First week assessed' : 'Selected week';
+       const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
+-        : week + ': projected lineup change could not be verified.';
++        : status?.state === 'closed' || status?.state === 'no_week' ? 'No actionable lineup week was established.'
++        : week + ': ' + ((status && lineupReason(decision.remaining_lineup_points?.sides?.[side]?.selected_reason))
++          || 'projected lineup change could not be verified.');
+       const row = node('p'); row.append(node('b', title + ': '), document.createTextNode(text)); effects.append(row);
++      if (status?.reason) reasons.set(status.reason, reasons.has(status.reason) ? null : title);
++      if (typeof status?.earlier_context_delta === 'number')
++        earlier.push(title + ' ' + displayPoints(status.earlier_context_delta) + ' projected points');
+     }
+     card.append(effects);
++    for (const [reason, team] of reasons)
++      card.append(node('small', (team ? team + ' · ' : '') + reason, 'tw-timing-note'));
++    if (earlier.length) card.append(disclosure('Week ' + timing.source_week + ' · earlier scenario only',
++      node('p', earlier.join(' · ') + '. These points are outside the verdict’s lineup window.')));
+   }
+   function availabilityCautions(e) {
+     if (!e.explanation_html) return [];
+diff --git a/tests/test_trade_actionable_week.py b/tests/test_trade_actionable_week.py
+new file mode 100644
+index 0000000..6afe305
+--- /dev/null
++++ b/tests/test_trade_actionable_week.py
+@@ -0,0 +1,224 @@
++"""Sleeper-scoped timing and matched responsive trade review replays."""
++import asyncio
++from datetime import datetime, timedelta, timezone
++import json
++import os
++from pathlib import Path
++import unittest
++from unittest.mock import patch
++
++from services.matchup_season import prepare_season_matchups
++from services.trade_intelligence import _SearchProjectionReader, evaluate_trade_request
++from src.core.intelligence.lineup_review import METHOD
++from src.core.intelligence.team_strength import prepare_for_data
++from tests import test_trade_decision_http_browser as rendered_fixture
++
++BIJAN, BURROW, THIRD = '9509', '6770', '2029-R3-2'
++OBSERVED = datetime(2026, 12, 7, 18, tzinfo=timezone.utc)
++
++
++class ActionableTradeWeekTests(unittest.TestCase):
++    def fixture(self, *, superflex=True, current=13, deadline=13, review=0,
++                played=True, kickoff=True, missing_week=False, bracket=()):
++        f = rendered_fixture.DecisionHTTPBrowserTests()
++        f.setUp()
++        self.addCleanup(f.doCleanups)
++        data = f.data
++        league = data['league']
++        slots = ['QB', 'RB', 'SUPER_FLEX' if superflex else 'FLEX'] + ['BN'] * 8
++        league.update(name='Day Traders replay' if superflex else 'Granite 1-QB fixture',
++                      status='in_season', roster_positions=slots)
++        league['settings'].update(leg=current, last_scored_leg=current - 1, start_week=1,
++            playoff_teams=6, playoff_week_start=14, playoff_round_type=1,
++            trade_deadline=deadline, disable_trades=0, trade_review_days=review,
++            best_ball=0, bench_lock=1, sub_start_time_eligibility=0, sub_lock_if_starter_active=0)
++        league['scoring_settings']['rush_yd'] = 1
++        data.update(week=current, roster_positions=slots, scoring_settings=league['scoring_settings'])
++        labels = {BIJAN: ('Bijan Robinson', 'RB', 'ATL'), BURROW: ('Joe Burrow', 'QB', 'CIN')}
++        roster_ids = [(BIJAN, 'b', 'e', 'g', 'h'), (BURROW, 'd', 'f', 'i', 'j')]
++        for index, team in enumerate(data['teams']):
++            roster = []
++            for p_idx, pid in enumerate(roster_ids[index]):
++                pos = 'QB' if p_idx in (1, 2) else 'RB'
++                name, pos, nfl = labels.get(pid, ('Fixture ' + pid, pos, 'BUF'))
++                player = dict(id=pid, name=name, full_name=name, position=pos,
++                    fantasy_positions=[pos], team=nfl, status='Active',
++                    roster_slot='Starter' if p_idx < 3 else 'Bench')
++                roster.append(player)
++                data['players'][pid] = player
++            team['players'] = roster
++        fixed = {BIJAN: 22, BURROW: 15, 'b': 11, 'e': 12, 'g': 8, 'h': 7,
++                 'd': 12, 'f': 17, 'i': 12, 'j': 13}
++        f.f.points = fixed
++        f.f.prices(**{BIJAN: 821, BURROW: 773})
++        team = data['teams'][1]
++        team['picks_owned'].append(dict(year=2029, round=3, original_roster_id=2, current_owner_id=2))
++        quote = dict(data['market_data']['pick_quotes']['FantasyCalc'][0], year=2029, round=3, value=2400)
++        quote['normalization_reference'] = {**quote['normalization_reference'], 'raw_value': 2400, 'normalized_value': 200}
++        data['market_data']['pick_quotes']['FantasyCalc'].append(quote)
++        market = data['market_data']
++        provider = 'FantasyCalc'
++        market['provider_status'] = {provider: {'records_retrieved': 100}}
++        prices = list(market['providers'][provider].values()) + market['pick_quotes'][provider]
++        for price in prices:
++            price['normalization_reference'] = {
++                'provider': provider, 'generation': 'f' * 64, 'population_size': 100,
++                'version': quote['normalization_reference']['version'], 'method': 'provider_range_linear',
++                'raw_value': float(price['value']), 'normalized_value': price['value'] // 12,
++            }
++        projection_time = datetime.now(timezone.utc).isoformat()
++        publications = {}
++        for week in range(current, 18):
++            if missing_week and week == 14:
++                continue
++            points = {} if week == 13 else {BIJAN: 10, BURROW: 31}
++            publications[week] = [
++                {'player_id': pid, 'season': 2026, 'week': week, 'updated_at': projection_time,
++                 'player': {'position': player['position'], 'team': player['team'], 'status': 'Active'},
++                 'stats': {('pass_yd' if player['position'] == 'QB' else 'rush_yd'): points.get(pid, fixed[pid])}}
++                for pid in fixed for player in (data['players'][pid],)]
++        f.f.reader.publish_horizon(publications, data=data, league_id=league['league_id'], season=2026, current_week=current)
++        games = {}
++        if kickoff:
++            for week in range(current, 18):
++                for nfl in ('ATL', 'CIN', 'BUF'):
++                    at = OBSERVED + timedelta(days=7 * (week - current), hours=4)
++                    games[f'{week}:{nfl}'] = {'kickoff': at.isoformat(), 'reference': f'fixture-{week}-{nfl}'}
++        with patch('services.global_evidence.retained_global_evidence', return_value=None):
++            prepare_for_data(f.f.reader, data)['lineup_review_schedule'] = {'method': METHOD, 'season': 2026, 'games': games}
++        rows = [dict(roster_id=rid, matchup_id=rid, players=list(ids), starters=list(ids[:3]),
++                     players_points={pid: points for pid, points in ((BIJAN, 15.2), (BURROW, 10.24))
++                                     if pid in ids and played}, points=92.7 if rid == 1 else 169.82)
++                for rid, ids in enumerate(roster_ids, 1)]
++        async def archived(path):
++            return list(bracket) if path.endswith('/winners_bracket') else []
++        data['season_matchups'] = asyncio.run(prepare_season_matchups(
++            league, current, rows, archived, observed_at=(OBSERVED - timedelta(minutes=1)).isoformat()))
++        if os.environ.get('DTOS_ACTIONABLE_WEEK_BASELINE') != '1':
++            original_init = _SearchProjectionReader.__init__
++            def freeze(reader, *args, **kwargs):
++                original_init(reader, *args, **kwargs)
++                reader.timing_observed_at = OBSERVED
++            self.enterContext(patch.object(_SearchProjectionReader, '__init__', freeze))
++        return f
++
++    def evaluate(self, f, *, with_pick=False, workflow='create'):
++        row = evaluate_trade_request(f.data, dict(active_roster_id=1, partner_roster_id=2, assets_sent=[BIJAN],
++            assets_received=[BURROW, THIRD] if with_pick else [BURROW], strategy='WIN NOW', workflow=workflow))
++        return row['evaluation']
++
++    @staticmethod
++    def lead(e, side='active'):
++        field = 'lineup_comparisons' if side == 'active' else 'partner_lineup_comparisons'
++        return e['decision_context'][field]['current_week']
++
++    def test_open_games_and_later_processing_in_one_qb(self):
++        f = self.fixture(superflex=False, played=False)
++        allowed = self.evaluate(f)
++        self.assertEqual(self.lead(allowed)['weeks'], [13])
++        self.assertEqual(allowed['decision_context']['lineup_timing']['sides']['active']['state'], 'possible')
++        f.data['league']['settings']['trade_review_days'] = 2
++        delayed = self.evaluate(f)
++        self.assertEqual(self.lead(delayed)['weeks'], [14])
++        self.assertIn('processing would miss', delayed['decision_context']['lineup_timing']['sides']['active']['reason'])
++        self.assertEqual(allowed['market_evidence'], delayed['market_evidence'])
++
++    def test_locked_slot_needs_current_submitted_evidence(self):
++        f = self.fixture(superflex=False, played=False)
++        weekly = f.data['season_matchups']['weeks']['13']
++        weekly['rows'][0]['starters'] = ['b', BIJAN, '0']
++        weekly['rows'][1]['starters'] = ['d', 'i', 'j']
++        schedule = f.data['team_strength']['lineup_review_schedule']
++        schedule['games']['13:BUF']['kickoff'] = (OBSERVED - timedelta(hours=1)).isoformat()
++        result = self.evaluate(f)
++        self.assertEqual(self.lead(result)['weeks'], [14])
++        self.assertIn('locked players or slots', result['decision_context']['lineup_timing']['sides']['active']['reason'])
++        weekly['observed_at'] = (OBSERVED - timedelta(minutes=16)).isoformat()
++        result = self.evaluate(f)
++        self.assertEqual(self.lead(result)['weeks'], [13])
++        self.assertEqual(result['decision_context']['lineup_timing']['sides']['active']['state'], 'unverified')
++
++    def test_missing_timing_is_conditional_and_rollover_closes_deadline(self):
++        f = self.fixture(played=False, kickoff=False, current=14)
++        self.assertEqual(self.evaluate(f)['decision_context']['lineup_timing']['sides']['active']['state'], 'closed')
++        f.data['league']['settings']['trade_deadline'] = 16
++        unknown = self.evaluate(f)
++        self.assertEqual(unknown['decision_context']['lineup_timing']['sides']['active']['state'], 'unverified')
++        from services.matchup_season import trade_timing_evidence
++        self.assertFalse(trade_timing_evidence(f.data, 14).get('played'))
++
++    def test_confirmed_playoff_bye_shifts_only_one_side(self):
++        bracket = [
++            {'r': 1, 'm': 1, 't1': 2, 't2': 3},
++            {'r': 1, 'm': 2, 't1': 4, 't2': 5},
++            {'r': 2, 'm': 3, 't1': 1, 't2_from': {'w': 1}},
++            {'r': 2, 'm': 4, 't1': 6, 't2_from': {'w': 2}},
++        ]
++        f = self.fixture(played=False, current=14, deadline=16, bracket=bracket)
++        result = self.evaluate(f)
++        self.assertEqual(self.lead(result)['weeks'], [15])
++        self.assertEqual(self.lead(result, 'partner')['weeks'], [14])
++        timing = result['decision_context']['lineup_timing']['sides']
++        self.assertIn('confirmed Week 14 playoff bye', timing['active']['reason'])
++        self.assertNotIn('opponent pending', timing['partner']['reason'])
++        self.assertNotIn(14, result['dimensions']['strategic_fit']['active']['production_evidence']['weeks_counted_once'])
++
++    def test_missing_week_is_not_replaced_with_a_later_projection(self):
++        f = self.fixture(missing_week=True)
++        result = self.evaluate(f)
++        self.assertEqual(self.lead(result)['weeks'], [14])
++        self.assertIsNone(self.lead(result)['delta'])
++        self.assertEqual(result['decision_context']['remaining_lineup_points']['sides']['active']['selected_reason'], 'missing_both')
++        self.assertFalse(result['generated_trade_eligible'])
++
++    def test_same_package_and_market_across_trade_entry_workflows(self):
++        f = self.fixture()
++        with_pick = self.evaluate(f, with_pick=True)
++        bare = self.evaluate(f)
++        for workflow in ('trade_for', 'shop', 'recommended', 'adjust'):
++            row = self.evaluate(f, with_pick=True, workflow=workflow)
++            self.assertEqual(row['market_evidence'], with_pick['market_evidence'])
++            self.assertEqual(self.lead(row), self.lead(with_pick))
++        self.assertEqual((bare['values']['sent'], bare['values']['received']), (821, 773))
++        self.assertEqual(with_pick['values']['received'], 973)
++        self.assertEqual(bare['values']['sent'], with_pick['values']['sent'])
++        self.assertEqual(self.lead(bare), self.lead(with_pick))
++        for side in ('active', 'partner'):
++            self.assertEqual(self.lead(bare, side)['weeks'], [14])
++            profile = bare['dimensions']['strategic_fit'][side]
++            self.assertNotIn(13, profile['production_evidence']['weeks_counted_once'])
++            self.assertIn('Playoff opponent pending', bare['decision_context']['lineup_timing']['sides'][side]['reason'])
++
++    def test_phone_build_review_in_both_league_formats(self):
++        before = os.environ.get('DTOS_ACTIONABLE_WEEK_BASELINE') == '1'
++        folder = os.environ.get('DTOS_ACTIONABLE_WEEK_EVIDENCE')
++        output = []
++        with patch('services.sleeper.sleeper_get', side_effect=AssertionError('Read-only replay must use prepared evidence')):
++            for superflex in (True, False):
++                f = self.fixture(superflex=superflex)
++                for width in (320, 390):
++                    with self.subTest(superflex=superflex, width=width), f.browser(width, 844) as page:
++                        f.ready(page)
++                        page.select_option('#trade-partner', '2')
++                        f.select(page, 'sent', BIJAN)
++                        f.select(page, 'received', BURROW)
++                        f.select(page, 'received', THIRD)
++                        page.select_option('#trade-strategy', 'WIN NOW')
++                        with page.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
++                            page.locator('#trade-run').click()
++                        self.assertEqual(response.value.status, 200, response.value.text())
++                        row = response.value.json()['evaluation']
++                        card = page.locator('#trade-result .tw-decision-first').first
++                        card.get_by_text('Week ' + ('13' if before else '14'), exact=False).first.wait_for()
++                        if not before:
++                            self.assertIn('Playoff opponent pending', card.inner_text())
++                            card.get_by_text('Week 13 · earlier scenario only', exact=True).click()
++                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                        output.append(dict(format='superflex' if superflex else '1qb', width=width,
++                            values=row['values'], recommendation=row['recommendation'],
++                            active=self.lead(row), partner=self.lead(row, 'partner'),
++                            timing=row['decision_context'].get('lineup_timing')))
++                        if folder:
++                            page.screenshot(path=str(Path(folder) / f'trade-{superflex}-{width}.png'), full_page=True)
++        if folder:
++            (Path(folder) / 'replay.json').write_text(json.dumps(output, indent=2) + '\n')
+diff --git a/tests/test_trade_response_browser.py b/tests/test_trade_response_browser.py
+index 9d7069b..3c7abce 100644
+--- a/tests/test_trade_response_browser.py
++++ b/tests/test_trade_response_browser.py
+@@ -4,6 +4,7 @@ import os
+ from pathlib import Path
+ from queue import Queue
+ from threading import Event
++from time import monotonic
+ import unittest
+ 
+ from playwright.sync_api import sync_playwright
+@@ -43,8 +44,16 @@ class TradeResponseBrowserTests(unittest.TestCase):
+                     try:
+                         page.add_init_script('''(() => {
+                           const original = window.setTimeout.bind(window);
+-                          window.setTimeout = (fn, ms, ...args) => original(fn,
+-                            window.__tradeTimeoutControl && ms === 120000 ? 50 : ms, ...args);
++                          window.setTimeout = (fn, ms, ...args) => {
++                            const timer = original(fn, ms, ...args);
++                            if (window.__tradeTimeoutControl && ms === 120000) {
++                              window.__expireTradeTimeout = () => {
++                                window.clearTimeout(timer);
++                                original(fn, 50, ...args);
++                              };
++                            }
++                            return timer;
++                          };
+                           document.addEventListener('DOMContentLoaded', () => {
+                             const status = document.querySelector('#recommendation-status');
+                             new MutationObserver(() => {
+@@ -57,12 +66,19 @@ class TradeResponseBrowserTests(unittest.TestCase):
+                         page.evaluate('window.__tradeTimeoutControl=true')
+                         hold.set()
+                         page.locator('#trade-find').press('Enter')
++                        # The real HTTP handler has computed a response and is holding
++                        # it. Expire the browser timer only after that barrier, so a
++                        # slow dispatch cannot abort the request before it reaches HTTP.
++                        deadline = monotonic() + 10
++                        while pending.empty() and monotonic() < deadline:
++                            page.wait_for_timeout(20)
++                        self.assertFalse(pending.empty(), 'The held Trade response did not reach the HTTP barrier')
++                        release = pending.get_nowait()
++                        self.assertEqual(records[0]['status'], 200)
++                        page.evaluate('window.__expireTradeTimeout()')
+                         page.wait_for_function("document.querySelector('#recommendation-status').dataset.state==='error'")
+                         self.assertIn('timed out', page.locator('#recommendation-status').inner_text())
+                         self.assertTrue(page.locator('#trade-find').is_enabled())
+-                        # The browser timeout and the real server computation
+-                        # now progress independently on the HTTP connection.
+-                        release = pending.get(timeout=10)
+                         self.assertEqual(len(records), 1)
+                         if output:
+                             output.mkdir(parents=True, exist_ok=True)

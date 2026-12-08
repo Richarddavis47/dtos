@@ -1,0 +1,44 @@
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{"cgroup_limit": 2147483648, "extra_dispatch_latency_ms": 125, "cgroup_start_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"}
+test_bounded_timeout_late_response_and_explicit_retry_at_four_sizes (tests.test_trade_response_browser.TradeResponseBrowserTests.test_bounded_timeout_late_response_and_explicit_retry_at_four_sizes) ... {"event": "retired_fixture_cleanup", "phase": "before_fixture", "collected": 138, "gc_enabled": true, "process_rss_before": 78774272, "process_rss_after": 78774272, "container_before": 61362176, "container_after": 61362176, "limit": 2147483648, "scope": "Unreachable test objects only; container delta may include asynchronous browser exit."}
+{"timestamp":"2026-12-07T23:29:11.178901+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":77250560,"limit_bytes":2147483648,"raw_headroom_bytes":2070233088,"clean_inactive_file_bytes":864256,"conditional_file_credit_bytes":432128,"admission_headroom_bytes":2070665216,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-07T23:29:11.181566+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:11.191389+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":77139968,"limit_bytes":2147483648,"raw_headroom_bytes":2070343680,"clean_inactive_file_bytes":864256,"conditional_file_credit_bytes":432128,"admission_headroom_bytes":2070775808,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-07T23:29:11.256584+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":65.795,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-07T23:29:11.262889+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:11.280873+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:11.299463+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"event": "retired_fixture_cleanup", "phase": "before_viewport", "collected": 608, "gc_enabled": true, "process_rss_before": 102555648, "process_rss_after": 102559744, "container_before": 268857344, "container_after": 270860288, "limit": 2147483648, "scope": "Unreachable test objects only; container delta may include asynchronous browser exit."}
+{"timestamp":"2026-12-07T23:29:12.462517+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/recommended?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:12.654720+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:12.657280+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:12.672440+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:12.744035+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:12.772358+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:12.830349+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:13.044558+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:13.044904+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-07T23:29:13.046630+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"d27df71f43e24f149c95aac4fe08006b","event":"request_complete","duration_ms":116.783,"status_code":200,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-07T23:29:13.048841+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"e30b891046304784834d39335b762b84","event":"request_complete","duration_ms":262.595,"status_code":200,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-07T23:29:13.239285+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":365260800,"limit_bytes":2147483648,"raw_headroom_bytes":1782222848,"clean_inactive_file_bytes":1384448,"conditional_file_credit_bytes":692224,"admission_headroom_bytes":1782915072,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-07T23:29:13.242678+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"cgroup_end_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"}
+ERROR
+
+======================================================================
+ERROR: test_bounded_timeout_late_response_and_explicit_retry_at_four_sizes (tests.test_trade_response_browser.TradeResponseBrowserTests.test_bounded_timeout_late_response_and_explicit_retry_at_four_sizes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_trade_response_browser.py", line 65, in test_bounded_timeout_late_response_and_explicit_retry_at_four_sizes
+    release = pending.get(timeout=10)
+  File "/usr/local/lib/python3.14/queue.py", line 209, in get
+    raise Empty
+_queue.Empty
+
+----------------------------------------------------------------------
+Ran 1 test in 13.842s
+
+FAILED (errors=1)
