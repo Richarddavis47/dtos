@@ -250,9 +250,13 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
     # Share the existing explanation vocabulary with cards and Evaluate. The
     # lazy import avoids module setup work; this reads an already final verdict.
     from services.trade_explanation import decision_lead
+    from services.trade_verdict_explanation import verdict_explanation
+    lead = decision_lead(result, final, admissions)
+    change = verdict_explanation(result, final, lead, goal=resolved, goal_needed=needs_strategy, blockers=blockers)
     return {
         **two_sided,
-        **decision_lead(result, final, admissions),
+        **lead,
+        **({'verdict_change': change} if change else {}),
         "verdict": final["headline"],
         "final_decision": final,
         "qualification": qualification or final["qualification"],

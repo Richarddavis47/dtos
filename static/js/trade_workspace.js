@@ -677,6 +677,16 @@
     const summary = node('section');
     appendTradeDecision(summary, e, decision, {retained});
     header.append(summary);
+    const change = decision.verdict_change;
+    if (change) {
+      const panel = node('section', null, 'tw-trade-essentials tw-verdict-change');
+      panel.append(node('h4', 'What would change this?'));
+      if (retained) panel.append(node('small', 'From the recorded assessment · NOT REVALIDATED'));
+      panel.append(node('p', customerText(change.issue)), node('p', customerText(change.change)));
+      if (change.detail) panel.append(disclosure('Why this matters', node('p', customerText(change.detail))));
+      if (betterOffer) panel.append(betterOffer);
+      header.append(panel);
+    }
     const packages = node('div', null, 'tw-review-packages');
     for (const [title, ids, facts] of [['You send', proposal.assets_sent, presentation?.send],
                                       ['You receive', proposal.assets_received, presentation?.receive]]) {
@@ -707,9 +717,9 @@
       for (const [label, copy] of [['Main reason', benefit], ['Main cost', cost], ['Partner concern', concern]]) {
         if (copy) summary.append(node('p', label + ': ' + customerText(copy)));
       }
-      header.append(summary);
+      header.append(change ? disclosure('Full trade reasoning', summary) : summary);
     }
-    if (betterOffer) header.append(betterOffer);
+    if (betterOffer && !change) header.append(betterOffer);
     if (walkAway) header.append(walkAway);
     const table = node('table', null, 'tw-projected-table');
     const caption = node('caption', retained ? 'Projected points at the recorded assessment' : 'Compared with keeping each current roster');
@@ -1783,7 +1793,8 @@
   function betterOfferControl(evaluation, original, context, walkAway = false) {
     if (evaluation.legal !== true) return null;
     if (walkAway ? session.originWorkflow !== 'trade_for' || !original.assets_received.includes(session.requiredIncomingAsset)
-      : evaluation.generated_trade_eligible !== false || !(evaluation.recommendation || evaluation.decision_context?.blocker)) return null;
+      : evaluation.generated_trade_eligible !== false || !(evaluation.recommendation || evaluation.decision_context?.blocker)
+        || (evaluation.decision_context?.verdict_change && evaluation.decision_context.verdict_change.action !== 'revision')) return null;
     const panel = node('section', null, 'tw-trade-essentials ' + (walkAway ? 'tw-walk-away' : 'tw-better-offer'));
     const search = node('button', walkAway ? 'What can I afford to add?' : 'Find a better deal for both teams', 'ds-action'); search.type = 'button';
     search.dataset.betterOfferAction = 'true'; search.disabled = busy;
@@ -1896,6 +1907,16 @@
     const adjustment = e.package_adjustment?.partner;
     const reason = e.dimensions?.counterparty_plausibility?.explanation || e.why_they_would_do_it;
     if (reason) card.append(node('p', 'Why it may help them: ' + customerText(reason)));
+    const change = row.revision_evidence || {};
+    const before = change.partner_mean_before, after = change.partner_mean_after;
+    if (Number.isFinite(before) && Number.isFinite(after) && before < 0 && after > before
+        && Array.isArray(change.partner_comparison_weeks)) {
+      const loss = after < 0
+        ? ' Their lineup still projects to lose ' + displayPoints(-after) + ' points per week compared with keeping their roster.'
+        : ' The projected loss is removed in the compared weeks.';
+      card.append(node('p', 'Compared with your original offer, their projected lineup improves by '
+        + displayPoints(after - before) + ' points per week.' + loss));
+    }
     if (row.personal_preference_matches?.avoid_received?.length) card.append(node('p', 'Includes an asset you prefer to avoid.', 'tw-risk-summary'));
     const cost = d.main_cost || e.major_drawback;
     if (cost) card.append(node('p', 'Your cost or risk: ' + customerText(cost), 'tw-drawback'));
@@ -1907,7 +1928,6 @@
     if (ownReserve?.material_loss && typeof ownReserve.mean_weekly_delta === 'number') {
       evidence.append(node('p', 'Your eligible backup production changes by ' + displayPoints(ownReserve.mean_weekly_delta) + ' projected points per supported week.'));
     }
-    const change = row.revision_evidence || {};
     if (Array.isArray(change.partner_comparison_weeks)) {
       evidence.append(node('p', `Their projected change per week versus keeping their roster: ${displayPoints(change.partner_mean_before)} with your original offer and ${displayPoints(change.partner_mean_after)} with this revision. Compared weeks ${change.partner_comparison_weeks.join(', ')}.`));
     }
