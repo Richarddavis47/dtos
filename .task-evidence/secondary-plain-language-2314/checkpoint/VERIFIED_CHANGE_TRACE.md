@@ -15,3 +15,5 @@ The evaluator, grade model, evidence thresholds, provider acquisition paths, Tra
 ## Validation corrections
 
 The first draft’s existing dashboard test still expected the removed Calibration heading. The next draft’s hosted Beginner Navigation test expected the previous text for an unverified roster projection count. The corrected assertions check the new visible copy and retain the route, rank and API assertions. The intermediate phone review also shortened the missing-grade labels. The superseded local and hosted evidence is archived separately.
+
+The next hosted Beginner Navigation run reached the FOIS recovery module and found a legacy assertion for the word unavailable after opening Manager Grades. The HTTP and rendered phone tests now assert the explicit calculation failure, while retaining scope, no-overflow, data-read and retry constraints. The standalone module passed.
