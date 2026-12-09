@@ -1,0 +1,608 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9a6a69e..46f83b7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.99 / build 2314 — Plain-language specialist screens
++
++- Manager Grades shows when a saved grade was last calculated and whether a current calculation is ready.
++- Commissioner explains when a trade lacks long-term evidence and keeps its team evidence score under Details.
++- Analysis and Calibration explain which inputs are missing, delayed or comparable and preserve recorded zeroes.
++
+ ## v1.22.98 / build 2313 — Actionable weekly guidance
+ 
+ - Home and Front Office show a verified current-week replacement for a confirmed absence when both game locks and lineup eligibility support the move.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 0a6d346..03411d9 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.99 / build 2314 — Plain-language specialist screens
++
++- Manager Grades shows when a saved grade was last calculated and whether a current calculation is ready.
++- Commissioner explains when a trade lacks long-term evidence and keeps its team evidence score under Details.
++- Analysis and Calibration explain which inputs are missing, delayed or comparable and preserve recorded zeroes.
++
+ ## v1.22.98 / build 2313 — Actionable weekly guidance
+ 
+ - Home and Front Office show a verified current-week replacement for a confirmed absence when both game locks and lineup eligibility support the move.
+diff --git a/app_metadata.py b/app_metadata.py
+index 51dc71b..f56ac89 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.98"
+-PRODUCT_VERSION = "1.22.98"
+-BUILD_NUMBER = 2313
+-RELEASE_CODENAME = "Actionable weekly guidance"
++VERSION = "1.22.99"
++PRODUCT_VERSION = "1.22.99"
++BUILD_NUMBER = 2314
++RELEASE_CODENAME = "Plain-language specialist screens"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/commissioner.py b/components/commissioner.py
+index a630ae7..3a5d54d 100644
+--- a/components/commissioner.py
++++ b/components/commissioner.py
+@@ -105,7 +105,8 @@ def front_office_summary(view: dict[str, Any]) -> str:
+     reasons = tuple(getattr(current, "reasons", ()) or ())
+     limitations = tuple(getattr(evidence, "limitations", ()) or ())
+     limitation = plain_reason((limitations or reasons or ("The available projections do not support this comparison.",))[0])
+-    coverage = f"Roster projections: {evidence.projection_covered}/{evidence.roster_count}." if evidence is not None else "Roster projection coverage is not established."
++    coverage = (f"DTOS has projections for {evidence.projection_covered} of {evidence.roster_count} roster players."
++                if evidence is not None else "DTOS could not verify how many roster players have projections.")
+     comparison = (f"{current.league_size} of {len(view['front_offices'])} franchises comparable."
+                   if view.get("front_offices") and current.percentile is not None else "League rank is withheld until a supported comparison is ready.")
+     lineup = f"{manager_points(points)} projected points" if points is not None else "Lineup comparison not ready"
+@@ -148,7 +149,22 @@ def recommendation_panel(view: dict[str, Any]) -> str:
+ 
+ def unified_recommendation_panel(view: dict[str, Any]) -> str:
+     recommendation = view["unified_recommendation"]
+-    card = shared_recommendation_panel(title=recommendation.title, recommendation=recommendation.recommendation, confidence=recommendation.confidence.score, primary_reason=recommendation.why[0] if recommendation.why else recommendation.current_outlook, evidence=recommendation.why, expected_impact=f"Current: {recommendation.current_outlook} Future: {recommendation.future_outlook}", action_label="Open Trade Center", action_href=f'/trades?front_office={view["active_front_office"].roster_id}', limitations=recommendation.why_not)
++    needs_value = recommendation.title == "Additional evidence needed"
++    card = shared_recommendation_panel(
++        title="Long-term trade value needs more evidence" if needs_value else recommendation.title,
++        recommendation=("Review the Market cost and projected lineup effects in Trade Center."
++                        if needs_value else recommendation.recommendation),
++        confidence=recommendation.confidence.score,
++        primary_reason=("DTOS could not verify whether this move improves the team’s long-term value."
++                        if needs_value else recommendation.why[0] if recommendation.why else recommendation.current_outlook),
++        evidence=recommendation.why,
++        expected_impact=f"Current: {recommendation.current_outlook} Future: {recommendation.future_outlook}",
++        action_label="Open Trade Center", action_href=f'/trades?front_office={view["active_front_office"].roster_id}',
++        limitations=recommendation.why_not,
++        confidence_details=("The team recommendation combines source coverage and agreement (30% each), "
++                            "Market evidence (15%), and sample size (25%), with a deduction for missing inputs. "
++                            "A specific trade can still lack the evidence needed for a verdict."),
++    )
+     return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What should I do?</h2><p>Next action for {escape(view["active_front_office"].owner_name)}</p></div><span class="cd-chip">Team evidence</span></div><div class="cd-recommendations">{card}</div></section>'
+ 
+ 
+diff --git a/routes/fois.py b/routes/fois.py
+index ff846b7..30a5459 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -18,7 +18,7 @@ from src.core.fois.render_cache import FOISRenderCache
+ from src.core.fois.service import FOISService, fois_enabled
+ from src.core.fois.state_delta import InvalidDeltaError
+ from src.ui.intelligence_presentation import exact_rank, human_status, technical_details
+-from src.ui.customer_experience import readable_time, source_details
++from src.ui.customer_experience import plain_reason, readable_time, source_details
+ from src.platform.account_context import current_account
+ from src.platform.league_context import current_league_context
+ from src.core.fois.process_execution import FOISExecutionBusy
+@@ -55,20 +55,34 @@ def _availability_notice(service):
+     if context is not None and context.runtime.lifecycle.get('fois_generation') == 'deferred':
+         return ('<p role="status">Manager-grade preparation is waiting to keep your league available. '
+                 'Wait for other preparation to finish, then retry. '
+-                'Previous grades remain RETAINED / NOT REVALIDATED. '
++                'Any saved grades are from the last calculation. '
+                 'Your league, roster, Market and Trade remain usable.</p>')
+     if context is None or context.fois_state == 'ready':
+         return ''
+     status = _generation_status(service)
+-    message = ('Manager grades are temporarily unavailable.' if status['state'] == 'failed' else
++    message = ('The last manager-grade calculation failed.' if status['state'] == 'failed' else
+                'Manager grades are being prepared.' if status['state'] == 'running' else
+-               'Manager grades are not prepared yet.' if context.fois_state == 'pending' else
+-               'Current manager grades are not available.')
++               'Manager grades are waiting to be prepared.' if context.fois_state == 'pending' else
++               'DTOS could not verify a current manager grade.')
+     if context.fois_state == 'retained':
+-        message += ' Previous grades are RETAINED / NOT REVALIDATED.'
++        message += ' Any saved grades are from the last calculation.'
+     return '<p role="status" class="muted" data-fois-availability="' + context.fois_state + '">' + message + ' Your league, roster, Market and Trade remain usable.</p>'
+ 
+ 
++def _grade_status(score):
++    if score.evidence_revalidated and _evidence_state(score) != 'retained_not_revalidated':
++        return 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
++    calculated = readable_time(score.generated_at)
++    if calculated == 'Time not recorded':
++        return 'Last calculated grade · Date not recorded'
++    return 'Last calculated ' + calculated.split(' · ', 1)[0]
++
++
++def _grade_evidence_html(score):
++    return (f'<p><b>{score.completeness:.0f}% evidence coverage.</b> How much of the grade’s evidence is available across its categories.</p>'
++            f'<p><b>{score.confidence:.0f}% evidence confidence.</b> Based on the strength of supported categories, coverage and recorded seasons.</p>')
++
++
+ def _metadata(score: Any | None = None) -> dict[str, Any]:
+     deployment = deployment_metadata()
+     return {
+@@ -348,14 +362,17 @@ def create_fois_router(
+         cards = "".join(
+             f'<article class="card fois-leader" data-fois-current="true" data-fois-rank="{rank if score.overall_score is not None else "unavailable"}" data-fois-gm="{escape(score.gm_id or "")}">'
+             f'<div class="fois-rank"><span>Manager grade rank</span><b>{exact_rank(rank if score.overall_score is not None else None)}</b></div>'
+-            f'<div><p class="eyebrow">{"RETAINED / NOT REVALIDATED" if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else "CURRENT"} · {exact_rank(rank if score.overall_score is not None else None, sum(row.overall_score is not None for row in ranked_scores))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
++            f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
+             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
+-            + (f'<p class="muted">Last calculated grade · {escape(readable_time(score.generated_at))}</p>'
++            + ('<p class="muted">This grade has not been revalidated.</p>'
+                if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
+             + '</div>'
+             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
+-            f'<div class="fois-evidence"><b>{score.confidence:.0f}% confidence</b><span>{score.completeness:.0f}% evidence coverage</span></div>'
+-            f'<div><b>Strength:</b> {escape(score.strengths[0] if score.strengths else "Not yet supported")}'
++            + source_details(_grade_evidence_html(score) + (
++                '<p>RETAINED / NOT REVALIDATED</p>'
++                if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else ''),
++                summary="Grade evidence")
++            + f'<div><b>Strength:</b> {escape(plain_reason(score.strengths[0]) if score.strengths else "Not yet supported")}'
+             f'<br><b>Improve:</b> {escape(score.weaknesses[0] if score.weaknesses else "Not yet supported")}</div>'
+             f'<a class="ds-action" href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}" data-api-profile="/api/fois/leagues/{escape(score.league_id)}/gms/{escape(score.gm_id or "")}">Open Executive Profile</a></article>'
+             for rank, score in enumerate(ranked_scores, 1)
+@@ -379,7 +396,7 @@ def create_fois_router(
+         else:
+             health = service.repository.canonical_health(selected_league_id, FOIS_MODEL_VERSION)
+             content = (
+-                f'<p class="fois-count" data-fois-leaderboard-count="{len(ranked_scores)}"><b>{len(ranked_scores)}</b> Current GMs · One current assessment per manager</p>'
++                f'<p class="fois-count" data-fois-leaderboard-count="{len(ranked_scores)}">Manager profiles shown · <b>{len(ranked_scores)}</b></p>'
+                 f'<section id="executive-profiles" class="fois-leaderboard">{cards}</section>'
+                 '<details class="technical-details"><summary>Profile coverage and integrity</summary>'
+                 f'<p>Duplicate current profiles: {health["duplicate_current_count"]}</p>'
+@@ -456,7 +473,8 @@ def create_fois_router(
+             categories = "".join(
+                 f'<article class="card"><h3>{escape(item.category_name)}</h3>'
+                 f'<p class="score">{item.normalized_score if item.normalized_score is not None else "Insufficient evidence"} {escape(item.letter_grade or "")}</p>'
+-                f'<p>{escape(item.explanation)}</p><p>Confidence {item.confidence:.0f}% · Evidence completeness {item.completeness:.0f}%</p></article>'
++                f'<p>{escape(plain_reason(item.explanation))}</p>'
++                f'<p>{item.completeness:.0f}% coverage of this category’s evidence. {item.confidence:.0f}% confidence in its supported evidence.</p></article>'
+                 for item in score.category_scores
+             )
+             strengths = "".join(f"<li>{escape(item)}</li>" for item in score.strengths)
+@@ -525,14 +543,19 @@ def create_fois_router(
+                     behavioral_html = ('<p>Retained manager observations · NOT REVALIDATED against current ownership or sources.</p>' if not current_profile else '') + '<p>League-specific observations describe supported actions, not personality, skill or acceptance probabilities. Historical habits do not override your selected strategy.</p>' + "".join(rows)
+             with span('fois_profile_validation'):
+                 availability_html = _availability_notice(service)
+-                preservation = ('<p class="notice" role="status">RETAINED / NOT REVALIDATED. Retained historical assessment: these grades predate the evidence-integrity correction. They remain unchanged and have not been revalidated. Regeneration requires separate authorization.</p>'
+-                                if not score.evidence_revalidated else '')
++                retained = not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated"
++                preservation = ('<p class="notice" role="status">These grades have not been revalidated.</p>'
++                                if retained else '')
++                evidence_details = source_details(
++                    _grade_evidence_html(score) + ('<p>RETAINED / NOT REVALIDATED</p>' if retained else '') + details,
++                    summary="About this grade")
+             body = f'''<a class="back" href="/fois?league_id={escape(selected_league)}">← GM Leaderboard</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
+-    <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, sum(row.overall_score is not None for row in rankings))}</b><span>Manager grade rank</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not assessed"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span></article><article class="metric"><b>{score.confidence:.0f}%</b><span>Evidence confidence</span></article></div>
+-    <section class="card"><h3>Executive Summary</h3><p>{escape(score.executive_summary)}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
+-    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{details}'''
++    <p>{escape(_grade_status(score))}</p>{preservation}
++    <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, sum(row.overall_score is not None for row in rankings)) if rank is not None else "Not ranked"}</b><span>Manager grade rank</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
++    <section class="card"><h3>Executive Summary</h3><p>{escape(plain_reason(score.executive_summary))}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
++    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{evidence_details}'''
+             body = (availability_html + '<style>.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
+-                    + '<div class="fois-profile">' + preservation + body
++                    + '<div class="fois-profile">' + body
+                     + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
+                     + source_details(behavioral_html, summary="Observed management activity and limits") + '</div>')
+         with span('fois_profile_render'):
+diff --git a/routes/valuation.py b/routes/valuation.py
+index 6136abc..4ec5077 100644
+--- a/routes/valuation.py
++++ b/routes/valuation.py
+@@ -16,6 +16,7 @@ from src.core.valuation.automation import calibration_report
+ from src.core.valuation.config import DEFAULT_CONFIG, NORMALIZATION_VERSION
+ from src.core.valuation.universe import ValuationUniverse
+ from src.core.valuation_intelligence import valuation_intelligence_report
++from src.ui.customer_experience import readable_time, source_details
+ 
+ EnsureFresh = Callable[[], Awaitable[None]]
+ RequireData = Callable[[], dict[str, Any]]
+@@ -239,37 +240,48 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
+         async def brain_dashboard() -> HTMLResponse:
+             await ensure_fresh()
+             health = brain_service(require_data()).health()
+-            health = {**health, "agreement": health.get("agreement") if health.get("agreement") is not None else "Unavailable"}
+             migration = health["migration"]
+-            body = f'''<p class="eyebrow">Canonical Intelligence</p><h2>DTOS Brain</h2><p class="muted">There is only one Brain. Every intelligence consumer reads the same synchronized, explainable snapshot.</p><div class="grid"><article class="card"><p class="muted">Assets</p><h2>{health["asset_count"]}</h2></article><article class="card"><p class="muted">Coverage</p><h2>{health["coverage"]}</h2></article><article class="card"><p class="muted">Confidence</p><h2>{health["confidence"]}</h2></article><article class="card"><p class="muted">Agreement</p><h2>{health["agreement"]}</h2></article></div><div class="card"><h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p></div><div class="card"><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]} · Generated {escape(str(health["generated_at"]))}</p></div>'''
+-            return page("DTOS Brain", body)
++            evidence = _valuation_evidence(
++                health["asset_count"], health["status"] == "healthy", health["generated_at"],
++                health["coverage"], health["confidence"], health["agreement"],
++            )
++            details = source_details(f'''<h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]}</p>''', summary="Snapshot sources and calculations")
++            body = '<h2>Evidence for this league</h2>' + evidence + details
++            return page("Analysis tools", body)
+ 
+         @root.get("/valuation/calibration", response_class=HTMLResponse, tags=["valuation"])
+         async def valuation_calibration_dashboard() -> HTMLResponse:
+             result = await calibration()
+             intelligence_report = await intelligence()
+             summary = result["summary"]
+-            cards = "".join(
+-                f'<article class="card"><p class="muted">{escape(label)}</p><h2>{escape(str(value))}</h2></article>'
+-                for label, value in (
+-                    ("Overall Calibration Score", summary["overall_calibration_score"]),
+-                    ("Total Assets Audited", summary["total_assets_audited"]),
+-                    ("Providers Available", summary["providers_available"]),
+-                    ("Provider Freshness", summary["provider_freshness"]),
+-                    ("Asset Integrity Score", f'{summary["asset_integrity_score"]}%'),
+-                    ("Calibration Confidence", f'{summary["calibration_confidence"]}%'),
+-                    ("High Priority Categories", summary["high_priority_categories"]),
+-                    ("Active Recommendations", summary["active_recommendations"]),
+-                )
++            comparable = summary.get("comparable_assets")
++            score = summary["overall_calibration_score"]
++            comparison = (f"{comparable} of {summary['total_assets_audited']} assets had comparable Market and DTOS values."
++                          if comparable is not None else "DTOS could not verify how many assets had comparable values.")
++            calibration_score = f"{score}/100" if score is not None else (
++                "No comparable Market and DTOS values" if comparable == 0 else "DTOS could not verify a calibration score.")
++            freshness = _calibration_freshness(result.get("freshness") or {}, summary.get("provider_freshness"))
++            cards = (_metric_card("Overall calibration score", calibration_score, comparison)
++                     + _metric_card("Data used for calibration", *freshness)
++                     + _metric_card("Healthy Market providers", summary["providers_available"],
++                                    "Providers with available prices and a ready source status."))
++            scoring_method = source_details(
++                "<p>The overall score subtracts the average absolute difference between comparable Market and DTOS values from 100, with a floor of zero.</p>"
++                + (f'<p>Calibration confidence · {summary["calibration_confidence"]}%. Average confidence of the comparable asset values.</p>'
++                   if comparable else '<p>Calibration confidence needs comparable asset values.</p>')
++                + f'<p>Asset integrity score · {summary["asset_integrity_score"]}%. Checks whether asset identities are unique and present.</p>'
++                + f'<p>{summary["high_priority_categories"]} high priority categories · {summary["active_recommendations"]} active recommendations.</p>',
++                summary="Calibration scoring and coverage",
+             )
+             category_rows = "".join(
+-                f'<tr><td>{escape(row["category"])}</td><td>{row["assets_audited"]}</td><td>{row["comparable_assets"]}</td><td>{escape(str(row["median_difference_percent"] if row["median_difference_percent"] is not None else "Insufficient evidence"))}</td><td>{row["confidence"]}%</td><td>{escape(row["status"])}</td><td>{row["impact_score"]}</td></tr>'
++                f'<tr><td>{escape(row["category"])}</td><td>{row["assets_audited"]}</td><td>{row["comparable_assets"]}</td><td>{_display_metric(row["median_difference_percent"], "%", missing="No comparable values")}</td><td>{_display_metric(row["confidence"] if row["comparable_assets"] else None, "%", missing="No comparable values")}</td><td>{escape(row["status"])}</td><td>{row["impact_score"]}</td></tr>'
+                 for row in result["category_health"]
+             )
+             recommendations = "".join(
+-                f'<article class="card"><h3>{escape(row["title"])}</h3><p><b>{escape(row["status"])}</b> · Confidence {row["confidence"]}% · Impact {row["impact_score"]}</p><p>{escape(row["summary"])}</p><details><summary>Show Reasoning</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in row["evidence"])}</ul><p>{escape(row["explanation"])}</p></details></article>'
++                f'<article class="card"><h3>{escape(row["title"])}</h3><p><b>{escape(row["status"])}</b></p><p>{escape(row["summary"])}</p><details><summary>Show Reasoning</summary><p>Confidence {row["confidence"]}% · Average evidence confidence across comparable assets in this category. Impact score {row["impact_score"]}.</p><ul>{"".join(f"<li>{escape(item)}</li>" for item in row["evidence"])}</ul><p>{escape(row["explanation"])}</p></details></article>'
+                 for row in result["recommendations"][:12]
+-            ) or '<div class="card"><h3>No calibration required</h3><p>Current model evidence is within configured safety thresholds.</p></div>'
++            ) or ('<div class="card"><p>No calibration change was recommended for the values checked.</p></div>'
++                  if comparable else '<div class="card"><p>A calibration recommendation needs comparable Market and DTOS values.</p></div>')
+             provider_report = await network()
+             provider_rows = "".join(
+                 f'<tr><td>{escape(row["provider_name"])}</td><td>{escape(row["evidence_category"])}</td>'
+@@ -280,9 +292,19 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
+                 f'<td>{escape(str(row.get("status_explanation") or "Awaiting background provider generation."))}</td></tr>'
+                 for row in provider_report["providers"]
+             )
+-            intelligence_cards = "".join(f'<article class="card"><p class="muted">{escape(label)}</p><h2>{escape(str(value)) if value is not None else "Unavailable"}</h2></article>' for label, value in (("Evidence Coverage", intelligence_report["summary"].get("average_coverage", 0)), ("Confidence", intelligence_report["summary"].get("average_confidence", 0)), ("Agreement", intelligence_report["summary"].get("average_agreement")), ("Assets Evaluated", intelligence_report.get("asset_count", 0))))
++            evidence_summary = intelligence_report["summary"]
++            intelligence_cards = _valuation_evidence(
++                intelligence_report.get("asset_count", 0), intelligence_report.get("availability") == "available",
++                intelligence_report.get("generated_at"), evidence_summary.get("average_coverage"),
++                evidence_summary.get("average_confidence"), evidence_summary.get("average_agreement"),
++            )
+             diagnostic_rows = "".join(f'<tr><td>{escape(name)}</td><td>{len(asset_ids)}</td></tr>' for name, asset_ids in sorted(intelligence_report["diagnostics"].items())) or '<tr><td>No diagnostics</td><td>0</td></tr>'
+-            body = f'''<p class="eyebrow">Valuation Intelligence</p><h2>Evidence Intelligence Dashboard</h2><p class="muted">DTOS selects the best-supported, explainable valuation using independently weighted evidence. Coverage, confidence, and agreement remain distinct.</p><div class="grid">{intelligence_cards}</div><div class="card"><h3>Valuation Diagnostics</h3><table><thead><tr><th>Diagnostic</th><th>Assets</th></tr></thead><tbody>{diagnostic_rows}</tbody></table></div><h2>Automated Market Calibration</h2><p class="muted">Consensus is an input, not the answer. DTOS audits the full universe and changes only bounded model-level principles when every safety rail passes.</p><div class="grid">{cards}</div><div class="card"><h3>Market Intelligence Providers</h3><p class="muted">Market, expert, performance, league-local, and intrinsic evidence remain distinct. Correlated provider families count only once.</p><table><thead><tr><th>Provider</th><th>Category</th><th>Status</th><th>Records</th><th>Coverage</th><th>Identity</th><th>Reliability</th><th>Weight</th><th>Explanation</th></tr></thead><tbody>{provider_rows}</tbody></table></div><div class="card"><h3>Category Health</h3><table><thead><tr><th>Category</th><th>Audited</th><th>Comparable</th><th>Median Difference</th><th>Confidence</th><th>Status</th><th>Impact</th></tr></thead><tbody>{category_rows}</tbody></table></div><h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div><p class="muted">Last calibration: {escape(result["generated_at"])}</p>'''
++            provider_table = _details_table("Price sources and coverage", ("Provider", "Category", "Status", "Records", "Coverage", "Exact identity matches", "Reliability", "Weight", "Explanation"), provider_rows,
++                                            "Coverage shows how many assets have records from each source. Identity shows how often those records match an exact asset. Sources that share data count as one family.")
++            category_table = _details_table("Category comparisons", ("Category", "Audited", "Comparable", "Median difference", "Confidence", "Status", "Impact"), category_rows,
++                                            "Comparable assets have both values needed for the check. Confidence averages the evidence scores for those assets.")
++            diagnostics = _details_table("Valuation diagnostics", ("Diagnostic", "Assets"), diagnostic_rows)
++            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
+             return page("Market Calibration Dashboard", body)
+ 
+     @router.get("/assets")
+@@ -329,6 +351,53 @@ def _intelligence_envelope(report: dict[str, Any], payload: dict[str, Any]) -> d
+     return {key: report.get(key) for key in ("application_version", "application_build", "commit", "schema_version", "generated_at", "availability", "asset_count")} | payload
+ 
+ 
+-def _display_metric(value: Any, suffix: str = "") -> str:
++def _display_metric(value: Any, suffix: str = "", *, missing: str = "No source figures recorded") -> str:
+     """Format computed provider metrics without changing their canonical data."""
+-    return "Pending" if value is None else f"{value}{suffix}"
++    return escape(missing if value is None else f"{value}{suffix}")
++
++
++def _metric_card(label, value, explanation):
++    return (f'<article class="card"><h3>{escape(label)}</h3>'
++            f'<p><b>{escape(str(value))}</b></p><p class="muted">{escape(explanation)}</p></article>')
++
++
++def _valuation_evidence(count, prepared, generated_at, coverage, confidence, agreement):
++    if not prepared:
++        return '<p>DTOS has not prepared a valuation evidence snapshot for this league.</p>'
++    date = escape(readable_time(generated_at))
++    if not count:
++        return f'<p>Last evidence snapshot · {date}. No assets were recorded.</p>'
++    cards = (
++        _metric_card("Evidence coverage", f"{coverage}/100" if coverage is not None else "Coverage could not be verified",
++                     "How many kinds of evidence and independent sources were available, averaged across the assets checked."),
++        _metric_card("Evidence confidence", f"{confidence}/100" if confidence is not None else "Confidence could not be verified",
++                     "Based on source reliability, recency, identity matches, coverage, sample size and any agreement."),
++        _metric_card("Source agreement", f"{agreement}/100" if agreement is not None else "No verified source comparison",
++                     "This compares prices from independent sources on the same basis. It needs at least two compatible sources for an asset."),
++    )
++    return f'<p>Assets checked · {count}<br>Evidence prepared · {date}</p><div class="grid">{"".join(cards)}</div>'
++
++
++def _calibration_freshness(freshness, status):
++    sleeper_sync = freshness.get("sleeper_sync_timestamp")
++    date = readable_time(sleeper_sync)
++    if status == "Partial":
++        reasons = " ".join(freshness.get("reasons") or ()) or "DTOS could not verify every source."
++        if sleeper_sync:
++            reasons += f" Last successful Sleeper update · {date}."
++        return "Some sources are delayed or failed", reasons
++    if status == "Provider Delayed":
++        return ("Uses an older Sleeper update", f"Last successful Sleeper update · {date}") if freshness.get("sleeper_data_age_hours") is not None else (
++            "Sleeper update time could not be verified", "DTOS could not confirm how recent the league data is.")
++    if status == "Current":
++        return "Recent league data", f"Last successful Sleeper update · {date}"
++    return "League data freshness could not be verified", "DTOS has no verified successful Sleeper update for this check."
++
++
++def _details_table(summary, headers, rows, description=""):
++    headings = "".join(f'<th scope="col">{escape(label)}</th>' for label in headers)
++    return source_details(
++        (f'<p>{escape(description)}</p>' if description else "")
++        + f'<div tabindex="0" role="region" aria-label="{escape(summary)}" style="overflow-x:auto;max-width:100%"><table><thead><tr>{headings}</tr></thead><tbody>{rows}</tbody></table></div>',
++        summary=summary,
++    )
+diff --git a/src/ui/design_system.py b/src/ui/design_system.py
+index 3fe8ed3..79affe7 100644
+--- a/src/ui/design_system.py
++++ b/src/ui/design_system.py
+@@ -155,7 +155,7 @@ def player_summary(*, player_id: str, name: str, position: str | None, nfl_team:
+     return f'<span class="player-summary"><span class="player-portrait">{image}<span class="player-headshot-fallback" aria-hidden="true">{escape(initials)}</span></span><span class="player-summary-copy"><b>{escape(name)}</b><span>{position_chip(position)}{escape(metadata or "Player details unavailable")}</span>{weekly}</span></span>'
+ 
+ 
+-def recommendation_panel(*, title: str, recommendation: str, confidence: int, primary_reason: str, evidence: tuple[str, ...], expected_impact: str, action_label: str, action_href: str, limitations: tuple[str, ...] = ()) -> str:
++def recommendation_panel(*, title: str, recommendation: str, confidence: int, primary_reason: str, evidence: tuple[str, ...], expected_impact: str, action_label: str, action_href: str, limitations: tuple[str, ...] = (), confidence_details: str = "") -> str:
+     originals = (title, recommendation, primary_reason, expected_impact)
+     title, recommendation, primary_reason, expected_impact = (plain_reason(value) for value in originals)
+     original_record = ("<h3>Original assessment record</h3>" + "".join(
+@@ -168,4 +168,9 @@ def recommendation_panel(*, title: str, recommendation: str, confidence: int, pr
+                    if primary_reason not in {title, recommendation} else '')
+     risk_html = (f'<p class="ds-main-limitation"><b>Keep in mind:</b> {escape(plain_reason(limitations[0]))}</p>'
+                  if limitations and plain_reason(limitations[0]) not in {title, recommendation, primary_reason} else '')
+-    return f'''<article class="ds-recommendation" data-dtos-component="recommendation"><div><div class="ds-eyebrow">Recommendation</div><h2>{escape(title)}</h2><p>{escape(recommendation)}</p>{reason_html}{risk_html}{action_html}</div><div class="ds-confidence"><b>{confidence}%</b><span>Evidence confidence</span></div><details><summary>Detailed Evidence</summary>{original_record}<h3>Expected impact:</h3><p>{escape(expected_impact)}</p><h3>Supporting Evidence</h3><ul>{evidence_html}</ul><h3>Limitations</h3><ul>{limitations_html}</ul></details></article>'''
++    confidence_html = f'<div class="ds-confidence"><b>{confidence}%</b><span>Evidence confidence</span></div>'
++    confidence_note = ''
++    if confidence_details:
++        confidence_note = f'<h3>About the evidence score</h3><p>{confidence}% · {escape(confidence_details)}</p>'
++        confidence_html = ''
++    return f'''<article class="ds-recommendation" data-dtos-component="recommendation"><div><div class="ds-eyebrow">Recommendation</div><h2>{escape(title)}</h2><p>{escape(recommendation)}</p>{reason_html}{risk_html}{action_html}</div>{confidence_html}<details><summary>Detailed Evidence</summary>{confidence_note}{original_record}<h3>Expected impact:</h3><p>{escape(expected_impact)}</p><h3>Supporting Evidence</h3><ul>{evidence_html}</ul><h3>Limitations</h3><ul>{limitations_html}</ul></details></article>'''
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index fede85e..8fdf933 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -1686,7 +1686,7 @@
+             provenance = sourceProvenance(evidence, e.provenance);
+             detail.append(provenance.summary);
+           }
+-          for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from usable cover.' : ' — availability uncertain.')));
++          for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from backup options.' : ' — availability uncertain.')));
+           if (provenance) detail.append(provenance.detail);
+         }
+         out.append(detail);
+diff --git a/tests/test_batch6_rank_presentation.py b/tests/test_batch6_rank_presentation.py
+index ad7abd4..b03f817 100644
+--- a/tests/test_batch6_rank_presentation.py
++++ b/tests/test_batch6_rank_presentation.py
+@@ -43,7 +43,7 @@ class RankPresentationTests(unittest.TestCase):
+         self.assertNotIn('#None', html)
+         self.assertNotIn('#10', html)
+         self.assertIn('Selected league · Projection week not established', html)
+-        self.assertIn('Roster projection coverage is not established.', html)
++        self.assertIn('DTOS could not verify how many roster players have projections.', html)
+         self.assertNotIn('0% confidence', html)
+ 
+     def test_missing_position_and_universe_are_not_numbers(self):
+diff --git a/tests/test_fois_final_trust_browser.py b/tests/test_fois_final_trust_browser.py
+index 8f9b848..8e70adb 100644
+--- a/tests/test_fois_final_trust_browser.py
++++ b/tests/test_fois_final_trust_browser.py
+@@ -48,6 +48,10 @@ class FinalTrustBrowserTests(unittest.TestCase):
+                     self.assertIn('Results findings are supported', text)
+                     self.assertIn('overall strongest area', text)
+                     self.assertIn('have not been revalidated', page.inner_text('body'))
++                    self.assertIn('Last calculated', page.inner_text('body'))
++                    about = page.get_by_text('About this grade', exact=True)
++                    about.focus()
++                    about.press('Enter')
+                     self.assertIn('RETAINED / NOT REVALIDATED', page.inner_text('body'))
+                     category = page.get_by_text('Category grades and supporting evidence', exact=True)
+                     category.focus()
+diff --git a/tests/test_secondary_plain_language.py b/tests/test_secondary_plain_language.py
+new file mode 100644
+index 0000000..36bc3ec
+--- /dev/null
++++ b/tests/test_secondary_plain_language.py
+@@ -0,0 +1,161 @@
++"""Secondary-page evidence language on the actual rendered routes."""
++from dataclasses import replace
++
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest import TestCase
++from unittest.mock import AsyncMock, patch
++from urllib.parse import urlsplit
++import os
++
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++from playwright.sync_api import sync_playwright
++
++from components.commissioner import front_office_summary
++from routes.fois import create_fois_router
++from routes.hq import create_hq_router
++from routes.valuation import create_valuation_router
++from src.core.fois.engine import FOISEngine
++from src.core.fois.facts import FOISFacts, SeasonResult
++from src.core.fois.repository import FOISRepository
++from src.core.fois.service import FOISService
++from src.core.intelligence.confidence import calculate_confidence
++from src.core.intelligence.evidence import UnifiedEvidence
++from tests.test_commissioner import CommissionerDeskTests
++from tools.validation.browser_runtime import launch_chromium
++
++STAMP = "2026-11-20T13:00:00+00:00"
++PAGES = ("/fois", "/fois/gms/retained", "/commissioner", "/brain", "/valuation/calibration")
++
++
++def fixture_pages(name, superflex):
++    from dtos_app import page
++
++    fixture = CommissionerDeskTests()
++    fixture.setUp()
++    data = fixture.data
++    data["league"].update(name=f"{name} fixture", roster_positions=["QB", "RB", "WR", "TE"] + (
++        ["SUPER_FLEX", "BN"] if superflex else ["FLEX", "BN"]))
++    data["players"]["a-qb"].update(full_name="Fixture QB", position="QB")
++    data["normalized_players"] = data["players"]
++    state = {"data": data, "last_sync": STAMP}
++    if not superflex:
++        data["valuation_intelligence"] = {
++            "availability": "available", "generated_at": STAMP,
++            "assets": {"player:a-qb": {}}, "asset_count": 1, "diagnostics": {},
++            "summary": {"average_coverage": 55, "average_confidence": 62, "average_agreement": 0},
++        }
++    view = fixture.build(data=data)
++    evidence = (UnifiedEvidence("Team evidence", "prepared input", "Observed", "A roster input is recorded.", 1, True),)
++    confidence = calculate_confidence(evidence, providers=4, market_available=True, sample_size=4)
++    view["unified_recommendation"] = replace(
++        view["unified_recommendation"], title="Additional evidence needed", confidence=confidence,
++        recommendation="Review the acquisition-price relationship and available evidence; long-term intrinsic improvement is unavailable.",
++    )
++    with TemporaryDirectory() as folder:
++        repository = FOISRepository(Path(folder) / "grades.sqlite3")
++        service = FOISService(repository)
++        for gm in ("retained", "current"):
++            facts = FOISFacts(
++                "league-1", f"franchise-{gm}", f"owner-{gm}",
++                (SeasonResult(2025, 8, 6, 3, league_size=10),),
++                gm_id=gm, gm_name=f"{gm.title()} manager",
++            )
++            grade = replace(FOISEngine().evaluate(facts), generated_at=STAMP)
++            if gm == "retained":
++                grade = replace(grade, evidence_state="retained_not_revalidated", evidence_integrity_version=None)
++            repository.save(grade, gm)
++        app = FastAPI()
++        app.include_router(create_fois_router(service=service, require_data=lambda: data, page=page))
++        app.include_router(create_hq_router(ensure_fresh=AsyncMock(), require_data=lambda: data, page=page,
++                                           state=state, league_id="league-1"))
++        app.include_router(create_valuation_router(ensure_fresh=AsyncMock(), require_data=lambda: data,
++                                                  state=state, page=page))
++        with (patch("routes.hq.build_commissioner_desk", return_value=view),
++              patch.object(service, "generate", side_effect=AssertionError("render should not regrade")),
++              TestClient(app) as client):
++            pages = {}
++            for path in PAGES:
++                response = client.get(path)
++                response.raise_for_status()
++                pages[path] = response.text
++        return pages, view
++
++
++def inspect_browser(test=None):
++    out = os.environ.get("DTOS_SECONDARY_EVIDENCE")
++    with sync_playwright() as playwright:
++        browser = launch_chromium(playwright, headless=True)
++        for league, superflex in (("Day Traders", True), ("Granite Gridiron", False)):
++            pages, view = fixture_pages(league, superflex)
++            assert view["unified_recommendation"].confidence.score == 86
++            for width in (320, 390):
++                page = browser.new_page(viewport={"width": width, "height": 800}, has_touch=True)
++                page.route("**/*", lambda route: route.fulfill(
++                    status=200 if urlsplit(route.request.url).path in pages else 404,
++                    content_type="text/html", body=pages.get(urlsplit(route.request.url).path, ""),
++                ))
++                for path in PAGES:
++                    page.goto(f"https://dtos.test{path}")
++                    if out:
++                        target = Path(out)
++                        target.mkdir(parents=True, exist_ok=True)
++                        page.screenshot(path=target / f"{league.split()[0]}-{width}-{path.strip('/').replace('/', '-')}.png",
++                                        full_page=True)
++                    if test is None:
++                        continue
++                    body = page.locator("body").inner_text()
++                    test.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width, path)
++                    if path == "/fois":
++                        test.assertIn("Last calculated Nov 20, 2026", body)
++                        test.assertIn("Current grade · Limited evidence", body)
++                        test.assertNotIn("RETAINED / NOT REVALIDATED", body)
++                    elif path == "/fois/gms/retained":
++                        test.assertIn("Last calculated Nov 20, 2026", body)
++                        test.assertIn("These grades have not been revalidated", body)
++                        details = page.get_by_text("About this grade", exact=True)
++                        details.focus()
++                        details.press("Enter")
++                        test.assertIn("How much of the grade’s evidence is available", page.locator("body").inner_text())
++                        test.assertIn("RETAINED / NOT REVALIDATED", page.locator("body").inner_text())
++                    elif path == "/commissioner":
++                        recommendation = page.locator('[data-dtos-component="recommendation"]').first
++                        test.assertIn("Long-term trade value needs more evidence", recommendation.inner_text())
++                        test.assertNotIn("86%", recommendation.inner_text())
++                        recommendation.get_by_text("Detailed Evidence", exact=True).tap()
++                        test.assertIn("86%", recommendation.inner_text())
++                        test.assertIn("A specific trade can still lack the evidence needed", recommendation.inner_text())
++                    elif path == "/brain":
++                        expected = ("DTOS has not prepared a valuation evidence snapshot" if superflex else
++                                    "0/100")
++                        test.assertIn(expected, body)
++                        test.assertNotIn("Unavailable", body)
++                    else:
++                        test.assertIn("No comparable Market and DTOS values", body)
++                        test.assertIn("Uses an older Sleeper update", body)
++                        details = page.get_by_text("Price sources and coverage", exact=True)
++                        details.focus()
++                        details.press("Enter")
++                        test.assertTrue(details.evaluate("node => node.parentElement.open"))
++                        test.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
++                page.close()
++        browser.close()
++
++
++class SecondaryPlainLanguageTests(TestCase):
++    def test_phone_evidence_states_and_details(self):
++        inspect_browser(self)
++
++    def test_commissioner_backup_reason_preserves_the_underlying_status(self):
++        from types import SimpleNamespace
++
++        _, view = fixture_pages("Day Traders", True)
++        view["front_office_summary"]["lineup_evidence"] = SimpleNamespace(
++            optimal_lineup_projection=0, projection_week=4, projection_covered=2, roster_count=4,
++            limitations=("Excluded from usable cover · IR",),
++        )
++        rendered = front_office_summary(view)
++        self.assertIn("0 projected points", rendered)
++        self.assertIn("Excluded from backup options · IR", rendered)
++        self.assertIn("Excluded from usable cover · IR", rendered)
+diff --git a/tests/test_valuation_intelligence.py b/tests/test_valuation_intelligence.py
+index 9d486d0..8f1d3b0 100644
+--- a/tests/test_valuation_intelligence.py
++++ b/tests/test_valuation_intelligence.py
+@@ -297,7 +297,8 @@ class ValuationIntelligenceTests(unittest.TestCase):
+         self.assertIsNotNone(client.get("/api/valuation/assets/player:1").json()["valuation_intelligence"])
+         dashboard = client.get("/valuation/calibration")
+         self.assertEqual(dashboard.status_code, 200)
+-        self.assertIn("Evidence Intelligence Dashboard", dashboard.text)
++        self.assertIn("Evidence used for prices", dashboard.text)
++        self.assertIn("Source agreement", dashboard.text)
+ 
+     def test_missing_asset_contract_is_explicit(self) -> None:
+         data, state, _ = self.build()
