@@ -1,0 +1,33 @@
+{
+  "source": {
+    "candidate": "1f7f93d9cbe63b5fa5ea004eb2388a1af7a9b15a",
+    "tree": "a04a0e8cfb2d2813b35db6e683ed9d8cb1eae942",
+    "baseline": "4403446f8944ae0f7feec0e3adcead29c037e783",
+    "baseline_tree": "b950af2b0b42375f73c8dc7daefd4cdfec59d318",
+    "branch": "feat/playoff-readiness-2315",
+    "version": "1.22.100",
+    "build": 2315,
+    "expected_test_count": 4788,
+    "repository": "Richarddavis47/dtos",
+    "pr": 404
+  },
+  "actual_executions": 4788,
+  "unique_test_ids": 4720,
+  "baseline_executions": 4779,
+  "new_unique_tests": [
+    "test_playoff_readiness.PlayoffReadinessTests.test_confirmed_absence_uses_legal_unlocked_backup_and_stays_distinct_from_submitted",
+    "test_playoff_readiness.PlayoffReadinessTests.test_incompatible_publications_and_far_future_weeks_do_not_borrow_evidence",
+    "test_playoff_readiness.PlayoffReadinessTests.test_incomplete_bracket_withholds_matchup_and_partial_lineup_names_gap",
+    "test_playoff_readiness.PlayoffReadinessTests.test_locked_absence_is_context_and_does_not_suggest_a_swap",
+    "test_playoff_readiness.PlayoffReadinessTests.test_opening_loss_does_not_eliminate_until_the_playoff_round_is_complete",
+    "test_playoff_readiness.PlayoffReadinessTests.test_playoff_bye_and_elimination_are_explicit_and_need_no_projections",
+    "test_playoff_readiness.PlayoffReadinessTests.test_sleeper_postseason_rollover_advances_only_with_a_completed_leg",
+    "test_playoff_readiness.PlayoffReadinessTests.test_upcoming_week_has_its_own_projected_starters_without_an_opponent",
+    "test_playoff_readiness_browser.PlayoffReadinessBrowserTests.test_two_leagues_render_correct_week_and_return_home_without_a_source_read"
+  ],
+  "original_hosted_sha256": "35e0bf8dd48aeaa5b0527c958f475844459ae613bdb3f5282584ac7f7b92a4fd",
+  "original_local_trace_sha256": "1005fabcfaa46d4a588bb0d0b64d989ce79122c0356ec161405d2c31d7a9af3a",
+  "baseline_release_archive_sha256": "f8d6805b34d4fa0391179e26ffcb972b2c97839d15aac3ee411e07bd6101782a",
+  "no_missing_or_skipped_tests": true,
+  "reason": "Both final canonical traces retain every baseline execution and run each new playoff readiness case once."
+}
