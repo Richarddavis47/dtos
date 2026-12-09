@@ -90,7 +90,7 @@ class NavigationReliabilityTests(unittest.TestCase):
             status = self.f.client.get('/api/fois/status').json()
             self.assertEqual((status['state'], status['evidence_state']), ('failed', 'unavailable'))
             self.assertEqual(status['league_id'], '200')
-            self.assertIn('unavailable', self.f.client.get('/fois').text)
+            self.assertIn('The last manager-grade calculation failed.', self.f.client.get('/fois').text)
         self.assertEqual(snapshot(self.f.store), before)
 
     def test_programming_error_in_optional_fois_is_isolated_and_not_a_zero(self):
@@ -196,7 +196,7 @@ class NavigationReliabilityTests(unittest.TestCase):
                     bounds = notice.bounding_box()
                     with page.expect_navigation(wait_until='networkidle'):
                         page.keyboard.press('Enter')
-                    self.assertIn('unavailable', page.locator('body').inner_text())
+                    self.assertIn('The last manager-grade calculation failed.', page.get_by_role('status').first.inner_text())
                     self.assertNotIn('private diagnostic', page.locator('body').inner_text())
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width, page.evaluate("Array.from(document.querySelectorAll('body *')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,cls:e.className,text:e.textContent.slice(0,100),right:e.getBoundingClientRect().right})).slice(0,15)"))
                     self.assertEqual(page.goto(self.f.origin + '/account', wait_until='networkidle').status, 200)
