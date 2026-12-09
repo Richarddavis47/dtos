@@ -1,0 +1,48 @@
+{
+  "observed": "2026-12-09T08:16:59.607159+00:00",
+  "ready": {
+    "status": "ready",
+    "version": "1.22.99",
+    "build": 2314,
+    "deployment": {
+      "branch": "main",
+      "commit": "4403446f8944ae0f7feec0e3adcead29c037e783",
+      "deployed_at": "2026-12-09T08:14:15.101670+00:00"
+    },
+    "reason": "Application ready."
+  },
+  "validated_tree": "b950af2b0b42375f73c8dc7daefd4cdfec59d318",
+  "signed_out_checks": [
+    {
+      "path": "/welcome",
+      "status": 200,
+      "redirect": null
+    },
+    {
+      "path": "/account/sign-in",
+      "status": 200,
+      "redirect": null
+    },
+    {
+      "path": "/fois",
+      "status": 303,
+      "redirect": "/account/sign-in?next=/fois"
+    },
+    {
+      "path": "/commissioner",
+      "status": 303,
+      "redirect": "/account/sign-in?next=/commissioner"
+    },
+    {
+      "path": "/brain",
+      "status": 303,
+      "redirect": "/account/sign-in?next=/brain"
+    },
+    {
+      "path": "/valuation/calibration",
+      "status": 303,
+      "redirect": "/account/sign-in?next=/valuation/calibration"
+    }
+  ],
+  "scope": "Public readiness and signed-out routes only. No league data read or regenerated."
+}
