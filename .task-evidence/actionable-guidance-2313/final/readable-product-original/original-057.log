@@ -1,0 +1,57 @@
+ogger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-18f79be2352846d7b8baadd313c6e5dc","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":6,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"memory_sample","boundary":"captured","timestamp":"2026-12-09T04:11:03.030975+00:00","sample_id":2,"span_id":1,"requested_boundaries":[{"name":"fois_submission","boundary":"finished","span_id":1,"request_id":"activity-18f79be2352846d7b8baadd313c6e5dc","requested_at":"2026-12-09T04:11:02.569463+00:00"}],"active_activities":[],"dropped_activity_or_boundary_count":0,"memory":{"rss_bytes":576884736,"vms_bytes":990048256,"system_available_bytes":14860283904,"memory_accounting_scope":"cgroup","cgroup_current_bytes":654417920,"cgroup_limit_bytes":2147483648,"cgroup_inactive_file_bytes":54026240,"cgroup_anonymous_bytes":595193856,"cgroup_memory_events":{"low":0,"high":0,"max":0,"oom":0,"oom_kill":0,"oom_group_kill":0,"sock_throttled":0},"anonymous_bytes":595193856,"file_bytes":54046720,"kernel_bytes":4857856,"shmem_bytes":20480,"cgroup_lifetime_peak_bytes":1831579648,"observer_pid":7,"observer_kind":"main_process","active_process_count":3,"zombie_count":0,"process_samples_truncated":false,"process_samples_are_sequential":true,"processes":[{"pid":7,"role":"application","rss_bytes":1440808960,"pss_bytes":569247744,"uss_bytes":563879936,"sample_offset_ms":2.675,"sample_duration_ms":457.036},{"pid":18,"role":"child","rss_bytes":12857344,"pss_bytes":8327168,"uss_bytes":6066176,"sample_offset_ms":459.714,"sample_duration_ms":0.412},{"pid":32,"role":"fois_worker","rss_bytes":43282432,"pss_bytes":35643392,"uss_bytes":30273536,"sample_offset_ms":460.127,"sample_duration_ms":1.139}],"capture_duration_ms":461.267,"pss_requested":true,"runtime_residency":{"resident_count":1,"warm_limit":2,"hydrating_count":0,"warm_count":0,"runtime_samples_truncated":false,"runtimes":[{"scope":"c9adb23a3e8be7a1","state":"cold","active_requests":0,"pinned":true,"owns_state":false,"background_tasks":0,"source_generation_count":0,"source_generation_identity":"4f53cda18c2baa0c","market_cache_owned":true,"projection_cache_owned":false}]},"sample_total_duration_ms":461.311},"queue_dropped_record_count":0}}
+2026-12-09T04:11:03.0350538Z {"timestamp":"2026-12-09T04:11:03.033109+00:00","level":"INFO","logger":"dtos.request","message":"cache_restoration_admission","request_id":"system","event":"cache_restoration_admission","diagnostic":{"schema":"cache-restoration-admission-v1","scope":"existing_guard_inputs_not_atomic","file_bytes":23244281,"current_bytes":1493688320,"limit_bytes":2147483648,"anonymous_bytes":1432821760,"inactive_file_bytes":54026240,"reason":"insufficient_headroom","would_admit":false,"headroom_bytes":653795328,"effective_limit_bytes":2147483648,"working_bytes":371908496,"safety_bytes":268435456,"fois_working_bytes":536870912,"fois_safety_bytes":268435456,"required_bytes":1177214864,"cleanup":{"attempted":true,"before_bytes":1519988736,"after_bytes":1493688320,"expired_entries":0,"idle_worker_retired":false,"allocator_trimmed":true,"cleanup_unavailable":null},"queue_dropped_record_count":0}}
+2026-12-09T04:11:03.0369407Z {"timestamp":"2026-12-09T04:11:03.036571+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/health/live \"HTTP/1.1 200 OK\"","request_id":"system"}
+2026-12-09T04:11:03.0372433Z {"timestamp":"2026-12-09T04:11:03.035859+00:00","level":"INFO","logger":"dtos.request","message":"request_accepted","request_id":"3fc5f4c3ce4c48449b810673236ab6f3","event":"request_accepted","method":"GET","path":"/health/live"}
+2026-12-09T04:11:03.0375493Z {"timestamp":"2026-12-09T04:11:03.035914+00:00","level":"INFO","logger":"dtos.request","message":"handler_scheduled","request_id":"3fc5f4c3ce4c48449b810673236ab6f3","event":"handler_scheduled","method":"GET","path":"/health/live"}
+2026-12-09T04:11:03.0381421Z {"timestamp":"2026-12-09T04:11:03.037515+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"3fc5f4c3ce4c48449b810673236ab6f3","event":"request_complete","duration_ms":1.659,"status_code":200,"method":"GET","path":"/health/live"}
+2026-12-09T04:11:03.4966703Z ##[group]Run actions/upload-artifact@v4
+2026-12-09T04:11:03.4967077Z with:
+2026-12-09T04:11:03.4967350Z   name: actuals-restoration-2g
+2026-12-09T04:11:03.4967685Z   path: .validation/actuals-restoration
+2026-12-09T04:11:03.4968026Z   if-no-files-found: error
+2026-12-09T04:11:03.4968318Z   retention-days: 14
+2026-12-09T04:11:03.4968591Z   compression-level: 6
+2026-12-09T04:11:03.4968856Z   overwrite: false
+2026-12-09T04:11:03.4969126Z   include-hidden-files: false
+2026-12-09T04:11:03.4969417Z env:
+2026-12-09T04:11:03.4969677Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-09T04:11:03.4970088Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-09T04:11:03.4970586Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-09T04:11:03.4971082Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-09T04:11:03.4971528Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-09T04:11:03.4972023Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-09T04:11:03.4972487Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-09T04:11:03.4973106Z ##[endgroup]
+2026-12-09T04:11:03.6587168Z (node:72709) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-09T04:11:03.6588583Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-09T04:11:03.6675771Z With the provided path, there will be 4 files uploaded
+2026-12-09T04:11:03.6680920Z Artifact name is valid!
+2026-12-09T04:11:03.6682019Z Root directory input is valid!
+2026-12-09T04:11:03.8556287Z Beginning upload of artifact content to blob storage
+2026-12-09T04:11:04.1435768Z (node:72709) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-09T04:11:04.2999961Z Uploaded bytes 7341539
+2026-12-09T04:11:04.3181861Z Finished uploading artifact content to blob storage!
+2026-12-09T04:11:04.3183215Z SHA256 digest of uploaded artifact zip is b3e25447e7e84766efff11b423b4a0af850d24449afa879c6cf8ea4049387bbe
+2026-12-09T04:11:04.3184882Z Finalizing artifact upload
+2026-12-09T04:11:04.6455351Z Artifact actuals-restoration-2g.zip successfully finalized. Artifact ID 16247823302
+2026-12-09T04:11:04.6457127Z Artifact actuals-restoration-2g has been successfully uploaded! Final size is 7341539 bytes. Artifact ID is 16247823302
+2026-12-09T04:11:04.6463348Z Artifact download URL: https://github.com/Richarddavis47/dtos/actions/runs/48221858677/artifacts/16247823302
+2026-12-09T04:11:04.6669636Z Post job cleanup.
+2026-12-09T04:11:04.7846311Z (node:72721) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-09T04:11:04.7847378Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-09T04:11:04.8021542Z Post job cleanup.
+2026-12-09T04:11:04.9041601Z [command]/usr/bin/git version
+2026-12-09T04:11:04.9089665Z git version 2.56.1
+2026-12-09T04:11:04.9133522Z Temporarily overriding HOME='/home/runner/work/_temp/366d8217-9044-4d90-a086-2e910b120f34' before making global git config changes
+2026-12-09T04:11:04.9134969Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T04:11:04.9138875Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+2026-12-09T04:11:04.9179443Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T04:11:04.9219334Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-09T04:11:04.9537764Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T04:11:04.9566041Z http.https://github.com/.extraheader
+2026-12-09T04:11:04.9579585Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-09T04:11:04.9631769Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-09T04:11:04.9944578Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T04:11:05.0010268Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-09T04:11:05.0410601Z Cleaning up orphan processes
+2026-12-09T04:11:05.0936633Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
