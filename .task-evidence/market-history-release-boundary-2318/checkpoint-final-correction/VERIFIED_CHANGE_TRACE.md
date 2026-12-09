@@ -19,3 +19,8 @@ Controls cover an empty store, incompatible reference format, same-time evidence
 - [Build 2308 trace](https://github.com/Richarddavis47/dtos/blob/ecbb65ffbe58adad99ae4f6e9b83bdb7fcd34e49/.task-evidence/pick-market-2308/VERIFIED_CHANGE_TRACE.md)
 - [Build 2311 trace](https://github.com/Richarddavis47/dtos/blob/4dbc7397159fe009f7561a3975714a7c1e8170be/.task-evidence/market-timestamp-2311/production/VERIFIED_CHANGE_TRACE.md)
 - [Approved FantasyCalc current reference](https://api.fantasycalc.com/values/current?isDynasty=true&numQbs=2&numTeams=12&ppr=1)
+
+
+## Preserved hosted timeout
+
+The first Product Browser job passed the 828 and 38 test batches. Its retained-history batch reported all 239 tests passing in 306.106 seconds, but GitHub recorded a timeout at the unchanged five-minute step limit. Later resource checks were skipped and their artifacts were absent. The previous release's 238-test batch took 278.228 seconds. The audit did not establish an application slowdown. The retry targets the failed job on the exact same commit and preserves the earlier job console and available original artifacts. Only a complete passing attempt can satisfy the gate. [Original failed job](https://github.com/Richarddavis47/dtos/actions/runs/48424632240/job/148734802506)
