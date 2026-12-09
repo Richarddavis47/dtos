@@ -140,6 +140,60 @@ class PersonalCompatibilityRecoveryTests(unittest.TestCase):
         self.assertIn('absent', issue['reason'])
         self.assertNotIn('retired', issue['reason'])
 
+    def test_retained_sleeper_identity_survives_market_and_catalog_filter(self):
+        from src.core.history_context.store import CanonicalHistoryStore, canonical_history_store
+        from src.core.relevant_players import apply_relevant_player_filter
+
+        self.initialize()
+        self.post('reorder', asset_id='player:2', to_position=1)
+        saved = self.saved()
+        retained = CanonicalHistoryStore()
+        self.data['normalized_players'] = {'2': {'dtos_id': '2', 'name': 'Verified Sleeper WR',
+            'position': 'WR', 'provider_ids': {'Sleeper': '2'}}}
+        retained.update_current('league-1', self.data)
+        apply_relevant_player_filter(self.data, {'member_ids': ['1', '3', '4', '5']})
+        removed = self.market.rows.pop(1)
+        self.market.generation = 'Market-B'
+        with patch.object(canonical_history_store, 'identity_for_provider_id', wraps=retained.identity_for_provider_id):
+            issue = self.issue('player:2')
+            self.assertEqual(issue['label'], 'Verified Sleeper WR')
+            self.assertEqual(issue['position'], 'WR')
+            self.assertEqual(issue['saved_rank'], 1)
+            self.assertIsNone(issue['market_value'])
+            self.assertIn('compatible current Market price is missing', issue['reason'])
+            self.assertNotIn('identity', issue['reason'])
+
+            self.market.rows.append({**removed, 'asset_type': 'pick', 'display_name': 'Wrong asset'})
+            self.market.generation = 'Market-C'
+            incompatible = self.issue('player:2')
+            self.assertEqual(incompatible['code'], 'identity_conflict')
+            self.assertEqual(incompatible['label'], 'Verified Sleeper WR')
+            self.assertIsNone(incompatible['market_value'])
+
+            self.market.rows[-1] = {**removed, 'values': {'market_value': 0}}
+            self.market.generation = 'Market-D'
+            restored = self.state()
+            self.assertEqual(restored['compatibility_issues'], [])
+            self.assertEqual(restored['rows'][0]['personal_rank'], 1)
+            self.assertEqual(restored['rows'][0]['market_value'], 0)
+            self.assertTrue(restored['personal_available'])
+        self.assertEqual(self.saved(), saved)
+
+    def test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player(self):
+        from src.core.history_context.store import canonical_history_store
+
+        self.initialize()
+        self.market.rows.pop(1)
+        self.data['players']['2'] = {'player_id': '22', 'full_name': 'Different Sleeper player'}
+        self.data['normalized_players'] = {'2': {'dtos_id': '22', 'name': 'Wrong normalized player',
+            'provider_ids': {'Sleeper': '22'}}}
+        with patch.object(canonical_history_store, 'identity_for_provider_id', return_value={
+                'dtos_player_id': '2', 'provider': 'Sleeper', 'provider_player_id': '22',
+                'display_name': 'Wrong retained player'}):
+            issue = self.issue('player:2')
+        self.assertEqual(issue['label'], 'Player identity not confirmed')
+        self.assertIn('compatible current Market price is missing', issue['reason'])
+
     def test_pick_owner_transition_preserves_identity_and_saved_protection(self):
         self.initialize()
         self.post('preferences', asset_id='pick:2028:1:4', preferences={'protect': True})
