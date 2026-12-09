@@ -1,0 +1,79 @@
+"""Compact owner Home card over prepared postseason and lineup evidence."""
+
+from html import escape
+
+from src.ui.lineup_review import local_check_time
+
+
+def _slot(value):
+    return 'Superflex' if value in {'SUPER_FLEX', 'SUPERFLEX', 'SF'} else value
+
+
+def _list_starters(starters, *, submitted=False):
+    rows = []
+    for player in starters:
+        points = player.get('projection' if submitted else 'projected_points')
+        reason = (player.get('participation_label') or player.get('availability_reason')) if submitted else None
+        value = reason or (f'{points:.2f} pts' if points is not None else 'No verified projection')
+        rows.append(f'<li><b>{escape(_slot(player["slot"]))}</b> {escape(player["name"])}'
+                    f'<small>{escape(value)}</small></li>')
+    return '<ul class="home-playoff-starters">' + ''.join(rows) + '</ul>'
+
+
+def render_playoff_readiness(view):
+    if not view:
+        return ''
+    week, state = view['week'], view['state']
+    labels = {
+        'confirmed': f'Championship bracket vs. {view["opponent"]}',
+        'pending': 'Opponent pending',
+        'unconfirmed': 'Bracket or qualification pending',
+        'bye': 'Confirmed playoff bye',
+        'eliminated': 'Out of the championship bracket',
+    }
+    notes = {
+        'bye': 'There’s no championship matchup to set a lineup for this week.',
+        'eliminated': 'Sleeper’s bracket confirms there’s no championship matchup for your team this week.',
+        'pending': 'Review your own lineup while Sleeper confirms the opponent.',
+        'unconfirmed': 'You can review your roster plan while Sleeper confirms who plays.',
+    }
+    risk = ''
+    details = ''
+    action = f'View Week {week} matchups'
+    if state not in {'bye', 'eliminated'}:
+        optimal = view['optimal'] or {}
+        starters = view['starters']
+        submitted = view['submitted_starters']
+        absence = view['absence']
+        if absence:
+            risk = f'<p class="home-playoff-risk">{escape(absence["reason"])}</p>'
+            if absence['actionable']:
+                action = f'Review Week {week} lineup'
+                risk += '<p>First game lock ' + local_check_time(absence['kickoff_deadline']) + '.</p>'
+        missing = list(dict.fromkeys(_slot(slot) for slot in optimal.get('unsupported_slots') or ()))
+        if missing:
+            risk += '<p>No supported projected starter for ' + escape(', '.join(missing)) + '.</p>'
+        elif not starters:
+            reason = view['projection_reason'] or 'No projected starter assignments are prepared for this week.'
+            risk += f'<p>{escape(reason)}</p>'
+        if submitted and not absence:
+            unprojected = list(dict.fromkeys(_slot(player['slot']) for player in submitted
+                                              if player['projection'] is None or player['participation_gap']))
+            if unprojected:
+                risk += '<p>Submitted lineup needs a check at ' + escape(', '.join(unprojected)) + '.</p>'
+        if starters or submitted:
+            contents = ''
+            if starters:
+                coverage = 'Projected best lineup' if optimal.get('available') else 'Projected starters with supported points'
+                contents += f'<h3>{coverage}</h3><p>Based on your roster and Week {week} Sleeper projections.</p>'
+                contents += _list_starters(starters)
+            if submitted:
+                contents += '<h3>Submitted Sleeper lineup</h3>' + _list_starters(submitted, submitted=True)
+            if optimal.get('missing_player_ids'):
+                contents += '<p>Some rostered players lack usable projections. The best lineup uses the players with supported projections.</p>'
+            details = '<details class="ds-home-detail"><summary>View starter details</summary>' + contents + '</details>'
+    note = f'<p>{escape(notes[state])}</p>' if state in notes else ''
+    return (f'<section class="home-playoff" aria-labelledby="home-playoff-title" data-playoff-state="{state}">'
+            '<h2 id="home-playoff-title">Playoff Readiness</h2>'
+            f'<p class="home-playoff-status"><b>Week {week}</b> · {escape(labels[state])}</p>'
+            f'{risk}{note}{details}<a class="ux-primary-action" href="{escape(view["href"], quote=True)}">{action}</a></section>')

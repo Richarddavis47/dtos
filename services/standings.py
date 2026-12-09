@@ -9,7 +9,7 @@ No PA, roster identity or source list order is a competitive tiebreak.
 from decimal import Decimal
 
 from services.matchup_season import _prepared_schedule, number
-from src.core.history_context.playoffs import playoff_facts
+from src.core.history_context.playoffs import playoff_facts, published_qualifiers
 from src.core.intelligence.season_calendar import season_calendar
 from src.ui.intelligence_presentation import league_is_preseason
 
@@ -123,22 +123,8 @@ def playoff_position(data, order):
             facts = playoff_facts(
                 (prepared.get("brackets") or {}).get("winners_bracket") or []
             )
-            qualified = {
-                int(rid)
-                for rid in facts["qualified_roster_ids"]
-                if str(rid).isdecimal()
-            }
-            if (
-                len(qualified) == count
-                and qualified <= {int(t["roster_id"]) for t in teams}
-                and set(facts["reason_codes"])
-                <= {
-                    "championship_missing",
-                    "championship_unresolved",
-                    "semifinal_dependency_unavailable",
-                    "semifinal_participants_incomplete",
-                }
-            ):
+            qualified = published_qualifiers(facts, count, {int(t["roster_id"]) for t in teams})
+            if qualified:
                 result.update(
                     qualifiers=qualified,
                     kind="bracket",

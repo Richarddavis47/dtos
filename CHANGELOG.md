@@ -1,3 +1,8 @@
+## v1.22.100 / build 2315 — Playoff readiness on Home
+
+- See your nearest playoff week, confirmed championship opponent or bye, and the next lineup review action on Home.
+- Review projected starters separately from the lineup submitted to Sleeper. DTOS names verified absences, game locks, and the slots missing projection support.
+
 ## v1.22.99 / build 2314 — Plain-language specialist screens
 
 - Manager Grades shows when a saved grade was last calculated and whether a current calculation is ready.
