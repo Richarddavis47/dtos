@@ -1,0 +1,333 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 898b696..4303cc4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.101 / build 2316 — What would change a trade verdict
++
++- Trade Review explains which recorded cost, goal, or evidence gap is holding up an offer.
++- Better Offer previews show when a revision improves the other team’s projected lineup and whether a loss remains.
++
+ ## v1.22.100 / build 2315 — Playoff readiness on Home
+ 
+ - See your nearest playoff week, confirmed championship opponent or bye, and the next lineup review action on Home.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 275c3fc..3f90f69 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.101 / build 2316 — What would change a trade verdict
++
++- Trade Review explains which recorded cost, goal, or evidence gap is holding up an offer.
++- Better Offer previews show when a revision improves the other team’s projected lineup and whether a loss remains.
++
+ ## v1.22.100 / build 2315 — Playoff readiness on Home
+ 
+ - See your nearest playoff week, confirmed championship opponent or bye, and the next lineup review action on Home.
+diff --git a/app_metadata.py b/app_metadata.py
+index b47b1ea..546d780 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.100"
+-PRODUCT_VERSION = "1.22.100"
+-BUILD_NUMBER = 2315
++VERSION = "1.22.101"
++PRODUCT_VERSION = "1.22.101"
++BUILD_NUMBER = 2316
+ RELEASE_CODENAME = "Plain-language specialist screens"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/services/trade_decision.py b/services/trade_decision.py
+index 0736831..422aee6 100644
+--- a/services/trade_decision.py
++++ b/services/trade_decision.py
+@@ -250,9 +250,13 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
+     # Share the existing explanation vocabulary with cards and Evaluate. The
+     # lazy import avoids module setup work; this reads an already final verdict.
+     from services.trade_explanation import decision_lead
++    from services.trade_verdict_explanation import verdict_explanation
++    lead = decision_lead(result, final, admissions)
++    change = verdict_explanation(result, final, lead, goal=resolved, goal_needed=needs_strategy, blockers=blockers)
+     return {
+         **two_sided,
+-        **decision_lead(result, final, admissions),
++        **lead,
++        **({'verdict_change': change} if change else {}),
+         "verdict": final["headline"],
+         "final_decision": final,
+         "qualification": qualification or final["qualification"],
+diff --git a/services/trade_verdict_explanation.py b/services/trade_verdict_explanation.py
+new file mode 100644
+index 0000000..ea12b8d
+--- /dev/null
++++ b/services/trade_verdict_explanation.py
+@@ -0,0 +1,72 @@
++"""Explain what the completed assessment would need to reach a different verdict."""
++
++from services.trade_search_policy import missing_evidence_guidance
++
++
++_GOAL_CHANGES = {
++    'WIN NOW': 'Look for a package that improves your starters enough to justify what you give up.',
++    'REBUILD': 'Look for a return with more supported future value for what you give up.',
++    'RETOOL': 'Look for future value without losing too much lineup or backup strength now.',
++}
++
++_COST_CHANGES = {
++    'SEVERE_MARKET_LOSS': 'Start with a smaller cost or a more valuable return.',
++    'NEUTRAL_SEVERE_MARKET_LOSS': 'Start with a smaller Neutral Market cost or a more valuable return.',
++    'MARKET_COST_WITHOUT_MATERIAL_BENEFIT': 'Look for a lower cost or a clear gain for your starters or backups.',
++    'LINEUP_AND_PACKAGE_COST_WITHOUT_DEPTH_BENEFIT': 'Keep more of your starting lineup intact or bring back useful backup depth.',
++    'SUPPORTED_LINEUP_COST_WITHOUT_MARKET_OR_DEPTH_COMPENSATION': 'Keep more of your starting lineup intact or find a return that offsets the loss.',
++    'RESERVE_PRODUCTION_COST_WITHOUT_SUPPORTED_COMPENSATION': 'Keep the backups you rely on or bring back enough help to justify losing them.',
++    'POOR_STRATEGIC_PACKAGE': 'Look for a package with more useful players for your roster and fewer lineup or roster costs.',
++}
++
++
++def verdict_explanation(result, final, lead, *, goal, goal_needed, blockers):
++    """Read existing reason codes and limitations without changing qualification."""
++    state = final['classification']
++    trace = (result.get('recommendation_trace') or {}).get('rule_reasons') or ()
++    partner = (result.get('dimensions') or {}).get('counterparty_plausibility') or {}
++    adjustment = (result.get('package_adjustment') or {}).get('partner') or {}
++    partner_codes = partner.get('reason_codes') or ()
++    reason = lead['decisive_reason']
++    if state in {'CREDIBLE RECOMMENDATION', 'OPTIONAL / LOWER-RANKED TRADE'}:
++        return None
++    if state == 'HARD INVALID':
++        change = 'Fix the roster-space issue before evaluating again.' if result.get('legal') is True else (
++            'Check the listed players and picks against the teams that own them, then edit the offer.')
++        return {'issue': reason, 'change': change, 'action': 'execution'}
++    if state == 'ANALYSIS GOAL REQUIRED':
++        return {'issue': 'The draft-pick trade-off depends on your goal.',
++                'change': 'Choose a goal for this evaluation, then evaluate the offer again.',
++                'action': 'goal'}
++    if state == 'COUNTERPARTY LIMITED' and 'COUNTERPARTY_PROJECTION_UNAVAILABLE' not in partner_codes:
++        if adjustment.get('counterparty_direction_unconfirmed') or 'COUNTERPARTY_LINEUP_LOSS_WITHOUT_SUPPORTED_COMPENSATION' in partner_codes:
++            issue = 'Their projected lineup loses points, and the return gives them too little supported reason to take that loss.'
++            change = 'Try keeping more of their starting lineup intact or bringing back a benefit their roster can use.'
++        elif 'COUNTERPARTY_CAPACITY_UNRESOLVED' in partner_codes:
++            return {'issue': 'Their roster needs room for the players they would receive.',
++                    'change': 'A package that fits their available roster spots would remove that issue.', 'action': 'execution'}
++        else:
++            issue = 'The evaluation could not establish enough benefit for the other team.'
++            change = 'Look for a return that helps their starters, backups, or draft plans where the evidence supports it.'
++        return {'issue': issue, 'change': change, 'action': 'revision',
++                'detail': 'Market totals measure package value. Even totals alone leave the other manager’s reason to accept open.'}
++    if state == 'MISSING REQUIRED EVIDENCE' or 'COUNTERPARTY_PROJECTION_UNAVAILABLE' in partner_codes:
++        custom_missing = (result.get('personal_value_evidence') or {}).get('availability') in {'partial', 'unavailable'}
++        market_missing = (result.get('market_evidence') or {}).get('availability') in {'partial', 'unavailable'}
++        issue = ('Some assets lack compatible Market prices.' if market_missing else
++                 'Some assets lack a value under your Custom pricing method.' if custom_missing else
++                 'Their lineup projections could not be verified.' if 'COUNTERPARTY_PROJECTION_UNAVAILABLE' in partner_codes else
++                 'The recorded lineup evidence is incomplete for the decision.')
++        change = ('Review the named evidence gaps and evaluate again when compatible evidence is available.' if not custom_missing else
++                  'Review the missing inputs in My DTOS before evaluating in Custom again.')
++        if goal_needed:
++            change += ' This offer also needs a goal to assess the draft-pick trade-off.'
++        return {'issue': issue, 'change': change, 'action': 'evidence',
++                'detail': ' '.join(blockers) or missing_evidence_guidance(result)}
++    if 'STRATEGY_COST_WITHOUT_MATERIAL_BENEFIT' in trace and goal in _GOAL_CHANGES:
++        return {'issue': f'The supported benefit does not justify the cost for {goal.title()}.',
++                'change': _GOAL_CHANGES[goal], 'action': 'revision'}
++    if change := next((_COST_CHANGES[code] for code in trace if code in _COST_CHANGES), None):
++        return {'issue': reason, 'change': change, 'action': 'revision',
++                'detail': 'Market prices describe value. The other manager decides what they would ask for.'}
++    return None
+diff --git a/static/css/trade_workspace.css b/static/css/trade_workspace.css
+index d73c58c..174dcdb 100644
+--- a/static/css/trade_workspace.css
++++ b/static/css/trade_workspace.css
+@@ -159,6 +159,10 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
+ .tw-gauge-labels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center}
+ .tw-trade-essentials{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+ .tw-trade-essentials p{margin:4px 0}
++.tw-verdict-change{overflow-wrap:anywhere}
++.tw-verdict-change h4{margin:0 0 5px}
++.tw-verdict-change details>summary{min-height:44px;align-content:center}
++.tw-verdict-change .tw-better-offer{padding:8px 0 0;border:0;background:transparent}
+ .tw-projected-table{border-collapse:collapse;width:100%;table-layout:fixed;margin:4px 0}
+ .tw-projected-table caption,.tw-projected-table small{color:var(--muted)}
+ .tw-projected-table td,.tw-projected-table th{padding:6px;border:1px solid var(--border);vertical-align:top;overflow-wrap:anywhere}
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 8fdf933..8cf0cd7 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -677,6 +677,16 @@
+     const summary = node('section');
+     appendTradeDecision(summary, e, decision, {retained});
+     header.append(summary);
++    const change = decision.verdict_change;
++    if (change) {
++      const panel = node('section', null, 'tw-trade-essentials tw-verdict-change');
++      panel.append(node('h4', 'What would change this?'));
++      if (retained) panel.append(node('small', 'From the recorded assessment · NOT REVALIDATED'));
++      panel.append(node('p', customerText(change.issue)), node('p', customerText(change.change)));
++      if (change.detail) panel.append(disclosure('Why this matters', node('p', customerText(change.detail))));
++      if (betterOffer) panel.append(betterOffer);
++      header.append(panel);
++    }
+     const packages = node('div', null, 'tw-review-packages');
+     for (const [title, ids, facts] of [['You send', proposal.assets_sent, presentation?.send],
+                                       ['You receive', proposal.assets_received, presentation?.receive]]) {
+@@ -707,9 +717,9 @@
+       for (const [label, copy] of [['Main reason', benefit], ['Main cost', cost], ['Partner concern', concern]]) {
+         if (copy) summary.append(node('p', label + ': ' + customerText(copy)));
+       }
+-      header.append(summary);
++      header.append(change ? disclosure('Full trade reasoning', summary) : summary);
+     }
+-    if (betterOffer) header.append(betterOffer);
++    if (betterOffer && !change) header.append(betterOffer);
+     if (walkAway) header.append(walkAway);
+     const table = node('table', null, 'tw-projected-table');
+     const caption = node('caption', retained ? 'Projected points at the recorded assessment' : 'Compared with keeping each current roster');
+@@ -1783,7 +1793,8 @@
+   function betterOfferControl(evaluation, original, context, walkAway = false) {
+     if (evaluation.legal !== true) return null;
+     if (walkAway ? session.originWorkflow !== 'trade_for' || !original.assets_received.includes(session.requiredIncomingAsset)
+-      : evaluation.generated_trade_eligible !== false || !(evaluation.recommendation || evaluation.decision_context?.blocker)) return null;
++      : evaluation.generated_trade_eligible !== false || !(evaluation.recommendation || evaluation.decision_context?.blocker)
++        || (evaluation.decision_context?.verdict_change && evaluation.decision_context.verdict_change.action !== 'revision')) return null;
+     const panel = node('section', null, 'tw-trade-essentials ' + (walkAway ? 'tw-walk-away' : 'tw-better-offer'));
+     const search = node('button', walkAway ? 'What can I afford to add?' : 'Find a better deal for both teams', 'ds-action'); search.type = 'button';
+     search.dataset.betterOfferAction = 'true'; search.disabled = busy;
+@@ -1896,6 +1907,16 @@
+     const adjustment = e.package_adjustment?.partner;
+     const reason = e.dimensions?.counterparty_plausibility?.explanation || e.why_they_would_do_it;
+     if (reason) card.append(node('p', 'Why it may help them: ' + customerText(reason)));
++    const change = row.revision_evidence || {};
++    const before = change.partner_mean_before, after = change.partner_mean_after;
++    if (Number.isFinite(before) && Number.isFinite(after) && before < 0 && after > before
++        && Array.isArray(change.partner_comparison_weeks)) {
++      const loss = after < 0
++        ? ' Their lineup still projects to lose ' + displayPoints(-after) + ' points per week compared with keeping their roster.'
++        : ' The projected loss is removed in the compared weeks.';
++      card.append(node('p', 'Compared with your original offer, their projected lineup improves by '
++        + displayPoints(after - before) + ' points per week.' + loss));
++    }
+     if (row.personal_preference_matches?.avoid_received?.length) card.append(node('p', 'Includes an asset you prefer to avoid.', 'tw-risk-summary'));
+     const cost = d.main_cost || e.major_drawback;
+     if (cost) card.append(node('p', 'Your cost or risk: ' + customerText(cost), 'tw-drawback'));
+@@ -1907,7 +1928,6 @@
+     if (ownReserve?.material_loss && typeof ownReserve.mean_weekly_delta === 'number') {
+       evidence.append(node('p', 'Your eligible backup production changes by ' + displayPoints(ownReserve.mean_weekly_delta) + ' projected points per supported week.'));
+     }
+-    const change = row.revision_evidence || {};
+     if (Array.isArray(change.partner_comparison_weeks)) {
+       evidence.append(node('p', `Their projected change per week versus keeping their roster: ${displayPoints(change.partner_mean_before)} with your original offer and ${displayPoints(change.partner_mean_after)} with this revision. Compared weeks ${change.partner_comparison_weeks.join(', ')}.`));
+     }
+diff --git a/tests/test_capital_strategy_reconciliation.py b/tests/test_capital_strategy_reconciliation.py
+index 735ce6a..b2e108e 100644
+--- a/tests/test_capital_strategy_reconciliation.py
++++ b/tests/test_capital_strategy_reconciliation.py
+@@ -105,6 +105,9 @@ class CapitalStrategyTests(unittest.TestCase):
+         win = self.evaluate(['a'], ['2028-R1-4'], intent='WIN NOW')
+         self.assertEqual(rebuild['recommendation'], 'WORTH PURSUING')
+         self.assertEqual(win['recommendation'], 'NOT WORTH IT')
++        self.assertIn('Win Now', win['decision_context']['verdict_change']['issue'])
++        self.assertIn('improves your starters', win['decision_context']['verdict_change']['change'])
++        self.assertNotIn('verdict_change', rebuild['decision_context'])
+         self.assertEqual(rebuild['market_evidence'], win['market_evidence'])
+         self.assertEqual(rebuild['multi_horizon_impact'], win['multi_horizon_impact'])
+         self.assertEqual(self.data, before)
+diff --git a/tests/test_trade_decision_experience.py b/tests/test_trade_decision_experience.py
+index ed93d70..e39e76a 100644
+--- a/tests/test_trade_decision_experience.py
++++ b/tests/test_trade_decision_experience.py
+@@ -189,6 +189,8 @@ class TradeDecisionExperienceTests(unittest.TestCase):
+             report["decision_context"]["verdict"], report["recommendation"]
+         )
+         self.assertIn(report["recommendation"], report["explanation_html"])
++        self.assertEqual(report["decision_context"]["verdict_change"]["action"], "revision")
++        self.assertIn("more valuable return", report["decision_context"]["verdict_change"]["change"])
+         self.assertEqual(self.data, before)
+         self.assertNotIn("will accept", report["explanation_html"].lower())
+ 
+@@ -199,6 +201,10 @@ class TradeDecisionExperienceTests(unittest.TestCase):
+         report = self.evaluate()["evaluation"]
+         self.assertIn("Choose", report["decision_context"]["blocker"])
+         self.assertIn("coverage", report["decision_context"]["blocker"])
++        change = report["decision_context"]["verdict_change"]
++        self.assertEqual(change["action"], "evidence")
++        self.assertIn("incomplete", change["issue"])
++        self.assertIn("goal", change["change"])
+         self.assertEqual(report["market_evidence"]["availability"], "full")
+ 
+     def test_production_source_identity_uses_facts_not_retrieval_only_clock(self):
+diff --git a/tests/test_trade_decision_http_browser.py b/tests/test_trade_decision_http_browser.py
+index bbdcecb..c888e79 100644
+--- a/tests/test_trade_decision_http_browser.py
++++ b/tests/test_trade_decision_http_browser.py
+@@ -197,6 +197,10 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
+                 self.assertNotIn("Previous assessment", page.locator("#trade-result").inner_text())
+                 report = self.responses[-1]["evaluation"]
+                 self.assertIsNone(report["recommendation"])
++                verdict_change = page.locator("#trade-result .tw-verdict-change")
++                self.assertTrue(verdict_change.get_by_role("heading", name="What would change this?").is_visible())
++                self.assertIn("goal", verdict_change.inner_text())
++                self.assertEqual(verdict_change.get_by_role("button", name="Find a better deal for both teams").count(), 0)
+                 self.assertEqual(report["market_evidence"]["sent"]["total"], 945)
+                 self.assertEqual(report["market_evidence"]["received"]["total"], 929)
+                 self.assertAlmostEqual(
+diff --git a/tests/test_trade_package_adjustment.py b/tests/test_trade_package_adjustment.py
+index 014727a..831c7ef 100644
+--- a/tests/test_trade_package_adjustment.py
++++ b/tests/test_trade_package_adjustment.py
+@@ -228,6 +228,8 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+         self.assertEqual(dimensions['strategic_fit']['partner']['future_capital']['assessment']['net_market_value'], 211)
+         self.assertEqual(dimensions['counterparty_plausibility']['reason_codes'], ['COUNTERPARTY_PACKAGE_COMPENSATION_UNESTABLISHED'])
+         self.assertEqual(report['decision_context']['final_decision']['headline'], 'COUNTERPARTY LIMITED')
++        self.assertIn('Their projected lineup loses points', report['decision_context']['verdict_change']['issue'])
++        self.assertEqual(report['decision_context']['verdict_change']['action'], 'revision')
+         self.assertFalse(report['generated_trade_eligible'])
+         search = self.search()
+         self.assertEqual(search['search_evidence']['full_evaluations'], 1)
+@@ -407,6 +409,15 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+                         result = page.locator('#trade-result')
+                         section = result.locator('.tw-valuation-gauge + section')
+                         section.wait_for()
++                        change = result.locator('.tw-verdict-change')
++                        expect(change.get_by_role('heading', name='What would change this?')).to_be_visible()
++                        if not rebuild:
++                            expect(change.get_by_text('Their projected lineup loses points', exact=False)).to_be_visible()
++                            details = change.get_by_text('Why this matters', exact=True)
++                            expect(change.get_by_text('Even totals alone', exact=False)).not_to_be_visible()
++                            details.press('Enter') if width == 1280 else details.tap()
++                            expect(change.get_by_text('Even totals alone', exact=False)).to_be_visible()
++                            details.press('Enter')
+                         self.assertEqual(assessments[0][0], 200, assessments[0][1])
+                         self.assertIn('Package adjustment', section.inner_text())
+                         self.assertIn('Gives up Joe Burrow', section.inner_text())
+@@ -441,6 +452,9 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+                         revisions = result.locator('.tw-revision-grid article')
+                         expect(revisions).to_have_count(2 if rebuild else 0)
+                         if rebuild:
++                            for card in revisions.all():
++                                expect(card.get_by_text('their projected lineup improves by 2.95', exact=False)).to_be_visible()
++                                expect(card.get_by_text('still projects to lose 11.31', exact=False)).to_be_visible()
+                             first_box, second_box = [row.bounding_box() for row in revisions.all()]
+                             if width < 600:
+                                 self.assertGreater(second_box['y'], first_box['y'] + first_box['height'])
+@@ -451,6 +465,7 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+                             expect(result.locator('.tw-revision-grid')).to_contain_text('The tankers')
+                         else:
+                             expect(result.locator('.tw-better-offer')).to_contain_text('projected lineup loss')
++                            expect(result.locator('.tw-better-offer')).to_contain_text('No credible revision found')
+                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                         last = result.get_by_role('button', name='Use revision 2 in my draft')
+                         if rebuild and width < 600:
+@@ -476,6 +491,9 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+                             expect(page.locator('#calculator-sent')).to_contain_text('Bo Nix')
+                             expect(page.locator('#calculator-received')).to_contain_text('Cam Skattebo')
+                             self.assertEqual(len(requests), 2)
++                            self.assertEqual(len(assessments), 1)
++                            expect(result.locator('.tw-verdict-change')).to_contain_text('NOT REVALIDATED')
++                            expect(result.locator('.tw-better-offer')).to_have_count(0)
+                         if width == 390 and rebuild:
+                             revisions.filter(has=page.get_by_text('You receive: Joe Burrow', exact=True)).get_by_role(
+                                 'button', name='Use revision').tap()
