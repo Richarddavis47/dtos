@@ -105,7 +105,8 @@ def front_office_summary(view: dict[str, Any]) -> str:
     reasons = tuple(getattr(current, "reasons", ()) or ())
     limitations = tuple(getattr(evidence, "limitations", ()) or ())
     limitation = plain_reason((limitations or reasons or ("The available projections do not support this comparison.",))[0])
-    coverage = f"Roster projections: {evidence.projection_covered}/{evidence.roster_count}." if evidence is not None else "Roster projection coverage is not established."
+    coverage = (f"DTOS has projections for {evidence.projection_covered} of {evidence.roster_count} roster players."
+                if evidence is not None else "DTOS could not verify how many roster players have projections.")
     comparison = (f"{current.league_size} of {len(view['front_offices'])} franchises comparable."
                   if view.get("front_offices") and current.percentile is not None else "League rank is withheld until a supported comparison is ready.")
     lineup = f"{manager_points(points)} projected points" if points is not None else "Lineup comparison not ready"
@@ -148,7 +149,22 @@ def recommendation_panel(view: dict[str, Any]) -> str:
 
 def unified_recommendation_panel(view: dict[str, Any]) -> str:
     recommendation = view["unified_recommendation"]
-    card = shared_recommendation_panel(title=recommendation.title, recommendation=recommendation.recommendation, confidence=recommendation.confidence.score, primary_reason=recommendation.why[0] if recommendation.why else recommendation.current_outlook, evidence=recommendation.why, expected_impact=f"Current: {recommendation.current_outlook} Future: {recommendation.future_outlook}", action_label="Open Trade Center", action_href=f'/trades?front_office={view["active_front_office"].roster_id}', limitations=recommendation.why_not)
+    needs_value = recommendation.title == "Additional evidence needed"
+    card = shared_recommendation_panel(
+        title="Long-term trade value needs more evidence" if needs_value else recommendation.title,
+        recommendation=("Review the Market cost and projected lineup effects in Trade Center."
+                        if needs_value else recommendation.recommendation),
+        confidence=recommendation.confidence.score,
+        primary_reason=("DTOS could not verify whether this move improves the team’s long-term value."
+                        if needs_value else recommendation.why[0] if recommendation.why else recommendation.current_outlook),
+        evidence=recommendation.why,
+        expected_impact=f"Current: {recommendation.current_outlook} Future: {recommendation.future_outlook}",
+        action_label="Open Trade Center", action_href=f'/trades?front_office={view["active_front_office"].roster_id}',
+        limitations=recommendation.why_not,
+        confidence_details=("The team recommendation combines source coverage and agreement (30% each), "
+                            "Market evidence (15%), and sample size (25%), with a deduction for missing inputs. "
+                            "A specific trade can still lack the evidence needed for a verdict."),
+    )
     return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What should I do?</h2><p>Next action for {escape(view["active_front_office"].owner_name)}</p></div><span class="cd-chip">Team evidence</span></div><div class="cd-recommendations">{card}</div></section>'
 
 
