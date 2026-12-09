@@ -1,3 +1,9 @@
+## v1.22.98 / build 2313 — Actionable weekly guidance
+
+- Home and Front Office show a verified current-week replacement for a confirmed absence when both game locks and lineup eligibility support the move.
+- Locked or uncertain absences stay visible as matchup context. Submitted lineup projections and suggested changes stay separate.
+- Front Office names the missing lineup or depth evidence that limits a partner lead when DTOS can establish the gap.
+
 ## v1.22.97 / build 2312 — Saved player names without Market prices
 
 - My DTOS and Custom Trade keep verified Sleeper player names visible when a current Market price is missing.

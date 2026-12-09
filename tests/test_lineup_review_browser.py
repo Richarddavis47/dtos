@@ -11,6 +11,56 @@ from tools.validation.browser_runtime import launch_chromium
 
 
 class LineupReviewBrowserTests(unittest.TestCase):
+    def test_home_confirmed_absence_links_to_submitted_matchup_and_back(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        directory = os.getenv("DTOS_ACTIONABLE_GUIDANCE_EVIDENCE")
+        for width, height, slots in (
+            (320, 432, ["QB", "RB", "FLEX", "SUPER_FLEX", "BN"]),
+            (390, 844, ["QB", "RB", "FLEX", "FLEX", "BN"]),
+        ):
+            with self.subTest(width=width):
+                fixture, data, service, now = authenticated_prepared(
+                    self, empty=False, absent="q", earlier_backup=True,
+                    points={"r": None}, slots=slots,
+                )
+                with patch("services.trade_intelligence._trade_projection_service", return_value=service), sync_playwright() as pw:
+                    browser = launch_chromium(pw, headless=True)
+                    try:
+                        page = fixture.f.browser_page(browser, width, height, touch=True)
+                        page.goto("https://dtos.test/")
+                        card = page.locator("#home-priority")
+                        card.get_by_role("link").wait_for()
+                        page.wait_for_function("!document.querySelector('#home-priority')?.textContent.includes('Checking your next step')")
+                        if directory:
+                            card.screenshot(path=str(Path(directory, f"home-open-{width}.png")))
+                        action = card.get_by_role("link", name="Review lineup", exact=True)
+                        self.assertIn("Example Q 1 at QB is listed Out", card.inner_text())
+                        self.assertIn("Example BQ 1 can fill that slot", card.inner_text())
+                        action.click()
+                        page.wait_for_url("**/matchups/1?week=8")
+                        review = page.locator('[data-lineup-review="absence_action"]')
+                        review.wait_for()
+                        self.assertIn("Week 8 replacement available", review.inner_text())
+                        self.assertNotIn("projected points", review.inner_text())
+                        self.assertIn("Example Q 1", page.locator(".matchup-roster-row").first.inner_text())
+                        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                        if directory:
+                            review.screenshot(path=str(Path(directory, f"matchup-open-{width}.png")))
+                        page.go_back()
+                        card.get_by_text("Cover a Week 8 lineup absence").wait_for()
+                        data["team_strength"]["lineup_review_schedule"]["games"]["8:BUF"]["kickoff"] = (
+                            now - timedelta(minutes=1)).isoformat()
+                        page.reload()
+                        card.get_by_text("This slot is already locked", exact=False).wait_for()
+                        self.assertNotIn("Example BQ 1 can fill", card.inner_text())
+                        if directory:
+                            card.screenshot(path=str(Path(directory, f"home-locked-{width}.png")))
+                        page.close()
+                    finally:
+                        browser.close()
+
     def _home_with_early_fallback(self, *, confirmed):
         from unittest.mock import patch
         from services.matchup_season import season_week_view

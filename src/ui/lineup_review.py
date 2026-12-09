@@ -16,7 +16,10 @@ def _primary_panel(review, *, show_kickoff=False):
     if not review or review.get("state") == "no_improvement":
         return ""
     active = bool(review.get("actionable"))
-    heading = "Higher-projected lineup available" if active else "Lineup comparison"
+    heading = {
+        "absence_action": f"Week {review['week']} replacement available",
+        "absence_context": f"Week {review['week']} submitted lineup context",
+    }.get(review["state"], "Higher-projected lineup available" if active else "Lineup comparison")
     gain = review.get("gain")
     points = (
         f"<p><b>+{gain:.2f} projected points</b> among supported players · Week {review['week']}.</p>"
@@ -48,8 +51,10 @@ def _primary_panel(review, *, show_kickoff=False):
             )
             + "</ul>"
         )
-        changes += "<p>Apply these changes together in Sleeper. DTOS has not changed your lineup.</p>"
-        if show_kickoff and timestamp(review.get('kickoff_deadline')):
+        instruction = ("Make this change in Sleeper." if review["state"] == "absence_action"
+                       else "Apply these changes together in Sleeper.")
+        changes += f"<p>{instruction} DTOS has not changed your lineup.</p>"
+        if (show_kickoff or review['state'] == 'absence_action') and timestamp(review.get('kickoff_deadline')):
             changes += (f'<p class="thq-lineup-deadline">First affected game locks '
                         f'{local_check_time(review["kickoff_deadline"])}.</p>')
         checked = local_check_time(review["observed_at"])
@@ -119,4 +124,5 @@ def lineup_recheck_panel(recheck, fallback):
 
 
 def review_panel(review, *, recheck=None, show_kickoff=False):
-    return _primary_panel(review, show_kickoff=show_kickoff) + lineup_recheck_panel(recheck, (review or {}).get("fallback"))
+    review = review or {}
+    return _primary_panel(review.get("absence") or review, show_kickoff=show_kickoff) + lineup_recheck_panel(recheck, review.get("fallback"))

@@ -30,10 +30,10 @@ from tests import test_cold_league_recovery as cold
 from tests.test_import_commissioner_integrity import snapshot
 
 
-def _record_worker_start_then_sleep(marker: str):
+def _record_worker_start_then_sleep(marker: str, seconds: int = 30):
     """Prove the disposable writer actually started before cancellation."""
     Path(marker).write_text('started', encoding='ascii')
-    time.sleep(30)
+    time.sleep(seconds)
 
 
 def _wait_for_worker_start(marker: Path) -> bool:
@@ -331,6 +331,13 @@ class WorkerTimeoutReliabilityTests(unittest.IsolatedAsyncioTestCase):
             cache = cache_input(root, fixture())
             worker = (await execution.warm_fois_executor())['pid']
             original = execution._submit
+            # Warm the fixture callable too. The executor's readiness probe
+            # does not import this test module in the spawned worker.
+            warmed_marker = root / 'worker-warmed'
+            await asyncio.wait_for(asyncio.wrap_future(
+                original(_record_worker_start_then_sleep, str(warmed_marker), 0),
+            ), 4)
+            self.assertTrue(warmed_marker.is_file())
             entered, release = threading.Event(), threading.Event()
 
             worker_started = root / 'worker-started'

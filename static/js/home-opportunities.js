@@ -30,7 +30,7 @@
     clearTimeout(priorityExpiry);
     if (item && remaining !== null) priorityExpiry = setTimeout(
       () => showPriority(null, 'expired'), remaining);
-    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, state, gap]);
+    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, item?.context, state, gap]);
     if (nextPriority === displayedPriority) return;
     displayedPriority = nextPriority;
     const heading = document.createElement('h3'), reason = document.createElement('p');
@@ -44,6 +44,11 @@
     link.dataset.dtosAction = 'primary';
     const focused = priority.contains(document.activeElement);
     priority.replaceChildren(heading, reason, link);
+    if (item?.context) {
+      const note = document.createElement('p');
+      note.textContent = item.context;
+      priority.append(note);
+    }
     if (focused) link.focus({preventScroll:true});
   }
   let context, metadata, displayedIdentity, revision = 0, request, departed = false, invalidated = false;

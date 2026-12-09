@@ -151,6 +151,8 @@ class FrontOfficePartnerDiscoveryTests(unittest.TestCase):
         self.assertEqual(len(own['optimal_ids']), 11)
         self.assertEqual(own['evidence']['projection_coverage']['supported'], 24)
         self.assertEqual(len(own['missing_projection_ids']), 7)
+        self.assertIn('Sleeper projections are missing for some eligible QB, RB, TE, WR players.',
+                      front_office_center(view))
         self.assertIn('all starting slots have a projected option', weekly_evidence_gap(own, 1))
         findings = select_insights({'roster_id': 1, 'strategy': 'WIN NOW', 'week': 1,
             'diagnostics': {'teams': {'1': own}}, 'league_name': league}, (), ())

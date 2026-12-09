@@ -62,6 +62,28 @@ def _lineup_evidence(coverage):
             summary='Lineup and backup evidence'))
 
 
+def _partner_evidence_gap(report, positions=()):
+    diagnostic = report.decision.diagnostics or {}
+    evidence = diagnostic.get('evidence') or {}
+    if not evidence.get('calculation_supported'):
+        return 'Compatible weekly lineup and backup projections are not prepared.'
+    if not positions and (slots := diagnostic.get('unsupported_slots')):
+        names = ('Superflex' if slot in {'SUPER_FLEX', 'SUPERFLEX'} else slot for slot in dict.fromkeys(slots))
+        return 'Projected starting cover is missing at ' + ', '.join(names) + '.'
+    from src.core.trade_intelligence.lineup import eligible_positions
+
+    def affected(ids):
+        ids = set(ids)
+        return sorted({pos for row in diagnostic.get('eligibility') or () if row['player_id'] in ids
+                       for pos in eligible_positions(row) if not positions or pos in positions})
+
+    if missing := affected(diagnostic.get('missing_projection_ids') or ()):
+        return 'Sleeper projections are missing for some eligible ' + ', '.join(missing) + ' players.'
+    if uncertain := affected(diagnostic.get('uncertain_player_ids') or ()):
+        return 'Player availability is uncertain at ' + ', '.join(uncertain) + '.'
+    return ''
+
+
 def front_office_center(view: dict) -> str:
     active = view["active"]
     unified = view["unified_recommendation"]
@@ -101,10 +123,11 @@ def front_office_center(view: dict) -> str:
         else:
             status = 'Roster fit unconfirmed'
         sides = []
-        for name, donor, matches, leads, needs in (
-            (active.team_name, partner.team_name, own_matches, own_leads, own_needs),
-            (partner.team_name, active.team_name, other_matches, other_leads, other_needs),
+        for recipient, supplier, matches, leads, needs in (
+            (active, partner, own_matches, own_leads, own_needs),
+            (partner, active, other_matches, other_leads, other_needs),
         ):
+            donor = supplier.team_name
             if matches:
                 fact = f'{donor} has modeled {", ".join(matches)} depth that could help.'
             elif leads:
@@ -112,11 +135,13 @@ def front_office_center(view: dict) -> str:
                 fact = f'Projected {positions} need. {donor} has projected backups there. Check what they can spare.'
             elif needs:
                 fact = f'Projected {", ".join(needs)} need. Matching depth is unconfirmed.'
+                if gap := _partner_evidence_gap(supplier, needs):
+                    fact += f' {donor}: {gap}'
             elif not item.roster_coverage_complete:
-                fact = 'Lineup need or available depth could not be confirmed.'
+                fact = _partner_evidence_gap(recipient) or 'Available evidence has not established a position to target.'
             else:
                 fact = 'No matching lineup need and depth established.'
-            sides.append(f'<p><b>{escape(name)}</b> · {escape(fact)}</p>')
+            sides.append(f'<p><b>{escape(recipient.team_name)}</b> · {escape(fact)}</p>')
         search = ''
         if league := view.get('partner_search_league'):
             query = urlencode({'front_office': active.roster_id, 'partner': partner_id, 'partner_league': league,
@@ -155,8 +180,12 @@ def front_office_center(view: dict) -> str:
                       '<p data-review-expired role="status" hidden>This lineup check expired. Open My Team to recheck.</p>')
         weekly = (f'<section class="foi-card" id="foi-weekly-action"{expiry}><h3>{escape(action["title"])}</h3>'
                   + reason + link + '</section>')
+        if context := action.get('context'):
+            weekly += f'<p>{escape(context)}</p>'
         if expiry:
             weekly += '<script src="/static/lineup-review.js" defer></script>'
+    if view.get('weekly_action'):
+        primary = source_details(primary, summary='Broader team recommendation')
     if gap := view.get('weekly_gap'):
         weekly += f'<p>{escape(gap)}</p>'
     profile_details = (f'<p>Original assessment: {escape(active.executive_summary)}</p>'

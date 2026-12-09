@@ -450,6 +450,13 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
                                              retained_projection=bool(refresh.get('retained_publication')))
         if not historical and week == current:
+            from src.core.intelligence.lineup_absence import review_absence
+            if absence := review_absence(
+                data, side, snapshot, strength, week=week,
+                observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+                retained_projection=bool(refresh.get('retained_publication')),
+            ):
+                side['lineup_review']['absence'] = absence
             from src.core.intelligence.lineup_fallback import read_fallback
             side['lineup_review']['fallback'] = read_fallback(
                 data, side, snapshot, strength, week=week, observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
