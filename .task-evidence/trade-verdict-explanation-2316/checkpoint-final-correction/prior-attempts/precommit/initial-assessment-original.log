@@ -1,0 +1,19 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_strategy_changes_fit_never_market_or_lineups (tests.test_capital_strategy_reconciliation.CapitalStrategyTests.test_strategy_changes_fit_never_market_or_lineups) ... ok
+test_unresolved_strategy_with_other_missing_evidence_lists_both (tests.test_trade_decision_experience.TradeDecisionExperienceTests.test_unresolved_strategy_with_other_missing_evidence_lists_both) ... FAIL
+test_display_is_read_only_and_unfavorable_verdict_stays_unfavorable (tests.test_trade_decision_experience.TradeDecisionExperienceTests.test_display_is_read_only_and_unfavorable_verdict_stays_unfavorable) ... ok
+test_burrow_package_remains_evaluable_but_cannot_rank_as_recommended (tests.test_trade_package_adjustment.TradePackageAdjustmentTests.test_burrow_package_remains_evaluable_but_cannot_rank_as_recommended) ... ok
+
+======================================================================
+FAIL: test_unresolved_strategy_with_other_missing_evidence_lists_both (tests.test_trade_decision_experience.TradeDecisionExperienceTests.test_unresolved_strategy_with_other_missing_evidence_lists_both)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_decision_experience.py", line 207, in test_unresolved_strategy_with_other_missing_evidence_lists_both
+    self.assertIn("goal", change["change"])
+AssertionError: 'goal' not found in 'Review the named evidence gaps and evaluate again when compatible evidence is available.'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.429s
+
+FAILED (failures=1)
