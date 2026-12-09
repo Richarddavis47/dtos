@@ -24,7 +24,7 @@ class PlayoffReadinessBrowserTests(unittest.TestCase):
 
         day, day_reader, _ = lineup_review_fixture.prepared(
             self, league_id='disposable-day-superflex', playoff_week_start=8,
-            bracket_rows=fixtures.FOUR_TEAM_BRACKET, absent='q')
+            bracket_rows=fixtures.FOUR_TEAM_BRACKET, absent='q', league_status='post_season')
         granite, granite_reader, _ = lineup_review_fixture.prepared(
             self, league_id='disposable-granite-one-qb', playoff_week_start=9,
             slots=fixtures.ONE_QB_SLOTS, points={'q': None, 'bq': None})

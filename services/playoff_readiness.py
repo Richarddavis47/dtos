@@ -2,6 +2,7 @@
 
 from services.matchup_season import _postseason, _prepared_schedule, season_week_view
 from src.core.history_context.playoffs import admitted_bracket_row, playoff_facts, published_qualifiers, roster_identity
+from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
 from src.core.player_value_projection.sleeper_actuals import scoring_identity
 
 
@@ -51,7 +52,7 @@ def _bracket_status(prepared, calendar, week, roster_id, teams):
 def playoff_readiness(data, roster_id, reader, *, now=None):
     league = data.get('league') or {}
     current = data.get('week')
-    if league.get('status') != 'in_season' or type(current) is not int:
+    if league.get('status') not in ACTIVE_LEAGUE_STATES or type(current) is not int:
         return None
     calendar, prepared = _prepared_schedule(data, current)
     if calendar.get('current_week') != current:

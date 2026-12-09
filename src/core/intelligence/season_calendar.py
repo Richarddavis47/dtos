@@ -3,6 +3,8 @@ import hashlib
 import json
 
 METHOD = 'sleeper-nfl-calendar-v1'
+# Sleeper uses post_season while its fantasy playoff games are still open.
+ACTIVE_LEAGUE_STATES = frozenset({'in_season', 'post_season'})
 
 
 def selected_league_week(league: dict, nfl_state: dict | None) -> int:
@@ -38,7 +40,7 @@ def season_calendar(league: dict, *, nfl_state: dict | None = None) -> dict:
             selected = selected_league_week(league, nfl_state)
             # A completed league leg can lag the NFL clock by one at rollover.
             # An unfinished, missing or multi-week gap is not that evidence.
-            rollover = (league.get('status') == 'in_season'
+            rollover = (league.get('status') in ACTIVE_LEAGUE_STATES
                         and type(source['leg']) is int
                         and type(source['last_scored_leg']) is int
                         and source['last_scored_leg'] == source['leg']

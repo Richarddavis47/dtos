@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from services.playoff_readiness import _bracket_status, playoff_readiness
+from src.core.intelligence.season_calendar import season_calendar
 from src.ui.playoff_readiness import render_playoff_readiness
 from tests import lineup_review_fixture
 
@@ -31,7 +32,7 @@ class PlayoffReadinessTests(unittest.TestCase):
         return lineup_review_fixture.prepared(self, **kwargs)
 
     def test_confirmed_absence_uses_legal_unlocked_backup_and_stays_distinct_from_submitted(self):
-        data, reader, now = self.prepared(absent='q', earlier_backup=True)
+        data, reader, now = self.prepared(absent='q', earlier_backup=True, league_status='post_season')
         view = playoff_readiness(data, 1, reader, now=now)
         self.assertEqual((view['state'], view['week'], view['opponent']), ('confirmed', 8, 'Fixture team 2'))
         absence = view['absence']
@@ -102,6 +103,17 @@ class PlayoffReadinessTests(unittest.TestCase):
         calendar['source_fields']['last_scored_leg'] = 9
         self.assertEqual(_bracket_status(schedule, calendar, 10, 1, teams), ('eliminated', None))
         self.assertEqual(_bracket_status(schedule, calendar, 10, 2, teams), ('pending', None))
+
+    def test_sleeper_postseason_rollover_advances_only_with_a_completed_leg(self):
+        data, reader, now = self.prepared(league_status='post_season')
+        data['league']['settings'].update(leg=8, last_scored_leg=8)
+        clock = dict(season='2026', week=9, season_type='regular')
+        calendar = season_calendar(data['league'], nfl_state=clock)
+        self.assertEqual((calendar['availability'], calendar['current_week']), ('supported', 9))
+        data['league']['settings']['last_scored_leg'] = 7
+        self.assertEqual(season_calendar(data['league'], nfl_state=clock)['availability'], 'unavailable')
+        data['league']['status'] = 'complete'
+        self.assertIsNone(playoff_readiness(data, 1, reader, now=now))
 
     def test_incompatible_publications_and_far_future_weeks_do_not_borrow_evidence(self):
         data, reader, now = self.prepared()

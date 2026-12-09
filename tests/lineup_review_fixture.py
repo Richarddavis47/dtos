@@ -34,6 +34,7 @@ def prepared(
     separate_early_rb=False,
     playoff_teams=4,
     bracket_rows=None,
+    league_status="in_season",
 ):
     tmp = TemporaryDirectory()
     owner.addCleanup(tmp.cleanup)
@@ -43,7 +44,7 @@ def prepared(
         name="Disposable Lineup League",
         season="2026",
         sport="nfl",
-        status="in_season",
+        status=league_status,
         roster_positions=slots or ["QB", "RB", "FLEX", "SUPER_FLEX", "BN"],
         scoring_settings={"pass_yd": 0.04, "rush_yd": 0.1},
         settings=dict(

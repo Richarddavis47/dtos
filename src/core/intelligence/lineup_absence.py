@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from src.core.intelligence.lineup_review import (
     MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_kickoff, timestamp,
 )
+from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
 from src.core.projection_intelligence.service import player_availability
 from src.core.trade_intelligence.lineup import _eligible, eligible_positions
 
@@ -59,7 +60,7 @@ def review_absence(data, side, snapshot, strength, *, week, observed_at, retaine
             explanation = 'This slot is already locked under the recorded game timing. Review the submitted lineup in Matchups.'
             if league.get('sport') != 'nfl' or not manual_substitutions_supported(league):
                 explanation = 'The starter’s game has begun or has recorded points. Lineup change rules are unconfirmed.'
-        elif league.get('sport') != 'nfl' or league.get('status') != 'in_season' or not manual_substitutions_supported(league):
+        elif league.get('sport') != 'nfl' or league.get('status') not in ACTIVE_LEAGUE_STATES or not manual_substitutions_supported(league):
             explanation = 'Manual lineup changes cannot be verified for these league rules.'
         elif not fresh or not valid_lineup:
             explanation = 'Recheck the league before moving players. Current lineup or projection evidence could not be verified.'
