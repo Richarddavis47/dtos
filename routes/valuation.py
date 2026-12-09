@@ -247,7 +247,7 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
             )
             details = source_details(f'''<h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]}</p>''', summary="Snapshot sources and calculations")
             body = '<h2>Evidence for this league</h2>' + evidence + details
-            return page("DTOS Brain", body)
+            return page("Analysis tools", body)
 
         @root.get("/valuation/calibration", response_class=HTMLResponse, tags=["valuation"])
         async def valuation_calibration_dashboard() -> HTMLResponse:
@@ -375,7 +375,7 @@ def _valuation_evidence(count, prepared, generated_at, coverage, confidence, agr
         _metric_card("Source agreement", f"{agreement}/100" if agreement is not None else "No verified source comparison",
                      "This compares prices from independent sources on the same basis. It needs at least two compatible sources for an asset."),
     )
-    return f'<p>{count} assets checked · {date}</p><div class="grid">{"".join(cards)}</div>'
+    return f'<p>Assets checked · {count}<br>Evidence prepared · {date}</p><div class="grid">{"".join(cards)}</div>'
 
 
 def _calibration_freshness(freshness, status):
