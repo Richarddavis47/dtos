@@ -59,6 +59,50 @@ class LineupReviewTests(unittest.TestCase):
         self.assertFalse(self.review(data, service, now)["actionable"])
         self.assertIsNone(self.side(data, service)["projection"])
 
+    def test_confirmed_absence_is_actionable_on_partial_submitted_lineup(self):
+        data, service, _ = prepared(self, absent="q", points={"r": None}, earlier_backup=True)
+        side = self.side(data, service)
+        self.assertEqual(side["lineup"][0]["participation_label"], "Out")
+        self.assertEqual(side["coverage"], "partial")
+        self.assertIsNone(side["projection"])
+        self.assertIsNone(side["lineup_review_baseline"])
+        action = side["lineup_review"]["absence"]
+        self.assertTrue(action["actionable"], action)
+        self.assertEqual(action["changes"][0]["out"]["name"], "Example Q 1")
+        self.assertEqual(action["changes"][0]["in"]["name"], "Example BQ 1")
+        self.assertEqual(action["changes"][0]["slot"], "QB")
+        self.assertIsNone(action["gain"])
+        self.assertEqual(side["lineup"][0]["player_id"], "1-q")
+
+    def test_locked_or_unknown_absence_never_becomes_a_move(self):
+        from src.core.intelligence.lineup_absence import review_absence
+
+        data, service, now = prepared(self, absent="q", earlier_backup=True)
+        side = self.side(data, service)
+        snapshot = service.week_snapshot(8, generation_snapshot=service.snapshot())
+        schedule = data["team_strength"]["lineup_review_schedule"]["games"]["8:BUF"]
+        for kickoff, reason in (((now - timedelta(seconds=1)).isoformat(), "already locked"),
+                                (None, "game lock could not be verified")):
+            schedule["kickoff"] = kickoff
+            result = review_absence(data, side, snapshot, data["team_strength"], week=8, now=now,
+                observed_at=data["season_matchups"]["observed_at"], retained_projection=False)
+            self.assertEqual(result["state"], "absence_context")
+            self.assertIn(reason, result["reason"])
+            self.assertFalse(result["actionable"])
+            self.assertEqual(result["changes"], [])
+
+    def test_no_eligible_replacement_or_confirmed_next_opponent(self):
+        data, service, _ = prepared(self, absent="q", bench_position="RB", playoff_week_start=9,
+                                    slots=["QB", "RB", "FLEX", "FLEX", "BN"])
+        side = self.side(data, service)
+        absence = side["lineup_review"]["absence"]
+        self.assertFalse(absence["actionable"])
+        self.assertIn("No unlocked bench replacement", absence["reason"])
+        future = season_week_view(data, 9, service)
+        self.assertFalse(future["opponents_locked"])
+        self.assertEqual(future["groups"], {})
+        self.assertIn("Playoff opponents not established", http(self, data, service).get("/matchups?week=9").text)
+
     def test_canonical_nfl_team_aliases_preserve_game_lock_evidence(self):
         for canonical, source in (("LAR", "LA"), ("JAX", "JAC"), ("WAS", "WSH")):
             with self.subTest(canonical=canonical, source=source):

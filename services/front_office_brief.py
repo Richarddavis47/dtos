@@ -102,17 +102,31 @@ def prepared_first_action(data, roster_id, profile, reader, items):
     if team is None:
         return None
     week = data.get('week')
-    review, weeks = {}, None
-    if profile and league.get('status') == 'in_season' and type(week) is int:
+    review, weeks, matchup = {}, None, None
+    if league.get('status') == 'in_season' and type(week) is int:
         from services.matchup_season import season_week_view
         from src.core.intelligence.upcoming_byes import read_upcoming_byes
-        weeks = read_upcoming_byes(profile, league, team, players_fetched_at=data.get('players_fetched_at'))
-        if profile.get('lineup_review_schedule'):
+        if profile:
+            weeks = read_upcoming_byes(profile, league, team, players_fetched_at=data.get('players_fetched_at'))
+        if data.get('season_matchups') or (profile or {}).get('lineup_review_schedule'):
             view = season_week_view(data, week, reader, review_roster_id=roster_id)
-            side = next((side for group in view['groups'].values() for side in group
-                         if side['roster_id'] == roster_id), {})
-            review = side.get('lineup_review') or {}
-    return first_action(team, week, review, weeks, items)
+            for matchup_id, sides in view['groups'].items():
+                side = next((side for side in sides if side['roster_id'] == roster_id), None)
+                if side is not None:
+                    review, matchup = side.get('lineup_review') or {}, matchup_id
+                    break
+    absence = review.get('absence')
+    if absence and absence['actionable']:
+        return dict(title=f'Cover a Week {week} lineup absence', reason=absence['reason'],
+                    action='Review lineup', href=f'/matchups/{matchup}?week={week}',
+                    valid_until=absence['valid_until'], verified_at=absence['verified_at'])
+    priority = first_action(team, week, review, weeks, items)
+    if not absence:
+        return priority
+    if priority:
+        return {**priority, 'context': f'Week {week}: {absence["reason"]}'}
+    return dict(title=f'Week {week} lineup context', reason=absence['reason'],
+                action='Review matchup', href=f'/matchups/{matchup}?week={week}')
 
 
 def weekly_evidence_gap(diagnostic, week):
