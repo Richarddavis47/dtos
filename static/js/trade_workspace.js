@@ -1686,7 +1686,7 @@
             provenance = sourceProvenance(evidence, e.provenance);
             detail.append(provenance.summary);
           }
-          for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from usable cover.' : ' — availability uncertain.')));
+          for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from backup options.' : ' — availability uncertain.')));
           if (provenance) detail.append(provenance.detail);
         }
         out.append(detail);

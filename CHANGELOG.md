@@ -1,3 +1,9 @@
+## v1.22.99 / build 2314 — Plain-language specialist screens
+
+- Manager Grades shows when a saved grade was last calculated and whether a current calculation is ready.
+- Commissioner explains when a trade lacks long-term evidence and keeps its team evidence score under Details.
+- Analysis and Calibration explain which inputs are missing, delayed or comparable and preserve recorded zeroes.
+
 ## v1.22.98 / build 2313 — Actionable weekly guidance
 
 - Home and Front Office show a verified current-week replacement for a confirmed absence when both game locks and lineup eligibility support the move.

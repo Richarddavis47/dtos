@@ -16,6 +16,7 @@ from src.core.valuation.automation import calibration_report
 from src.core.valuation.config import DEFAULT_CONFIG, NORMALIZATION_VERSION
 from src.core.valuation.universe import ValuationUniverse
 from src.core.valuation_intelligence import valuation_intelligence_report
+from src.ui.customer_experience import readable_time, source_details
 
 EnsureFresh = Callable[[], Awaitable[None]]
 RequireData = Callable[[], dict[str, Any]]
@@ -239,37 +240,48 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
         async def brain_dashboard() -> HTMLResponse:
             await ensure_fresh()
             health = brain_service(require_data()).health()
-            health = {**health, "agreement": health.get("agreement") if health.get("agreement") is not None else "Unavailable"}
             migration = health["migration"]
-            body = f'''<p class="eyebrow">Canonical Intelligence</p><h2>DTOS Brain</h2><p class="muted">There is only one Brain. Every intelligence consumer reads the same synchronized, explainable snapshot.</p><div class="grid"><article class="card"><p class="muted">Assets</p><h2>{health["asset_count"]}</h2></article><article class="card"><p class="muted">Coverage</p><h2>{health["coverage"]}</h2></article><article class="card"><p class="muted">Confidence</p><h2>{health["confidence"]}</h2></article><article class="card"><p class="muted">Agreement</p><h2>{health["agreement"]}</h2></article></div><div class="card"><h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p></div><div class="card"><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]} · Generated {escape(str(health["generated_at"]))}</p></div>'''
-            return page("DTOS Brain", body)
+            evidence = _valuation_evidence(
+                health["asset_count"], health["status"] == "healthy", health["generated_at"],
+                health["coverage"], health["confidence"], health["agreement"],
+            )
+            details = source_details(f'''<h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]}</p>''', summary="Snapshot sources and calculations")
+            body = '<h2>Evidence for this league</h2>' + evidence + details
+            return page("Analysis tools", body)
 
         @root.get("/valuation/calibration", response_class=HTMLResponse, tags=["valuation"])
         async def valuation_calibration_dashboard() -> HTMLResponse:
             result = await calibration()
             intelligence_report = await intelligence()
             summary = result["summary"]
-            cards = "".join(
-                f'<article class="card"><p class="muted">{escape(label)}</p><h2>{escape(str(value))}</h2></article>'
-                for label, value in (
-                    ("Overall Calibration Score", summary["overall_calibration_score"]),
-                    ("Total Assets Audited", summary["total_assets_audited"]),
-                    ("Providers Available", summary["providers_available"]),
-                    ("Provider Freshness", summary["provider_freshness"]),
-                    ("Asset Integrity Score", f'{summary["asset_integrity_score"]}%'),
-                    ("Calibration Confidence", f'{summary["calibration_confidence"]}%'),
-                    ("High Priority Categories", summary["high_priority_categories"]),
-                    ("Active Recommendations", summary["active_recommendations"]),
-                )
+            comparable = summary.get("comparable_assets")
+            score = summary["overall_calibration_score"]
+            comparison = (f"{comparable} of {summary['total_assets_audited']} assets had comparable Market and DTOS values."
+                          if comparable is not None else "DTOS could not verify how many assets had comparable values.")
+            calibration_score = f"{score}/100" if score is not None else (
+                "No comparable Market and DTOS values" if comparable == 0 else "DTOS could not verify a calibration score.")
+            freshness = _calibration_freshness(result.get("freshness") or {}, summary.get("provider_freshness"))
+            cards = (_metric_card("Overall calibration score", calibration_score, comparison)
+                     + _metric_card("Data used for calibration", *freshness)
+                     + _metric_card("Healthy Market providers", summary["providers_available"],
+                                    "Providers with available prices and a ready source status."))
+            scoring_method = source_details(
+                "<p>The overall score subtracts the average absolute difference between comparable Market and DTOS values from 100, with a floor of zero.</p>"
+                + (f'<p>Calibration confidence · {summary["calibration_confidence"]}%. Average confidence of the comparable asset values.</p>'
+                   if comparable else '<p>Calibration confidence needs comparable asset values.</p>')
+                + f'<p>Asset integrity score · {summary["asset_integrity_score"]}%. Checks whether asset identities are unique and present.</p>'
+                + f'<p>{summary["high_priority_categories"]} high priority categories · {summary["active_recommendations"]} active recommendations.</p>',
+                summary="Calibration scoring and coverage",
             )
             category_rows = "".join(
-                f'<tr><td>{escape(row["category"])}</td><td>{row["assets_audited"]}</td><td>{row["comparable_assets"]}</td><td>{escape(str(row["median_difference_percent"] if row["median_difference_percent"] is not None else "Insufficient evidence"))}</td><td>{row["confidence"]}%</td><td>{escape(row["status"])}</td><td>{row["impact_score"]}</td></tr>'
+                f'<tr><td>{escape(row["category"])}</td><td>{row["assets_audited"]}</td><td>{row["comparable_assets"]}</td><td>{_display_metric(row["median_difference_percent"], "%", missing="No comparable values")}</td><td>{_display_metric(row["confidence"] if row["comparable_assets"] else None, "%", missing="No comparable values")}</td><td>{escape(row["status"])}</td><td>{row["impact_score"]}</td></tr>'
                 for row in result["category_health"]
             )
             recommendations = "".join(
-                f'<article class="card"><h3>{escape(row["title"])}</h3><p><b>{escape(row["status"])}</b> · Confidence {row["confidence"]}% · Impact {row["impact_score"]}</p><p>{escape(row["summary"])}</p><details><summary>Show Reasoning</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in row["evidence"])}</ul><p>{escape(row["explanation"])}</p></details></article>'
+                f'<article class="card"><h3>{escape(row["title"])}</h3><p><b>{escape(row["status"])}</b></p><p>{escape(row["summary"])}</p><details><summary>Show Reasoning</summary><p>Confidence {row["confidence"]}% · Average evidence confidence across comparable assets in this category. Impact score {row["impact_score"]}.</p><ul>{"".join(f"<li>{escape(item)}</li>" for item in row["evidence"])}</ul><p>{escape(row["explanation"])}</p></details></article>'
                 for row in result["recommendations"][:12]
-            ) or '<div class="card"><h3>No calibration required</h3><p>Current model evidence is within configured safety thresholds.</p></div>'
+            ) or ('<div class="card"><p>No calibration change was recommended for the values checked.</p></div>'
+                  if comparable else '<div class="card"><p>A calibration recommendation needs comparable Market and DTOS values.</p></div>')
             provider_report = await network()
             provider_rows = "".join(
                 f'<tr><td>{escape(row["provider_name"])}</td><td>{escape(row["evidence_category"])}</td>'
@@ -280,9 +292,19 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
                 f'<td>{escape(str(row.get("status_explanation") or "Awaiting background provider generation."))}</td></tr>'
                 for row in provider_report["providers"]
             )
-            intelligence_cards = "".join(f'<article class="card"><p class="muted">{escape(label)}</p><h2>{escape(str(value)) if value is not None else "Unavailable"}</h2></article>' for label, value in (("Evidence Coverage", intelligence_report["summary"].get("average_coverage", 0)), ("Confidence", intelligence_report["summary"].get("average_confidence", 0)), ("Agreement", intelligence_report["summary"].get("average_agreement")), ("Assets Evaluated", intelligence_report.get("asset_count", 0))))
+            evidence_summary = intelligence_report["summary"]
+            intelligence_cards = _valuation_evidence(
+                intelligence_report.get("asset_count", 0), intelligence_report.get("availability") == "available",
+                intelligence_report.get("generated_at"), evidence_summary.get("average_coverage"),
+                evidence_summary.get("average_confidence"), evidence_summary.get("average_agreement"),
+            )
             diagnostic_rows = "".join(f'<tr><td>{escape(name)}</td><td>{len(asset_ids)}</td></tr>' for name, asset_ids in sorted(intelligence_report["diagnostics"].items())) or '<tr><td>No diagnostics</td><td>0</td></tr>'
-            body = f'''<p class="eyebrow">Valuation Intelligence</p><h2>Evidence Intelligence Dashboard</h2><p class="muted">DTOS selects the best-supported, explainable valuation using independently weighted evidence. Coverage, confidence, and agreement remain distinct.</p><div class="grid">{intelligence_cards}</div><div class="card"><h3>Valuation Diagnostics</h3><table><thead><tr><th>Diagnostic</th><th>Assets</th></tr></thead><tbody>{diagnostic_rows}</tbody></table></div><h2>Automated Market Calibration</h2><p class="muted">Consensus is an input, not the answer. DTOS audits the full universe and changes only bounded model-level principles when every safety rail passes.</p><div class="grid">{cards}</div><div class="card"><h3>Market Intelligence Providers</h3><p class="muted">Market, expert, performance, league-local, and intrinsic evidence remain distinct. Correlated provider families count only once.</p><table><thead><tr><th>Provider</th><th>Category</th><th>Status</th><th>Records</th><th>Coverage</th><th>Identity</th><th>Reliability</th><th>Weight</th><th>Explanation</th></tr></thead><tbody>{provider_rows}</tbody></table></div><div class="card"><h3>Category Health</h3><table><thead><tr><th>Category</th><th>Audited</th><th>Comparable</th><th>Median Difference</th><th>Confidence</th><th>Status</th><th>Impact</th></tr></thead><tbody>{category_rows}</tbody></table></div><h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div><p class="muted">Last calibration: {escape(result["generated_at"])}</p>'''
+            provider_table = _details_table("Price sources and coverage", ("Provider", "Category", "Status", "Records", "Coverage", "Exact identity matches", "Reliability", "Weight", "Explanation"), provider_rows,
+                                            "Coverage shows how many assets have records from each source. Identity shows how often those records match an exact asset. Sources that share data count as one family.")
+            category_table = _details_table("Category comparisons", ("Category", "Audited", "Comparable", "Median difference", "Confidence", "Status", "Impact"), category_rows,
+                                            "Comparable assets have both values needed for the check. Confidence averages the evidence scores for those assets.")
+            diagnostics = _details_table("Valuation diagnostics", ("Diagnostic", "Assets"), diagnostic_rows)
+            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
             return page("Market Calibration Dashboard", body)
 
     @router.get("/assets")
@@ -329,6 +351,53 @@ def _intelligence_envelope(report: dict[str, Any], payload: dict[str, Any]) -> d
     return {key: report.get(key) for key in ("application_version", "application_build", "commit", "schema_version", "generated_at", "availability", "asset_count")} | payload
 
 
-def _display_metric(value: Any, suffix: str = "") -> str:
+def _display_metric(value: Any, suffix: str = "", *, missing: str = "No source figures recorded") -> str:
     """Format computed provider metrics without changing their canonical data."""
-    return "Pending" if value is None else f"{value}{suffix}"
+    return escape(missing if value is None else f"{value}{suffix}")
+
+
+def _metric_card(label, value, explanation):
+    return (f'<article class="card"><h3>{escape(label)}</h3>'
+            f'<p><b>{escape(str(value))}</b></p><p class="muted">{escape(explanation)}</p></article>')
+
+
+def _valuation_evidence(count, prepared, generated_at, coverage, confidence, agreement):
+    if not prepared:
+        return '<p>DTOS has not prepared a valuation evidence snapshot for this league.</p>'
+    date = escape(readable_time(generated_at))
+    if not count:
+        return f'<p>Last evidence snapshot · {date}. No assets were recorded.</p>'
+    cards = (
+        _metric_card("Evidence coverage", f"{coverage}/100" if coverage is not None else "Coverage could not be verified",
+                     "How many kinds of evidence and independent sources were available, averaged across the assets checked."),
+        _metric_card("Evidence confidence", f"{confidence}/100" if confidence is not None else "Confidence could not be verified",
+                     "Based on source reliability, recency, identity matches, coverage, sample size and any agreement."),
+        _metric_card("Source agreement", f"{agreement}/100" if agreement is not None else "No verified source comparison",
+                     "This compares prices from independent sources on the same basis. It needs at least two compatible sources for an asset."),
+    )
+    return f'<p>Assets checked · {count}<br>Evidence prepared · {date}</p><div class="grid">{"".join(cards)}</div>'
+
+
+def _calibration_freshness(freshness, status):
+    sleeper_sync = freshness.get("sleeper_sync_timestamp")
+    date = readable_time(sleeper_sync)
+    if status == "Partial":
+        reasons = " ".join(freshness.get("reasons") or ()) or "DTOS could not verify every source."
+        if sleeper_sync:
+            reasons += f" Last successful Sleeper update · {date}."
+        return "Some sources are delayed or failed", reasons
+    if status == "Provider Delayed":
+        return ("Uses an older Sleeper update", f"Last successful Sleeper update · {date}") if freshness.get("sleeper_data_age_hours") is not None else (
+            "Sleeper update time could not be verified", "DTOS could not confirm how recent the league data is.")
+    if status == "Current":
+        return "Recent league data", f"Last successful Sleeper update · {date}"
+    return "League data freshness could not be verified", "DTOS has no verified successful Sleeper update for this check."
+
+
+def _details_table(summary, headers, rows, description=""):
+    headings = "".join(f'<th scope="col">{escape(label)}</th>' for label in headers)
+    return source_details(
+        (f'<p>{escape(description)}</p>' if description else "")
+        + f'<div tabindex="0" role="region" aria-label="{escape(summary)}" style="overflow-x:auto;max-width:100%"><table><thead><tr>{headings}</tr></thead><tbody>{rows}</tbody></table></div>',
+        summary=summary,
+    )

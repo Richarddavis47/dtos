@@ -155,7 +155,7 @@ def player_summary(*, player_id: str, name: str, position: str | None, nfl_team:
     return f'<span class="player-summary"><span class="player-portrait">{image}<span class="player-headshot-fallback" aria-hidden="true">{escape(initials)}</span></span><span class="player-summary-copy"><b>{escape(name)}</b><span>{position_chip(position)}{escape(metadata or "Player details unavailable")}</span>{weekly}</span></span>'
 
 
-def recommendation_panel(*, title: str, recommendation: str, confidence: int, primary_reason: str, evidence: tuple[str, ...], expected_impact: str, action_label: str, action_href: str, limitations: tuple[str, ...] = ()) -> str:
+def recommendation_panel(*, title: str, recommendation: str, confidence: int, primary_reason: str, evidence: tuple[str, ...], expected_impact: str, action_label: str, action_href: str, limitations: tuple[str, ...] = (), confidence_details: str = "") -> str:
     originals = (title, recommendation, primary_reason, expected_impact)
     title, recommendation, primary_reason, expected_impact = (plain_reason(value) for value in originals)
     original_record = ("<h3>Original assessment record</h3>" + "".join(
@@ -168,4 +168,9 @@ def recommendation_panel(*, title: str, recommendation: str, confidence: int, pr
                    if primary_reason not in {title, recommendation} else '')
     risk_html = (f'<p class="ds-main-limitation"><b>Keep in mind:</b> {escape(plain_reason(limitations[0]))}</p>'
                  if limitations and plain_reason(limitations[0]) not in {title, recommendation, primary_reason} else '')
-    return f'''<article class="ds-recommendation" data-dtos-component="recommendation"><div><div class="ds-eyebrow">Recommendation</div><h2>{escape(title)}</h2><p>{escape(recommendation)}</p>{reason_html}{risk_html}{action_html}</div><div class="ds-confidence"><b>{confidence}%</b><span>Evidence confidence</span></div><details><summary>Detailed Evidence</summary>{original_record}<h3>Expected impact:</h3><p>{escape(expected_impact)}</p><h3>Supporting Evidence</h3><ul>{evidence_html}</ul><h3>Limitations</h3><ul>{limitations_html}</ul></details></article>'''
+    confidence_html = f'<div class="ds-confidence"><b>{confidence}%</b><span>Evidence confidence</span></div>'
+    confidence_note = ''
+    if confidence_details:
+        confidence_note = f'<h3>About the evidence score</h3><p>{confidence}% · {escape(confidence_details)}</p>'
+        confidence_html = ''
+    return f'''<article class="ds-recommendation" data-dtos-component="recommendation"><div><div class="ds-eyebrow">Recommendation</div><h2>{escape(title)}</h2><p>{escape(recommendation)}</p>{reason_html}{risk_html}{action_html}</div>{confidence_html}<details><summary>Detailed Evidence</summary>{confidence_note}{original_record}<h3>Expected impact:</h3><p>{escape(expected_impact)}</p><h3>Supporting Evidence</h3><ul>{evidence_html}</ul><h3>Limitations</h3><ul>{limitations_html}</ul></details></article>'''
