@@ -189,6 +189,8 @@ class TradeDecisionExperienceTests(unittest.TestCase):
             report["decision_context"]["verdict"], report["recommendation"]
         )
         self.assertIn(report["recommendation"], report["explanation_html"])
+        self.assertEqual(report["decision_context"]["verdict_change"]["action"], "revision")
+        self.assertIn("more valuable return", report["decision_context"]["verdict_change"]["change"])
         self.assertEqual(self.data, before)
         self.assertNotIn("will accept", report["explanation_html"].lower())
 
@@ -199,6 +201,10 @@ class TradeDecisionExperienceTests(unittest.TestCase):
         report = self.evaluate()["evaluation"]
         self.assertIn("Choose", report["decision_context"]["blocker"])
         self.assertIn("coverage", report["decision_context"]["blocker"])
+        change = report["decision_context"]["verdict_change"]
+        self.assertEqual(change["action"], "evidence")
+        self.assertIn("incomplete", change["issue"])
+        self.assertIn("goal", change["change"])
         self.assertEqual(report["market_evidence"]["availability"], "full")
 
     def test_production_source_identity_uses_facts_not_retrieval_only_clock(self):

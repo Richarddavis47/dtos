@@ -1,3 +1,8 @@
+## v1.22.101 / build 2316 — What would change a trade verdict
+
+- Trade Review explains which recorded cost, goal, or evidence gap is holding up an offer.
+- Better Offer previews show when a revision improves the other team’s projected lineup and whether a loss remains.
+
 ## v1.22.100 / build 2315 — Playoff readiness on Home
 
 - See your nearest playoff week, confirmed championship opponent or bye, and the next lineup review action on Home.

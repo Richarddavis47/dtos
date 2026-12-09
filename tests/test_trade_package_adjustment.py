@@ -228,6 +228,8 @@ class TradePackageAdjustmentTests(unittest.TestCase):
         self.assertEqual(dimensions['strategic_fit']['partner']['future_capital']['assessment']['net_market_value'], 211)
         self.assertEqual(dimensions['counterparty_plausibility']['reason_codes'], ['COUNTERPARTY_PACKAGE_COMPENSATION_UNESTABLISHED'])
         self.assertEqual(report['decision_context']['final_decision']['headline'], 'COUNTERPARTY LIMITED')
+        self.assertIn('Their projected lineup loses points', report['decision_context']['verdict_change']['issue'])
+        self.assertEqual(report['decision_context']['verdict_change']['action'], 'revision')
         self.assertFalse(report['generated_trade_eligible'])
         search = self.search()
         self.assertEqual(search['search_evidence']['full_evaluations'], 1)
@@ -407,6 +409,15 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                         result = page.locator('#trade-result')
                         section = result.locator('.tw-valuation-gauge + section')
                         section.wait_for()
+                        change = result.locator('.tw-verdict-change')
+                        expect(change.get_by_role('heading', name='What would change this?')).to_be_visible()
+                        if not rebuild:
+                            expect(change.get_by_text('Their projected lineup loses points', exact=False)).to_be_visible()
+                            details = change.get_by_text('Why this matters', exact=True)
+                            expect(change.get_by_text('Even totals alone', exact=False)).not_to_be_visible()
+                            details.press('Enter') if width == 1280 else details.tap()
+                            expect(change.get_by_text('Even totals alone', exact=False)).to_be_visible()
+                            details.press('Enter')
                         self.assertEqual(assessments[0][0], 200, assessments[0][1])
                         self.assertIn('Package adjustment', section.inner_text())
                         self.assertIn('Gives up Joe Burrow', section.inner_text())
@@ -441,6 +452,9 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                         revisions = result.locator('.tw-revision-grid article')
                         expect(revisions).to_have_count(2 if rebuild else 0)
                         if rebuild:
+                            for card in revisions.all():
+                                expect(card.get_by_text('their projected lineup improves by 2.95', exact=False)).to_be_visible()
+                                expect(card.get_by_text('still projects to lose 11.31', exact=False)).to_be_visible()
                             first_box, second_box = [row.bounding_box() for row in revisions.all()]
                             if width < 600:
                                 self.assertGreater(second_box['y'], first_box['y'] + first_box['height'])
@@ -451,6 +465,7 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             expect(result.locator('.tw-revision-grid')).to_contain_text('The tankers')
                         else:
                             expect(result.locator('.tw-better-offer')).to_contain_text('projected lineup loss')
+                            expect(result.locator('.tw-better-offer')).to_contain_text('No credible revision found')
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                         last = result.get_by_role('button', name='Use revision 2 in my draft')
                         if rebuild and width < 600:
@@ -476,6 +491,9 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             expect(page.locator('#calculator-sent')).to_contain_text('Bo Nix')
                             expect(page.locator('#calculator-received')).to_contain_text('Cam Skattebo')
                             self.assertEqual(len(requests), 2)
+                            self.assertEqual(len(assessments), 1)
+                            expect(result.locator('.tw-verdict-change')).to_contain_text('NOT REVALIDATED')
+                            expect(result.locator('.tw-better-offer')).to_have_count(0)
                         if width == 390 and rebuild:
                             revisions.filter(has=page.get_by_text('You receive: Joe Burrow', exact=True)).get_by_role(
                                 'button', name='Use revision').tap()

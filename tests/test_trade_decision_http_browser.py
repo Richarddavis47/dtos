@@ -197,6 +197,10 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
                 self.assertNotIn("Previous assessment", page.locator("#trade-result").inner_text())
                 report = self.responses[-1]["evaluation"]
                 self.assertIsNone(report["recommendation"])
+                verdict_change = page.locator("#trade-result .tw-verdict-change")
+                self.assertTrue(verdict_change.get_by_role("heading", name="What would change this?").is_visible())
+                self.assertIn("goal", verdict_change.inner_text())
+                self.assertEqual(verdict_change.get_by_role("button", name="Find a better deal for both teams").count(), 0)
                 self.assertEqual(report["market_evidence"]["sent"]["total"], 945)
                 self.assertEqual(report["market_evidence"]["received"]["total"], 929)
                 self.assertAlmostEqual(
