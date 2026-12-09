@@ -1,0 +1,37 @@
+{
+  "observed_at": "2026-12-09T05:38:24.628877+00:00",
+  "ready": {
+    "status": "ready",
+    "version": "1.22.98",
+    "build": 2313,
+    "deployment": {
+      "branch": "main",
+      "commit": "f15757281aca52bb737b0acefdff6657f47bdc3f",
+      "deployed_at": "2026-12-09T05:36:22.031967+00:00"
+    },
+    "reason": "Application ready."
+  },
+  "verified_tree": "d32bd368e356864652a7375cac3659d69affc5ee",
+  "checks": [
+    {
+      "path": "/welcome",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/account/sign-in",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "path": "/api/trades/workspace?front_office=1",
+      "status": 401,
+      "expected": 401
+    },
+    {
+      "path": "/api/trades/home-opportunities?front_office=1",
+      "status": 401,
+      "expected": 401
+    }
+  ]
+}
