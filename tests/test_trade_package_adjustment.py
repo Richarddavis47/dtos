@@ -463,9 +463,46 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             expect(result.locator('.tw-revision-grid')).to_contain_text('Why it may help them')
                             expect(result.locator('.tw-revision-grid')).to_contain_text('Your cost or risk')
                             expect(result.locator('.tw-revision-grid')).to_contain_text('The tankers')
+                            comparison = page.locator('#trade-comparison')
+                            post_counts = len(requests), len(assessments), len(generated)
+                            draft_before = [page.locator('#calculator-' + side).inner_text() for side in ('sent', 'received')]
+                            workspace_before = page.evaluate('JSON.stringify(sessionStorage)')
+                            for index, card in enumerate(revisions.all()):
+                                compare = card.get_by_role('button', name='Compare with original')
+                                if width < 600:
+                                    self.assertTrue(fully_reachable(compare))
+                                    compare.tap()
+                                else:
+                                    compare.press('Enter')
+                                expect(comparison.get_by_role('heading', name='Compare original and revision')).to_be_focused()
+                                original = requests[-1][1]['original_proposal']
+                                revised = requests[-1][1]['results'][index]['proposal']
+                                for side in ('assets_sent', 'assets_received'):
+                                    delta = set(original[side]).symmetric_difference(revised[side])
+                                    for asset_id in delta:
+                                        expect(comparison.get_by_role('list', name='Exact asset changes').get_by_text(
+                                            'Exact asset: ' + asset_id, exact=True)).to_be_visible()
+                                expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('-20.05')
+                                expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('Withheld')
+                                expect(comparison.get_by_role('row', name='Your rest of season', exact=False)).to_contain_text('13, 14, 15')
+                                expect(comparison.get_by_role('row', name='Their rest of season', exact=False)).to_contain_text('provisional')
+                                expect(comparison).to_contain_text('material projected lineup loss')
+                                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                                if index == 0 and (directory := os.environ.get('DTOS_REVISION_COMPARISON_EVIDENCE')):
+                                    folder = Path(directory)
+                                    folder.mkdir(parents=True, exist_ok=True)
+                                    comparison.screenshot(path=str(folder / f'original-versus-revision-{width}.png'))
+                                    (folder / f'original-versus-revision-{width}.txt').write_text(comparison.inner_text())
+                                comparison.get_by_role('button', name='Back to Trade Review').click()
+                                expect(comparison).to_be_hidden()
+                                expect(compare).to_be_focused()
+                            self.assertEqual((len(requests), len(assessments), len(generated)), post_counts)
+                            self.assertEqual([page.locator('#calculator-' + side).inner_text() for side in ('sent', 'received')], draft_before)
+                            self.assertEqual(page.evaluate('JSON.stringify(sessionStorage)'), workspace_before)
                         else:
                             expect(result.locator('.tw-better-offer')).to_contain_text('projected lineup loss')
                             expect(result.locator('.tw-better-offer')).to_contain_text('No credible revision found')
+                            expect(result.get_by_role('button', name='Compare with original')).to_have_count(0)
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                         last = result.get_by_role('button', name='Use revision 2 in my draft')
                         if rebuild and width < 600:

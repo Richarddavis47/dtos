@@ -1196,6 +1196,90 @@
       box.append(load);
     } catch (_) { status.textContent = 'Saved offer unavailable in this league. Your draft is intact.'; }
   }
+  function comparisonEntry(row, context, pin = false, revisionPair = false) {
+    const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
+    const targetId = context?.identity?.tradeForTarget;
+    if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return null;
+    const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
+    // Keep exact source order and names; no current quote is substituted for
+    // the neutral/personal values admitted in this completed assessment.
+    const assets = {}, retained = Boolean(contextQualification(context, p));
+    const recorded = row.proposal_presentation || p.preview_presentation;
+    for (const [side, ids] of [['sent', p.assets_sent], ['received', p.assets_received]]) {
+      if (ids.length > 32 || ids.some(id => typeof id !== 'string' || id.length > 256)) {
+        return null;
+      }
+      assets[side] = ids.map(id => {
+        if (retained) {
+          // Recorded comparisons cannot borrow today's player/franchise names.
+          // Legacy records keep exact IDs when no original labels survived.
+          const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
+          return {id, label: packageText([id], presented, true).slice(0,512)};
+        }
+        const a = asset(id);
+        const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
+        const pick = a?.kind === 'pick' ? [
+          a.season + ' round ' + a.round,
+          'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
+          fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
+        ] : [];
+        const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
+        return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
+      });
+    }
+    const depth = {}, capacity = {};
+    for (const side of ['active', 'partner']) {
+      const profile = e.dimensions?.strategic_fit?.[side] || {};
+      // Reuse the existing producer's reserve paragraphs, not a new injury,
+      // replacement or positional model. Full original summaries stay below.
+      const summary = side === 'active' ? d.your_side_summary : d.their_side_summary;
+      const lines = (summary || '').split('\n').filter(line => /reserve|replacement|depth/i.test(line));
+      depth[side] = lines.join(' ') || 'Complete reserve-depth consequences are unavailable in this recorded assessment; missing evidence is not zero.';
+      capacity[side] = profile.roster_capacity?.additional_spots_to_resolve ?? null;
+    }
+    const evidence = e.market_evidence || {}, personal = e.personal_value_evidence || {};
+    const entry = {schema: 1, id: e.provenance.evaluation_id + ':' + JSON.stringify([p.assets_sent, p.assets_received]),
+      scope: comparisonScope(), baseline: {league: inputs.league_id, roster: inputs.active_roster_id,
+        ownership: context?.identity?.ownership, lineup: d.lineup_source_generation,
+        season: projection.season, week: projection.week, scoring: projection.scoring_profile_id,
+        projection: inputs.projection_generation === projection.generation ? projection.generation : null,
+        provider: projection.canonical_provider},
+      assets, context, proposal: {active_roster_id: active, partner_roster_id: p.partner_roster_id,
+        assets_sent: [...p.assets_sent], assets_received: [...p.assets_received]},
+      summary: {verdict: finalVerdict(e), strategy: context?.identity?.strategy,
+        partner: context?.identity?.counterparty || (retained ? 'Franchise #' + p.partner_roster_id + ' · recorded name unavailable' : team(p.partner_roster_id)?.team_name || 'Franchise identity unavailable'),
+        mode: e.personalization?.mode || 'neutral', method: e.personalization?.method || null,
+        personalContext: {revision: e.personalization?.revision, market: e.personalization?.market_generation,
+          baseline: e.personalization?.baseline_generation, method: e.personalization?.method},
+        methodLabel: e.personalization?.method === 'personal-relative-priced-order-v1' ? 'Relative priced order' :
+          e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'Custom method not retained',
+        acquisition: boundedEvidence(context?.acquisition_comparison),
+        neutral: {availability: evidence.availability, sent: evidence.sent?.total, received: evidence.received?.total},
+        personal: {availability: personal.availability, sent: personal.sent?.total, received: personal.received?.total},
+        lineup: d.lineup_comparisons.current_week || {}, depth, capacity,
+        cost: d.main_cost || e.major_drawback || 'The main cost is not established in this assessment.',
+        partnerReason: d.partner_summary || 'Supported counterparty motivation is unavailable.',
+        conditions: d.decision_conditions || 'Manager motivation and acceptance are not established by this comparison.',
+        limitation: d.limitation || d.qualification || null}};
+    if (pin) {
+      entry.target = assets.received.find(row => row.id === targetId);
+      entry.summary.partnerVerdict = e.dimensions?.counterparty_plausibility?.assessment || null;
+      entry.summary.windows = Object.fromEntries(window.DTOSOfferComparison.windows.map(([key]) => {
+        const row = d.lineup_comparisons[key] || {};
+        return [key, {state: row.state, weeks: row.weeks?.slice(0, 32), pre_total: row.pre_total,
+          post_total: row.post_total, delta: row.delta, subtotal: row.subtotal,
+          comparable_weeks: row.comparable_weeks?.slice(0, 32)}];
+      }));
+    }
+    if (revisionPair) {
+      entry.summary.strategy = d.strategy?.resolved || entry.summary.strategy;
+      entry.summary.stale = retained ? contextQualification(context, p) : null;
+      entry.summary.partnerLoss = e.dimensions?.strategic_fit?.partner?.production_evidence?.material_loss === true;
+      entry.summary.partnerWeek = d.partner_lineup_comparisons.current_week || {};
+      entry.summary.remaining = d.remaining_lineup_points?.sides;
+    }
+    return JSON.parse(JSON.stringify(entry));
+  }
   function addComparisonControl(target, row, context, pin = false, save = false) {
     const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
     if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return;
@@ -1206,79 +1290,11 @@
     button.type = 'button'; button.className = pin ? 'tw-cross-pin' : 'tw-compare-add';
     button.onclick = async () => {
       if (!comparison) return;
-      const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
-      // Keep exact source order and names; no current quote is substituted for
-      // the neutral/personal values admitted in this completed assessment.
-      const assets = {}, retained = Boolean(contextQualification(context, p));
-      const recorded = row.proposal_presentation || p.preview_presentation;
-      for (const [side, ids] of [['sent', p.assets_sent], ['received', p.assets_received]]) {
-        if (ids.length > 32 || ids.some(id => typeof id !== 'string' || id.length > 256)) {
-          button.after(node('p', 'This package exceeds the bounded comparison size. Its original offer remains available.')); return;
-        }
-        assets[side] = ids.map(id => {
-          if (retained) {
-            // Recorded comparisons cannot borrow today's player/franchise names.
-            // Legacy records keep exact IDs when no original labels survived.
-            const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
-            return {id, label: packageText([id], presented, true).slice(0,512)};
-          }
-          const a = asset(id);
-          const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
-          const pick = a?.kind === 'pick' ? [
-            a.season + ' round ' + a.round,
-            'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
-            fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
-          ] : [];
-          const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
-          return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
-        });
+      const snapshot = comparisonEntry(row, context, pin);
+      if (!snapshot) {
+        button.after(node('p', 'This package exceeds the bounded comparison size. Its original offer remains available.'));
+        return;
       }
-      const depth = {}, capacity = {};
-      for (const side of ['active', 'partner']) {
-        const profile = e.dimensions?.strategic_fit?.[side] || {};
-        // Reuse the existing producer's reserve paragraphs, not a new injury,
-        // replacement or positional model. Full original summaries stay below.
-        const summary = side === 'active' ? d.your_side_summary : d.their_side_summary;
-        const lines = (summary || '').split('\n').filter(line => /reserve|replacement|depth/i.test(line));
-        depth[side] = lines.join(' ') || 'Complete reserve-depth consequences are unavailable in this recorded assessment; missing evidence is not zero.';
-        capacity[side] = profile.roster_capacity?.additional_spots_to_resolve ?? null;
-      }
-      const evidence = e.market_evidence || {}, personal = e.personal_value_evidence || {};
-      const entry = {schema: 1, id: e.provenance.evaluation_id + ':' + JSON.stringify([p.assets_sent, p.assets_received]),
-        scope: comparisonScope(), baseline: {league: inputs.league_id, roster: inputs.active_roster_id,
-          ownership: context?.identity?.ownership, lineup: d.lineup_source_generation,
-          season: projection.season, week: projection.week, scoring: projection.scoring_profile_id,
-          projection: inputs.projection_generation === projection.generation ? projection.generation : null,
-          provider: projection.canonical_provider},
-        assets, context, proposal: {active_roster_id: active, partner_roster_id: p.partner_roster_id,
-          assets_sent: [...p.assets_sent], assets_received: [...p.assets_received]},
-        summary: {verdict: finalVerdict(e), strategy: context?.identity?.strategy,
-          partner: context?.identity?.counterparty || (retained ? 'Franchise #' + p.partner_roster_id + ' · recorded name unavailable' : team(p.partner_roster_id)?.team_name || 'Franchise identity unavailable'),
-          mode: e.personalization?.mode || 'neutral', method: e.personalization?.method || null,
-          personalContext: {revision: e.personalization?.revision, market: e.personalization?.market_generation,
-            baseline: e.personalization?.baseline_generation, method: e.personalization?.method},
-          methodLabel: e.personalization?.method === 'personal-relative-priced-order-v1' ? 'Relative priced order' :
-            e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'Custom method not retained',
-          acquisition: boundedEvidence(context?.acquisition_comparison),
-          neutral: {availability: evidence.availability, sent: evidence.sent?.total, received: evidence.received?.total},
-          personal: {availability: personal.availability, sent: personal.sent?.total, received: personal.received?.total},
-          lineup: d.lineup_comparisons.current_week || {}, depth, capacity,
-          cost: d.main_cost || e.major_drawback || 'The main cost is not established in this assessment.',
-          partnerReason: d.partner_summary || 'Supported counterparty motivation is unavailable.',
-          conditions: d.decision_conditions || 'Manager motivation and acceptance are not established by this comparison.',
-          limitation: d.limitation || d.qualification || null}};
-      if (pin) {
-        entry.target = assets.received.find(row => row.id === targetId);
-        entry.summary.partnerVerdict = e.dimensions?.counterparty_plausibility?.assessment || null;
-        entry.summary.windows = Object.fromEntries(window.DTOSOfferComparison.windows.map(([key]) => {
-          const row = d.lineup_comparisons[key] || {};
-          return [key, {state: row.state, weeks: row.weeks?.slice(0, 32), pre_total: row.pre_total,
-            post_total: row.post_total, delta: row.delta, subtotal: row.subtotal,
-            comparable_weeks: row.comparable_weeks?.slice(0, 32)}];
-        }));
-      }
-      // Later draft edits must not mutate an original selected assessment.
-      const snapshot = JSON.parse(JSON.stringify(entry));
       if (save) {
         snapshot.tradeProtections = context.identity?.tradeProtections || null;
         button.disabled = true;
@@ -1853,7 +1869,19 @@
               return report('The draft or its evidence changed. Check this exact offer again before choosing a revision.', 'stale');
             openOffer(row);
           };
-          card.append(use); results.append(card);
+          const compare = node('button', 'Compare with original', 'ds-action');
+          compare.type = 'button';
+          compare.onclick = () => {
+            if (revision !== started || !comparison) return;
+            const revisionContext = assessmentContext(row);
+            const entries = [
+              comparisonEntry({proposal: original, evaluation, proposal_presentation: context?.proposal_presentation}, context, false, true),
+              comparisonEntry(row, revisionContext, false, true),
+            ];
+            if (!comparison.openRevision(entries, compare))
+              report('The recorded assessments cannot be opened in this comparison. Your draft is intact.', 'comparison-unavailable');
+          };
+          card.append(compare, use); results.append(card);
         }
         results.hidden = false;
         report(`${body.results.length === 1 ? 'One revision' : 'Two revisions'} passed checks for both teams. Your draft is intact.`, 'complete');

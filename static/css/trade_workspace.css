@@ -203,3 +203,14 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
 .tw-related-offers{min-width:0;overflow-wrap:anywhere}
 
 .tw-timing-note { display: block; margin-block: .4rem; }
+.tw-revision-table{table-layout:fixed;overflow-wrap:anywhere}
+.tw-revision-table caption{text-align:start}
+.tw-revision-column{display:none}
+@media(min-width:701px){.tw-revision-comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){
+  .tw-revision-table,.tw-revision-table tbody,.tw-revision-table caption{display:block}
+  .tw-revision-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tw-revision-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.5rem}
+  .tw-revision-table tbody th,.tw-revision-table td:last-child{grid-column:1/-1}
+  .tw-revision-column{display:block;color:var(--muted);font-size:.85em;margin-bottom:.15rem}
+}
