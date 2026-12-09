@@ -67,6 +67,7 @@
       const key = Object.keys(keys).find(key => entries.some(entry => entry.baseline[key] !== first.baseline[key]));
       return stop('incompatible', 'Offers use different ' + keys[key] + '; they cannot share a lineup comparison.');
     }
+    if (window === null) return {supported: true, state: 'recorded'};
     const periods = entries.map(entry => selectedPeriod(entry, window) || {});
     const weeks = periods[0].weeks;
     if (periods.some(row => JSON.stringify(row.weeks) !== JSON.stringify(weeks)))
@@ -216,7 +217,7 @@
   }
   function create(options) {
     const {node, points, market, panel, tray, getEntries, setEntries, environment, details} = options;
-    let returnFocus = null, returnScroll = 0, comparisonWindow = 'current_week';
+    let returnFocus = null, returnScroll = 0, comparisonWindow = 'current_week', revisionRows = null;
     const targetLabel = row => row.target?.label;
     const targetComparison = rows => rows.some(targetLabel);
     const entries = () => getEntries().filter(row => wellFormed(row) && sameScope(row, environment().scope)).slice(0, 2);
@@ -305,6 +306,7 @@
       return out;
     }
     function close() {
+      revisionRows = null;
       panel.hidden = true;
       window.scrollTo({top: returnScroll, behavior: 'instant'});
       const focus = returnFocus?.isConnected ? returnFocus : tray.querySelector('button');
@@ -319,6 +321,8 @@
         node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ')
           + change.item.label + ' · Exact asset ' + change.item.id));
       const a = before.summary, b = after.summary;
+      if (rows.some(row => row.retained || row.context?.restored))
+        return {state: 'stale', reason: 'At least one offer uses a saved evaluation that has not been revalidated.'};
       if (a.strategy === b.strategy && comparison.supported) {
         const delta = selectedPeriod(after, window).delta - selectedPeriod(before, window).delta;
         section.append(node('p', 'Your lineup impact · ' + (delta === 0 ? 'unchanged' : signed(delta) + ' projected points') +
@@ -407,8 +411,138 @@
       panel.append(cards);
       if (rows.length === 1) panel.append(node('p', 'Choose another target, then pin a completed offer to compare both.'));
     }
+    function packageChanges(before, after) {
+      const list = node('ul');
+      list.setAttribute('aria-label', 'Exact asset changes');
+      for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
+        for (const [verb, current, other] of [['Add', after, before], ['Remove', before, after]]) {
+          for (const item of current.assets[side].filter(item => !other.assets[side].some(previous => previous.id === item.id))) {
+            const line = node('li', title + ' · ' + verb + ' ' + item.label);
+            line.append(node('small', 'Exact asset: ' + item.id)); list.append(line);
+          }
+        }
+      }
+      return list.childElementCount ? list : node('p', 'The recorded packages contain the same assets.');
+    }
+
+    function revisionCompatibility(rows) {
+      const [before, after] = rows;
+      const a = before.summary, b = after.summary;
+      if (rows.some(row => row.retained || row.context?.restored))
+        return {state: 'stale', reason: 'At least one offer uses a saved evaluation that has not been revalidated.'};
+      if (a.mode !== b.mode || a.method !== b.method)
+        return {state: 'incompatible', reason: 'The offers use different valuation modes or methods.'};
+      if ((a.strategy || '') !== (b.strategy || ''))
+        return {state: 'incompatible', reason: 'The offers were evaluated for different goals.'};
+      const assessedWeeks = row => ['active', 'partner'].map(side =>
+        row.context?.evaluation?.decision_context?.lineup_timing?.sides?.[side]?.week ??
+        row.summary[side === 'active' ? 'lineup' : 'partnerWeek']?.weeks?.[0] ?? row.baseline?.week);
+      if (JSON.stringify(assessedWeeks(before)) !== JSON.stringify(assessedWeeks(after)))
+        return {state: 'incompatible', reason: 'The offers use different first assessed weeks.'};
+      const evidence = rows.map(row => row.context?.evaluation?.provenance?.inputs || {});
+      if (['market_generation', 'historical_generation'].some(key => evidence[0][key] !== evidence[1][key]))
+        return {state: 'incompatible', reason: 'The offers use different prepared Market or manager-history evidence.'};
+      return compatibility(rows, environment(), null);
+    }
+
+    function revisionPeriod(entry, side, future) {
+      if (future) {
+        const row = entry.summary.remaining?.[side];
+        const weeks = row?.compared;
+        if (!weeks?.length || !number(row.subtotal)) return {text: 'No comparable later weeks recorded'};
+        const complete = row.calendar_complete && row.weeks.length === weeks.length;
+        return {value: row.subtotal, weeks, start: row.selected_week, comparable: complete && !row.provisional,
+          text: signed(row.subtotal) + ' · Weeks ' + weeks.join(', ') +
+            (complete ? '' : ' · partial total') + (row.provisional ? ' · provisional' : '')};
+      }
+      const row = side === 'active' ? entry.summary.lineup : entry.summary.partnerWeek;
+      const weeks = row?.weeks;
+      if (!weeks?.length || !number(row.delta) || !['supported', 'provisional'].includes(row.state))
+        return {text: weeks?.length ? 'Week ' + weeks.join(', ') + ' · no verified projection change' : 'No verified week or projection change'};
+      const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.[side];
+      const selected = timing ? timing.week : entry.baseline.week;
+      return {value: row.delta, weeks, before: row.pre_total,
+        comparable: row.state === 'supported' && weeks.length === 1 && String(weeks[0]) === String(selected) &&
+          [row.pre_total, row.post_total].every(number) && Math.abs(row.post_total - row.pre_total - row.delta) <= 1e-8,
+        text: signed(row.delta) + ' · Week ' + weeks.join(', ') + (row.state === 'provisional' ? ' · provisional' : '')};
+    }
+
+    function renderRevision() {
+      const rows = revisionRows;
+      const [before, after] = rows;
+      const state = revisionCompatibility(rows);
+      const heading = node('h3', 'Compare original and revision');
+      heading.id = 'trade-comparison-heading'; heading.tabIndex = -1;
+      panel.dataset.comparisonState = state.state;
+      panel.append(heading, button('Back to Trade Review', close), node('h4', 'Package changes'), packageChanges(before, after));
+      if (!state.supported) panel.append(node('p', state.reason + ' Each offer’s recorded figures are shown separately.', 'tw-drawback'));
+      const table = node('table', null, 'tw-projected-table tw-revision-table');
+      table.setAttribute('role', 'table');
+      table.append(node('caption', 'Recorded verdict, value and projected points'));
+      const thead = node('thead'), labels = node('tr'), tbody = node('tbody');
+      thead.setAttribute('role', 'rowgroup'); tbody.setAttribute('role', 'rowgroup');
+      labels.setAttribute('role', 'row');
+      const columns = ['Original', 'Revision', 'Change'];
+      for (const label of ['Measure', ...columns]) {
+        const th = node('th', label); th.scope = 'col'; th.setAttribute('role', 'columnheader'); labels.append(th);
+      }
+      thead.append(labels); table.append(thead, tbody);
+      const add = (label, ...values) => {
+        const row = node('tr'), th = node('th', label); th.scope = 'row';
+        row.setAttribute('role', 'row'); th.setAttribute('role', 'rowheader');
+        row.append(th);
+        values.forEach((value, index) => {
+          const cell = node('td'); cell.setAttribute('role', 'cell');
+          const mobileLabel = node('span', columns[index], 'tw-revision-column');
+          mobileLabel.setAttribute('aria-hidden', 'true');
+          cell.append(mobileLabel, document.createTextNode(value)); row.append(cell);
+        });
+        tbody.append(row);
+      };
+      for (const [index, row] of rows.entries()) {
+        const method = row.summary.mode === 'custom' ? 'Custom DTOS · ' + row.summary.methodLabel : 'Neutral Market';
+        panel.append(node('small', (index ? 'Revision' : 'Original') + ' · ' + (row.summary.strategy || 'Goal not recorded') +
+          ' · ' + method + (row.summary.stale || row.context?.restored || row.retained ? ' · NOT REVALIDATED' : '')));
+      }
+      const [a, b] = rows.map(row => row.summary);
+      add('Verdict', a.verdict, b.verdict, state.supported ? (a.verdict === b.verdict ? 'Unchanged' : 'Changed') : 'Withheld');
+      const comparisons = rows.map(row => row.summary.mode === 'custom' ? row.summary.personal : row.summary.neutral);
+      const net = comparisons.map(value => value?.availability === 'full' && [value.sent, value.received].every(number) ?
+        value.received - value.sent : null);
+      add('Package value', ...comparisons.map(value => value?.availability === 'full' && [value.sent, value.received].every(number) ?
+        market(value.sent) + ' sent / ' + market(value.received) + ' received' : 'Incomplete value'),
+        state.supported && net.every(number) ? signed(net[1] - net[0]) + ' net · ' +
+          (Math.abs(net[1]) < Math.abs(net[0]) ? 'Closer to even' :
+            Math.abs(net[1]) > Math.abs(net[0]) ? 'Farther from even' : 'Same gap') : 'Withheld');
+      let shared = false, incomplete = false;
+      for (const future of [false, true]) {
+        for (const [side, title] of [['active', 'Your'], ['partner', 'Their']]) {
+          const [first, second] = rows.map(row => revisionPeriod(row, side, future));
+          const compatible = state.supported && first.comparable && second.comparable && first.before === second.before &&
+            first.start === second.start && JSON.stringify(first.weeks) === JSON.stringify(second.weeks);
+          shared ||= compatible && side === 'active';
+          incomplete ||= !compatible;
+          add(title + (future ? ' rest of season' : ' assessed week'), first.text, second.text,
+            compatible ? signed(second.value - first.value) + ' pts' : 'Withheld');
+        }
+      }
+      panel.append(table, node('p', shared ? 'Keep your roster · 0.00 trade-related change in comparable periods.' :
+        'Keep your roster · a shared projected comparison is unavailable.'));
+      if (state.supported && incomplete)
+        panel.append(node('p', 'A projected change requires complete, nonprovisional figures for matching weeks and the same roster.'));
+      if (state.supported && a.partnerLoss && b.partnerLoss)
+        panel.append(node('p', 'Both offers still carry a material projected lineup loss for the other team.'));
+      else if (b.partnerLoss) panel.append(node('p', 'The revision still carries a material projected lineup loss for the other team.'));
+      const detailsPanel = node('details'); detailsPanel.append(node('summary', 'Original packages and assessment details'));
+      const grid = node('div', null, 'tw-comparison-grid tw-revision-comparison-grid');
+      rows.forEach((row, index) => grid.append(offer(row, index, {supported: false}, true)));
+      detailsPanel.append(grid); panel.append(detailsPanel);
+    }
+
     function render() {
-      const rows = entries(), result = compatibility(rows, environment()); panel.replaceChildren();
+      panel.replaceChildren();
+      if (revisionRows) { renderRevision(); return; }
+      const rows = entries(), result = compatibility(rows, environment());
       const heading = node('h3', 'Compare with keeping your roster'); heading.tabIndex = -1; heading.id = 'trade-comparison-heading';
       if (targetComparison(rows)) { renderTargets(rows, heading); return; }
       panel.append(heading, button('Return to my offer or draft', close), node('p', result.reason, result.supported ? '' : 'tw-drawback'));
@@ -428,14 +562,24 @@
       grid.append(keep); rows.forEach((row, i) => grid.append(offer(row, i, result))); panel.append(grid);
       if (!rows.length) panel.append(node('p', 'Add a completed assessment from this Trade workspace. Your draft has not changed.'));
     }
-    function open() {
-      returnFocus = document.activeElement; returnScroll = window.scrollY;
+    function open(source = document.activeElement) {
+      returnFocus = source; returnScroll = window.scrollY;
       render(); panel.hidden = false;
       panel.querySelector('h3').focus({preventScroll: true}); panel.scrollIntoView({block: 'start'});
     }
+    function openRevision(rows, source) {
+      const scope = environment().scope;
+      if (rows.length !== 2 || rows.some(row => !wellFormed(row) || !sameScope(row, scope) ||
+          row.proposal?.active_roster_id !== scope.roster || !known(row.proposal?.partner_roster_id) ||
+          JSON.stringify(row).length > 100000) || rows[0].proposal.partner_roster_id !== rows[1].proposal.partner_roster_id ||
+          rows[0].id === rows[1].id) return false;
+      revisionRows = rows; open(source); return true;
+    }
+    function openSelected() { revisionRows = null; open(); }
     function refresh() {
+      if (revisionRows && !returnFocus?.isConnected) close();
       const rows = entries(); tray.hidden = !rows.length; tray.replaceChildren();
-      tray.append(node('span', rows.length + ' of 2 offers selected. '), button('Compare selected offers', open));
+      tray.append(node('span', rows.length + ' of 2 offers selected. '), button('Compare selected offers', openSelected));
       if (targetComparison(rows)) {
         tray.append(node('p', 'Pinned: ' + rows.map(row => targetLabel(row) || row.summary.partner).join(' · ')),
           options.targetChooser());
@@ -449,13 +593,13 @@
       if (!wellFormed(entry) || !sameScope(entry, environment().scope) || JSON.stringify(entry).length > 100000) return false;
       const nearby = () => {
         source.parentElement.querySelector('.tw-compare-open')?.remove();
-        const action = button('Open comparison', open); action.className = 'tw-compare-open'; source.after(action);
+        const action = button('Open comparison', openSelected); action.className = 'tw-compare-open'; source.after(action);
       };
       const rows = entries();
       const selected = rows.findIndex(row => row.id === entry.id);
       if (selected !== -1) {
         if (entry.context?.stale_reason || (entry.target && !rows[selected].target)) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
-        else open();
+        else openSelected();
         return true;
       }
       if (rows.length < 2) { save([...rows, entry]); nearby(); return true; }
@@ -466,7 +610,7 @@
       choices.append(button('Keep both selected offers', () => choices.remove())); source.after(choices); return true;
     }
     refresh();
-    return {add, refresh, open};
+    return {add, refresh, open: openSelected, openRevision};
   }
   const api = {recordedPeriod, tradeIdeaKey, addedPick, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

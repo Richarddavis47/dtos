@@ -1,3 +1,8 @@
+## v1.22.102 / build 2317 — Compare an offer with its revision
+
+- Compare exact asset changes, recorded verdicts, Market values and both teams’ projected lineup effects from Better Offer.
+- See each offer’s recorded figures when a direct comparison is unsupported. Return to Review with your draft intact.
+
 ## v1.22.101 / build 2316 — What would change a trade verdict
 
 - Trade Review explains which recorded cost, goal, or evidence gap is holding up an offer.
