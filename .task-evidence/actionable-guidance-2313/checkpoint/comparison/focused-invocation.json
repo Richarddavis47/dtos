@@ -1,7 +1,7 @@
 {
   "source": {
-    "candidate": "60e4ef421910a607dea3871056c1accf4e21506c",
-    "tree": "9a8c24a0847a74f7558e2e469cfea5e0e9b18348",
+    "candidate": "328449424282a59ef87e86f2c0c0d4ccf7e9796b",
+    "tree": "d32bd368e356864652a7375cac3659d69affc5ee",
     "baseline": "8090ff950940c98a5de4f4da9abaa84e227975b4",
     "baseline_tree": "8f3ac5fb40f5eecfd3c2338dd703f87f160cd6f5",
     "branch": "feat/actionable-guidance-2313",
@@ -31,9 +31,9 @@
     "-e",
     "NODE_OPTIONS=--max-old-space-size=256",
     "-e",
-    "DTOS_EXPECTED_HEAD=60e4ef421910a607dea3871056c1accf4e21506c",
+    "DTOS_EXPECTED_HEAD=328449424282a59ef87e86f2c0c0d4ccf7e9796b",
     "-e",
-    "DTOS_EXPECTED_TREE=9a8c24a0847a74f7558e2e469cfea5e0e9b18348",
+    "DTOS_EXPECTED_TREE=d32bd368e356864652a7375cac3659d69affc5ee",
     "-e",
     "GIT_CONFIG_COUNT=1",
     "-e",
@@ -43,11 +43,11 @@
     "-v",
     "/workspace/dtos:/app:ro",
     "-v",
-    "/tmp/dtos-2313-supp-validation-19zff3e5:/app/.validation",
+    "/tmp/dtos-2313-supp-validation-4dgw5ogs:/app/.validation",
     "-v",
     "/workspace/release2313/release:/evidence",
     "-v",
-    "/dev/shm/dtos-2313-supplemental-z42gdd8w:/tmp",
+    "/dev/shm/dtos-2313-supplemental-ftshxp1f:/tmp",
     "--workdir",
     "/app",
     "-e",
@@ -65,7 +65,8 @@
     "tests.test_trade_actionable_week",
     "tests.test_customer_specialist_presentation",
     "tests.test_home_opportunity_integrity",
-    "tests.test_player_week_reasons"
+    "tests.test_player_week_reasons",
+    "tests.test_fois_navigation_reliability.WorkerTimeoutReliabilityTests.test_cancellation_during_submission_drains_handle_then_stops_writer"
   ],
   "limit_bytes": 2147483648,
   "network": "none"
