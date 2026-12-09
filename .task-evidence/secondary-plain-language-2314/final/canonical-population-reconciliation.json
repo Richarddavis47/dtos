@@ -1,0 +1,37 @@
+{
+  "source": {
+    "candidate": "dbb9b2ebd04a2a6aebcf99014b7bce088fb07ecd",
+    "tree": "b950af2b0b42375f73c8dc7daefd4cdfec59d318",
+    "baseline": "f15757281aca52bb737b0acefdff6657f47bdc3f",
+    "baseline_tree": "d32bd368e356864652a7375cac3659d69affc5ee",
+    "branch": "feat/secondary-plain-language-2314",
+    "version": "1.22.99",
+    "build": 2314,
+    "expected_test_count": 4770,
+    "repository": "Richarddavis47/dtos",
+    "pr": 403
+  },
+  "predicted_with_new_unique_tests": 4770,
+  "actual_executions": 4779,
+  "unique_test_ids": 4711,
+  "baseline_executions": 4768,
+  "original_hosted_sha256": "df213537a9cc49869c53d083c22c11a392246df9597eefa6c44734a6002a5fc7",
+  "baseline_release_archive_sha256": "a4661ce7e33acfc4d294565c3d19b6808aa95144a7e51ac3cc8a55a56383de37",
+  "new_unique_tests": [
+    "test_secondary_plain_language.SecondaryPlainLanguageTests.test_commissioner_backup_reason_preserves_the_underlying_status",
+    "test_secondary_plain_language.SecondaryPlainLanguageTests.test_phone_evidence_states_and_details"
+  ],
+  "additional_executions_of_existing_commissioner_tests": [
+    "test_commissioner.CommissionerDeskTests.test_active_context_defaults_and_switches_front_office",
+    "test_commissioner.CommissionerDeskTests.test_briefing_respects_since_and_discloses_unavailable_history",
+    "test_commissioner.CommissionerDeskTests.test_cached_sync_health_never_displays_exception_details",
+    "test_commissioner.CommissionerDeskTests.test_component_hierarchy_persistence_responsiveness_and_dark_mode",
+    "test_commissioner.CommissionerDeskTests.test_confidence_score_is_bounded",
+    "test_commissioner.CommissionerDeskTests.test_headlines_are_evidence_backed_and_league_neutral",
+    "test_commissioner.CommissionerDeskTests.test_headlines_disclose_ties_instead_of_inventing_a_leader",
+    "test_commissioner.CommissionerDeskTests.test_recommendations_are_prioritized_and_explainable",
+    "test_commissioner.CommissionerDeskTests.test_shared_shell_provides_one_authenticated_sync_and_navigation"
+  ],
+  "no_missing_or_skipped_tests": true,
+  "reason": "The fixture imports the existing Commissioner test class directly. Unittest also discovers the nine inherited class cases in the new module. The committed canonical harness does not use the local orchestration forecast environment variable. Original invocation and logs remain unchanged."
+}
