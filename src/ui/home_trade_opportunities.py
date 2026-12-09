@@ -84,6 +84,17 @@ CSS += """
 .home-first h3{font-size:clamp(19px,4.9vw,26px);line-height:1.2;margin:0;overflow-wrap:anywhere}
 .home-first p{font-size:14px;margin:7px 0 10px;max-width:58ch;line-height:1.45;overflow-wrap:anywhere}
 .home-first .ux-primary-action{min-height:44px;display:flex;justify-content:center;align-items:center;text-align:center;scroll-margin-block:8px 12px}
+.home-playoff{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-elevated);overflow-wrap:anywhere}
+.home-playoff h2{font-size:19px;margin:0 0 5px}
+.home-playoff h3{font-size:14px;margin:8px 0 4px}
+.home-playoff p{font-size:14px;line-height:1.4;margin:5px 0}
+.home-playoff-status b{color:var(--accent)}
+.home-playoff-risk{border-inline-start:2px solid var(--accent);padding-inline-start:8px}
+.home-playoff .ux-primary-action{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;text-align:center}
+.home-playoff-starters{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.home-playoff-starters li{display:grid;grid-template-columns:minmax(44px,auto) minmax(0,1fr) minmax(0,auto);align-items:baseline;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.home-playoff-starters small{color:var(--text-secondary);text-align:end;max-width:14ch}
+@media(min-width:761px){.home-playoff .ux-primary-action{width:max-content;max-width:100%}.home-playoff-starters{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}}
 .home-week h2{font-size:20px;margin:0 0 8px}
 .home-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}
 .home-week-links{background:var(--surface-elevated);border:1px solid var(--line);border-radius:10px;padding:0 10px}

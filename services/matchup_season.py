@@ -265,8 +265,30 @@ def remaining_regular_opponents(data: dict, roster_id: int) -> dict:
             "gaps": [week for week in weeks or [] if week not in matches]}
 
 
+def _prepared_optimal_lineup(strength, snapshot, week, roster_id, players, season, league_id):
+    from src.core.intelligence.lineup_review import player_identity
+    from src.core.projection_intelligence.service import projection_row_compatible
+
+    weekly = (((strength or {}).get('teams') or {}).get(str(roster_id), {}).get('weekly') or {})
+    evidence = weekly.get(week, weekly.get(str(week))) or {}
+    snapshot_id = (snapshot or {}).get('projection_snapshot_id')
+    optimal = evidence.get('optimal') if snapshot_id and evidence.get('projection_snapshot_id') == snapshot_id else None
+    if optimal is None:
+        return None, [], None
+    entries = optimal.get('entries') or []
+    projections = snapshot.get('players') or {}
+    if any(not projection_row_compatible(snapshot, str(entry['asset_id']), projections.get(str(entry['asset_id'])) or {})
+           or number((projections.get(str(entry['asset_id'])) or {}).get('canonical_projection')) != number(entry.get('projected_points'))
+           for entry in entries):
+        return None, [], None
+    display = [dict(entry, **player_identity(players, entry['asset_id'], season=season, league_id=league_id))
+               for entry in entries]
+    return optimal, display, evidence
+
+
 def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
-                     review_roster_id: int | None = None, preview_roster_id: int | None = None) -> dict:
+                     review_roster_id: int | None = None, preview_roster_id: int | None = None,
+                     lineup_only_roster_id: int | None = None, now=None) -> dict:
     """Pin one projection generation; never substitute another week/league."""
     league = data.get("league") or {}
     current = int(data.get("week") or 0)
@@ -318,6 +340,12 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
     slots = starting_slots(league, data)
     groups: dict[str, list] = {}
     rows = evidence.get("rows") or []
+    lineup_only = lineup_only_roster_id is not None
+    if lineup_only:
+        own = [row for row in rows if row['roster_id'] == lineup_only_roster_id]
+        # A future matchup row is not a verified submitted lineup. A current
+        # roster can have a valid submitted lineup before the opponent exists.
+        rows = own if week == current and not historical and len(own) == 1 else []
     if preview:
         own = [row for row in rows if row["roster_id"] == preview_roster_id]
         identity = own[0].get("matchup_id") if len(own) == 1 else None
@@ -326,7 +354,7 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         rows = pair if len(pair) == len(ids) == 2 and ids <= teams.keys() else []
         rows.sort(key=lambda row: row["roster_id"] != preview_roster_id)
     for row in rows:
-        if component and not locked:
+        if component and not locked and not lineup_only:
             continue
         rid = row["roster_id"]
         if review_roster_id is not None and rid != review_roster_id:
@@ -423,28 +451,22 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 "actual": score, **projection_fields,
                 "lineup_review_baseline": review_baseline if not historical else None,
                 "coverage": "complete" if complete else "partial" if supported else "unavailable"}
-        weekly_strength = (((strength or {}).get('teams') or {}).get(str(rid), {}).get('weekly') or {})
-        weekly_strength = weekly_strength.get(week, weekly_strength.get(str(week))) or {}
-        # Consume the accepted prepared optimizer; never optimize on navigation.
-        snapshot_id = (snapshot or {}).get('projection_snapshot_id')
-        side['optimal'] = weekly_strength.get('optimal') if snapshot_id and weekly_strength.get('projection_snapshot_id') == snapshot_id else None
-        if side['optimal']:
-            from src.core.projection_intelligence.service import projection_row_compatible
-            rows = snapshot.get('players') or {}
-            # Revalidate selected rows at the publication/consumption boundary,
-            # without another optimizer run or borrowing a different horizon.
-            if any(not projection_row_compatible(snapshot, str(e['asset_id']), rows.get(str(e['asset_id'])) or {})
-                   or number((rows.get(str(e['asset_id'])) or {}).get('canonical_projection')) != number(e.get('projected_points'))
-                   for e in side['optimal'].get('entries') or []):
-                side['optimal'] = None
+        if lineup_only:
+            from src.core.intelligence.lineup_absence import review_absence
+            side['absence'] = review_absence(
+                data, side, snapshot, strength, week=week,
+                observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+                retained_projection=bool(refresh.get('retained_publication')), now=now,
+            )
+            groups['own'] = [side]
+            break
+        side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
         side['weekly_context'] = ({key: weekly_strength.get(key) for key in (
             'reserve_capacity', 'known_bye_player_ids', 'bye_evidence_availability',
             'previous_optimal_players_on_known_bye', 'optimal_entries_since_previous_week', 'change_meaning')}
-            if side['optimal'] is not None else None)
+            if weekly_strength is not None else None)
         if side['optimal']:
-            from src.core.intelligence.lineup_review import player_identity
-            side['optimal_display_entries'] = [dict(entry, **player_identity(players, entry['asset_id'], season=season, league_id=league_id))
-                                               for entry in side['optimal'].get('entries') or []]
+            side['optimal_display_entries'] = display
         from src.core.intelligence.lineup_review import review_lineup
         side['lineup_review'] = review_lineup(data, side, snapshot, strength, week=week,
                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
@@ -481,6 +503,11 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         mid = row.get("matchup_id")
         key = str(mid) if mid is not None else f"unassigned-{rid}"
         groups.setdefault(key, []).append(side)
+    if lineup_only:
+        optimal, display, _ = _prepared_optimal_lineup(
+            strength, snapshot, week, lineup_only_roster_id, players, season, league_id)
+        return {'submitted': (groups.get('own') or [None])[0], 'optimal': optimal,
+                'starters': display, 'projection_reason': None if snapshot else projection_reason}
     bracket_labels = {}
     if component:
         # Weekly matchup IDs are not bracket match IDs. Match by the exact pair

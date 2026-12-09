@@ -32,6 +32,8 @@ def prepared(
     earlier_backup=False,
     bench_position="QB",
     separate_early_rb=False,
+    playoff_teams=4,
+    bracket_rows=None,
 ):
     tmp = TemporaryDirectory()
     owner.addCleanup(tmp.cleanup)
@@ -49,7 +51,7 @@ def prepared(
             last_scored_leg=7,
             start_week=1,
             playoff_week_start=playoff_week_start,
-            playoff_teams=4,
+            playoff_teams=playoff_teams,
             playoff_round_type=0,
             playoff_type=0,
             best_ball=0,
@@ -134,7 +136,13 @@ def prepared(
             )
         )
 
+    if bracket_rows is not None:
+        for rid in range(3, playoff_teams + 2):
+            data["teams"].append(dict(roster_id=rid, team_name=f"Fixture team {rid}", players=[]))
+
     async def fetch(path):
+        if path.endswith("/winners_bracket"):
+            return deepcopy(bracket_rows or [])
         return deepcopy(rows) if "/matchups/" in path else []
 
     data["season_matchups"] = asyncio.run(

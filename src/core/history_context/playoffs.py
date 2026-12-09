@@ -224,3 +224,13 @@ def playoff_facts(bracket: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     if conflicting_placements & {'1', '2'}:
         result['reason_codes'].append('championship_placement_conflict')
     return admitted_playoff_result(result)
+
+
+def published_qualifiers(facts, count, roster_ids):
+    """Publish qualification only when the bracket identifies the whole field."""
+    qualifiers = {rid for value in facts["qualified_roster_ids"] if (rid := roster_identity(value)) is not None}
+    incomplete_results = {"championship_missing", "championship_unresolved",
+                          "semifinal_dependency_unavailable", "semifinal_participants_incomplete"}
+    if len(qualifiers) == count and qualifiers <= roster_ids and set(facts["reason_codes"]) <= incomplete_results:
+        return qualifiers
+    return set()

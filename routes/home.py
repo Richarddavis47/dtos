@@ -17,8 +17,10 @@ from services.home_trade_news import recent_candidates, news_identity, build_new
 from src.ui.home_trade_opportunities import section as opportunity_section, CSS as OPPORTUNITY_CSS
 from src.ui.home_trade_news import render_news, NEWS_CSS
 from services.matchup_season import current_matchup_groups, season_week_view
+from services.playoff_readiness import playoff_readiness
 from services.season_performance import season_performance
 from services.standings import standings_order
+from src.ui.playoff_readiness import render_playoff_readiness
 from src.ui.season_performance import season_panel
 from src.ui.intelligence_presentation import league_is_preseason, record_evidence
 from src.ui.badges import champion_badge, defending_champion, standing_badge, you_badge
@@ -115,6 +117,9 @@ def create_home_router(
         active = current_league_context()
         rid = selected.get('roster_id') if selected else None
         now = datetime.now(timezone.utc)
+        if owner_home and active is not None:
+            readiness = playoff_readiness(data, viewer, active.projection, now=now)
+            body = body.replace('<!--home-playoff-readiness-->', render_playoff_readiness(readiness))
         news_data = capture_news_data(data)
         candidates, limitations = recent_candidates(news_data, now=now)
         news_key = (news_identity(news_data, candidates, now), viewer, tuple(limitations))
@@ -260,7 +265,7 @@ def create_home_router(
             </section>'''
             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
                     + '<!--home-league-update-->'
-                    + this_week + '<!--home-trade-news-->'
+                    + this_week + '<!--home-playoff-readiness--><!--home-trade-news-->'
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'
                     + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion))
