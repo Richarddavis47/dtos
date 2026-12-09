@@ -297,7 +297,8 @@ class ValuationIntelligenceTests(unittest.TestCase):
         self.assertIsNotNone(client.get("/api/valuation/assets/player:1").json()["valuation_intelligence"])
         dashboard = client.get("/valuation/calibration")
         self.assertEqual(dashboard.status_code, 200)
-        self.assertIn("Evidence Intelligence Dashboard", dashboard.text)
+        self.assertIn("Evidence used for prices", dashboard.text)
+        self.assertIn("Source agreement", dashboard.text)
 
     def test_missing_asset_contract_is_explicit(self) -> None:
         data, state, _ = self.build()
