@@ -1,0 +1,639 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4303cc4..cf6f48b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.102 / build 2317 — Compare an offer with its revision
++
++- Compare exact asset changes, recorded verdicts, Market values and both teams’ projected lineup effects from Better Offer.
++- See each offer’s recorded figures when a direct comparison is unsupported. Return to Review with your draft intact.
++
+ ## v1.22.101 / build 2316 — What would change a trade verdict
+ 
+ - Trade Review explains which recorded cost, goal, or evidence gap is holding up an offer.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 3f90f69..c9c3347 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.102 / build 2317 — Compare an offer with its revision
++
++- Compare exact asset changes, recorded verdicts, Market values and both teams’ projected lineup effects from Better Offer.
++- See each offer’s recorded figures when a direct comparison is unsupported. Return to Review with your draft intact.
++
+ ## v1.22.101 / build 2316 — What would change a trade verdict
+ 
+ - Trade Review explains which recorded cost, goal, or evidence gap is holding up an offer.
+diff --git a/app_metadata.py b/app_metadata.py
+index 546d780..d636e9a 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.101"
+-PRODUCT_VERSION = "1.22.101"
+-BUILD_NUMBER = 2316
++VERSION = "1.22.102"
++PRODUCT_VERSION = "1.22.102"
++BUILD_NUMBER = 2317
+ RELEASE_CODENAME = "Plain-language specialist screens"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/static/css/trade_workspace.css b/static/css/trade_workspace.css
+index 174dcdb..c909bae 100644
+--- a/static/css/trade_workspace.css
++++ b/static/css/trade_workspace.css
+@@ -203,3 +203,14 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
+ .tw-related-offers{min-width:0;overflow-wrap:anywhere}
+ 
+ .tw-timing-note { display: block; margin-block: .4rem; }
++.tw-revision-table{table-layout:fixed;overflow-wrap:anywhere}
++.tw-revision-table caption{text-align:start}
++.tw-revision-column{display:none}
++@media(min-width:701px){.tw-revision-comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
++@media(max-width:550px){
++  .tw-revision-table,.tw-revision-table tbody,.tw-revision-table caption{display:block}
++  .tw-revision-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
++  .tw-revision-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.5rem}
++  .tw-revision-table tbody th,.tw-revision-table td:last-child{grid-column:1/-1}
++  .tw-revision-column{display:block;color:var(--muted);font-size:.85em;margin-bottom:.15rem}
++}
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index fbe4301..a1d79f2 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -67,6 +67,7 @@
+       const key = Object.keys(keys).find(key => entries.some(entry => entry.baseline[key] !== first.baseline[key]));
+       return stop('incompatible', 'Offers use different ' + keys[key] + '; they cannot share a lineup comparison.');
+     }
++    if (window === null) return {supported: true, state: 'recorded'};
+     const periods = entries.map(entry => selectedPeriod(entry, window) || {});
+     const weeks = periods[0].weeks;
+     if (periods.some(row => JSON.stringify(row.weeks) !== JSON.stringify(weeks)))
+@@ -216,7 +217,7 @@
+   }
+   function create(options) {
+     const {node, points, market, panel, tray, getEntries, setEntries, environment, details} = options;
+-    let returnFocus = null, returnScroll = 0, comparisonWindow = 'current_week';
++    let returnFocus = null, returnScroll = 0, comparisonWindow = 'current_week', revisionRows = null;
+     const targetLabel = row => row.target?.label;
+     const targetComparison = rows => rows.some(targetLabel);
+     const entries = () => getEntries().filter(row => wellFormed(row) && sameScope(row, environment().scope)).slice(0, 2);
+@@ -305,6 +306,7 @@
+       return out;
+     }
+     function close() {
++      revisionRows = null;
+       panel.hidden = true;
+       window.scrollTo({top: returnScroll, behavior: 'instant'});
+       const focus = returnFocus?.isConnected ? returnFocus : tray.querySelector('button');
+@@ -319,6 +321,8 @@
+         node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ')
+           + change.item.label + ' · Exact asset ' + change.item.id));
+       const a = before.summary, b = after.summary;
++      if (rows.some(row => row.retained || row.context?.restored))
++        return {state: 'stale', reason: 'At least one offer uses a saved evaluation that has not been revalidated.'};
+       if (a.strategy === b.strategy && comparison.supported) {
+         const delta = selectedPeriod(after, window).delta - selectedPeriod(before, window).delta;
+         section.append(node('p', 'Your lineup impact · ' + (delta === 0 ? 'unchanged' : signed(delta) + ' projected points') +
+@@ -407,8 +411,138 @@
+       panel.append(cards);
+       if (rows.length === 1) panel.append(node('p', 'Choose another target, then pin a completed offer to compare both.'));
+     }
++    function packageChanges(before, after) {
++      const list = node('ul');
++      list.setAttribute('aria-label', 'Exact asset changes');
++      for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
++        for (const [verb, current, other] of [['Add', after, before], ['Remove', before, after]]) {
++          for (const item of current.assets[side].filter(item => !other.assets[side].some(previous => previous.id === item.id))) {
++            const line = node('li', title + ' · ' + verb + ' ' + item.label);
++            line.append(node('small', 'Exact asset: ' + item.id)); list.append(line);
++          }
++        }
++      }
++      return list.childElementCount ? list : node('p', 'The recorded packages contain the same assets.');
++    }
++
++    function revisionCompatibility(rows) {
++      const [before, after] = rows;
++      const a = before.summary, b = after.summary;
++      if (rows.some(row => row.retained || row.context?.restored))
++        return {state: 'stale', reason: 'At least one offer uses a saved evaluation that has not been revalidated.'};
++      if (a.mode !== b.mode || a.method !== b.method)
++        return {state: 'incompatible', reason: 'The offers use different valuation modes or methods.'};
++      if ((a.strategy || '') !== (b.strategy || ''))
++        return {state: 'incompatible', reason: 'The offers were evaluated for different goals.'};
++      const assessedWeeks = row => ['active', 'partner'].map(side =>
++        row.context?.evaluation?.decision_context?.lineup_timing?.sides?.[side]?.week ??
++        row.summary[side === 'active' ? 'lineup' : 'partnerWeek']?.weeks?.[0] ?? row.baseline?.week);
++      if (JSON.stringify(assessedWeeks(before)) !== JSON.stringify(assessedWeeks(after)))
++        return {state: 'incompatible', reason: 'The offers use different first assessed weeks.'};
++      const evidence = rows.map(row => row.context?.evaluation?.provenance?.inputs || {});
++      if (['market_generation', 'historical_generation'].some(key => evidence[0][key] !== evidence[1][key]))
++        return {state: 'incompatible', reason: 'The offers use different prepared Market or manager-history evidence.'};
++      return compatibility(rows, environment(), null);
++    }
++
++    function revisionPeriod(entry, side, future) {
++      if (future) {
++        const row = entry.summary.remaining?.[side];
++        const weeks = row?.compared;
++        if (!weeks?.length || !number(row.subtotal)) return {text: 'No comparable later weeks recorded'};
++        const complete = row.calendar_complete && row.weeks.length === weeks.length;
++        return {value: row.subtotal, weeks, start: row.selected_week, comparable: complete && !row.provisional,
++          text: signed(row.subtotal) + ' · Weeks ' + weeks.join(', ') +
++            (complete ? '' : ' · partial total') + (row.provisional ? ' · provisional' : '')};
++      }
++      const row = side === 'active' ? entry.summary.lineup : entry.summary.partnerWeek;
++      const weeks = row?.weeks;
++      if (!weeks?.length || !number(row.delta) || !['supported', 'provisional'].includes(row.state))
++        return {text: weeks?.length ? 'Week ' + weeks.join(', ') + ' · no verified projection change' : 'No verified week or projection change'};
++      const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.[side];
++      const selected = timing ? timing.week : entry.baseline.week;
++      return {value: row.delta, weeks, before: row.pre_total,
++        comparable: row.state === 'supported' && weeks.length === 1 && String(weeks[0]) === String(selected) &&
++          [row.pre_total, row.post_total].every(number) && Math.abs(row.post_total - row.pre_total - row.delta) <= 1e-8,
++        text: signed(row.delta) + ' · Week ' + weeks.join(', ') + (row.state === 'provisional' ? ' · provisional' : '')};
++    }
++
++    function renderRevision() {
++      const rows = revisionRows;
++      const [before, after] = rows;
++      const state = revisionCompatibility(rows);
++      const heading = node('h3', 'Compare original and revision');
++      heading.id = 'trade-comparison-heading'; heading.tabIndex = -1;
++      panel.dataset.comparisonState = state.state;
++      panel.append(heading, button('Back to Trade Review', close), node('h4', 'Package changes'), packageChanges(before, after));
++      if (!state.supported) panel.append(node('p', state.reason + ' Each offer’s recorded figures are shown separately.', 'tw-drawback'));
++      const table = node('table', null, 'tw-projected-table tw-revision-table');
++      table.setAttribute('role', 'table');
++      table.append(node('caption', 'Recorded verdict, value and projected points'));
++      const thead = node('thead'), labels = node('tr'), tbody = node('tbody');
++      thead.setAttribute('role', 'rowgroup'); tbody.setAttribute('role', 'rowgroup');
++      labels.setAttribute('role', 'row');
++      const columns = ['Original', 'Revision', 'Change'];
++      for (const label of ['Measure', ...columns]) {
++        const th = node('th', label); th.scope = 'col'; th.setAttribute('role', 'columnheader'); labels.append(th);
++      }
++      thead.append(labels); table.append(thead, tbody);
++      const add = (label, ...values) => {
++        const row = node('tr'), th = node('th', label); th.scope = 'row';
++        row.setAttribute('role', 'row'); th.setAttribute('role', 'rowheader');
++        row.append(th);
++        values.forEach((value, index) => {
++          const cell = node('td'); cell.setAttribute('role', 'cell');
++          const mobileLabel = node('span', columns[index], 'tw-revision-column');
++          mobileLabel.setAttribute('aria-hidden', 'true');
++          cell.append(mobileLabel, document.createTextNode(value)); row.append(cell);
++        });
++        tbody.append(row);
++      };
++      for (const [index, row] of rows.entries()) {
++        const method = row.summary.mode === 'custom' ? 'Custom DTOS · ' + row.summary.methodLabel : 'Neutral Market';
++        panel.append(node('small', (index ? 'Revision' : 'Original') + ' · ' + (row.summary.strategy || 'Goal not recorded') +
++          ' · ' + method + (row.summary.stale || row.context?.restored || row.retained ? ' · NOT REVALIDATED' : '')));
++      }
++      const [a, b] = rows.map(row => row.summary);
++      add('Verdict', a.verdict, b.verdict, state.supported ? (a.verdict === b.verdict ? 'Unchanged' : 'Changed') : 'Withheld');
++      const comparisons = rows.map(row => row.summary.mode === 'custom' ? row.summary.personal : row.summary.neutral);
++      const net = comparisons.map(value => value?.availability === 'full' && [value.sent, value.received].every(number) ?
++        value.received - value.sent : null);
++      add('Package value', ...comparisons.map(value => value?.availability === 'full' && [value.sent, value.received].every(number) ?
++        market(value.sent) + ' sent / ' + market(value.received) + ' received' : 'Incomplete value'),
++        state.supported && net.every(number) ? signed(net[1] - net[0]) + ' net · ' +
++          (Math.abs(net[1]) < Math.abs(net[0]) ? 'Closer to even' :
++            Math.abs(net[1]) > Math.abs(net[0]) ? 'Farther from even' : 'Same gap') : 'Withheld');
++      let shared = false, incomplete = false;
++      for (const future of [false, true]) {
++        for (const [side, title] of [['active', 'Your'], ['partner', 'Their']]) {
++          const [first, second] = rows.map(row => revisionPeriod(row, side, future));
++          const compatible = state.supported && first.comparable && second.comparable && first.before === second.before &&
++            first.start === second.start && JSON.stringify(first.weeks) === JSON.stringify(second.weeks);
++          shared ||= compatible && side === 'active';
++          incomplete ||= !compatible;
++          add(title + (future ? ' rest of season' : ' assessed week'), first.text, second.text,
++            compatible ? signed(second.value - first.value) + ' pts' : 'Withheld');
++        }
++      }
++      panel.append(table, node('p', shared ? 'Keep your roster · 0.00 trade-related change in comparable periods.' :
++        'Keep your roster · a shared projected comparison is unavailable.'));
++      if (state.supported && incomplete)
++        panel.append(node('p', 'A projected change requires complete, nonprovisional figures for matching weeks and the same roster.'));
++      if (state.supported && a.partnerLoss && b.partnerLoss)
++        panel.append(node('p', 'Both offers still carry a material projected lineup loss for the other team.'));
++      else if (b.partnerLoss) panel.append(node('p', 'The revision still carries a material projected lineup loss for the other team.'));
++      const detailsPanel = node('details'); detailsPanel.append(node('summary', 'Original packages and assessment details'));
++      const grid = node('div', null, 'tw-comparison-grid tw-revision-comparison-grid');
++      rows.forEach((row, index) => grid.append(offer(row, index, {supported: false}, true)));
++      detailsPanel.append(grid); panel.append(detailsPanel);
++    }
++
+     function render() {
+-      const rows = entries(), result = compatibility(rows, environment()); panel.replaceChildren();
++      panel.replaceChildren();
++      if (revisionRows) { renderRevision(); return; }
++      const rows = entries(), result = compatibility(rows, environment());
+       const heading = node('h3', 'Compare with keeping your roster'); heading.tabIndex = -1; heading.id = 'trade-comparison-heading';
+       if (targetComparison(rows)) { renderTargets(rows, heading); return; }
+       panel.append(heading, button('Return to my offer or draft', close), node('p', result.reason, result.supported ? '' : 'tw-drawback'));
+@@ -428,14 +562,24 @@
+       grid.append(keep); rows.forEach((row, i) => grid.append(offer(row, i, result))); panel.append(grid);
+       if (!rows.length) panel.append(node('p', 'Add a completed assessment from this Trade workspace. Your draft has not changed.'));
+     }
+-    function open() {
+-      returnFocus = document.activeElement; returnScroll = window.scrollY;
++    function open(source = document.activeElement) {
++      returnFocus = source; returnScroll = window.scrollY;
+       render(); panel.hidden = false;
+       panel.querySelector('h3').focus({preventScroll: true}); panel.scrollIntoView({block: 'start'});
+     }
++    function openRevision(rows, source) {
++      const scope = environment().scope;
++      if (rows.length !== 2 || rows.some(row => !wellFormed(row) || !sameScope(row, scope) ||
++          row.proposal?.active_roster_id !== scope.roster || !known(row.proposal?.partner_roster_id) ||
++          JSON.stringify(row).length > 100000) || rows[0].proposal.partner_roster_id !== rows[1].proposal.partner_roster_id ||
++          rows[0].id === rows[1].id) return false;
++      revisionRows = rows; open(source); return true;
++    }
++    function openSelected() { revisionRows = null; open(); }
+     function refresh() {
++      if (revisionRows && !returnFocus?.isConnected) close();
+       const rows = entries(); tray.hidden = !rows.length; tray.replaceChildren();
+-      tray.append(node('span', rows.length + ' of 2 offers selected. '), button('Compare selected offers', open));
++      tray.append(node('span', rows.length + ' of 2 offers selected. '), button('Compare selected offers', openSelected));
+       if (targetComparison(rows)) {
+         tray.append(node('p', 'Pinned: ' + rows.map(row => targetLabel(row) || row.summary.partner).join(' · ')),
+           options.targetChooser());
+@@ -449,13 +593,13 @@
+       if (!wellFormed(entry) || !sameScope(entry, environment().scope) || JSON.stringify(entry).length > 100000) return false;
+       const nearby = () => {
+         source.parentElement.querySelector('.tw-compare-open')?.remove();
+-        const action = button('Open comparison', open); action.className = 'tw-compare-open'; source.after(action);
++        const action = button('Open comparison', openSelected); action.className = 'tw-compare-open'; source.after(action);
+       };
+       const rows = entries();
+       const selected = rows.findIndex(row => row.id === entry.id);
+       if (selected !== -1) {
+         if (entry.context?.stale_reason || (entry.target && !rows[selected].target)) { save(rows.map((row, i) => i === selected ? entry : row)); nearby(); }
+-        else open();
++        else openSelected();
+         return true;
+       }
+       if (rows.length < 2) { save([...rows, entry]); nearby(); return true; }
+@@ -466,7 +610,7 @@
+       choices.append(button('Keep both selected offers', () => choices.remove())); source.after(choices); return true;
+     }
+     refresh();
+-    return {add, refresh, open};
++    return {add, refresh, open: openSelected, openRevision};
+   }
+   const api = {recordedPeriod, tradeIdeaKey, addedPick, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 8cf0cd7..07c0931 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -1196,6 +1196,90 @@
+       box.append(load);
+     } catch (_) { status.textContent = 'Saved offer unavailable in this league. Your draft is intact.'; }
+   }
++  function comparisonEntry(row, context, pin = false, revisionPair = false) {
++    const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
++    const targetId = context?.identity?.tradeForTarget;
++    if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return null;
++    const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
++    // Keep exact source order and names; no current quote is substituted for
++    // the neutral/personal values admitted in this completed assessment.
++    const assets = {}, retained = Boolean(contextQualification(context, p));
++    const recorded = row.proposal_presentation || p.preview_presentation;
++    for (const [side, ids] of [['sent', p.assets_sent], ['received', p.assets_received]]) {
++      if (ids.length > 32 || ids.some(id => typeof id !== 'string' || id.length > 256)) {
++        return null;
++      }
++      assets[side] = ids.map(id => {
++        if (retained) {
++          // Recorded comparisons cannot borrow today's player/franchise names.
++          // Legacy records keep exact IDs when no original labels survived.
++          const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
++          return {id, label: packageText([id], presented, true).slice(0,512)};
++        }
++        const a = asset(id);
++        const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
++        const pick = a?.kind === 'pick' ? [
++          a.season + ' round ' + a.round,
++          'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
++          fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
++        ] : [];
++        const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
++        return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
++      });
++    }
++    const depth = {}, capacity = {};
++    for (const side of ['active', 'partner']) {
++      const profile = e.dimensions?.strategic_fit?.[side] || {};
++      // Reuse the existing producer's reserve paragraphs, not a new injury,
++      // replacement or positional model. Full original summaries stay below.
++      const summary = side === 'active' ? d.your_side_summary : d.their_side_summary;
++      const lines = (summary || '').split('\n').filter(line => /reserve|replacement|depth/i.test(line));
++      depth[side] = lines.join(' ') || 'Complete reserve-depth consequences are unavailable in this recorded assessment; missing evidence is not zero.';
++      capacity[side] = profile.roster_capacity?.additional_spots_to_resolve ?? null;
++    }
++    const evidence = e.market_evidence || {}, personal = e.personal_value_evidence || {};
++    const entry = {schema: 1, id: e.provenance.evaluation_id + ':' + JSON.stringify([p.assets_sent, p.assets_received]),
++      scope: comparisonScope(), baseline: {league: inputs.league_id, roster: inputs.active_roster_id,
++        ownership: context?.identity?.ownership, lineup: d.lineup_source_generation,
++        season: projection.season, week: projection.week, scoring: projection.scoring_profile_id,
++        projection: inputs.projection_generation === projection.generation ? projection.generation : null,
++        provider: projection.canonical_provider},
++      assets, context, proposal: {active_roster_id: active, partner_roster_id: p.partner_roster_id,
++        assets_sent: [...p.assets_sent], assets_received: [...p.assets_received]},
++      summary: {verdict: finalVerdict(e), strategy: context?.identity?.strategy,
++        partner: context?.identity?.counterparty || (retained ? 'Franchise #' + p.partner_roster_id + ' · recorded name unavailable' : team(p.partner_roster_id)?.team_name || 'Franchise identity unavailable'),
++        mode: e.personalization?.mode || 'neutral', method: e.personalization?.method || null,
++        personalContext: {revision: e.personalization?.revision, market: e.personalization?.market_generation,
++          baseline: e.personalization?.baseline_generation, method: e.personalization?.method},
++        methodLabel: e.personalization?.method === 'personal-relative-priced-order-v1' ? 'Relative priced order' :
++          e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'Custom method not retained',
++        acquisition: boundedEvidence(context?.acquisition_comparison),
++        neutral: {availability: evidence.availability, sent: evidence.sent?.total, received: evidence.received?.total},
++        personal: {availability: personal.availability, sent: personal.sent?.total, received: personal.received?.total},
++        lineup: d.lineup_comparisons.current_week || {}, depth, capacity,
++        cost: d.main_cost || e.major_drawback || 'The main cost is not established in this assessment.',
++        partnerReason: d.partner_summary || 'Supported counterparty motivation is unavailable.',
++        conditions: d.decision_conditions || 'Manager motivation and acceptance are not established by this comparison.',
++        limitation: d.limitation || d.qualification || null}};
++    if (pin) {
++      entry.target = assets.received.find(row => row.id === targetId);
++      entry.summary.partnerVerdict = e.dimensions?.counterparty_plausibility?.assessment || null;
++      entry.summary.windows = Object.fromEntries(window.DTOSOfferComparison.windows.map(([key]) => {
++        const row = d.lineup_comparisons[key] || {};
++        return [key, {state: row.state, weeks: row.weeks?.slice(0, 32), pre_total: row.pre_total,
++          post_total: row.post_total, delta: row.delta, subtotal: row.subtotal,
++          comparable_weeks: row.comparable_weeks?.slice(0, 32)}];
++      }));
++    }
++    if (revisionPair) {
++      entry.summary.strategy = d.strategy?.resolved || entry.summary.strategy;
++      entry.summary.stale = retained ? contextQualification(context, p) : null;
++      entry.summary.partnerLoss = e.dimensions?.strategic_fit?.partner?.production_evidence?.material_loss === true;
++      entry.summary.partnerWeek = d.partner_lineup_comparisons.current_week || {};
++      entry.summary.remaining = d.remaining_lineup_points?.sides;
++    }
++    return JSON.parse(JSON.stringify(entry));
++  }
+   function addComparisonControl(target, row, context, pin = false, save = false) {
+     const e = row.evaluation || context?.evaluation || {}, p = row.proposal || {};
+     if (!e.provenance?.evaluation_id || !Array.isArray(p.assets_sent) || !Array.isArray(p.assets_received)) return;
+@@ -1206,79 +1290,11 @@
+     button.type = 'button'; button.className = pin ? 'tw-cross-pin' : 'tw-compare-add';
+     button.onclick = async () => {
+       if (!comparison) return;
+-      const d = decisionPresentation(e), inputs = e.provenance?.inputs || {}, projection = inputs.projection_evidence || {};
+-      // Keep exact source order and names; no current quote is substituted for
+-      // the neutral/personal values admitted in this completed assessment.
+-      const assets = {}, retained = Boolean(contextQualification(context, p));
+-      const recorded = row.proposal_presentation || p.preview_presentation;
+-      for (const [side, ids] of [['sent', p.assets_sent], ['received', p.assets_received]]) {
+-        if (ids.length > 32 || ids.some(id => typeof id !== 'string' || id.length > 256)) {
+-          button.after(node('p', 'This package exceeds the bounded comparison size. Its original offer remains available.')); return;
+-        }
+-        assets[side] = ids.map(id => {
+-          if (retained) {
+-            // Recorded comparisons cannot borrow today's player/franchise names.
+-            // Legacy records keep exact IDs when no original labels survived.
+-            const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
+-            return {id, label: packageText([id], presented, true).slice(0,512)};
+-          }
+-          const a = asset(id);
+-          const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
+-          const pick = a?.kind === 'pick' ? [
+-            a.season + ' round ' + a.round,
+-            'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
+-            fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
+-          ] : [];
+-          const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
+-          return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
+-        });
+-      }
+-      const depth = {}, capacity = {};
+-      for (const side of ['active', 'partner']) {
+-        const profile = e.dimensions?.strategic_fit?.[side] || {};
+-        // Reuse the existing producer's reserve paragraphs, not a new injury,
+-        // replacement or positional model. Full original summaries stay below.
+-        const summary = side === 'active' ? d.your_side_summary : d.their_side_summary;
+-        const lines = (summary || '').split('\n').filter(line => /reserve|replacement|depth/i.test(line));
+-        depth[side] = lines.join(' ') || 'Complete reserve-depth consequences are unavailable in this recorded assessment; missing evidence is not zero.';
+-        capacity[side] = profile.roster_capacity?.additional_spots_to_resolve ?? null;
+-      }
+-      const evidence = e.market_evidence || {}, personal = e.personal_value_evidence || {};
+-      const entry = {schema: 1, id: e.provenance.evaluation_id + ':' + JSON.stringify([p.assets_sent, p.assets_received]),
+-        scope: comparisonScope(), baseline: {league: inputs.league_id, roster: inputs.active_roster_id,
+-          ownership: context?.identity?.ownership, lineup: d.lineup_source_generation,
+-          season: projection.season, week: projection.week, scoring: projection.scoring_profile_id,
+-          projection: inputs.projection_generation === projection.generation ? projection.generation : null,
+-          provider: projection.canonical_provider},
+-        assets, context, proposal: {active_roster_id: active, partner_roster_id: p.partner_roster_id,
+-          assets_sent: [...p.assets_sent], assets_received: [...p.assets_received]},
+-        summary: {verdict: finalVerdict(e), strategy: context?.identity?.strategy,
+-          partner: context?.identity?.counterparty || (retained ? 'Franchise #' + p.partner_roster_id + ' · recorded name unavailable' : team(p.partner_roster_id)?.team_name || 'Franchise identity unavailable'),
+-          mode: e.personalization?.mode || 'neutral', method: e.personalization?.method || null,
+-          personalContext: {revision: e.personalization?.revision, market: e.personalization?.market_generation,
+-            baseline: e.personalization?.baseline_generation, method: e.personalization?.method},
+-          methodLabel: e.personalization?.method === 'personal-relative-priced-order-v1' ? 'Relative priced order' :
+-            e.personalization?.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : 'Custom method not retained',
+-          acquisition: boundedEvidence(context?.acquisition_comparison),
+-          neutral: {availability: evidence.availability, sent: evidence.sent?.total, received: evidence.received?.total},
+-          personal: {availability: personal.availability, sent: personal.sent?.total, received: personal.received?.total},
+-          lineup: d.lineup_comparisons.current_week || {}, depth, capacity,
+-          cost: d.main_cost || e.major_drawback || 'The main cost is not established in this assessment.',
+-          partnerReason: d.partner_summary || 'Supported counterparty motivation is unavailable.',
+-          conditions: d.decision_conditions || 'Manager motivation and acceptance are not established by this comparison.',
+-          limitation: d.limitation || d.qualification || null}};
+-      if (pin) {
+-        entry.target = assets.received.find(row => row.id === targetId);
+-        entry.summary.partnerVerdict = e.dimensions?.counterparty_plausibility?.assessment || null;
+-        entry.summary.windows = Object.fromEntries(window.DTOSOfferComparison.windows.map(([key]) => {
+-          const row = d.lineup_comparisons[key] || {};
+-          return [key, {state: row.state, weeks: row.weeks?.slice(0, 32), pre_total: row.pre_total,
+-            post_total: row.post_total, delta: row.delta, subtotal: row.subtotal,
+-            comparable_weeks: row.comparable_weeks?.slice(0, 32)}];
+-        }));
++      const snapshot = comparisonEntry(row, context, pin);
++      if (!snapshot) {
++        button.after(node('p', 'This package exceeds the bounded comparison size. Its original offer remains available.'));
++        return;
+       }
+-      // Later draft edits must not mutate an original selected assessment.
+-      const snapshot = JSON.parse(JSON.stringify(entry));
+       if (save) {
+         snapshot.tradeProtections = context.identity?.tradeProtections || null;
+         button.disabled = true;
+@@ -1853,7 +1869,19 @@
+               return report('The draft or its evidence changed. Check this exact offer again before choosing a revision.', 'stale');
+             openOffer(row);
+           };
+-          card.append(use); results.append(card);
++          const compare = node('button', 'Compare with original', 'ds-action');
++          compare.type = 'button';
++          compare.onclick = () => {
++            if (revision !== started || !comparison) return;
++            const revisionContext = assessmentContext(row);
++            const entries = [
++              comparisonEntry({proposal: original, evaluation, proposal_presentation: context?.proposal_presentation}, context, false, true),
++              comparisonEntry(row, revisionContext, false, true),
++            ];
++            if (!comparison.openRevision(entries, compare))
++              report('The recorded assessments cannot be opened in this comparison. Your draft is intact.', 'comparison-unavailable');
++          };
++          card.append(compare, use); results.append(card);
+         }
+         results.hidden = false;
+         report(`${body.results.length === 1 ? 'One revision' : 'Two revisions'} passed checks for both teams. Your draft is intact.`, 'complete');
+diff --git a/tests/test_trade_package_adjustment.py b/tests/test_trade_package_adjustment.py
+index 831c7ef..e4f293c 100644
+--- a/tests/test_trade_package_adjustment.py
++++ b/tests/test_trade_package_adjustment.py
+@@ -463,9 +463,46 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+                             expect(result.locator('.tw-revision-grid')).to_contain_text('Why it may help them')
+                             expect(result.locator('.tw-revision-grid')).to_contain_text('Your cost or risk')
+                             expect(result.locator('.tw-revision-grid')).to_contain_text('The tankers')
++                            comparison = page.locator('#trade-comparison')
++                            post_counts = len(requests), len(assessments), len(generated)
++                            draft_before = [page.locator('#calculator-' + side).inner_text() for side in ('sent', 'received')]
++                            workspace_before = page.evaluate('JSON.stringify(sessionStorage)')
++                            for index, card in enumerate(revisions.all()):
++                                compare = card.get_by_role('button', name='Compare with original')
++                                if width < 600:
++                                    self.assertTrue(fully_reachable(compare))
++                                    compare.tap()
++                                else:
++                                    compare.press('Enter')
++                                expect(comparison.get_by_role('heading', name='Compare original and revision')).to_be_focused()
++                                original = requests[-1][1]['original_proposal']
++                                revised = requests[-1][1]['results'][index]['proposal']
++                                for side in ('assets_sent', 'assets_received'):
++                                    delta = set(original[side]).symmetric_difference(revised[side])
++                                    for asset_id in delta:
++                                        expect(comparison.get_by_role('list', name='Exact asset changes').get_by_text(
++                                            'Exact asset: ' + asset_id, exact=True)).to_be_visible()
++                                expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('-20.05')
++                                expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('Withheld')
++                                expect(comparison.get_by_role('row', name='Your rest of season', exact=False)).to_contain_text('13, 14, 15')
++                                expect(comparison.get_by_role('row', name='Their rest of season', exact=False)).to_contain_text('provisional')
++                                expect(comparison).to_contain_text('material projected lineup loss')
++                                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                                if index == 0 and (directory := os.environ.get('DTOS_REVISION_COMPARISON_EVIDENCE')):
++                                    folder = Path(directory)
++                                    folder.mkdir(parents=True, exist_ok=True)
++                                    comparison.screenshot(path=str(folder / f'original-versus-revision-{width}.png'))
++                                    (folder / f'original-versus-revision-{width}.txt').write_text(comparison.inner_text())
++                                comparison.get_by_role('button', name='Back to Trade Review').click()
++                                expect(comparison).to_be_hidden()
++                                expect(compare).to_be_focused()
++                            self.assertEqual((len(requests), len(assessments), len(generated)), post_counts)
++                            self.assertEqual([page.locator('#calculator-' + side).inner_text() for side in ('sent', 'received')], draft_before)
++                            self.assertEqual(page.evaluate('JSON.stringify(sessionStorage)'), workspace_before)
+                         else:
+                             expect(result.locator('.tw-better-offer')).to_contain_text('projected lineup loss')
+                             expect(result.locator('.tw-better-offer')).to_contain_text('No credible revision found')
++                            expect(result.get_by_role('button', name='Compare with original')).to_have_count(0)
+                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                         last = result.get_by_role('button', name='Use revision 2 in my draft')
+                         if rebuild and width < 600:
+diff --git a/tests/test_trade_revision_comparison_browser.py b/tests/test_trade_revision_comparison_browser.py
+new file mode 100644
+index 0000000..bbfb51f
+--- /dev/null
++++ b/tests/test_trade_revision_comparison_browser.py
+@@ -0,0 +1,89 @@
++from pathlib import Path
++from unittest import TestCase
++
++from playwright.sync_api import expect, sync_playwright
++
++from tools.validation.browser_runtime import launch_chromium
++
++
++class TradeRevisionComparisonBrowserTests(TestCase):
++    def test_recorded_changes_require_matching_evidence(self):
++        source = Path('static/js/trade_comparison.js')
++        engine = self.enterContext(sync_playwright())
++        browser = launch_chromium(engine, headless=True)
++        self.addCleanup(browser.close)
++        page = browser.new_page(viewport={'width': 390, 'height': 700})
++        requests = []
++        page.on('request', lambda request: requests.append(request.url))
++        page.set_content('<button id="review">Review</button><div id="tray"></div><section id="panel" hidden></section>')
++        page.add_script_tag(path=source)
++        page.evaluate("""() => {
++            const scope = {binding:'fixture', league:'league-1qb', roster:1};
++            const baseline = {...scope, ownership:'roster-1', lineup:'lineups-1', season:2026, week:12,
++                scoring:'1qb', projection:'sleeper-1', provider:'sleeper'};
++            const period = (pre, delta) => ({state:'supported', weeks:[12], pre_total:pre, post_total:pre + delta, delta});
++            const future = subtotal => ({selected_week:12, weeks:[13,14], compared:[13,14], calendar_complete:true, subtotal});
++            const original = {schema:1, id:'original', scope, baseline,
++                context:{identity:{market:'quotes'}, evaluation:{provenance:{inputs:{market_generation:'quotes'}}}},
++                proposal:{active_roster_id:1, partner_roster_id:2},
++                assets:{sent:[{id:'player-a', label:'Player A'}], received:[{id:'player-b', label:'Player B'}]},
++                summary:{verdict:'COUNTERPARTY LIMITED', mode:'neutral', strategy:'WIN NOW', partnerLoss:true,
++                    neutral:{availability:'full', sent:400, received:500}, lineup:period(80,0),
++                    partnerWeek:period(100,-10), remaining:{active:future(0), partner:future(-20)}}};
++            const revision = structuredClone(original);
++            revision.id = 'revision';
++            revision.assets.sent.push({id:'2028-R3-4', label:'2028 third · Original franchise 4'});
++            revision.summary.neutral.sent = 450;
++            revision.summary.partnerWeek = period(100,-5);
++            revision.summary.remaining.partner = future(-12);
++            const node = (tag, text, cls) => {
++                const el = document.createElement(tag);
++                if (text != null) el.textContent = text;
++                if (cls) el.className = cls;
++                return el;
++            };
++            const controller = window.DTOSOfferComparison.create({node, points:v=>v.toFixed(2), market:String,
++                panel:document.querySelector('#panel'), tray:document.querySelector('#tray'),
++                getEntries:()=>[], setEntries:()=>{throw Error('Comparison persists a draft');}, details:()=>{},
++                environment:()=>({...baseline, scope, market:'quotes'})});
++            window.compare = scenario => {
++                const after = structuredClone(revision);
++                if (scenario === 'improved') {
++                    after.summary.verdict = 'WORTH PURSUING';
++                    after.summary.partnerLoss = false;
++                    after.summary.partnerWeek = period(100,2);
++                }
++                if (scenario === 'week') after.summary.lineup.weeks = [13];
++                if (scenario === 'strategy') after.summary.strategy = 'REBUILD';
++                if (scenario === 'mode') after.summary.mode = 'custom';
++                if (scenario === 'source') after.baseline.projection = 'sleeper-2';
++                if (scenario === 'retained') after.retained = true;
++                if (scenario === 'scope') after.scope.binding = 'another-user';
++                return controller.openRevision([original, after], document.querySelector('#review'));
++            };
++        }""")
++        panel = page.locator('#panel')
++        self.assertTrue(page.evaluate("compare('improved')"))
++        expect(panel.get_by_role('row', name='Verdict')).to_contain_text('Changed')
++        expect(panel.get_by_role('row', name='Their assessed week')).to_contain_text('+12.00 pts')
++        self.assertTrue(page.evaluate("compare('same concern')"))
++        expect(panel.get_by_role('list', name='Exact asset changes').get_by_text('Exact asset: 2028-R3-4')).to_be_visible()
++        expect(panel.get_by_role('row', name='Package value')).to_contain_text('Closer to even')
++        expect(panel.get_by_role('row', name='Verdict')).to_contain_text('Unchanged')
++        expect(panel.get_by_role('row', name='Your assessed week')).to_contain_text('0.00 pts')
++        expect(panel.get_by_role('row', name='Their rest of season')).to_contain_text('+8.00 pts')
++        expect(panel.get_by_text('Keep your roster', exact=False)).to_contain_text('0.00')
++        expect(panel.get_by_text('Both offers still carry', exact=False)).to_be_visible()
++        for scenario, reason in [('week', 'different first assessed weeks'), ('strategy', 'different goals'),
++                                 ('mode', 'different valuation modes'), ('source', 'projection generation'),
++                                 ('retained', 'has not been revalidated')]:
++            with self.subTest(scenario=scenario):
++                self.assertTrue(page.evaluate('scenario => compare(scenario)', scenario))
++                expect(panel.get_by_text(reason, exact=False)).to_be_visible()
++                expect(panel.get_by_role('row', name='Your assessed week')).to_contain_text('0.00 · Week 12')
++                expect(panel.get_by_role('row', name='Their rest of season')).to_contain_text('Withheld')
++        panel.get_by_role('button', name='Back to Trade Review').press('Enter')
++        expect(page.locator('#review')).to_be_focused()
++        self.assertFalse(page.evaluate("compare('scope')"))
++        expect(panel).to_be_hidden()
++        self.assertEqual(requests, [])
