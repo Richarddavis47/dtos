@@ -1,3 +1,7 @@
+## v1.22.103 / build 2318 — Retain compatible Market history across releases
+
+- Market price history compares dated quotes captured on different DTOS releases when their Market evidence and pricing methodology match.
+
 ## v1.22.102 / build 2317 — Compare an offer with its revision
 
 - Compare exact asset changes, recorded verdicts, Market values and both teams’ projected lineup effects from Better Offer.
