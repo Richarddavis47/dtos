@@ -1,0 +1,507 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9e9d4ea..9a6a69e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.98 / build 2313 — Actionable weekly guidance
++
++- Home and Front Office show a verified current-week replacement for a confirmed absence when both game locks and lineup eligibility support the move.
++- Locked or uncertain absences stay visible as matchup context. Submitted lineup projections and suggested changes stay separate.
++- Front Office names the missing lineup or depth evidence that limits a partner lead when DTOS can establish the gap.
++
+ ## v1.22.97 / build 2312 — Saved player names without Market prices
+ 
+ - My DTOS and Custom Trade keep verified Sleeper player names visible when a current Market price is missing.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 6853df6..0a6d346 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.98 / build 2313 — Actionable weekly guidance
++
++- Home and Front Office show a verified current-week replacement for a confirmed absence when both game locks and lineup eligibility support the move.
++- Locked or uncertain absences stay visible as matchup context. Submitted lineup projections and suggested changes stay separate.
++- Front Office names the missing lineup or depth evidence that limits a partner lead when DTOS can establish the gap.
++
+ ## v1.22.97 / build 2312 — Saved player names without Market prices
+ 
+ - My DTOS and Custom Trade keep verified Sleeper player names visible when a current Market price is missing.
+diff --git a/app_metadata.py b/app_metadata.py
+index 7911da2..51dc71b 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.97"
+-PRODUCT_VERSION = "1.22.97"
+-BUILD_NUMBER = 2312
+-RELEASE_CODENAME = "Market price timestamps"
++VERSION = "1.22.98"
++PRODUCT_VERSION = "1.22.98"
++BUILD_NUMBER = 2313
++RELEASE_CODENAME = "Actionable weekly guidance"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index f99ed7f..e57dffb 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -62,6 +62,28 @@ def _lineup_evidence(coverage):
+             summary='Lineup and backup evidence'))
+ 
+ 
++def _partner_evidence_gap(report, positions=()):
++    diagnostic = report.decision.diagnostics or {}
++    evidence = diagnostic.get('evidence') or {}
++    if not evidence.get('calculation_supported'):
++        return 'Compatible weekly lineup and backup projections are not prepared.'
++    if not positions and (slots := diagnostic.get('unsupported_slots')):
++        names = ('Superflex' if slot in {'SUPER_FLEX', 'SUPERFLEX'} else slot for slot in dict.fromkeys(slots))
++        return 'Projected starting cover is missing at ' + ', '.join(names) + '.'
++    from src.core.trade_intelligence.lineup import eligible_positions
++
++    def affected(ids):
++        ids = set(ids)
++        return sorted({pos for row in diagnostic.get('eligibility') or () if row['player_id'] in ids
++                       for pos in eligible_positions(row) if not positions or pos in positions})
++
++    if missing := affected(diagnostic.get('missing_projection_ids') or ()):
++        return 'Sleeper projections are missing for some eligible ' + ', '.join(missing) + ' players.'
++    if uncertain := affected(diagnostic.get('uncertain_player_ids') or ()):
++        return 'Player availability is uncertain at ' + ', '.join(uncertain) + '.'
++    return ''
++
++
+ def front_office_center(view: dict) -> str:
+     active = view["active"]
+     unified = view["unified_recommendation"]
+@@ -101,10 +123,11 @@ def front_office_center(view: dict) -> str:
+         else:
+             status = 'Roster fit unconfirmed'
+         sides = []
+-        for name, donor, matches, leads, needs in (
+-            (active.team_name, partner.team_name, own_matches, own_leads, own_needs),
+-            (partner.team_name, active.team_name, other_matches, other_leads, other_needs),
++        for recipient, supplier, matches, leads, needs in (
++            (active, partner, own_matches, own_leads, own_needs),
++            (partner, active, other_matches, other_leads, other_needs),
+         ):
++            donor = supplier.team_name
+             if matches:
+                 fact = f'{donor} has modeled {", ".join(matches)} depth that could help.'
+             elif leads:
+@@ -112,11 +135,13 @@ def front_office_center(view: dict) -> str:
+                 fact = f'Projected {positions} need. {donor} has projected backups there. Check what they can spare.'
+             elif needs:
+                 fact = f'Projected {", ".join(needs)} need. Matching depth is unconfirmed.'
++                if gap := _partner_evidence_gap(supplier, needs):
++                    fact += f' {donor}: {gap}'
+             elif not item.roster_coverage_complete:
+-                fact = 'Lineup need or available depth could not be confirmed.'
++                fact = _partner_evidence_gap(recipient) or 'Available evidence has not established a position to target.'
+             else:
+                 fact = 'No matching lineup need and depth established.'
+-            sides.append(f'<p><b>{escape(name)}</b> · {escape(fact)}</p>')
++            sides.append(f'<p><b>{escape(recipient.team_name)}</b> · {escape(fact)}</p>')
+         search = ''
+         if league := view.get('partner_search_league'):
+             query = urlencode({'front_office': active.roster_id, 'partner': partner_id, 'partner_league': league,
+@@ -155,8 +180,12 @@ def front_office_center(view: dict) -> str:
+                       '<p data-review-expired role="status" hidden>This lineup check expired. Open My Team to recheck.</p>')
+         weekly = (f'<section class="foi-card" id="foi-weekly-action"{expiry}><h3>{escape(action["title"])}</h3>'
+                   + reason + link + '</section>')
++        if context := action.get('context'):
++            weekly += f'<p>{escape(context)}</p>'
+         if expiry:
+             weekly += '<script src="/static/lineup-review.js" defer></script>'
++    if view.get('weekly_action'):
++        primary = source_details(primary, summary='Broader team recommendation')
+     if gap := view.get('weekly_gap'):
+         weekly += f'<p>{escape(gap)}</p>'
+     profile_details = (f'<p>Original assessment: {escape(active.executive_summary)}</p>'
+diff --git a/services/front_office_brief.py b/services/front_office_brief.py
+index e391c54..668bdbd 100644
+--- a/services/front_office_brief.py
++++ b/services/front_office_brief.py
+@@ -102,17 +102,31 @@ def prepared_first_action(data, roster_id, profile, reader, items):
+     if team is None:
+         return None
+     week = data.get('week')
+-    review, weeks = {}, None
+-    if profile and league.get('status') == 'in_season' and type(week) is int:
++    review, weeks, matchup = {}, None, None
++    if league.get('status') == 'in_season' and type(week) is int:
+         from services.matchup_season import season_week_view
+         from src.core.intelligence.upcoming_byes import read_upcoming_byes
+-        weeks = read_upcoming_byes(profile, league, team, players_fetched_at=data.get('players_fetched_at'))
+-        if profile.get('lineup_review_schedule'):
++        if profile:
++            weeks = read_upcoming_byes(profile, league, team, players_fetched_at=data.get('players_fetched_at'))
++        if data.get('season_matchups') or (profile or {}).get('lineup_review_schedule'):
+             view = season_week_view(data, week, reader, review_roster_id=roster_id)
+-            side = next((side for group in view['groups'].values() for side in group
+-                         if side['roster_id'] == roster_id), {})
+-            review = side.get('lineup_review') or {}
+-    return first_action(team, week, review, weeks, items)
++            for matchup_id, sides in view['groups'].items():
++                side = next((side for side in sides if side['roster_id'] == roster_id), None)
++                if side is not None:
++                    review, matchup = side.get('lineup_review') or {}, matchup_id
++                    break
++    absence = review.get('absence')
++    if absence and absence['actionable']:
++        return dict(title=f'Cover a Week {week} lineup absence', reason=absence['reason'],
++                    action='Review lineup', href=f'/matchups/{matchup}?week={week}',
++                    valid_until=absence['valid_until'], verified_at=absence['verified_at'])
++    priority = first_action(team, week, review, weeks, items)
++    if not absence:
++        return priority
++    if priority:
++        return {**priority, 'context': f'Week {week}: {absence["reason"]}'}
++    return dict(title=f'Week {week} lineup context', reason=absence['reason'],
++                action='Review matchup', href=f'/matchups/{matchup}?week={week}')
+ 
+ 
+ def weekly_evidence_gap(diagnostic, week):
+diff --git a/services/matchup_season.py b/services/matchup_season.py
+index cf14eaf..5f525f8 100644
+--- a/services/matchup_season.py
++++ b/services/matchup_season.py
+@@ -450,6 +450,13 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+                                              retained_projection=bool(refresh.get('retained_publication')))
+         if not historical and week == current:
++            from src.core.intelligence.lineup_absence import review_absence
++            if absence := review_absence(
++                data, side, snapshot, strength, week=week,
++                observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
++                retained_projection=bool(refresh.get('retained_publication')),
++            ):
++                side['lineup_review']['absence'] = absence
+             from src.core.intelligence.lineup_fallback import read_fallback
+             side['lineup_review']['fallback'] = read_fallback(
+                 data, side, snapshot, strength, week=week, observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+diff --git a/src/core/intelligence/lineup_absence.py b/src/core/intelligence/lineup_absence.py
+new file mode 100644
+index 0000000..5ba0af9
+--- /dev/null
++++ b/src/core/intelligence/lineup_absence.py
+@@ -0,0 +1,94 @@
++"""Verify a direct replacement for a confirmed absence without comparing totals."""
++
++from datetime import datetime, timedelta, timezone
++
++from src.core.intelligence.lineup_review import (
++    MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_kickoff, timestamp,
++)
++from src.core.projection_intelligence.service import player_availability
++from src.core.trade_intelligence.lineup import _eligible, eligible_positions
++
++
++def review_absence(data, side, snapshot, strength, *, week, observed_at, retained_projection, now=None):
++    """Use the submitted lineup; keep each untouched starter and slot fixed."""
++    now = now or datetime.now(timezone.utc)
++    lineup = side.get('lineup') or []
++    absences = [p for p in lineup if p['participation_gap'] == 'absent']
++    if not absences or week != data.get('week'):
++        return None
++    league = data.get('league') or {}
++    catalog = data.get('players') or {}
++    forecasts = (snapshot or {}).get('players') or {}
++    schedule = (strength or {}).get('lineup_review_schedule') or {}
++    team = next((t for t in data.get('teams') or () if t['roster_id'] == side['roster_id']), {})
++    owned = {str(p['id']): p for p in team.get('players') or ()}
++    submitted = [p['player_id'] for p in lineup if p['player_id'] != '0']
++    check_times = (timestamp(observed_at), timestamp((snapshot or {}).get('generated_at')))
++    schedule_verified = (schedule.get('method') == METHOD and schedule.get('season') == (snapshot or {}).get('season'))
++    valid_lineup = (len(lineup) == side.get('expected_slots') and len(set(submitted)) == len(submitted)
++                    and set(submitted) == {pid for pid, p in owned.items() if p.get('roster_slot') == 'Starter'}
++                    and all(owned.get(p['player_id'], {}).get('starter_index') in (None, i)
++                            for i, p in enumerate(lineup))
++                    and all(p['projection_gap'] not in {'conflict', 'duplicate'} for p in lineup))
++    fresh = not retained_projection and all(
++        at is not None and timedelta(0) <= now - at <= MAX_REVIEW_AGE for at in check_times
++    )
++
++    def kickoff(player):
++        pid = player['player_id']
++        return player_kickoff(data, schedule, week, pid, forecasts.get(pid) or {}, owned.get(pid) or {}) if schedule_verified else None
++
++    def eligible_backup(player, slot):
++        pid = player['player_id']
++        return (owned.get(pid, {}).get('roster_slot') == 'Bench' and pid not in submitted
++                and player['identity_available'] and player['status'] == 'active'
++                and not player['participation_gap'] and player['projection'] is not None
++                and player_availability(catalog.get(pid) or {}, None) == 'active'
++                and all(any(_eligible(pos, slot) for pos in eligible_positions(row))
++                        for row in (catalog.get(pid) or {}, forecasts.get(pid) or {})))
++
++    context = None
++    for starter in absences:
++        slot = starter['slot']
++        shown_slot = 'Superflex' if slot in {'SUPER_FLEX', 'SUPERFLEX'} else slot
++        subject = (f"{starter['name']} at {shown_slot} is listed {starter['participation_label']}."
++                   if starter['identity_available'] else f"The submitted {shown_slot} starter is listed {starter['participation_label']}.")
++        result = dict(week=week, state='absence_context', actionable=False, gain=None, changes=[])
++        start = kickoff(starter)
++        if starter['actual'] not in (None, 0) or (start is not None and start <= now):
++            explanation = 'This slot is already locked under the recorded game timing. Review the submitted lineup in Matchups.'
++            if league.get('sport') != 'nfl' or not manual_substitutions_supported(league):
++                explanation = 'The starter’s game has begun or has recorded points. Lineup change rules are unconfirmed.'
++        elif league.get('sport') != 'nfl' or league.get('status') != 'in_season' or not manual_substitutions_supported(league):
++            explanation = 'Manual lineup changes cannot be verified for these league rules.'
++        elif not fresh or not valid_lineup:
++            explanation = 'Recheck the league before moving players. Current lineup or projection evidence could not be verified.'
++        elif start is None or not starter['identity_available']:
++            explanation = 'The starter’s identity or game lock could not be verified.'
++        else:
++            candidates = []
++            unknown_timing = False
++            for backup in side.get('bench') or ():
++                if not eligible_backup(backup, slot) or backup['actual'] not in (None, 0):
++                    continue
++                when = kickoff(backup)
++                if when is None:
++                    unknown_timing = True
++                elif when > now:
++                    candidates.append((backup, when))
++            if candidates:
++                backup, when = min(candidates, key=lambda item: (-item[0]['projection'], item[1], item[0]['player_id']))
++                deadline = min(start, when)
++                return result | dict(
++                    state='absence_action', actionable=True,
++                    reason=f"{subject} {backup['name']} can fill that slot before the first affected kickoff.",
++                    changes=[{'slot': shown_slot, 'in': backup, 'out': starter}],
++                    observed_at=observed_at, projection_observed_at=snapshot['generated_at'],
++                    verified_at=now.isoformat(), kickoff_deadline=deadline.isoformat(),
++                    valid_until=min(deadline, *(at + MAX_REVIEW_AGE for at in check_times)).isoformat(),
++                )
++            explanation = ('A candidate’s kickoff could not be verified.' if unknown_timing else
++                           'No unlocked bench replacement with verified eligibility and a usable projection was found.')
++        if context is None:
++            context = result | {'reason': f'{subject} {explanation}'}
++    return context
+diff --git a/src/ui/lineup_review.py b/src/ui/lineup_review.py
+index b6856c7..44e2100 100644
+--- a/src/ui/lineup_review.py
++++ b/src/ui/lineup_review.py
+@@ -16,7 +16,10 @@ def _primary_panel(review, *, show_kickoff=False):
+     if not review or review.get("state") == "no_improvement":
+         return ""
+     active = bool(review.get("actionable"))
+-    heading = "Higher-projected lineup available" if active else "Lineup comparison"
++    heading = {
++        "absence_action": f"Week {review['week']} replacement available",
++        "absence_context": f"Week {review['week']} submitted lineup context",
++    }.get(review["state"], "Higher-projected lineup available" if active else "Lineup comparison")
+     gain = review.get("gain")
+     points = (
+         f"<p><b>+{gain:.2f} projected points</b> among supported players · Week {review['week']}.</p>"
+@@ -48,8 +51,10 @@ def _primary_panel(review, *, show_kickoff=False):
+             )
+             + "</ul>"
+         )
+-        changes += "<p>Apply these changes together in Sleeper. DTOS has not changed your lineup.</p>"
+-        if show_kickoff and timestamp(review.get('kickoff_deadline')):
++        instruction = ("Make this change in Sleeper." if review["state"] == "absence_action"
++                       else "Apply these changes together in Sleeper.")
++        changes += f"<p>{instruction} DTOS has not changed your lineup.</p>"
++        if (show_kickoff or review['state'] == 'absence_action') and timestamp(review.get('kickoff_deadline')):
+             changes += (f'<p class="thq-lineup-deadline">First affected game locks '
+                         f'{local_check_time(review["kickoff_deadline"])}.</p>')
+         checked = local_check_time(review["observed_at"])
+@@ -119,4 +124,5 @@ def lineup_recheck_panel(recheck, fallback):
+ 
+ 
+ def review_panel(review, *, recheck=None, show_kickoff=False):
+-    return _primary_panel(review, show_kickoff=show_kickoff) + lineup_recheck_panel(recheck, (review or {}).get("fallback"))
++    review = review or {}
++    return _primary_panel(review.get("absence") or review, show_kickoff=show_kickoff) + lineup_recheck_panel(recheck, review.get("fallback"))
+diff --git a/static/js/home-opportunities.js b/static/js/home-opportunities.js
+index abe30b0..def7352 100644
+--- a/static/js/home-opportunities.js
++++ b/static/js/home-opportunities.js
+@@ -30,7 +30,7 @@
+     clearTimeout(priorityExpiry);
+     if (item && remaining !== null) priorityExpiry = setTimeout(
+       () => showPriority(null, 'expired'), remaining);
+-    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, state, gap]);
++    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, item?.context, state, gap]);
+     if (nextPriority === displayedPriority) return;
+     displayedPriority = nextPriority;
+     const heading = document.createElement('h3'), reason = document.createElement('p');
+@@ -44,6 +44,11 @@
+     link.dataset.dtosAction = 'primary';
+     const focused = priority.contains(document.activeElement);
+     priority.replaceChildren(heading, reason, link);
++    if (item?.context) {
++      const note = document.createElement('p');
++      note.textContent = item.context;
++      priority.append(note);
++    }
+     if (focused) link.focus({preventScroll:true});
+   }
+   let context, metadata, displayedIdentity, revision = 0, request, departed = false, invalidated = false;
+diff --git a/tests/lineup_review_fixture.py b/tests/lineup_review_fixture.py
+index 2407f66..471614e 100644
+--- a/tests/lineup_review_fixture.py
++++ b/tests/lineup_review_fixture.py
+@@ -27,6 +27,8 @@ def prepared(
+     nfl_team="BUF",
+     schedule_team=None,
+     uncertain=None,
++    absent=None,
++    playoff_week_start=15,
+     earlier_backup=False,
+     bench_position="QB",
+     separate_early_rb=False,
+@@ -46,7 +48,7 @@ def prepared(
+             leg=8,
+             last_scored_leg=7,
+             start_week=1,
+-            playoff_week_start=15,
++            playoff_week_start=playoff_week_start,
+             playoff_teams=4,
+             playoff_round_type=0,
+             playoff_type=0,
+@@ -97,7 +99,7 @@ def prepared(
+                 fantasy_positions=[pos],
+                 team=player_team,
+                 status="Active",
+-                injury_status="Questionable" if rid == 1 and label == uncertain else None,
++                injury_status=("Out" if label == absent else "Questionable" if label == uncertain else None) if rid == 1 else None,
+                 roster_slot="Starter" if pid in starters else "Bench",
+                 starter_index=starters.index(pid) if pid in starters else None,
+             )
+diff --git a/tests/test_front_office_partner_discovery.py b/tests/test_front_office_partner_discovery.py
+index f4b8fa3..3196b19 100644
+--- a/tests/test_front_office_partner_discovery.py
++++ b/tests/test_front_office_partner_discovery.py
+@@ -151,6 +151,8 @@ class FrontOfficePartnerDiscoveryTests(unittest.TestCase):
+         self.assertEqual(len(own['optimal_ids']), 11)
+         self.assertEqual(own['evidence']['projection_coverage']['supported'], 24)
+         self.assertEqual(len(own['missing_projection_ids']), 7)
++        self.assertIn('Sleeper projections are missing for some eligible QB, RB, TE, WR players.',
++                      front_office_center(view))
+         self.assertIn('all starting slots have a projected option', weekly_evidence_gap(own, 1))
+         findings = select_insights({'roster_id': 1, 'strategy': 'WIN NOW', 'week': 1,
+             'diagnostics': {'teams': {'1': own}}, 'league_name': league}, (), ())
+diff --git a/tests/test_lineup_review.py b/tests/test_lineup_review.py
+index 652c148..a5c2d2f 100644
+--- a/tests/test_lineup_review.py
++++ b/tests/test_lineup_review.py
+@@ -59,6 +59,50 @@ class LineupReviewTests(unittest.TestCase):
+         self.assertFalse(self.review(data, service, now)["actionable"])
+         self.assertIsNone(self.side(data, service)["projection"])
+ 
++    def test_confirmed_absence_is_actionable_on_partial_submitted_lineup(self):
++        data, service, _ = prepared(self, absent="q", points={"r": None}, earlier_backup=True)
++        side = self.side(data, service)
++        self.assertEqual(side["lineup"][0]["participation_label"], "Out")
++        self.assertEqual(side["coverage"], "partial")
++        self.assertIsNone(side["projection"])
++        self.assertIsNone(side["lineup_review_baseline"])
++        action = side["lineup_review"]["absence"]
++        self.assertTrue(action["actionable"], action)
++        self.assertEqual(action["changes"][0]["out"]["name"], "Example Q 1")
++        self.assertEqual(action["changes"][0]["in"]["name"], "Example BQ 1")
++        self.assertEqual(action["changes"][0]["slot"], "QB")
++        self.assertIsNone(action["gain"])
++        self.assertEqual(side["lineup"][0]["player_id"], "1-q")
++
++    def test_locked_or_unknown_absence_never_becomes_a_move(self):
++        from src.core.intelligence.lineup_absence import review_absence
++
++        data, service, now = prepared(self, absent="q", earlier_backup=True)
++        side = self.side(data, service)
++        snapshot = service.week_snapshot(8, generation_snapshot=service.snapshot())
++        schedule = data["team_strength"]["lineup_review_schedule"]["games"]["8:BUF"]
++        for kickoff, reason in (((now - timedelta(seconds=1)).isoformat(), "already locked"),
++                                (None, "game lock could not be verified")):
++            schedule["kickoff"] = kickoff
++            result = review_absence(data, side, snapshot, data["team_strength"], week=8, now=now,
++                observed_at=data["season_matchups"]["observed_at"], retained_projection=False)
++            self.assertEqual(result["state"], "absence_context")
++            self.assertIn(reason, result["reason"])
++            self.assertFalse(result["actionable"])
++            self.assertEqual(result["changes"], [])
++
++    def test_no_eligible_replacement_or_confirmed_next_opponent(self):
++        data, service, _ = prepared(self, absent="q", bench_position="RB", playoff_week_start=9,
++                                    slots=["QB", "RB", "FLEX", "FLEX", "BN"])
++        side = self.side(data, service)
++        absence = side["lineup_review"]["absence"]
++        self.assertFalse(absence["actionable"])
++        self.assertIn("No unlocked bench replacement", absence["reason"])
++        future = season_week_view(data, 9, service)
++        self.assertFalse(future["opponents_locked"])
++        self.assertEqual(future["groups"], {})
++        self.assertIn("Playoff opponents not established", http(self, data, service).get("/matchups?week=9").text)
++
+     def test_canonical_nfl_team_aliases_preserve_game_lock_evidence(self):
+         for canonical, source in (("LAR", "LA"), ("JAX", "JAC"), ("WAS", "WSH")):
+             with self.subTest(canonical=canonical, source=source):
+diff --git a/tests/test_lineup_review_browser.py b/tests/test_lineup_review_browser.py
+index 08de116..25ba48b 100644
+--- a/tests/test_lineup_review_browser.py
++++ b/tests/test_lineup_review_browser.py
+@@ -11,6 +11,56 @@ from tools.validation.browser_runtime import launch_chromium
+ 
+ 
+ class LineupReviewBrowserTests(unittest.TestCase):
++    def test_home_confirmed_absence_links_to_submitted_matchup_and_back(self):
++        from datetime import timedelta
++        from unittest.mock import patch
++
++        directory = os.getenv("DTOS_ACTIONABLE_GUIDANCE_EVIDENCE")
++        for width, height, slots in (
++            (320, 432, ["QB", "RB", "FLEX", "SUPER_FLEX", "BN"]),
++            (390, 844, ["QB", "RB", "FLEX", "FLEX", "BN"]),
++        ):
++            with self.subTest(width=width):
++                fixture, data, service, now = authenticated_prepared(
++                    self, empty=False, absent="q", earlier_backup=True,
++                    points={"r": None}, slots=slots,
++                )
++                with patch("services.trade_intelligence._trade_projection_service", return_value=service), sync_playwright() as pw:
++                    browser = launch_chromium(pw, headless=True)
++                    try:
++                        page = fixture.f.browser_page(browser, width, height, touch=True)
++                        page.goto("https://dtos.test/")
++                        card = page.locator("#home-priority")
++                        card.get_by_role("link").wait_for()
++                        page.wait_for_function("!document.querySelector('#home-priority')?.textContent.includes('Checking your next step')")
++                        if directory:
++                            card.screenshot(path=str(Path(directory, f"home-open-{width}.png")))
++                        action = card.get_by_role("link", name="Review lineup", exact=True)
++                        self.assertIn("Example Q 1 at QB is listed Out", card.inner_text())
++                        self.assertIn("Example BQ 1 can fill that slot", card.inner_text())
++                        action.click()
++                        page.wait_for_url("**/matchups/1?week=8")
++                        review = page.locator('[data-lineup-review="absence_action"]')
++                        review.wait_for()
++                        self.assertIn("Week 8 replacement available", review.inner_text())
++                        self.assertNotIn("projected points", review.inner_text())
++                        self.assertIn("Example Q 1", page.locator(".matchup-roster-row").first.inner_text())
++                        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
++                        if directory:
++                            review.screenshot(path=str(Path(directory, f"matchup-open-{width}.png")))
++                        page.go_back()
++                        card.get_by_text("Cover a Week 8 lineup absence").wait_for()
++                        data["team_strength"]["lineup_review_schedule"]["games"]["8:BUF"]["kickoff"] = (
++                            now - timedelta(minutes=1)).isoformat()
++                        page.reload()
++                        card.get_by_text("This slot is already locked", exact=False).wait_for()
++                        self.assertNotIn("Example BQ 1 can fill", card.inner_text())
++                        if directory:
++                            card.screenshot(path=str(Path(directory, f"home-locked-{width}.png")))
++                        page.close()
++                    finally:
++                        browser.close()
++
+     def _home_with_early_fallback(self, *, confirmed):
+         from unittest.mock import patch
+         from services.matchup_season import season_week_view
