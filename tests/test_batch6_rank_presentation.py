@@ -43,7 +43,7 @@ class RankPresentationTests(unittest.TestCase):
         self.assertNotIn('#None', html)
         self.assertNotIn('#10', html)
         self.assertIn('Selected league · Projection week not established', html)
-        self.assertIn('Roster projection coverage is not established.', html)
+        self.assertIn('DTOS could not verify how many roster players have projections.', html)
         self.assertNotIn('0% confidence', html)
 
     def test_missing_position_and_universe_are_not_numbers(self):
