@@ -1,0 +1,730 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 46f83b7..898b696 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.100 / build 2315 — Playoff readiness on Home
++
++- See your nearest playoff week, confirmed championship opponent or bye, and the next lineup review action on Home.
++- Review projected starters separately from the lineup submitted to Sleeper. DTOS names verified absences, game locks, and the slots missing projection support.
++
+ ## v1.22.99 / build 2314 — Plain-language specialist screens
+ 
+ - Manager Grades shows when a saved grade was last calculated and whether a current calculation is ready.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 03411d9..275c3fc 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.100 / build 2315 — Playoff readiness on Home
++
++- See your nearest playoff week, confirmed championship opponent or bye, and the next lineup review action on Home.
++- Review projected starters separately from the lineup submitted to Sleeper. DTOS names verified absences, game locks, and the slots missing projection support.
++
+ ## v1.22.99 / build 2314 — Plain-language specialist screens
+ 
+ - Manager Grades shows when a saved grade was last calculated and whether a current calculation is ready.
+diff --git a/app_metadata.py b/app_metadata.py
+index f56ac89..b47b1ea 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,9 +7,9 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.99"
+-PRODUCT_VERSION = "1.22.99"
+-BUILD_NUMBER = 2314
++VERSION = "1.22.100"
++PRODUCT_VERSION = "1.22.100"
++BUILD_NUMBER = 2315
+ RELEASE_CODENAME = "Plain-language specialist screens"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+diff --git a/routes/home.py b/routes/home.py
+index 56d38df..c70787f 100644
+--- a/routes/home.py
++++ b/routes/home.py
+@@ -17,8 +17,10 @@ from services.home_trade_news import recent_candidates, news_identity, build_new
+ from src.ui.home_trade_opportunities import section as opportunity_section, CSS as OPPORTUNITY_CSS
+ from src.ui.home_trade_news import render_news, NEWS_CSS
+ from services.matchup_season import current_matchup_groups, season_week_view
++from services.playoff_readiness import playoff_readiness
+ from services.season_performance import season_performance
+ from services.standings import standings_order
++from src.ui.playoff_readiness import render_playoff_readiness
+ from src.ui.season_performance import season_panel
+ from src.ui.intelligence_presentation import league_is_preseason, record_evidence
+ from src.ui.badges import champion_badge, defending_champion, standing_badge, you_badge
+@@ -115,6 +117,9 @@ def create_home_router(
+         active = current_league_context()
+         rid = selected.get('roster_id') if selected else None
+         now = datetime.now(timezone.utc)
++        if owner_home and active is not None:
++            readiness = playoff_readiness(data, viewer, active.projection, now=now)
++            body = body.replace('<!--home-playoff-readiness-->', render_playoff_readiness(readiness))
+         news_data = capture_news_data(data)
+         candidates, limitations = recent_candidates(news_data, now=now)
+         news_key = (news_identity(news_data, candidates, now), viewer, tuple(limitations))
+@@ -260,7 +265,7 @@ def create_home_router(
+             </section>'''
+             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
+                     + '<!--home-league-update-->'
+-                    + this_week + '<!--home-trade-news-->'
++                    + this_week + '<!--home-playoff-readiness--><!--home-trade-news-->'
+                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
+                     + '<details class="ds-home-detail"><summary>League standings</summary>'
+                     + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion))
+diff --git a/services/matchup_season.py b/services/matchup_season.py
+index 5f525f8..53c11a8 100644
+--- a/services/matchup_season.py
++++ b/services/matchup_season.py
+@@ -265,8 +265,30 @@ def remaining_regular_opponents(data: dict, roster_id: int) -> dict:
+             "gaps": [week for week in weeks or [] if week not in matches]}
+ 
+ 
++def _prepared_optimal_lineup(strength, snapshot, week, roster_id, players, season, league_id):
++    from src.core.intelligence.lineup_review import player_identity
++    from src.core.projection_intelligence.service import projection_row_compatible
++
++    weekly = (((strength or {}).get('teams') or {}).get(str(roster_id), {}).get('weekly') or {})
++    evidence = weekly.get(week, weekly.get(str(week))) or {}
++    snapshot_id = (snapshot or {}).get('projection_snapshot_id')
++    optimal = evidence.get('optimal') if snapshot_id and evidence.get('projection_snapshot_id') == snapshot_id else None
++    if optimal is None:
++        return None, [], None
++    entries = optimal.get('entries') or []
++    projections = snapshot.get('players') or {}
++    if any(not projection_row_compatible(snapshot, str(entry['asset_id']), projections.get(str(entry['asset_id'])) or {})
++           or number((projections.get(str(entry['asset_id'])) or {}).get('canonical_projection')) != number(entry.get('projected_points'))
++           for entry in entries):
++        return None, [], None
++    display = [dict(entry, **player_identity(players, entry['asset_id'], season=season, league_id=league_id))
++               for entry in entries]
++    return optimal, display, evidence
++
++
+ def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
+-                     review_roster_id: int | None = None, preview_roster_id: int | None = None) -> dict:
++                     review_roster_id: int | None = None, preview_roster_id: int | None = None,
++                     lineup_only_roster_id: int | None = None, now=None) -> dict:
+     """Pin one projection generation; never substitute another week/league."""
+     league = data.get("league") or {}
+     current = int(data.get("week") or 0)
+@@ -318,6 +340,12 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+     slots = starting_slots(league, data)
+     groups: dict[str, list] = {}
+     rows = evidence.get("rows") or []
++    lineup_only = lineup_only_roster_id is not None
++    if lineup_only:
++        own = [row for row in rows if row['roster_id'] == lineup_only_roster_id]
++        # A future matchup row is not a verified submitted lineup. A current
++        # roster can have a valid submitted lineup before the opponent exists.
++        rows = own if week == current and not historical and len(own) == 1 else []
+     if preview:
+         own = [row for row in rows if row["roster_id"] == preview_roster_id]
+         identity = own[0].get("matchup_id") if len(own) == 1 else None
+@@ -326,7 +354,7 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+         rows = pair if len(pair) == len(ids) == 2 and ids <= teams.keys() else []
+         rows.sort(key=lambda row: row["roster_id"] != preview_roster_id)
+     for row in rows:
+-        if component and not locked:
++        if component and not locked and not lineup_only:
+             continue
+         rid = row["roster_id"]
+         if review_roster_id is not None and rid != review_roster_id:
+@@ -423,28 +451,22 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+                 "actual": score, **projection_fields,
+                 "lineup_review_baseline": review_baseline if not historical else None,
+                 "coverage": "complete" if complete else "partial" if supported else "unavailable"}
+-        weekly_strength = (((strength or {}).get('teams') or {}).get(str(rid), {}).get('weekly') or {})
+-        weekly_strength = weekly_strength.get(week, weekly_strength.get(str(week))) or {}
+-        # Consume the accepted prepared optimizer; never optimize on navigation.
+-        snapshot_id = (snapshot or {}).get('projection_snapshot_id')
+-        side['optimal'] = weekly_strength.get('optimal') if snapshot_id and weekly_strength.get('projection_snapshot_id') == snapshot_id else None
+-        if side['optimal']:
+-            from src.core.projection_intelligence.service import projection_row_compatible
+-            rows = snapshot.get('players') or {}
+-            # Revalidate selected rows at the publication/consumption boundary,
+-            # without another optimizer run or borrowing a different horizon.
+-            if any(not projection_row_compatible(snapshot, str(e['asset_id']), rows.get(str(e['asset_id'])) or {})
+-                   or number((rows.get(str(e['asset_id'])) or {}).get('canonical_projection')) != number(e.get('projected_points'))
+-                   for e in side['optimal'].get('entries') or []):
+-                side['optimal'] = None
++        if lineup_only:
++            from src.core.intelligence.lineup_absence import review_absence
++            side['absence'] = review_absence(
++                data, side, snapshot, strength, week=week,
++                observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
++                retained_projection=bool(refresh.get('retained_publication')), now=now,
++            )
++            groups['own'] = [side]
++            break
++        side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
+         side['weekly_context'] = ({key: weekly_strength.get(key) for key in (
+             'reserve_capacity', 'known_bye_player_ids', 'bye_evidence_availability',
+             'previous_optimal_players_on_known_bye', 'optimal_entries_since_previous_week', 'change_meaning')}
+-            if side['optimal'] is not None else None)
++            if weekly_strength is not None else None)
+         if side['optimal']:
+-            from src.core.intelligence.lineup_review import player_identity
+-            side['optimal_display_entries'] = [dict(entry, **player_identity(players, entry['asset_id'], season=season, league_id=league_id))
+-                                               for entry in side['optimal'].get('entries') or []]
++            side['optimal_display_entries'] = display
+         from src.core.intelligence.lineup_review import review_lineup
+         side['lineup_review'] = review_lineup(data, side, snapshot, strength, week=week,
+                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+@@ -481,6 +503,11 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+         mid = row.get("matchup_id")
+         key = str(mid) if mid is not None else f"unassigned-{rid}"
+         groups.setdefault(key, []).append(side)
++    if lineup_only:
++        optimal, display, _ = _prepared_optimal_lineup(
++            strength, snapshot, week, lineup_only_roster_id, players, season, league_id)
++        return {'submitted': (groups.get('own') or [None])[0], 'optimal': optimal,
++                'starters': display, 'projection_reason': None if snapshot else projection_reason}
+     bracket_labels = {}
+     if component:
+         # Weekly matchup IDs are not bracket match IDs. Match by the exact pair
+diff --git a/services/playoff_readiness.py b/services/playoff_readiness.py
+new file mode 100644
+index 0000000..d56cc4f
+--- /dev/null
++++ b/services/playoff_readiness.py
+@@ -0,0 +1,84 @@
++"""Read the manager's nearest playoff week from accepted league publications."""
++
++from services.matchup_season import _postseason, _prepared_schedule, season_week_view
++from src.core.history_context.playoffs import admitted_bracket_row, playoff_facts, published_qualifiers, roster_identity
++from src.core.player_value_projection.sleeper_actuals import scoring_identity
++
++
++def _lost_advancement_match(rows, roster_id, rounds, completed):
++    """A placement-game loss or a result from an unfinished round is insufficient."""
++    advancing = set()
++    for row in rows:
++        for field in ('t1', 't2'):
++            dependency = row.get(field + '_from') or row.get(field)
++            if isinstance(dependency, dict) and len(dependency) == 1:
++                if parent := roster_identity(dependency.get('w')):
++                    advancing.add(parent)
++    for row in rows:
++        ordinal = row.get('r')
++        if (type(ordinal) is int and 1 <= ordinal <= len(rounds)
++                and completed >= max(rounds[ordinal - 1])
++                and (row.get('p') == 1 or (row.get('p') is None and roster_identity(row.get('m')) in advancing))):
++            admitted = admitted_bracket_row(row)
++            if admitted['l'] == roster_id and admitted['w'] is not None:
++                return True
++    return False
++
++
++def _bracket_status(prepared, calendar, week, roster_id, teams):
++    settings = calendar['source_fields']
++    completed = settings['last_scored_leg']
++    if completed < settings['playoff_week_start'] - 1:
++        return 'pending', None
++    rows = (prepared.get('brackets') or {}).get('winners_bracket') or []
++    facts = playoff_facts(rows)
++    if any('conflict' in reason or 'malformed' in reason for reason in facts['reason_codes']):
++        return 'unconfirmed', None
++    qualifiers = published_qualifiers(facts, settings['playoff_teams'], teams.keys())
++    if qualifiers and (roster_id not in qualifiers or _lost_advancement_match(
++            rows, roster_id, calendar['playoff_rounds'], completed)):
++        return 'eliminated', None
++    postseason = _postseason(prepared, calendar, week, completed)
++    championship = [pair for pair, label in postseason['pairs'].items()
++                    if label == 'Championship bracket' and roster_id in pair and pair <= teams.keys()]
++    if len(championship) == 1 and roster_id not in postseason['byes']:
++        return 'confirmed', teams[next(iter(championship[0] - {roster_id}))]
++    if not championship and roster_id in postseason['byes'] and roster_id in qualifiers:
++        return 'bye', None
++    return ('pending' if roster_id in qualifiers else 'unconfirmed'), None
++
++
++def playoff_readiness(data, roster_id, reader, *, now=None):
++    league = data.get('league') or {}
++    current = data.get('week')
++    if league.get('status') != 'in_season' or type(current) is not int:
++        return None
++    calendar, prepared = _prepared_schedule(data, current)
++    if calendar.get('current_week') != current:
++        return None
++    weeks = [week for group in calendar.get('playoff_rounds') or [] for week in group
++             if current <= week <= current + 1 and week > calendar['source_fields']['last_scored_leg']]
++    if not weeks:
++        return None
++    teams = {int(team['roster_id']): team.get('team_name') or f"Franchise {team['roster_id']}"
++             for team in data.get('teams') or [] if roster_identity(team.get('roster_id')) is not None}
++    if roster_id not in teams:
++        return None
++    scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
++    if prepared.get('scoring_fingerprint') != scoring_identity(scoring):
++        prepared = {}
++    week = min(weeks)
++    state, opponent = _bracket_status(prepared, calendar, week, roster_id, teams)
++    result = dict(week=week, state=state, opponent=opponent, href=f'/matchups?week={week}')
++    if state in {'bye', 'eliminated'}:
++        return result
++    view = season_week_view(data, week, reader, lineup_only_roster_id=roster_id, now=now)
++    submitted = (view['submitted'] or {}) if prepared else {}
++    absence = submitted.get('absence')
++    if absence and absence['actionable'] and state != 'confirmed':
++        # The roster can be checked without promising this is a playoff entry.
++        if state == 'unconfirmed':
++            absence = {**absence, 'actionable': False,
++                       'reason': 'A submitted starter is listed out. Confirm your bracket before making a playoff lineup change.',
++                       'changes': []}
++    return {**result, **view, 'absence': absence, 'submitted_starters': submitted.get('lineup') or []}
+diff --git a/services/standings.py b/services/standings.py
+index 08836de..3195e7d 100644
+--- a/services/standings.py
++++ b/services/standings.py
+@@ -9,7 +9,7 @@ No PA, roster identity or source list order is a competitive tiebreak.
+ from decimal import Decimal
+ 
+ from services.matchup_season import _prepared_schedule, number
+-from src.core.history_context.playoffs import playoff_facts
++from src.core.history_context.playoffs import playoff_facts, published_qualifiers
+ from src.core.intelligence.season_calendar import season_calendar
+ from src.ui.intelligence_presentation import league_is_preseason
+ 
+@@ -123,22 +123,8 @@ def playoff_position(data, order):
+             facts = playoff_facts(
+                 (prepared.get("brackets") or {}).get("winners_bracket") or []
+             )
+-            qualified = {
+-                int(rid)
+-                for rid in facts["qualified_roster_ids"]
+-                if str(rid).isdecimal()
+-            }
+-            if (
+-                len(qualified) == count
+-                and qualified <= {int(t["roster_id"]) for t in teams}
+-                and set(facts["reason_codes"])
+-                <= {
+-                    "championship_missing",
+-                    "championship_unresolved",
+-                    "semifinal_dependency_unavailable",
+-                    "semifinal_participants_incomplete",
+-                }
+-            ):
++            qualified = published_qualifiers(facts, count, {int(t["roster_id"]) for t in teams})
++            if qualified:
+                 result.update(
+                     qualifiers=qualified,
+                     kind="bracket",
+diff --git a/src/core/history_context/playoffs.py b/src/core/history_context/playoffs.py
+index 621629f..750c2dc 100644
+--- a/src/core/history_context/playoffs.py
++++ b/src/core/history_context/playoffs.py
+@@ -224,3 +224,13 @@ def playoff_facts(bracket: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+     if conflicting_placements & {'1', '2'}:
+         result['reason_codes'].append('championship_placement_conflict')
+     return admitted_playoff_result(result)
++
++
++def published_qualifiers(facts, count, roster_ids):
++    """Publish qualification only when the bracket identifies the whole field."""
++    qualifiers = {rid for value in facts["qualified_roster_ids"] if (rid := roster_identity(value)) is not None}
++    incomplete_results = {"championship_missing", "championship_unresolved",
++                          "semifinal_dependency_unavailable", "semifinal_participants_incomplete"}
++    if len(qualifiers) == count and qualifiers <= roster_ids and set(facts["reason_codes"]) <= incomplete_results:
++        return qualifiers
++    return set()
+diff --git a/src/ui/home_trade_opportunities.py b/src/ui/home_trade_opportunities.py
+index cb289ce..2ffe7db 100644
+--- a/src/ui/home_trade_opportunities.py
++++ b/src/ui/home_trade_opportunities.py
+@@ -84,6 +84,17 @@ CSS += """
+ .home-first h3{font-size:clamp(19px,4.9vw,26px);line-height:1.2;margin:0;overflow-wrap:anywhere}
+ .home-first p{font-size:14px;margin:7px 0 10px;max-width:58ch;line-height:1.45;overflow-wrap:anywhere}
+ .home-first .ux-primary-action{min-height:44px;display:flex;justify-content:center;align-items:center;text-align:center;scroll-margin-block:8px 12px}
++.home-playoff{margin:0 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-elevated);overflow-wrap:anywhere}
++.home-playoff h2{font-size:19px;margin:0 0 5px}
++.home-playoff h3{font-size:14px;margin:8px 0 4px}
++.home-playoff p{font-size:14px;line-height:1.4;margin:5px 0}
++.home-playoff-status b{color:var(--accent)}
++.home-playoff-risk{border-inline-start:2px solid var(--accent);padding-inline-start:8px}
++.home-playoff .ux-primary-action{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;text-align:center}
++.home-playoff-starters{list-style:none;padding:0;margin:0;display:grid;gap:4px}
++.home-playoff-starters li{display:grid;grid-template-columns:minmax(44px,auto) minmax(0,1fr) minmax(0,auto);align-items:baseline;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
++.home-playoff-starters small{color:var(--text-secondary);text-align:end;max-width:14ch}
++@media(min-width:761px){.home-playoff .ux-primary-action{width:max-content;max-width:100%}.home-playoff-starters{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}}
+ .home-week h2{font-size:20px;margin:0 0 8px}
+ .home-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:14px}
+ .home-week-links{background:var(--surface-elevated);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+diff --git a/src/ui/playoff_readiness.py b/src/ui/playoff_readiness.py
+new file mode 100644
+index 0000000..7a6644d
+--- /dev/null
++++ b/src/ui/playoff_readiness.py
+@@ -0,0 +1,79 @@
++"""Compact owner Home card over prepared postseason and lineup evidence."""
++
++from html import escape
++
++from src.ui.lineup_review import local_check_time
++
++
++def _slot(value):
++    return 'Superflex' if value in {'SUPER_FLEX', 'SUPERFLEX', 'SF'} else value
++
++
++def _list_starters(starters, *, submitted=False):
++    rows = []
++    for player in starters:
++        points = player.get('projection' if submitted else 'projected_points')
++        reason = (player.get('participation_label') or player.get('availability_reason')) if submitted else None
++        value = reason or (f'{points:.2f} pts' if points is not None else 'No verified projection')
++        rows.append(f'<li><b>{escape(_slot(player["slot"]))}</b> {escape(player["name"])}'
++                    f'<small>{escape(value)}</small></li>')
++    return '<ul class="home-playoff-starters">' + ''.join(rows) + '</ul>'
++
++
++def render_playoff_readiness(view):
++    if not view:
++        return ''
++    week, state = view['week'], view['state']
++    labels = {
++        'confirmed': f'Championship bracket vs. {view["opponent"]}',
++        'pending': 'Opponent pending',
++        'unconfirmed': 'Bracket or qualification pending',
++        'bye': 'Confirmed playoff bye',
++        'eliminated': 'Out of the championship bracket',
++    }
++    notes = {
++        'bye': 'There’s no championship matchup to set a lineup for this week.',
++        'eliminated': 'Sleeper’s bracket confirms there’s no championship matchup for your team this week.',
++        'pending': 'Review your own lineup while Sleeper confirms the opponent.',
++        'unconfirmed': 'You can review your roster plan while Sleeper confirms who plays.',
++    }
++    risk = ''
++    details = ''
++    action = f'View Week {week} matchups'
++    if state not in {'bye', 'eliminated'}:
++        optimal = view['optimal'] or {}
++        starters = view['starters']
++        submitted = view['submitted_starters']
++        absence = view['absence']
++        if absence:
++            risk = f'<p class="home-playoff-risk">{escape(absence["reason"])}</p>'
++            if absence['actionable']:
++                action = f'Review Week {week} lineup'
++                risk += '<p>First game lock ' + local_check_time(absence['kickoff_deadline']) + '.</p>'
++        missing = list(dict.fromkeys(_slot(slot) for slot in optimal.get('unsupported_slots') or ()))
++        if missing:
++            risk += '<p>No supported projected starter for ' + escape(', '.join(missing)) + '.</p>'
++        elif not starters:
++            reason = view['projection_reason'] or 'No projected starter assignments are prepared for this week.'
++            risk += f'<p>{escape(reason)}</p>'
++        if submitted and not absence:
++            unprojected = list(dict.fromkeys(_slot(player['slot']) for player in submitted
++                                              if player['projection'] is None or player['participation_gap']))
++            if unprojected:
++                risk += '<p>Submitted lineup needs a check at ' + escape(', '.join(unprojected)) + '.</p>'
++        if starters or submitted:
++            contents = ''
++            if starters:
++                coverage = 'Projected best lineup' if optimal.get('available') else 'Projected starters with supported points'
++                contents += f'<h3>{coverage}</h3><p>Based on your roster and Week {week} Sleeper projections.</p>'
++                contents += _list_starters(starters)
++            if submitted:
++                contents += '<h3>Submitted Sleeper lineup</h3>' + _list_starters(submitted, submitted=True)
++            if optimal.get('missing_player_ids'):
++                contents += '<p>Some rostered players lack usable projections. The best lineup uses the players with supported projections.</p>'
++            details = '<details class="ds-home-detail"><summary>View starter details</summary>' + contents + '</details>'
++    note = f'<p>{escape(notes[state])}</p>' if state in notes else ''
++    return (f'<section class="home-playoff" aria-labelledby="home-playoff-title" data-playoff-state="{state}">'
++            '<h2 id="home-playoff-title">Playoff Readiness</h2>'
++            f'<p class="home-playoff-status"><b>Week {week}</b> · {escape(labels[state])}</p>'
++            f'{risk}{note}{details}<a class="ux-primary-action" href="{escape(view["href"], quote=True)}">{action}</a></section>')
+diff --git a/tests/lineup_review_fixture.py b/tests/lineup_review_fixture.py
+index 471614e..773344b 100644
+--- a/tests/lineup_review_fixture.py
++++ b/tests/lineup_review_fixture.py
+@@ -32,6 +32,8 @@ def prepared(
+     earlier_backup=False,
+     bench_position="QB",
+     separate_early_rb=False,
++    playoff_teams=4,
++    bracket_rows=None,
+ ):
+     tmp = TemporaryDirectory()
+     owner.addCleanup(tmp.cleanup)
+@@ -49,7 +51,7 @@ def prepared(
+             last_scored_leg=7,
+             start_week=1,
+             playoff_week_start=playoff_week_start,
+-            playoff_teams=4,
++            playoff_teams=playoff_teams,
+             playoff_round_type=0,
+             playoff_type=0,
+             best_ball=0,
+@@ -134,7 +136,13 @@ def prepared(
+             )
+         )
+ 
++    if bracket_rows is not None:
++        for rid in range(3, playoff_teams + 2):
++            data["teams"].append(dict(roster_id=rid, team_name=f"Fixture team {rid}", players=[]))
++
+     async def fetch(path):
++        if path.endswith("/winners_bracket"):
++            return deepcopy(bracket_rows or [])
+         return deepcopy(rows) if "/matchups/" in path else []
+ 
+     data["season_matchups"] = asyncio.run(
+diff --git a/tests/test_playoff_readiness.py b/tests/test_playoff_readiness.py
+new file mode 100644
+index 0000000..e6a46ae
+--- /dev/null
++++ b/tests/test_playoff_readiness.py
+@@ -0,0 +1,116 @@
++"""Playoff readiness from admitted Sleeper and projection publications."""
++
++import copy
++from datetime import datetime, timedelta
++import unittest
++from unittest.mock import patch
++
++from services.playoff_readiness import _bracket_status, playoff_readiness
++from src.ui.playoff_readiness import render_playoff_readiness
++from tests import lineup_review_fixture
++
++FOUR_TEAM_BRACKET = [
++    {'m': 1, 'r': 1, 't1': 1, 't2': 2},
++    {'m': 2, 'r': 1, 't1': 3, 't2': 4},
++    {'m': 3, 'r': 2, 'p': 1, 't1': {'w': 1}, 't2': {'w': 2}},
++]
++SIX_TEAM_BRACKET = [
++    {'m': 1, 'r': 1, 't1': 3, 't2': 6},
++    {'m': 2, 'r': 1, 't1': 4, 't2': 5},
++    {'m': 3, 'r': 2, 't1': 1, 't2': {'w': 1}},
++    {'m': 4, 'r': 2, 't1': 2, 't2': {'w': 2}},
++    {'m': 5, 'r': 3, 'p': 1, 't1': {'w': 3}, 't2': {'w': 4}},
++]
++ONE_QB_SLOTS = ["QB", "RB", "FLEX", "FLEX", "BN"]
++
++
++class PlayoffReadinessTests(unittest.TestCase):
++    def prepared(self, **kwargs):
++        kwargs.setdefault('playoff_week_start', 8)
++        kwargs.setdefault('bracket_rows', FOUR_TEAM_BRACKET)
++        return lineup_review_fixture.prepared(self, **kwargs)
++
++    def test_confirmed_absence_uses_legal_unlocked_backup_and_stays_distinct_from_submitted(self):
++        data, reader, now = self.prepared(absent='q', earlier_backup=True)
++        view = playoff_readiness(data, 1, reader, now=now)
++        self.assertEqual((view['state'], view['week'], view['opponent']), ('confirmed', 8, 'Fixture team 2'))
++        absence = view['absence']
++        self.assertTrue(absence['actionable'], absence)
++        self.assertEqual([(move['out']['player_id'], move['in']['player_id'], move['slot'])
++                          for move in absence['changes']], [('1-q', '1-bq', 'QB')])
++        self.assertLess(timedelta(0), datetime.fromisoformat(absence['kickoff_deadline']) - now)
++        self.assertLess(datetime.fromisoformat(absence['kickoff_deadline']) - now, timedelta(minutes=5))
++        html = render_playoff_readiness(view)
++        for part in ('Review Week 8 lineup', 'Submitted Sleeper lineup', 'Projected best lineup', 'First game lock'):
++            self.assertIn(part, html)
++        self.assertIn('Example Q 1', html)
++        self.assertIn('Example BQ 1', html)
++        self.assertIn('href="/matchups?week=8"', html)
++
++    def test_locked_absence_is_context_and_does_not_suggest_a_swap(self):
++        data, reader, now = self.prepared(absent='q', slots=ONE_QB_SLOTS)
++        view = playoff_readiness(data, 1, reader, now=now + timedelta(hours=3))
++        self.assertFalse(view['absence']['actionable'])
++        self.assertEqual(view['absence']['changes'], [])
++        html = render_playoff_readiness(view)
++        self.assertIn('already locked', html)
++        self.assertIn('View Week 8 matchups', html)
++        self.assertNotIn('can fill that slot', html)
++
++    def test_upcoming_week_has_its_own_projected_starters_without_an_opponent(self):
++        data, reader, now = self.prepared(playoff_week_start=9, slots=ONE_QB_SLOTS)
++        with patch('src.core.intelligence.team_strength.optimal_legal_lineup', side_effect=AssertionError('page optimized')):
++            view = playoff_readiness(data, 1, reader, now=now)
++        self.assertEqual((view['state'], view['week'], view['opponent']), ('pending', 9, None))
++        self.assertIsNone(view['submitted'])
++        self.assertTrue(view['optimal']['available'])
++        html = render_playoff_readiness(view)
++        self.assertIn('Week 9 Sleeper projections', html)
++        self.assertNotIn('Superflex', html)
++        self.assertNotIn('Fixture team 2', html)
++
++    def test_incomplete_bracket_withholds_matchup_and_partial_lineup_names_gap(self):
++        data, reader, now = self.prepared(bracket_rows=[], points={'q': None, 'bq': None})
++        view = playoff_readiness(data, 1, reader, now=now)
++        self.assertEqual(view['state'], 'unconfirmed')
++        self.assertTrue(view['starters'])
++        self.assertIn('QB', view['optimal']['unsupported_slots'])
++        html = render_playoff_readiness(view)
++        self.assertIn('No supported projected starter for QB', html)
++        self.assertIn('Bracket or qualification pending', html)
++        self.assertIn('View starter details', html)
++        self.assertNotIn('Championship bracket vs.', html)
++
++    def test_playoff_bye_and_elimination_are_explicit_and_need_no_projections(self):
++        data, reader, now = self.prepared(playoff_teams=6, bracket_rows=SIX_TEAM_BRACKET)
++        with patch.object(reader, 'snapshot', side_effect=AssertionError('projections read for no matchup')):
++            bye = playoff_readiness(data, 1, reader, now=now)
++            eliminated = playoff_readiness(data, 7, reader, now=now)
++        self.assertEqual(bye['state'], 'bye')
++        self.assertEqual(eliminated['state'], 'eliminated')
++        self.assertIn('Confirmed playoff bye', render_playoff_readiness(bye))
++        self.assertIn('Out of the championship bracket', render_playoff_readiness(eliminated))
++
++    def test_opening_loss_does_not_eliminate_until_the_playoff_round_is_complete(self):
++        bracket = copy.deepcopy(FOUR_TEAM_BRACKET)
++        bracket[0].update(w=2, l=1)
++        calendar = {'source_fields': {'last_scored_leg': 8, 'playoff_week_start': 8, 'playoff_teams': 4},
++                    'playoff_rounds': [[8, 9], [10]]}
++        schedule = {'brackets': {'winners_bracket': bracket}}
++        teams = {rid: f'Team {rid}' for rid in range(1, 5)}
++        self.assertEqual(_bracket_status(schedule, calendar, 9, 1, teams), ('confirmed', 'Team 2'))
++        calendar['source_fields']['last_scored_leg'] = 9
++        self.assertEqual(_bracket_status(schedule, calendar, 10, 1, teams), ('eliminated', None))
++        self.assertEqual(_bracket_status(schedule, calendar, 10, 2, teams), ('pending', None))
++
++    def test_incompatible_publications_and_far_future_weeks_do_not_borrow_evidence(self):
++        data, reader, now = self.prepared()
++        data['season_matchups']['scoring_fingerprint'] = 'other'
++        with patch.object(reader, 'snapshot', return_value={**reader.snapshot(), 'league_id': 'other-league'}):
++            view = playoff_readiness(data, 1, reader, now=now)
++        self.assertEqual(view['state'], 'unconfirmed')
++        self.assertIsNone(view['optimal'])
++        self.assertIn('do not match this league', view['projection_reason'])
++        data['league']['settings']['playoff_week_start'] = 12
++        with patch.object(reader, 'snapshot', side_effect=AssertionError('regular season read')):
++            self.assertIsNone(playoff_readiness(data, 1, reader, now=now))
+diff --git a/tests/test_playoff_readiness_browser.py b/tests/test_playoff_readiness_browser.py
+new file mode 100644
+index 0000000..e26f538
+--- /dev/null
++++ b/tests/test_playoff_readiness_browser.py
+@@ -0,0 +1,125 @@
++"""Signed-in Home playoff card and contextual Back on phone layouts."""
++
++import os
++from pathlib import Path
++from types import SimpleNamespace
++import unittest
++from unittest.mock import AsyncMock, patch
++from urllib.parse import urlsplit
++
++from fastapi import FastAPI
++from fastapi.staticfiles import StaticFiles
++from fastapi.testclient import TestClient
++from playwright.sync_api import expect, sync_playwright
++
++from routes.home import create_home_router
++from routes.matchups import create_matchups_router
++from tests import lineup_review_fixture, test_playoff_readiness as fixtures
++from tools.validation.browser_runtime import launch_chromium
++
++
++class PlayoffReadinessBrowserTests(unittest.TestCase):
++    def test_two_leagues_render_correct_week_and_return_home_without_a_source_read(self):
++        import dtos_app
++
++        day, day_reader, _ = lineup_review_fixture.prepared(
++            self, league_id='disposable-day-superflex', playoff_week_start=8,
++            bracket_rows=fixtures.FOUR_TEAM_BRACKET, absent='q')
++        granite, granite_reader, _ = lineup_review_fixture.prepared(
++            self, league_id='disposable-granite-one-qb', playoff_week_start=9,
++            slots=fixtures.ONE_QB_SLOTS, points={'q': None, 'bq': None})
++        variants = [(day, day_reader, 8, 'Championship bracket vs. Fixture team 2', 'Review Week 8 lineup'),
++                    (granite, granite_reader, 9, 'Opponent pending', 'View Week 9 matchups')]
++        state = {'data': day, 'reader': day_reader}
++        membership = SimpleNamespace(roster_id=1, league_id=day['league']['league_id'],
++                                     team_name='Playoff Manager', franchise_name='Fixture team 1')
++        account = SimpleNamespace(membership=membership, display_name='Playoff Manager',
++                                  account_id='disposable-playoff', csrf_token='fixture-only')
++        navigation = {'scope': 'a' * 64, 'team': '/teams/1'}
++        app = FastAPI()
++        shared = dict(ensure_fresh=AsyncMock(), require_data=lambda: state['data'], page=dtos_app.page)
++        app.include_router(create_home_router(**shared))
++        app.include_router(create_matchups_router(**shared))
++        app.mount('/static', StaticFiles(directory='static'), name='static')
++
++        @app.get('/api/account/navigation-context')
++        def navigation_context():
++            return navigation
++
++        def context():
++            return SimpleNamespace(league_id=state['data']['league']['league_id'],
++                                   projection=state['reader'], state={'data': state['data']}, fois_state='current')
++
++        client = TestClient(app)
++
++        def transport(route):
++            url = urlsplit(route.request.url)
++            if url.hostname != 'dtos.test':
++                return route.abort()
++            response = client.get(url.path + ('?' + url.query if url.query else ''))
++            route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
++
++        target = os.environ.get('DTOS_PLAYOFF_READINESS_EVIDENCE')
++        if target:
++            Path(target).mkdir(parents=True, exist_ok=True)
++
++        with (
++            patch('routes.home.current_account', return_value=account),
++            patch('routes.matchups.current_account', return_value=account),
++            patch('src.ui.badges.current_account', return_value=account),
++            patch('dtos_app.current_account', return_value=account),
++            patch.object(dtos_app.account_store, 'memberships', return_value=[]),
++            patch('dtos_app.current_league_context', side_effect=context),
++            patch('routes.home.current_league_context', side_effect=context),
++            patch('routes.matchups.current_league_context', side_effect=context),
++            patch('services.contextual_navigation.navigation_context', return_value=navigation),
++            patch('services.sleeper.sleeper_get', side_effect=AssertionError('Provider read on navigation')),
++            sync_playwright() as engine,
++        ):
++            browser = launch_chromium(engine, headless=True)
++            for width, height in ((320, 432), (390, 844), (1280, 900)):
++                with self.subTest(width=width), browser.new_context(
++                        viewport={'width': width, 'height': height}, has_touch=width < 600) as chromium:
++                    chromium.route('**/*', transport)
++                    page = chromium.new_page()
++                    for index, (data, reader, week, status, action) in enumerate(variants):
++                        state.update(data=data, reader=reader)
++                        membership.league_id = data['league']['league_id']
++                        navigation['scope'] = ('a' if index == 0 else 'b') * 64
++                        self.assertEqual(page.goto('https://dtos.test/').status, 200)
++                        card = page.get_by_role('region', name='Playoff Readiness')
++                        expect(card).to_contain_text(status)
++                        expect(card).to_contain_text(f'Week {week}')
++                        summary = card.get_by_text('View starter details')
++                        if target:
++                            card.screenshot(path=str(Path(target, f'home-{index}-{width}.png')), animations='disabled')
++                        summary.focus()
++                        summary.press('Enter')
++                        expect(card.get_by_text('Based on your roster and Week', exact=False)).to_be_visible()
++                        if index == 0:
++                            expect(card.get_by_role('heading', name='Submitted Sleeper lineup')).to_be_visible()
++                            expect(card).to_contain_text('Example BQ 1 can fill')
++                        else:
++                            expect(card).to_contain_text('No supported projected starter for QB')
++                            expect(card.get_by_role('heading', name='Submitted Sleeper lineup')).to_have_count(0)
++                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                        summary.press('Enter')
++                        link = card.get_by_role('link', name=action)
++                        link.evaluate("element => element.scrollIntoView({block:'center'})")
++                        if width < 600:
++                            self.assertTrue(link.evaluate("""element => {
++                                const bounds = element.getBoundingClientRect();
++                                const nav = document.querySelector('.manager-nav').getBoundingClientRect();
++                                return bounds.height >= 44 && bounds.bottom <= nav.top
++                                    && element.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
++                            }"""))
++                        link.tap() if width < 600 else link.click()
++                        expect(page).to_have_url(f'https://dtos.test/matchups?week={week}')
++                        expect(page.get_by_role('heading', name=f'Week {week} Matchups')).to_be_visible()
++                        page.locator('#dtos-back').click()
++                        expect(page).to_have_url('https://dtos.test/')
++                        expect(card).to_contain_text(status)
++                    membership.league_id = day['league']['league_id']
++                    page.reload()
++                    expect(card).to_have_count(0)
++            browser.close()
