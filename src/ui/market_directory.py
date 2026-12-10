@@ -38,7 +38,8 @@ def result_row(*, asset_id, name, metadata, price, has_price, rank, query, selec
     if has_comparable_movement(trend, asset_id):
         amount = trend["magnitude"]
         change = f"{amount:+,.2f}".rstrip("0").rstrip(".") if amount else "0"
-        movement = f'<b class="market-change-{("up" if amount > 0 else "down" if amount < 0 else "flat")}">{change}</b><small>{escape(_window(trend))}</small>'
+        comparison_label = 'Saved · ' if trend.get('comparison_scope') == 'history_only' else ''
+        movement = f'<b class="market-change-{("up" if amount > 0 else "down" if amount < 0 else "flat")}">{change}</b><small>{comparison_label}{escape(_window(trend))}</small>'
     else:
         movement = '<small class="market-visually-hidden">No change data</small><b aria-hidden="true">—</b>'
     href = f'/market?{escape(query)}' + ("#market-open-row" if not active else "#market-results")
@@ -88,8 +89,9 @@ def row_evidence(view, ownership_reason=""):
         delta = trend["magnitude"]
         amount = f"{delta:+,.2f}" if delta else "0"
         qualification = escape(str(trend.get("current_qualification") or ""))
+        saved_label = 'Saved price change · ' if trend.get("comparison_scope") == "history_only" else ''
         movement = (
-            f'<p><b>{"Price unchanged · " if delta == 0 else ""}{amount} Market points</b> · {dates}.</p>'
+            f'<p><b>{saved_label}{"Price unchanged · " if delta == 0 else ""}{amount} Market points</b> · {dates}.</p>'
             '<details class="market-row-sources"><summary>Movement sources and limits</summary>'
             f'<p>{escape(card["source"])} · {escape(card["age"])}. {qualification}</p>'
             f'<p>{escape(str(trend.get("checkpoint_count", "Unknown")))} saved checkpoints. '

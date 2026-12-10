@@ -36,6 +36,7 @@ def movement_panel(view, market_query):
         )
     for card in view["cards"]:
         trend = card["trend"]
+        movement_label = "Saved price change" if trend.get("comparison_scope") == "history_only" else "Observed change"
         value = card["value"]
         price = (
             f"{value:,.2f} Market points"
@@ -59,7 +60,7 @@ def movement_panel(view, market_query):
             [
                 f'<article class="market-roster-card" data-market-asset="{text(card["asset_id"])}">',
                 "<h3>" + text(card["name"]) + "</h3>",
-                f"<p><b>Observed change: {trend['magnitude']:+,.2f} Market points</b><br>{text(readable_time(trend['comparison_start_at']))} → {text(readable_time(trend['comparison_end_at']))}</p>",
+                f"<p><b>{movement_label}: {trend['magnitude']:+,.2f} Market points</b><br>{text(readable_time(trend['comparison_start_at']))} → {text(readable_time(trend['comparison_end_at']))}</p>",
                 "<p>" + text(plain_reason(card["source"])) + " · " + text(card["age"]) + ".</p>",
                 "<p>"
                 + (

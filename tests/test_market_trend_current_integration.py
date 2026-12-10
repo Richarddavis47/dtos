@@ -71,7 +71,7 @@ class CurrentMarketHTTPTests(unittest.TestCase):
         asset = next(row for row in listing['assets'] if row['asset_id'] == 'player:1')
         self.assertEqual(asset['market_trend']['magnitude'], 100)
         trending = self.client.get('/api/market/trending').json()
-        self.assertEqual(trending['method_version'], 'sparse-event-market-trend-2')
+        self.assertEqual(trending['method_version'], 'sparse-event-market-trend-3')
         result = next(row for row in trending['most_volatile'] if row['asset_id'] == 'player:1')
         self.assertEqual(result['market_trend']['magnitude'], 100)
 

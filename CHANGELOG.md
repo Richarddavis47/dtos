@@ -1,3 +1,8 @@
+## v1.22.104 / build 2319 — Compare the latest compatible Market prices
+
+- Older prices on a different basis remain in the evidence while compatible newer prices show a dated change.
+- Market separates changes between saved prices from comparisons that include the current quote.
+
 ## v1.22.103 / build 2318 — Retain compatible Market history across releases
 
 - Market price history compares dated quotes captured on different DTOS releases when their Market evidence and pricing methodology match.
