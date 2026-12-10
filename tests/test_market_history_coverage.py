@@ -361,7 +361,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         self.assertIn(trend['checkpoints'][0]['observation_id'], html)
         self.assertIn(trend['checkpoints'][-1]['observation_id'], html)
         self.assertIn('Intermediate checkpoints are omitted', html)
-        self.assertIn('all admitted evidence', html)
+        self.assertIn('all compatible observations in its date range', html)
 
     def test_exact_pick_original_franchise_history_is_not_substituted(self):
         f = MarketHistoryFixture(self, points=(), picks=True)
@@ -383,7 +383,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
     def test_incompatible_units_do_not_acquire_canonical_movement_or_zero(self):
         f = MarketHistoryFixture(self)
         f.html()
-        f.add_point('native-unit-boundary',960,'2026-06-01',semantics={'value_scale':'native-provider-units'})
+        f.add_point('newer-native-unit-boundary',960,'2026-12-01',semantics={'value_scale':'native-provider-units'})
         trend = f.trend()
         self.assertEqual(trend['direction'],'not_comparable')
         self.assertIsNone(trend['magnitude'])
@@ -395,7 +395,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
     def test_format_boundary_remains_not_comparable_and_not_player_movement(self):
         f = MarketHistoryFixture(self)
         f.html()
-        f.add_point('other-provider-format', 960, '2026-06-01',
+        f.add_point('newer-provider-format', 960, '2026-12-01',
             semantics={'format_key':'incompatible-format-evidence'})
         trend = f.trend()
         self.assertEqual(trend['direction'], 'not_comparable')

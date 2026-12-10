@@ -7,7 +7,7 @@ from math import isfinite
 from typing import Any
 
 TREND_SCHEMA_VERSION = "market-trend-1"
-TREND_METHOD_VERSION = "sparse-event-market-trend-2"
+TREND_METHOD_VERSION = "sparse-event-market-trend-3"
 COMPACT_TREND_FIELDS = (
     "asset_id",
     "direction",
@@ -57,6 +57,9 @@ class TrendCheckpoint:
     reason_codes: tuple[str, ...] = ()
     provider_count: int = 0
     related_asset_ids: tuple[str, ...] = ()
+    providers: tuple[str, ...] = ()
+    value_scale: str | None = None
+    comparison_status: str = "withheld"
 
 
 @dataclass(frozen=True)

@@ -8,6 +8,7 @@ from threading import RLock
 from typing import Any
 from math import isfinite
 from hashlib import sha256
+from itertools import groupby
 import json
 import re
 
@@ -60,6 +61,36 @@ def _supported_value(row: dict[str, Any]) -> bool:
     # Honor the declared unit contract; never infer or convert native prices
     # from their size. A 10000-valued row is not a 0-1000 index observation.
     return not (isinstance(semantic, dict) and semantic.get("value_scale") == "0-1000") or 0 <= value <= 1000
+
+
+def _latest_segment(observations: list[dict[str, Any]]) -> tuple[
+    list[dict[str, Any]], dict[str, Any], tuple[str, ...]
+]:
+    """Admit a continuous suffix without crossing a price basis or conflict."""
+    groups = [list(rows) for _, rows in groupby(observations, key=lambda row: _stamp(row["observed_at"]))]
+    basis: dict[str, Any] = {}
+    admitted: list[dict[str, Any]] = []
+    boundary = ()
+    # Carry the known optional identity fields so an unrecorded field in one
+    # observation cannot bridge two incompatible known values.
+    basis_fields = ("comparison_semantics", "providers", "model_version",
+                    "market_context_id", "normalization_version")
+    for group in reversed(groups):
+        boundary = comparison_reasons(([basis] if basis else []) + group)
+        if len({row["value"] for row in group}) != 1:
+            boundary += ("TIME_ORDER_UNAVAILABLE",)
+        if any(row.get("source_generation_conflict") for row in group):
+            boundary += ("CONFLICTING_SOURCE_GENERATION",)
+        if any(row.get("source_generations") and not all(row["source_generations"].values()) for row in group):
+            boundary += ("COMPARABLE_HISTORY_UNAVAILABLE",)
+        if boundary:
+            break
+        for row in group:
+            for field in basis_fields:
+                if row.get(field):
+                    basis.setdefault(field, row[field])
+        admitted.append(group[0])
+    return admitted[::-1], basis, boundary
 
 
 class MarketTrendService:
@@ -179,37 +210,33 @@ class MarketTrendService:
             if cached is not None:
                 self._cache.move_to_end(cache_key)
                 return cached.public(compact=compact)
-        reasons = comparison_reasons(observations)
-        by_time: dict[datetime, dict[str, Any]] = {}
-        for row in observations:
-            stamp, value = _stamp(row["observed_at"]), float(row["value"])
-            if stamp in by_time and float(by_time[stamp]["value"]) != value:
-                reasons += ("TIME_ORDER_UNAVAILABLE",)
-            by_time.setdefault(stamp, row)
-            source_ids = row.get("source_generations") or {}
-            if row.get("source_generation_conflict"):
-                reasons += ("CONFLICTING_SOURCE_GENERATION",)
-            if source_ids and not all(source_ids.values()):
-                reasons += ("COMPARABLE_HISTORY_UNAVAILABLE",)
-        reasons = tuple(dict.fromkeys(reasons))
-        # A bare current number has no proven comparison identity. Keep it as
-        # current evidence, but never silently append it to a historical series.
+        distinct_observations, basis, segment_boundary = _latest_segment(observations)
+        # Only a verified later endpoint can extend the latest retained segment.
         dated_current = bool(
             observations and _supported_value({"value": current_value,
-                "comparison_semantics": current_semantics.get("comparison_semantics")}) and current_evidence_at
+                "comparison_semantics": current_semantics.get("comparison_semantics")})
             and _valid_temporal_observation({"observed_at": current_evidence_at})
-            and _stamp(observations[-1]["observed_at"]) < _stamp(current_evidence_at) <= min(now, _stamp(boundary))
+            and _stamp(observations[-1]["observed_at"]) <= _stamp(current_evidence_at) <= min(now, _stamp(boundary))
             and current_semantics.get("asset_id", asset_id) == asset_id
-            and comparison_identity(current_semantics or {}) is not None
+            and comparison_identity(current_semantics) is not None
         )
-        current_reasons = comparison_reasons([observations[-1], current_semantics]) if dated_current else ()
-        current_comparable = bool(dated_current and not current_reasons)
-        # Multiple retained records can describe the same instant. Keep the
-        # records for audit, but count each instant once in the comparison.
-        distinct_observations = list(by_time.values())
-        historical_values = [] if reasons else [float(row["value"]) for row in distinct_observations]
-        values = historical_values + ([float(current_value)] if current_comparable and not reasons else [])
+        current_reasons = comparison_reasons([basis, current_semantics]) if dated_current and basis else ()
+        same_time = dated_current and _stamp(current_evidence_at) == _stamp(observations[-1]["observed_at"])
+        current_conflict = bool(same_time and basis and not current_reasons
+                                and current_value != distinct_observations[-1]["value"])
+        current_comparable = bool(dated_current and basis and not current_reasons and not same_time)
+        historical_values = [float(row["value"]) for row in distinct_observations]
+        values = historical_values + ([float(current_value)] if current_comparable else [])
+        reasons = ()
+        if current_conflict:
+            reasons = ("TIME_ORDER_UNAVAILABLE",)
+        elif len(values) < 2 and segment_boundary:
+            reasons = tuple(dict.fromkeys((*segment_boundary, *comparison_reasons(observations))))
+        if reasons:
+            historical_values = values = []
         direction, magnitude, volatility = self._direction(values)
+        distinct_at = _stamp(distinct_observations[0]["observed_at"]) if distinct_observations else None
+        comparison_points = [row for row in observations if distinct_at is not None and _stamp(row["observed_at"]) >= distinct_at]
         if reasons:
             direction = TrendDirection.NOT_COMPARABLE
         latest_age = None
@@ -219,7 +246,7 @@ class MarketTrendService:
         score, confidence, coverage = self._confidence(distinct_observations, latest_age)
         if reasons:
             score, confidence, coverage = 0, "unavailable", "not_comparable"
-        if current_comparable and not reasons:
+        if current_comparable:
             freshness = current_semantics.get("freshness", "unknown")
             freshness_note = (
                 "Retained/stale source evidence is not a fresh source observation." if freshness == "stale"
@@ -227,12 +254,21 @@ class MarketTrendService:
                 else "Source freshness remains separately qualified."
             )
             current_qualification = "Current published price compared at its recorded observation time. " + freshness_note
+        elif current_conflict:
+            current_qualification = "Saved and current prices disagree at the same observation time."
         elif not _number(current_value):
             current_qualification = "Current pricing is unavailable; missing observations do not establish unchanged value."
         elif magnitude is not None:
-            current_qualification = "Current price is not a compatible later observation; any movement shown is history-only."
+            if same_time and basis and not current_reasons:
+                current_qualification = "The current quote repeats the latest saved observation."
+            elif current_reasons:
+                current_qualification = "The current quote uses a different pricing basis. This change covers saved prices only."
+            else:
+                current_qualification = "This change covers saved prices only. The current quote does not extend the comparison."
         elif {"INCOMPATIBLE_OBSERVATION_BOUNDARY", "METHODOLOGY_VERSION_CHANGED"}.intersection(current_reasons):
             current_qualification = "The latest saved price uses a different Market source, format, scale or pricing method."
+        elif segment_boundary:
+            current_qualification = "The latest saved prices do not have two dated observations on the same pricing basis."
         else:
             current_qualification = "A numerical change needs an earlier price on the same basis as the current quote."
         material = max(25.0, abs(values[0]) * 0.03) if values else 25.0
@@ -245,10 +281,16 @@ class MarketTrendService:
             reason_codes=tuple(row.get("reason_codes") or ()),
             provider_count=len(row.get("providers") or ()),
             related_asset_ids=tuple(row.get("related_asset_ids") or ()),
+            providers=tuple(row.get("providers") or ()),
+            value_scale=(comparison_identity(row) or (None, None))[1],
+            comparison_status=("used" if magnitude is not None and distinct_at is not None
+                               and _stamp(row["observed_at"]) >= distinct_at else
+                               "outside_latest_segment" if distinct_at is not None
+                               and _stamp(row["observed_at"]) < distinct_at else "withheld"),
         ) for row in observations)
         milestones: dict[str, dict[str, Any]] = {}
         for label, reason in _MILESTONES.items():
-            matching = [row for row in observations if reason in row.get("reason_codes", ())]
+            matching = [row for row in comparison_points if reason in row.get("reason_codes", ())]
             if matching and current_comparable and not reasons:
                 selected = matching[-1]
                 milestones[label] = {
@@ -263,10 +305,12 @@ class MarketTrendService:
             "reason_codes": tuple(row.get("reason_codes") or ()),
             "relationship": "coincided_with",
         } for row in observations if row.get("reason_codes"))
+        comparison_end = (current_evidence_at if current_comparable else
+                          distinct_observations[-1]["observed_at"] if values else None)
         trend = MarketTrend(
             asset_id=asset_id, current_value=float(current_value) if _number(current_value) else None,
             as_of=boundary, direction=direction, magnitude=magnitude, magnitude_band=band,
-            horizon=(f"{max(0, (_stamp(boundary)-_stamp(observations[0]['observed_at'])).days)}_days" if observations else None),
+            horizon=(f"{(_stamp(comparison_end) - distinct_at).days}_days" if values else None),
             confidence=confidence, confidence_score=score, evidence_coverage=coverage,
             checkpoint_count=len(observations), latest_checkpoint_age_days=latest_age,
             observed_high=max(historical_values) if historical_values else None,
@@ -277,12 +321,11 @@ class MarketTrendService:
             comparison_reasons=reasons,
             comparison_scope=("historical_to_current" if current_comparable and not reasons
                               else "history_only" if len(historical_values) >= 2 else "unavailable"),
-            comparison_start_at=observations[0]["observed_at"] if values else None,
-            comparison_units=((observations[0].get("comparison_semantics") or {}).get("value_scale")
+            comparison_start_at=distinct_observations[0]["observed_at"] if values else None,
+            comparison_units=((basis.get("comparison_semantics") or {}).get("value_scale")
                               if values else None),
-            comparison_providers=tuple(observations[0].get("providers") or ()) if magnitude is not None else (),
-            comparison_end_at=(current_evidence_at if current_comparable and not reasons
-                               else observations[-1]["observed_at"] if values else None),
+            comparison_providers=tuple(basis["providers"]) if magnitude is not None else (),
+            comparison_end_at=comparison_end,
             current_qualification=current_qualification,
             provenance={
                 "source": "step_2_global_market_memory", "provider_calls": 0,
@@ -292,6 +335,9 @@ class MarketTrendService:
                 "current_endpoint_comparable": current_comparable and not reasons,
                 "excluded_evidence_count": len(raw_observations) - len(observations),
                 "distinct_observation_times": len(distinct_observations),
+                "comparison_checkpoint_count": len(comparison_points),
+                "earlier_checkpoint_count": len(observations) - len(comparison_points),
+                "earlier_segment_boundary": segment_boundary if distinct_observations else (),
                 "current_evidence": current_semantics,
             },
         )

@@ -71,7 +71,7 @@ class CurrentMarketHTTPTests(unittest.TestCase):
         asset = next(row for row in listing['assets'] if row['asset_id'] == 'player:1')
         self.assertEqual(asset['market_trend']['magnitude'], 100)
         trending = self.client.get('/api/market/trending').json()
-        self.assertEqual(trending['method_version'], 'sparse-event-market-trend-2')
+        self.assertEqual(trending['method_version'], 'sparse-event-market-trend-3')
         result = next(row for row in trending['most_volatile'] if row['asset_id'] == 'player:1')
         self.assertEqual(result['market_trend']['magnitude'], 100)
 
@@ -303,7 +303,7 @@ class CurrentComparisonAdmissionTests(unittest.TestCase):
                 self.assertEqual(result['provenance']['current_endpoint_comparable'], admitted)
                 self.assertEqual(result['magnitude'], -100 if case == 'zero' else 100 if admitted else 20)
                 self.assertEqual(result['comparison_scope'], 'historical_to_current' if admitted else 'history_only')
-                self.assertIn('history-only' if not admitted and value is not None else
+                self.assertIn('saved prices only' if not admitted and value is not None else
                               'unavailable' if value is None else 'recorded observation time',
                               result['current_qualification'])
 

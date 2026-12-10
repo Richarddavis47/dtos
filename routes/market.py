@@ -71,6 +71,9 @@ def _trend_boundary_notice(trend: dict[str, Any]) -> str:
     reasons = trend.get("comparison_reasons") or ()
     if not reasons:
         return ""
+    if "TIME_ORDER_UNAVAILABLE" in reasons or "CONFLICTING_SOURCE_GENERATION" in reasons:
+        return ('<p class="evidence-unavailable"><b>Conflicting Market observations.</b> '
+                'The prices or their source records disagree. DTOS cannot establish a reliable change.</p>')
     label = ("Methodology / semantic boundary" if "METHODOLOGY_VERSION_CHANGED" in reasons
              else "Comparable Market history unavailable")
     return (
@@ -99,11 +102,16 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
                          if isinstance(excluded, int) and excluded > 0 else '')
         timing = (' These checkpoints share one observation time.'
                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
-        lead = ('Earlier prices use a different Market method or format.' if set(trend.get('comparison_reasons') or ()) & {'METHODOLOGY_VERSION_CHANGED', 'INCOMPATIBLE_OBSERVATION_BOUNDARY'}
-                else 'An earlier comparable Market price is missing.')
+        reasons = set(trend.get('comparison_reasons') or ())
+        if reasons & {'TIME_ORDER_UNAVAILABLE', 'CONFLICTING_SOURCE_GENERATION'}:
+            lead = 'Recorded prices or their source details disagree.'
+        elif reasons & {'METHODOLOGY_VERSION_CHANGED', 'INCOMPATIBLE_OBSERVATION_BOUNDARY'}:
+            lead = 'Earlier prices use a different Market method or format.'
+        else:
+            lead = 'An earlier comparable Market price is missing.'
         current_qualification = trend.get('current_qualification')
         current_gap = (f' {escape(current_qualification)}'
-                       if count and not timing and not trend.get('comparison_reasons') and current_qualification
+                       if count and not timing and current_qualification
                        else '')
         return (f'{lead}{timing}{current_gap} {count} dated {checkpoint_word} available to this comparison. '
                 'There is not enough compatible dated evidence to show a numerical change; '
@@ -115,7 +123,10 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
     movement = 'Price unchanged · +0.00 ' + escape(units) if magnitude == 0 else f'{magnitude:+,.2f} {escape(units)}'
     providers = ', '.join(trend.get('comparison_providers') or ())
     source = f'Comparison source: {escape(providers)}. ' if providers else ''
-    return (f'{scope} · {movement} · {count} retained {checkpoint_word}. '
+    comparison_count = (trend.get('provenance') or {}).get('comparison_checkpoint_count', count)
+    sample = (f'{comparison_count} of {count} retained {checkpoint_word}' if comparison_count != count
+              else f'{count} retained {checkpoint_word}')
+    return (f'{scope} · {movement} · {sample}. '
             f'{escape(readable_time(trend.get("comparison_start_at")))} → '
             f'{escape(readable_time(trend.get("comparison_end_at")))}. '
             f'{source}{escape(str(trend.get("current_qualification") or ""))}')
@@ -151,19 +162,31 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
     preview = points if len(points) <= 12 else (points[0], *points[-11:])
     canonical_units = not trend.get('comparison_reasons') and trend.get('comparison_units') == '0-1000'
     rows = []
+    boundary = set((trend.get('provenance') or {}).get('earlier_segment_boundary') or ())
+    earlier_reason = ('A conflicting price separates these observations' if boundary &
+                      {'TIME_ORDER_UNAVAILABLE', 'CONFLICTING_SOURCE_GENERATION'}
+                      else 'The latest prices use a different verified basis')
     for point in preview:
         value = point.get('value')
-        supported = (canonical_units and isinstance(value, (int, float))
-                     and not isinstance(value, bool) and isfinite(value) and 0 <= value <= 1000)
-        price = f'{value:,.2f}' if supported else 'Not compared across this evidence boundary'
+        status = point.get('comparison_status', 'used' if canonical_units else 'withheld')
+        used = status == 'used'
+        scope = ('Used in this comparison' if used else
+                 f'Outside the latest comparison · {earlier_reason}'
+                 if status == 'outside_latest_segment' else 'Not compared across this evidence boundary')
+        price = 'No recorded price'
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value):
+            scale = point.get('value_scale') or ('0-1000' if used and canonical_units else None)
+            units = 'Market points' if scale == '0-1000' else scale or 'scale unverified'
+            price = f'{value:,.2f} · {escape(units)}'
         stamp = escape(str(point.get('observed_at') or 'Observation time unavailable'))
-        providers = point.get('provider_count')
-        provider_count = 'Unknown' if providers is None else str(providers)
+        providers = ', '.join(point.get('providers') or ())
+        provider_count = point.get('provider_count')
+        source = providers or ('Unknown' if provider_count is None else f'{provider_count} recorded')
         rows.append(f'<tr data-observation-id="{escape(str(point.get("observation_id") or ""), quote=True)}">'
-                    f'<td><time datetime="{stamp}">{stamp}</time></td><td>{price}</td>'
-                    f'<td>{escape(provider_count)}</td></tr>')
+                    f'<td><time datetime="{stamp}">{stamp}</time></td><td>{price}<br><small>{scope}</small></td>'
+                    f'<td>{escape(source)}</td></tr>')
     omitted = (f'<p>Showing the first and latest {len(preview)-1} of {len(points)} retained checkpoints. '
-               'Intermediate checkpoints are omitted from this preview; the comparison uses all admitted evidence.</p>'
+               'Intermediate checkpoints are omitted from this preview; the latest comparison uses all compatible observations in its date range.</p>'
                if len(points) > len(preview) else '')
     current = trend.get('current_value')
     endpoint = ''
@@ -179,7 +202,7 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
             'A price change alone is not a buy recommendation, a forecast or a grade of a past decision.</p>'
             + omitted + '<div class="ds-table-wrap" tabindex="0" role="region" '
             'aria-label="Retained Market observations"><table><caption>Recorded sparse comparison evidence</caption>'
-            '<thead><tr><th>Observed at</th><th>Market points (0–1000)</th><th>Provider count</th></tr></thead>'
+            '<thead><tr><th>Observed at</th><th>Recorded price and use</th><th>Source</th></tr></thead>'
             '<tbody>' + ''.join(rows) + '</tbody></table></div>' + endpoint + '</section>')
 
 
@@ -732,7 +755,9 @@ def create_market_router(
                 trend_html = f'''<section class="card"><p class="eyebrow">Observed Market Trend</p><h3>{escape(trend_heading)}</h3><p>{_trend_observation_summary(trend)}</p>{f'<ul>{milestone_html}</ul>' if milestone_html else '<p class="muted">No supported milestone comparison is available yet.</p>'}<p class="muted">Recorded observations only; no daily prices are invented.</p></section>'''
                 from src.ui.canonical_production import production_panel
                 production_html = production_panel((detail.get('valuation') or {}).get('canonical_production'), refresh_failed=bool(selected_state.get('last_error')))
-                scope_detail = ('Historical to current publication' if trend.get('comparison_scope') == 'historical_to_current' else 'Historical observations only')
+                scope_detail = {'historical_to_current': 'Historical to current publication',
+                                'history_only': 'Historical observations only'}.get(
+                    trend.get('comparison_scope'), 'No supported comparison')
                 trend_html += '<p>Comparison scope: ' + escape(scope_detail) + '</p>'
                 trend_html += trend_classification_note + _trend_checkpoint_details(trend)
                 trend_html += _trend_boundary_notice(trend)

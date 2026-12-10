@@ -170,21 +170,39 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
                         if width < 600:
                             self.assertGreater(table_wrap.evaluate('el=>el.scrollWidth'), table_wrap.evaluate('el=>el.clientWidth'))
                             table_wrap.scroll_into_view_if_needed()
+                            target = table_wrap.element_handle()
+                            # Chromium may still animate a wheel or keyboard scroll
+                            # after its first nonzero offset. Start each input at rest.
+                            mark_scroll_end = '''el=>{
+                                el.testScrollEnded = false;
+                                el.addEventListener('scrollend', ()=>{el.testScrollEnded = true}, {once:true});
+                            }'''
+                            scroll_finished = '(el)=>el.testScrollEnded && el.scrollLeft>0'
+                            reset_scroll = '''el=>new Promise(resolve=>{
+                                el.addEventListener('scrollend', ()=>resolve(), {once:true});
+                                el.scrollTo({left:0, behavior:'instant'});
+                            })'''
                             table_wrap.hover()
+                            table_wrap.evaluate(mark_scroll_end)
                             page.mouse.wheel(180, 0)
-                            page.wait_for_function('(el)=>el.scrollLeft>0', arg=table_wrap.element_handle())
-                            table_wrap.evaluate('el=>el.scrollLeft=0')
+                            page.wait_for_function(scroll_finished, arg=target)
+                            table_wrap.evaluate(reset_scroll)
                             table_wrap.focus()
+                            self.assertEqual(table_wrap.evaluate('el=>el.scrollLeft'), 0)
+                            table_wrap.evaluate(mark_scroll_end)
                             page.keyboard.press('ArrowRight')
-                            page.wait_for_function('(el)=>el.scrollLeft>0', arg=table_wrap.element_handle())
-                            table_wrap.evaluate('el=>el.scrollLeft=0')
+                            page.wait_for_function(scroll_finished, arg=target)
+                            table_wrap.evaluate(reset_scroll)
+                            self.assertEqual(table_wrap.evaluate('el=>el.scrollLeft'), 0)
                             bounds = table_wrap.bounding_box()
                             session = page.context.new_cdp_session(page)
-                            session.send('Input.synthesizeScrollGesture', {'x': bounds['x'] + bounds['width']/2,
-                                'y': (max(0, bounds['y']) + min(900, bounds['y'] + bounds['height']))/2,
-                                'xDistance': -150,
-                                'yDistance': 0, 'gestureSourceType': 'touch'})
-                            page.wait_for_function('(el)=>el.scrollLeft>0', arg=table_wrap.element_handle())
+                            x = bounds['x'] + bounds['width'] * 0.8
+                            y = (max(0, bounds['y']) + min(900, bounds['y'] + bounds['height'])) / 2
+                            session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+                            for distance in (25, 50, 75, 100, 125, 150):
+                                session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x-distance, 'y': y}]})
+                            session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                            page.wait_for_function('(el)=>el.scrollLeft>0', arg=target)
                             session.detach()
                         else:
                             self.assertLessEqual(table_wrap.evaluate('el=>el.scrollWidth'), table_wrap.evaluate('el=>el.clientWidth') + 1)

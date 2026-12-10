@@ -96,7 +96,7 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
                                         self.assertGreater(region.evaluate('e=>e.scrollLeft'),0)
                                     if destination:
                                         page.screenshot(path=str(destination/f'updated-{league}-{width}.png'))
-                                    f.add_point('incompatible-format',1080,'2026-05-01',
+                                    f.add_point('newer-incompatible-format',1080,'2026-12-01',
                                         semantics={'format_key':'different-reference-format'})
                                     blocked = f.trend()
                                     page.reload()
