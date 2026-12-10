@@ -136,6 +136,48 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         self.assertIn('-39.00 Market points', html)
         self.assertIn('Comparison source: FantasyCalc', html)
 
+    def test_release_number_alone_does_not_hide_compatible_retained_prices(self):
+        from src.core.intelligence_memory.service import IntelligenceMemoryService
+        from src.core.valuation.normalization import prepare_market_normalization
+        from src.core.valuation.universe import ValuationUniverse
+        from src.core.valuation_intelligence.changes import METHODOLOGY_ID
+        from src.core.valuation_intelligence.engine import _score_asset
+
+        for superflex in (True, False):
+            for changed_method in (False, True):
+                with self.subTest(superflex=superflex, changed_method=changed_method):
+                    f = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=superflex)
+                    pipeline = CheckpointPipeline(IntelligenceMemoryService(f.memory))
+                    for week, version, day, raw in ((1, '1.22.93', '2026-08-24', 9360),
+                                                   (7, '1.22.96', '2026-08-31', 10380)):
+                        prepared, _ = f.priced_data(raw)
+                        prepared.update(league=f.data['league'], week=week)
+                        stamp = day + 'T12:00:00+00:00'
+                        prepared['market_data']['providers']['FantasyCalc']['1']['retrieved_at'] = stamp
+                        prepare_market_normalization(prepared['market_data'])
+                        asset = ValuationUniverse(prepared, {'data': prepared}).by_id['player:1']
+                        prepared['valuation_intelligence']['assets']['player:1'] = _score_asset(asset, [], {}, None)
+                        method = 'f' * 64 if changed_method and week == 7 else METHODOLOGY_ID
+                        with (patch('src.core.intelligence_memory.pipeline.VERSION', version),
+                              patch('src.core.intelligence_memory.pipeline.METHODOLOGY_ID', method)):
+                            pipeline.ingest_market_event(prepared, event_id=f'accepted-event-{week}',
+                                trigger=CheckpointTrigger.NFL_TRADE, primary_asset_ids=('player:1',),
+                                before_values={}, after_values={'player:1': raw / 12}, observed_at=stamp)
+                    rows = f.memory.market_trend_evidence(asset_ids=('player:1',), league_id=f.data['league']['league_id'],
+                        as_of='2026-09-01T00:00:00Z')['player:1']['observations']
+                    self.assertEqual([row['value'] for row in rows], [780.0, 865.0])
+                    self.assertEqual(rows[0]['comparison_semantics'], rows[1]['comparison_semantics'])
+                    self.assertNotEqual(rows[0]['model_version'], rows[1]['model_version'])
+                    trend = f.trend()
+                    self.assertEqual(trend['current_value'], 865.0)
+                    if changed_method:
+                        self.assertIn('METHODOLOGY_VERSION_CHANGED', trend['comparison_reasons'])
+                        self.assertIsNone(trend['magnitude'])
+                    else:
+                        self.assertEqual(trend['magnitude'], 85.0)
+                        self.assertEqual(trend['comparison_providers'], ['FantasyCalc'])
+                        self.assertIn('+85.00 Market points', f.html())
+
     def test_same_instant_snapshots_cannot_establish_zero_movement(self):
         fixture = MarketHistoryFixture(self, points=((7800, '2026-08-31'),), current_raw=7800)
         fixture.add_point('same-observation-instant', 7800, '2026-08-31', confidence=95)
