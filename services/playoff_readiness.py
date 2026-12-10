@@ -92,7 +92,11 @@ def playoff_readiness(data, roster_id, reader, *, now=None):
             absence = {**absence, 'actionable': False,
                        'reason': 'A submitted starter is listed out. Confirm your bracket before making a playoff lineup change.',
                        'changes': []}
-    return {**result, **view, 'absence': absence, 'submitted_starters': submitted.get('lineup') or []}
+    fallback = submitted.get('fallback') or {}
+    watch = next((player for player in submitted.get('lineup') or ()
+                  if player['player_id'] == fallback.get('starter_id')), None)
+    return {**result, **view, 'absence': absence, 'submitted_starters': submitted.get('lineup') or [],
+            'conditional_watch': watch if result.get('checklist_href') and state != 'unconfirmed' else None}
 
 
 def playoff_lineup(data, roster_id, reader, *, now=None):

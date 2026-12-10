@@ -1,4 +1,4 @@
-"""Shared readable Market provenance; raw generation IDs stay in disclosure."""
+"""Shared readable Market provenance."""
 from dataclasses import asdict, is_dataclass
 from html import escape
 from src.ui.customer_experience import readable_time
@@ -47,6 +47,5 @@ def market_fact_html(fact) -> str:
         'Evidence support and freshness; not recommendation or acceptance confidence.</p>'
         f'<p>{escape(str(row.get("warning") or ""))}</p>'
         f'{provider_times}'
-        f'<p>Source generation: <code>{escape(str(row.get("generation") or "Unavailable"))}</code></p>'
         '</details></div>'
     )

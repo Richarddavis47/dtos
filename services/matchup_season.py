@@ -464,6 +464,10 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 from src.core.intelligence.lineup_absence import review_absence
                 side['absence'] = review_absence(data, side, snapshot, strength, week=week, observed_at=observed_at,
                                                 retained_projection=retained, now=now)
+                if not side['absence'] and not side['empty_slots'] and week == current:
+                    from src.core.intelligence.lineup_fallback import read_fallback
+                    side['fallback'] = read_fallback(data, side, snapshot, strength, week=week,
+                                                     observed_at=observed_at, retained_projection=retained, now=now)
             groups['own'] = [side]
             break
         side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)

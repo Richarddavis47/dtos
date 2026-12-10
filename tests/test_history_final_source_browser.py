@@ -162,7 +162,7 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
             disclosure = self.open(page, '1414718106177122304')
             disclosure.get_by_text('Observed weeks and independent ownership intervals', exact=True).first.click()
             disclosure.get_by_text('score conflict', exact=False).first.wait_for()
-            self.assertIn('Known observed roster subtotal: Unavailable', disclosure.inner_text())
+            self.assertIn('Known observed roster subtotal: No verified score', disclosure.inner_text())
             facts['matchups'] = {}
             self.fixture.publish(facts)
             disclosure = self.open(page, '1414718106177122304')

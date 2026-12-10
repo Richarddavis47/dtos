@@ -295,15 +295,8 @@ def render_news(model, *, viewer=None, compact=False):
                             + " · Canonical 0–1000 comparison points"
                             + " · Format: "
                             + _safe(context.get("format") or "unavailable")
-                            + " · Format details: "
-                            + _safe(context.get("format_details") or "unavailable")
                             + " · Normalization: "
                             + _safe(ref.get("version") or "unavailable")
-                            + " · Provider generation: <code>"
-                            + _safe(ref.get("generation") or "unavailable")
-                            + "</code>"
-                            + " · Retrieval mode: "
-                            + _safe(context.get("retrieval_mode") or "unavailable")
                         )
                 details.append(
                     "Comparison: "
@@ -312,15 +305,6 @@ def render_news(model, *, viewer=None, compact=False):
                         if asset["comparable"]
                         else "unavailable/incompatible; any individual observation is qualified"
                     )
-                )
-                details.append(
-                    "Asset source generation: <code>"
-                    + _safe(
-                        evidence.get("generation")
-                        or evidence.get("normalization_generation")
-                        or "unavailable"
-                    )
-                    + "</code>"
                 )
                 pricing_details.append("<li>" + "<br>".join(details) + "</li>")
         comparison = ""
@@ -436,15 +420,7 @@ def render_news(model, *, viewer=None, compact=False):
             + (qualifications if compact else "")
             + "<ul>"
             + "".join(pricing_details)
-            + "</ul><p>Shared current snapshot: <code>"
-            + _safe(card["snapshot"])
-            + "</code></p><p>Transaction: <code>"
-            + _safe(card["id"])
-            + "</code> · Season "
-            + _safe(card["season"])
-            + " · League <code>"
-            + _safe(card["league_id"])
-            + "</code></p></details></div></article>"
+            + "</ul><p>Trade season " + _safe(card["season"]) + ".</p></details></div></article>"
         )
     if not cards:
         cards = [

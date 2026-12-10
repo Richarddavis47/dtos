@@ -122,10 +122,12 @@ class SourceEvidencePresentationTests(unittest.TestCase):
                 self.assertLess(len(summary), 600)
                 self.assertIn({"Fresh": "observations are recent", "Aging": "at least an hour old",
                                "Stale": "at least six hours old", "Unavailable": "update times are not verified"}[state], summary)
-                self.assertIn(state, details)
+                self.assertIn("Sleeper projection evidence", details)
                 for stamp in stamps:
-                    self.assertIn(stamp, details)
-                self.assertIn("exact-source", details)
+                    if stamp.startswith("2026-"):
+                        self.assertIn(stamp, details)
+                self.assertNotIn("exact-source", details)
+                self.assertNotIn("projection_snapshot_id", details)
                 self.assertEqual("latest refresh did not complete" in summary, retained)
                 if state == "Unavailable":
                     self.assertIn("provenance is incomplete", summary)

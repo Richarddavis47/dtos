@@ -7,13 +7,13 @@ from typing import Callable
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse
+from src.ui.customer_experience import readable_time
 from src.ui.season_history import season_history_summary, season_draft_selections, season_postseason_results
 from src.ui.intelligence_presentation import human_status, historical_availability
 
 from services.history import (
     data_quality,
     history_records,
-    import_completeness,
     import_status,
     player_career,
     provider_coverage,
@@ -78,11 +78,9 @@ def create_history_router(
         standings = history_records(selected, "season_standing", limit=100, allow_partial=True)
         quality = data_quality(selected)
         status = import_status(selected)
-        completeness = import_completeness(selected)
         providers = provider_coverage()
         latest_job = status["jobs"][0] if status["jobs"] else {}
         progress = status["canonical_history_progress"]
-        latest_progress = status.get("latest_job_progress") or {}
         completed_seasons = ", ".join(map(str, progress["completed_seasons"])) or "None yet"
         pending_seasons = ", ".join(map(str, progress["pending_seasons"])) or "None"
         percentage = (
@@ -107,7 +105,7 @@ def create_history_router(
                 if summary["transactions"]:
                     coverage.append(f'{summary["transactions"]} recorded transactions')
                 if not coverage:
-                    coverage.append("Standings week, results and transactions unavailable" if summary["prepared"]
+                    coverage.append("Prepared records do not establish a standings week, results, or transaction totals" if summary["prepared"]
                                     else "No prepared standings, results or transactions")
                 name = escape(str(row["payload"].get("league_name") or "Sleeper League"))
                 cards.append(f'<a class="card season-card" href="/history/{year}"><span class="ds-eyebrow">Season archive</span>'
@@ -125,8 +123,8 @@ def create_history_router(
 <div class="summary-grid"><article class="metric"><b>{seasons['count']}</b><span>Seasons</span></article><article class="metric"><b>{standings['count']}</b><span>Recorded team seasons</span></article><article class="metric"><b>{quality['blocking_count']}</b><span>Coverage gaps to review</span></article><article class="metric"><b>{escape(human_status(progress['status']))}</b><span>Archive preparation</span></article></div>
 <p class="history-evidence-summary">{escape(archive_summary)}</p>
 <h3>Choose a season</h3><div class="grid">{season_cards}</div>
-<details class="card technical-details"><summary>Historical Import Reliability</summary><p><b>Historical coverage:</b> {escape(human_status(progress['status']))} <code>{escape(str(progress['status']))}</code></p><p><b>Progress:</b> {progress['completed_steps']}/{progress['total_steps']} seasons{percentage}</p><p><b>Completed:</b> {escape(completed_seasons)}</p>{pending_detail}<p><b>Current refresh job:</b> {escape(str(latest_progress.get('current_season') or latest_job.get('current_season') or 'waiting'))} {escape(str(latest_progress.get('current_data_type') or 'player_week'))} · {latest_progress.get('completed_steps', 0)}/{latest_progress.get('total_steps', 0)} {escape(str(latest_progress.get('status') or 'waiting'))}</p><p><b>Foundation import:</b> {escape(str(completeness['status']).title())}</p><p><b>Overall historical readiness:</b> {escape('Ready with expected current-season evidence pending' if progress['status'] == 'completed_with_pending' else progress['display_status'])}</p><p class="muted">Current segment: {escape(str(progress.get('current_season') or 'waiting'))} / {escape(str(progress.get('current_data_type') or 'player_week'))}. Progress consistent: {str(progress['consistent']).lower()}. Retry count: {escape(str(latest_job.get('retry_count') or 0))}. Last progress: {escape(str(latest_job.get('last_progress_at') or 'No persisted progress yet'))}.</p><p>Provider coverage: {escape(', '.join(item['name'] for item in providers['providers']))}</p></details>
-<p><a class="btn" href="/search">Find a player or pick in history</a></p><details class="cx-evidence"><summary>History data and exports</summary><a class="btn" href="/api/crawl/history">Historical API</a> <a class="btn" href="/api/history/coverage">Coverage data</a></details>
+<details class="card technical-details"><summary>How much history is recorded?</summary><p><b>Archive status</b> · {escape(progress['display_status'])}</p><p>{progress['completed_steps']} of {progress['total_steps']} seasons checked{percentage}.</p><p><b>Completed seasons</b> · {escape(completed_seasons)}</p>{pending_detail}<p>Sources checked · {escape(', '.join(item['name'] for item in providers['providers'])) or 'No sources recorded yet'}.</p><p>Last recorded progress · {escape(readable_time(latest_job.get('last_progress_at')))}.</p></details>
+<p><a class="btn" href="/search">Find a player or pick in history</a></p>
 """
         body = '<style>.history-page{min-width:0;overflow-wrap:anywhere}.history-page .card,.history-page .grid>*{min-width:0}.history-page code{white-space:normal;overflow-wrap:anywhere}.history-page .grid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}</style><div class="history-page">' + body + '</div>'
         return page("League History", body)
@@ -212,8 +210,8 @@ def create_history_router(
             f'<td><a href="/history/team/{escape(str(row.get("franchise_id") or ""))}">{escape(row["team_name"])}</a></td>'
             f'<td>{escape(row["gm_name"])}</td>'
             f'<td>{row.get("wins") if row.get("wins") is not None else "—"}-{row.get("losses") if row.get("losses") is not None else "—"}{("-" + str(row["ties"])) if row.get("ties") is not None else ""}</td>'
-            f'<td>{row.get("points_for") if row.get("points_for") is not None else "Unavailable"}</td>'
-            f'<td>{row.get("points_against") if row.get("points_against") is not None else "Unavailable"}</td>'
+            f'<td>{row.get("points_for") if row.get("points_for") is not None else "Points not recorded"}</td>'
+            f'<td>{row.get("points_against") if row.get("points_against") is not None else "Points not recorded"}</td>'
             f'<td>{row.get("postseason_finish") or "—"}</td></tr>'
             for row in archive["standings"]
         )
@@ -221,7 +219,7 @@ def create_history_router(
             f'<details><summary>Week {week["week"]} — {len(week["matchups"])} matchups</summary>'
             + "".join(
                 "<p>" + " vs ".join(
-                    f'{escape(team["team_name"])} {team.get("score") if team.get("score") is not None else "Unavailable"}'
+                    f'{escape(team["team_name"])} {team.get("score") if team.get("score") is not None else "Score not recorded"}'
                     for team in matchup["teams"]
                 ) + "</p>"
                 for matchup in week["matchups"]
@@ -324,6 +322,6 @@ def create_history_router(
         roster_id = franchise_id.rsplit(':', 1)[-1]
         trades_link = f'<a class="ds-action" href="/transactions?scope=all_history&type=trade&status=complete&team={roster_id}">Explore this franchise’s completed trades</a>' if roster_id.isdigit() else ''
         timeline = render_franchise_timeline(timeline_view)
-        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>Retained directional snapshots are not revalidated grades. RETAINED / NOT REVALIDATED.</p><div class="grid">{trajectory}</div></details>')
+        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
 
     return router

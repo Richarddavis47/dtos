@@ -641,7 +641,7 @@ def create_market_router(
                     value = values.get(name)
                     fallback = row.get(name)
                     return available(value if value is not None else fallback)
-                display_name = str(row.get("display_name") or asset_id)
+                display_name = str(row.get("display_name") or "Asset name could not be verified")
                 asset_label = (
                     player_summary(
                         player_id=asset_id.removeprefix("player:"),
@@ -652,7 +652,7 @@ def create_market_router(
                         projection=card_projections.get(asset_id.split(':', 1)[1]),
                     )
                     if asset_id.startswith("player:") else
-                    f'<b>{escape(display_name)}</b><br><code>{escape(asset_id)}</code>'
+                    f'<b>{escape(display_name)}</b>'
                 )
                 table_rows.append(
                     f'''<tr><td>{row.get("result_position") or index}</td><td><a href="/market?{escape(detail_query)}#selected-asset">{asset_label}</a></td><td>{escape(owner_label)}</td><td>{escape(shown("market_value"))}</td><td>{escape(shown("intrinsic_dtos_value"))}</td><td>{escape(shown("contender_value"))}</td><td>{escape(shown("rebuilder_value"))}</td><td>{escape(available(row.get("confidence"), reason="Unavailable"))}</td><td>{escape(available(row.get("agreement"), reason="Unavailable"))}</td><td>{escape(available(row.get("evidence_coverage"), reason="Unavailable"))}</td></tr>'''
@@ -665,7 +665,7 @@ def create_market_router(
                 metadata = " · ".join(filter(None, (row.get("position"), compact_owner)))
                 if asset_id.startswith("pick:"):
                     pick_context = row.get('pick_context') or {}
-                    metadata = " · ".join(item for item in (compact_owner, asset_id, pick_context.get('tier_label'),
+                    metadata = " · ".join(item for item in (compact_owner, pick_context.get('tier_label'),
                                                             pick_context.get('price_label')) if item)
                 price = values.get("market_value")
                 if price is None:
@@ -701,12 +701,11 @@ def create_market_router(
                 # or ownership, and never leave the selected link a silent no-op.
                 expanded = ('<section class="card" id="selected-asset" tabindex="-1">'
                             '<h2>Asset details unavailable</h2>'
-                            '<p>This result has no supported detail in the current Market generation. '
+                            '<p>This asset has no detail in the current Market list. '
                             'A historical identity does not establish current pricing or ownership.</p>'
                             '<p><a class="ds-action" href="/market">Browse current Market</a> '
                             '<a class="ds-action" href="/history">Review league history</a></p>'
-                            '<details class="technical-details"><summary>Selected identity</summary>'
-                            f'<code>{escape(selected)}</code></details></section>')
+                            '</section>')
             if detail:
                 asset, recommendation = detail["asset"], detail["recommendation"]
                 trend = trend_service.trend_for_asset(
@@ -771,7 +770,7 @@ def create_market_router(
                     dossier_url += "?" + urlencode({"from_market": origin, "market_league": selected_league, **({"front_office": front_office} if front_office is not None else {})})
                 asset_label = 'Open player' if str(asset['asset_id']).startswith('player:') else 'Open pick'
                 market_value = available(values.get("market_value"), reason="No supported price is available for this asset.")
-                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}<p><b>DTOS view:</b> {escape(recommendation["primary_reason"])}</p><p>Decision confidence: {escape(available(recommendation.get("confidence"), reason="Not established"))}</p><p>Historical availability: {escape(asset["historical_availability"])}</p><p>Missing evidence: {escape(", ".join(recommendation["missing_evidence"]) or "None reported")}</p></details><details class="technical-details"><summary>Technical Details</summary><p>Asset: <code>{escape(asset["asset_id"])}</code></p><p>Brain snapshot: <code>{escape(recommendation["brain_snapshot_id"])}</code></p><p>Market generation: <code>{escape(detail["market_generation"])}</code></p><p>Valuation generation: <code>{escape(str(detail.get("valuation_generation") or "Unavailable"))}</code></p><p>Historical dataset: <code>{escape(detail["historical_dataset_version"])}</code></p><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
+                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}<p><b>DTOS view:</b> {escape(recommendation["primary_reason"])}</p><p>Decision confidence: {escape(available(recommendation.get("confidence"), reason="Not established"))}</p><p>Historical availability: {escape(asset["historical_availability"])}</p><p>Missing evidence: {escape(", ".join(recommendation["missing_evidence"]) or "None reported")}</p></details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
 
             def options(values: Any, selected_value: str) -> str:
                 return "".join(
@@ -855,13 +854,6 @@ def create_market_router(
                 {movers_html}<!--owned-market-movement-slot--><!--market-roster-movement-slot--></section>{expanded}
                 <details class="market-view-evidence"><summary>About Neutral and Custom values</summary>
                 <p class="muted">Prices here are Neutral Market. Open My DTOS to see your saved rankings and Custom values.</p></details></div>'''
-            body += (
-                '<p class="muted market-evidence-contract">'
-                "Values remain separate; unavailable evidence is never substituted."
-                "</p><details class=\"technical-details\"><summary>Market provenance</summary>"
-                f"<p>Dataset <code>{escape(market.dataset_version[:12])}</code> · "
-                "stable tie-break: canonical asset ID</p><p><a href=\"/api/market/trending\">Download Market movement data (JSON)</a></p></details>"
-            )
             # Keep a tiny neutral sample with the existing bounded byte cache.
             # No extra directory/trend read or personalized state on cache hits.
             from services.market_roster_relevance import movement_inputs

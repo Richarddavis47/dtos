@@ -277,7 +277,8 @@ async def _sync_sleeper(
                         players_stale = age > timedelta(hours=24)
                     except ValueError:
                         pass
-                if force_players or not cached_players or players_stale:
+                fetched_player_catalog = force_players or not cached_players or players_stale
+                if fetched_player_catalog:
                     players = await sleeper_get(client, "/players/nfl")
                     players_fetched_at = utcnow().isoformat()
                 else:
@@ -525,6 +526,7 @@ async def _sync_sleeper(
             # publication. Readers may keep the prior coherent snapshot while
             # this bounded preparation runs; no partially normalized table leaks.
             from src.core.valuation.normalization import prepare_market_normalization
+            from src.core.relevant_players.service import prepare_ranking_player_names
             await asyncio.to_thread(prepare_market_normalization, market_data)
             diagnostics.mark('market_normalization')
             candidate = {
@@ -549,6 +551,8 @@ async def _sync_sleeper(
                 "normalized_players": normalized_players,
                 "trending_players": {"adds": trending_adds, "drops": trending_drops, "source": "Sleeper", "updated_at": utcnow().isoformat()},
                 "players_fetched_at": players_fetched_at,
+                "sleeper_ranking_names": (prepare_ranking_player_names(players) if fetched_player_catalog
+                                          else previous_data.get('sleeper_ranking_names') or {}),
                 "market_data": market_data,
                 **retained_history,
             }

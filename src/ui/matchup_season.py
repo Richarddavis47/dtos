@@ -3,13 +3,14 @@ from html import escape
 from src.core.intelligence.lineup_review import timestamp
 from src.core.player_value_projection.sleeper_actuals import actual_display
 from urllib.parse import urlencode
+from src.ui.intelligence_presentation import lineup_slot_label
 
 
 def _points(value):
     return "Unavailable" if value is None else f"{value:.2f}"
 
 
-def render_desk(desk):
+def render_desk(desk, *, sides=()):
     if not desk:
         return ''
     mode = desk['mode']
@@ -23,9 +24,14 @@ def render_desk(desk):
         content += f'<p>Periodically refreshed score evidence · observed {escape(str(desk.get("observed_at") or "Unavailable"))}. This is retrieval time; provider update time is unavailable.</p>'
         content += '<p>Players remaining, win probability and lead-change history are unavailable.</p>'
     else:
+        by_roster = {side['roster_id']: side for side in sides}
         for row in desk.get('contributors', []):
-            players = ', '.join(escape(pid) for pid in row['player_ids'])
-            content += f'<p>Roster {row["roster_id"]}: leading submitted-player score {actual_display(row["actual"])} · player IDs {players}.</p>'
+            side = by_roster.get(row['roster_id'], {})
+            names = [player['name'] for player in side.get('lineup') or ()
+                     if player['player_id'] in row['player_ids'] and player['identity_available']]
+            caption = ' · '.join(filter(None, (side.get('team'), ', '.join(names))))
+            content += f'<p>Top recorded starter score {actual_display(row["actual"])}'
+            content += f' · {escape(caption)}.</p>' if caption else '.</p>'
         content += '<p>Historical legal bench alternatives are not verified. This recap does not infer lineup mistakes or projected upsets.</p>'
     banter = desk.get('smack_talk')
     if banter:
@@ -151,7 +157,7 @@ def _aligned_roster(sides, week, identity, state):
             slot = next((p['slot'] for p in rows if p), '') if key == 'lineup' else ''
             cells = ''.join(_player_cell(p, week, identity, state, starter=key == 'lineup', team_label=side['team'])
                             for p, side in zip(rows, sides))
-            body += f'<div class="matchup-roster-row"><div class="matchup-slot">{escape(slot)}</div><div class="matchup-pair">{cells}</div></div>'
+            body += f'<div class="matchup-roster-row"><div class="matchup-slot">{escape(lineup_slot_label(slot))}</div><div class="matchup-pair">{cells}</div></div>'
         body += '</section>'
     return body
 
@@ -232,7 +238,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                               + (f'<p>Optimal legal lineup projection: <b>{_points(optimum)}</b> · DTOS-derived; not the submitted lineup.</p>'
                                  if optimum is not None else '<p>No complete optimal lineup projection is prepared for this week. The optimal lineup is a separate comparison and is not the submitted lineup.</p>'))
                 if optimal.get('entries'):
-                    technical += '<p>Optimal projected starters · not the submitted lineup</p><ul>' + ''.join(f'<li>{escape(e["slot"])} · {escape(e["name"])}'
+                    technical += '<p>Optimal projected starters · not the submitted lineup</p><ul>' + ''.join(f'<li>{escape(lineup_slot_label(e["slot"]))} · {escape(e["name"])}'
                         + (f' ({escape(e["position"])})' if e.get('position') else '') + '</li>' for e in side.get('optimal_display_entries') or []) + '</ul>'
         for side in sides:
             if side.get('round_scores'):

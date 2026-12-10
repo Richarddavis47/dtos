@@ -1385,7 +1385,7 @@ def assist_trade_request(data: dict[str, Any], payload: dict[str, Any]) -> dict[
         repair_diagnostics['budget_reached'] = evaluation_count >= funnel.budget
         no_path = no_cheaper_reason(funnel, repair_diagnostics)
         if missing_candidates:
-            no_path += ' Missing prices: ' + ', '.join(f'{by_id[i].label} ({i})' for i in sorted(missing_candidates)) + '.'
+            no_path += ' Missing prices: ' + ', '.join(by_id[i].label for i in sorted(missing_candidates)) + '.'
     if _trade_search_boundary(data) != boundary:
         raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during adjustment. Refresh and try again.')
     return _with_lineup_details(data, {

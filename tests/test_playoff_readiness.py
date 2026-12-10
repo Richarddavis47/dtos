@@ -153,12 +153,19 @@ class PlayoffReadinessTests(unittest.TestCase):
         self.assertEqual(fallback['moves'], [('FLEX', 'Example S 1', 'Example W 1'),
                                              ('SUPER_FLEX', 'Example BQ 1', 'Example S 1')])
         self.assertEqual(view['checklist']['actions'], [])
+        home = render_playoff_readiness(playoff_readiness(data, 1, reader, now=now))
+        self.assertIn('Conditional watch</b> · Example W 1 at FLEX', home)
+        self.assertNotIn('First game lock', home)
         html = render_playoff_lineup(view, 1)
         self.assertIn('Conditional backup plan', html)
         self.assertIn('If Example W 1 is ruled out, make these moves together', html)
+        self.assertIn('https://sleeper.com/', html)
+        self.assertIn('open your league and go to your team’s lineup', html)
         deadline = datetime.fromisoformat(fallback['kickoff_deadline'])
         final = playoff_lineup(data, 1, reader, now=deadline)['checklist']
         self.assertIsNone(final['fallback'])
+        self.assertNotIn('Conditional watch', render_playoff_readiness(playoff_readiness(
+            data, 1, reader, now=deadline)))
         self.assertIn('already be locked', final['unresolved'][0]['reason'])
 
     def test_checklist_ready_requires_supported_current_slots_and_no_pending_issue(self):

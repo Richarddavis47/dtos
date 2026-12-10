@@ -468,12 +468,18 @@
     if (a.market_fact) {
       const f = a.market_fact;
       details.append(node('p', f.unavailability_reason || `${f.freshness} · ${f.evidence_coverage.join(', ')} · Evidence confidence ${f.confidence}/100`),
-        node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Source as of ' + f.source_updated_at : 'Source timestamp unavailable'} · Retrieved ${f.retrieved_at || 'unavailable'}`),
-        node('p', 'Source generation: ' + f.generation));
+        node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Provider updated ' + f.source_updated_at : 'Provider update time unknown'}${f.retrieved_at ? ' · DTOS retrieved ' + f.retrieved_at : ''}`));
       details.dataset.marketGeneration = f.generation;
     } else {
-      details.append(node('p', `Original franchise: ${a.original_roster_id} · Current owner: ${team(a.current_owner_id)?.team_name || 'Unavailable'} · Projected range: ${a.projected_range || 'Unknown'} · Range confidence: ${a.projected_range_confidence || 'Unavailable'}`));
-      details.append(node('pre', JSON.stringify(a.pick_market_evidence || {availability: 'unavailable', reason: 'No supported pick Market evidence'}, null, 2)));
+      const original = team(a.original_roster_id)?.team_name;
+      const owner = team(a.current_owner_id)?.team_name;
+      const quote = a.pick_market_evidence?.quote;
+      details.append(node('p', [label(a), original && 'Originally ' + original, owner && 'Held by ' + owner].filter(Boolean).join(' · ')),
+        node('p', a.pick_tier_label || 'Draft position could not be verified.'),
+        node('p', a.pick_price_label || (quote?.provider ? 'Price from ' + quote.provider : 'No compatible Market price for this pick.')));
+      if (quote?.source_updated_at || quote?.retrieved_at) details.append(node('small',
+        [quote.source_updated_at ? 'Provider updated ' + quote.source_updated_at : 'Provider update time unknown',
+          quote.retrieved_at && 'DTOS retrieved ' + quote.retrieved_at].filter(Boolean).join(' · ')));
     }
     details.style.overflowWrap = 'anywhere'; details.style.minWidth = '0';
     return details;
@@ -909,7 +915,7 @@
         const error = new Error('Market or projection evidence refreshed during this search. Your proposal and exact protections are unchanged. Try again when the refresh settles.');
         error.code = code; throw error;
       }
-      const error = new Error(d?.message || (typeof d === 'string' ? d : "DTOS couldn't complete this evaluation. Your proposal is still intact."));
+      const error = new Error((typeof d?.message === 'string' ? d.message : "DTOS couldn't complete this evaluation. Your proposal is still intact."));
       error.code = code;
       if (d?.recovery_url === '/account/my-dtos#personal-compatibility') error.personalRecovery = true;
       throw error;
@@ -1691,7 +1697,7 @@
       if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));
       for (const ref of partnerHistory.references || []) {
         if (/^\/trades\/history\/TRADE-[a-zA-Z0-9_-]+$/.test(ref.url || '')) {
-          const link = node('a', `Original trade · ${ref.season || 'season unavailable'} · ${ref.transaction_id}`, 'ds-action');
+          const link = node('a', `Original trade · ${ref.season || 'season unavailable'}`, 'ds-action');
           link.href = ref.url; const item = node('p'); item.append(link); detail.append(item);
         }
       }
@@ -1709,7 +1715,7 @@
           let provenance;
           if (evidence) {
             detail.append(node('p', (retained ? 'Previous ' + phase.toLowerCase() + ' evidence (not current)' : phase) + ': ' + (evidence.conclusion_state || 'unavailable') + ' · Projection evidence ' + (evidence.projection_freshness || ['Unavailable']).join(', ')));
-            provenance = sourceProvenance(evidence, e.provenance);
+            provenance = sourceProvenance(evidence);
             detail.append(provenance.summary);
           }
           for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from backup options.' : ' — availability uncertain.')));
@@ -1737,9 +1743,11 @@
     if (e.major_limitations?.length) out.append(node('h4', 'Evidence limitations'), node('p', e.major_limitations.join(', ').replaceAll('_', ' ')));
     if (context) {
       const detail = node('details'); detail.append(node('summary', 'Assessment source & strategy context'));
-      detail.append(node('p', 'Assessment strategy: ' + (context.identity?.strategy || 'Use supported competitive window')),
-        node('p', 'Counterparty at assessment: ' + (context.identity?.counterparty || 'Unavailable')),
-        node('pre', JSON.stringify({identity: context.identity, provenance: e.provenance || null}, null, 2)));
+      const goals = {WIN_NOW: 'Win Now', REBUILD: 'Rebuild', RETOOL: 'Retool', BALANCED: 'Balanced'};
+      const strategy = goals[String(context.identity?.strategy || '').toUpperCase()];
+      const partnerAtAssessment = team(context.identity?.counterparty)?.name;
+      detail.append(node('p', 'Goal for this assessment: ' + (strategy || 'Use the team’s supported outlook')));
+      if (partnerAtAssessment) detail.append(node('p', 'Trade partner at assessment: ' + partnerAtAssessment));
       out.append(detail);
     }
   }
@@ -1756,7 +1764,7 @@
     if (!states.size || [...states].some(value => !['fresh','aging','stale'].includes(value))) parts.push(parts.length ? 'other update times are not verified' : 'Projection update times are not verified');
     return parts.join('; ');
   }
-  function sourceProvenance(evidence, identity) {
+  function sourceProvenance(evidence) {
     // Presentation only: canonical qualification remains authoritative.
     const original = [...new Set((evidence.source_observations || []).map(String))];
     const valid = original.map(t => /(?:Z|[+-]\d{2}:\d{2})$/.test(t) ? Date.parse(t) : NaN).filter(t => Number.isFinite(t) && t <= Date.now()).sort((a,b) => a-b);
@@ -1772,12 +1780,10 @@
     const detail = node('details', '', 'diagnostic-source-provenance');
     detail.append(node('summary', 'Detailed source provenance'), node('p', 'Original source observations; retrieval and refresh attempts do not reset source age. Fresh before 1 hour; Aging from 1 hour; Stale from 6 hours.'));
     const scroll = node('div'); scroll.style.cssText = 'max-height:24rem;overflow:auto;overflow-wrap:anywhere'; scroll.tabIndex = 0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-label','Complete source observations');
-    const list = node('ul'); for (const stamp of original) list.append(node('li',stamp));
-    scroll.append(original.length ? list : node('p','Source observation times unavailable.')); detail.append(scroll);
-    const technical = node('details'); technical.append(node('summary','Source identity and qualifications'));
-    const {source_observations, ...qualification} = evidence;
-    const facts = node('pre', JSON.stringify({source_identity: identity || 'Unavailable', ...qualification}, null, 2)); facts.style.cssText = 'max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere';
-    technical.append(facts); detail.append(technical);
+    const list = node('ul'); for (const stamp of original) if (Number.isFinite(Date.parse(stamp))) list.append(node('li',stamp));
+    scroll.append(list.children.length ? list : node('p','No source observation times could be verified.')); detail.append(scroll);
+    detail.append(node('p', 'Sleeper projection evidence.'));
+    for (const limitation of evidence.limitations || []) detail.append(node('p', limitation));
     return {summary, detail};
   }
   function focusResult() {
@@ -2009,7 +2015,7 @@
     const m = balance[name] || {}, compatible = Boolean(balance.market_generation) && balance.market_generation === workspace.calculator_generation;
     const full = compatible && [m.sent?.total, m.received?.total, m.absolute_gap].every(value => typeof value === 'number' && Number.isFinite(value)) && m.availability !== 'partial' && m.availability !== 'unavailable';
     const shown = balance.display?.[name] || {};
-    const side = name => !compatible ? 'Unavailable · publication context not established' : m[name]?.total != null ? shown[name] ?? displayMarket(m[name].total) : m[name]?.known_subtotal != null ? 'Incomplete · known subtotal ' + displayMarket(m[name].known_subtotal) : 'Unavailable';
+    const side = name => !compatible ? 'Comparison needs matching Market prices' : m[name]?.total != null ? shown[name] ?? displayMarket(m[name].total) : m[name]?.known_subtotal != null ? 'Incomplete · known subtotal ' + displayMarket(m[name].known_subtotal) : 'Unavailable';
     return {sent: side('sent'), received: side('received'), gap: full ? shown.gap ?? displayMarket(m.absolute_gap) : 'Unavailable · incomplete comparison'};
   }
   function balanceOfferCard(row, preview, context) {
@@ -2331,7 +2337,18 @@
       detail.append(node('small', 'Categories overlap. These are recorded evaluation gaps, not proof that Sleeper lacks the data. Availability, reserve and manager-history qualifications are recorded separately; changing a pick cannot supply missing projections.'));
       out.append(detail);
     }
-    if (body.search_evidence) { const detail = node('details'); detail.append(node('summary', 'Technical search details'), node('pre', JSON.stringify(body.search_evidence, null, 2))); out.append(detail); }
+    const searched = body.search_evidence;
+    if (searched) {
+      const detail = node('details'); detail.append(node('summary', 'What this search checked'));
+      for (const [key, label] of [['constructed', 'Packages considered'], ['full_evaluations', 'Fully evaluated offers'], ['projection_weeks_read', 'Projection weeks used']]) {
+        if (Number.isInteger(searched[key])) detail.append(node('p', label + ': ' + searched[key]));
+      }
+      if (searched.repair_stop_reason === 'CONSTRUCTIONS_EXHAUSTED') {
+        detail.append(node('p', 'The search tried all packages it could build within the selected terms.'));
+      }
+      if (searched.budget_reached) detail.append(node('p', 'This search reached its limit before checking every possible offer.'));
+      out.append(detail);
+    }
   }
   const expandedTradeIdeas = new WeakMap();
   function appendRankedOffers(out, rows, originalOrder = rows) {
@@ -2537,7 +2554,7 @@
       }
       if (path === 'balance') balanceStatus(body.results?.length ? 'Balancing options ready. Preview before adopting.' : body.other_trade_ideas?.length ? 'No supported target-preserving option. Other trade ideas are separate below; your offer is unchanged.' : 'No balancing options returned. Your offer is unchanged.', started, startedRun);
       if (['generate', 'evaluate', 'assist', 'alternatives', 'compare'].includes(path) && el('trade-search-readiness')) {
-        el('trade-search-readiness').textContent = 'Capacity check passed for this completed operation. Review the result and its evidence below.';
+        el('trade-search-readiness').textContent = 'Review the result and its supporting details below.';
         el('trade-search-readiness').dataset.state = 'ready';
       }
       if (path === 'generate') searchStatus(completedOffers.some(qualifiedOffer) ? 'Trade options ready. Search complete; review the qualified offers before adopting.' : 'Search complete. No qualified recommendations; any alternatives keep their own limitations.', 'complete', started, startedRun);
@@ -2565,7 +2582,7 @@
         showOffers(body, path === 'balance', context);
       }
     } catch (error) { if (started === revision) {
-      const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : path === 'balance' && error instanceof TypeError ? 'Balancing could not connect. Your offer is unchanged. Try again.' : error.message;
+      const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : error instanceof TypeError ? 'Could not connect. Your offer is unchanged. Try again.' : error.message;
       if (path === 'balance') balanceStatus(feedback, started, startedRun);
       const capacityDeferred = error.code === 'trade_capacity_deferred';
       if (capacityDeferred && el('trade-search-readiness')) {
@@ -3006,8 +3023,8 @@
     syncLocks(); el('trade-find').hidden = flow === 'create'; persist(); paint();
     if (data.projection_evidence) latestEvidence.projection_generation = data.projection_evidence.generation;
     if (el('trade-search-readiness') && data.search_readiness) {
-      const capacityText = {ready: 'Search capacity ready.', deferred: 'Search paused for capacity; retry shortly.', unknown: 'Capacity unverified; retry shortly.'};
-      el('trade-search-readiness').textContent = [data.lineup_preparation?.state === 'prepared' ? 'Projections prepared.' : 'Team-impact projections needed. Neutral Market works.', capacityText[data.search_readiness.state] || data.search_readiness.message].filter(Boolean).join(' ');
+      const capacityText = {ready: 'You can start a search.', deferred: 'DTOS is busy preparing league data. Try the search again shortly.', unknown: 'DTOS will check whether it can start a search when you select Generate.'};
+      el('trade-search-readiness').textContent = [data.lineup_preparation?.state === 'prepared' ? 'Lineup projections are ready.' : 'Lineup projections are still needed to estimate points. You can compare Market prices.', capacityText[data.search_readiness.state] || data.search_readiness.message].filter(Boolean).join(' ');
       el('trade-search-readiness').dataset.state = data.search_readiness.state;
     }
     if (flow === 'recommended') searchStatus(data.search_readiness && data.search_readiness.state !== 'ready' ? 'Search capacity is temporarily unconfirmed. Generate rechecks it before searching eligible teams; no search has run.' : 'Choose Generate to search eligible teams; choosing a goal is optional.', data.search_readiness && data.search_readiness.state !== 'ready' ? 'deferred' : 'ready');

@@ -24,7 +24,7 @@ METHOD_LABELS = {ABSOLUTE_METHOD: 'Absolute Slot', RELATIVE_METHOD: 'Relative Pr
 MAX_ASSETS = 10_000
 ABSOLUTE_SLOT_GAP = 'Missing Market prices elsewhere in your saved order can change the value at this Absolute Slot rank.'
 MISSING_ASSET_QUOTE = 'A compatible current Market price for this asset is missing.'
-ABSENT_MARKET_ASSET = 'This saved asset is absent from the current Market list. A compatible current Market price is missing.'
+ABSENT_MARKET_ASSET = 'A compatible current Market price is missing for this saved asset, which is absent from the current Market list.'
 UNRANKED_ASSET = 'This asset has no saved Custom rank.'
 POSITIONS = {'QB', 'RB', 'WR', 'TE'}
 # Fixed-size synchronization only, never a per-user cache. Short CAS writes and
@@ -147,6 +147,11 @@ def _saved_player_metadata(data, player_id, roster_player):
         name = _sleeper_name(row, player_id)
         if name:
             return name, row.get('position')
+    retained = (data.get('sleeper_ranking_names') or {}).get(player_id)
+    if isinstance(retained, (list, tuple)) and len(retained) == 2:
+        name, position = retained
+        if isinstance(name, str) and position in POSITIONS and _sleeper_name({'name': name}, player_id):
+            return name, position
     # Sleeper sync retains public identities before pruning the Market universe.
     # This exact-ID lookup reads no private league data or historical prices.
     saved = canonical_history_store.identity_for_provider_id(player_id) or {}
@@ -424,7 +429,6 @@ def _absolute_values(document, universe):
                 'reason': ABSENT_MARKET_ASSET})
             issue.update(saved_rank=saved_rank, can_remove=len(order) > 1)
             issues.append(issue)
-        first = issues[0]
         count = len(issues)
         # Order statistics are monotone in each input. These are internal
         # extremal completions of the existing 0..1000 domain, NOT prices for
@@ -435,9 +439,7 @@ def _absolute_values(document, universe):
         upper = sorted([*known, *([1000] * count)], reverse=True)
         exact = {key: lower[index] for index, key in enumerate(order)
                  if key in rows and lower[index] == upper[index]}
-        reason = (f"Current Market evidence needs attention for {first['label']}"
-                  + (f' and {count - 1} other saved asset(s)' if count > 1 else '')
-                  + f". {first['reason']} "
+        reason = (f"{count} saved {'asset needs' if count == 1 else 'assets need'} a price or eligibility check. "
                   + (f'{len(exact)} saved assets still have exact personal values; Custom calculations can use those assets only. '
                      if exact else 'No personal values can yet be verified without the missing prices. ')
                   + 'Review affected assets or retry; your saved order, tiers and preferences are unchanged. Neutral DTOS remains available.')

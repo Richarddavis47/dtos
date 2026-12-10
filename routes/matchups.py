@@ -221,6 +221,7 @@ def create_matchups_router(
         from services.matchup_desk import matchup_desk
         from src.ui.matchup_season import render_desk
         desk = await asyncio.to_thread(matchup_desk, data, view, matchup_id)
-        return page(f"Week {selected} Matchup", render_season_week(view, matchup_id=matchup_id) + render_desk(desk))
+        sides = view["groups"].get(matchup_id, ())
+        return page(f"Week {selected} Matchup", render_season_week(view, matchup_id=matchup_id) + render_desk(desk, sides=sides))
 
     return router

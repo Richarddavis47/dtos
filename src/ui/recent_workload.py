@@ -181,9 +181,6 @@ def workload_panel(usage: dict) -> str:
         + "</p><ul>"
         + "".join(rows)
         + "</ul>"
-        "<p>Comparison generation: <code>"
-        + escape(str(comparison.get("generation") or "Unknown"))
-        + "</code></p>"
     )
     return (
         '<section class="card recent-workload" style="min-width:0;overflow-wrap:anywhere" aria-labelledby="recent-workload-title">'

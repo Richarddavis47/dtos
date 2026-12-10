@@ -16,7 +16,7 @@ from src.core.history_context import canonical_history_store
 from src.core.historical_memory.models import HISTORICAL_ASSET_GRAPH_SCHEMA_VERSION
 from services.fois import fois_service
 from src.core.fois.models import FOIS_MODEL_VERSION
-from src.ui.intelligence_presentation import event_label, human_status, technical_details
+from src.ui.intelligence_presentation import event_label, human_status
 from services.asset_intelligence import contextual_player_url, validated_trade_origin
 from services.market_navigation import market_return
 from src.platform.account_context import current_account
@@ -227,7 +227,6 @@ def create_historical_assets_router(
             current_valuation = (f'<div class="card"><h3>Current draft position and price</h3>'
                                  f'<p>{escape(current_position["pick_tier_label"])}</p>'
                                  f'<p><b>{escape(price)}</b> · {escape(pick_price_text(market))}</p>{estimate_context}</div>')
-        details = technical_details((("Canonical pick identity", pick_id), ("Current owner identity", raw_owner or 'Unavailable'), ("Original franchise identity", dossier.get('original_franchise_id')), ("Slot status", dossier.get("slot_status"))))
         holding = dossier.get('current_owner_observation') or {}
         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
         transition_note = '<p role="status">The transition from recorded transfers to the current owner could not be verified.</p>' if dossier.get('current_owner_transition_unresolved') else ''
@@ -251,8 +250,8 @@ def create_historical_assets_router(
         observed = ('<p class="muted">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''
         draft_note = ("An estimated tier can change. Sleeper’s draft determines the actual slot." if current_valuation
                       else "Future draft positions stay unknown until confirmed by draft results.")
-        context_details = source_details(history_explanation + observation_note + last_note + endpoint_note + details,
-                                         summary='Ownership dates, exact identity and sources')
+        context_details = source_details(history_explanation + observation_note + last_note + endpoint_note,
+                                         summary='Ownership dates and sources')
         body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
 <div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
 {observed}{ownership_gap}{transition_note}{current_valuation}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">{draft_note}</p></div>
