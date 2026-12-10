@@ -154,10 +154,10 @@ def _aligned_roster(sides, week, identity, state):
             body += '<p>No players listed in this source section.</p>'
         for index in range(max(map(len, groups), default=0)):
             rows = [group[index] if index < len(group) else None for group in groups]
-            slot = next((p['slot'] for p in rows if p), '') if key == 'lineup' else ''
+            slot = lineup_slot_label(next((p['slot'] for p in rows if p), '')) if key == 'lineup' else ''
             cells = ''.join(_player_cell(p, week, identity, state, starter=key == 'lineup', team_label=side['team'])
                             for p, side in zip(rows, sides))
-            body += f'<div class="matchup-roster-row"><div class="matchup-slot">{escape(lineup_slot_label(slot))}</div><div class="matchup-pair">{cells}</div></div>'
+            body += f'<div class="matchup-roster-row"><div class="matchup-slot">{escape(slot)}</div><div class="matchup-pair">{cells}</div></div>'
         body += '</section>'
     return body
 
