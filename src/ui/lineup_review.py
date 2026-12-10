@@ -77,11 +77,11 @@ def _primary_panel(review, *, show_kickoff=False):
     )
 
 
-def fallback_panel(fallback):
+def fallback_panel(fallback, *, heading="Lineup fallback"):
     if not fallback:
         return ""
     if not fallback.get("moves"):
-        return f'<section class="lineup-review"><h3>Lineup fallback</h3><p>{escape(fallback["reason"])}</p></section>'
+        return f'<section class="lineup-review"><h3>{escape(heading)}</h3><p>{escape(fallback["reason"])}</p></section>'
     starter = escape(fallback["starter"])
     moves = fallback["moves"]
     def slot_name(slot):
@@ -98,8 +98,8 @@ def fallback_panel(fallback):
     note = " A required game starts before the starter’s game." if fallback["earlier_game"] else ""
     return (
         f'<section class="lineup-review" data-lineup-review="fallback" data-review-until="{escape(fallback["valid_until"])}"'
-        f' data-review-checked-at="{escape(fallback["verified_at"])}" aria-label="Lineup fallback">'
-        f'<h3>Lineup fallback</h3><div data-review-current>{plan}'
+        f' data-review-checked-at="{escape(fallback["verified_at"])}" aria-label="{escape(heading)}">'
+        f'<h3>{escape(heading)}</h3><div data-review-current>{plan}'
         f'<p>Decide before {local_check_time(fallback["kickoff_deadline"])} game lock.{note} '
         f'Recheck by {local_check_time(fallback["valid_until"])}.</p></div>'
         '<p data-review-expired role="status" aria-live="polite" hidden>'

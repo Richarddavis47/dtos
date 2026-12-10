@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from src.core.trade_intelligence.lineup import _eligible, eligible_positions
 from src.core.data_platform.normalization.identity import normalize_team
+from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
 
 MAX_REVIEW_AGE = timedelta(minutes=15)
 METHOD = "prepared-lineup-review-v1"
@@ -180,7 +181,7 @@ def review_lineup(
     if (
         week != data.get("week")
         or league.get("sport") != "nfl"
-        or league.get("status") != "in_season"
+        or league.get("status") not in ACTIVE_LEAGUE_STATES
     ):
         result["reason"] = (
             "This comparison is not for the current active week; it is not a lineup-change alert."
@@ -373,7 +374,7 @@ def review_lineup(
         changes.append(
             {
                 "slot": before["slot"],
-                "in": identities[0],
+                "in": {**identities[0], "player_id": pid},
                 "out": identities[1]
                 if len(identities) > 1
                 else {"name": "Empty slot", "position": None},

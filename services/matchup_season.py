@@ -288,7 +288,7 @@ def _prepared_optimal_lineup(strength, snapshot, week, roster_id, players, seaso
 
 def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
                      review_roster_id: int | None = None, preview_roster_id: int | None = None,
-                     lineup_only_roster_id: int | None = None, now=None) -> dict:
+                     lineup_only_roster_id: int | None = None, playoff_checklist=False, now=None) -> dict:
     """Pin one projection generation; never substitute another week/league."""
     league = data.get("league") or {}
     current = int(data.get("week") or 0)
@@ -452,12 +452,18 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 "lineup_review_baseline": review_baseline if not historical else None,
                 "coverage": "complete" if complete else "partial" if supported else "unavailable"}
         if lineup_only:
-            from src.core.intelligence.lineup_absence import review_absence
-            side['absence'] = review_absence(
-                data, side, snapshot, strength, week=week,
-                observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
-                retained_projection=bool(refresh.get('retained_publication')), now=now,
-            )
+            observed_at = evidence.get('observed_at') or prepared.get('observed_at')
+            retained = bool(refresh.get('retained_publication'))
+            if playoff_checklist:
+                from services.playoff_lineup import checklist
+                side['optimal'], _, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
+                side['weekly_context'] = weekly_strength
+                side['checklist'] = checklist(data, side, snapshot, strength, week=week,
+                                             observed_at=observed_at, retained_projection=retained, now=now)
+            else:
+                from src.core.intelligence.lineup_absence import review_absence
+                side['absence'] = review_absence(data, side, snapshot, strength, week=week, observed_at=observed_at,
+                                                retained_projection=retained, now=now)
             groups['own'] = [side]
             break
         side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
@@ -504,9 +510,12 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         key = str(mid) if mid is not None else f"unassigned-{rid}"
         groups.setdefault(key, []).append(side)
     if lineup_only:
+        submitted = (groups.get('own') or [None])[0]
+        if playoff_checklist:
+            return {'submitted': submitted, 'projection_reason': None if snapshot else projection_reason}
         optimal, display, _ = _prepared_optimal_lineup(
             strength, snapshot, week, lineup_only_roster_id, players, season, league_id)
-        return {'submitted': (groups.get('own') or [None])[0], 'optimal': optimal,
+        return {'submitted': submitted, 'optimal': optimal,
                 'starters': display, 'projection_reason': None if snapshot else projection_reason}
     bracket_labels = {}
     if component:

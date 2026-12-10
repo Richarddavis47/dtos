@@ -7,6 +7,7 @@ from src.core.intelligence.lineup_review import (
     MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_identity,
     player_kickoff, timestamp,
 )
+from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
 from src.core.projection_intelligence.service import (
     UNAVAILABLE_PLAYER_STATUSES, player_availability, projection_row_compatible,
 )
@@ -49,7 +50,7 @@ def prepare_fallbacks(data, snapshot, schedule, profile, *, now=None):
     """Bounded current-week preparation. No provider, persistence or solver calls."""
     now = now or datetime.now(timezone.utc)
     league = data.get("league") or {}
-    if league.get("sport") != "nfl" or league.get("status") != "in_season":
+    if league.get("sport") != "nfl" or league.get("status") not in ACTIVE_LEAGUE_STATES:
         return {}
     week = data.get("week")
     slots = [slot for slot in league.get("roster_positions") or [] if slot.upper() not in BENCH_SLOTS]
@@ -146,7 +147,7 @@ def _prepare_plan(data, snapshot, schedule, now, owned, statuses, byes, result):
 def read_fallback(data, side, snapshot, prepared, *, week, observed_at, retained_projection, now=None):
     """Recheck the recorded moves without searching for another assignment."""
     league = data.get("league") or {}
-    if week != data.get("week") or league.get("sport") != "nfl" or league.get("status") != "in_season":
+    if week != data.get("week") or league.get("sport") != "nfl" or league.get("status") not in ACTIVE_LEAGUE_STATES:
         return None
     plan = ((prepared or {}).get("lineup_fallbacks") or {}).get(str(side["roster_id"]))
     if plan is None:
@@ -210,6 +211,8 @@ def read_fallback(data, side, snapshot, prepared, *, week, observed_at, retained
     kickoff = min(kickoffs.values())
     return {
         "starter": identities[target],
+        "starter_id": target,
+        "involved_player_ids": sorted(involved),
         "moves": [(before["slot"], identities[pid], identities[before["player_id"]])
                   for before, pid in line],
         "kickoff_deadline": kickoff.isoformat(),

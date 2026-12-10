@@ -47,6 +47,7 @@
     const u = new URL(url, location.origin), first = u.pathname.split('/')[1];
     if (u.pathname === '/account/my-dtos') return 'My DTOS';
     if (u.pathname.startsWith('/trades/history/')) return 'Trade history';
+    if (u.pathname === team + '/playoff-lineup') return 'Playoff lineup checklist';
     if (first === 'teams' && !['/teams',team].includes(u.pathname)) return 'Team details';
     if (u.hash === '#positional-depth') return 'Depth';
     if (u.hash === '#draft-capital') return 'Capital';
@@ -58,6 +59,7 @@
     const supplied = linked && safeUrl(linked.href);
     if (supplied && /^\/(market\?|teams\/|matchups\/|trades\/history\/|players\/)/.test(supplied) && identity(supplied) !== identity(safeUrl(location.href) || '/')) return supplied;
     if (p.startsWith('/players/') || p.startsWith('/picks/')) return p.startsWith('/players/') ? '/market' : '/picks';
+    if (p === team + '/playoff-lineup') return team + '#team-lineup';
     if (p.startsWith('/teams') && teamHash(location.hash)) return team;
     if (p.startsWith('/trades/')) return '/trades';
     if (p.startsWith('/account/')) return '/account';
