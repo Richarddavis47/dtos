@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse, Response
 
 from config import LEAGUE_ID
 from services.asset_intelligence import contextual_player_url
+from services.playoff_readiness import playoff_lineup, playoff_week
 from services.team_headquarters import build_team_directory, build_team_headquarters
 from services.team_assessment_presentation import prepared_comparison
 from src.ui.customer_experience import plain_reason, readable_time
@@ -22,6 +23,7 @@ from src.core.history_context import canonical_history_store
 from src.core.request_execution import run_manager_read
 from src.ui import player_summary
 from src.ui.my_team_outlook import outlook_panel, roster_shortcuts
+from src.ui.playoff_lineup import render_playoff_lineup
 from src.ui.season_performance import season_panel
 from src.ui.league_gm_diagnostics import team_observations
 from src.ui.badges import champion_badge, defending_champion, you_badge
@@ -448,6 +450,21 @@ def create_teams_router(
             )
         return page("Teams", '<h2>League Franchises</h2><p class="muted">Choose a team to see its roster, projected lineup and draft picks.</p><div class="grid">' + "".join(cards) + "</div>")
 
+    @router.get("/teams/{roster_id}/playoff-lineup", response_class=HTMLResponse)
+    async def team_playoff_lineup(roster_id: int) -> HTMLResponse:
+        account = current_account()
+        membership = account.membership if account else None
+        if not membership or membership.roster_id != roster_id:
+            raise HTTPException(404, "Playoff lineup not found")
+        data = require_data()
+        league_id = str((data.get('league') or {}).get('league_id') or '')
+        if not league_id or league_id != str(membership.league_id):
+            raise HTTPException(404, "Playoff lineup not found")
+        active = current_league_context()
+        reader = active.projection if active else None
+        view = await run_manager_read(lambda: playoff_lineup(data, roster_id, reader))
+        return page("Playoff lineup checklist", render_playoff_lineup(view, roster_id))
+
     @router.get("/teams/{roster_id}", response_class=HTMLResponse)
     async def team_detail_page(roster_id: int, request: Request) -> HTMLResponse:
         await ensure_fresh()
@@ -515,12 +532,17 @@ def create_teams_router(
         card_projections = view['projection_views']
         lineup_alert = ''
         lineup_fallback = ''
+        playoff_link = ''
         upcoming_byes = ''
         lineup_assets = ''
         # Reuse prepared facts only, and only for the authenticated controlled
         # franchise. Unknown lock evidence never adds a positive alert.
         if (account and account.membership and account.membership.roster_id == roster_id
                 and str(account.membership.league_id) == league_id):
+            postseason = playoff_week(data, roster_id) or {}
+            if href := postseason.get('checklist_href'):
+                playoff_link = (f'<p><a class="thq-action" href="{escape(href, quote=True)}">'
+                                f'Week {postseason["week"]} playoff lineup checklist</a></p>')
             from src.core.intelligence.lineup_fallback import UNCERTAIN
             from src.core.intelligence.team_strength import compatible_profile
             from src.core.projection_intelligence.service import player_availability
@@ -624,7 +646,7 @@ def create_teams_router(
 <section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(view["last_updated"])}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View submitted Sleeper lineup</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><h3 id="my-team-activity">Activity</h3><div class="thq-timeline">{activity_html}</div><h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
 </section>
 <section id="team-lineup" data-team-section aria-label="Lineup">
-<h2 class="thq-tab-heading">Lineup</h2>{lineup_assets}{lineup_alert}{lineup_fallback}
+<h2 class="thq-tab-heading">Lineup</h2>{playoff_link}{lineup_assets}{lineup_alert}{lineup_fallback}
 <section id="my-team-submitted" class="thq-section"><h3>Submitted Starting Lineup</h3><p>Sleeper assignments remain separate from the DTOS optimal legal lineup.</p><details class="thq-strength-detail" id="my-team-submitted-details" open><summary>View {len(starters)} submitted starters</summary><div class="thq-starters">{starter_cards}</div></details></section>
 </section>
 <section id="team-byes" data-team-section aria-label="Byes">

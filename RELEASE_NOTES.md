@@ -1,3 +1,8 @@
+## v1.22.105 / build 2320 — Playoff lineup checklist
+
+- Open My Team’s current playoff checklist from Home to check confirmed open slots, affected game locks and conditional backup plans.
+- Review the submitted Sleeper lineup, missing evidence and locked-slot context separately.
+
 ## v1.22.104 / build 2319 — Compare the latest compatible Market prices
 
 - Older prices on a different basis remain in the evidence while compatible newer prices show a dated change.

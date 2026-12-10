@@ -73,7 +73,10 @@ def render_playoff_readiness(view):
                 contents += '<p>Some rostered players lack usable projections. The best lineup uses the players with supported projections.</p>'
             details = '<details class="ds-home-detail"><summary>View starter details</summary>' + contents + '</details>'
     note = f'<p>{escape(notes[state])}</p>' if state in notes else ''
+    href = view.get('checklist_href') or view['href']
+    if view.get('checklist_href') and action.startswith('View'):
+        action = f'Open Week {week} lineup checklist'
     return (f'<section class="home-playoff" aria-labelledby="home-playoff-title" data-playoff-state="{state}">'
             '<h2 id="home-playoff-title">Playoff Readiness</h2>'
             f'<p class="home-playoff-status"><b>Week {week}</b> · {escape(labels[state])}</p>'
-            f'{risk}{note}{details}<a class="ux-primary-action" href="{escape(view["href"], quote=True)}">{action}</a></section>')
+            f'{risk}{note}{details}<a class="ux-primary-action" href="{escape(href, quote=True)}">{action}</a></section>')

@@ -69,6 +69,7 @@ def prepared(
     )
     values = {"q": 10, "bq": 25, "r": 12, "w": 14, "s": 11, "br": 2}
     values.update(points or {})
+    absences = {absent} if isinstance(absent, str) else set(absent or ())
     payloads, rows = {8: [], 9: []}, []
     for rid in (1, 2):
         roster = dict(
@@ -102,7 +103,7 @@ def prepared(
                 fantasy_positions=[pos],
                 team=player_team,
                 status="Active",
-                injury_status=("Out" if label == absent else "Questionable" if label == uncertain else None) if rid == 1 else None,
+                injury_status=("Out" if label in absences else "Questionable" if label == uncertain else None) if rid == 1 else None,
                 roster_slot="Starter" if pid in starters else "Bench",
                 starter_index=starters.index(pid) if pid in starters else None,
             )

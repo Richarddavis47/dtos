@@ -49,7 +49,7 @@ def _bracket_status(prepared, calendar, week, roster_id, teams):
     return ('pending' if roster_id in qualifiers else 'unconfirmed'), None
 
 
-def playoff_readiness(data, roster_id, reader, *, now=None):
+def playoff_week(data, roster_id):
     league = data.get('league') or {}
     current = data.get('week')
     if league.get('status') not in ACTIVE_LEAGUE_STATES or type(current) is not int:
@@ -70,11 +70,21 @@ def playoff_readiness(data, roster_id, reader, *, now=None):
         prepared = {}
     week = min(weeks)
     state, opponent = _bracket_status(prepared, calendar, week, roster_id, teams)
-    result = dict(week=week, state=state, opponent=opponent, href=f'/matchups?week={week}')
+    result = dict(week=week, state=state, opponent=opponent, href=f'/matchups?week={week}', evidence=bool(prepared))
+    if week == current and state not in {'bye', 'eliminated'}:
+        result['checklist_href'] = f'/teams/{roster_id}/playoff-lineup'
+    return result
+
+
+def playoff_readiness(data, roster_id, reader, *, now=None):
+    result = playoff_week(data, roster_id)
+    if result is None:
+        return None
+    week, state = result['week'], result['state']
     if state in {'bye', 'eliminated'}:
         return result
     view = season_week_view(data, week, reader, lineup_only_roster_id=roster_id, now=now)
-    submitted = (view['submitted'] or {}) if prepared else {}
+    submitted = (view['submitted'] or {}) if result['evidence'] else {}
     absence = submitted.get('absence')
     if absence and absence['actionable'] and state != 'confirmed':
         # The roster can be checked without promising this is a playoff entry.
@@ -83,3 +93,17 @@ def playoff_readiness(data, roster_id, reader, *, now=None):
                        'reason': 'A submitted starter is listed out. Confirm your bracket before making a playoff lineup change.',
                        'changes': []}
     return {**result, **view, 'absence': absence, 'submitted_starters': submitted.get('lineup') or []}
+
+
+def playoff_lineup(data, roster_id, reader, *, now=None):
+    result = playoff_week(data, roster_id)
+    if not result or not result.get('checklist_href'):
+        return result
+    if not result['evidence'] or result['state'] == 'unconfirmed':
+        return result | {'checklist': {'reason': 'DTOS could not confirm your playoff bracket or its submitted lineup evidence.'}}
+    week = result['week']
+    view = season_week_view(data, week, reader, lineup_only_roster_id=roster_id, playoff_checklist=True, now=now)
+    submitted = view['submitted'] or {}
+    return result | {'checklist': submitted.get('checklist') or {'reason':
+                         'Sleeper has not published a verified submitted lineup for your team this week.'},
+                     'submitted_starters': submitted.get('lineup') or []}
