@@ -1,0 +1,80 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) ... 
+  test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=True, changed_method=False) ... ERROR
+  test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=True, changed_method=True) ... ERROR
+  test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=False, changed_method=False) ... ERROR
+  test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=False, changed_method=True) ... ERROR
+
+======================================================================
+ERROR: test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=True, changed_method=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 148, in test_release_number_alone_does_not_hide_compatible_retained_prices
+    f = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=superflex)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 53, in __init__
+    self.market = self.cache.get(self.data, self.state, self.history, league)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1956, in get
+    **self._isolated_semantic_identities(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1030, in _isolated_semantic_identities
+    raise MarketMemoryBudgetError("semantic_preparation", admission)
+src.core.asset_market.read_model.MarketMemoryBudgetError: Asset Market stage semantic_preparation deferred by the memory safety budget.
+
+======================================================================
+ERROR: test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=True, changed_method=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 148, in test_release_number_alone_does_not_hide_compatible_retained_prices
+    f = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=superflex)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 53, in __init__
+    self.market = self.cache.get(self.data, self.state, self.history, league)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1956, in get
+    **self._isolated_semantic_identities(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1030, in _isolated_semantic_identities
+    raise MarketMemoryBudgetError("semantic_preparation", admission)
+src.core.asset_market.read_model.MarketMemoryBudgetError: Asset Market stage semantic_preparation deferred by the memory safety budget.
+
+======================================================================
+ERROR: test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=False, changed_method=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 148, in test_release_number_alone_does_not_hide_compatible_retained_prices
+    f = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=superflex)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 53, in __init__
+    self.market = self.cache.get(self.data, self.state, self.history, league)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1956, in get
+    **self._isolated_semantic_identities(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1030, in _isolated_semantic_identities
+    raise MarketMemoryBudgetError("semantic_preparation", admission)
+src.core.asset_market.read_model.MarketMemoryBudgetError: Asset Market stage semantic_preparation deferred by the memory safety budget.
+
+======================================================================
+ERROR: test_release_number_alone_does_not_hide_compatible_retained_prices (tests.test_market_history_coverage.MarketHistoryCoverageTests.test_release_number_alone_does_not_hide_compatible_retained_prices) (superflex=False, changed_method=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 148, in test_release_number_alone_does_not_hide_compatible_retained_prices
+    f = MarketHistoryFixture(self, points=(), current_raw=10380, superflex=superflex)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/tests/test_market_history_coverage.py", line 53, in __init__
+    self.market = self.cache.get(self.data, self.state, self.history, league)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1956, in get
+    **self._isolated_semantic_identities(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1030, in _isolated_semantic_identities
+    raise MarketMemoryBudgetError("semantic_preparation", admission)
+src.core.asset_market.read_model.MarketMemoryBudgetError: Asset Market stage semantic_preparation deferred by the memory safety budget.
+
+----------------------------------------------------------------------
+Ran 1 test in 0.165s
+
+FAILED (errors=4)
