@@ -11,6 +11,19 @@ def _safe(value):
     return escape(str(value))
 
 
+def _reference_format(value, config=None):
+    config = config or {}
+    if type(config.get('numTeams')) is int and type(config.get('isSuperflex')) is bool:
+        return f"{config['numTeams']}-team {'Superflex' if config['isSuperflex'] else '1-QB'} reference"
+    return {
+        'fc:12:2qb:ppr': '12-team Superflex PPR reference',
+        'dp:2qb': 'DynastyProcess 2-QB reference',
+        'dp:1qb': 'DynastyProcess 1-QB reference',
+        'dynasty_2qb': 'Dynasty 2-QB reference',
+        'dynasty_1qb': 'Dynasty 1-QB reference',
+    }.get(value, 'Reference format not verified for display')
+
+
 def _evaluation(side):
     received, sent = side["received"], side["sent"]
     positions = sorted(
@@ -247,23 +260,18 @@ def render_news(model, *, viewer=None, compact=False):
                     )
                 details = ["<b>" + _safe(asset["label"]) + "</b>"]
                 details += [_safe(q) for q in asset.get("qualifications", [])]
-                details += [
-                    "Freshness: "
-                    + _safe(
-                        evidence.get("freshness")
-                        or evidence.get("freshness_basis")
-                        or "unavailable"
-                    )
-                ]
+                freshness = {
+                    'fresh': 'Recent price evidence',
+                    'aging': 'Price evidence is aging',
+                    'stale': 'Price evidence is old',
+                    'provider_update': 'Age uses the provider’s update time',
+                    'retrieval_only_source_time_unknown': 'Only the retrieval date is known',
+                }.get(evidence.get('freshness') or evidence.get('freshness_basis'), 'Price age could not be verified')
+                details.append(freshness)
                 if evidence.get("fallback"):
-                    details.append("Retrieval mode: cached_fallback")
+                    details.append("Showing the last verified price because the latest refresh did not provide one.")
                 for t in times:
                     provider = t.get("provider")
-                    status = (
-                        ((evidence.get("quote") or {}).get("retrieval_mode") or "")
-                        if asset["kind"] == "pick"
-                        else ""
-                    )
                     source = t.get("source_updated_at")
                     retrieved = t.get("retrieved_at")
                     label = market_quote_clock_text(source, retrieved)
@@ -274,29 +282,22 @@ def render_news(model, *, viewer=None, compact=False):
                         + " · " + _safe(label)
                         + " · Provider update timestamp: " + _safe(source or "Not recorded")
                         + " · Retrieval timestamp: " + _safe(retrieved or "Not recorded")
-                        + (" · " + _safe(status) if status else "")
                     )
                 if asset["kind"] == "pick":
                     q = evidence.get("quote") or {}
                     ref = q.get("normalization_reference") or {}
                     details.append(
-                        "Context: "
-                        + _safe(q.get("market_format") or "unavailable")
-                        + " · Units: "
-                        + _safe(q.get("value_scale") or "provider native")
-                        + " · Normalization: "
-                        + _safe(ref.get("version") or "unavailable")
+                        _safe(_reference_format(q.get("market_format")))
+                        + (' · Price converted to the DTOS Market scale' if ref.get("version") else '')
                     )
                 else:
                     for context in evidence.get("comparison_context") or []:
                         ref = context.get("normalization_reference") or {}
                         details.append(
                             _safe(context.get("provider"))
-                            + " · Canonical 0–1000 comparison points"
-                            + " · Format: "
-                            + _safe(context.get("format") or "unavailable")
-                            + " · Normalization: "
-                            + _safe(ref.get("version") or "unavailable")
+                            + " · DTOS Market scale from 0 to 1,000"
+                            + " · " + _safe(_reference_format(context.get("format"), context.get("format_details")))
+                            + (' · Recorded price conversion' if ref.get("version") else '')
                         )
                 details.append(
                     "Comparison: "

@@ -1663,7 +1663,24 @@
       const strategy = e.dimensions?.strategic_fit?.[which];
       if (strategy) {
         const detail = node('details'); detail.append(node('summary', title + ' depth and roster space'));
-        for (const reason of verified === false ? [] : strategy.reason_codes || []) detail.append(node('p', reason.replaceAll('_', ' ')));
+        const effects = {CURRENT_LINEUP_UPGRADE: 'Projected starting points rise for the selected week.',
+          CURRENT_LINEUP_DOWNGRADE: 'Projected starting points fall for the selected week.',
+          NEXT_N_UPGRADE: 'Projected starting points rise over the next supported weeks.',
+          NEXT_N_DOWNGRADE: 'Projected starting points fall over the next supported weeks.',
+          ROS_UPGRADE: 'Projected starting points rise over the remaining regular-season weeks.',
+          ROS_DOWNGRADE: 'Projected starting points fall over the remaining regular-season weeks.',
+          PLAYOFF_WINDOW_UPGRADE: 'Projected starting points rise during the supported playoff weeks.',
+          PLAYOFF_WINDOW_DOWNGRADE: 'Projected starting points fall during the supported playoff weeks.',
+          MIXED_WEEKLY_DEPTH_EFFECTS: 'The effect on backup options varies by week.',
+          DEPTH_GAIN: 'The team gains projected points from eligible backups.',
+          DEPTH_LOSS: 'The team loses projected points from eligible backups.',
+          FUTURE_CAPITAL_RECEIVED: 'The team receives draft picks.',
+          FUTURE_CAPITAL_SENT: 'The team sends draft picks.',
+          ROSTER_SPOT_COST: 'The team may need to make room on the roster.',
+          PARTIAL_PROJECTION_EVIDENCE: 'Some lineup projections could not be verified.'};
+        for (const reason of verified === false ? [] : strategy.reason_codes || []) {
+          if (effects[reason]) detail.append(node('p', effects[reason]));
+        }
         const reserves = reserveEvidence?.reserve_quality_by_week || strategy.reserve_quality_by_week || {};
         if (Object.keys(reserves).length) {
           detail.append(node('p', retained ? 'Previous useful replacement production · NOT REVALIDATED' : 'Useful replacement production'));
