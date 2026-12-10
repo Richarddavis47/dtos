@@ -143,6 +143,7 @@ class PlayoffReadinessBrowserTests(unittest.TestCase):
                                 expect(fallback).to_contain_text('FLEX: Example S 1 in for Example W 1')
                                 expect(fallback).to_contain_text('Superflex: Example BQ 1 in for Example S 1')
                                 expect(fallback).to_contain_text('make these moves together')
+                                self.assertGreaterEqual(fallback.get_by_role('link', name='Review in Sleeper').bounding_box()['height'], 44)
                             else:
                                 expect(page.get_by_role('heading', name='No open slots need attention')).to_be_visible()
                             if target:
