@@ -278,6 +278,9 @@ class HomeTradeNewsTests(unittest.TestCase):
         text = render_news(model(self.data, self.now), viewer=1)
         self.assertIn("Current values, not trade-date grades.", text)
         self.assertIn("received 125 more current Market points", text)
+        self.assertIn("12-team Superflex PPR reference", text)
+        self.assertNotIn("fc:12:2qb:ppr", text)
+        self.assertNotIn("dynasty_2qb", text)
         self.assertNotIn('<details class="news-evaluation" open', text)
         self.assertNotIn("guaranteed winner", text)
 

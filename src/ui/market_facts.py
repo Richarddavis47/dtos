@@ -4,6 +4,26 @@ from html import escape
 from src.ui.customer_experience import readable_time
 
 
+def market_reference_format(value, details=None):
+    """Render the provider's recorded pricing format without a source identifier."""
+    details = details if isinstance(details, dict) else {}
+    labels = {
+        'fc:12:2qb:ppr': '12-team Superflex PPR reference',
+        'dp:2qb': 'DynastyProcess 2-QB reference',
+        'dp:1qb': 'DynastyProcess 1-QB reference',
+    }
+    if value in labels:
+        return labels[value]
+    lineup = {'dynasty_1qb': 'Dynasty 1-QB', 'dynasty_2qb': 'Dynasty 2-QB'}.get(value)
+    if lineup is None:
+        return 'Reference format not verified for display'
+    teams = details.get('num_teams')
+    ppr = details.get('ppr')
+    return ' '.join(part for part in (
+        f'{teams}-team' if type(teams) is int else '', lineup,
+        f'{ppr:g} PPR' if type(ppr) in (int, float) else '', 'reference') if part)
+
+
 def market_quote_clock_text(source, retrieved) -> str:
     """Keep a provider's own update clock distinct from DTOS's retrieval."""
     source_label = readable_time(source)

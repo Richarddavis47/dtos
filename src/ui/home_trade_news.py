@@ -3,25 +3,12 @@
 from html import escape
 from datetime import datetime
 from src.ui import player_summary
-from src.ui.market_facts import market_quote_clock_text
+from src.ui.market_facts import market_quote_clock_text, market_reference_format
 from urllib.parse import quote, urlencode
 
 
 def _safe(value):
     return escape(str(value))
-
-
-def _reference_format(value, config=None):
-    config = config or {}
-    if type(config.get('numTeams')) is int and type(config.get('isSuperflex')) is bool:
-        return f"{config['numTeams']}-team {'Superflex' if config['isSuperflex'] else '1-QB'} reference"
-    return {
-        'fc:12:2qb:ppr': '12-team Superflex PPR reference',
-        'dp:2qb': 'DynastyProcess 2-QB reference',
-        'dp:1qb': 'DynastyProcess 1-QB reference',
-        'dynasty_2qb': 'Dynasty 2-QB reference',
-        'dynasty_1qb': 'Dynasty 1-QB reference',
-    }.get(value, 'Reference format not verified for display')
 
 
 def _evaluation(side):
@@ -287,7 +274,7 @@ def render_news(model, *, viewer=None, compact=False):
                     q = evidence.get("quote") or {}
                     ref = q.get("normalization_reference") or {}
                     details.append(
-                        _safe(_reference_format(q.get("market_format")))
+                        _safe(market_reference_format(q.get("market_format")))
                         + (' · Price converted to the DTOS Market scale' if ref.get("version") else '')
                     )
                 else:
@@ -296,7 +283,7 @@ def render_news(model, *, viewer=None, compact=False):
                         details.append(
                             _safe(context.get("provider"))
                             + " · DTOS Market scale from 0 to 1,000"
-                            + " · " + _safe(_reference_format(context.get("format"), context.get("format_details")))
+                            + " · " + _safe(market_reference_format(context.get("format"), context.get("format_details")))
                             + (' · Recorded price conversion' if ref.get("version") else '')
                         )
                 details.append(

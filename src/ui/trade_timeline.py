@@ -4,6 +4,7 @@ from html import escape
 from urllib.parse import quote
 import json
 from src.ui.customer_experience import readable_time
+from src.ui.market_facts import market_reference_format
 
 CSS = """<style>.trade-timeline{min-width:0;overflow-wrap:anywhere}.trade-timeline .timeline-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}.trade-timeline summary{cursor:pointer;padding:12px 0;min-height:44px}.trade-timeline summary:focus-visible,.trade-timeline a:focus-visible{outline:2px solid #86efac;outline-offset:3px}.trade-timeline .timeline-events{padding-left:20px}.trade-timeline li{margin:12px 0}.trade-timeline .timeline-asset{margin:12px 0}.trade-timeline .timeline-evidence{font-size:.88rem}.trade-timeline .timeline-evidence pre{white-space:pre-wrap;overflow-wrap:anywhere}.trade-timeline .timeline-link{display:inline-block;padding:8px 0}.trade-timeline .timeline-state{border-left:3px solid #86efac;padding-left:12px}</style>"""
 
@@ -114,16 +115,8 @@ def _quote_card(row, label):
         try:
             formats = json.loads(identity[2])
             for source in formats:
-                config = source.get('details') or {}
-                fields = []
-                if type(config.get('teams')) is int:
-                    fields.append(f"{config['teams']}-team")
-                if type(config.get('superflex')) is bool:
-                    fields.append('Superflex' if config['superflex'] else '1-QB')
-                if type(config.get('ppr')) in (int, float):
-                    fields.append(f"{config['ppr']:g} PPR")
-                contexts.append(f"{source.get('provider')} · " + (' '.join(fields) or 'Reference format recorded'))
-        except (ValueError, TypeError, KeyError):
+                contexts.append(f"{source.get('provider')} · " + market_reference_format(source.get('format'), source.get('details')))
+        except (ValueError, TypeError, AttributeError):
             pass
     providers = row.get('provider_evidence') or (row.get('retained_observation') or {}).get('provider_evidence') or []
     names = ', '.join(dict.fromkeys(str(p.get('provider') or 'Source not recorded') for p in providers)) or 'No price on an eligible basis'
