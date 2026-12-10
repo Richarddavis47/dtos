@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/workspace/release2319/release/run-guidance-capture.py", line 13, in <module>
+    write_json(evidence/'before/invocation.json', dict(source=source, command=cmd,
+  File "/workspace/release2319/release/common.py", line 20, in write_json
+    path.write_text(json.dumps(payload, indent=2)+'\n')
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1047, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/release2319/release/task-evidence/before/invocation.json'
