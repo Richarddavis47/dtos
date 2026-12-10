@@ -303,7 +303,7 @@ class CurrentComparisonAdmissionTests(unittest.TestCase):
                 self.assertEqual(result['provenance']['current_endpoint_comparable'], admitted)
                 self.assertEqual(result['magnitude'], -100 if case == 'zero' else 100 if admitted else 20)
                 self.assertEqual(result['comparison_scope'], 'historical_to_current' if admitted else 'history_only')
-                self.assertIn('history-only' if not admitted and value is not None else
+                self.assertIn('saved prices only' if not admitted and value is not None else
                               'unavailable' if value is None else 'recorded observation time',
                               result['current_qualification'])
 
