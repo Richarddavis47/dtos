@@ -1,0 +1,1531 @@
+{
+  "source": {
+    "candidate": "d27f4abeebd1c97668af1658c2c763fa25566ca7",
+    "tree": "9aac4f755824e11799de1dbf0ecd9c53fc6b2e61",
+    "baseline": "39bd9d0d74160d8e7f15f5076a2008cd453c217d",
+    "baseline_tree": "6a373a6b73131bb9106bc62362528c09abf43413",
+    "version": "1.22.105",
+    "build": 2320,
+    "expected_test_count": 4797,
+    "repository": "Richarddavis47/dtos",
+    "pr": 409,
+    "branch": "feature/playoff-lineup-checklist-2320"
+  },
+  "all_native_guards_passed": true,
+  "native_results": {
+    "local-preflight": {
+      "head": "d27f4abeebd1c97668af1658c2c763fa25566ca7",
+      "tree": "9aac4f755824e11799de1dbf0ecd9c53fc6b2e61",
+      "python": "3.14.3",
+      "enforced_limit": 2147483648,
+      "swap_limit": 0,
+      "scope": "Disposable metadata-only HTTP; not actual Granite cache, restoration, FOIS rebuild or live acceptance.",
+      "cases": [
+        {
+          "name": "healthy",
+          "elapsed_ms": 156.28111400019407,
+          "harness_padding_bytes": 0,
+          "response": {
+            "schema_version": "restoration-preflight-v1",
+            "observation_started_at": "2026-12-10T20:05:14.923618+00:00",
+            "observation_completed_at": "2026-12-10T20:05:14.926460+00:00",
+            "league_id": "1314695233040052224",
+            "advisory_only": true,
+            "non_atomic": true,
+            "recheck_required": true,
+            "assessment_scope": "saved_cache_resource_and_coordination_admission_only",
+            "process": {
+              "pid": 7,
+              "lifecycle_scope": "serving_process_only",
+              "other_worker_idleness": "not_established"
+            },
+            "deployment": {
+              "application": "DTOS",
+              "version": "1.22.105",
+              "build": 2320,
+              "commit": null,
+              "ready": false
+            },
+            "runtime": {
+              "resident": false,
+              "status": "cold",
+              "cooldown_remaining_seconds": 0.0,
+              "cooldown_valid": true
+            },
+            "cache": {
+              "exists": true,
+              "regular_file": true,
+              "size_bytes": 23048708,
+              "modified_at_unix_ns": 1796933114772164716,
+              "age_seconds": 0.152364,
+              "age_scope": "file_modification_time_only",
+              "retention_eligible": true,
+              "generation_pinned": true,
+              "path_matches_pinned_generation_at_end": true,
+              "payload_readability": "not_checked",
+              "content_compatibility": "not_evaluated"
+            },
+            "lifecycle": {
+              "available": true,
+              "phase": "idle",
+              "heavy_work": {
+                "fois_generation": false,
+                "trade_search": false,
+                "historical_response": false,
+                "market_critical": false,
+                "market_build_active": false
+              },
+              "cache_lease_conflict": false
+            },
+            "memory": {
+              "cgroup_current_bytes": 69857280,
+              "cgroup_limit_bytes": 2147483648,
+              "cgroup_inactive_file_bytes": 0,
+              "cgroup_anonymous_bytes": 68116480,
+              "rss_bytes": 86999040,
+              "vms_bytes": 319815680,
+              "memory_accounting_scope": "cgroup",
+              "scope": "shared_container",
+              "memory_events": {
+                "low": 0,
+                "high": 0,
+                "max": 0,
+                "oom": 0,
+                "oom_kill": 0,
+                "oom_group_kill": 0
+              }
+            },
+            "capacity": {
+              "telemetry_valid": true,
+              "file_size_valid": true,
+              "reservation_valid": true,
+              "working_bytes": 368779328,
+              "cache_safety_bytes": 134217728,
+              "safety_bytes": 134217728,
+              "fois_working_bytes": 0,
+              "fois_safety_bytes": 0,
+              "required_bytes": 502997056,
+              "service_limit_bytes": 2147483648,
+              "effective_limit_bytes": 2147483648,
+              "headroom_bytes": 2077626368,
+              "would_admit": true,
+              "reason": "sufficient_headroom"
+            },
+            "unknown_fields": [],
+            "verdict": "would_admit",
+            "reason": "sufficient_headroom"
+          }
+        },
+        {
+          "name": "capacity_deferred",
+          "elapsed_ms": 11.039847000120062,
+          "harness_padding_bytes": 1709760512,
+          "response": {
+            "schema_version": "restoration-preflight-v1",
+            "observation_started_at": "2026-12-10T20:05:18.603957+00:00",
+            "observation_completed_at": "2026-12-10T20:05:18.604837+00:00",
+            "league_id": "1314695233040052224",
+            "advisory_only": true,
+            "non_atomic": true,
+            "recheck_required": true,
+            "assessment_scope": "saved_cache_resource_and_coordination_admission_only",
+            "process": {
+              "pid": 7,
+              "lifecycle_scope": "serving_process_only",
+              "other_worker_idleness": "not_established"
+            },
+            "deployment": {
+              "application": "DTOS",
+              "version": "1.22.105",
+              "build": 2320,
+              "commit": null,
+              "ready": false
+            },
+            "runtime": {
+              "resident": false,
+              "status": "cold",
+              "cooldown_remaining_seconds": 0.0,
+              "cooldown_valid": true
+            },
+            "cache": {
+              "exists": true,
+              "regular_file": true,
+              "size_bytes": 23048708,
+              "modified_at_unix_ns": 1796933114772164716,
+              "age_seconds": 3.831956,
+              "age_scope": "file_modification_time_only",
+              "retention_eligible": true,
+              "generation_pinned": true,
+              "path_matches_pinned_generation_at_end": true,
+              "payload_readability": "not_checked",
+              "content_compatibility": "not_evaluated"
+            },
+            "lifecycle": {
+              "available": true,
+              "phase": "idle",
+              "heavy_work": {
+                "fois_generation": false,
+                "trade_search": false,
+                "historical_response": false,
+                "market_critical": false,
+                "market_build_active": false
+              },
+              "cache_lease_conflict": false
+            },
+            "memory": {
+              "cgroup_current_bytes": 1783791616,
+              "cgroup_limit_bytes": 2147483648,
+              "cgroup_inactive_file_bytes": 16384,
+              "cgroup_anonymous_bytes": 1778421760,
+              "rss_bytes": 1797578752,
+              "vms_bytes": 2031308800,
+              "memory_accounting_scope": "cgroup",
+              "scope": "shared_container",
+              "memory_events": {
+                "low": 0,
+                "high": 0,
+                "max": 0,
+                "oom": 0,
+                "oom_kill": 0,
+                "oom_group_kill": 0
+              }
+            },
+            "capacity": {
+              "telemetry_valid": true,
+              "file_size_valid": true,
+              "reservation_valid": true,
+              "working_bytes": 368779328,
+              "cache_safety_bytes": 134217728,
+              "safety_bytes": 134217728,
+              "fois_working_bytes": 0,
+              "fois_safety_bytes": 0,
+              "required_bytes": 502997056,
+              "service_limit_bytes": 2147483648,
+              "effective_limit_bytes": 2147483648,
+              "headroom_bytes": 363692032,
+              "would_admit": false,
+              "reason": "insufficient_headroom"
+            },
+            "unknown_fields": [],
+            "verdict": "would_defer",
+            "reason": "insufficient_headroom"
+          }
+        },
+        {
+          "name": "pressure_relieved",
+          "elapsed_ms": 18.133250000119006,
+          "harness_padding_bytes": 0,
+          "response": {
+            "schema_version": "restoration-preflight-v1",
+            "observation_started_at": "2026-12-10T20:05:18.774742+00:00",
+            "observation_completed_at": "2026-12-10T20:05:18.775993+00:00",
+            "league_id": "1314695233040052224",
+            "advisory_only": true,
+            "non_atomic": true,
+            "recheck_required": true,
+            "assessment_scope": "saved_cache_resource_and_coordination_admission_only",
+            "process": {
+              "pid": 7,
+              "lifecycle_scope": "serving_process_only",
+              "other_worker_idleness": "not_established"
+            },
+            "deployment": {
+              "application": "DTOS",
+              "version": "1.22.105",
+              "build": 2320,
+              "commit": null,
+              "ready": false
+            },
+            "runtime": {
+              "resident": false,
+              "status": "cold",
+              "cooldown_remaining_seconds": 0.0,
+              "cooldown_valid": true
+            },
+            "cache": {
+              "exists": true,
+              "regular_file": true,
+              "size_bytes": 23048708,
+              "modified_at_unix_ns": 1796933114772164716,
+              "age_seconds": 4.002744,
+              "age_scope": "file_modification_time_only",
+              "retention_eligible": true,
+              "generation_pinned": true,
+              "path_matches_pinned_generation_at_end": true,
+              "payload_readability": "not_checked",
+              "content_compatibility": "not_evaluated"
+            },
+            "lifecycle": {
+              "available": true,
+              "phase": "idle",
+              "heavy_work": {
+                "fois_generation": false,
+                "trade_search": false,
+                "historical_response": false,
+                "market_critical": false,
+                "market_build_active": false
+              },
+              "cache_lease_conflict": false
+            },
+            "memory": {
+              "cgroup_current_bytes": 70774784,
+              "cgroup_limit_bytes": 2147483648,
+              "cgroup_inactive_file_bytes": 16384,
+              "cgroup_anonymous_bytes": 68685824,
+              "rss_bytes": 87805952,
+              "vms_bytes": 321544192,
+              "memory_accounting_scope": "cgroup",
+              "scope": "shared_container",
+              "memory_events": {
+                "low": 0,
+                "high": 0,
+                "max": 0,
+                "oom": 0,
+                "oom_kill": 0,
+                "oom_group_kill": 0
+              }
+            },
+            "capacity": {
+              "telemetry_valid": true,
+              "file_size_valid": true,
+              "reservation_valid": true,
+              "working_bytes": 368779328,
+              "cache_safety_bytes": 134217728,
+              "safety_bytes": 134217728,
+              "fois_working_bytes": 0,
+              "fois_safety_bytes": 0,
+              "required_bytes": 502997056,
+              "service_limit_bytes": 2147483648,
+              "effective_limit_bytes": 2147483648,
+              "headroom_bytes": 2076708864,
+              "would_admit": true,
+              "reason": "sufficient_headroom"
+            },
+            "unknown_fields": [],
+            "verdict": "would_admit",
+            "reason": "sufficient_headroom"
+          }
+        },
+        {
+          "name": "fois_reserve_protected",
+          "elapsed_ms": 19.697742000062135,
+          "harness_padding_bytes": 1133035520,
+          "response": {
+            "schema_version": "restoration-preflight-v1",
+            "observation_started_at": "2026-12-10T20:05:20.109538+00:00",
+            "observation_completed_at": "2026-12-10T20:05:20.110412+00:00",
+            "league_id": "1314695233040052224",
+            "advisory_only": true,
+            "non_atomic": true,
+            "recheck_required": true,
+            "assessment_scope": "saved_cache_resource_and_coordination_admission_only",
+            "process": {
+              "pid": 7,
+              "lifecycle_scope": "serving_process_only",
+              "other_worker_idleness": "not_established"
+            },
+            "deployment": {
+              "application": "DTOS",
+              "version": "1.22.105",
+              "build": 2320,
+              "commit": null,
+              "ready": false
+            },
+            "runtime": {
+              "resident": false,
+              "status": "cold",
+              "cooldown_remaining_seconds": 0.0,
+              "cooldown_valid": true
+            },
+            "cache": {
+              "exists": true,
+              "regular_file": true,
+              "size_bytes": 23048708,
+              "modified_at_unix_ns": 1796933114772164716,
+              "age_seconds": 5.33766,
+              "age_scope": "file_modification_time_only",
+              "retention_eligible": true,
+              "generation_pinned": true,
+              "path_matches_pinned_generation_at_end": true,
+              "payload_readability": "not_checked",
+              "content_compatibility": "not_evaluated"
+            },
+            "lifecycle": {
+              "available": true,
+              "phase": "idle",
+              "heavy_work": {
+                "fois_generation": true,
+                "trade_search": false,
+                "historical_response": false,
+                "market_critical": false,
+                "market_build_active": false
+              },
+              "cache_lease_conflict": false
+            },
+            "memory": {
+              "cgroup_current_bytes": 1206059008,
+              "cgroup_limit_bytes": 2147483648,
+              "cgroup_inactive_file_bytes": 16384,
+              "cgroup_anonymous_bytes": 1201745920,
+              "rss_bytes": 1220866048,
+              "vms_bytes": 1454583808,
+              "memory_accounting_scope": "cgroup",
+              "scope": "shared_container",
+              "memory_events": {
+                "low": 0,
+                "high": 0,
+                "max": 0,
+                "oom": 0,
+                "oom_kill": 0,
+                "oom_group_kill": 0
+              }
+            },
+            "capacity": {
+              "telemetry_valid": true,
+              "file_size_valid": true,
+              "reservation_valid": true,
+              "working_bytes": 368779328,
+              "cache_safety_bytes": 134217728,
+              "safety_bytes": 268435456,
+              "fois_working_bytes": 536870912,
+              "fois_safety_bytes": 268435456,
+              "required_bytes": 1174085696,
+              "service_limit_bytes": 2147483648,
+              "effective_limit_bytes": 2147483648,
+              "headroom_bytes": 941424640,
+              "would_admit": false,
+              "reason": "insufficient_headroom"
+            },
+            "unknown_fields": [],
+            "verdict": "would_defer",
+            "reason": "insufficient_headroom"
+          }
+        },
+        {
+          "name": "fois_released_same_pressure",
+          "elapsed_ms": 11.286610999832192,
+          "harness_padding_bytes": 1133035520,
+          "response": {
+            "schema_version": "restoration-preflight-v1",
+            "observation_started_at": "2026-12-10T20:05:20.138100+00:00",
+            "observation_completed_at": "2026-12-10T20:05:20.139240+00:00",
+            "league_id": "1314695233040052224",
+            "advisory_only": true,
+            "non_atomic": true,
+            "recheck_required": true,
+            "assessment_scope": "saved_cache_resource_and_coordination_admission_only",
+            "process": {
+              "pid": 7,
+              "lifecycle_scope": "serving_process_only",
+              "other_worker_idleness": "not_established"
+            },
+            "deployment": {
+              "application": "DTOS",
+              "version": "1.22.105",
+              "build": 2320,
+              "commit": null,
+              "ready": false
+            },
+            "runtime": {
+              "resident": false,
+              "status": "cold",
+              "cooldown_remaining_seconds": 0.0,
+              "cooldown_valid": true
+            },
+            "cache": {
+              "exists": true,
+              "regular_file": true,
+              "size_bytes": 23048708,
+              "modified_at_unix_ns": 1796933114772164716,
+              "age_seconds": 5.36613,
+              "age_scope": "file_modification_time_only",
+              "retention_eligible": true,
+              "generation_pinned": true,
+              "path_matches_pinned_generation_at_end": true,
+              "payload_readability": "not_checked",
+              "content_compatibility": "not_evaluated"
+            },
+            "lifecycle": {
+              "available": true,
+              "phase": "idle",
+              "heavy_work": {
+                "fois_generation": false,
+                "trade_search": false,
+                "historical_response": false,
+                "market_critical": false,
+                "market_build_active": false
+              },
+              "cache_lease_conflict": false
+            },
+            "memory": {
+              "cgroup_current_bytes": 1206046720,
+              "cgroup_limit_bytes": 2147483648,
+              "cgroup_inactive_file_bytes": 16384,
+              "cgroup_anonymous_bytes": 1201745920,
+              "rss_bytes": 1220890624,
+              "vms_bytes": 1454583808,
+              "memory_accounting_scope": "cgroup",
+              "scope": "shared_container",
+              "memory_events": {
+                "low": 0,
+                "high": 0,
+                "max": 0,
+                "oom": 0,
+                "oom_kill": 0,
+                "oom_group_kill": 0
+              }
+            },
+            "capacity": {
+              "telemetry_valid": true,
+              "file_size_valid": true,
+              "reservation_valid": true,
+              "working_bytes": 368779328,
+              "cache_safety_bytes": 134217728,
+              "safety_bytes": 134217728,
+              "fois_working_bytes": 0,
+              "fois_safety_bytes": 0,
+              "required_bytes": 502997056,
+              "service_limit_bytes": 2147483648,
+              "effective_limit_bytes": 2147483648,
+              "headroom_bytes": 941436928,
+              "would_admit": true,
+              "reason": "sufficient_headroom"
+            },
+            "unknown_fields": [],
+            "verdict": "would_admit",
+            "reason": "sufficient_headroom"
+          }
+        }
+      ],
+      "liveness": [
+        {
+          "case": "healthy",
+          "server_ms": 35.74,
+          "client_ms": 41.526356999838754
+        },
+        {
+          "case": "capacity_deferred",
+          "server_ms": 2.467,
+          "client_ms": 6.401794000339578
+        },
+        {
+          "case": "pressure_relieved",
+          "server_ms": 3.246,
+          "client_ms": 6.832845000189991
+        },
+        {
+          "case": "fois_reserve_protected",
+          "server_ms": 5.816,
+          "client_ms": 13.625118000163638
+        },
+        {
+          "case": "fois_released_same_pressure",
+          "server_ms": 4.263,
+          "client_ms": 9.530010000162292
+        }
+      ],
+      "complete": true,
+      "passed": true,
+      "guarded_operation_calls": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "final_memory": {
+        "rss_bytes": 87810048,
+        "vms_bytes": 321511424,
+        "system_available_bytes": 16758067200,
+        "memory_accounting_scope": "cgroup",
+        "cgroup_current_bytes": 70893568,
+        "cgroup_limit_bytes": 2147483648,
+        "cgroup_inactive_file_bytes": 16384,
+        "cgroup_anonymous_bytes": 68685824,
+        "cgroup_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "kernel_peak_bytes": 1783791616,
+      "children_after": [],
+      "runtime_population_unchanged": true,
+      "no_private_payload_decoded": true,
+      "scratch_removed": true
+    },
+    "local-restoration-unused": {
+      "scope": "Real 2 GiB unused-reference recovery; reuse the sealed prior study's inputs.\n\nThis is not a Granite payload profile or a proposed allocation multiplier.\nExplicit harness pressure is included in raw cgroup usage without deductions.\n",
+      "prior_archive_sha256": "df5c88eda13a0671104c76a943b05032d7adfa089d11e738785b11e35a932439",
+      "head": "d27f4abeebd1c97668af1658c2c763fa25566ca7",
+      "tree": "9aac4f755824e11799de1dbf0ecd9c53fc6b2e61",
+      "working_tree_clean": true,
+      "samples": [
+        {
+          "label": "warm_and_expired_ownership",
+          "monotonic": 2313.389533403,
+          "rss_bytes": 409788416,
+          "vms_bytes": 719945728,
+          "system_available_bytes": 17134358528,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 494161920,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 437112832,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 437112832,
+          "file": 53940224,
+          "inactive_file": 0,
+          "kernel": 2203648,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 409788416
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            },
+            {
+              "pid": 19,
+              "parent": 7,
+              "rss": 48791552
+            }
+          ]
+        },
+        {
+          "label": "before_restore",
+          "monotonic": 2315.798905345,
+          "rss_bytes": 1744347136,
+          "vms_bytes": 2054504448,
+          "system_available_bytes": 15798075392,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 1831350272,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 1771675648,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 1771675648,
+          "file": 53940224,
+          "inactive_file": 0,
+          "kernel": 4759552,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 1744347136
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            },
+            {
+              "pid": 19,
+              "parent": 7,
+              "rss": 48791552
+            }
+          ]
+        },
+        {
+          "label": "restored",
+          "monotonic": 2316.926041013,
+          "rss_bytes": 1642561536,
+          "vms_bytes": 2044084224,
+          "system_available_bytes": 15816409088,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 1694593024,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 1635459072,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 1635459072,
+          "file": 54022144,
+          "inactive_file": 0,
+          "kernel": 4251648,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 1642561536
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            }
+          ]
+        },
+        {
+          "label": "unexpired_contexts",
+          "monotonic": 2318.196820858,
+          "rss_bytes": 485212160,
+          "vms_bytes": 870268928,
+          "system_available_bytes": 16973234176,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 534958080,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 478093312,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 478093312,
+          "file": 54022144,
+          "inactive_file": 0,
+          "kernel": 1978368,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 485232640
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            }
+          ]
+        },
+        {
+          "label": "recovered_after_pressure_relief",
+          "monotonic": 2320.342675468,
+          "rss_bytes": 587067392,
+          "vms_bytes": 971415552,
+          "system_available_bytes": 16682352640,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 636923904,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 579960832,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 579960832,
+          "file": 54022144,
+          "inactive_file": 0,
+          "kernel": 2121728,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 587067392
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            }
+          ]
+        },
+        {
+          "label": "fois_reserved",
+          "monotonic": 2322.159793835,
+          "rss_bytes": 587141120,
+          "vms_bytes": 971485184,
+          "system_available_bytes": 16502243328,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 671469568,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 614244352,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 614244352,
+          "file": 54042624,
+          "inactive_file": 0,
+          "kernel": 2519040,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 587141120
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            },
+            {
+              "pid": 32,
+              "parent": 7,
+              "rss": 48824320
+            }
+          ]
+        },
+        {
+          "label": "after_cleanup",
+          "monotonic": 2324.324782509,
+          "rss_bytes": 150167552,
+          "vms_bytes": 664760320,
+          "system_available_bytes": 16909967360,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 199204864,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 143060992,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 143060992,
+          "file": 54022144,
+          "inactive_file": 0,
+          "kernel": 1581056,
+          "processes": [
+            {
+              "pid": 7,
+              "parent": 1,
+              "rss": 150167552
+            },
+            {
+              "pid": 18,
+              "parent": 7,
+              "rss": 18669568
+            }
+          ]
+        }
+      ],
+      "liveness": [
+        {
+          "label": "restored_with_warm_resources",
+          "server_ms": 20.195,
+          "client_ms": 41.105886999957875
+        },
+        {
+          "label": "capacity_deferred",
+          "server_ms": 4.204,
+          "client_ms": 12.00755800027764
+        },
+        {
+          "label": "recovered",
+          "server_ms": 4.372,
+          "client_ms": 9.175380000215227
+        },
+        {
+          "label": "fois_reserved_deferral",
+          "server_ms": 2.623,
+          "client_ms": 17.102504999911616
+        }
+      ],
+      "passed": true,
+      "fixture_cache_envelopes": {
+        "oneqb.json": {
+          "archived_last_sync": "2026-11-03T19:32:38.581774+00:00",
+          "disposable_last_sync": "2026-12-10T20:05:41.677087+00:00"
+        },
+        "superflex.json": {
+          "archived_last_sync": "2026-11-03T19:32:39.894867+00:00",
+          "disposable_last_sync": "2026-12-10T20:05:41.677087+00:00"
+        }
+      },
+      "native_fixture_scope": "New explicit fictional matchup rows added to copies only; original archive unchanged. Not live scores or a private Granite profile.",
+      "cache_bytes": 23244281,
+      "cache_sha256": "32cc954ccc13927013a4d2333330ee2dc9105d21f80b84e9717fa4b9e5419e3e",
+      "limitations": [
+        "Reused 10000-identity/two-week synthetic catalog, not private Granite payload.",
+        "Expired ownership graphs are real cache/context types; no completed FOIS/intelligence grade is claimed.",
+        "Five-ms samples may miss brief peaks. Kernel lifetime peak includes harness pressure.",
+        "This is disposable execution, not live league recovery or Sleeper parity."
+      ],
+      "warm_structures": [
+        {
+          "teams": 12,
+          "players": 10788,
+          "normalized_players": 10788
+        },
+        {
+          "teams": 12,
+          "players": 10788,
+          "normalized_players": 10788
+        }
+      ],
+      "idle_worker_pid": 19,
+      "harness_padding_bytes": 1334554624,
+      "before_plan": {
+        "telemetry_valid": true,
+        "file_size_valid": true,
+        "reservation_valid": true,
+        "working_bytes": 371908496,
+        "cache_safety_bytes": 134217728,
+        "safety_bytes": 134217728,
+        "fois_working_bytes": 0,
+        "fois_safety_bytes": 0,
+        "required_bytes": 506126224,
+        "service_limit_bytes": 2147483648,
+        "effective_limit_bytes": 2147483648,
+        "headroom_bytes": 316133376,
+        "would_admit": false,
+        "reason": "insufficient_headroom"
+      },
+      "attached_projection_rows": false,
+      "restore_seconds": 1.1249932209998406,
+      "recovery": {
+        "attempted": true,
+        "before_bytes": 1831346176,
+        "expired_entries": 3,
+        "idle_worker_retired": true,
+        "allocator_trimmed": true,
+        "after_bytes": 1609842688,
+        "required_bytes": 506126224,
+        "would_admit": true
+      },
+      "raw_bytes_released": 221503488,
+      "sampled_increment_from_post_cleanup_bytes": 221499392,
+      "native_actuals": {
+        "passed": true,
+        "source_generation": "0830063998ab53df3c196fef532b8be405b0a7692bd9b8ab3292ec83c358d1be",
+        "admitted_generation": "0830063998ab53df3c196fef532b8be405b0a7692bd9b8ab3292ec83c358d1be",
+        "method": "sleeper-matchup-actuals-v1",
+        "expected_first_scores": [
+          0,
+          -2.125
+        ],
+        "admitted_first_scores": [
+          0.0,
+          -2.125
+        ],
+        "league_id": "oneqb-rich",
+        "season": "2026",
+        "scoring_fingerprint": "43f9d5e4053e85a86e369b580ca583e3fbe1dafa66bd2aee28a302ed2ec8ade9",
+        "observations": 2592
+      },
+      "expired_released_active_and_fresh_preserved": true,
+      "held_harness_padding_bytes": 1293758464,
+      "unsafe_pressure_deferred": {
+        "attempted": true,
+        "before_bytes": 1831256064,
+        "expired_entries": 0,
+        "idle_worker_retired": false,
+        "allocator_trimmed": true,
+        "after_bytes": 1831239680,
+        "required_bytes": 506126224,
+        "would_admit": false
+      },
+      "explicit_retry_completed": true,
+      "fois_reserved_plan": {
+        "attempted": true,
+        "before_bytes": 1520025600,
+        "expired_entries": 0,
+        "idle_worker_retired": false,
+        "allocator_trimmed": true,
+        "after_bytes": 1493876736,
+        "required_bytes": 1177214864,
+        "would_admit": false
+      },
+      "fois_reserve_preserved": true,
+      "cleanup_processes": [
+        {
+          "pid": 18,
+          "name": "python",
+          "resource_tracker": true
+        }
+      ],
+      "kernel_lifetime_peak_bytes": 1831350272,
+      "scratch_removed": true
+    },
+    "local-resident-refresh": {
+      "schema": "resident-refresh-ownership-v2",
+      "python": "3.14.3 (main, Apr  7 2026, 02:23:36) [GCC 12.2.0]",
+      "passed": true,
+      "cases": [
+        {
+          "name": "oneqb",
+          "failed_refresh": false,
+          "reader": false,
+          "completed": true,
+          "old_released_without_reader": true,
+          "source_digest": "1c4cf11c2ec072ab13c3ef73d41670c91029ecd615d0a6f787704b0d4705c9a3",
+          "invalid_restore_preserved_current": true,
+          "before_bytes": 483209216,
+          "after_bytes": 550109184,
+          "repeated_switches": 3,
+          "cancellation_writer_drained": true
+        },
+        {
+          "name": "oneqb",
+          "failed_refresh": true,
+          "reader": false,
+          "completed": true,
+          "old_released_without_reader": true,
+          "source_digest": "1c4cf11c2ec072ab13c3ef73d41670c91029ecd615d0a6f787704b0d4705c9a3",
+          "invalid_restore_preserved_current": true,
+          "before_bytes": 590909440,
+          "after_bytes": 616017920,
+          "repeated_switches": 3,
+          "cancellation_writer_drained": true
+        },
+        {
+          "name": "superflex",
+          "failed_refresh": false,
+          "reader": true,
+          "completed": true,
+          "old_released_without_reader": false,
+          "source_digest": "6e35cf0194a1e81f34ce72d471aaa51c83c87971f6955c7e12f6b29cf636800f",
+          "invalid_restore_preserved_current": true,
+          "before_bytes": 610050048,
+          "after_bytes": 601198592,
+          "pressure_deferred": true,
+          "fois_protected": true,
+          "recovery_completed": true,
+          "required_bytes": 864966496,
+          "unsafe_bytes": 1316638720,
+          "released_bytes": 1305800704,
+          "owner_release_plan": {
+            "telemetry_valid": true,
+            "file_size_valid": true,
+            "reservation_valid": true,
+            "working_bytes": 730748768,
+            "cache_safety_bytes": 134217728,
+            "safety_bytes": 134217728,
+            "fois_working_bytes": 0,
+            "fois_safety_bytes": 0,
+            "required_bytes": 864966496,
+            "service_limit_bytes": 2147483648,
+            "effective_limit_bytes": 2147483648,
+            "headroom_bytes": 865755136,
+            "would_admit": true,
+            "reason": "sufficient_headroom"
+          },
+          "relieved_fixture_bytes": 704643072,
+          "recovery_plan": {
+            "telemetry_valid": true,
+            "file_size_valid": true,
+            "reservation_valid": true,
+            "working_bytes": 730748768,
+            "cache_safety_bytes": 134217728,
+            "safety_bytes": 134217728,
+            "fois_working_bytes": 0,
+            "fois_safety_bytes": 0,
+            "required_bytes": 864966496,
+            "service_limit_bytes": 2147483648,
+            "effective_limit_bytes": 2147483648,
+            "headroom_bytes": 1570471936,
+            "would_admit": true,
+            "reason": "sufficient_headroom"
+          },
+          "recovery_bytes": 633667584,
+          "repeated_switches": 3,
+          "cancellation_writer_drained": true
+        },
+        {
+          "name": "global-evidence",
+          "completed": true,
+          "source_digest": "1c4cf11c2ec072ab13c3ef73d41670c91029ecd615d0a6f787704b0d4705c9a3",
+          "old_released_without_reader": true,
+          "source_acquisition_mocked": true,
+          "source_restoration_completed": true,
+          "scheduler_cancelled": true
+        }
+      ],
+      "samples": [
+        {
+          "label": "initial",
+          "rss_bytes": 84312064,
+          "vms_bytes": 175165440,
+          "system_available_bytes": 17047605248,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 350343168,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 65040384,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 65040384,
+          "file": 282939392,
+          "inactive_file": 0,
+          "kernel_peak": 425271296,
+          "child_pids": []
+        },
+        {
+          "label": "oneqb before replacement",
+          "rss_bytes": 216748032,
+          "vms_bytes": 368603136,
+          "system_available_bytes": 16852242432,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 483209216,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 197406720,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 197406720,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 504684544,
+          "child_pids": []
+        },
+        {
+          "label": "oneqb replacement settled",
+          "rss_bytes": 283480064,
+          "vms_bytes": 434561024,
+          "system_available_bytes": 16771608576,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 550109184,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 264138752,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 264138752,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 623398912,
+          "child_pids": []
+        },
+        {
+          "label": "oneqb before replacement",
+          "rss_bytes": 324427776,
+          "vms_bytes": 539762688,
+          "system_available_bytes": 16669134848,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 590909440,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 305086464,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 305086464,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 691130368,
+          "child_pids": []
+        },
+        {
+          "label": "oneqb replacement settled",
+          "rss_bytes": 349540352,
+          "vms_bytes": 564928512,
+          "system_available_bytes": 16639270912,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 616017920,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 330199040,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 330199040,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 702320640,
+          "child_pids": []
+        },
+        {
+          "label": "superflex before replacement",
+          "rss_bytes": 343425024,
+          "vms_bytes": 558821376,
+          "system_available_bytes": 16786337792,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 610050048,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 324083712,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 324083712,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 727744512,
+          "child_pids": []
+        },
+        {
+          "label": "superflex replacement settled",
+          "rss_bytes": 334446592,
+          "vms_bytes": 549187584,
+          "system_available_bytes": 16578224128,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 601198592,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 315105280,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 315105280,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 727744512,
+          "child_pids": []
+        },
+        {
+          "label": "legitimate reader under pressure",
+          "rss_bytes": 1048690688,
+          "vms_bytes": 1263841280,
+          "system_available_bytes": 15975915520,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 1316638720,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 1029349376,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 1029349376,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 1316638720,
+          "child_pids": []
+        },
+        {
+          "label": "obsolete generation released; current runtime retained",
+          "rss_bytes": 1037656064,
+          "vms_bytes": 1339211776,
+          "system_available_bytes": 15996989440,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 1305800704,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 1018310656,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 1018310656,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 1316638720,
+          "child_pids": []
+        },
+        {
+          "label": "cold one-QB completed after real owner release",
+          "rss_bytes": 366907392,
+          "vms_bytes": 648196096,
+          "system_available_bytes": 16481214464,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 633667584,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 347566080,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 347566080,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 1316638720,
+          "child_pids": []
+        },
+        {
+          "label": "global scheduler parked with scalar season",
+          "rss_bytes": 435949568,
+          "vms_bytes": 713875456,
+          "system_available_bytes": 16564781056,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 702644224,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 416608256,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 416608256,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 1316638720,
+          "child_pids": []
+        },
+        {
+          "label": "global scheduler obsolete source released",
+          "rss_bytes": 433909760,
+          "vms_bytes": 711778304,
+          "system_available_bytes": 16724504576,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 700784640,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 414568448,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 414568448,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 1316638720,
+          "child_pids": []
+        },
+        {
+          "label": "completed",
+          "rss_bytes": 413151232,
+          "vms_bytes": 690806784,
+          "system_available_bytes": 16743755776,
+          "memory_accounting_scope": "cgroup",
+          "cgroup_current_bytes": 680026112,
+          "cgroup_limit_bytes": 2147483648,
+          "cgroup_inactive_file_bytes": 0,
+          "cgroup_anonymous_bytes": 393809920,
+          "cgroup_memory_events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "anon": 393809920,
+          "file": 283086848,
+          "inactive_file": 0,
+          "kernel_peak": 1316638720,
+          "child_pids": []
+        }
+      ],
+      "liveness": [
+        {
+          "label": "initial",
+          "server_ms": 21.984,
+          "client_ms": 76.08621000008498
+        },
+        {
+          "label": "unsafe pressure",
+          "server_ms": 5.628,
+          "client_ms": 15.867482999965432
+        },
+        {
+          "label": "recovered capacity",
+          "server_ms": 6.28,
+          "client_ms": 20.70924700001342
+        },
+        {
+          "label": "completed",
+          "server_ms": 2.589,
+          "client_ms": 6.6934800001945405
+        }
+      ],
+      "fixture_cache_last_sync": "2026-12-10T20:06:32.279210+00:00",
+      "fixture_season_context": "nfl_state.season derived from each disposable league season; native rows unchanged",
+      "inputs": {
+        "oneqb.json": {
+          "source_sha256": "98d76b8452431ff3e6f961b6bddd9a654f7b6d23129d96cce60e52cbf79cb11b"
+        },
+        "superflex.json": {
+          "source_sha256": "49915270f727cd3eb6a3a792b8531a487d7da96a06c031ee0e5a176887f69c81"
+        },
+        "projections.sqlite3": {
+          "source_sha256": "43541f6a3c738d0ebeac0794cdfd7c009bd27f450816919315b824b512a7b708"
+        }
+      },
+      "written_files": {
+        "oneqb-first.json": {
+          "bytes": 45671798,
+          "sha256": "5084a3e581b19fe890cb5611482b9cf8dbce8e520ab7fc20e5b2c777213f32bb"
+        },
+        "oneqb-next.json": {
+          "bytes": 45671797,
+          "sha256": "61c606d22ed73ce005751c1fc82fc7fdde8c990dc6dc8d4f12a23d871c10d29e"
+        },
+        "oneqb-foreign.json": {
+          "bytes": 45671806,
+          "sha256": "f30b19f987944aa96d256f6532204150df129015d9d433fbba36bf2810b1e6d2"
+        },
+        "superflex-first.json": {
+          "bytes": 45679719,
+          "sha256": "3aea3df413637a05450f5672855d84eb576a9ab4c0dd60878448747f9329ea55"
+        },
+        "superflex-next.json": {
+          "bytes": 45679718,
+          "sha256": "b7719afaf94318cd4de27892716606bc7f0669c31bd78fe665dc00eca4d96257"
+        },
+        "superflex-foreign.json": {
+          "bytes": 45679723,
+          "sha256": "a97b52cf049798e43a30242b7b33b622428a3ecf1a808eac02d20fb0ef9e6d8a"
+        }
+      },
+      "head": "d27f4abeebd1c97668af1658c2c763fa25566ca7",
+      "tree": "9aac4f755824e11799de1dbf0ecd9c53fc6b2e61",
+      "working_tree_clean": true,
+      "cgroup_limit": 2147483648,
+      "swap_limit": 0,
+      "cpus": 2,
+      "network": "none",
+      "children_after": [],
+      "source_values_preserved": true,
+      "scope": "Four source-compatible disposable ownership cases; current/active contexts preserved. Global acquisition mocked; actual cache restoration/publication and admission remain real. Not liveGranite or independent liveSleeper parity.",
+      "limitations": [
+        "Fixture clocks normalized only on copies; no source facts changed.",
+        "Kernel lifetime peak includes fixture preparation,verification and bounded pressure. Stage samples distinguish publication and pressure; no decoder-only comparison claimed.",
+        "Three repeated publications per case are finite cleanup evidence,not long-term leak freedom.",
+        "Recovery explicitly relieves fixture-owned pressure; logical owner release alone need not return enough allocator pages to admit restoration."
+      ],
+      "scratch_removed": true
+    }
+  },
+  "native_guard_receipts": [
+    {
+      "name": "local-preflight",
+      "guard": "verify_preflight",
+      "passed": true,
+      "archive": "/workspace/release2320/release/local-resource-native-archives/local-preflight.zip",
+      "archive_sha256": "a910c2f3dc027aeca8d65db9dec520f3488d0d177d6afba50c96b7b15cb6b03c",
+      "archive_bytes": 3724,
+      "members": {
+        "result.json": "0342350fe9782fe3586dea04afbc8e6213737e56e67dc7fbe3fc55be901b29ab",
+        "raw.log": "fe2da8bc6e9fb635262b1cb172d7889dc26d886bb7c9b82bb75cffde60f2fb25",
+        "SHA256SUMS": "f6eda8a1daa6d036c9f37488b517ec573d4a9748825c304f99841b7cd91f8072"
+      }
+    },
+    {
+      "name": "local-restoration-unused",
+      "guard": "verify_actuals_restoration",
+      "passed": true,
+      "archive": "/workspace/release2320/release/local-resource-native-archives/local-restoration-unused.zip",
+      "archive_sha256": "415166abf47e3c3a3e228ffe8e4dea3850ddef619142692fae6080414ed69bfa",
+      "archive_bytes": 7285330,
+      "members": {
+        "evidence/result.json": "f580000f171bad1e5aa2cc880cb0ab211b42a42f01004a4d68682fb353a35908",
+        "raw.log": "d4bb3c8da7df33104e90c422a9f20773dc5781b7b8f598cdf7254a1cccc24249",
+        "prior-study.zip": "df5c88eda13a0671104c76a943b05032d7adfa089d11e738785b11e35a932439",
+        "SHA256SUMS": "802dc9f97d09054d5000f2096b4c75e3515f22a8ab39d02b685546b9b8aebc1e"
+      }
+    },
+    {
+      "name": "local-resident-refresh",
+      "guard": "verify_resident_refresh",
+      "passed": true,
+      "archive": "/workspace/release2320/release/local-resource-native-archives/local-resident-refresh.zip",
+      "archive_sha256": "ef7c5b98f53ff1d0a86b70934f632e3550312a718c5e2f0849650a792bc40acc",
+      "archive_bytes": 5577,
+      "members": {
+        "evidence/result.json": "f26d495c45111aa98a9e0afa3dba4641aaf183b6004e5da07d906aba038816e7",
+        "raw.log": "159707faac40d26aed4ce86e2f4c5bb761df1744eeb421fef72d9264bd95be91",
+        "SHA256SUMS": "b131355cf15c0f8cef15ea4e3c24485cde6379c09f6e976c39a70b93819ddc48"
+      }
+    }
+  ],
+  "runtime": {
+    "version": "3.14.3",
+    "full_version": "3.14.3 (main, Apr  7 2026, 02:23:36) [GCC 12.2.0]",
+    "executable": "/usr/local/bin/python",
+    "implementation": "CPython"
+  },
+  "image": {
+    "reference": "dtos-canonical-release:validation",
+    "id": "sha256:b4157def8fcddc11980e2809c3b26372db9004555e7d06786085a3a3a8602687",
+    "repo_digests": [],
+    "created": "2026-12-07T10:59:18.195094048Z",
+    "os": "linux",
+    "architecture": "amd64"
+  },
+  "inputs_manifest_sha256": "08f05c5fe3f49571b011c3f7fd548a6ccb580393313f597b89c32e0825b3d61d",
+  "publisher_guard": {
+    "path": "/workspace/release2320/publisher-stage/tools/release/publish.py",
+    "sha256": "4e2d2c67aa4b238bc52b16e267047c46fb774ae6cd472dacbcf0a0d82b3e6e6e"
+  },
+  "runner": {
+    "path": "/workspace/release2320/release/run-local-resource.py",
+    "sha256": "252246f5e5d80eaa0315a2eade12e53cca339ccc3b5427be1dffb9e2e6e3d2bc"
+  },
+  "common": {
+    "path": "/workspace/release2320/release/common.py",
+    "sha256": "ae7befef433438f9706b89b2e60a59cc73dbe1e953938ca8a55d8fae32ca81a1"
+  },
+  "method": "Fresh final-source native preflight, --native-actuals unused-memory restoration and resident-refresh ownership under enforced2GiB; retained archives are fixture inputs only, not old-study reruns or live Granite acceptance"
+}
