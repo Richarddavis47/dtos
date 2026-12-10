@@ -122,18 +122,16 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
                         control = page.get_by_text(label, exact=True)
                         if control.count():
                             control.click()
-                    evidence_label = ('Market and player sources' if '/players/' in page.url
-                                      else 'Saved evidence coverage')
-                    details = page.locator('details').filter(has=page.get_by_text(evidence_label, exact=True)).filter(
-                        has=page.locator('summary')).all()
-                    details = [item for item in details
-                               if item.locator(':scope > summary').text_content() == evidence_label]
-                    self.assertTrue(details)
-                    self.assertTrue(all(not row.evaluate('el=>el.open') for row in details))
+                    evidence_labels = (('Market and player sources',) if '/players/' in page.url
+                                       else ('Saved evidence coverage', 'Full market evidence table'))
                     self.assert_bounded(page, width)
-                    for disclosure in details:
+                    for label in evidence_labels:
+                        summary = page.locator('summary').filter(has_text=label)
+                        self.assertEqual(summary.count(), 1)
+                        disclosure = summary.locator('..')
+                        self.assertFalse(disclosure.evaluate('el=>el.open'))
                         self.open_ancestors(page, disclosure)
-                        disclosure.locator(':scope > summary').click()
+                        summary.click()
                         self.assertTrue(disclosure.evaluate('el=>el.open'))
                         self.assert_bounded(page, width)
                     for disclosure in page.locator('.market-fact details').all():
