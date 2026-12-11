@@ -4,12 +4,14 @@ from html import escape
 
 from services.lineup_coverage import coverage_reason, missing_cover, player_gap
 from services.trade_lineup_evidence import completed_lineup_admissions, number, same_number, total
+from src.core.history_context.timestamps import canonical_utc_timestamp
 from src.core.intelligence import (
     lineup_bench_slots as BENCH_SLOTS,
     lineup_slot_eligible as _eligible,
     lineup_eligible_positions as eligible_positions,
 )
-from src.ui.intelligence_presentation import manager_points
+from src.ui.customer_experience import readable_time
+from src.ui.intelligence_presentation import lineup_slot_label, manager_points
 
 
 def bind_lineup_details(data, result, reader, proposal):
@@ -277,7 +279,7 @@ def render_lineup_details(result, *, admissions=None, view=None):
         rows = []
         for e in sorted(entries, key=lambda row: required.index(row['slot'])):
             seen[e['slot']] += 1
-            slot_label = e['slot'] + (' ' + str(seen[e['slot']]) if counts[e['slot']] > 1 else '')
+            slot_label = lineup_slot_label(e['slot']) + (' ' + str(seen[e['slot']]) if counts[e['slot']] > 1 else '')
             rows.append('<tr><th scope="row">' + text(slot_label) + '</th><td>' + text(e['name'])
                         + '<small>' + text(e['position']) + '</small></td><td>'
                         + manager_points(e['projected_points']) + '</td></tr>')
@@ -297,7 +299,7 @@ def render_lineup_details(result, *, admissions=None, view=None):
                     if p['state'] == 'complete':
                         html += '<p><b>Week total: ' + manager_points(p['total']) + '</b></p>'
                     else:
-                        html += '<p>Known subtotal: ' + manager_points(p['known_subtotal']) + '; incomplete lineup, not a comparable team total. Missing eligible starters: ' + text(', '.join(p['unsupported_slots'])) + '.</p>'
+                        html += '<p>Known subtotal: ' + manager_points(p['known_subtotal']) + '; incomplete lineup, not a comparable team total. Missing eligible starters: ' + text(', '.join(map(lineup_slot_label, p['unsupported_slots']))) + '.</p>'
                     if p['missing_player_count']:
                         html += '<p>' + str(p['missing_player_count']) + ' rostered player projections are missing; optimal among supported eligible players.</p>'
                     html += ''.join('<p class="tw-lineup-warning">' + text(coverage_reason(gap)) + '</p>'
@@ -309,7 +311,7 @@ def render_lineup_details(result, *, admissions=None, view=None):
                         html += '<p>Reserve ' + ('production' if reserve['state'] == 'supported' else 'known subtotal only') + ': ' + manager_points(reserve['known_subtotal']) + ' points · ' + text(reserve['supported_slots']) + ' covered reserve slots · ' + text(reserve['candidate_count']) + ' eligible reserve candidates.</p>'
                     html += '<p>Reserve cover ' + ('has supported projection evidence; availability qualifications still apply.' if reserve['state'] == 'supported' else 'is incomplete; missing replacement effects remain unknown.') + ' This is disjoint projected cover, not a second required starting lineup.</p>'
                     if reserve['unfilled_cover_slots']:
-                        html += '<p>Unfilled reserve-cover slots: ' + text(', '.join(reserve['unfilled_cover_slots'])) + '. These are not empty submitted starter positions.</p>'
+                        html += '<p>Unfilled reserve-cover slots: ' + text(', '.join(map(lineup_slot_label, reserve['unfilled_cover_slots']))) + '. These are not empty submitted starter positions.</p>'
                     html += ''.join('<p class="tw-lineup-warning">' + text(x) + '</p>' for x in reserve['reasons'])
                 html += ''.join('<p class="tw-lineup-warning">' + text(w['name'] + ' · ' + w['role'] + ': ' + w['reason']) + '</p>' for w in p['warnings'])
                 phases.append(html + '</section>')
@@ -317,14 +319,20 @@ def render_lineup_details(result, *, admissions=None, view=None):
             for key, title in (('entered', 'Entering optimal starters'), ('left', 'Leaving optimal starters')):
                 if row[key]:
                     changes.append(title + ': ' + ', '.join(view['identities'].get(pid) or 'Player identity not resolved' for pid in row[key]))
-            timestamps = sorted({str(e['source_timestamp']) for p in row['phases'].values()
-                                 for e in p['entries'] if e.get('source_timestamp')})
-            observation = ('Source observation: ' + timestamps[0] + (' through ' + timestamps[-1] if len(timestamps) > 1 else '')
-                           if timestamps else 'Projection publication: ' + row['published_at'] if row['published_at']
-                           else 'Source observation time is not recorded in this detail; publication qualifications remain in the full evidence.')
+            timestamps = sorted({clock for phase in row['phases'].values() for entry in phase['entries']
+                                 if (clock := canonical_utc_timestamp(entry.get('source_timestamp')))})
+            publication = readable_time(row['published_at'])
+            if timestamps:
+                observation = 'Sleeper projections observed ' + readable_time(timestamps[0])
+                if len(timestamps) > 1:
+                    observation += ' through ' + readable_time(timestamps[-1])
+            elif publication != 'Time not recorded':
+                observation = 'DTOS prepared the Sleeper projections ' + publication
+            else:
+                observation = 'The observation and preparation times for these Sleeper projections were not recorded.'
             weeks.append('<section class="tw-lineup-week"><h4>' + label + ' · Season ' + text(view['season']) + ' · Week ' + str(week) + '</h4><p>Selected league scoring · ' + text(row.get('state') or 'unsupported') + ' comparison.</p>'
                          + ''.join('<p>' + text(c) + '</p>' for c in changes)
-                         + '<div class="tw-lineup-phases">' + ''.join(phases) + '</div><p class="tw-lineup-source">Compatible projection generation: ' + text(view['projection_generation']) + ' · weekly snapshot: ' + text(row['projection_snapshot_id']) + '</p><p class="tw-lineup-source">' + text(observation) + '</p></section>')
+                         + '<div class="tw-lineup-phases">' + ''.join(phases) + '</div><p class="tw-lineup-source">' + text(observation) + '</p></section>')
         sections.extend(weeks)
     if not sections:
         sections = ['<p>No compatible individual pre/post lineup evidence was retained for this evaluation.</p>']

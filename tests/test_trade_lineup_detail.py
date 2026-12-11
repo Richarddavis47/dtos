@@ -58,6 +58,17 @@ class TradeLineupDetailTests(unittest.TestCase):
         self.assertIn('not your submitted Sleeper starters', html)
         self.assertIn('K</th>', html)
         self.assertIn('DEF</th>', html)
+        self.assertTrue(any(label in html for label in (
+            'Sleeper projections observed', 'DTOS prepared the Sleeper projections',
+        )))
+        context = e['lineup_detail_context']
+        self.assertTrue(context['projection_generation'])
+        self.assertNotIn(context['projection_generation'], html)
+        snapshots = {row['projection_snapshot_id'] for row in lineup_detail_view(e)['sides']['active'].values()
+                     if row['projection_snapshot_id']}
+        self.assertTrue(snapshots)
+        for identity in snapshots:
+            self.assertNotIn(identity, html)
         self.assertEqual(e, before)
 
     def test_wrong_scope_generation_snapshot_scoring_week_and_sum_withhold_detail(self):

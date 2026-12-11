@@ -212,12 +212,16 @@ class TradeDecisionExperienceTests(unittest.TestCase):
         expected = hashlib.sha256(
             json.dumps(scoring, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
-        facts = self.evaluate(strategy="RETOOL")["evaluation"]["player_facts"]["a"]
+        evaluation = self.evaluate(strategy="RETOOL")["evaluation"]
+        facts = evaluation["player_facts"]["a"]
         self.assertEqual(facts["production"]["scoring_fingerprint"], expected)
         self.assertEqual(
             facts["projection"]["generation"],
             self.f.reader.snapshot()["horizon_generation"],
         )
+        self.assertIn('Sleeper projection observation:', evaluation['explanation_html'])
+        self.assertNotIn(facts['projection']['generation'], evaluation['explanation_html'])
+        self.assertNotIn('generation ', evaluation['explanation_html'])
 
     def test_player_facts_age_and_failed_refresh_retain_original_numbers(self):
         from datetime import datetime, timedelta, timezone

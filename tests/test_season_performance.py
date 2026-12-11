@@ -81,7 +81,9 @@ class SeasonPerformanceTests(unittest.TestCase):
         d['season_matchups']['weeks']['4']['rows'][0]['points'] = 34
         d['season_matchups']['semantic_generation'] = 'g2'
         self.assertEqual(season_performance(d, 1)['average'], 13)
-        self.assertIn('g2', season_panel(d, 1))
+        self.assertEqual(season_performance(d, 1)['generation'], 'g2')
+        self.assertIn('13.00', season_panel(d, 1))
+        self.assertNotIn('g2', season_panel(d, 1))
 
     def test_identity_scoring_calendar_isolation(self):
         for key, value in [('league_id', 'B'), ('season', '2025'),
@@ -93,12 +95,16 @@ class SeasonPerformanceTests(unittest.TestCase):
 
     def test_home_and_team_same_values_no_new_action(self):
         d = fixture()
+        d['season_matchups']['semantic_generation'] = 'private-season-source-generation'
         for compact in [False, True]:
             h = season_panel(d, 1, compact=compact)
             self.assertIn('12.00', h)
             self.assertIn('4/4', h)
             self.assertNotIn('contender', h)
             self.assertNotIn('<form', h)
+            self.assertNotIn('private-season-source-generation', h)
+            if not compact:
+                self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 12:00 UTC', h)
 
     def test_complete_empty_and_unacquired_are_not_zero(self):
         for evidence in [dict(availability='available', rows=[]), {},

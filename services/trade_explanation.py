@@ -4,7 +4,7 @@ from src.core.explanations import (
     Explanation, Statement,
 )
 from src.ui.intelligence_presentation import manager_points
-from src.ui.customer_experience import plain_reason
+from src.ui.customer_experience import plain_reason, readable_time
 from src.core.player_value_projection.sleeper_actuals import actual_display
 from html import escape
 from services.trade_decision import final_decision, lineup_comparisons
@@ -439,9 +439,9 @@ def _decision_primary(result, decision, admissions=None):
             brief += paragraph(f"Sleeper actual production: {actual_display(production.get('points_per_observation'))} points per completed-week score observation · {production.get('sample_observations') if production.get('sample_observations') is not None else 'Unknown'} observations · Season {production['season']} · Selected league. This is not a games-played average.")
             brief += paragraph('Season fantasy-points rank / points-per-game rank: unavailable; no complete compatible cohort is prepared.')
             brief += '<details><summary>Player fact sources and coverage</summary>'
-            brief += paragraph(f"Projection source observation: {projection.get('source_observed_at') or 'Unknown'}; source generation: {projection.get('generation') or 'Unavailable'}.")
+            brief += paragraph(f"Sleeper projection observation: {readable_time(projection.get('source_observed_at'))}.")
             brief += paragraph(projection.get('retained_qualification'))
-            brief += paragraph(f"Actual production source: {production.get('source') or 'Unavailable'}; league {production['league_id']}; generation {production.get('generation') or 'Unavailable'}; observation {production.get('observed_at') or 'Unknown'}.")
+            brief += paragraph(f"Sleeper results for this league. Observation: {readable_time(production.get('observed_at'))}.")
             brief += ''.join(paragraph(t) for t in production['limitations']) + '</details></section>'
         brief += '</details>'
     return brief + '</section>'
