@@ -1,0 +1,27 @@
+{
+  "fixture": "Actual canonical Market reader; disposable authenticated account; six eligible assets",
+  "http_read_count": 10,
+  "response_ms": [
+    23.916,
+    41.344,
+    8.802,
+    8.126,
+    7.845,
+    8.433,
+    9.786,
+    7.947,
+    7.304,
+    7.24
+  ],
+  "expensive_entry_point_calls": {
+    "src.core.asset_market.engine.AssetMarketCache.get": 0,
+    "services.sleeper.sleeper_get": 0,
+    "services.trade_intelligence.generate_trade_workflow": 0,
+    "src.core.trade_intelligence.lineup.optimal_legal_lineup": 0,
+    "src.core.fois.service.FOISService._generate_sync": 0,
+    "src.core.historical_franchise_state.service.HistoricalFranchiseStateService.reconstruct": 0
+  },
+  "logical_database_sha256_before": "20f272945d2a4089f546ba32a383bb4ea13a1ef57f4565a0ca479e149ae13d0f",
+  "logical_database_sha256_after": "20f272945d2a4089f546ba32a383bb4ea13a1ef57f4565a0ca479e149ae13d0f",
+  "preference_rows_created": 0
+}

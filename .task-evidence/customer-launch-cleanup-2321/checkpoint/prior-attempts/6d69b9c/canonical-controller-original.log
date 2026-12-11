@@ -1,0 +1,143 @@
+{"head": "6d69b9cb0af617c2199b77b49741e3b21d3fbbe8", "tree": "06d7f427d814379d916bb781364cf4e591597a56", "python": "3.14.3 (main, Apr  7 2026, 02:23:36) [GCC 12.2.0]", "started_at": 1796952525.065571, "finished_at": 1796958778.8121004, "elapsed_seconds": 6253.746530056, "exit_code": 1, "passed": false, "error": null, "process_cleanup": {"timeout_triggered": false, "validator_pid": 16, "validator_reaped": true}, "cgroup_limit": 2147483648, "cpus": 2, "network": "none", "final_memory": {"rss_bytes": 42934272, "vms_bytes": 127246336, "system_available_bytes": 17311490048, "memory_accounting_scope": "cgroup", "cgroup_current_bytes": 316747776, "cgroup_limit_bytes": 2147483648, "cgroup_inactive_file_bytes": 129011712, "cgroup_anonymous_bytes": 32067584, "cgroup_memory_events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0}}, "kernel_peak": 1600688128, "fixture": "250 asset prepared sanitized foundation; disposable authenticated test transports"}
+^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/sync_api/_generated.py", line 22185, in to_contain_text
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.to_contain_text(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        )
+        ^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_assertions.py", line 303, in to_contain_text
+    await self._expect_impl(
+    ...<9 lines>...
+    )
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_assertions.py", line 128, in _expect_impl
+    _record_soft_or_raise(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        AssertionError(
+        ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._is_soft,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_assertions.py", line 60, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to contain text 'originally Crayon Eaters (#2)'
+Actual value: What can I afford to add?By Neutral Market cost, the smaller addition still fits. The larger tested addition goes past your walk-away point.Current offer: WORTH PURSUING · WIN NOW. Each preview adds one asset. Your draft is intact.Add 2028 Round 3 (Unknown) · original franchise: Crayon EatersStill fits · both teams passAdded Neutral Market cost: 211Week 12 compared with your current offerStarting lineup: 0.00 projected points · provisionalEligible backups: 0.00 projected points · provisionalWhy this resultWin-now fit: this costs future flexibility, and materially improves the optimal legal lineup. Any reserve loss remains a disclosed cost. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Add Fixture QB APast your walk-away pointAdded Neutral Market cost: 800Week 12 compared with your current offerStarting lineup: -3.00 projected points · provisionalEligible backups: -10.00 projected points · provisionalWhy this resultWin Now fit is weak: the supported benefit does not justify the production, capital or Market cost under this strategy. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Only these additions were checked. Other assets can change your lineup and depth differently. 
+Call log:
+  - Expect "to_contain_text" locator(".tw-walk-away") with timeout 5000ms
+  - waiting for locator(".tw-walk-away")
+    14 × locator resolved to <section data-state="CHECKED" class="tw-trade-essentials tw-walk-away">…</section>
+       - unexpected value "What can I afford to add?By Neutral Market cost, the smaller addition still fits. The larger tested addition goes past your walk-away point.Current offer: WORTH PURSUING · WIN NOW. Each preview adds one asset. Your draft is intact.Add 2028 Round 3 (Unknown) · original franchise: Crayon EatersStill fits · both teams passAdded Neutral Market cost: 211Week 12 compared with your current offerStarting lineup: 0.00 projected points · provisionalEligible backups: 0.00 projected points · provisionalWhy this resultWin-now fit: this costs future flexibility, and materially improves the optimal legal lineup. Any reserve loss remains a disclosed cost. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Add Fixture QB APast your walk-away pointAdded Neutral Market cost: 800Week 12 compared with your current offerStarting lineup: -3.00 projected points · provisionalEligible backups: -10.00 projected points · provisionalWhy this resultWin Now fit is weak: the supported benefit does not justify the production, capital or Market cost under this strategy. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Only these additions were checked. Other assets can change your lineup and depth differently."
+
+Aria snapshot:
+- button "What can I afford to add?"
+- status: By Neutral Market cost, the smaller addition still fits. The larger tested addition goes past your walk-away point.
+- paragraph: "Current offer: WORTH PURSUING · WIN NOW. Each preview adds one asset. Your draft is intact."
+- article:
+  - 'heading "Add 2028 Round 3 (Unknown) · original franchise: Crayon Eaters" [level=4]'
+  - paragraph: Still fits · both teams pass
+  - paragraph: "Added Neutral Market cost: 211"
+  - text: Week 12 compared with your current offer
+  - paragraph: "Starting lineup: 0.00 projected points · provisional"
+  - paragraph: "Eligible backups: 0.00 projected points · provisional"
+  - group: Why this result
+- article:
+  - heading "Add Fixture QB A" [level=4]
+  - paragraph: Past your walk-away point
+  - paragraph: "Added Neutral Market cost: 800"
+  - text: Week 12 compared with your current offer
+  - paragraph: "Starting lineup: -3.00 projected points · provisional"
+  - paragraph: "Eligible backups: -10.00 projected points · provisional"
+  - group: Why this result
+- text: Only these additions were checked. Other assets can change your lineup and depth differently.
+
+======================================================================
+FAIL: test_rendered_review_price_check_leaves_draft_in_place_on_phones (test_trade_walk_away.TradeWalkAwayTests.test_rendered_review_price_check_leaves_draft_in_place_on_phones) (width=390)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_trade_walk_away.py", line 208, in test_rendered_review_price_check_leaves_draft_in_place_on_phones
+    expect(panel).to_contain_text('originally Crayon Eaters (#2)')
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/sync_api/_generated.py", line 22185, in to_contain_text
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.to_contain_text(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+        )
+        ^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_assertions.py", line 303, in to_contain_text
+    await self._expect_impl(
+    ...<9 lines>...
+    )
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_assertions.py", line 128, in _expect_impl
+    _record_soft_or_raise(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        AssertionError(
+        ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._is_soft,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_assertions.py", line 60, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to contain text 'originally Crayon Eaters (#2)'
+Actual value: What can I afford to add?By Neutral Market cost, the smaller addition still fits. The larger tested addition goes past your walk-away point.Current offer: WORTH PURSUING · WIN NOW. Each preview adds one asset. Your draft is intact.Add 2028 Round 3 (Unknown) · original franchise: Crayon EatersStill fits · both teams passAdded Neutral Market cost: 211Week 12 compared with your current offerStarting lineup: 0.00 projected points · provisionalEligible backups: 0.00 projected points · provisionalWhy this resultWin-now fit: this costs future flexibility, and materially improves the optimal legal lineup. Any reserve loss remains a disclosed cost. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Add Fixture QB APast your walk-away pointAdded Neutral Market cost: 800Week 12 compared with your current offerStarting lineup: -3.00 projected points · provisionalEligible backups: -10.00 projected points · provisionalWhy this resultWin Now fit is weak: the supported benefit does not justify the production, capital or Market cost under this strategy. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Only these additions were checked. Other assets can change your lineup and depth differently. 
+Call log:
+  - Expect "to_contain_text" locator(".tw-walk-away") with timeout 5000ms
+  - waiting for locator(".tw-walk-away")
+    14 × locator resolved to <section data-state="CHECKED" class="tw-trade-essentials tw-walk-away">…</section>
+       - unexpected value "What can I afford to add?By Neutral Market cost, the smaller addition still fits. The larger tested addition goes past your walk-away point.Current offer: WORTH PURSUING · WIN NOW. Each preview adds one asset. Your draft is intact.Add 2028 Round 3 (Unknown) · original franchise: Crayon EatersStill fits · both teams passAdded Neutral Market cost: 211Week 12 compared with your current offerStarting lineup: 0.00 projected points · provisionalEligible backups: 0.00 projected points · provisionalWhy this resultWin-now fit: this costs future flexibility, and materially improves the optimal legal lineup. Any reserve loss remains a disclosed cost. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Add Fixture QB APast your walk-away pointAdded Neutral Market cost: 800Week 12 compared with your current offerStarting lineup: -3.00 projected points · provisionalEligible backups: -10.00 projected points · provisionalWhy this resultWin Now fit is weak: the supported benefit does not justify the production, capital or Market cost under this strategy. Addresses supported QB, RB lineup/depth context; package effects remain separate. Provisional: check dates and player availability.Only these additions were checked. Other assets can change your lineup and depth differently."
+
+Aria snapshot:
+- button "What can I afford to add?"
+- status: By Neutral Market cost, the smaller addition still fits. The larger tested addition goes past your walk-away point.
+- paragraph: "Current offer: WORTH PURSUING · WIN NOW. Each preview adds one asset. Your draft is intact."
+- article:
+  - 'heading "Add 2028 Round 3 (Unknown) · original franchise: Crayon Eaters" [level=4]'
+  - paragraph: Still fits · both teams pass
+  - paragraph: "Added Neutral Market cost: 211"
+  - text: Week 12 compared with your current offer
+  - paragraph: "Starting lineup: 0.00 projected points · provisional"
+  - paragraph: "Eligible backups: 0.00 projected points · provisional"
+  - group: Why this result
+- article:
+  - heading "Add Fixture QB A" [level=4]
+  - paragraph: Past your walk-away point
+  - paragraph: "Added Neutral Market cost: 800"
+  - text: Week 12 compared with your current offer
+  - paragraph: "Starting lineup: -3.00 projected points · provisional"
+  - paragraph: "Eligible backups: -10.00 projected points · provisional"
+  - group: Why this result
+- text: Only these additions were checked. Other assets can change your lineup and depth differently.
+
+----------------------------------------------------------------------
+Ran 350 tests in 456.695s
+
+FAILED (failures=2)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/app/tools/validation/validate_release.py", line 44, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/app/tools/validation/validate_release.py", line 30, in main
+    results = run_release_validation(ROOT, run_id)
+  File "/app/src/platform/validation/release.py", line 138, in run_release_validation
+    raise subprocess.CalledProcessError(completed.returncode, step.command)
+subprocess.CalledProcessError: Command '('/usr/local/bin/python', '-m', 'tools.validation.regression_batches', 'discover', '-s', 'tests')' returned non-zero exit status 1.
+

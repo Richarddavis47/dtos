@@ -1,0 +1,90 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_custom_cost_is_separate_and_prepared_projection_gaps_withhold_cutoff (tests.test_trade_walk_away.TradeWalkAwayTests.test_custom_cost_is_separate_and_prepared_projection_gaps_withhold_cutoff) ... ok
+test_equal_cost_or_only_one_tested_option_establishes_no_cutoff (tests.test_trade_walk_away.TradeWalkAwayTests.test_equal_cost_or_only_one_tested_option_establishes_no_cutoff) ... ok
+test_rendered_review_price_check_leaves_draft_in_place_on_phones (tests.test_trade_walk_away.TradeWalkAwayTests.test_rendered_review_price_check_leaves_draft_in_place_on_phones) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-11T03:05:34.738330+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?asset_id=burrow&front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:05:34.805342+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:05:34.818360+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:05:34.830374+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:05:34.834870+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:05:35.086000+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":2690990080,"limit_bytes":2147483648,"raw_headroom_bytes":-543506432,"clean_inactive_file_bytes":237785088,"conditional_file_credit_bytes":118892544,"admission_headroom_bytes":-424613888,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-11T03:05:35.088056+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:05:35.396077+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":2733383680,"limit_bytes":2147483648,"raw_headroom_bytes":-585900032,"clean_inactive_file_bytes":237785088,"conditional_file_credit_bytes":118892544,"admission_headroom_bytes":-467007488,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-11T03:05:35.396282+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":0.846,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-11T03:05:35.430284+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/generate? \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+
+  test_rendered_review_price_check_leaves_draft_in_place_on_phones (tests.test_trade_walk_away.TradeWalkAwayTests.test_rendered_review_price_check_leaves_draft_in_place_on_phones) (width=320) ... ERROR
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-11T03:06:06.239931+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?asset_id=burrow&front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:06:06.301866+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:06:06.317513+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:06:06.321863+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:06:06.326390+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js? \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:06:06.815577+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":5268373504,"limit_bytes":2147483648,"raw_headroom_bytes":-3120889856,"clean_inactive_file_bytes":596246528,"conditional_file_credit_bytes":298123264,"admission_headroom_bytes":-2822766592,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-11T03:06:06.818140+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T03:06:07.198407+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":5472608256,"limit_bytes":2147483648,"raw_headroom_bytes":-3325124608,"clean_inactive_file_bytes":596246528,"conditional_file_credit_bytes":298123264,"admission_headroom_bytes":-3027001344,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-11T03:06:07.198520+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":0.634,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-11T03:06:07.215570+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/generate? \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+  test_rendered_review_price_check_leaves_draft_in_place_on_phones (tests.test_trade_walk_away.TradeWalkAwayTests.test_rendered_review_price_check_leaves_draft_in_place_on_phones) (width=390) ... ERROR
+test_unknown_burrow_partner_has_no_cutoff_or_recommendation (tests.test_trade_walk_away.TradeWalkAwayTests.test_unknown_burrow_partner_has_no_cutoff_or_recommendation) ... ok
+test_win_now_additions_bracket_the_tested_walk_away_point (tests.test_trade_walk_away.TradeWalkAwayTests.test_win_now_additions_bracket_the_tested_walk_away_point) ... ok
+
+======================================================================
+ERROR: test_rendered_review_price_check_leaves_draft_in_place_on_phones (tests.test_trade_walk_away.TradeWalkAwayTests.test_rendered_review_price_check_leaves_draft_in_place_on_phones) (width=320)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dtos-2321-walk-review/tests/test_trade_walk_away.py", line 182, in test_rendered_review_price_check_leaves_draft_in_place_on_phones
+    page.get_by_role('button', name='Review trade', exact=True).click()
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 18032, in click
+    self._sync(
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_locator.py", line 165, in click
+    return await self._frame._click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 594, in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("button", name="Review trade", exact=True)
+
+
+======================================================================
+ERROR: test_rendered_review_price_check_leaves_draft_in_place_on_phones (tests.test_trade_walk_away.TradeWalkAwayTests.test_rendered_review_price_check_leaves_draft_in_place_on_phones) (width=390)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/dtos-2321-walk-review/tests/test_trade_walk_away.py", line 182, in test_rendered_review_price_check_leaves_draft_in_place_on_phones
+    page.get_by_role('button', name='Review trade', exact=True).click()
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py", line 18032, in click
+    self._sync(
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_locator.py", line 165, in click
+    return await self._frame._click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_frame.py", line 594, in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("button", name="Review trade", exact=True)
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 66.694s
+
+FAILED (errors=2)
