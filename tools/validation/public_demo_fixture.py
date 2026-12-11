@@ -634,7 +634,7 @@ def generate():
                     "total"
                 ],
                 "universe_asset_count": len(canonical_baseline),
-                "cohort_label": "All compatible priced player assets in this fictional fixture. The owned future picks have no supplied Market quote and receive no personal price.",
+                "cohort_label": "The example ranks players with comparable Market prices. The future picks have no Market quote, so they have no personal price.",
                 "unpriced_exact_picks": [
                     r["asset_id"]
                     for r in market.rows
@@ -642,7 +642,7 @@ def generate():
                 ],
                 "before_order": order_rows(canonical_baseline, zero["values"]),
                 "after_order": order_rows(personal_order, personal["values"]),
-                "explanation": "Move Justin Jefferson to first in the full example ranking. The saved-cohort Market value curve assigns that rank its existing highest value.",
+                "explanation": "Moving Justin Jefferson to No. 1 gives him the highest value in the example rankings.",
                 "unchanged": [
                     "Neutral Market prices",
                     "Both legal-lineup calculations",
