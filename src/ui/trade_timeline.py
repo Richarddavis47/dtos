@@ -193,7 +193,7 @@ def render_next_exchanges(model, origin_id):
 {''.join('<p>' + escape(reason) + '</p>' for reason in package['limitations'])}
 <p>Manager names are season observations, not verified trade-time decision-makers. This is an observed continuation; missing history may conceal other movements. No value or production is divided among package assets.</p>
 <a class="timeline-link" href="{escape(link, quote=True)}">Review the full later trade</a>
-<details><summary>Package source</summary><p>Source league: {escape(str(package['source_league_id']))} · Transaction: {escape(str(package['transaction_id']))} · Exact timestamp: {escape(package['occurred_at'])}</p></details>
+<details><summary>Package source</summary><p>Sleeper completed trade · recorded at <time datetime="{escape(package['occurred_at'])}">{escape(package['occurred_at'])}</time>.</p></details>
 </details></section>''')
     return '<section class="next-exchanges"><h3>Next observed exchanges</h3>' + ''.join(cards) + '</section>' if cards else ''
 

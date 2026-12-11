@@ -86,7 +86,9 @@ class _CompletedTradeObservations:
         if row['detail_url'] and len(self.references) < 12:
             self.references.append({'url': row['detail_url'], 'transaction_id': row['id'],
                 'season': row['season'], 'completion_at': clock,
-                'firsts_received': incoming[:4], 'firsts_sent': outgoing[:4]})
+                'firsts_received': incoming[:4], 'firsts_sent': outgoing[:4],
+                'firsts_labels': {key: labels[('pick', key)] for key in incoming[:4] + outgoing[:4]
+                                  if ('pick', key) in labels}})
 
     def result(self, *, seasons, stable, earlier_gap):
         complete = bool(seasons) and all(s['state'] == 'complete' for s in seasons)
