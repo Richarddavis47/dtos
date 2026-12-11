@@ -79,6 +79,19 @@ index be7914d..8506f3b 100644
 -<section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. In Sleeper, open your profile and copy your account username. Enter it in DTOS, then choose a league and confirm your team. Your team name can be different from your Sleeper username. Your DTOS account is separate from Sleeper; resolving a username does not independently prove control of that Sleeper account.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
 +<section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. In Sleeper, open your profile and copy your account username. Enter it in DTOS, then choose a league and confirm your team. Your team name can be different from your Sleeper username. Your DTOS account is separate. The username helps DTOS find your Sleeper profile. Account ownership would need separate verification.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
  </main><footer class="pw-footer">DTOS · Dynasty front office intelligence. Real names are used only to identify players in fictional examples. No affiliation, sponsorship or endorsement by the players, their teams or the NFL is implied. These examples are not your league, saved rankings or current player advice.</footer></div></body></html>'''
+diff --git a/tests/test_public_demo_fixture.py b/tests/test_public_demo_fixture.py
+index 0a3cca7..fc33ca7 100644
+--- a/tests/test_public_demo_fixture.py
++++ b/tests/test_public_demo_fixture.py
+@@ -144,7 +144,7 @@ class PublicDemoFixtureTests(unittest.TestCase):
+         self.assertEqual(
+             set(personal["unpriced_exact_picks"]), {"pick:2028:1:1", "pick:2028:1:2"}
+         )
+-        self.assertIn("no supplied Market quote", personal["cohort_label"])
++        self.assertIn("no Market quote, so they have no personal price", personal["cohort_label"])
+         self.assertEqual(
+             personal["unchanged"],
+             [
 diff --git a/tests/test_public_welcome_browser.py b/tests/test_public_welcome_browser.py
 index 84fcf65..d9d7e71 100644
 --- a/tests/test_public_welcome_browser.py
@@ -104,3 +117,25 @@ index 84fcf65..d9d7e71 100644
                  self.assert_layout(page)
                  for section, rows in [('send', self.data['trade']['send']), ('receive', self.data['trade']['receive'])]:
                      title = 'You Send' if section=='send' else 'You Receive'
+diff --git a/tools/validation/public_demo_fixture.py b/tools/validation/public_demo_fixture.py
+index 47e3666..eb4836d 100644
+--- a/tools/validation/public_demo_fixture.py
++++ b/tools/validation/public_demo_fixture.py
+@@ -634,7 +634,7 @@ def generate():
+                     "total"
+                 ],
+                 "universe_asset_count": len(canonical_baseline),
+-                "cohort_label": "All compatible priced player assets in this fictional fixture. The owned future picks have no supplied Market quote and receive no personal price.",
++                "cohort_label": "The example ranks players with comparable Market prices. The future picks have no Market quote, so they have no personal price.",
+                 "unpriced_exact_picks": [
+                     r["asset_id"]
+                     for r in market.rows
+@@ -642,7 +642,7 @@ def generate():
+                 ],
+                 "before_order": order_rows(canonical_baseline, zero["values"]),
+                 "after_order": order_rows(personal_order, personal["values"]),
+-                "explanation": "Move Justin Jefferson to first in the full example ranking. The saved-cohort Market value curve assigns that rank its existing highest value.",
++                "explanation": "Moving Justin Jefferson to No. 1 gives him the highest value in the example rankings.",
+                 "unchanged": [
+                     "Neutral Market prices",
+                     "Both legal-lineup calculations",
