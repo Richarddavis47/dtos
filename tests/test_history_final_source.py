@@ -199,12 +199,14 @@ class HistoryFinalSourceTests(unittest.TestCase):
         text = _quote_card(row, 'Player')
         self.assertIn('Source observation confidence: 87', text)
         self.assertIn('Not eligible for comparison', text)
-        self.assertIn('identifier, not a supported timestamp', text)
+        self.assertIn('The saved attachment date could not be verified', text)
+        self.assertNotIn('965057520920260608', text)
         self.assertNotIn('Dated estimates require', text)
         row.update(match_state='DATED_ESTIMATE', value=0, retained_attachment_at='2023-05-18T00:00:00Z')
         text = _quote_card(row, 'Player')
         self.assertIn('Dated estimates require', text)
-        self.assertIn('attachment timestamp: 2023-05-18T00:00:00Z', text)
+        self.assertIn('Saved assessment attached', text)
+        self.assertIn('2023-05-18T00:00:00', text)
 
     def test_fois_profile_links_only_supported_participant_trade_references(self):
         from dataclasses import replace

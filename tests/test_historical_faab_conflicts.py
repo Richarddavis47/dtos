@@ -62,12 +62,15 @@ class HistoricalFaabConflictTests(unittest.TestCase):
         self.assertEqual(len(model["branches"]), 8)
         with patch("routes.historical_assets.historical_store", self.fixture.store), TestClient(self.app()) as client:
             page = client.get("/trades/history/" + TRADE)
+            detail = client.get("/api/trades/history/" + TRADE)
             self.assertEqual(page.status_code, 200)
             self.assertEqual(page.text.count("100 FAAB"), 1)
             self.assertIn("Nasty Navel Lasers → zkobes", page.text)
             for name in ('Derek Carr', 'George Kittle', 'Tucker Kraft'):
                 self.assertIn(name, page.text)
-            self.assertIn("916477632584318976", page.text)
+            self.assertNotIn("916477632584318976", page.text)
+            self.assertEqual(detail.status_code, 200)
+            self.assertEqual(detail.json()["timeline"]["faab_movements"][0]["source_league_id"], "916477632584318976")
 
     def test_same_generation_conflicts_both_orders_repeat_and_http(self):
         results = []

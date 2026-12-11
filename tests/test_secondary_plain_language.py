@@ -113,7 +113,7 @@ def inspect_browser(test=None):
                         test.assertNotIn("RETAINED / NOT REVALIDATED", body)
                     elif path == "/fois/gms/retained":
                         test.assertIn("Last calculated Nov 20, 2026", body)
-                        test.assertIn("These grades have not been revalidated", body)
+                        test.assertIn("DTOS has not checked this grade against current evidence", body)
                         details = page.get_by_text("About this grade", exact=True)
                         details.focus()
                         details.press("Enter")

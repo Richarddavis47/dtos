@@ -14,6 +14,7 @@ from src.ui.intelligence_presentation import human_status, historical_availabili
 from services.history import (
     data_quality,
     history_records,
+    import_completeness,
     import_status,
     player_career,
     provider_coverage,
@@ -78,6 +79,7 @@ def create_history_router(
         standings = history_records(selected, "season_standing", limit=100, allow_partial=True)
         quality = data_quality(selected)
         status = import_status(selected)
+        initial_import = import_completeness(selected)
         providers = provider_coverage()
         latest_job = status["jobs"][0] if status["jobs"] else {}
         progress = status["canonical_history_progress"]
@@ -123,8 +125,9 @@ def create_history_router(
 <div class="summary-grid"><article class="metric"><b>{seasons['count']}</b><span>Seasons</span></article><article class="metric"><b>{standings['count']}</b><span>Recorded team seasons</span></article><article class="metric"><b>{quality['blocking_count']}</b><span>Coverage gaps to review</span></article><article class="metric"><b>{escape(human_status(progress['status']))}</b><span>Archive preparation</span></article></div>
 <p class="history-evidence-summary">{escape(archive_summary)}</p>
 <h3>Choose a season</h3><div class="grid">{season_cards}</div>
-<details class="card technical-details"><summary>How much history is recorded?</summary><p><b>Archive status</b> · {escape(progress['display_status'])}</p><p>{progress['completed_steps']} of {progress['total_steps']} seasons checked{percentage}.</p><p><b>Completed seasons</b> · {escape(completed_seasons)}</p>{pending_detail}<p>Sources checked · {escape(', '.join(item['name'] for item in providers['providers'])) or 'No sources recorded yet'}.</p><p>Last recorded progress · {escape(readable_time(latest_job.get('last_progress_at')))}.</p></details>
+<details class="card technical-details"><summary>How much history is recorded?</summary><p><b>Archive status</b> · {escape(progress['display_status'])}</p><p>{progress['completed_steps']} of {progress['total_steps']} seasons checked{percentage}.</p><p><b>First archive import</b> · {escape(human_status(initial_import.get('status')))}</p><p><b>Completed seasons</b> · {escape(completed_seasons)}</p>{pending_detail}<p>Sources checked · {escape(', '.join(item['name'] for item in providers['providers'])) or 'No sources recorded yet'}.</p><p>Last recorded progress · {escape(readable_time(latest_job.get('last_progress_at')))}.</p></details>
 <p><a class="btn" href="/search">Find a player or pick in history</a></p>
+<details class="cx-evidence"><summary>Download historical evidence</summary><p><a class="btn" href="/api/crawl/history" download="dtos-league-history.json">Download league history</a> <a class="btn" href="/api/history/coverage" download="dtos-history-coverage.json">Download source coverage</a></p></details>
 """
         body = '<style>.history-page{min-width:0;overflow-wrap:anywhere}.history-page .card,.history-page .grid>*{min-width:0}.history-page code{white-space:normal;overflow-wrap:anywhere}.history-page .grid{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}</style><div class="history-page">' + body + '</div>'
         return page("League History", body)

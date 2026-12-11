@@ -9,7 +9,7 @@ def _movement_details(row):
     assets = row.get('assets') or []
     def render_asset(asset):
         links = ''.join('<a href="' + escape(ref['url']) + '">' + escape(str(ref['season']))
-                        + ' · ' + escape(ref['direction']) + ' · trade ' + escape(ref['transaction_id']) + '</a>'
+                        + ' · ' + escape(ref['direction']) + ' · View completed trade</a>'
                         for ref in asset['references'])
         label = escape(asset['label'])
         if asset['kind'] == 'pick':
@@ -22,7 +22,7 @@ def _movement_details(row):
         def gross(direction):
             n = asset[direction]
             return str(n) if asset['complete_in_sample'] else 'at least ' + str(n) if n else 'unknown'
-        return '<li><b>' + label + '</b><p>Acquired ' + gross('acquired') + ' · sent ' + gross('sent') + ' · observed net ' + net + '.</p><p>Exact identity: ' + escape(asset['id']) + '</p>' + links + '</li>'
+        return '<li><b>' + label + '</b><p>Acquired ' + gross('acquired') + ' · sent ' + gross('sent') + ' · observed net ' + net + '.</p>' + links + '</li>'
     players = [a for a in assets if a['kind'] == 'player']
     parts.append('<ul>' + ''.join(render_asset(a) for a in players) + '</ul>' if players else '<p>No supported player identities are listed; see the sample coverage above.</p>')
     groups = {}

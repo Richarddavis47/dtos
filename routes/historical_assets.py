@@ -155,9 +155,8 @@ def create_historical_assets_router(
             if dossier.get("selected_player_url") else "Draft conversion not confirmed from available evidence"
         )
         pick_title = f'{dossier.get("season", "Future")} Round {dossier.get("round", "?")} Pick'
-        from services.asset_explanations import pick_history_explanation
+        from services.asset_explanations import pick_history_explanation, pick_reconciliation_label
         from src.ui.explanations import explanation_panel
-        history_explanation = explanation_panel(pick_history_explanation(dossier, league_id=selected_league()))
         facts = require_data()
         team_return = (f'<a class="back" href="/teams/{from_team}#draft-capital">← Back to My Team draft capital</a>'
                        if from_team is not None and any(t.get('roster_id') == from_team for t in facts.get('teams') or []) else '')
@@ -170,6 +169,8 @@ def create_historical_assets_router(
             if roster_id and name:
                 franchise_names[roster_id] = name
                 franchise_names[f'{selected_league()}:franchise:{roster_id}'] = name
+        history_explanation = explanation_panel(pick_history_explanation(
+            dossier, league_id=selected_league(), franchise_names=franchise_names))
         raw_owner = str(dossier.get('current_owner') or '')
         original_identity = str(dossier.get('original_franchise_id') or '')
         original_name = (dossier.get('original_franchise_season_label')
@@ -230,7 +231,7 @@ def create_historical_assets_router(
         holding = dossier.get('current_owner_observation') or {}
         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
         transition_note = '<p role="status">The transition from recorded transfers to the current owner could not be verified.</p>' if dossier.get('current_owner_transition_unresolved') else ''
-        last_note = '<p>Last historical holder: ' + escape(dossier.get('last_observed_holder_name') or 'Unavailable') + ' · ' + escape(str(dossier.get('reconciliation_status')).replace('_', ' ')) + '</p>'
+        last_note = '<p>Last historical holder: ' + escape(dossier.get('last_observed_holder_name') or 'No holder recorded') + ' · ' + escape(pick_reconciliation_label(dossier.get('reconciliation_status'))) + '.</p>'
         endpoint = dossier.get('selected_player_observation') or {}
         endpoint_note = ('<p>Drafted player current observed owner: ' + escape(endpoint.get('current_observed_owner_name') or 'Unavailable')
                          + ' · as of ' + escape(str(endpoint.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation. This does not establish uninterrupted ownership.</p>') if dossier.get('selected_player_id') else ''

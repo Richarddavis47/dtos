@@ -566,8 +566,9 @@ class TradeNewsBrowserTests(unittest.TestCase):
                     hit(pricing)
                     pricing.click()
                     self.assertIn(
-                        "cached_fallback", boston.locator(".news-evidence").inner_text()
+                        "Showing the last verified price", boston.locator(".news-evidence").inner_text()
                     )
+                    self.assertNotIn("cached_fallback", boston.locator(".news-evidence").inner_text())
                     self.assertIn(
                         "Provider update timestamp:",
                         boston.locator(".news-evidence").inner_text(),

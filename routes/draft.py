@@ -69,27 +69,41 @@ def create_draft_router(
             market = canonical_pick_market(scoped, data.get("market_data") or {})
             from services.asset_explanations import pick_explanation
             from src.ui.explanations import explanation_panel
-            shared_explanation = explanation_panel(pick_explanation(scoped, market, league_id=league_id))
+            shared_explanation = explanation_panel(pick_explanation(
+                scoped, market, league_id=league_id, franchise_names=roster_names))
             price = market["normalized_market_price"]
-            price_text = "Unavailable" if price is None else str(price)
+            price_text = "No compatible price" if price is None else str(price)
             quote = market.get("quote") or {}
-            market_text = escape(str(market.get("evidence_state") or "MARKET UNAVAILABLE"))
-            provider = escape(str(quote.get("provider") or "Unavailable"))
-            concept = escape(str(quote.get("pick_type") or "Unavailable"))
+            provider = escape(str(quote.get("provider") or "Source not recorded"))
             market_summary = ('<span>' + provider + '</span>') if price is not None and quote.get('provider') else ''
             market_gap = ('<p class="muted">No compatible Market quote is available for this exact pick.</p>') if price is None else ''
             tier_summary = (f"<p>{escape(scoped['pick_tier_label'])} · {escape(pick_price_text(market))}</p>"
                             if current_right and scoped.get('pick_tier_label') else '')
-            range_text = escape(str(scoped["projected_range"]))
-            confidence = escape(str(scoped["projected_range_confidence"]))
-            exact = escape(str(scoped.get("exact_slot"))) if scoped.get("exact_slot_established") is True else "Unavailable"
+            range_text = escape(str(scoped["projected_range"]).title())
+            confidence = escape(str(scoped["projected_range_confidence"]).title())
+            exact = escape(str(scoped.get("exact_slot"))) if scoped.get("exact_slot_established") is True else "No confirmed slot"
+            from src.ui.market_facts import market_reference_format, market_quote_clock_text
+            basis = escape(pick_price_text(market))
+            range_notes = {
+                'NO_SUPPORTED_DRAFT_ORDER_INTERVAL': 'DTOS could not verify a draft order or standings estimate',
+                'RANGE_EVIDENCE_IDENTITY_OR_GENERATION_UNAVAILABLE': 'The saved standings could not be matched to this pick',
+                'DRAFT_ORDER_OR_COVERAGE_UNSUPPORTED': 'The draft order or standings coverage is incomplete',
+                'NOT_DRAFT_ORDER_EVIDENCE': 'The available standings do not establish this draft order',
+                'SEASON_STAGE_UNSUPPORTED': 'The current season stage does not support an estimate',
+                'INTERVAL_CROSSES_RANGE_BOUNDARY': 'The possible slots span more than one tier',
+                'RESULT_LOCKED': 'The recorded result fixes the draft position',
+                'PROJECTED_INTERVAL_NOT_LOCKED': 'The reported range can still change',
+                'SLEEPER_CONFIRMED_SLOT': 'Sleeper confirmed the exact slot',
+                'ORIGINAL_FRANCHISE_STANDING_UNVERIFIED': 'The original franchise’s rank could not be verified',
+                'STANDINGS_TIE_CROSSES_TIER_BOUNDARY': 'An unresolved standings tie crosses the tier boundary',
+                'CURRENT_STANDINGS_ESTIMATE': 'The current standings support this estimate',
+            }
+            range_note = ' · '.join(range_notes[reason] for reason in scoped["range_reasons"] if reason in range_notes)
             details = (
-                '<details><summary>Sources</summary>'
-                f'<p>{market_text} · {provider} · {concept}</p><p>Market unit: normalized 0–1000. Format: {escape(str(quote.get("market_format") or "Unavailable"))}.</p>'
-                f'<p>Market availability: {escape(str(market.get("availability")))}. '
-                f'{escape(str(market.get("reason") or "Prepared external quote"))}</p>'
-                f'<p>Range: {escape(", ".join(scoped["range_reasons"]))}. '
-                'A generic Market quote does not forecast the original franchise’s finish.</p></details>'
+                '<details><summary>Price sources</summary>' + (
+                    f'<p>{basis} · {escape(market_reference_format(quote.get("market_format")))}.</p>'
+                    f'<p>{escape(market_quote_clock_text(quote.get("source_updated_at"), quote.get("retrieved_at")))}.</p>'
+                    if quote else f'<p>{basis}.</p>') + (f'<p>{escape(range_note)}.</p>' if range_note else '') + '</details>'
             )
             roster_id = str(canonical.get("original_roster_id"))
             owner_id = str(canonical.get("current_owner_id", canonical.get("owner_id")))
@@ -117,9 +131,9 @@ def create_draft_router(
             rows.append(
                 f'<tr><td><a href="/picks/{escape(pick_id)}">{escape(str(pick.get("season", "")))}</a></td>'
                 f'<td>{escape(str(pick.get("round", "")))}</td>'
-                f'<td>{escape(roster_names.get(roster_id, roster_id))}</td>'
-                f'<td>{escape(roster_names.get(owner_id, owner_id))}</td>'
-                f'<td><b>{price_text}</b><br><small>{market_text} · {provider} · {concept}</small></td>'
+                f'<td>{escape(roster_names.get(roster_id, "Original franchise not confirmed"))}</td>'
+                f'<td>{escape(roster_names.get(owner_id, "Owner not confirmed"))}</td>'
+                f'<td><b>{price_text}</b><br><small>{basis}</small></td>'
                 f'<td>{range_text} · {confidence}</td><td>{exact}</td></tr>'
             )
 

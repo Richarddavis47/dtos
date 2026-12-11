@@ -83,7 +83,7 @@ class TrackerPhase2BrowserTests(unittest.TestCase):
                 summary.focus()
                 self.assertNotEqual(summary.evaluate('(e)=>getComputedStyle(e).outlineStyle'), 'none')
                 page.keyboard.press('Enter')
-                page.get_by_text('Complete holding-period benefit: Unavailable.', exact=False).first.wait_for()
+                page.get_by_text('Full holding-period benefit could not be calculated.', exact=False).first.wait_for()
                 self.assertEqual(len(production_requests), 1)
                 summary.click()
                 summary.click()

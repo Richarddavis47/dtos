@@ -120,7 +120,7 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         self.assertIn('Past or unconfirmed pick transfers', normal)
         self.assertNotIn('MARKET UNAVAILABLE', normal)
         self.assertNotIn('Projected range: UNKNOWN', normal)
-        self.assertEqual(normal.count('Market price: Unavailable'), 1)
+        self.assertEqual(normal.count('Market price: No compatible price'), 1)
         self.assertIn('Owner in recorded transfer', markup)
         self.assertIn('These recorded transfers do not establish a currently tradable pick', markup)
         self.assertIn('PICK-2024-R1-ORIG1', markup)

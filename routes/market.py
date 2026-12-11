@@ -853,7 +853,8 @@ def create_market_router(
                 <h2>Market Movement</h2><p>Changes supported by saved dated prices</p></div>
                 {movers_html}<!--owned-market-movement-slot--><!--market-roster-movement-slot--></section>{expanded}
                 <details class="market-view-evidence"><summary>About Neutral and Custom values</summary>
-                <p class="muted">Prices here are Neutral Market. Open My DTOS to see your saved rankings and Custom values.</p></details></div>'''
+                <p class="muted">Prices here are Neutral Market. Open My DTOS to see your saved rankings and Custom values.</p>
+                <p><a href="/api/market/trending" download="dtos-market-movement.json">Download Market movement data</a></p></details></div>'''
             # Keep a tiny neutral sample with the existing bounded byte cache.
             # No extra directory/trend read or personalized state on cache hits.
             from services.market_roster_relevance import movement_inputs
