@@ -1,6 +1,6 @@
 # Customer route acceptance
 
-Candidate `2cb014114908cc80566328c471dee6e031df2b65`. Prepared fixtures in responsive Chromium.
+Candidate `ab7e2613f44d2739c84171c3d73c871248b6dd29`. Prepared fixtures in responsive Chromium.
 
 | Journey | Status | Evidence covered |
 | --- | --- | --- |
