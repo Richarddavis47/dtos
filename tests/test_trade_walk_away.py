@@ -205,7 +205,11 @@ class TradeWalkAwayTests(unittest.TestCase):
                         expect(panel).to_have_attribute('data-state', 'CHECKED')
                         expect(panel).to_contain_text('Past your walk-away point')
                         expect(panel).to_contain_text('Still fits · both teams pass')
-                        expect(panel).to_contain_text('originally Crayon Eaters (#2)')
+                        expect(panel.get_by_role('heading',
+                            name='Add 2028 Round 3 (Unknown) · original franchise: Crayon Eaters', exact=True)).to_be_visible()
+                        expect(panel).not_to_contain_text('(#2)')
+                        pick = responses[0]['results'][0]['asset']
+                        self.assertEqual((pick['asset_id'], pick['original_franchise']), ('2028-R3-2', 2))
                         expect(panel).to_contain_text('Starting lineup: -3')
                         expect(panel).to_contain_text('Eligible backups: -10')
                         choices = panel.locator('article')
