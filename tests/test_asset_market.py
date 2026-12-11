@@ -1516,7 +1516,8 @@ class AssetMarketTests(unittest.TestCase):
         self.assertEqual(payload["brain_snapshot_id"], snapshot)
         document = _Document(html).root
         rendered = _text(document)
-        self.assertIn('Last successful Market available.', rendered)
+        self.assertIn('Saved evidence coverage', rendered)
+        self.assertIn('Provider update timestamp: Not recorded', rendered)
         self.assertIn('Market evidence', rendered)
         self.assertIn(payload['market_fact']['generation'],
                       [node['attrs'].get('data-market-generation') for node in _elements(document)])
