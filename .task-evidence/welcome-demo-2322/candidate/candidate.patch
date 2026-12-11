@@ -1,0 +1,106 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f29351f..da327a1 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.107 / build 2322 — Clearer Welcome demos
++
++- The ranking example explains why moving Justin Jefferson to No. 1 gives him the highest example value.
++- Welcome describes the demo data in plain language and separates Sleeper profile lookup from account ownership verification.
++
+ ## v1.22.106 / build 2321 — Clearer first visits and evidence
+ 
+ - Saved Custom rankings can use a verified Sleeper name even when the current Market list does not have a price for that asset.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 8dae4e4..ed37002 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.107 / build 2322 — Clearer Welcome demos
++
++- The ranking example explains why moving Justin Jefferson to No. 1 gives him the highest example value.
++- Welcome describes the demo data in plain language and separates Sleeper profile lookup from account ownership verification.
++
+ ## v1.22.106 / build 2321 — Clearer first visits and evidence
+ 
+ - Saved Custom rankings can use a verified Sleeper name even when the current Market list does not have a price for that asset.
+diff --git a/app_metadata.py b/app_metadata.py
+index c17d5a0..d33dc1d 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.106"
+-PRODUCT_VERSION = "1.22.106"
+-BUILD_NUMBER = 2321
+-RELEASE_CODENAME = "First-use clarity and evidence"
++VERSION = "1.22.107"
++PRODUCT_VERSION = "1.22.107"
++BUILD_NUMBER = 2322
++RELEASE_CODENAME = "Clearer Welcome demos"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/src/ui/public_demo_data.json b/src/ui/public_demo_data.json
+index 01950ad..0b9278e 100644
+--- a/src/ui/public_demo_data.json
++++ b/src/ui/public_demo_data.json
+@@ -175,7 +175,7 @@
+     "personal_sent": 528.0,
+     "personal_received": 785.0,
+     "universe_asset_count": 32,
+-    "cohort_label": "All compatible priced player assets in this fictional fixture. The owned future picks have no supplied Market quote and receive no personal price.",
++    "cohort_label": "The example ranks players with comparable Market prices. The future picks have no Market quote, so they have no personal price.",
+     "unpriced_exact_picks": [
+       "pick:2028:1:2",
+       "pick:2028:1:1"
+@@ -212,7 +212,7 @@
+         "value": 528
+       }
+     ],
+-    "explanation": "Move Justin Jefferson to first in the full example ranking. The saved-cohort Market value curve assigns that rank its existing highest value.",
++    "explanation": "Moving Justin Jefferson to No. 1 gives him the highest value in the example rankings.",
+     "unchanged": [
+       "Neutral Market prices",
+       "Both legal-lineup calculations",
+diff --git a/src/ui/public_welcome.py b/src/ui/public_welcome.py
+index be7914d..8506f3b 100644
+--- a/src/ui/public_welcome.py
++++ b/src/ui/public_welcome.py
+@@ -200,7 +200,7 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
+ <div class="pw-comparison">{comparison}</div><p class="pw-cost">{_text(personal["limitation"])}</p>
+ <details class="pw-detail"><summary>See the ranking move and what stays unchanged</summary><p>{_text(personal["explanation"])}</p><p>{_text(personal["cohort_label"])}</p><h3>Before the personal move</h3>{_ranking(personal["before_order"])}<h3>After the personal move</h3>{_ranking(personal["after_order"])}<ul>{unchanged}</ul><p>In your own DTOS, you can save optional tiers, targets, players you prefer not to acquire, and specific assets to protect. Those opinions stay separate from temporary Trade choices. Custom values require compatible Market evidence; missing prices do not become zero.</p></details>
+ </details>
+-<details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(league["starter_slots"]))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>Frozen fictional fixture: {_text(data["fixture_id"])} · version {_text(data["version"])}. No live analysis runs when you open or explore this page.</p></details>
++<details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(league["starter_slots"]))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>The demo uses made-up teams and example values. Opening it runs no live analysis.</p></details>
+ </section></div>
+-<section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. In Sleeper, open your profile and copy your account username. Enter it in DTOS, then choose a league and confirm your team. Your team name can be different from your Sleeper username. Your DTOS account is separate from Sleeper; resolving a username does not independently prove control of that Sleeper account.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
++<section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. In Sleeper, open your profile and copy your account username. Enter it in DTOS, then choose a league and confirm your team. Your team name can be different from your Sleeper username. Your DTOS account is separate. The username helps DTOS find your Sleeper profile. Account ownership would need separate verification.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
+ </main><footer class="pw-footer">DTOS · Dynasty front office intelligence. Real names are used only to identify players in fictional examples. No affiliation, sponsorship or endorsement by the players, their teams or the NFL is implied. These examples are not your league, saved rankings or current player advice.</footer></div></body></html>'''
+diff --git a/tests/test_public_welcome_browser.py b/tests/test_public_welcome_browser.py
+index 84fcf65..d9d7e71 100644
+--- a/tests/test_public_welcome_browser.py
++++ b/tests/test_public_welcome_browser.py
+@@ -247,6 +247,20 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
+                 for selector in ('#demo-roster', '#demo-capital', '#demo-trade', '#demo-values', '#demo-evidence'):
+                     page.locator(selector+'>summary').click()
+                     self.assertTrue(page.locator(selector).evaluate('e=>e.open'))
++                ranking = page.locator('#demo-values .pw-detail')
++                ranking.get_by_text('See the ranking move and what stays unchanged').click()
++                self.assertIn(
++                    'Moving Justin Jefferson to No. 1 gives him the highest value in the example rankings.',
++                    ranking.inner_text(),
++                )
++                evidence = page.locator('#demo-evidence').inner_text()
++                self.assertIn('The demo uses made-up teams and example values.', evidence)
++                self.assertNotIn('Frozen fictional fixture', evidence)
++                self.assertNotIn(self.data['fixture_id'], evidence)
++                self.assertIn(
++                    'The username helps DTOS find your Sleeper profile. Account ownership would need separate verification.',
++                    page.locator('.pw-setup').inner_text(),
++                )
+                 self.assert_layout(page)
+                 for section, rows in [('send', self.data['trade']['send']), ('receive', self.data['trade']['receive'])]:
+                     title = 'You Send' if section=='send' else 'You Receive'
