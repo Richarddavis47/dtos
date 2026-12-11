@@ -1519,7 +1519,7 @@ class AssetMarketTests(unittest.TestCase):
         self.assertIn('Saved evidence coverage', rendered)
         self.assertIn('Provider update timestamp: Not recorded', rendered)
         self.assertIn('Market evidence', rendered)
-        self.assertIn(payload['market_fact']['generation'],
+        self.assertIn(payload['asset']['market_fact']['generation'],
                       [node['attrs'].get('data-market-generation') for node in _elements(document)])
         for identifier in (snapshot, payload['market_generation'], payload['valuation_generation'],
                            payload['historical_dataset_version']):
