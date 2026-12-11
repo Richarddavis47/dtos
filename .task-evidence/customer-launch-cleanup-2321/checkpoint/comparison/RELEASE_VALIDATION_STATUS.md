@@ -1,9 +1,7 @@
-# DTOS build 2321 validation checkpoint
+# Build 2321 validation checkpoint
 
-Render and GitHub identify v1.22.105 / build 2320 as the live baseline. PR #410 is a draft targeting v1.22.106 / build 2321. The exact candidate is `718a01d54ab83940291f9bc17f217cf56e6bae74`, tree `d5a1b1303d446eedfdeaf90fdfe86aefeb1a7d7c`.
+PR #410 is a draft targeting DTOS v1.22.106 / build 2321. Render and GitHub still identify v1.22.105 / build 2320 as the production release. Exact candidate `6d69b9cb0af617c2199b77b49741e3b21d3fbbe8` has tree `06d7f427d814379d916bb781364cf4e591597a56`.
 
-The focused suite passed 81 tests with the 2 GiB limit enforced. It includes saved-ranking identity, separate price evidence, all three demos, Trade navigation and Custom pricing, Home and the playoff checklist, Matchups, Manager Grades, source timing and exact pick history. Matched onboarding and playback of the prepared Superflex and 1-QB playoff cases passed at 320, 390 and 1280 pixels. The full local canonical validator and hosted checks are required before publication. Their original outputs are separate from this checkpoint.
+All 93 focused checks passed with the 2 GiB limit enforced. The Market cached-fallback check verified the same quote identity in the authenticated API and customer view. The rendered page used readable source evidence. The separate browser captures passed at 320, 390 and 1280 pixels for the disposable onboarding and playoff cases. The retained History replay followed the exact pick and transaction links while replacing their visible raw IDs with a recorded date and franchise names.
 
-Earlier gate attempts and their original logs are preserved. They identified workspace disk pressure, updated presentation strings and exact-identity assertions, and a case where an unverified future timestamp needed to remain visible with its qualification. The latest source corrected those cases and verified tight scope without changing pricing, evidence admission or recommendation rules.
-
-The authorized production owner inspection returned HTTP 401. Private Day Traders values and physical iPhone Safari remain unverified.
+The full local canonical run and required hosted checks are active. Build 2321 remains held for their exact-source results and the guarded publisher. Earlier failed and interrupted attempts retain their original logs and source identities. Production owner access returned HTTP 401. Physical iPhone Safari remains open.
