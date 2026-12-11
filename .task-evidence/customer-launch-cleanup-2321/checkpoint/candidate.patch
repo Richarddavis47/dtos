@@ -807,6 +807,31 @@ index 54206bc..98a1b76 100644
                  "market_data": market_data,
                  **retained_history,
              }
+diff --git a/services/trade_explanation.py b/services/trade_explanation.py
+index 0b87a63..f739023 100644
+--- a/services/trade_explanation.py
++++ b/services/trade_explanation.py
+@@ -4,7 +4,7 @@ from src.core.explanations import (
+     Explanation, Statement,
+ )
+ from src.ui.intelligence_presentation import manager_points
+-from src.ui.customer_experience import plain_reason
++from src.ui.customer_experience import plain_reason, readable_time
+ from src.core.player_value_projection.sleeper_actuals import actual_display
+ from html import escape
+ from services.trade_decision import final_decision, lineup_comparisons
+@@ -439,9 +439,9 @@ def _decision_primary(result, decision, admissions=None):
+             brief += paragraph(f"Sleeper actual production: {actual_display(production.get('points_per_observation'))} points per completed-week score observation · {production.get('sample_observations') if production.get('sample_observations') is not None else 'Unknown'} observations · Season {production['season']} · Selected league. This is not a games-played average.")
+             brief += paragraph('Season fantasy-points rank / points-per-game rank: unavailable; no complete compatible cohort is prepared.')
+             brief += '<details><summary>Player fact sources and coverage</summary>'
+-            brief += paragraph(f"Projection source observation: {projection.get('source_observed_at') or 'Unknown'}; source generation: {projection.get('generation') or 'Unavailable'}.")
++            brief += paragraph(f"Sleeper projection observation: {readable_time(projection.get('source_observed_at'))}.")
+             brief += paragraph(projection.get('retained_qualification'))
+-            brief += paragraph(f"Actual production source: {production.get('source') or 'Unavailable'}; league {production['league_id']}; generation {production.get('generation') or 'Unavailable'}; observation {production.get('observed_at') or 'Unknown'}.")
++            brief += paragraph(f"Sleeper results for this league. Observation: {readable_time(production.get('observed_at'))}.")
+             brief += ''.join(paragraph(t) for t in production['limitations']) + '</details></section>'
+         brief += '</details>'
+     return brief + '</section>'
 diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
 index ce54241..cfc0e49 100644
 --- a/services/trade_intelligence.py
@@ -829,6 +854,80 @@ index ce54241..cfc0e49 100644
      if _trade_search_boundary(data) != boundary:
          raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during adjustment. Refresh and try again.')
      return _with_lineup_details(data, {
+diff --git a/services/trade_lineup_detail.py b/services/trade_lineup_detail.py
+index 85d9eac..548f387 100644
+--- a/services/trade_lineup_detail.py
++++ b/services/trade_lineup_detail.py
+@@ -4,12 +4,14 @@ from html import escape
+ 
+ from services.lineup_coverage import coverage_reason, missing_cover, player_gap
+ from services.trade_lineup_evidence import completed_lineup_admissions, number, same_number, total
++from src.core.history_context.timestamps import canonical_utc_timestamp
+ from src.core.intelligence import (
+     lineup_bench_slots as BENCH_SLOTS,
+     lineup_slot_eligible as _eligible,
+     lineup_eligible_positions as eligible_positions,
+ )
+-from src.ui.intelligence_presentation import manager_points
++from src.ui.customer_experience import readable_time
++from src.ui.intelligence_presentation import lineup_slot_label, manager_points
+ 
+ 
+ def bind_lineup_details(data, result, reader, proposal):
+@@ -277,7 +279,7 @@ def render_lineup_details(result, *, admissions=None, view=None):
+         rows = []
+         for e in sorted(entries, key=lambda row: required.index(row['slot'])):
+             seen[e['slot']] += 1
+-            slot_label = e['slot'] + (' ' + str(seen[e['slot']]) if counts[e['slot']] > 1 else '')
++            slot_label = lineup_slot_label(e['slot']) + (' ' + str(seen[e['slot']]) if counts[e['slot']] > 1 else '')
+             rows.append('<tr><th scope="row">' + text(slot_label) + '</th><td>' + text(e['name'])
+                         + '<small>' + text(e['position']) + '</small></td><td>'
+                         + manager_points(e['projected_points']) + '</td></tr>')
+@@ -297,7 +299,7 @@ def render_lineup_details(result, *, admissions=None, view=None):
+                     if p['state'] == 'complete':
+                         html += '<p><b>Week total: ' + manager_points(p['total']) + '</b></p>'
+                     else:
+-                        html += '<p>Known subtotal: ' + manager_points(p['known_subtotal']) + '; incomplete lineup, not a comparable team total. Missing eligible starters: ' + text(', '.join(p['unsupported_slots'])) + '.</p>'
++                        html += '<p>Known subtotal: ' + manager_points(p['known_subtotal']) + '; incomplete lineup, not a comparable team total. Missing eligible starters: ' + text(', '.join(map(lineup_slot_label, p['unsupported_slots']))) + '.</p>'
+                     if p['missing_player_count']:
+                         html += '<p>' + str(p['missing_player_count']) + ' rostered player projections are missing; optimal among supported eligible players.</p>'
+                     html += ''.join('<p class="tw-lineup-warning">' + text(coverage_reason(gap)) + '</p>'
+@@ -309,7 +311,7 @@ def render_lineup_details(result, *, admissions=None, view=None):
+                         html += '<p>Reserve ' + ('production' if reserve['state'] == 'supported' else 'known subtotal only') + ': ' + manager_points(reserve['known_subtotal']) + ' points · ' + text(reserve['supported_slots']) + ' covered reserve slots · ' + text(reserve['candidate_count']) + ' eligible reserve candidates.</p>'
+                     html += '<p>Reserve cover ' + ('has supported projection evidence; availability qualifications still apply.' if reserve['state'] == 'supported' else 'is incomplete; missing replacement effects remain unknown.') + ' This is disjoint projected cover, not a second required starting lineup.</p>'
+                     if reserve['unfilled_cover_slots']:
+-                        html += '<p>Unfilled reserve-cover slots: ' + text(', '.join(reserve['unfilled_cover_slots'])) + '. These are not empty submitted starter positions.</p>'
++                        html += '<p>Unfilled reserve-cover slots: ' + text(', '.join(map(lineup_slot_label, reserve['unfilled_cover_slots']))) + '. These are not empty submitted starter positions.</p>'
+                     html += ''.join('<p class="tw-lineup-warning">' + text(x) + '</p>' for x in reserve['reasons'])
+                 html += ''.join('<p class="tw-lineup-warning">' + text(w['name'] + ' · ' + w['role'] + ': ' + w['reason']) + '</p>' for w in p['warnings'])
+                 phases.append(html + '</section>')
+@@ -317,14 +319,20 @@ def render_lineup_details(result, *, admissions=None, view=None):
+             for key, title in (('entered', 'Entering optimal starters'), ('left', 'Leaving optimal starters')):
+                 if row[key]:
+                     changes.append(title + ': ' + ', '.join(view['identities'].get(pid) or 'Player identity not resolved' for pid in row[key]))
+-            timestamps = sorted({str(e['source_timestamp']) for p in row['phases'].values()
+-                                 for e in p['entries'] if e.get('source_timestamp')})
+-            observation = ('Source observation: ' + timestamps[0] + (' through ' + timestamps[-1] if len(timestamps) > 1 else '')
+-                           if timestamps else 'Projection publication: ' + row['published_at'] if row['published_at']
+-                           else 'Source observation time is not recorded in this detail; publication qualifications remain in the full evidence.')
++            timestamps = sorted({clock for phase in row['phases'].values() for entry in phase['entries']
++                                 if (clock := canonical_utc_timestamp(entry.get('source_timestamp')))})
++            publication = readable_time(row['published_at'])
++            if timestamps:
++                observation = 'Sleeper projections observed ' + readable_time(timestamps[0])
++                if len(timestamps) > 1:
++                    observation += ' through ' + readable_time(timestamps[-1])
++            elif publication != 'Time not recorded':
++                observation = 'DTOS prepared the Sleeper projections ' + publication
++            else:
++                observation = 'The observation and preparation times for these Sleeper projections were not recorded.'
+             weeks.append('<section class="tw-lineup-week"><h4>' + label + ' · Season ' + text(view['season']) + ' · Week ' + str(week) + '</h4><p>Selected league scoring · ' + text(row.get('state') or 'unsupported') + ' comparison.</p>'
+                          + ''.join('<p>' + text(c) + '</p>' for c in changes)
+-                         + '<div class="tw-lineup-phases">' + ''.join(phases) + '</div><p class="tw-lineup-source">Compatible projection generation: ' + text(view['projection_generation']) + ' · weekly snapshot: ' + text(row['projection_snapshot_id']) + '</p><p class="tw-lineup-source">' + text(observation) + '</p></section>')
++                         + '<div class="tw-lineup-phases">' + ''.join(phases) + '</div><p class="tw-lineup-source">' + text(observation) + '</p></section>')
+         sections.extend(weeks)
+     if not sections:
+         sections = ['<p>No compatible individual pre/post lineup evidence was retained for this evaluation.</p>']
 diff --git a/src/core/relevant_players/service.py b/src/core/relevant_players/service.py
 index 5c13c52..cff2cf0 100644
 --- a/src/core/relevant_players/service.py
@@ -1327,6 +1426,29 @@ index 6da5e59..a5a9ac7 100644
      )
      return (
          '<section class="card recent-workload" style="min-width:0;overflow-wrap:anywhere" aria-labelledby="recent-workload-title">'
+diff --git a/src/ui/season_performance.py b/src/ui/season_performance.py
+index 47d30c7..59e68dd 100644
+--- a/src/ui/season_performance.py
++++ b/src/ui/season_performance.py
+@@ -4,6 +4,7 @@ from html import escape
+ from services.matchup_season import number, remaining_regular_opponents
+ from services.season_performance import season_performance
+ from services.standings import playoff_position, standings_order
++from src.ui.customer_experience import readable_time
+ from src.ui.intelligence_presentation import league_is_preseason, record_evidence
+ 
+ 
+@@ -116,8 +117,8 @@ def season_panel(data, roster_id, *, compact=False):
+                'Repeated games or median matchups do not add another scoring observation. '
+                'Recent scoring describes results, not future roster strength. '
+                + (view['reason'] or '')
+-               + ' Week observations: ' + '; '.join(f"Week {r['week']}: {r['observed_at'] or 'Unknown retrieval time'}" + (' (retained)' if r['retained'] else '') for r in view['weeks'] + [item for item in view['recent'] if item.get('postseason')])
+-               + f" Publication retrieved: {view['observed_at'] or 'Unknown'}. Generation: {view['generation'] or 'Unknown'}.")
++               + ' Week observations: ' + '; '.join(f"Week {r['week']}: {readable_time(r['observed_at'])}" + (' (retained)' if r['retained'] else '') for r in view['weeks'] + [item for item in view['recent'] if item.get('postseason')])
++               + f" Sleeper results retrieved: {readable_time(view['observed_at'])}.")
+     short = (f"{points(view['average'])} pts/week" if view['average'] is not None else 'Scoring unavailable')
+     if view['missing'] or view['recent_reason'] or any(r['points'] is None for r in view['recent']):
+         short += ' · partial'
 diff --git a/src/ui/source_provenance.py b/src/ui/source_provenance.py
 index 7f60fdd..c760321 100644
 --- a/src/ui/source_provenance.py
@@ -3218,6 +3340,38 @@ index 75711ed..4692d48 100644
                                  self.assertIn(
                                      "Projection updates:", room.inner_text()
                                  )
+diff --git a/tests/test_season_performance.py b/tests/test_season_performance.py
+index 63b1fec..4ec73b8 100644
+--- a/tests/test_season_performance.py
++++ b/tests/test_season_performance.py
+@@ -81,7 +81,9 @@ class SeasonPerformanceTests(unittest.TestCase):
+         d['season_matchups']['weeks']['4']['rows'][0]['points'] = 34
+         d['season_matchups']['semantic_generation'] = 'g2'
+         self.assertEqual(season_performance(d, 1)['average'], 13)
+-        self.assertIn('g2', season_panel(d, 1))
++        self.assertEqual(season_performance(d, 1)['generation'], 'g2')
++        self.assertIn('13.00', season_panel(d, 1))
++        self.assertNotIn('g2', season_panel(d, 1))
+ 
+     def test_identity_scoring_calendar_isolation(self):
+         for key, value in [('league_id', 'B'), ('season', '2025'),
+@@ -93,12 +95,16 @@ class SeasonPerformanceTests(unittest.TestCase):
+ 
+     def test_home_and_team_same_values_no_new_action(self):
+         d = fixture()
++        d['season_matchups']['semantic_generation'] = 'private-season-source-generation'
+         for compact in [False, True]:
+             h = season_panel(d, 1, compact=compact)
+             self.assertIn('12.00', h)
+             self.assertIn('4/4', h)
+             self.assertNotIn('contender', h)
+             self.assertNotIn('<form', h)
++            self.assertNotIn('private-season-source-generation', h)
++            if not compact:
++                self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 12:00 UTC', h)
+ 
+     def test_complete_empty_and_unacquired_are_not_zero(self):
+         for evidence in [dict(availability='available', rows=[]), {},
 diff --git a/tests/test_secondary_plain_language.py b/tests/test_secondary_plain_language.py
 index 36bc3ec..32c4842 100644
 --- a/tests/test_secondary_plain_language.py
@@ -3326,6 +3480,28 @@ index 03426c9..c7cf6d8 100644
                          page.locator("#trade-result > .tw-compare-add").click()
                          control.evaluate(page, helper, "c")
                          page.locator("#trade-result > .tw-compare-add").click()
+diff --git a/tests/test_trade_decision_experience.py b/tests/test_trade_decision_experience.py
+index e39e76a..7c6169d 100644
+--- a/tests/test_trade_decision_experience.py
++++ b/tests/test_trade_decision_experience.py
+@@ -212,12 +212,16 @@ class TradeDecisionExperienceTests(unittest.TestCase):
+         expected = hashlib.sha256(
+             json.dumps(scoring, sort_keys=True, separators=(",", ":")).encode()
+         ).hexdigest()
+-        facts = self.evaluate(strategy="RETOOL")["evaluation"]["player_facts"]["a"]
++        evaluation = self.evaluate(strategy="RETOOL")["evaluation"]
++        facts = evaluation["player_facts"]["a"]
+         self.assertEqual(facts["production"]["scoring_fingerprint"], expected)
+         self.assertEqual(
+             facts["projection"]["generation"],
+             self.f.reader.snapshot()["horizon_generation"],
+         )
++        self.assertIn('Sleeper projection observation:', evaluation['explanation_html'])
++        self.assertNotIn(facts['projection']['generation'], evaluation['explanation_html'])
++        self.assertNotIn('generation ', evaluation['explanation_html'])
+ 
+     def test_player_facts_age_and_failed_refresh_retain_original_numbers(self):
+         from datetime import datetime, timedelta, timezone
 diff --git a/tests/test_trade_explicit_navigation_browser.py b/tests/test_trade_explicit_navigation_browser.py
 index a7c6393..2bebd50 100644
 --- a/tests/test_trade_explicit_navigation_browser.py
@@ -3350,6 +3526,28 @@ index a7c6393..2bebd50 100644
              self.assertNotIn('player:x', context.inner_text())
              self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('WIN NOW', 'player:y'))
  
+diff --git a/tests/test_trade_lineup_detail.py b/tests/test_trade_lineup_detail.py
+index 04d9b75..228820f 100644
+--- a/tests/test_trade_lineup_detail.py
++++ b/tests/test_trade_lineup_detail.py
+@@ -58,6 +58,17 @@ class TradeLineupDetailTests(unittest.TestCase):
+         self.assertIn('not your submitted Sleeper starters', html)
+         self.assertIn('K</th>', html)
+         self.assertIn('DEF</th>', html)
++        self.assertTrue(any(label in html for label in (
++            'Sleeper projections observed', 'DTOS prepared the Sleeper projections',
++        )))
++        context = e['lineup_detail_context']
++        self.assertTrue(context['projection_generation'])
++        self.assertNotIn(context['projection_generation'], html)
++        snapshots = {row['projection_snapshot_id'] for row in lineup_detail_view(e)['sides']['active'].values()
++                     if row['projection_snapshot_id']}
++        self.assertTrue(snapshots)
++        for identity in snapshots:
++            self.assertNotIn(identity, html)
+         self.assertEqual(e, before)
+ 
+     def test_wrong_scope_generation_snapshot_scoring_week_and_sum_withhold_detail(self):
 diff --git a/tests/test_trade_navigation_browser.py b/tests/test_trade_navigation_browser.py
 index d49b368..c248a29 100644
 --- a/tests/test_trade_navigation_browser.py
