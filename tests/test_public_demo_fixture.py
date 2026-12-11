@@ -144,7 +144,7 @@ class PublicDemoFixtureTests(unittest.TestCase):
         self.assertEqual(
             set(personal["unpriced_exact_picks"]), {"pick:2028:1:1", "pick:2028:1:2"}
         )
-        self.assertIn("no supplied Market quote", personal["cohort_label"])
+        self.assertIn("no Market quote, so they have no personal price", personal["cohort_label"])
         self.assertEqual(
             personal["unchanged"],
             [
