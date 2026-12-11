@@ -148,10 +148,10 @@ class RelativeMethodBrowserTests(unittest.TestCase):
                             self.assertIsNotNone(source_details.get_attribute('open'))
                             self.assertEqual(
                                 source_details.locator('p').inner_text(),
-                                f"Source {preview['source_generation']} · "
-                                f"{preview.get('generated_at') or 'Publication time not supplied'} · "
-                                f"ranking revision {preview['ranking_revision']}",
+                                f"Market prices prepared {preview.get('generated_at') or 'on an unrecorded date'}",
                             )
+                            self.assertEqual(preview['source_generation'], f.market.generation)
+                            self.assertEqual(preview['ranking_revision'], before['revision'])
                             self.assertLessEqual(
                                 dialog.evaluate("e=>e.scrollWidth-e.clientWidth"), 1
                             )

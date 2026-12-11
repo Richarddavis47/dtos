@@ -59,8 +59,9 @@ class TradeResourceBrowserTests(unittest.TestCase):
                                     page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
                                     readiness = page.locator('#trade-search-readiness')
                                     self.assertEqual(readiness.get_attribute('data-state'), capacity)
-                                    self.assertIn('Lineup projections are ready.' if preparation == 'prepared' else 'Team-impact projections needed.', readiness.inner_text())
-                                    self.assertIn({'ready':'capacity ready', 'deferred':'paused for capacity', 'unknown':'Capacity unverified'}[capacity], readiness.inner_text())
+                                    self.assertIn('Lineup projections are ready.' if preparation == 'prepared' else 'Lineup projections are still needed to estimate points.', readiness.inner_text())
+                                    self.assertIn({'ready': 'You can start a search.', 'deferred': 'DTOS is busy preparing league data.',
+                                                   'unknown': 'DTOS will check whether it can start a search'}[capacity], readiness.inner_text())
                                     picker_y = page.locator('#trade-sent-board button[data-asset-id]').first.evaluate('e=>e.getBoundingClientRect().top+scrollY')
                                     self.assertLess(picker_y, 900, (width, preparation, capacity, picker_y))
                                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)

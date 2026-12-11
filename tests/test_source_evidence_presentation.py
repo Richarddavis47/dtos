@@ -126,6 +126,10 @@ class SourceEvidencePresentationTests(unittest.TestCase):
                 for stamp in stamps:
                     if stamp.startswith("2026-"):
                         self.assertIn(stamp, details)
+                if "2026-10-16T00:00:00+00:00" in stamps:
+                    self.assertIn("Source reported a future time. DTOS could not verify it.", details)
+                    self.assertIn("3 recorded entries have no verified source update time", details)
+                    self.assertNotIn("Oct 16, 2026", summary)
                 self.assertNotIn("exact-source", details)
                 self.assertNotIn("projection_snapshot_id", details)
                 self.assertEqual("latest refresh did not complete" in summary, retained)

@@ -29,15 +29,18 @@ def source_presentation(evidence, identity=None, *, now=None):
     original = list(
         dict.fromkeys(str(t) for t in evidence.get("source_observations") or [])
     )
-    valid, verified_stamps, unknown = [], [], 0
+    valid, display_clocks, unknown = [], [], 0
     for stamp in original:
         normalized = source_update_time(stamp)
         parsed = datetime.fromisoformat(normalized) if normalized else None
-        if parsed is None or parsed > now:
+        if parsed is None:
             unknown += 1
+        elif parsed > now:
+            unknown += 1
+            display_clocks.append((stamp, ' · Source reported a future time. DTOS could not verify it.'))
         else:
             valid.append(parsed)
-            verified_stamps.append(stamp)
+            display_clocks.append((stamp, ''))
     scoped = evidence.get("freshness_source_scope") == "league_rosters_excluding_explicit_reserve_storage"
     parts = [
         "Projection updates: "
@@ -71,7 +74,8 @@ def source_presentation(evidence, identity=None, *, now=None):
     summary = (
         '<p class="diagnostic-source-summary">' + escape(" · ".join(parts)) + ".</p>"
     )
-    clocks = "".join("<li><time>" + escape(stamp) + "</time></li>" for stamp in verified_stamps)
+    clocks = "".join("<li><time>" + escape(stamp) + "</time>" + qualifier + "</li>"
+                     for stamp, qualifier in display_clocks)
     if unknown:
         summary_note = ('One recorded entry has no verified source update time.' if unknown == 1
                         else f'{unknown} recorded entries have no verified source update time.')

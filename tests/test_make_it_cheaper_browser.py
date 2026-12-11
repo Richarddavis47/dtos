@@ -67,7 +67,7 @@ class CheaperRepairBrowserTests(unittest.TestCase):
                 pick = next(a for t in self.workspace['teams'] for a in t['assets'] if a['asset_id'] == '2027-R4-1')
                 origin = next(t['team_name'] for t in self.workspace['teams'] if t['roster_id'] == pick['original_roster_id'])
                 card = page.locator('.tw-offer').filter(has_text=pick.get('raw_label') or pick['label']).filter(
-                    has_text=f'originally {origin} (#{pick["original_roster_id"]})').first
+                    has_text=f'original franchise: {origin}').first
                 card.wait_for()
                 self.assertEqual(self.proposal(page), original)
                 self.assertEqual(self.responses[-1]['search_evidence']['evaluated'], 2)
