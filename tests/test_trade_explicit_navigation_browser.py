@@ -224,7 +224,7 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
                 self.assertEqual(self.state(page)['currentProposal'], draft)
                 self.assertEqual(len(requests), 3)
                 run.click()
-                context.get_by_text('pick:2028:1:3', exact=False).wait_for()
+                page.locator('#trade-result > .tw-search-context[data-target-asset-id="pick:2028:1:3"]').wait_for()
                 self.assertEqual(requests[-1][1]['asset_id'], 'pick:2028:1:3')
                 self.assertEqual(requests[-1][1]['assets_sent'], draft['sent'])
 

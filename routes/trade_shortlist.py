@@ -53,7 +53,7 @@ def _card(record, account):
         impact = f"Week {entry['baseline'].get('week', 'unverified')} · {delta:+.2f} projected starting-lineup points{qualifier}"
     assets = "".join(
         f"<h3>{title}</h3><ul>" + "".join(
-            f"<li>{escape(a['label'])} <small>{escape(a['id'])}</small></li>" for a in entry['assets'][side]
+            f"<li data-asset-id=\"{escape(a['id'])}\">{escape(a['label']) if a['label'] != a['id'] else 'Asset name not recorded'}</li>" for a in entry['assets'][side]
         ) + "</ul>" for side, title in (('sent', 'You send'), ('received', 'You receive'))
     )
     mode = 'Custom DTOS' if s['mode'] == 'custom' else 'Neutral Market'

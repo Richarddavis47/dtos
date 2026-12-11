@@ -215,8 +215,8 @@ class FrontOfficeWorkflowBrowserTests(unittest.TestCase):
         for width, height in VIEWPORTS:
             page.set_viewport_size(dict(width=width, height=height))
             selected = page.locator('#recommendation-protection-list')
-            self.assertIn('2029-R1-1', selected.inner_text())
-            self.assertIn('Exact asset: a', selected.inner_text())
+            self.assertEqual(selected.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'), ['2029-R1-1', 'a'])
+            self.assertNotIn('2029-R1-1', selected.inner_text())
             self.assertIn('Original franchise:', selected.inner_text())
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
             protection_views.append(dict(width=width, height=height, exact_ids=helper.draft(page)['recommendationProtectedAssets']))
@@ -300,8 +300,8 @@ class FrontOfficeWorkflowBrowserTests(unittest.TestCase):
                 keep_option = panel.locator('.tw-comparison-keep h4').inner_text()
                 panel_state = panel.get_attribute('data-comparison-state')
                 self.assertEqual(panel.locator('.tw-comparison-offer').count(), 2)
-                self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('small').all_text_contents(),
-                                 ['Exact asset: 2028-R1-3', 'Exact asset: a'])
+                self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
+                                 ['2028-R1-3', 'a'])
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                 self.screenshot(f'{label}-comparison-{width}', page)
                 close = page.get_by_role('button', name='Return to my offer or draft', exact=True)

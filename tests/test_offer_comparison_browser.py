@@ -97,7 +97,8 @@ class OfferComparisonBrowserTests(unittest.TestCase):
             page.set_viewport_size(dict(width=width, height=680))
             self.open_readonly(page, requests)
             difference = page.locator('.tw-pick-change')
-            self.assertIn('Exact asset 2028-R1-3', difference.inner_text())
+            self.assertTrue(difference.locator('[data-asset-id="2028-R1-3"]').is_visible())
+            self.assertIn('2028 round 1', difference.inner_text())
             self.assertIn('Your lineup impact · unchanged', difference.inner_text())
             self.assertIn(f'−{expected_market:g} points in recorded net value', difference.inner_text())
             self.assertIn('Recorded verdict', difference.inner_text())
@@ -133,9 +134,10 @@ class OfferComparisonBrowserTests(unittest.TestCase):
             self.assertEqual(panel.get_attribute('data-comparison-state'), 'recorded')
             self.assertIn('Keep the roster', panel.inner_text())
             self.assertEqual(panel.locator('.tw-comparison-offer').count(), 2)
-            self.assertIn('Original franchise: 3', panel.inner_text())
-            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('small').all_text_contents(),
-                             ['Exact asset: 2028-R1-3', 'Exact asset: a'])
+            self.assertIn('Original franchise:', panel.inner_text())
+            self.assertNotIn('2028-R1-3', panel.inner_text())
+            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
+                             ['2028-R1-3', 'a'])
             self.assertIn('Their case:', panel.inner_text())
             disclosure = panel.locator('.tw-comparison-offer > details').first
             disclosure.locator('summary').first.press('Enter')
@@ -189,8 +191,8 @@ class OfferComparisonBrowserTests(unittest.TestCase):
                     self.assertEqual(retained[key], before[key])
                 self.assertTrue(retained['retained'])
                 self.assertTrue(retained['context']['restored'])
-            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('small').all_text_contents(),
-                             ['Exact asset: 2028-R1-3', 'Exact asset: a'])
+            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
+                             ['2028-R1-3', 'a'])
             for key in ['currentProposal', 'valuationMode', 'strategy']:
                 self.assertEqual(restored[key], original[key])
             self.assertEqual([request for request in requests if request[0] == 'POST'], before_posts)

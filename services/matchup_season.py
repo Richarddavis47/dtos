@@ -550,6 +550,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
               "generation": prepared.get("semantic_generation") if compatible else None,
               "projection_generation": (snapshot or {}).get("horizon_generation"),
               "observed_at": prepared.get("observed_at") if compatible else None,
+              "week_observed_at": evidence.get("observed_at"),
+              "week_projection_prepared_at": (snapshot or {}).get("generated_at"),
               "period": "historical" if historical else "current" if week == current else "future",
               "round_weeks": component, "round_complete": bool(component) and completed >= max(component),
               "opponents_locked": locked, "methodology": METHOD, "bracket_labels": bracket_labels,

@@ -150,15 +150,18 @@ def _decision_horizons(view: dict[str, Any]) -> str:
     assessment = view["assessment"]
     evidence = assessment.roster_evidence
     rows = (
-        ("Actual starters · projected points", evidence.actual_lineup_projection),
-        ("Optimal legal lineup · projected points", evidence.optimal_lineup_projection),
+        ("Submitted Sleeper lineup · projected points", evidence.actual_lineup_projection),
+        ("Best eligible lineup · projected points", evidence.optimal_lineup_projection),
         ("Projection coverage", f"{evidence.projection_covered}/{evidence.roster_count}"),
     )
+    prepared_at = readable_time(assessment.projection_as_of)
+    timing = ('No compatible Sleeper projections are prepared for this week.' if assessment.projection_week is None
+              else f'Week {assessment.projection_week} projections · {"preparation time not recorded" if prepared_at == "Time not recorded" else "prepared " + prepared_at}.')
     return (
         '<div class="thq-evidence-dimensions">'
         + "".join(f'<p><b>{escape(label)}:</b> {escape(str(value) if value is not None else "Unavailable")}</p>' for label, value in rows)
         + ''.join(f'<article class="thq-kpi"><span>{label}</span><b>{_display(value)}</b></article>' for label, value in (("Weekly Ceiling (points)", assessment.weekly_ceiling), ("Weekly Floor (points)", assessment.weekly_floor)))
-        + f'<p class="muted">Evidence generation: {escape(assessment.generation)}. Actual starters are not replaced by the optimizer.</p></div>'
+        + f'<p class="muted">{escape(timing)} DTOS suggestions leave your submitted Sleeper lineup as it is.</p></div>'
     )
 
 

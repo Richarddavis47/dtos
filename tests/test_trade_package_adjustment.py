@@ -480,8 +480,8 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                                 for side in ('assets_sent', 'assets_received'):
                                     delta = set(original[side]).symmetric_difference(revised[side])
                                     for asset_id in delta:
-                                        expect(comparison.get_by_role('list', name='Exact asset changes').get_by_text(
-                                            'Exact asset: ' + asset_id, exact=True)).to_be_visible()
+                                        expect(comparison.get_by_role('list', name='Exact asset changes').locator(
+                                            f'[data-asset-id="{asset_id}"]')).to_be_visible()
                                 expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('-20.05')
                                 expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('Withheld')
                                 expect(comparison.get_by_role('row', name='Your rest of season', exact=False)).to_contain_text('13, 14, 15')

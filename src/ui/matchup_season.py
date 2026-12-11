@@ -3,6 +3,7 @@ from html import escape
 from src.core.intelligence.lineup_review import timestamp
 from src.core.player_value_projection.sleeper_actuals import actual_display
 from urllib.parse import urlencode
+from src.ui.customer_experience import readable_time
 from src.ui.intelligence_presentation import lineup_slot_label
 
 
@@ -250,4 +251,16 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         cards.append('<section class="card"><h3>No matchups are available for this week</h3><p>Choose another available week. No opponents or results are assumed.</p></section>')
     if view.get('viewer_roster_id') and not any(s.get('is_viewer') for sides in view['groups'].values() for s in sides) and not any(s['roster_id'] == view['viewer_roster_id'] for s in view.get('byes') or []):
         body += '<p class="matchup-warning">Your franchise has no published matchup in this week.</p>'
-    return body + byes + ''.join(cards) + f'<details class="matchup-evidence"><summary>Source and coverage</summary><p>Sleeper · observed {escape(str(view["observed_at"] or "Unavailable"))}. Observation is retrieval time, not a provider update timestamp.</p><p>Projection generation: {escape(str(view["projection_generation"] or "Unavailable"))}</p></details>'
+    observed = readable_time(view.get('week_observed_at'))
+    recorded = ('Sleeper matchup retrieval time was not recorded for this week.' if observed == 'Time not recorded'
+                else f'DTOS retrieved this week’s matchup records from Sleeper on {observed}.')
+    if view['period'] == 'historical':
+        projection_timing = 'Any verified pregame projection and its recorded date appear with the matched lineup.'
+    elif view.get('projection_generation'):
+        prepared = readable_time(view.get('week_projection_prepared_at'))
+        projection_timing = ('This week has prepared Sleeper projections. The preparation time was not recorded.'
+                             if prepared == 'Time not recorded' else f'DTOS prepared this week’s Sleeper projections on {prepared}.')
+    else:
+        projection_timing = 'The lineup projection section explains any missing data for this week.'
+    return (body + byes + ''.join(cards) + '<details class="matchup-evidence"><summary>Source and coverage</summary>'
+            + f'<p>{escape(recorded)}</p><p>{escape(projection_timing)}</p></details>')
