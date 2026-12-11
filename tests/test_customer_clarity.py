@@ -268,7 +268,8 @@ class CustomerClarityTests(unittest.TestCase):
         self.assertIn("provisional", summary)
         self.assertIn("latest refresh did not complete", summary)
         self.assertIn("Fresh", details)
-        self.assertIn("Unavailable", details)
+        self.assertIn("One recorded entry has no verified source update time", details)
+        self.assertIn("2026-10-29T12:00:00Z", details)
         self.assertEqual(evidence, original)
         self.assertTrue(all(g.call_count == 0 for g in guards))
         self.output(
@@ -301,7 +302,7 @@ class CustomerClarityTests(unittest.TestCase):
         self.assertNotIn("Completed With Pending", main)
         self.assertIn("Completed seasons ready; more evidence pending", main)
         self.assertIn("2021–2025 complete; 2026 pending provider evidence", main)
-        self.assertIn("5/6 seasons", response.text)
+        self.assertIn("5 of 6 seasons checked", response.text)
         self.assertEqual(status, original)
         self.output(
             "history-http.json",

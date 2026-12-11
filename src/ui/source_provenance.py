@@ -29,7 +29,7 @@ def source_presentation(evidence, identity=None, *, now=None):
     original = list(
         dict.fromkeys(str(t) for t in evidence.get("source_observations") or [])
     )
-    valid, unknown = [], 0
+    valid, verified_stamps, unknown = [], [], 0
     for stamp in original:
         normalized = source_update_time(stamp)
         parsed = datetime.fromisoformat(normalized) if normalized else None
@@ -37,6 +37,7 @@ def source_presentation(evidence, identity=None, *, now=None):
             unknown += 1
         else:
             valid.append(parsed)
+            verified_stamps.append(stamp)
     scoped = evidence.get("freshness_source_scope") == "league_rosters_excluding_explicit_reserve_storage"
     parts = [
         "Projection updates: "
@@ -70,9 +71,12 @@ def source_presentation(evidence, identity=None, *, now=None):
     summary = (
         '<p class="diagnostic-source-summary">' + escape(" · ".join(parts)) + ".</p>"
     )
-    clocks = "".join(
-        "<li><time>" + escape(stamp) + "</time></li>" for stamp in original if source_update_time(stamp)
-    )
+    clocks = "".join("<li><time>" + escape(stamp) + "</time></li>" for stamp in verified_stamps)
+    if unknown:
+        summary_note = ('One recorded entry has no verified source update time.' if unknown == 1
+                        else f'{unknown} recorded entries have no verified source update time.')
+    else:
+        summary_note = ''
     week = (identity or {}).get("week")
     context = f"<p>Sleeper projections for Week {week}.</p>" if type(week) is int else "<p>Sleeper projection evidence.</p>"
     limitations = "".join("<li>" + escape(str(note)) + "</li>" for note in evidence.get("limitations") or ())
@@ -84,9 +88,9 @@ def source_presentation(evidence, identity=None, *, now=None):
         + (
             "<ul>" + clocks + "</ul>"
             if clocks
-            else "<p>Source observation times unavailable.</p>"
+            else "<p>No verified source observation time is recorded.</p>"
         )
-        + '</div>' + context
+        + '</div>' + (f'<p>{summary_note}</p>' if summary_note else '') + context
         + ("<h4>Limits of this lineup check</h4><ul>" + limitations + "</ul>" if limitations else "")
         + "</details>"
     )
