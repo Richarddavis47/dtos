@@ -150,7 +150,7 @@ class RelativeMethodBrowserTests(unittest.TestCase):
                                 source_details.locator('p').inner_text(),
                                 f"Market prices prepared {preview.get('generated_at') or 'on an unrecorded date'}",
                             )
-                            self.assertEqual(preview['source_generation'], f.market.generation)
+                            self.assertEqual(preview['source_generation'], f.market.identity()['market_generation'])
                             self.assertEqual(preview['ranking_revision'], before['revision'])
                             self.assertLessEqual(
                                 dialog.evaluate("e=>e.scrollWidth-e.clientWidth"), 1
