@@ -247,6 +247,20 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
                 for selector in ('#demo-roster', '#demo-capital', '#demo-trade', '#demo-values', '#demo-evidence'):
                     page.locator(selector+'>summary').click()
                     self.assertTrue(page.locator(selector).evaluate('e=>e.open'))
+                ranking = page.locator('#demo-values .pw-detail')
+                ranking.get_by_text('See the ranking move and what stays unchanged').click()
+                self.assertIn(
+                    'Moving Justin Jefferson to No. 1 gives him the highest value in the example rankings.',
+                    ranking.inner_text(),
+                )
+                evidence = page.locator('#demo-evidence').inner_text()
+                self.assertIn('The demo uses made-up teams and example values.', evidence)
+                self.assertNotIn('Frozen fictional fixture', evidence)
+                self.assertNotIn(self.data['fixture_id'], evidence)
+                self.assertIn(
+                    'The username helps DTOS find your Sleeper profile. Account ownership would need separate verification.',
+                    page.locator('.pw-setup').inner_text(),
+                )
                 self.assert_layout(page)
                 for section, rows in [('send', self.data['trade']['send']), ('receive', self.data['trade']['receive'])]:
                     title = 'You Send' if section=='send' else 'You Receive'

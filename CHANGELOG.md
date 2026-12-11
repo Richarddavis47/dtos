@@ -1,3 +1,8 @@
+## v1.22.107 / build 2322 — Clearer Welcome demos
+
+- The ranking example explains why moving Justin Jefferson to No. 1 gives him the highest example value.
+- Welcome describes the demo data in plain language and separates Sleeper profile lookup from account ownership verification.
+
 ## v1.22.106 / build 2321 — Clearer first visits and evidence
 
 - Saved Custom rankings can use a verified Sleeper name even when the current Market list does not have a price for that asset.
