@@ -126,12 +126,13 @@ class DesignSystemTests(unittest.TestCase):
         )
         market = (
             header
+            + '<div class="market-directory" data-market-dataset="market-dataset-1">'
             + '<form aria-label="Asset Market filters" method="get" action="/market">'
             + '<input name="q"><select name="position"></select>'
             + '<select name="availability"></select><select name="sort"></select></form>'
             + '<table><caption>Filtered asset results · order is not a dynasty rank</caption></table>'
-            + '<p>Values remain separate; unavailable evidence is never substituted.</p>'
-            + '<p>Dataset <code>market-dataset-1</code></p>'
+            + '<p>Neutral Market and Custom values stay separate. DTOS shows a price only when it can verify one.</p>'
+            + '</div>'
         ).encode()
         market_identity = validate_asset_market_contract(market, "/market")
         self.assertEqual(market_identity, "market-dataset-1")
@@ -139,6 +140,14 @@ class DesignSystemTests(unittest.TestCase):
             validate_asset_market_contract(market.replace(
                 "Filtered asset results · order is not a dynasty rank".encode(),
                 b"Canonical dynasty asset rankings",
+            ), "/market")
+        with self.assertRaisesRegex(AssertionError, "Asset Market contract is missing"):
+            validate_asset_market_contract(market.replace(
+                b"DTOS shows a price only when it can verify one.", b"",
+            ), "/market")
+        with self.assertRaisesRegex(AssertionError, "canonical market dataset identity is missing"):
+            validate_asset_market_contract(market.replace(
+                b'data-market-dataset="market-dataset-1"', b"",
             ), "/market")
         with self.assertRaisesRegex(AssertionError, "filter controls missing"):
             validate_asset_market_contract(market.replace(b'name="q"', b'name="wrong"'), "/market")

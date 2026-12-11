@@ -1521,6 +1521,9 @@ class AssetMarketTests(unittest.TestCase):
         self.assertIn('Market evidence', rendered)
         self.assertIn(payload['asset']['market_fact']['generation'],
                       [node['attrs'].get('data-market-generation') for node in _elements(document)])
+        dataset = payload['historical_dataset_version'][:12]
+        self.assertIn(dataset, [node['attrs'].get('data-market-dataset') for node in _elements(document)])
+        self.assertNotIn(dataset, rendered)
         for identifier in (snapshot, payload['market_generation'], payload['valuation_generation'],
                            payload['historical_dataset_version']):
             self.assertNotIn(identifier, rendered)

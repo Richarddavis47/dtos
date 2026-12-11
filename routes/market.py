@@ -843,7 +843,7 @@ def create_market_router(
                 '<span>Observed change</span><span></span></div>'
                 + ''.join(market_cards)
             ) if market_cards else f'<div class="ds-empty">{empty_html}</div>'
-            body = f'''<div class="market-directory">{mode}{form}
+            body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}
                 <section id="market-results" class="market-results" aria-labelledby="market-results-heading">
                 <div class="market-results-intro"><h2 id="market-results-heading">{"Search results" if q else "Market assets"}</h2>
                 <span>{total} matching assets</span></div>{ownership_notice}
@@ -853,7 +853,7 @@ def create_market_router(
                 <h2>Market Movement</h2><p>Changes supported by saved dated prices</p></div>
                 {movers_html}<!--owned-market-movement-slot--><!--market-roster-movement-slot--></section>{expanded}
                 <details class="market-view-evidence"><summary>About Neutral and Custom values</summary>
-                <p class="muted">Prices here are Neutral Market. Open My DTOS to see your saved rankings and Custom values.</p>
+                <p class="muted">Neutral Market and Custom values stay separate. DTOS shows a price only when it can verify one. Open My DTOS to see your saved rankings and Custom values.</p>
                 <p><a href="/api/market/trending" download="dtos-market-movement.json">Download Market movement data</a></p></details></div>'''
             # Keep a tiny neutral sample with the existing bounded byte cache.
             # No extra directory/trend read or personalized state on cache hits.
