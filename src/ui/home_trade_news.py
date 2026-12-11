@@ -3,7 +3,7 @@
 from html import escape
 from datetime import datetime
 from src.ui import player_summary
-from src.ui.market_facts import market_quote_clock_text
+from src.ui.market_facts import market_quote_clock_text, market_reference_format
 from urllib.parse import quote, urlencode
 
 
@@ -247,23 +247,18 @@ def render_news(model, *, viewer=None, compact=False):
                     )
                 details = ["<b>" + _safe(asset["label"]) + "</b>"]
                 details += [_safe(q) for q in asset.get("qualifications", [])]
-                details += [
-                    "Freshness: "
-                    + _safe(
-                        evidence.get("freshness")
-                        or evidence.get("freshness_basis")
-                        or "unavailable"
-                    )
-                ]
+                freshness = {
+                    'fresh': 'Recent price evidence',
+                    'aging': 'Price evidence is aging',
+                    'stale': 'Price evidence is old',
+                    'provider_update': 'Age uses the provider’s update time',
+                    'retrieval_only_source_time_unknown': 'Only the retrieval date is known',
+                }.get(evidence.get('freshness') or evidence.get('freshness_basis'), 'Price age could not be verified')
+                details.append(freshness)
                 if evidence.get("fallback"):
-                    details.append("Retrieval mode: cached_fallback")
+                    details.append("Showing the last verified price because the latest refresh did not provide one.")
                 for t in times:
                     provider = t.get("provider")
-                    status = (
-                        ((evidence.get("quote") or {}).get("retrieval_mode") or "")
-                        if asset["kind"] == "pick"
-                        else ""
-                    )
                     source = t.get("source_updated_at")
                     retrieved = t.get("retrieved_at")
                     label = market_quote_clock_text(source, retrieved)
@@ -274,36 +269,22 @@ def render_news(model, *, viewer=None, compact=False):
                         + " · " + _safe(label)
                         + " · Provider update timestamp: " + _safe(source or "Not recorded")
                         + " · Retrieval timestamp: " + _safe(retrieved or "Not recorded")
-                        + (" · " + _safe(status) if status else "")
                     )
                 if asset["kind"] == "pick":
                     q = evidence.get("quote") or {}
                     ref = q.get("normalization_reference") or {}
                     details.append(
-                        "Context: "
-                        + _safe(q.get("market_format") or "unavailable")
-                        + " · Units: "
-                        + _safe(q.get("value_scale") or "provider native")
-                        + " · Normalization: "
-                        + _safe(ref.get("version") or "unavailable")
+                        _safe(market_reference_format(q.get("market_format")))
+                        + (' · Price converted to the DTOS Market scale' if ref.get("version") else '')
                     )
                 else:
                     for context in evidence.get("comparison_context") or []:
                         ref = context.get("normalization_reference") or {}
                         details.append(
                             _safe(context.get("provider"))
-                            + " · Canonical 0–1000 comparison points"
-                            + " · Format: "
-                            + _safe(context.get("format") or "unavailable")
-                            + " · Format details: "
-                            + _safe(context.get("format_details") or "unavailable")
-                            + " · Normalization: "
-                            + _safe(ref.get("version") or "unavailable")
-                            + " · Provider generation: <code>"
-                            + _safe(ref.get("generation") or "unavailable")
-                            + "</code>"
-                            + " · Retrieval mode: "
-                            + _safe(context.get("retrieval_mode") or "unavailable")
+                            + " · DTOS Market scale from 0 to 1,000"
+                            + " · " + _safe(market_reference_format(context.get("format"), context.get("format_details")))
+                            + (' · Recorded price conversion' if ref.get("version") else '')
                         )
                 details.append(
                     "Comparison: "
@@ -312,15 +293,6 @@ def render_news(model, *, viewer=None, compact=False):
                         if asset["comparable"]
                         else "unavailable/incompatible; any individual observation is qualified"
                     )
-                )
-                details.append(
-                    "Asset source generation: <code>"
-                    + _safe(
-                        evidence.get("generation")
-                        or evidence.get("normalization_generation")
-                        or "unavailable"
-                    )
-                    + "</code>"
                 )
                 pricing_details.append("<li>" + "<br>".join(details) + "</li>")
         comparison = ""
@@ -436,15 +408,7 @@ def render_news(model, *, viewer=None, compact=False):
             + (qualifications if compact else "")
             + "<ul>"
             + "".join(pricing_details)
-            + "</ul><p>Shared current snapshot: <code>"
-            + _safe(card["snapshot"])
-            + "</code></p><p>Transaction: <code>"
-            + _safe(card["id"])
-            + "</code> · Season "
-            + _safe(card["season"])
-            + " · League <code>"
-            + _safe(card["league_id"])
-            + "</code></p></details></div></article>"
+            + "</ul><p>Trade season " + _safe(card["season"]) + ".</p></details></div></article>"
         )
     if not cards:
         cards = [

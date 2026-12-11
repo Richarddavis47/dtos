@@ -113,7 +113,7 @@ def inspect_browser(test=None):
                         test.assertNotIn("RETAINED / NOT REVALIDATED", body)
                     elif path == "/fois/gms/retained":
                         test.assertIn("Last calculated Nov 20, 2026", body)
-                        test.assertIn("These grades have not been revalidated", body)
+                        test.assertIn("DTOS has not checked this grade against current evidence", body)
                         details = page.get_by_text("About this grade", exact=True)
                         details.focus()
                         details.press("Enter")
@@ -131,6 +131,11 @@ def inspect_browser(test=None):
                                     "0/100")
                         test.assertIn(expected, body)
                         test.assertNotIn("Unavailable", body)
+                        details = page.get_by_text("About price evidence", exact=True)
+                        details.focus()
+                        details.press("Enter")
+                        test.assertIn("Agreement describes how closely independent sources match", page.locator("body").inner_text())
+                        test.assertNotIn("Brain schema", page.locator("body").inner_text())
                     else:
                         test.assertIn("No comparable Market and DTOS values", body)
                         test.assertIn("Uses an older Sleeper update", body)

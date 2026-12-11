@@ -44,7 +44,7 @@
         if (method.unpriced_count) box.append(node('p', `${label}: ${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
       }
       if (preview.proposed.missing_quote_count) box.append(node('p', `Saved assets missing a compatible Market quote: ${preview.proposed.missing_quote_count}.`));
-      const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Source ${preview.source_generation} · ${preview.generated_at || 'Publication time not supplied'} · ranking revision ${preview.ranking_revision}`)); box.append(source);
+      const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Market prices prepared ${preview.generated_at || 'on an unrecorded date'}`)); box.append(source);
       if (preview.eligibility_change_count) {
         box.append(node('h3', 'Quote changes since your last review'));
         for (const change of preview.eligibility_changes) box.append(node('p', `${change.label}: ${change.change}.`));
@@ -147,18 +147,17 @@
   function startRemoval(issue) {
     if (busy || !ready || !state?.initialized || !issue.can_remove) return;
     pendingRemoval = issue.asset_id;
-    el('personal-remove-description').textContent = `${issue.label || issue.asset_id}: ${issue.reason}`;
-    el('personal-remove-confirm').setAttribute('aria-label', `Remove ${issue.label || issue.asset_id} from Custom ordering`);
+    el('personal-remove-description').textContent = `${issue.label || 'Saved asset'}: ${issue.reason}`;
+    el('personal-remove-confirm').setAttribute('aria-label', `Remove ${issue.label || 'Saved asset'} from Custom ordering`);
     const dialog = el('personal-remove-dialog');
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
     el('personal-remove-cancel').focus();
   }
   function renderCompatibility() {
     const issues = state?.compatibility_issues || [], container = el('personal-compatibility');
-    const first = issues[0];
     container.hidden = !issues.length;
-    el('personal-compatibility-summary').textContent = first
-      ? `See missing prices · ${first.label || first.asset_id}${issues.length > 1 ? ` and ${issues.length - 1} more` : ''}`
+    el('personal-compatibility-summary').textContent = issues.length
+      ? `See missing prices · ${issues.length} saved ${issues.length === 1 ? 'asset' : 'assets'}`
       : 'See missing prices';
     el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
       ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
@@ -169,19 +168,18 @@
     const list = el('personal-compatibility-issues'); list.replaceChildren();
     for (const issue of issues) {
       const item = node('li', null, 'personal-compatibility-issue');
-      item.append(node('strong', issue.label || issue.asset_id), node('p', issue.reason));
+      item.append(node('strong', issue.label || 'Saved asset'), node('p', issue.reason));
       const rowLink = node('a', `Go to saved rank #${issue.saved_rank}`);
       rowLink.href = '#' + encodeURIComponent(assetAnchor(issue.asset_id));
-      rowLink.setAttribute('aria-label', `Go to saved rank #${issue.saved_rank}, ${issue.label || issue.asset_id}`);
+      rowLink.setAttribute('aria-label', `Go to saved rank #${issue.saved_rank}, ${issue.label || 'Saved asset'}`);
       rowLink.addEventListener('click', event => { event.preventDefault(); revealAsset(issue.asset_id); });
       item.append(rowLink);
-      const identity = node('details', null, 'personal-asset-identity'); identity.append(node('summary', 'Exact asset identity'), node('p', issue.asset_id)); item.append(identity);
       item.append(node('p', issue.retryable
         ? 'Its evidence may return. Retry to check the latest prepared Market list; no saved rankings change.'
         : 'Retry checks current evidence. It cannot resolve an identity conflict or restore a removed asset by itself.', 'muted'));
       if (issue.can_remove) {
         const control = node('button', 'Review removal from Custom ordering', 'btn'); control.type = 'button';
-        control.setAttribute('aria-label', `Review removing ${issue.label || issue.asset_id} from Custom ordering`);
+        control.setAttribute('aria-label', `Review removing ${issue.label || 'Saved asset'} from Custom ordering`);
         control.dataset.removeAsset = issue.asset_id; control.disabled = busy || !ready || !state.initialized;
         control.addEventListener('click', () => startRemoval(issue)); item.append(control);
       }
@@ -243,7 +241,7 @@
     const identities = new Set((state.rows || []).map(rowId));
     for (const id of openRows) if (!identities.has(id)) openRows.delete(id);
     for (const {row, index} of rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)) {
-      const id = rowId(row), label = row.label || id, rank = index + 1, editable = initialized && custom && row.custom_ranked !== false;
+      const id = rowId(row), label = row.label || 'Saved asset', rank = index + 1, editable = initialized && custom && row.custom_ranked !== false;
       const item = node('li', null, 'personal-row'); item.dataset.assetId = id; item.dataset.overallRank = String(rank); item.dataset.customRanked = String(row.custom_ranked === true); item.value = rank;
       item.id = assetAnchor(id); item.tabIndex = -1;
       const header = node('div', null, 'personal-row-heading');
@@ -253,7 +251,7 @@
       const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
       const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
       const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
-      const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : row.personal_value_reason ? 'Personal value depends on missing prices' : 'Personal value needs evidence') : 'Create rankings to personalize')); identity.append(values);
+      const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : 'Personal price pending') : 'Create rankings to personalize')); identity.append(values);
       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
       if (saved.length) identity.append(node('span', saved.map(flag => flag[0].toUpperCase() + flag.slice(1)).join(' · '), 'personal-saved-intent'));
@@ -261,8 +259,8 @@
       if (row.pick_context?.tier_label) item.append(node('p', [row.pick_context.tier_label, row.pick_context.price_label].filter(Boolean).join(' · '), 'personal-qualification'));
       if (row.limitation || row.unavailable_reason) item.append(node('p', row.limitation || row.unavailable_reason, 'personal-qualification'));
       details = node('details', null, 'personal-row-details'); details.open = openRows.has(id);
-      const summary = node('summary', 'Edit'); summary.setAttribute('aria-label', `Edit and reorder ${label}`); summary.dataset.focusKey = `${id}:details`; details.append(summary);
-      if (row.personal_value_reason) item.append(node('p', row.personal_value_reason, 'personal-qualification'));
+      if (row.personal_value_reason) details.prepend(node('p', row.personal_value_reason, 'personal-qualification'));
+      const summary = node('summary', 'Edit'); summary.setAttribute('aria-label', `Edit and reorder ${label}`); summary.dataset.focusKey = `${id}:details`; details.prepend(summary);
       details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openRows.add(id); else openRows.delete(id); });
       const editing = node('div', null, 'personal-editing');
       if (row.market_rank != null) editing.append(node('p', `Current Market overall #${row.market_rank} among assets eligible for Custom Rankings${row.personal_rank != null ? ` · Your saved overall #${row.personal_rank}` : ''}`, 'muted'));

@@ -1,3 +1,9 @@
+## v1.22.106 / build 2321 — Clearer first visits and evidence
+
+- Saved Custom rankings can use a verified Sleeper name even when the current Market list does not have a price for that asset.
+- Welcome and Account explain which Sleeper username to enter. Market, Settings, and historical reviews keep source evidence readable.
+- Home labels a supported playoff backup as conditional and the checklist explains where to open your lineup in Sleeper.
+
 ## v1.22.105 / build 2320 — Playoff lineup checklist
 
 - Open My Team’s current playoff checklist from Home to check confirmed open slots, affected game locks and conditional backup plans.

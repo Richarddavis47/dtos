@@ -115,7 +115,9 @@ class TradeShortlistTests(unittest.TestCase):
             page.goto(helper.origin + '/front-offices/shortlist')
             self.assertIn('Evaluated', page.locator('.shortlist-offer').inner_text())
             page.get_by_text('Original assessment breakdown').press('Enter')
-            self.assertIn('2028-R1-3', page.locator('.shortlist-offer').inner_text())
+            offer = page.locator('.shortlist-offer')
+            self.assertTrue(offer.locator('[data-asset-id="2028-R1-3"]').is_visible())
+            self.assertNotIn('2028-R1-3', offer.inner_text())
             self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
             if folder := os.environ.get('DTOS_SHORTLIST_EVIDENCE'):
                 page.screenshot(path=str(Path(folder) / f'shortlist-{width}.png'), full_page=True)

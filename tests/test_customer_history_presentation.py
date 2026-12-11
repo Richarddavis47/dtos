@@ -120,7 +120,7 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         self.assertIn('Past or unconfirmed pick transfers', normal)
         self.assertNotIn('MARKET UNAVAILABLE', normal)
         self.assertNotIn('Projected range: UNKNOWN', normal)
-        self.assertEqual(normal.count('Market price: Unavailable'), 1)
+        self.assertEqual(normal.count('Market price: No compatible price'), 1)
         self.assertIn('Owner in recorded transfer', markup)
         self.assertIn('These recorded transfers do not establish a currently tradable pick', markup)
         self.assertIn('PICK-2024-R1-ORIG1', markup)
@@ -204,7 +204,7 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         self.assertNotIn(event['occurred_at'], normal)
         self.assertNotIn('source-linked roster-slot continuity', normal)
         self.assertIn('Exact event timestamp: ' + event['occurred_at'], markup)
-        self.assertIn('Recorded franchise attribution: source-linked roster-slot continuity', markup)
+        self.assertIn('Sleeper records link this event to the selected franchise.', markup)
         self.assertEqual(view, before)
         # Break the authoritative source-season link, retaining the source
         # event. Rendering must qualify franchise attribution, not credit a
@@ -223,7 +223,7 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         self.assertIn('This activity is recorded, but its link to this franchise is unconfirmed.', uncertain_normal)
         self.assertIn('Ownership changes do not backdate decisions to the current manager.', uncertain_normal)
         self.assertNotIn('franchise continuity unconfirmed', uncertain_normal)
-        self.assertIn('Recorded franchise attribution: franchise continuity unconfirmed', uncertain_markup)
+        self.assertIn('Sleeper records show the event. Its link to this franchise is unconfirmed.', uncertain_markup)
         self.assertIn('Exact event timestamp: ' + raw['occurred_at'], uncertain_markup)
         self.assertEqual(uncertain, uncertain_before)
         # Keep the original distinction between owner-observation clocks and

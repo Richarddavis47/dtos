@@ -1,7 +1,27 @@
-"""Shared readable Market provenance; raw generation IDs stay in disclosure."""
+"""Shared readable Market provenance."""
 from dataclasses import asdict, is_dataclass
 from html import escape
 from src.ui.customer_experience import readable_time
+
+
+def market_reference_format(value, details=None):
+    """Render the provider's recorded pricing format without a source identifier."""
+    details = details if isinstance(details, dict) else {}
+    labels = {
+        'fc:12:2qb:ppr': '12-team Superflex PPR reference',
+        'dp:2qb': 'DynastyProcess 2-QB reference',
+        'dp:1qb': 'DynastyProcess 1-QB reference',
+    }
+    if value in labels:
+        return labels[value]
+    lineup = {'dynasty_1qb': 'Dynasty 1-QB', 'dynasty_2qb': 'Dynasty 2-QB'}.get(value)
+    if lineup is None:
+        return 'Reference format not verified for display'
+    teams = details.get('num_teams')
+    ppr = details.get('ppr')
+    return ' '.join(part for part in (
+        f'{teams}-team' if type(teams) is int else '', lineup,
+        f'{ppr:g} PPR' if type(ppr) in (int, float) else '', 'reference') if part)
 
 
 def market_quote_clock_text(source, retrieved) -> str:
@@ -47,6 +67,5 @@ def market_fact_html(fact) -> str:
         'Evidence support and freshness; not recommendation or acceptance confidence.</p>'
         f'<p>{escape(str(row.get("warning") or ""))}</p>'
         f'{provider_times}'
-        f'<p>Source generation: <code>{escape(str(row.get("generation") or "Unavailable"))}</code></p>'
         '</details></div>'
     )

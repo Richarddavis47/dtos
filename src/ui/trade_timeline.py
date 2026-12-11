@@ -4,6 +4,7 @@ from html import escape
 from urllib.parse import quote
 import json
 from src.ui.customer_experience import readable_time
+from src.ui.market_facts import market_reference_format
 
 CSS = """<style>.trade-timeline{min-width:0;overflow-wrap:anywhere}.trade-timeline .timeline-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}.trade-timeline summary{cursor:pointer;padding:12px 0;min-height:44px}.trade-timeline summary:focus-visible,.trade-timeline a:focus-visible{outline:2px solid #86efac;outline-offset:3px}.trade-timeline .timeline-events{padding-left:20px}.trade-timeline li{margin:12px 0}.trade-timeline .timeline-asset{margin:12px 0}.trade-timeline .timeline-evidence{font-size:.88rem}.trade-timeline .timeline-evidence pre{white-space:pre-wrap;overflow-wrap:anywhere}.trade-timeline .timeline-link{display:inline-block;padding:8px 0}.trade-timeline .timeline-state{border-left:3px solid #86efac;padding-left:12px}</style>"""
 
@@ -32,7 +33,7 @@ def render_source_coverage(coverage):
 
 def render_production(rows, league, generation, transaction_id=''):
     def points(value):
-        return 'Unavailable' if value is None else f'{value:.2f}'
+        return 'No verified score' if value is None else f'{value:.2f}'
     cards = []
     for row in rows:
         observations = ''.join(f"<li>{r['season']} Week {r['week']} · {escape(r['role'])} · {points(r['points'])}{' · score conflict' if r['conflict'] else ''}</li>" for r in row['observed_weeks'])
@@ -42,7 +43,7 @@ def render_production(rows, league, generation, transaction_id=''):
         cards.append(f'''<article class="card"><h4>{escape(row['name'])} · {escape(row['recipient'])}</h4>
 <p><b>Known observed roster subtotal: {points(row['observed_roster_points'])}</b></p><p>Started: {points(row['started_points'])} · Explicit bench: {points(row['bench_points'])} · Unknown role: {points(row['unknown_role_points'])}</p>
 <p>{row['scored_observations']} scored / {row['membership_observations']} observed franchise-week memberships · {row['supported_starts']} supported starts · {row['unknown_role_observations']} unknown roles · {row['missing_score_observations']} missing/conflicted scores.</p>
-<p>{escape(row['scope'])}</p><p><b>Complete holding-period benefit: Unavailable.</b> {escape(row['limitation'])}</p>
+<p>{escape(row['scope'])}</p><p><b>Full holding-period benefit could not be calculated.</b> {escape(row['limitation'])}</p>
 <details><summary>Observed weeks and independent ownership intervals</summary><ul>{observations or '<li>No scored roster weeks admitted.</li>'}</ul><h5>Intervals · not a continuous ownership guarantee</h5><ul>{intervals or '<li>Ownership interval evidence unavailable.</li>'}</ul></details></article>''')
     return f'<section data-production-result data-trade="{escape(transaction_id, quote=True)}" data-league="{escape(league, quote=True)}" data-generation="{escape(generation, quote=True)}">' + (''.join(cards) or '<p>No supported recipient player-week scoring evidence is available.</p>') + '<p>Scores are Sleeper actual observations. Season totals, projections, current value and championships are separate; no causal trade credit is calculated.</p></section>'
 
@@ -51,7 +52,7 @@ def readable_trade_reference(reference, graph):
     reference = str(reference)
     resolved = graph.trade_reference(reference)
     action = ('<a class="ds-action" href="' + escape(resolved['url'], quote=True) + '">' + escape(resolved['label']) + '</a>') if resolved else '<p>Source reference · supported trade destination unavailable.</p>'
-    return action + '<details><summary>Source reference details</summary><code style="overflow-wrap:anywhere">' + escape(reference) + '</code></details>'
+    return action
 
 
 def _quote_age(seconds):
@@ -108,23 +109,25 @@ def _quote_card(row, label):
     def safe(value):
         return escape(str(value))
     identity = row.get('comparison_identity')
-    units = f"{identity[0].replace('_', ' ')} · {identity[1]}" if identity else 'Comparable units unavailable'
+    units = 'Price scale not verified'
+    if identity and identity[0] in {'canonical_market', 'external_market_normalized_index'}:
+        units = 'DTOS Market points'
+        if identity[1] == '0-1000':
+            units += ' on a scale from 0 to 1,000'
     contexts = []
     if identity:
         try:
             formats = json.loads(identity[2])
             for source in formats:
-                details = ', '.join(f"{key.replace('_', ' ')} {value}" for key, value in (source.get('details') or {}).items())
-                contexts.append(f"{source.get('provider')}: {source.get('format')} · {details}")
-        except (ValueError, TypeError, KeyError):
-            contexts.append('Source format unavailable')
+                contexts.append(f"{source.get('provider')} · " + market_reference_format(source.get('format'), source.get('details')))
+        except (ValueError, TypeError, AttributeError):
+            pass
     providers = row.get('provider_evidence') or (row.get('retained_observation') or {}).get('provider_evidence') or []
-    names = ', '.join(dict.fromkeys(str(p.get('provider') or 'Provider unavailable') for p in providers)) or 'No provider observation admitted'
-    raw = ''.join('<li>' + safe(p.get('provider')) + ' · raw source value: ' + safe(p.get('raw_value') if p.get('raw_value') is not None else 'Unavailable')
-                  + ' · quote observed: ' + safe(p.get('observed_at') or 'Unavailable') + '<pre>'
-                  + safe(json.dumps((p.get('metadata') or {}).get('comparison_semantics') or {}, sort_keys=True)) + '</pre></li>' for p in providers)
+    names = ', '.join(dict.fromkeys(str(p.get('provider') or 'Source not recorded') for p in providers)) or 'No price on an eligible basis'
+    raw = ''.join('<li>' + safe(p.get('provider') or 'Source not recorded') + ' · provider price '
+                  + safe(p['raw_value'] if p.get('raw_value') is not None else 'not recorded')
+                  + ' · observed ' + safe(readable_time(p.get('observed_at'))) + '</li>' for p in providers)
     value = 'No comparable value' if row.get('value') is None else str(row['value'])
-    version = row.get('normalization_version') or (row.get('retained_observation') or {}).get('normalization_version') or 'Unavailable'
     confidence = row.get('source_quote_confidence')
     if confidence is None:
         confidence = (row.get('retained_observation') or {}).get('source_confidence')
@@ -133,21 +136,23 @@ def _quote_card(row, label):
     # This legacy field can contain an event ID. Only the timestamp contract's
     # ISO representation establishes a retained attachment clock.
     attachment_time = canonical_utc_timestamp(attachment_reference) if isinstance(attachment_reference, str) and 'T' in attachment_reference else None
-    attachment = ('<p>Original retained attachment timestamp: ' + safe(attachment_time) + ' · separate from quote observation.</p>'
-                  if attachment_time else '<p>Legacy retained attachment reference: ' + safe(row['retained_attachment_at'])
-                  + ' · identifier, not a supported timestamp.</p>' if row.get('retained_attachment_at') else '')
+    attachment = ('<p>Saved assessment attached <time datetime="' + safe(attachment_time) + '">' + safe(readable_time(attachment_time)) + '</time>.</p>' if attachment_time
+                  else '<p>The saved attachment date could not be verified.</p>' if attachment_reference else '')
     status = ('Exact recorded observation' if row.get('match_state') == 'EXACT'
               else 'Dated estimate · not an exact trade-time quote' if row.get('value') is not None else 'Value withheld')
+    observed = readable_time(row.get('observed_at'))
+    exact = row.get('observed_at') if observed != 'Time not recorded' else None
+    observation = f'<time datetime="{safe(exact)}">{safe(observed)}</time>' if exact else safe(observed)
     age = ('<p>Quote age: ' + safe(_quote_age(row.get('quote_age_seconds')))
            + ' · oldest admitted provider observation.</p>') if row.get('value') is not None else ''
     return f'''<li class="timeline-quote"><h4>{safe(row.get('asset_name') or label)}</h4><p><b>{safe(value)}</b> · {safe(status)}</p>
 <p>Source: {safe(names)} · {safe(units)}</p>{age}<p>Quote observed: {safe(readable_time(row.get('observed_at')))}</p>
 <p>{safe(row.get('admission_reason') or 'No admitted quote; original trade time or source evidence is unavailable.')}</p>
 <details class="timeline-evidence"><summary>Source details and excluded observations</summary>
-<p>Source format: {safe('; '.join(contexts) or 'Unavailable')}. Provider format is not proof of exact historical league-format parity.</p>
-<p>Quote observed: {safe(row.get('observed_at') or 'Unavailable')} · Source knowledge: {safe(row.get('source_knowledge_at') or 'Unavailable')}</p>{attachment}
-<p>Normalization version: {safe(version)} · Comparison version: {safe(identity[3] if identity else 'Unavailable')}.</p><p>Comparison temporal confidence: {safe(row.get('temporal_confidence')) if row.get('value') is not None else 'Not eligible for comparison'} · Source observation confidence: {safe(confidence if confidence is not None else 'Unavailable')}. Ineligibility does not imply zero source confidence. Confidence is not a trade outcome probability.</p>
-<p>{safe(row.get('limitation') or '') if row.get('match_state') == 'DATED_ESTIMATE' else ''}</p><details><summary>Retained raw observations · excluded unless admitted above</summary><ul>{raw or '<li>No raw quote in available exact asset/context evidence.</li>'}</ul></details></details></li>'''
+<p>Source format: {safe(' · '.join(contexts) or 'Reference format not verified')}. Provider format is not proof of exact historical league-format parity.</p>
+<p>Quote observed {observation} · Source known to DTOS {safe(readable_time(row.get('source_knowledge_at')))}</p>{attachment}
+<p>Comparison temporal confidence: {safe(row.get('temporal_confidence')) if row.get('value') is not None else 'Not eligible for comparison'} · Source observation confidence: {safe(confidence if confidence is not None else 'Unavailable')}. Ineligibility does not imply zero source confidence. Confidence is not a trade outcome probability.</p>
+<p>{safe(row.get('limitation') or '') if row.get('match_state') == 'DATED_ESTIMATE' else ''}</p><details><summary>Saved provider quotes</summary><ul>{raw or '<li>No raw quote in available exact asset/context evidence.</li>'}</ul></details></details></li>'''
 
 
 def render_next_exchanges(model, origin_id):
@@ -188,7 +193,7 @@ def render_next_exchanges(model, origin_id):
 {''.join('<p>' + escape(reason) + '</p>' for reason in package['limitations'])}
 <p>Manager names are season observations, not verified trade-time decision-makers. This is an observed continuation; missing history may conceal other movements. No value or production is divided among package assets.</p>
 <a class="timeline-link" href="{escape(link, quote=True)}">Review the full later trade</a>
-<details><summary>Package source</summary><p>Source league: {escape(str(package['source_league_id']))} · Transaction: {escape(str(package['transaction_id']))} · Exact timestamp: {escape(package['occurred_at'])}</p></details>
+<details><summary>Package source</summary><p>Sleeper completed trade · recorded at <time datetime="{escape(package['occurred_at'])}">{escape(package['occurred_at'])}</time>.</p></details>
 </details></section>''')
     return '<section class="next-exchanges"><h3>Next observed exchanges</h3>' + ''.join(cards) + '</section>' if cards else ''
 
@@ -260,7 +265,7 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
     for movement in model.get("faab_movements") or ():
         amount = format(movement["amount"], "g")
         summary.append(
-            f"<li class='timeline-faab'><b>{safe(amount)} FAAB</b><div>{safe(movement['sent_by']['name'])} → {safe(movement['received_by']['name'])}</div><details><summary>FAAB source</summary><p>{safe(movement['provenance'])}</p><p>Source league: {safe(movement['source_league_id'])} · Transaction: {safe(movement['transaction_id'])}</p></details></li>"
+            f"<li class='timeline-faab'><b>{safe(amount)} FAAB</b><div>{safe(movement['sent_by']['name'])} → {safe(movement['received_by']['name'])}</div><details><summary>FAAB source</summary><p>{safe(movement['provenance'])}</p></details></li>"
         )
     package_policy = ("Individual retained quotes use their recorded basis. They do not certify historical "
                       "league-format parity, whole-package freshness or the quality of the decision.")
@@ -280,11 +285,11 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
     production = f'''<details class="card" data-trade="{href(dossier['transaction_id'])}" data-production-endpoint="{href(production_url)}" data-league="{href(model['league_id'])}" data-generation="{href(model.get('generation') or '')}"><summary>Supported production · recipient roster weeks and interval limits</summary><div data-production-content aria-live="polite">Open to retrieve existing scoring evidence. Complete holding-period benefit may remain unavailable.</div></details><script defer src="/static/js/history-production.js"></script>'''
     back_label = 'Back to original trade timeline' if return_url.startswith('/trades/history/') else 'Back to Home' if return_url == '/' else 'Back to transaction history'
     trade_date = readable_time(model.get('occurred_at'))
-    technical = [f"{k}: {v}" for k, v in dossier["source"].items()]
-    technical.append('Exact transaction timestamp: ' + str(model.get('occurred_at') or 'not recorded'))
+    precise_date = (f'<p>Exact transaction timestamp: {safe(model["occurred_at"])}</p>'
+                    if trade_date != 'Time not recorded' else '')
     return (
         CSS
-        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} player and pick assets have eligible individual pre-trade prices.</p><p>{safe(price_text)}</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Package compatibility check: {safe(str(evidence.get('reason') or 'Unavailable').replace('_', ' '))}. This does not certify whole-package freshness or historical league-format parity. Trade reference date: {safe(trade_date)}. Production, present Market value and later team outcomes are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary><p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}<pre>{safe(chr(10).join(technical))}</pre></details></section>'''
+        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} player and pick assets have eligible individual pre-trade prices.</p><p>{safe(price_text)}</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Trade reference date {safe(trade_date)}. Current prices and later lineup results are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary>{precise_date}<p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}</details></section>'''
     )
 
 

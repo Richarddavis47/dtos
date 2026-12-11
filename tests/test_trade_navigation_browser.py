@@ -78,7 +78,7 @@ class TradeNavigationBrowserTests(unittest.TestCase):
                 origin = next(team['team_name'] for team in fixture.workspace['teams']
                               if team['roster_id'] == pick['original_roster_id'])
                 card = page.locator('.tw-offer').filter(has_text=pick_label).filter(
-                    has_text=f'originally {origin} (#{pick["original_roster_id"]})').first
+                    has_text=f'original franchise: {origin}').first
                 card.get_by_role('button', name='Review trade', exact=False).click()
                 requests_before = len(requests)
                 comparison = page.get_by_text('Compare with your current draft', exact=True)
@@ -218,17 +218,18 @@ class TradeNavigationBrowserTests(unittest.TestCase):
             self.assertEqual(fixture.proposal(page)['sent'], ['player:a'])
             # Server-selected context after a legitimate league or session change.
             # Colliding roster/asset IDs cannot carry the preceding draft or locks.
-            for binding, league in (('same-account-new-league', 'second-league'),
-                                    ('other-authenticated-session', 'third-league')):
+            for binding, league, name in (('same-account-new-league', 'second-league', 'Second league'),
+                                          ('other-authenticated-session', 'third-league', 'Third league')):
                 data['workspace_context']['binding'] = binding
                 data['manager_context']['league_id'] = league
+                data['league_name'] = name
                 fixture.ready(page, '/trades/create?front_office=999')
                 saved = page.evaluate('key => JSON.parse(sessionStorage.getItem(key))',
                                       'dtos-trade-workspace:' + binding)
                 self.assertEqual(saved['currentProposal'], {'sent': [], 'received': [], 'partner': 0})
                 self.assertEqual(saved['protectedAssets'], [])
                 self.assertNotIn(league, page.locator('#trade-context').inner_text())
-                self.assertIn(league, page.locator('#trade-source-context-identity').text_content())
+                self.assertEqual(page.locator('#trade-source-context-identity').text_content(), 'Active league: ' + name)
             # An isolated browser session has no access to that tab's proposal.
         with fixture.page() as (page, requests):
             fixture.ready(page, '/trades/create')

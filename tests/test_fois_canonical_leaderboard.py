@@ -78,7 +78,7 @@ class CanonicalFOISLeaderboardTests(unittest.IsolatedAsyncioTestCase):
                 profile = client.get(f'/fois/gms/{unavailable[0].gm_id}?league_id=season-2026')
             self.assertEqual(profile.status_code, 200)
             self.assertIn('Not ranked — insufficient evidence', profile.text)
-            self.assertIn('League overall FOIS rank', profile.text)
+            self.assertIn('League grade rank', profile.text)
             self.assertNotIn('#1 of', profile.text)
 
     def setUp(self) -> None:

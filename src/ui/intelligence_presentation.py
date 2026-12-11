@@ -198,6 +198,16 @@ def historical_availability(progress: dict[str, Any] | None) -> str:
     return "; ".join(parts) or "Historical evidence is not yet available"
 
 
+def lineup_slot_label(slot: Any) -> str:
+    code = str(slot or '')
+    return {
+        'SUPER_FLEX': 'Superflex', 'SUPERFLEX': 'Superflex', 'SF': 'Superflex',
+        'REC_FLEX': 'WR / TE flex', 'WRRB_FLEX': 'WR / RB flex',
+        'IDP_FLEX': 'Defensive flex', 'DL_FLEX': 'Defensive line flex',
+        'DB_FLEX': 'Defensive back flex', 'BN': 'Bench', 'IR': 'Injured reserve',
+    }.get(code, code.replace('_', ' ') or 'Slot not recorded')
+
+
 def technical_details(rows: Iterable[tuple[str, Any]], *, summary: str = "Technical Details") -> str:
     items = "".join(
         f"<dt>{escape(str(label))}</dt><dd><code>{escape(available(value))}</code></dd>"

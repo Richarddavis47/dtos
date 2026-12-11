@@ -209,12 +209,13 @@ class HistoryPresentationTests(unittest.TestCase):
         response = client.get("/history")
         self.assertEqual(response.status_code, 200)
         html = response.text
-        self.assertIn("completed_with_pending", html)
-        self.assertIn("5/6 seasons", html)
+        self.assertIn("Completed with pending season", html)
+        self.assertNotIn("completed_with_pending", html)
+        self.assertIn("5 of 6 seasons checked", html)
         self.assertIn("(83%)", html)
         self.assertIn("2021, 2022, 2023, 2024, 2025", html)
         self.assertIn("2026", html)
-        self.assertIn("Foundation import:</b> Complete", html)
+        self.assertIn("First archive import</b> · Complete", html)
         self.assertNotIn("<b>complete</b> · 83%", html)
         self.assertEqual(status, before)
 
@@ -223,15 +224,15 @@ class HistoryPresentationTests(unittest.TestCase):
             status="completed", display_status="Completed", completed_steps=6,
             total_steps=6, percentage=100, pending_seasons=[], pending_reason=None,
         )
-        self.assertIn("6/6 seasons", self.client(complete)[0].get("/history").text)
+        self.assertIn("6 of 6 seasons checked", self.client(complete)[0].get("/history").text)
         running = progress_contract(
             status="running", display_status="Running", completed_steps=2,
             total_steps=6, percentage=33, pending_seasons=[], pending_reason=None,
             terminal=False,
         )
         html = self.client(running)[0].get("/history").text
-        self.assertIn("running", html)
-        self.assertIn("2/6 seasons", html)
+        self.assertIn("Running", html)
+        self.assertIn("2 of 6 seasons checked", html)
 
 
 class HistoricalInspectionContractTests(unittest.TestCase):

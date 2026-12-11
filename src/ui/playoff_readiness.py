@@ -2,11 +2,8 @@
 
 from html import escape
 
+from src.ui.intelligence_presentation import lineup_slot_label
 from src.ui.lineup_review import local_check_time
-
-
-def _slot(value):
-    return 'Superflex' if value in {'SUPER_FLEX', 'SUPERFLEX', 'SF'} else value
 
 
 def _list_starters(starters, *, submitted=False):
@@ -15,7 +12,7 @@ def _list_starters(starters, *, submitted=False):
         points = player.get('projection' if submitted else 'projected_points')
         reason = (player.get('participation_label') or player.get('availability_reason')) if submitted else None
         value = reason or (f'{points:.2f} pts' if points is not None else 'No verified projection')
-        rows.append(f'<li><b>{escape(_slot(player["slot"]))}</b> {escape(player["name"])}'
+        rows.append(f'<li><b>{escape(lineup_slot_label(player["slot"]))}</b> {escape(player["name"])}'
                     f'<small>{escape(value)}</small></li>')
     return '<ul class="home-playoff-starters">' + ''.join(rows) + '</ul>'
 
@@ -50,14 +47,18 @@ def render_playoff_readiness(view):
             if absence['actionable']:
                 action = f'Review Week {week} lineup'
                 risk += '<p>First game lock ' + local_check_time(absence['kickoff_deadline']) + '.</p>'
-        missing = list(dict.fromkeys(_slot(slot) for slot in optimal.get('unsupported_slots') or ()))
+        watch = view.get('conditional_watch')
+        if watch and not (absence or {}).get('actionable'):
+            risk += (f'<p class="home-playoff-risk"><b>Conditional watch</b> · {escape(watch["name"])} '
+                     f'at {escape(lineup_slot_label(watch["slot"]))}. Open the checklist to review the backup plan.</p>')
+        missing = list(dict.fromkeys(lineup_slot_label(slot) for slot in optimal.get('unsupported_slots') or ()))
         if missing:
             risk += '<p>No supported projected starter for ' + escape(', '.join(missing)) + '.</p>'
         elif not starters:
             reason = view['projection_reason'] or 'No projected starter assignments are prepared for this week.'
             risk += f'<p>{escape(reason)}</p>'
         if submitted and not absence:
-            unprojected = list(dict.fromkeys(_slot(player['slot']) for player in submitted
+            unprojected = list(dict.fromkeys(lineup_slot_label(player['slot']) for player in submitted
                                               if player['projection'] is None or player['participation_gap']))
             if unprojected:
                 risk += '<p>Submitted lineup needs a check at ' + escape(', '.join(unprojected)) + '.</p>'

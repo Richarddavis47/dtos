@@ -53,7 +53,7 @@ class PlayoffParticipantBrowserTests(unittest.TestCase):
             for width, height in [(320, 568), (375, 667), (390, 432), (390, 844), (1165, 800)]:
                 page.set_viewport_size({'width': width, 'height': height})
                 disclosure = self.browser_fixture.open(page, fixtures.ROOT)
-                disclosure.get_by_text('Complete holding-period benefit: Unavailable.', exact=False).first.wait_for()
+                disclosure.get_by_text('Full holding-period benefit could not be calculated.', exact=False).first.wait_for()
                 self.assertEqual(disclosure.get_attribute('data-loaded'), 'true')
                 details = disclosure.locator('details').filter(has_text='Observed weeks and independent ownership intervals').first
                 details.locator(':scope > summary').focus()

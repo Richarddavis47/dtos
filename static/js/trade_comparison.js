@@ -158,7 +158,11 @@
     const r = readCapital(record, scope);
     if (!r) { box.append(node('p', 'Recorded compatible pick inventory was not retained. Remaining totals are unknown; today’s inventory is not substituted.')); return box; }
     box.append(node('small', retained ? 'Recorded ownership · NOT REVALIDATED. No current inventory is substituted.' : 'Ownership recorded with this assessment. Only retained seasons and configured rounds are covered.'));
-    const label = k => `${k[0]} round ${k[1]} · Original franchise: ${r.names?.[String(k[2])] || k[2]}${k[2] === r.roster ? ' · Your own pick' : ' · Acquired franchise pick'} · Exact ${k[0]}-R${k[1]}-${k[2]}`;
+    const pickRow = k => {
+      const row = node('li', `${k[0]} round ${k[1]} · Original franchise: ${r.names?.[String(k[2])] || 'Name not recorded'}${k[2] === r.roster ? ' · Your own pick' : ' · Acquired franchise pick'}`);
+      row.dataset.assetId = `${k[0]}-R${k[1]}-${k[2]}`;
+      return row;
+    };
     const sent = keep ? [] : r.sent || [], received = keep ? [] : r.received || [];
     if (r.complete) {
       const after = r.before.filter(k => !sent.some(s => s.join(':') === k.join(':'))).concat(received);
@@ -172,13 +176,13 @@
       }
       const details = node('details'); details.append(node('summary', 'Exact owned picks · before and after'));
       for (const [title, rows] of [['Before', r.before], ['After', after]]) {
-        details.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(node('li', label(k))); details.append(list);
+        details.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(pickRow(k)); details.append(list);
       }
       box.append(details);
     } else box.append(node('p', r.reason || 'Complete inventory unavailable; remaining totals are unknown.'));
     const moves = node('details'); moves.append(node('summary', 'Exact picks sent and acquired'));
     for (const [title, rows] of [['Sent', sent], ['Acquired', received]]) {
-      moves.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(node('li', label(k)));
+      moves.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(pickRow(k));
       if (!rows.length) list.append(node('li', r.invalid ? 'Unverified movement' : 'None in this recorded exchange')); moves.append(list);
     }
     box.append(moves); return box;
@@ -274,7 +278,7 @@
       for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
         out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
         for (const item of entry.assets[side]) {
-          const row = node('li', item.label); row.append(node('small', 'Exact asset: ' + item.id)); list.append(row);
+          const row = node('li', item.label); row.dataset.assetId = item.id; list.append(row);
         }
         out.append(list);
       }
@@ -317,9 +321,9 @@
       if (!change) return;
       const before = rows[change.base], after = rows[change.revised];
       const section = node('section', null, 'tw-pick-change');
-      section.append(node('h4', 'What the added pick changed'),
-        node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ')
-          + change.item.label + ' · Exact asset ' + change.item.id));
+      const asset = node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ') + change.item.label);
+      asset.dataset.assetId = change.item.id;
+      section.append(node('h4', 'What the added pick changed'), asset);
       const a = before.summary, b = after.summary;
       if (rows.some(row => row.retained || row.context?.restored))
         return {state: 'stale', reason: 'At least one offer uses a saved evaluation that has not been revalidated.'};
@@ -399,7 +403,7 @@
         if (!result.supported) card.append(node('p', impact, 'tw-comparison-gain'));
         card.append(node('p', 'Depth in the recorded assessment: ' + customerText(summary.depth?.active || 'Backup impact unavailable.')),
           node('p', 'Draft picks spent: ' + (row.assets.sent.filter(a => a.kind === 'pick' || /^(?:\d{4}-R\d+-\d+|pick:\d{4}:\d+:\d+)$/.test(a.id))
-            .map(a => a.label + ' · ' + a.id).join(', ') || 'None in this offer.')));
+            .map(a => a.label).join(', ') || 'None in this offer.')));
         const custom = summary.mode === 'custom';
         card.append(node('p', price(custom ? summary.personal : summary.neutral, custom ? 'Custom DTOS' : 'Neutral Market')),
           node('p', 'Offer verdict: ' + summary.verdict),
@@ -418,7 +422,7 @@
         for (const [verb, current, other] of [['Add', after, before], ['Remove', before, after]]) {
           for (const item of current.assets[side].filter(item => !other.assets[side].some(previous => previous.id === item.id))) {
             const line = node('li', title + ' · ' + verb + ' ' + item.label);
-            line.append(node('small', 'Exact asset: ' + item.id)); list.append(line);
+            line.dataset.assetId = item.id; list.append(line);
           }
         }
       }

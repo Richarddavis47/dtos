@@ -177,7 +177,8 @@ class HomeNewsCorrectionsTests(unittest.TestCase):
         self.assertEqual(card["combined_total"], 1138)
         html = render_news(self.read())
         self.assertIn("Retained fallback", html)
-        self.assertIn("cached_fallback", html)
+        self.assertIn("Showing the last verified price", html)
+        self.assertNotIn("cached_fallback", html)
         self.assertIn("Provider update time unknown", html)
         self.assertIn("Retrieval timestamp:", html)
         self.assertIn(self.data["market_data"]["providers"]["FantasyCalc"]["13346"]["retrieved_at"], html)
@@ -194,7 +195,7 @@ class HomeNewsCorrectionsTests(unittest.TestCase):
         html = render_news(self.read())
         self.assertIn("Retained fallback", html)
         self.assertIn("2026-10-01", html)
-        self.assertIn("Freshness", html)
+        self.assertIn("Price evidence is old", html)
         pick = next(
             a for s in card["sides"] for a in s["received"] if a["kind"] == "pick"
         )

@@ -107,7 +107,7 @@ class PersonalCompatibilityRecoveryTests(unittest.TestCase):
         self.assertTrue(issue['can_remove'])
         state = self.state()
         self.assertFalse(state['personal_available'])
-        self.assertIn('Older producer', state['limitations'][0])
+        self.assertIn('1 saved asset needs a price or eligibility check', state['limitations'][0])
         self.assertEqual(self.saved(), saved)
         self.assertEqual({r['asset_id']: r['personal_value'] for r in state['rows']
                           if r['personal_value_available']}, {'player:4': 0})
@@ -178,6 +178,32 @@ class PersonalCompatibilityRecoveryTests(unittest.TestCase):
             self.assertEqual(restored['rows'][0]['market_value'], 0)
             self.assertTrue(restored['personal_available'])
         self.assertEqual(self.saved(), saved)
+
+    def test_prepared_sleeper_name_survives_filtered_cache_restart(self):
+        import json
+        from src.core.history_context.store import canonical_history_store
+        from src.core.relevant_players.service import apply_relevant_player_filter, prepare_ranking_player_names
+
+        self.initialize()
+        self.post('reorder', asset_id='player:2', to_position=1)
+        original = self.saved()
+        catalog = {'2': {'player_id': '2', 'full_name': 'Prepared Sleeper WR', 'position': 'WR'},
+                   '3': {'player_id': '99', 'full_name': 'Wrong exact ID', 'position': 'QB'}}
+        names = prepare_ranking_player_names(catalog)
+        self.assertEqual(names, {'2': ('Prepared Sleeper WR', 'WR')})
+        self.data['sleeper_ranking_names'] = names
+        apply_relevant_player_filter(self.data, {'member_ids': ['1', '3', '4', '5']})
+        restored = json.loads(json.dumps(self.data))
+        self.data.clear()
+        self.data.update(restored)
+        self.assertNotIn('2', self.data['players'])
+        self.market.rows.pop(1)
+        with patch.object(canonical_history_store, 'identity_for_provider_id', return_value=None):
+            issue = self.issue('player:2')
+        self.assertEqual(issue['label'], 'Prepared Sleeper WR')
+        self.assertEqual(issue['saved_rank'], 1)
+        self.assertIsNone(issue['market_value'])
+        self.assertEqual(self.saved(), original)
 
     def test_conflicting_sleeper_metadata_does_not_name_an_unresolved_player(self):
         from src.core.history_context.store import canonical_history_store

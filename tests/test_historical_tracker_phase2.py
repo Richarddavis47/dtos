@@ -354,7 +354,7 @@ class TrackerPhase2Tests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertIn('Known observed roster subtotal: 30.00', r.text)
         self.assertNotIn('170.00', r.text)
-        self.assertIn('Complete holding-period benefit: Unavailable', r.text)
+        self.assertIn('Full holding-period benefit could not be calculated', r.text)
 
     def test_partial_recipient_scores_roles_and_zero_are_distinct(self):
         facts = copy.deepcopy(self.fixture.sources[0])
@@ -402,9 +402,9 @@ class TrackerPhase2Tests(unittest.TestCase):
         d = g.trade_dossier(ROOT)
         body = render_timeline(g.trade_timeline(ROOT), d)
         self.assertIn('FantasyCalc', body)
-        self.assertIn('0-1000', body)
-        self.assertIn('Normalization version:', body)
-        self.assertIn('Source knowledge:', body)
+        self.assertIn('0 to 1,000', body)
+        self.assertNotIn('Normalization version:', body)
+        self.assertIn('Source known to DTOS', body)
         self.assertIn('Source observation confidence:', body)
         self.fixture.capture('player:12508', boundary, event=boundary, value=5000, semantics=False)
         g = self.graph()
@@ -414,7 +414,7 @@ class TrackerPhase2Tests(unittest.TestCase):
         self.assertIsNotNone(row['retained_observation'])
         self.assertIn('lacks compatible', row['admission_reason'])
         body = render_timeline(g.trade_timeline(ROOT), d)
-        self.assertIn('raw source value: 5000', body)
+        self.assertIn('provider price 5000', body)
         self.assertEqual(d['trade_time_intelligence']['side_totals'], {})
 
     def test_future_quote_is_visible_only_as_rejected_raw_evidence(self):

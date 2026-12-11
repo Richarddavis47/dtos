@@ -182,7 +182,8 @@ class FocusedPhoneInteractionTests(unittest.TestCase):
                 ).click()
                 detail = page.locator("#calculator-received [data-badge=protection]")
                 detail.locator("summary").click()
-                self.assertIn("player:x", detail.inner_text())
+                self.assertEqual(detail.get_attribute('data-asset-id'), 'player:x')
+                self.assertNotIn('player:x', detail.inner_text())
                 self.assertIn("incoming Trade For target", detail.inner_text())
                 self.assertLessEqual(
                     page.evaluate("document.documentElement.scrollWidth"), width + 1

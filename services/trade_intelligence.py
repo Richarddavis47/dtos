@@ -436,7 +436,7 @@ def evaluate_trade_request(
     received_ids = tuple(str(item) for item in payload.get("assets_received") or ())
     unknown = [item for item in (*sent_ids, *received_ids) if item not in assets]
     if unknown:
-        raise ValueError(f"Unknown trade assets: {', '.join(unknown)}")
+        raise ValueError("An asset is missing from this league’s trade list. Check your package and try again.")
     proposal = TradeProposal(active_id, partner_id, tuple(assets[item] for item in sent_ids), tuple(assets[item] for item in received_ids), str(payload.get("package_type") or "Manual"))
     if context.get('mode') == 'custom':
         missing_personal = tuple(item for item in (*sent_ids, *received_ids)
@@ -1385,7 +1385,7 @@ def assist_trade_request(data: dict[str, Any], payload: dict[str, Any]) -> dict[
         repair_diagnostics['budget_reached'] = evaluation_count >= funnel.budget
         no_path = no_cheaper_reason(funnel, repair_diagnostics)
         if missing_candidates:
-            no_path += ' Missing prices: ' + ', '.join(f'{by_id[i].label} ({i})' for i in sorted(missing_candidates)) + '.'
+            no_path += ' Missing prices: ' + ', '.join(by_id[i].label for i in sorted(missing_candidates)) + '.'
     if _trade_search_boundary(data) != boundary:
         raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during adjustment. Refresh and try again.')
     return _with_lineup_details(data, {

@@ -6,6 +6,7 @@ from src.core.explanations import (
     Availability as A, EvidenceContext, EvidenceItem, EvidenceKind as K,
     Explanation, Statement,
 )
+from src.ui.market_facts import market_reference_format
 
 
 def _build(subject, family, league_id, scope, rows, conclusion, *, limits=(), advanced=()):
@@ -100,7 +101,8 @@ def market_explanation(detail, trend, *, league_id):
             for field, label in (('provider', 'Provider catalogue entry'), ('market_format', 'Provider format'),
                                  ('source_updated_at', 'Provider update time'), ('retrieved_at', 'Retrieval time')):
                 if provider.get(field) is not None:
-                    rows.append(row(f'provider.{index}.{field}', label, provider[field], 'provider metadata', K.SOURCE))
+                    value = market_reference_format(provider[field], provider.get('format_details')) if field == 'market_format' else provider[field]
+                    rows.append(row(f'provider.{index}.{field}', label, value, 'provider metadata', K.SOURCE))
     # Never promote generic rank or result-list position into a global rank.
     limits = []
     if trend.get('current_qualification'):
@@ -127,19 +129,22 @@ def market_explanation(detail, trend, *, league_id):
         advanced=[('MOVEMENT_NOT_CAUSE', 'An observed trend does not by itself establish why the price changed.', 'trend')] if comparable else [])
 
 
-def pick_explanation(pick, market, *, league_id):
+def pick_explanation(pick, market, *, league_id, franchise_names=None):
     if pick.get('league_id') not in (None, league_id):
         raise ValueError('Pick explanation league mismatch')
     quote = market.get('quote') or {}
+    names = franchise_names or {}
+    market_basis = {'generic_round': 'Generic round price', 'exact_slot': 'Exact slot price',
+                    'projected_range': 'Estimated tier price'}.get(quote.get('pick_type'))
     rows = [row('year', 'Draft year', pick.get('year', pick.get('season')), 'year', K.SOURCE),
             row('round', 'Round', pick.get('round'), 'round', K.SOURCE),
-            row('original', 'Original franchise', pick.get('original_roster_id'), 'franchise identity', K.SOURCE),
-            row('owner', 'Current owner', pick.get('current_owner_id', pick.get('owner_id')), 'franchise identity', K.SOURCE),
+            row('original', 'Original franchise', names.get(str(pick.get('original_roster_id'))), 'franchise name', K.SOURCE),
+            row('owner', 'Current owner', names.get(str(pick.get('current_owner_id', pick.get('owner_id')))), 'franchise name', K.SOURCE),
             row('price', 'Pick acquisition price', market.get('normalized_market_price'), 'normalized Market 0–1000'),
-            row('quote', 'Market quote concept', quote.get('pick_type'), 'quoted asset concept', K.SOURCE),
+            row('quote', 'What the price measures', market_basis, 'quoted asset concept', K.SOURCE),
             row('provider', 'Market provider', quote.get('provider'), 'provider identity', K.SOURCE),
-            row('range', 'Original-franchise projected range', pick.get('projected_range')),
-            row('confidence', 'Range confidence, not pick quality', pick.get('projected_range_confidence')),
+            row('range', 'Original franchise’s estimated tier', str(pick.get('projected_range') or 'Unknown').title()),
+            row('confidence', 'Confidence in the estimate', str(pick.get('projected_range_confidence') or 'Unknown').title()),
             row('slot', 'Established exact slot', pick.get('exact_slot') if pick.get('exact_slot_established') is True else None, 'draft slot')]
     limits = []
     if market.get('normalized_market_price') is None:
@@ -153,12 +158,26 @@ def pick_explanation(pick, market, *, league_id):
                   ('QUOTE_CONCEPT_SCOPE', 'A generic Market quote is not an Early/Mid/Late forecast.', 'quote')])
 
 
-def pick_history_explanation(dossier, *, league_id):
-    rows = [row('identity', 'Historical pick identity', dossier['pick_id'], 'pick identity', K.SOURCE),
-            row('original', 'Original franchise', dossier.get('original_franchise_id'), 'franchise identity', K.SOURCE),
-            row('chain', 'Retained ownership chain', ' → '.join(dossier.get('owner_chain') or []) or None,
-                'chronological franchise identities', K.SOURCE),
-            row('reconciliation', 'Historical reconciliation', dossier.get('reconciliation_status'))]
+def pick_reconciliation_label(status):
+    return {
+        'current_source_transition_unresolved': 'The link to the current holder could not be verified',
+        'uncertain_chronology': 'Some transfers could not be put in date order',
+        'ownership_chain_gap': 'Some ownership transfers are missing',
+        'verified': 'Supported ownership history',
+        'no_historical_events': 'No past ownership events are recorded',
+    }.get(status, 'The available records do not establish an ownership history')
+
+
+def pick_history_explanation(dossier, *, league_id, franchise_names):
+    original_id = dossier.get('original_franchise_id')
+    original = dossier.get('original_franchise_season_label') or franchise_names.get(original_id)
+    chain = [franchise_names.get(key) or 'Team name not recorded' for key in dossier.get('owner_chain') or ()]
+    year, round_number = dossier.get('season'), dossier.get('round')
+    identity = f'{year} Round {round_number}' if year and round_number else None
+    rows = [row('identity', 'Historical pick', identity, 'draft year and round', K.SOURCE),
+            row('original', 'Original franchise', original, 'franchise name', K.SOURCE),
+            row('chain', 'Recorded holders', ' → '.join(chain) or None, 'franchise names', K.SOURCE),
+            row('reconciliation', 'Ownership history', pick_reconciliation_label(dossier.get('reconciliation_status')))]
     limits = [('OWNERSHIP_CHAIN_GAP', 'The retained ownership chain has missing transfer links; it is not a complete history.', 'chain')] if dossier.get('ownership_chain_gaps') else []
     return _build('Pick history explained', 'pick_history', league_id, dossier['pick_id'], rows,
         ('HISTORICAL_OWNERSHIP', 'Historical transfers remain historical; a return to an earlier owner is retained.'), limits=limits)

@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 
-from src.core.history_context.store import CanonicalHistoryStore, canonical_history_store
-from src.core.relevant_players import apply_relevant_player_filter
+from src.core.history_context.store import canonical_history_store
+from src.core.relevant_players.service import apply_relevant_player_filter, prepare_ranking_player_names
 from tests import test_personal_rankings_partial as controls
 from tests import test_personal_trade_browser as existing
 from tools.validation.browser_runtime import launch_chromium
@@ -40,9 +40,11 @@ class PartialCustomBrowserTests(unittest.TestCase):
                             page.goto('http://testserver/account/my-dtos')
                             page.locator('[data-asset-id="player:a"] .personal-values').wait_for()
                             self.assertIn('Personal 250', page.locator('[data-asset-id="player:a"] .personal-values').inner_text())
-                            self.assertIn('depends on missing prices', page.locator('[data-asset-id="player:c"] .personal-values').inner_text())
+                            self.assertIn('Personal price pending', page.locator('[data-asset-id="player:c"] .personal-values').inner_text())
                             dependence = 'Missing Market prices elsewhere in your saved order'
-                            self.assertTrue(page.locator('[data-asset-id="player:c"]').get_by_text(dependence, exact=False).is_visible())
+                            blocked_row = page.locator('[data-asset-id="player:c"]')
+                            blocked_row.locator('summary').click()
+                            self.assertTrue(blocked_row.get_by_text(dependence, exact=False).is_visible())
                             self.assertIn('6 saved assets', page.locator('#personal-warnings').inner_text())
                             disclosure = page.locator('#personal-compatibility-summary')
                             disclosure.focus()
@@ -179,14 +181,13 @@ class PartialCustomBrowserTests(unittest.TestCase):
                         fixture.missing()
                         self.assertEqual(trade.editor.post('preferences', asset_id='player:e', preferences={'protect': True}).status_code, 200)
                         saved = fixture.f.document()
-                        retained = CanonicalHistoryStore()
-                        data['normalized_players'] = {'b': {'dtos_id': 'b', 'name': 'Known Sleeper Player',
-                            'position': 'QB', 'provider_ids': {'Sleeper': 'b'}}}
-                        retained.update_current(data['league']['league_id'], data)
+                        data['sleeper_ranking_names'] = prepare_ranking_player_names({
+                            'b': {'player_id': 'b', 'full_name': 'Known Sleeper Player', 'position': 'QB'}})
+                        data['sleeper_ranking_names'] = json.loads(json.dumps(data['sleeper_ranking_names']))
                         apply_relevant_player_filter(data, {'member_ids': [p for p in data['players'] if p != 'b']})
                         trade.editor.market.data = deepcopy(data)
                         trade.editor.market.rows = [row for row in trade.editor.market.rows if row['asset_id'] != 'player:b']
-                        with patch.object(canonical_history_store, 'identity_for_provider_id', wraps=retained.identity_for_provider_id):
+                        with patch.object(canonical_history_store, 'identity_for_provider_id', return_value=None):
                             page, records, errors = helper.page(browser, trade, width, height)
                             helper.choose_package(page)
                             pricing = page.locator('.tw-custom-pricing')

@@ -464,6 +464,10 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 from src.core.intelligence.lineup_absence import review_absence
                 side['absence'] = review_absence(data, side, snapshot, strength, week=week, observed_at=observed_at,
                                                 retained_projection=retained, now=now)
+                if not side['absence'] and not side['empty_slots'] and week == current:
+                    from src.core.intelligence.lineup_fallback import read_fallback
+                    side['fallback'] = read_fallback(data, side, snapshot, strength, week=week,
+                                                     observed_at=observed_at, retained_projection=retained, now=now)
             groups['own'] = [side]
             break
         side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
@@ -546,6 +550,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
               "generation": prepared.get("semantic_generation") if compatible else None,
               "projection_generation": (snapshot or {}).get("horizon_generation"),
               "observed_at": prepared.get("observed_at") if compatible else None,
+              "week_observed_at": evidence.get("observed_at"),
+              "week_projection_prepared_at": (snapshot or {}).get("generated_at"),
               "period": "historical" if historical else "current" if week == current else "future",
               "round_weeks": component, "round_complete": bool(component) and completed >= max(component),
               "opponents_locked": locked, "methodology": METHOD, "bracket_labels": bracket_labels,

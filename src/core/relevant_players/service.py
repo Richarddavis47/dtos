@@ -15,6 +15,29 @@ class RelevantPlayerStore(Protocol):
 
 RELEVANT_PLAYER_SCHEMA_VERSION = "1.0"
 FREE_AGENT_LIMIT = 150
+_MAX_RANKING_NAMES = 8192
+_RANKING_POSITIONS = {'QB', 'RB', 'WR', 'TE'}
+
+
+def prepare_ranking_player_names(players: dict) -> dict[str, tuple[str, str]]:
+    """Keep exact public identity for saved rankings outside the priced list."""
+    names = {}
+    if not isinstance(players, dict):
+        return names
+    for key, row in players.items():
+        player_id = str(key)
+        if (not player_id or len(player_id) > 32 or not isinstance(row, dict)
+                or any(str(row[field]) != player_id for field in ('id', 'player_id') if row.get(field) is not None)):
+            continue
+        position = row.get('position')
+        name = str(row.get('full_name') or row.get('name') or ' '.join(
+            str(row.get(field) or '') for field in ('first_name', 'last_name'))).strip()
+        if position not in _RANKING_POSITIONS or not 0 < len(name) <= 120 or name.casefold() in {player_id.casefold(), 'unknown', 'unavailable'}:
+            continue
+        names[player_id] = (name, position)
+        if len(names) == _MAX_RANKING_NAMES:
+            break
+    return names
 
 
 def apply_relevant_player_filter(

@@ -22,6 +22,7 @@ class MatchupsPhoneBrowserTests(unittest.TestCase):
         import dtos_app
         f = phone_fixture(self)
         data = f.data
+        data['season_matchups']['weeks']['2']['observed_at'] = '2026-09-16T13:00:00Z'
         for t in data['teams']:
             t['team_name'] = 'A long franchise identity with full readable text ' + str(t['roster_id'])
             t['official_standing_rank'] = t['roster_id']
@@ -78,6 +79,10 @@ class MatchupsPhoneBrowserTests(unittest.TestCase):
                         back.click()
                         self.assertTrue(page.url.endswith('/matchups/2?week=2'))
                         self.no_overflow(page,width)
+                        sources = page.get_by_text('Source and coverage', exact=True).locator('..')
+                        expect(sources).to_contain_text('DTOS retrieved this week’s matchup records from Sleeper on Sep 16, 2026')
+                        expect(sources).not_to_contain_text('Projection generation')
+                        expect(sources).not_to_contain_text(f.reader.snapshot()['horizon_generation'])
                         page.get_by_role('link',name='All Week 2 matchups',exact=True).click()
                         page.get_by_role('link',name='Next week',exact=True).click()
                         self.assertTrue(page.url.endswith('/matchups?week=3'))

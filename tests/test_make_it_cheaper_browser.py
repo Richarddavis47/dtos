@@ -67,7 +67,7 @@ class CheaperRepairBrowserTests(unittest.TestCase):
                 pick = next(a for t in self.workspace['teams'] for a in t['assets'] if a['asset_id'] == '2027-R4-1')
                 origin = next(t['team_name'] for t in self.workspace['teams'] if t['roster_id'] == pick['original_roster_id'])
                 card = page.locator('.tw-offer').filter(has_text=pick.get('raw_label') or pick['label']).filter(
-                    has_text=f'originally {origin} (#{pick["original_roster_id"]})').first
+                    has_text=f'original franchise: {origin}').first
                 card.wait_for()
                 self.assertEqual(self.proposal(page), original)
                 self.assertEqual(self.responses[-1]['search_evidence']['evaluated'], 2)
@@ -103,9 +103,10 @@ class CheaperRepairBrowserTests(unittest.TestCase):
             page.get_by_text('No lower-cost construction', exact=False).wait_for()
             self.assertIn('Shop anchor', page.locator('#trade-result').inner_text())
             self.assertEqual(self.proposal(page), original)
-            page.get_by_text('Technical search details', exact=True).click()
-            self.assertIn('prune_reason_counts', page.locator('#trade-result').inner_text())
-            self.assertIn('CONSTRUCTIONS_EXHAUSTED', page.locator('#trade-result').inner_text())
+            page.get_by_text('What this search checked', exact=True).click()
+            self.assertIn('Fully evaluated offers: 0', page.locator('#trade-result').inner_text())
+            self.assertNotIn('CONSTRUCTIONS_EXHAUSTED', page.locator('#trade-result').inner_text())
+            self.assertEqual('CONSTRUCTIONS_EXHAUSTED', self.responses[-1]['search_evidence']['repair_stop_reason'])
             self.assertEqual(self.responses[-1]['count'], 0)
             self.assertEqual(self.responses[-1]['search_evidence']['full_evaluations'], 0)
             self.assertEqual(requests[-1][1]['origin_asset_id'], 'daniels')

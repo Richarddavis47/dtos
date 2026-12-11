@@ -85,7 +85,7 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
                     response = []
                     page.on('response', lambda r: response.append(r.status) if r.url.endswith('/history-production.js') else None)
                     disclosure = self.open(page, trade)
-                    disclosure.get_by_text('Complete holding-period benefit: Unavailable.', exact=False).first.wait_for()
+                    disclosure.get_by_text('Full holding-period benefit could not be calculated.', exact=False).first.wait_for()
                     self.assertIn(200, response)
                     self.assertEqual(disclosure.get_attribute('data-loaded'), 'true')
                     self.assertNotIn('Open to retrieve', disclosure.inner_text())
@@ -119,7 +119,7 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
             page.goto('http://fixture/trades/history/' + fixtures.FAAB)
             page.go_back()
             page.locator('details[data-production-endpoint] summary').click()
-            page.get_by_text('Complete holding-period benefit: Unavailable.', exact=False).first.wait_for()
+            page.get_by_text('Full holding-period benefit could not be calculated.', exact=False).first.wait_for()
             browser.close()
         target = Path('.validation/history-final-source')
         target.mkdir(parents=True, exist_ok=True)
@@ -144,14 +144,14 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
                 retry.focus()
                 self.assertNotEqual(retry.evaluate('(e)=>getComputedStyle(e).outlineStyle'), 'none')
                 retry.press('Enter')
-                disclosure.get_by_text('Complete holding-period benefit: Unavailable.', exact=False).first.wait_for()
+                disclosure.get_by_text('Full holding-period benefit could not be calculated.', exact=False).first.wait_for()
             browser.close()
 
     def test_no_scores_zero_unknown_role_missing_and_conflicting_scores(self):
         with patch.object(data_platform, 'warehouse', SnapshotWarehouse()), sync_playwright() as pw:
             browser, page = self.browser(pw)
             for starters, points, expected in [('absent', 0, 'Unknown role: 0.00'), ([], 0, 'Explicit bench: 0.00'),
-                                               (['13346'], None, 'Started: Unavailable'), (['13346'], 10, 'Started: 10.00')]:
+                                               (['13346'], None, 'Started: No verified score'), (['13346'], 10, 'Started: 10.00')]:
                 self.fixture.scores(starters, points)
                 disclosure = self.open(page, '1414718106177122304')
                 disclosure.get_by_text(expected, exact=False).first.wait_for()
@@ -162,7 +162,7 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
             disclosure = self.open(page, '1414718106177122304')
             disclosure.get_by_text('Observed weeks and independent ownership intervals', exact=True).first.click()
             disclosure.get_by_text('score conflict', exact=False).first.wait_for()
-            self.assertIn('Known observed roster subtotal: Unavailable', disclosure.inner_text())
+            self.assertIn('Known observed roster subtotal: No verified score', disclosure.inner_text())
             facts['matchups'] = {}
             self.fixture.publish(facts)
             disclosure = self.open(page, '1414718106177122304')
@@ -185,7 +185,7 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
             self.assertIn('Trade context changed', disclosure.inner_text())
             self.behavior = None
             disclosure = self.open(page, fixtures.FAAB)
-            disclosure.get_by_text('Complete holding-period benefit: Unavailable.', exact=False).first.wait_for()
+            disclosure.get_by_text('Full holding-period benefit could not be calculated.', exact=False).first.wait_for()
             self.assertEqual(disclosure.get_attribute('data-trade'), fixtures.FAAB)
             self.assertEqual(page.locator('.timeline-faab').count(), 1)
             self.behavior = 'pending'

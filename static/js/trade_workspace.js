@@ -106,11 +106,13 @@
   const goalOrigin = () => goalOverridden() ? 'Temporary override for this workflow' : savedGoalOrigin;
   const targetId = () => flow === 'shop' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
   const targetOwner = id => workspace.teams.find(t => t.assets.some(a => a.asset_id === id));
-  function searchLabel(run) {
+  function searchContext(run) {
     const goal = run ? (goalLabels[run.goal] || 'Goal not recorded') : 'Goal not recorded';
-    return 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
-      + (run?.target ? ' · Target: ' + run.label + ' · Exact asset: ' + run.target : '')
-      + (run?.partner ? ' · Partner: ' + run.partnerLabel : '');
+    const caption = node('p', 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
+      + (run?.target ? ' · Target: ' + run.label : '')
+      + (run?.partner ? ' · Partner: ' + run.partnerLabel : ''), 'tw-search-context');
+    if (run?.target) caption.dataset.targetAssetId = run.target;
+    return caption;
   }
   let balanceFeedback = null;
   let searchFeedback = null;
@@ -161,6 +163,8 @@
   const team = id => workspace?.teams.find(t => t.roster_id === Number(id));
   const asset = id => workspace?.teams.flatMap(t => t.assets).find(a => a.asset_id === id);
   const label = a => a.raw_label || a.label;
+  const assetName = id => label(asset(id) || {}) || 'Asset name not recorded';
+  const franchiseName = id => team(id)?.team_name || 'Name not recorded';
   const partner = () => selected.partner;
   const setPartner = id => { selected.partner = Number(id); el('trade-partner').value = flow === 'shop' ? (session.shopSearchPartner ? String(session.shopSearchPartner) : '') : Number(id) ? String(id) : ''; };
   const storageKey = () => 'dtos-trade-workspace:' + workspace.workspace_context.binding;
@@ -277,8 +281,8 @@
   function protectionFacts(ids) {
     return ids.map(id => {
       const a = asset(id);
-      const original = a?.kind === 'pick' ? ` · ${a.season} round ${a.round} · Original franchise: ${team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'}` : '';
-      return {id, label: (a ? label(a) : id) + original};
+      const original = a?.kind === 'pick' ? ` · ${a.season} round ${a.round} · Original franchise: ${franchiseName(a.original_roster_id)}` : '';
+      return {id, label: assetName(id) + original};
     });
   }
   function appliedProtections(out, facts) {
@@ -287,7 +291,9 @@
     section.append(node('h4', 'Outgoing protections applied'));
     if (!Array.isArray(facts)) section.append(node('p', 'This earlier search did not retain its exact protection settings. No new restrictions are inferred.'));
     else if (!facts.length) section.append(node('p', 'No outgoing asset protections were applied to this search.'));
-    else for (const row of facts) section.append(node('p', row.label), node('small', 'Exact asset: ' + row.id));
+    else for (const row of facts) {
+      const item = node('p', row.label); item.dataset.assetId = row.id; section.append(item);
+    }
     section.append(node('small', 'Protections limit outgoing assets; they do not explain a trade’s verdict.'));
     out.append(section);
   }
@@ -296,7 +302,7 @@
     const selectedId = picker.value, protectedIds = session.recommendationProtectedAssets;
     picker.replaceChildren(new Option('Choose an owned asset', ''));
     for (const row of protectionFacts((team(active)?.assets || []).map(a => a.asset_id).filter(id => !protectedIds.includes(id)))) {
-      picker.append(new Option(row.label + ' · ' + row.id, row.id));
+      picker.append(new Option(row.label, row.id));
     }
     if (Array.from(picker.options).some(o => o.value === selectedId)) picker.value = selectedId;
     picker.disabled = busy;
@@ -305,10 +311,10 @@
     el('recommendation-protection-selection').hidden = !protectedIds.length;
     const list = el('recommendation-protection-list'); list.replaceChildren();
     for (const row of protectionFacts(protectedIds)) {
-      const item = node('li'), remove = node('button', 'Remove protection'); remove.type = 'button'; remove.disabled = busy;
+      const item = node('li'), remove = node('button', 'Remove protection'); item.dataset.assetId = row.id; remove.type = 'button'; remove.disabled = busy;
       remove.setAttribute('aria-label', 'Remove protection for ' + row.label); remove.dataset.protectedAsset = row.id;
       remove.onclick = () => { if (busy) return; session.recommendationProtectedAssets = protectedIds.filter(id => id !== row.id); positionChanged(false); picker.focus({preventScroll: true}); };
-      item.append(node('span', row.label), node('small', 'Exact asset: ' + row.id), remove); list.append(item);
+      item.append(node('span', row.label), remove); list.append(item);
     }
     el('recommendation-protection-clear').hidden = !protectedIds.length;
     el('recommendation-protection-clear').disabled = busy;
@@ -320,7 +326,7 @@
     const prior = flow === 'recommended' ? session.recommendedSearch : session.targetedSearch?.workflow === flow ? session.targetedSearch : null;
     out.replaceChildren(); panel.hidden = !prior;
     if (!prior) return;
-    out.append(node('p', searchLabel(prior.context), 'tw-search-context'));
+    out.append(searchContext(prior.context));
     if (flow === 'recommended') out.append(node('p', `Earlier search: ${prior.position || 'all positions'} · ${prior.type || 'all'} opportunities. ${prior.count} offers in the saved result; up to eight offer contexts retained for review.`));
     if (targeted) out.append(node('p', `${prior.count} offers from the previous search.`));
     appliedProtections(out, prior.protections);
@@ -387,7 +393,7 @@
     const detail = node('details', null, 'ds-badge-detail'); detail.dataset.badge = 'protection';
     detail.dataset.assetId = id;
     const title = session.protectedAssets.includes(id) ? 'Exact protected asset' : session.excludedAssets.includes(id) ? 'Excluded exact asset' : id === session.requiredOutgoingAsset ? 'Required outgoing Shop asset' : 'Required incoming Trade For target';
-    detail.append(node('summary', '🔒 ' + title), node('p', label(asset(id) || {label:id}) + ' · ' + id + ': ' + meanings.join(' ')));
+    detail.append(node('summary', '🔒 ' + title), node('p', assetName(id) + '. ' + meanings.join(' ')));
     return detail;
   }
   function identity(a, insideAction = false) {
@@ -429,7 +435,7 @@
     for (const a of pickerAssets(assets)) {
       const name = pickerGroup(a);
       if (name !== previous) { group = node('optgroup'); group.label = name; select.append(group); previous = name; }
-      const option = node('option', label(a) + (a.kind === 'pick' ? ' · ' + a.season + ' Round ' + a.round + ' · Originally ' + (team(a.original_roster_id)?.team_name || a.original_roster_id) : '') + ' · Market ' + displayMarket(a.trade_value));
+      const option = node('option', label(a) + (a.kind === 'pick' ? ' · ' + a.season + ' Round ' + a.round + ' · Originally ' + franchiseName(a.original_roster_id) : '') + ' · Market ' + displayMarket(a.trade_value));
       option.value = a.asset_id; group.append(option);
     }
   }
@@ -468,12 +474,18 @@
     if (a.market_fact) {
       const f = a.market_fact;
       details.append(node('p', f.unavailability_reason || `${f.freshness} · ${f.evidence_coverage.join(', ')} · Evidence confidence ${f.confidence}/100`),
-        node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Source as of ' + f.source_updated_at : 'Source timestamp unavailable'} · Retrieved ${f.retrieved_at || 'unavailable'}`),
-        node('p', 'Source generation: ' + f.generation));
+        node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Provider updated ' + f.source_updated_at : 'Provider update time unknown'}${f.retrieved_at ? ' · DTOS retrieved ' + f.retrieved_at : ''}`));
       details.dataset.marketGeneration = f.generation;
     } else {
-      details.append(node('p', `Original franchise: ${a.original_roster_id} · Current owner: ${team(a.current_owner_id)?.team_name || 'Unavailable'} · Projected range: ${a.projected_range || 'Unknown'} · Range confidence: ${a.projected_range_confidence || 'Unavailable'}`));
-      details.append(node('pre', JSON.stringify(a.pick_market_evidence || {availability: 'unavailable', reason: 'No supported pick Market evidence'}, null, 2)));
+      const original = team(a.original_roster_id)?.team_name;
+      const owner = team(a.current_owner_id)?.team_name;
+      const quote = a.pick_market_evidence?.quote;
+      details.append(node('p', [label(a), original && 'Originally ' + original, owner && 'Held by ' + owner].filter(Boolean).join(' · ')),
+        node('p', a.pick_tier_label || 'Draft position could not be verified.'),
+        node('p', a.pick_price_label || (quote?.provider ? 'Price from ' + quote.provider : 'No compatible Market price for this pick.')));
+      if (quote?.source_updated_at || quote?.retrieved_at) details.append(node('small',
+        [quote.source_updated_at ? 'Provider updated ' + quote.source_updated_at : 'Provider update time unknown',
+          quote.retrieved_at && 'DTOS retrieved ' + quote.retrieved_at].filter(Boolean).join(' · ')));
     }
     details.style.overflowWrap = 'anywhere'; details.style.minWidth = '0';
     return details;
@@ -541,7 +553,7 @@
     if (el('recommendation-position-clear')) el('recommendation-position-clear').disabled = busy;
     paintSearchProtections();
     const sourceIdentity = el('trade-source-context-identity');
-    if (sourceIdentity) sourceIdentity.textContent = `League ID: ${workspace.manager_context.league_id}`;
+    if (sourceIdentity) sourceIdentity.textContent = `Active league: ${leagueLabel}`;
     for (const id of ['shop-preference','shop-protected']) if (el(id)) el(id).disabled = busy;
     if (el('shop-position')) el('shop-position').disabled = busy || el('shop-preference').value !== 'position_need';
     el('trade-run').disabled = busy || !selected.sent.length || !selected.received.length;
@@ -847,7 +859,7 @@
           const row = asset(id);
           const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
             ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
-          customGauge.append(node('p', `${row?.label || id}: ${reason}`));
+          customGauge.append(node('p', `${assetName(id)}: ${reason}`));
         }
         if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
         else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
@@ -858,7 +870,9 @@
     if (locks.length) {
       const details = node('details', null, 'ds-badge-detail'); details.dataset.badge = 'protection-summary';
       details.append(node('summary', '🔒 Exact protections: ' + locks.length));
-      for (const id of locks) details.append(lockDetail(id).querySelector('p'));
+      for (const id of locks) {
+        const item = lockDetail(id).querySelector('p'); item.dataset.assetId = id; details.append(item);
+      }
       box.append(details);
     }
     if (selected.sent.some(id => session.protectedAssets.includes(id)) || [...selected.sent, ...selected.received].some(id => session.excludedAssets.includes(id))) box.append(node('p', 'Protected-asset conflict: remove the protected asset from this offer or explicitly release its lock.', 'tw-error'));
@@ -869,11 +883,11 @@
         const a = asset(id), row = node('div', null, 'tw-calculator-asset');
         const owner = workspace.teams.find(t => t.assets.some(item => item.asset_id === id));
         const identity = node('span', null, 'tw-calculator-identity');
-        identity.append(node('b', a ? label(a) : 'Ownership unavailable'), node('small', [a?.kind === 'pick' ? 'Originally ' + (team(a.original_roster_id)?.team_name || 'franchise #' + a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
+        identity.append(node('b', assetName(id)), node('small', [a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
         if (a?.kind === 'pick') identity.append(node('small',
-          [a.exact_slot || 'Exact pick ' + a.asset_id, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
+          [a.exact_slot, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
         row.append(identity);
-        const remove = node('button', 'Remove'); remove.type = 'button'; remove.disabled = busy; remove.setAttribute('aria-label', 'Remove ' + (a ? label(a) : id) + ' from calculator'); remove.onclick = () => toggle(which, id); row.append(remove); const protection = lockDetail(id); if (protection) row.append(protection); list.append(row);
+        const remove = node('button', 'Remove'); remove.type = 'button'; remove.disabled = busy; remove.setAttribute('aria-label', 'Remove ' + assetName(id) + ' from calculator'); remove.onclick = () => toggle(which, id); row.append(remove); const protection = lockDetail(id); if (protection) row.append(protection); list.append(row);
         const evidence = marketEvidence(a); if (evidence) list.append(evidence);
         if (which === 'received' && a) {
           const keep = node('button', session.requiredIncomingAsset === id ? 'Release incoming target' : 'Keep incoming target'); keep.type = 'button'; keep.disabled = busy; keep.onclick = () => { if (busy) return; session.requiredIncomingAsset = session.requiredIncomingAsset === id ? null : id; changed(); }; list.append(keep);
@@ -909,7 +923,7 @@
         const error = new Error('Market or projection evidence refreshed during this search. Your proposal and exact protections are unchanged. Try again when the refresh settles.');
         error.code = code; throw error;
       }
-      const error = new Error(d?.message || (typeof d === 'string' ? d : "DTOS couldn't complete this evaluation. Your proposal is still intact."));
+      const error = new Error((typeof d?.message === 'string' ? d.message : "DTOS couldn't complete this evaluation. Your proposal is still intact."));
       error.code = code;
       if (d?.recovery_url === '/account/my-dtos#personal-compatibility') error.personalRecovery = true;
       throw error;
@@ -1220,10 +1234,10 @@
         const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
         const pick = a?.kind === 'pick' ? [
           a.season + ' round ' + a.round,
-          'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
+          'Original franchise: ' + franchiseName(a.original_roster_id),
           fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
         ] : [];
-        const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
+        const shown = [assetName(id), ...pick].filter(Boolean).join(' · ');
         return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
       });
     }
@@ -1308,7 +1322,7 @@
           }
           feedback.textContent = 'Saved. ';
           const link = node('a', 'Open Trade shortlist'); link.href = '/front-offices/shortlist'; feedback.append(link);
-        } catch (error) { feedback.textContent = error.message; button.disabled = false; }
+        } catch (error) { feedback.textContent = error instanceof TypeError ? 'Could not connect. Try saving this offer again.' : error.message; button.disabled = false; }
         return;
       }
       if (!window.DTOSOfferComparison.sameScope(snapshot, comparisonScope()) || !comparison.add(snapshot, button))
@@ -1524,7 +1538,7 @@
       out.append(node('p', 'Earlier analysis strategy: ' + (context?.identity?.strategy || 'Use supported competitive window') + ' · Counterparty at assessment: ' + (context?.identity?.counterparty || 'Unavailable')));
       try {
         const [, sent, received] = JSON.parse(context?.identity?.package || 'null');
-        const names = ids => ids.map(id => asset(id) ? label(asset(id)) : id + ' (saved exact identity; display name unavailable)').join(' + ') || 'None';
+        const names = ids => ids.map(assetName).join(' + ') || 'None';
         if (Array.isArray(sent) && Array.isArray(received)) out.append(node('p', 'Earlier you send: ' + names(sent)), node('p', 'Earlier you receive: ' + names(received)));
       } catch (_) { out.append(node('p', 'Earlier exact package identities unavailable in retained context.')); }
     }
@@ -1565,7 +1579,8 @@
     for (const warning of e.personal_preference_warnings || []) out.append(node('p', warning + '. Your manually entered offer was not altered.', 'tw-drawback'));
     if (!retained) for (const conflict of e.personal_preference_conflicts || []) {
       if (conflict.kind !== 'protect') continue;
-      const override = node('button', session.overrideSavedProtections.includes(conflict.asset_id) ? 'Restore saved protection for ' + label(asset(conflict.asset_id) || {label: conflict.asset_id}) : 'Allow ' + label(asset(conflict.asset_id) || {label: conflict.asset_id}) + ' in suggestions for this trade only');
+      const name = assetName(conflict.asset_id);
+      const override = node('button', session.overrideSavedProtections.includes(conflict.asset_id) ? 'Restore saved protection for ' + name : 'Allow ' + name + ' in suggestions for this trade only');
       override.type = 'button'; override.onclick = () => {
         if (busy) return;
         if (session.overrideSavedProtections.includes(conflict.asset_id)) session.overrideSavedProtections = session.overrideSavedProtections.filter(id => id !== conflict.asset_id);
@@ -1657,7 +1672,24 @@
       const strategy = e.dimensions?.strategic_fit?.[which];
       if (strategy) {
         const detail = node('details'); detail.append(node('summary', title + ' depth and roster space'));
-        for (const reason of verified === false ? [] : strategy.reason_codes || []) detail.append(node('p', reason.replaceAll('_', ' ')));
+        const effects = {CURRENT_LINEUP_UPGRADE: 'Projected starting points rise for the selected week.',
+          CURRENT_LINEUP_DOWNGRADE: 'Projected starting points fall for the selected week.',
+          NEXT_N_UPGRADE: 'Projected starting points rise over the next supported weeks.',
+          NEXT_N_DOWNGRADE: 'Projected starting points fall over the next supported weeks.',
+          ROS_UPGRADE: 'Projected starting points rise over the remaining regular-season weeks.',
+          ROS_DOWNGRADE: 'Projected starting points fall over the remaining regular-season weeks.',
+          PLAYOFF_WINDOW_UPGRADE: 'Projected starting points rise during the supported playoff weeks.',
+          PLAYOFF_WINDOW_DOWNGRADE: 'Projected starting points fall during the supported playoff weeks.',
+          MIXED_WEEKLY_DEPTH_EFFECTS: 'The effect on backup options varies by week.',
+          DEPTH_GAIN: 'The team gains projected points from eligible backups.',
+          DEPTH_LOSS: 'The team loses projected points from eligible backups.',
+          FUTURE_CAPITAL_RECEIVED: 'The team receives draft picks.',
+          FUTURE_CAPITAL_SENT: 'The team sends draft picks.',
+          ROSTER_SPOT_COST: 'The team may need to make room on the roster.',
+          PARTIAL_PROJECTION_EVIDENCE: 'Some lineup projections could not be verified.'};
+        for (const reason of verified === false ? [] : strategy.reason_codes || []) {
+          if (effects[reason]) detail.append(node('p', effects[reason]));
+        }
         const reserves = reserveEvidence?.reserve_quality_by_week || strategy.reserve_quality_by_week || {};
         if (Object.keys(reserves).length) {
           detail.append(node('p', retained ? 'Previous useful replacement production · NOT REVALIDATED' : 'Useful replacement production'));
@@ -1691,7 +1723,7 @@
       if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));
       for (const ref of partnerHistory.references || []) {
         if (/^\/trades\/history\/TRADE-[a-zA-Z0-9_-]+$/.test(ref.url || '')) {
-          const link = node('a', `Original trade · ${ref.season || 'season unavailable'} · ${ref.transaction_id}`, 'ds-action');
+          const link = node('a', `Original trade · ${ref.season || 'season unavailable'}`, 'ds-action');
           link.href = ref.url; const item = node('p'); item.append(link); detail.append(item);
         }
       }
@@ -1709,7 +1741,7 @@
           let provenance;
           if (evidence) {
             detail.append(node('p', (retained ? 'Previous ' + phase.toLowerCase() + ' evidence (not current)' : phase) + ': ' + (evidence.conclusion_state || 'unavailable') + ' · Projection evidence ' + (evidence.projection_freshness || ['Unavailable']).join(', ')));
-            provenance = sourceProvenance(evidence, e.provenance);
+            provenance = sourceProvenance(evidence);
             detail.append(provenance.summary);
           }
           for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from backup options.' : ' — availability uncertain.')));
@@ -1737,9 +1769,11 @@
     if (e.major_limitations?.length) out.append(node('h4', 'Evidence limitations'), node('p', e.major_limitations.join(', ').replaceAll('_', ' ')));
     if (context) {
       const detail = node('details'); detail.append(node('summary', 'Assessment source & strategy context'));
-      detail.append(node('p', 'Assessment strategy: ' + (context.identity?.strategy || 'Use supported competitive window')),
-        node('p', 'Counterparty at assessment: ' + (context.identity?.counterparty || 'Unavailable')),
-        node('pre', JSON.stringify({identity: context.identity, provenance: e.provenance || null}, null, 2)));
+      const goals = {WIN_NOW: 'Win Now', REBUILD: 'Rebuild', RETOOL: 'Retool', BALANCED: 'Balanced'};
+      const strategy = goals[String(context.identity?.strategy || '').toUpperCase()];
+      const partnerAtAssessment = team(context.identity?.counterparty)?.name;
+      detail.append(node('p', 'Goal for this assessment: ' + (strategy || 'Use the team’s supported outlook')));
+      if (partnerAtAssessment) detail.append(node('p', 'Trade partner at assessment: ' + partnerAtAssessment));
       out.append(detail);
     }
   }
@@ -1756,7 +1790,7 @@
     if (!states.size || [...states].some(value => !['fresh','aging','stale'].includes(value))) parts.push(parts.length ? 'other update times are not verified' : 'Projection update times are not verified');
     return parts.join('; ');
   }
-  function sourceProvenance(evidence, identity) {
+  function sourceProvenance(evidence) {
     // Presentation only: canonical qualification remains authoritative.
     const original = [...new Set((evidence.source_observations || []).map(String))];
     const valid = original.map(t => /(?:Z|[+-]\d{2}:\d{2})$/.test(t) ? Date.parse(t) : NaN).filter(t => Number.isFinite(t) && t <= Date.now()).sort((a,b) => a-b);
@@ -1772,12 +1806,10 @@
     const detail = node('details', '', 'diagnostic-source-provenance');
     detail.append(node('summary', 'Detailed source provenance'), node('p', 'Original source observations; retrieval and refresh attempts do not reset source age. Fresh before 1 hour; Aging from 1 hour; Stale from 6 hours.'));
     const scroll = node('div'); scroll.style.cssText = 'max-height:24rem;overflow:auto;overflow-wrap:anywhere'; scroll.tabIndex = 0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-label','Complete source observations');
-    const list = node('ul'); for (const stamp of original) list.append(node('li',stamp));
-    scroll.append(original.length ? list : node('p','Source observation times unavailable.')); detail.append(scroll);
-    const technical = node('details'); technical.append(node('summary','Source identity and qualifications'));
-    const {source_observations, ...qualification} = evidence;
-    const facts = node('pre', JSON.stringify({source_identity: identity || 'Unavailable', ...qualification}, null, 2)); facts.style.cssText = 'max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere';
-    technical.append(facts); detail.append(technical);
+    const list = node('ul'); for (const stamp of original) if (Number.isFinite(Date.parse(stamp))) list.append(node('li',stamp));
+    scroll.append(list.children.length ? list : node('p','No source observation times could be verified.')); detail.append(scroll);
+    detail.append(node('p', 'Sleeper projection evidence.'));
+    for (const limitation of evidence.limitations || []) detail.append(node('p', limitation));
     return {summary, detail};
   }
   function focusResult() {
@@ -1983,7 +2015,7 @@
     rememberPreview(row, context);
     const out = el('trade-result'); out.hidden = false; out.replaceChildren(node('h3', 'Trade review'));
     delete out.dataset.assessment;
-    const names = ids => ids.map(id => label(asset(id) || {label: id})).join(' + ') || 'None';
+    const names = ids => ids.map(assetName).join(' + ') || 'None';
     const comparison = node('details');
     comparison.append(node('summary', 'Compare with your current draft'));
     comparison.append(node('p', 'Original: ' + names(original.sent) + ' → ' + names(original.received)),
@@ -2009,7 +2041,7 @@
     const m = balance[name] || {}, compatible = Boolean(balance.market_generation) && balance.market_generation === workspace.calculator_generation;
     const full = compatible && [m.sent?.total, m.received?.total, m.absolute_gap].every(value => typeof value === 'number' && Number.isFinite(value)) && m.availability !== 'partial' && m.availability !== 'unavailable';
     const shown = balance.display?.[name] || {};
-    const side = name => !compatible ? 'Unavailable · publication context not established' : m[name]?.total != null ? shown[name] ?? displayMarket(m[name].total) : m[name]?.known_subtotal != null ? 'Incomplete · known subtotal ' + displayMarket(m[name].known_subtotal) : 'Unavailable';
+    const side = name => !compatible ? 'Comparison needs matching Market prices' : m[name]?.total != null ? shown[name] ?? displayMarket(m[name].total) : m[name]?.known_subtotal != null ? 'Incomplete · known subtotal ' + displayMarket(m[name].known_subtotal) : 'Unavailable';
     return {sent: side('sent'), received: side('received'), gap: full ? shown.gap ?? displayMarket(m.absolute_gap) : 'Unavailable · incomplete comparison'};
   }
   function balanceOfferCard(row, preview, context) {
@@ -2024,7 +2056,7 @@
     card.append(node('p', `${balance?.valuation_context?.startsWith('Custom') ? 'Your personal valuation' : 'Current Market'}: You send ${shown.sent} / You receive ${shown.received}. Difference: ${shown.gap}.`, 'tw-offer-market'));
     const original = preview ? session.originalProposal || selected : selected;
     const changes = (before, after, side) => {
-      const names = ids => ids.slice(0, 2).map(id => label(asset(id) || {label:id})).join(' + ') + (ids.length > 2 ? ' + ' + (ids.length - 2) + ' more' : '');
+      const names = ids => ids.slice(0, 2).map(assetName).join(' + ') + (ids.length > 2 ? ' + ' + (ids.length - 2) + ' more' : '');
       const added = after.filter(id => !before.includes(id)), removed = before.filter(id => !after.includes(id));
       return [added.length ? 'Add ' + names(added) + ' to ' + side : '', removed.length ? 'Remove ' + names(removed) + ' from ' + side : ''].filter(Boolean).join('; ');
     };
@@ -2082,16 +2114,16 @@
   function packageText(ids, presented, retained = false) {
     return ids.map(id => {
       const original = presented?.find(row => row.asset_id === id), current = retained ? null : asset(id);
-      const name = original?.label || (current ? label(current) : id + (retained ? ' (recorded identity)' : ''));
+      const name = original?.label || (current ? label(current) : 'Asset name not recorded');
       if (retained) {
         if (original?.kind !== 'pick') return name;
         return name + ' · ' + (original.year || 'Year not recorded') + ' round ' + (original.round || 'not recorded')
-          + ' · original franchise #' + (original.original_franchise || 'not recorded') + (original.pick_tier_label || original.exact_slot ? ' · At assessment: ' + [original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
+          + (original.pick_tier_label || original.exact_slot ? ' · At assessment: ' + [original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
       }
       if (current?.kind !== 'pick') return name;
-      const origin = team(current.original_roster_id)?.team_name || 'Franchise ' + current.original_roster_id;
+      const origin = franchiseName(current.original_roster_id);
       const captured = original?.pick_tier_label ? original : current;
-      return [name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')',
+      return [name + ' · original franchise: ' + origin,
         captured.exact_slot, captured.pick_tier_label, captured.pick_price_label].filter(Boolean).join(' · ');
     }).join(' + ') || 'None';
   }
@@ -2244,7 +2276,6 @@
       for (const risk of [...(e.major_risks || []), ...(e.major_limitations || [])]) sources.append(node('p', risk.replaceAll('_', ' ')));
     }
     if (decision.evidence_next_action) sources.append(node('p', decision.evidence_next_action));
-    if (e.provenance?.evaluation_id) sources.append(node('small', 'Assessment: ' + e.provenance.evaluation_id));
     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
     const actions = node('div', null, 'tw-review-actions'); addComparisonControl(actions, row, context);
     addComparisonControl(actions, row, context, true);
@@ -2276,7 +2307,7 @@
     if (blocker) {
       const conflict = node('section', null, 'tw-conflict');
       conflict.append(node('h4', blocker === body ? 'Exact constraint conflict' : 'Evaluated package blocker'));
-      for (const id of blocker.blocking_asset_ids || []) conflict.append(node('p', 'Blocking asset: ' + label(asset(id) || {label: id}) + ' · ' + id));
+      for (const id of blocker.blocking_asset_ids || []) conflict.append(node('p', 'Blocking asset: ' + assetName(id)));
       if (blocker.conflict_explanation) conflict.append(node('p', blocker.conflict_explanation));
       else if (blocker.blocking_asset_ids?.length) conflict.append(node('p', 'These exact locks conflict with the required trade objective.'));
       if (blocker.smallest_optional_relaxation) conflict.append(node('p', 'Optional change: ' + blocker.smallest_optional_relaxation));
@@ -2288,10 +2319,10 @@
       for (const row of body.near_misses) {
         const p = row.proposal;
         if (!p || !row.evaluation) continue; // A near miss must be an assessed package.
-        const names = (presented, ids) => presented?.length ? presented.map(a => a.label).join(' + ') : (ids || []).map(id => label(asset(id) || {label: id})).join(' + ');
+        const names = (presented, ids) => presented?.length ? presented.map(a => a.label).join(' + ') : (ids || []).map(assetName).join(' + ');
         detail.append(node('p', names(row.proposal_presentation?.send, p.assets_sent) + ' → ' + names(row.proposal_presentation?.receive, p.assets_received)),
           node('p', row.conflict_explanation || row.blocker_type + ': ' + (row.blockers || []).join(', ').replaceAll('_', ' ')));
-        for (const id of row.blocking_asset_ids || []) detail.append(node('p', 'Blocking asset: ' + label(asset(id) || {label: id}) + ' · ' + id));
+        for (const id of row.blocking_asset_ids || []) detail.append(node('p', 'Blocking asset: ' + assetName(id)));
         if (row.smallest_optional_relaxation) detail.append(node('p', (row.blocker_type === 'MISSING REQUIRED EVIDENCE' ? 'Evidence limit: ' : row.blocker_type === 'ANALYSIS GOAL REQUIRED' ? 'Analysis choice: ' : 'Optional change: ') + row.smallest_optional_relaxation));
         detail.append(node('p', 'Other franchise: ' + (team(p.partner_roster_id)?.team_name || 'selected counterparty')));
         const diagnosed = decisionPresentation(row.evaluation);
@@ -2331,7 +2362,18 @@
       detail.append(node('small', 'Categories overlap. These are recorded evaluation gaps, not proof that Sleeper lacks the data. Availability, reserve and manager-history qualifications are recorded separately; changing a pick cannot supply missing projections.'));
       out.append(detail);
     }
-    if (body.search_evidence) { const detail = node('details'); detail.append(node('summary', 'Technical search details'), node('pre', JSON.stringify(body.search_evidence, null, 2))); out.append(detail); }
+    const searched = body.search_evidence;
+    if (searched) {
+      const detail = node('details'); detail.append(node('summary', 'What this search checked'));
+      for (const [key, label] of [['constructed', 'Packages considered'], ['full_evaluations', 'Fully evaluated offers'], ['projection_weeks_read', 'Projection weeks used']]) {
+        if (Number.isInteger(searched[key])) detail.append(node('p', label + ': ' + searched[key]));
+      }
+      if (searched.repair_stop_reason === 'CONSTRUCTIONS_EXHAUSTED') {
+        detail.append(node('p', 'The search tried all packages it could build within the selected terms.'));
+      }
+      if (searched.budget_reached) detail.append(node('p', 'This search reached its limit before checking every possible offer.'));
+      out.append(detail);
+    }
   }
   const expandedTradeIdeas = new WeakMap();
   function appendRankedOffers(out, rows, originalOrder = rows) {
@@ -2377,7 +2419,7 @@
     offers(body, isBalance, search);
     if (search) {
       el('recommendation-previous').hidden = true;
-      el('trade-result').prepend(node('p', searchLabel(search), 'tw-search-context'));
+      el('trade-result').prepend(searchContext(search));
     }
   }
   function offers(body, isBalance, search) {
@@ -2497,7 +2539,7 @@
     const requestPayload = {...payload(), ...extra};
     const search = path === 'generate' ? {goal: requestPayload.strategy || '', origin: goalOrigin(),
       target: requestPayload.asset_id || null, partner: requestPayload.recommendation_partner || null,
-      partnerLabel: team(requestPayload.recommendation_partner)?.team_name, label: asset(requestPayload.asset_id) ? label(asset(requestPayload.asset_id)) : requestPayload.asset_id} : null;
+      partnerLabel: team(requestPayload.recommendation_partner)?.team_name, label: assetName(requestPayload.asset_id)} : null;
     if (path === 'generate') el('trade-results-home').after(el('trade-result'));
     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
@@ -2537,7 +2579,7 @@
       }
       if (path === 'balance') balanceStatus(body.results?.length ? 'Balancing options ready. Preview before adopting.' : body.other_trade_ideas?.length ? 'No supported target-preserving option. Other trade ideas are separate below; your offer is unchanged.' : 'No balancing options returned. Your offer is unchanged.', started, startedRun);
       if (['generate', 'evaluate', 'assist', 'alternatives', 'compare'].includes(path) && el('trade-search-readiness')) {
-        el('trade-search-readiness').textContent = 'Capacity check passed for this completed operation. Review the result and its evidence below.';
+        el('trade-search-readiness').textContent = 'Review the result and its supporting details below.';
         el('trade-search-readiness').dataset.state = 'ready';
       }
       if (path === 'generate') searchStatus(completedOffers.some(qualifiedOffer) ? 'Trade options ready. Search complete; review the qualified offers before adopting.' : 'Search complete. No qualified recommendations; any alternatives keep their own limitations.', 'complete', started, startedRun);
@@ -2565,7 +2607,7 @@
         showOffers(body, path === 'balance', context);
       }
     } catch (error) { if (started === revision) {
-      const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : path === 'balance' && error instanceof TypeError ? 'Balancing could not connect. Your offer is unchanged. Try again.' : error.message;
+      const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : error instanceof TypeError ? 'Could not connect. Your offer is unchanged. Try again.' : error.message;
       if (path === 'balance') balanceStatus(feedback, started, startedRun);
       const capacityDeferred = error.code === 'trade_capacity_deferred';
       if (capacityDeferred && el('trade-search-readiness')) {
@@ -2828,7 +2870,7 @@
       for (const owner of data.teams.filter(t => (t.roster_id === active) === (flow === 'shop'))) {
         const group = node('optgroup'); group.label = owner.team_name;
         for (const a of pickerAssets(owner.assets)) {
-          const text = a.kind === 'pick' ? label(a) + ' · Original roster ' + a.original_roster_id + ' · ' + a.asset_id : label(a);
+          const text = a.kind === 'pick' ? label(a) + ' · Original franchise: ' + franchiseName(a.original_roster_id) : label(a);
           const option = node('option', text); option.value = a.asset_id; group.append(option);
         }
         picker.append(group);
@@ -3006,8 +3048,8 @@
     syncLocks(); el('trade-find').hidden = flow === 'create'; persist(); paint();
     if (data.projection_evidence) latestEvidence.projection_generation = data.projection_evidence.generation;
     if (el('trade-search-readiness') && data.search_readiness) {
-      const capacityText = {ready: 'Search capacity ready.', deferred: 'Search paused for capacity; retry shortly.', unknown: 'Capacity unverified; retry shortly.'};
-      el('trade-search-readiness').textContent = [data.lineup_preparation?.state === 'prepared' ? 'Projections prepared.' : 'Team-impact projections needed. Neutral Market works.', capacityText[data.search_readiness.state] || data.search_readiness.message].filter(Boolean).join(' ');
+      const capacityText = {ready: 'You can start a search.', deferred: 'DTOS is busy preparing league data. Try the search again shortly.', unknown: 'DTOS will check whether it can start a search when you select Generate.'};
+      el('trade-search-readiness').textContent = [data.lineup_preparation?.state === 'prepared' ? 'Lineup projections are ready.' : 'Lineup projections are still needed to estimate points. You can compare Market prices.', capacityText[data.search_readiness.state] || data.search_readiness.message].filter(Boolean).join(' ');
       el('trade-search-readiness').dataset.state = data.search_readiness.state;
     }
     if (flow === 'recommended') searchStatus(data.search_readiness && data.search_readiness.state !== 'ready' ? 'Search capacity is temporarily unconfirmed. Generate rechecks it before searching eligible teams; no search has run.' : 'Choose Generate to search eligible teams; choosing a goal is optional.', data.search_readiness && data.search_readiness.state !== 'ready' ? 'deferred' : 'ready');

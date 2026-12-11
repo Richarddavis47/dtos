@@ -53,7 +53,7 @@ class AssetExplanationTests(unittest.TestCase):
         view = pick_explanation(pick, market, league_id='A')
         html = explanation_panel(view)
         self.assertNotIn('1.03', html)
-        self.assertIn('UNKNOWN', html)
+        self.assertIn('Unknown', html)
         self.assertIn('not whether the pick is good or bad', html)
         for _ in range(100):
             self.assertEqual(explanation_panel(pick_explanation(pick, market, league_id='A')), html)
@@ -61,8 +61,9 @@ class AssetExplanationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pick_explanation(pick, market, league_id='B')
         history = pick_history_explanation(dict(pick_id='p', owner_chain=['A', 'B', 'A'],
-            ownership_chain_gaps=['missing-transfer']), league_id='A')
-        self.assertIn('A → B → A', explanation_panel(history))
+            ownership_chain_gaps=['missing-transfer']), league_id='A',
+            franchise_names={'A': 'Original team', 'B': 'Trade partner'})
+        self.assertIn('Original team → Trade partner → Original team', explanation_panel(history))
         self.assertIn('missing transfer links', explanation_panel(history))
 
 

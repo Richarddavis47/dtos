@@ -4,6 +4,7 @@ from html import escape
 from services.matchup_season import number, remaining_regular_opponents
 from services.season_performance import season_performance
 from services.standings import playoff_position, standings_order
+from src.ui.customer_experience import readable_time
 from src.ui.intelligence_presentation import league_is_preseason, record_evidence
 
 
@@ -116,8 +117,8 @@ def season_panel(data, roster_id, *, compact=False):
                'Repeated games or median matchups do not add another scoring observation. '
                'Recent scoring describes results, not future roster strength. '
                + (view['reason'] or '')
-               + ' Week observations: ' + '; '.join(f"Week {r['week']}: {r['observed_at'] or 'Unknown retrieval time'}" + (' (retained)' if r['retained'] else '') for r in view['weeks'] + [item for item in view['recent'] if item.get('postseason')])
-               + f" Publication retrieved: {view['observed_at'] or 'Unknown'}. Generation: {view['generation'] or 'Unknown'}.")
+               + ' Week observations: ' + '; '.join(f"Week {r['week']}: {readable_time(r['observed_at'])}" + (' (retained)' if r['retained'] else '') for r in view['weeks'] + [item for item in view['recent'] if item.get('postseason')])
+               + f" Sleeper results retrieved: {readable_time(view['observed_at'])}.")
     short = (f"{points(view['average'])} pts/week" if view['average'] is not None else 'Scoring unavailable')
     if view['missing'] or view['recent_reason'] or any(r['points'] is None for r in view['recent']):
         short += ' · partial'

@@ -76,7 +76,7 @@ class CalculatorBalanceFeedbackBrowserTests(unittest.TestCase):
                 self.assertEqual(self.fixture.state(page)['currentProposal'], original)
                 text = page.locator('#calculator-balance-status').inner_text()
                 self.assertNotIn('Finding balancing options', text)
-                self.assertIn('timed out' if outcome == 'timeout' else 'No balancing' if outcome == 'empty' else 'unavailable' if outcome == 'error' else 'could not connect', text)
+                self.assertIn('timed out' if outcome == 'timeout' else 'No balancing' if outcome == 'empty' else 'unavailable' if outcome == 'error' else 'Could not connect', text)
 
     def test_changed_intent_cancels_pending_balance_and_old_response_cannot_restore_it(self):
         for intent in ('partner', 'strategy', 'navigate', 'build_own'):

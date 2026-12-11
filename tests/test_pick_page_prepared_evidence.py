@@ -47,9 +47,10 @@ class PickPagePreparedEvidenceTests(unittest.TestCase):
         html = self.render(self.data())
         self.assertIn('Market price: 414', html)
         self.assertIn('FantasyCalc', html)
-        self.assertIn('generic_round', html)
-        self.assertIn('Projected range: UNKNOWN', html)
-        self.assertIn('Exact slot: Unavailable', html)
+        self.assertIn('FantasyCalc generic round price', html)
+        self.assertNotIn('generic_round', html)
+        self.assertIn('Projected range: Unknown', html)
+        self.assertIn('Exact slot: No confirmed slot', html)
         self.assertIn('href="/teams/1">Original', html)
         self.assertIn('href="/teams/2">Owner', html)
         self.assertNotIn('Dynasty Value', html)
@@ -59,7 +60,7 @@ class PickPagePreparedEvidenceTests(unittest.TestCase):
         data = self.data()
         data['market_data'] = {}
         html = self.render(data)
-        self.assertIn('Market price: Unavailable', html)
+        self.assertIn('Market price: No compatible price', html)
         self.assertNotIn('Market price: 0', html)
 
     def test_foreign_prepared_owner_cannot_override_active_ledger(self):
@@ -125,6 +126,6 @@ class PickPagePreparedEvidenceTests(unittest.TestCase):
                 self.assertEqual(pages[0], pages[2])
                 self.assertNotEqual(pages[0], pages[1])
                 self.assertIn('Market price: 414', pages[0])
-                self.assertIn('Market price: Unavailable', pages[1])
+                self.assertIn('Market price: No compatible price', pages[1])
                 self.assertIn('Other original', pages[1])
                 self.assertNotIn('Other original', pages[2])

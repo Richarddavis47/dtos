@@ -94,8 +94,10 @@ class CapitalBrowserTests(unittest.TestCase):
                         )
                         self.assertIn("own firsts", box.inner_text())
                         box.locator("summary").first.press("Enter")
-                        self.assertIn("2028-R1-3", box.inner_text())
-                        self.assertIn("2028-R1-1", box.inner_text())
+                        for exact_pick in ("2028-R1-3", "2028-R1-1"):
+                            self.assertTrue(box.locator(f'[data-asset-id="{exact_pick}"]').first.is_visible())
+                            self.assertNotIn(exact_pick, box.inner_text())
+                        self.assertIn('Original franchise:', box.inner_text())
                         page.locator("#trade-result > .tw-compare-add").click()
                         control.evaluate(page, helper, "c")
                         page.locator("#trade-result > .tw-compare-add").click()

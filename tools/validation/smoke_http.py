@@ -19,7 +19,7 @@ from src.platform.validation.progress import ValidationProgress
 GENERIC_TEAM_LABEL = re.compile(r"\b(?:Team|Roster)\s+(?:[1-9]|10)\b|\bTeam Detail\b", re.IGNORECASE)
 GENERIC_PAGE_TITLE = re.compile(r"<title>\s*(?:Team|Player|Matchup)\s*(?:Detail)?\s*</title>", re.IGNORECASE)
 INTERNAL_LABEL = re.compile(r"\b(?:Roster ID|Player ID|Transaction ID|Sleeper ID|Franchise ID|Provider Key)\b", re.IGNORECASE)
-MARKET_DATASET = re.compile(r"Dataset\s*<code>([^<]+)</code>", re.IGNORECASE)
+MARKET_DATASET = re.compile(r'<div\b[^>]*\bdata-market-dataset="([^"<>]+)"', re.IGNORECASE)
 PRIMARY_ACTION = re.compile(
     r'<(?:a|button)\b[^>]*(?:data-dtos-action=["\']primary["\']|'
     r'class=["\'][^"\']*\bds-action\b[^"\']*\bprimary\b[^"\']*["\'])[^>]*>',
@@ -152,7 +152,8 @@ def validate_asset_market_contract(body: bytes, path: str) -> str:
     for required in (
         'aria-label="Asset Market filters"',
         "Filtered asset results · order is not a dynasty rank",
-        "Values remain separate; unavailable evidence is never substituted.",
+        "Neutral Market and Custom values stay separate.",
+        "DTOS shows a price only when it can verify one.",
     ):
         if required not in html:
             raise AssertionError(f"{path}: Asset Market contract is missing {required!r}")

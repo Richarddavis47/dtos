@@ -2,11 +2,8 @@
 
 from html import escape
 
+from src.ui.intelligence_presentation import lineup_slot_label
 from src.ui.lineup_review import fallback_panel, local_check_time
-
-
-def _slot(label):
-    return 'Superflex' if label in {'SUPER_FLEX', 'SUPERFLEX', 'SF'} else label
 
 
 def _current(title, contents, evidence, state):
@@ -24,7 +21,7 @@ def _action(issue):
     for move in moves:
         outgoing = move['out']['name']
         replace = f' in place of {escape(outgoing)}' if outgoing != 'Empty slot' else ''
-        rows.append(f'<li><b>{escape(_slot(move["slot"]))}</b> Start {escape(move["in"]["name"])}{replace}.</li>')
+        rows.append(f'<li><b>{escape(lineup_slot_label(move["slot"]))}</b> Start {escape(move["in"]["name"])}{replace}.</li>')
     change_list = ''.join(rows)
     summary = (f'<ul>{change_list}</ul>' if moves else '')
     if len(moves) > 1:
@@ -74,9 +71,9 @@ def render_playoff_lineup(view, roster_id):
     body += _notes('Locked slots · for context', facts.get('locked') or [])
     starters = view.get('submitted_starters') or []
     if starters:
-        roster = ''.join(f'<li><b>{escape(_slot(player["slot"]))}</b> {escape(player["name"])}</li>' for player in starters)
+        roster = ''.join(f'<li><b>{escape(lineup_slot_label(player["slot"]))}</b> {escape(player["name"])}</li>' for player in starters)
         checked = '<p>Lineup last checked ' + local_check_time(facts['observed_at']) + '.</p>' if facts.get('observed_at') else ''
         body += f'<details class="playoff-checklist-card"><summary>Submitted Sleeper lineup</summary>{checked}<ul>{roster}</ul></details>'
-    body += '<p>These are suggestions from DTOS. Make lineup changes in Sleeper.</p>'
+    body += '<p>Make lineup changes in Sleeper. The link opens the Sleeper homepage. From there, open your league and go to your team’s lineup.</p>'
     return (body + '<nav class="playoff-checklist-links" aria-label="Lineup and Matchups">'
             f'{back}<a class="ds-action" href="{escape(view["href"], quote=True)}">View Week {week} matchups</a></nav></div>')

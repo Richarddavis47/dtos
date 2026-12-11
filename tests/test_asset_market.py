@@ -1514,10 +1514,19 @@ class AssetMarketTests(unittest.TestCase):
             ).text
         snapshot = payload["recommendation"]["brain_snapshot_id"]
         self.assertEqual(payload["brain_snapshot_id"], snapshot)
-        self.assertIn(snapshot, html)
-        self.assertIn(payload["market_generation"], html)
-        self.assertIn(payload["valuation_generation"], html)
-        self.assertIn(payload["historical_dataset_version"], html)
+        document = _Document(html).root
+        rendered = _text(document)
+        self.assertIn('Saved evidence coverage', rendered)
+        self.assertIn('Provider update timestamp: Not recorded', rendered)
+        self.assertIn('Market evidence', rendered)
+        self.assertIn(payload['asset']['market_fact']['generation'],
+                      [node['attrs'].get('data-market-generation') for node in _elements(document)])
+        dataset = payload['historical_dataset_version'][:12]
+        self.assertIn(dataset, [node['attrs'].get('data-market-dataset') for node in _elements(document)])
+        self.assertNotIn(dataset, rendered)
+        for identifier in (snapshot, payload['market_generation'], payload['valuation_generation'],
+                           payload['historical_dataset_version']):
+            self.assertNotIn(identifier, rendered)
 
     def test_cache_isolates_identical_stores_and_never_discloses_paths(self) -> None:
         other_path = Path(self.temp.name) / "other" / "history.sqlite3"

@@ -47,7 +47,7 @@ class FinalTrustBrowserTests(unittest.TestCase):
                 if path.endswith('category-gm'):
                     self.assertIn('Results findings are supported', text)
                     self.assertIn('overall strongest area', text)
-                    self.assertIn('have not been revalidated', page.inner_text('body'))
+                    self.assertIn('DTOS has not checked this grade against current evidence', page.inner_text('body'))
                     self.assertIn('Last calculated', page.inner_text('body'))
                     about = page.get_by_text('About this grade', exact=True)
                     about.focus()

@@ -122,13 +122,16 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
                         control = page.get_by_text(label, exact=True)
                         if control.count():
                             control.click()
-                    details = page.locator('.technical-details')
-                    self.assertGreater(details.count(), 0)
-                    self.assertEqual(details.evaluate_all('rows=>rows.every(el=>!el.open)'), True)
+                    evidence_labels = (('Market and player sources',) if '/players/' in page.url
+                                       else ('Saved evidence coverage', 'Full market evidence table'))
                     self.assert_bounded(page, width)
-                    for disclosure in details.all():
+                    for label in evidence_labels:
+                        summary = page.locator('summary').filter(has_text=label)
+                        self.assertEqual(summary.count(), 1)
+                        disclosure = summary.locator('..')
+                        self.assertFalse(disclosure.evaluate('el=>el.open'))
                         self.open_ancestors(page, disclosure)
-                        disclosure.locator(':scope > summary').click()
+                        summary.click()
                         self.assertTrue(disclosure.evaluate('el=>el.open'))
                         self.assert_bounded(page, width)
                     for disclosure in page.locator('.market-fact details').all():
@@ -144,13 +147,8 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
                         self.assert_selectable(code)
                         self.assertLessEqual(code.evaluate('el=>el.getBoundingClientRect().right'), width + 1)
                     if page.locator('#selected-asset').count():
-                        brain = page.locator('#selected-asset .technical-details code').nth(1)
-                        self.assertEqual(brain.text_content(), LONG_BRAIN)
-                        if width < 600:
-                            self.assertGreater(brain.evaluate('''el=>{
-                                const range=document.createRange(); range.selectNodeContents(el);
-                                return range.getClientRects().length;
-                            }'''), 1)
+                        self.assertNotIn(LONG_BRAIN, page.locator('body').inner_text())
+                        self.assertNotIn('Source generation:', page.locator('body').inner_text())
                         # Wide evidence tables retain local scroll, including at 320px.
                         table_wrap = page.get_by_role('region', name='Full Market evidence')
                         self.assertEqual(table_wrap.evaluate('el=>getComputedStyle(el).overflowX'), 'auto')

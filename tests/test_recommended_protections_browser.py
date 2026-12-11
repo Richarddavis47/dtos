@@ -80,7 +80,7 @@ class RecommendedProtectionBrowserTests(unittest.TestCase):
             page.set_viewport_size(dict(width=width, height=height))
             page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
             selected = page.locator('#recommendation-protection-list')
-            self.assertIn('2029-R1-1', selected.inner_text())
+            self.assertTrue(selected.locator('[data-asset-id="2029-R1-1"]').is_visible())
             self.assertIn('Original franchise:', selected.inner_text())
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
             remove = selected.get_by_role('button').first
@@ -120,7 +120,7 @@ class RecommendedProtectionBrowserTests(unittest.TestCase):
         offers = body.get('results', []) + body.get('exploratory_results', [])
         for row in offers:
             self.assertTrue(set(row['proposal']['assets_sent']).isdisjoint({'2029-R1-1','a'}))
-        self.assertIn('2029-R1-1', page.locator('#trade-result .tw-applied-protections').inner_text())
+        self.assertTrue(page.locator('#trade-result .tw-applied-protections [data-asset-id="2029-R1-1"]').is_visible())
         self.assertEqual(f.editor.state(), saved)
         self.record('exact-native-search', dict(payload=payload, constraints=body['constraints'], candidate_pools=pools,
                     offers=offers, diagnostics=body.get('search_evidence'), viewports=rows, saved_preferences_unchanged=True))
@@ -136,7 +136,7 @@ class RecommendedProtectionBrowserTests(unittest.TestCase):
         self.assertEqual(helper.draft(page)['recommendationProtectedAssets'], [])
         self.assertEqual(helper.draft(page)['recommendedSearch'], old)
         page.locator('#recommendation-previous > summary').click()
-        self.assertIn('2029-R1-1', page.locator('#recommendation-previous').inner_text())
+        self.assertTrue(page.locator('#recommendation-previous .tw-applied-protections [data-asset-id="2029-R1-1"]').is_visible())
         self.assertTrue(page.locator('#trade-result').is_hidden())
         self.assertEqual(len([r for r in requests if r[0] == 'POST']), count)
         payload, second = self.generate(page)
@@ -167,7 +167,7 @@ class RecommendedProtectionBrowserTests(unittest.TestCase):
         self.assertEqual(searched['protectedAssets'], original['protectedAssets'])
         self.assertEqual(searched['currentProposal'], original['currentProposal'])
         self.assertIn('a', searched['currentProposal']['sent'])
-        self.assertIn('2029-R1-1', page.locator('#trade-result .tw-applied-protections').inner_text())
+        self.assertTrue(page.locator('#trade-result .tw-applied-protections [data-asset-id="2029-R1-1"]').is_visible())
         helper.back(page, '/trades/create')
         page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
         restored = helper.draft(page)

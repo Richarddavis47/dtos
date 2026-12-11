@@ -240,12 +240,15 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
         async def brain_dashboard() -> HTMLResponse:
             await ensure_fresh()
             health = brain_service(require_data()).health()
-            migration = health["migration"]
             evidence = _valuation_evidence(
                 health["asset_count"], health["status"] == "healthy", health["generated_at"],
                 health["coverage"], health["confidence"], health["agreement"],
             )
-            details = source_details(f'''<h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]}</p>''', summary="Snapshot sources and calculations")
+            details = source_details(
+                '<p>This page uses the valuation evidence prepared for your active league. Opening it uses saved evidence.</p>'
+                '<p>Market coverage shows which assets have evidence. Agreement describes how closely independent sources match.</p>',
+                summary="About price evidence",
+            )
             body = '<h2>Evidence for this league</h2>' + evidence + details
             return page("Analysis tools", body)
 
@@ -289,7 +292,7 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
                 f'<td>{_display_metric(row.get("record_count"))}</td><td>{_display_metric(row.get("coverage_percentage"), "%")}</td>'
                 f'<td>{_display_metric(row.get("identity_match_rate"), "%")}</td>'
                 f'<td>{_display_metric(row.get("reliability_score"))}</td><td>{_display_metric(row.get("effective_calibration_weight"))}</td>'
-                f'<td>{escape(str(row.get("status_explanation") or "Awaiting background provider generation."))}</td></tr>'
+                f'<td>{escape(str(row.get("status_explanation") or "Waiting for prices from this source."))}</td></tr>'
                 for row in provider_report["providers"]
             )
             evidence_summary = intelligence_report["summary"]

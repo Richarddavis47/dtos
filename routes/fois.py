@@ -364,7 +364,7 @@ def create_fois_router(
             f'<div class="fois-rank"><span>Manager grade rank</span><b>{exact_rank(rank if score.overall_score is not None else None)}</b></div>'
             f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
-            + ('<p class="muted">This grade has not been revalidated.</p>'
+            + ('<p class="muted">DTOS has not checked this grade against current evidence.</p>'
                if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
             + '</div>'
             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
@@ -480,8 +480,12 @@ def create_fois_router(
             strengths = "".join(f"<li>{escape(item)}</li>" for item in score.strengths)
             strengths_summary = escape(strengths_context(score))
             weaknesses = "".join(f"<li>{escape(item)}</li>" for item in score.weaknesses) or "<li>No evidence-supported weakness is established yet.</li>"
-            details = technical_details((("GM identity", score.gm_id), ("FOIS model", score.model_version), ("Brain snapshot", score.brain_snapshot_id), ("Generated", score.generated_at), ("League overall FOIS rank", exact_rank(rank, sum(row.overall_score is not None for row in rankings))), ("Evidence coverage", f"{score.completeness:.0f}%"), ("Supported weight", f"{score.supported_weight:.0f}%")), summary="Grade calculations and sources")
-            activity_html = '<p>Event-level activity unavailable from this retained profile. <a href="/history">Review league history</a>.</p>'
+            details = technical_details((("Last calculated", readable_time(score.generated_at)),
+                                         ("League grade rank", exact_rank(rank, sum(row.overall_score is not None for row in rankings))),
+                                         ("Evidence coverage", f"{score.completeness:.0f}%"),
+                                         ("Weight supported by evidence", f"{score.supported_weight:.0f}%")),
+                                        summary="Grade calculations and sources")
+            activity_html = '<p>This saved profile has no links to individual moves. <a href="/history">Review league history</a>.</p>'
             with span('fois_profile_activity'):
                 if str((data.get('league') or {}).get('league_id')) == selected_league:
                     from src.core.history_context import canonical_history_store
@@ -536,7 +540,7 @@ def create_fois_router(
                         assets = "; ".join(f'{str(key).replace("_", " ")}: {value}'
                                            for key, value in (dimension.get("supporting_asset_counts") or {}).items())
                         rows.append(f'<details class="fois-behavior"><summary>{escape(str(dimension.get("key") or "").replace("_", " ").title())} · {escape(str(dimension.get("confidence") or "low"))} evidence confidence</summary>'
-                                    f'<p>{escape(str(dimension.get("explanation") or "Unavailable"))}</p>'
+                                    f'<p>{escape(str(dimension.get("explanation") or "Recorded transactions do not establish a pattern for this category."))}</p>'
                                     f'<p>{dimension.get("sample_count", 0)} independent supported transactions · coverage {dimension.get("coverage", 0):.0%}</p>'
                                     f'<p>{escape(counts)}</p>' + (f'<p>Assets within those transactions: {escape(assets)}</p>' if assets else '')
                                     + f'<ul>{references}</ul></details>')
@@ -544,7 +548,7 @@ def create_fois_router(
             with span('fois_profile_validation'):
                 availability_html = _availability_notice(service)
                 retained = not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated"
-                preservation = ('<p class="notice" role="status">These grades have not been revalidated.</p>'
+                preservation = ('<p class="notice" role="status">DTOS has not checked this grade against current evidence.</p>'
                                 if retained else '')
                 evidence_details = source_details(
                     _grade_evidence_html(score) + ('<p>RETAINED / NOT REVALIDATED</p>' if retained else '') + details,

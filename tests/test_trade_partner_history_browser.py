@@ -182,14 +182,15 @@ class TradePartnerHistoryBrowserTests(TestCase):
                 for index, (side, prefix) in enumerate((('send', 'You send: '), ('receive', 'You receive: '))):
                     text = retained_package[index]
                     self.assertTrue(text.startswith(prefix))
-                    # Retained display intentionally uses recorded origin IDs,
-                    # not today's franchise-name lookup. Check every label and
-                    # ordered year/round/original-franchise identity separately.
+                    # Keep the recorded asset labels and their order on screen.
+                    # The proposal above checks each exact original franchise.
                     positions = [text.find(item['label']) for item in recorded[side]]
                     self.assertTrue(all(position >= 0 for position in positions))
                     self.assertEqual(positions, sorted(positions))
-                    pick_identities = [tuple(map(int, match)) for match in re.findall(r'(\d{4})\s+round\s+(\d+)\s+·\s+original franchise #(\d+)', text)]
-                    self.assertEqual(pick_identities, [(int(item['year']), int(item['round']), int(item['original_franchise'])) for item in recorded[side] if item['kind'] == 'pick'])
+                    for item in recorded[side]:
+                        if item['kind'] == 'pick':
+                            self.assertIn(f"{item['year']} round {item['round']}", text)
+                            self.assertNotIn(f"original franchise #{item['original_franchise']}", text)
                 self.assertIn('not revalidated', page.locator('#trade-result').inner_text().lower())
                 rows.append({'viewport':[width,height], 'preview':exact, 'draft':after['currentProposal'], 'fresh_package':package, 'retained_package':retained_package, 'recorded_presentation':recorded, 'post_requests':[r for r in requests if r[0]=='POST']})
         self.assertFalse(errors, errors)

@@ -95,7 +95,10 @@ class CompletedTradeObservationBrowserTests(unittest.TestCase):
                                         self.assertFalse(section.locator('details').evaluate('e=>e.open'))
                                         summary.press('Enter')
                                     self.assertEqual(len(requests), count)
-                                    self.assertIn('PICK-2027-R1-ORIG7', section.inner_text())
+                                    self.assertNotIn('PICK-2027-R1-ORIG7', section.inner_text())
+                                    exact_pick = section.locator('a[href*="/picks/PICK-2027-R1-ORIG7"]')
+                                    self.assertTrue(exact_pick.first.is_visible())
+                                    self.assertIn('2027 round 1 · original franchise:', exact_pick.first.inner_text())
                                     root = '/trades/history/' + fixtures.ROOT
                                     section.locator('a[href="'+root+'"]').first.click()
                                     page.wait_for_url('**'+root)

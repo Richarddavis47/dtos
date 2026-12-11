@@ -7,12 +7,13 @@ from typing import Any, Awaitable, Callable
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
-from app_metadata import BUILD_NUMBER, PRODUCT_VERSION, repository_metadata
+from app_metadata import BUILD_NUMBER, PRODUCT_VERSION
 from src.core.history_context.coverage import list_state
 from src.core.history_context.transaction_periods import admitted_metadata, compatible
 from src.core.sync_status import league_update
 from src.platform.league_context import current_league_context
 from src.ui.customer_experience import readable_time
+from src.ui.intelligence_presentation import human_status, lineup_slot_label
 from src.ui.league_sync_status import league_status_summary, market_status_details
 
 
@@ -60,6 +61,14 @@ def _price_source_status(row: dict[str, Any]) -> str:
     return 'DTOS has not prepared coverage from this source yet.'
 
 
+def _setting_value(value):
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if isinstance(value, (list, dict)):
+        return "See the detailed setting in Sleeper"
+    return human_status(value, fallback="Sleeper did not supply a setting") if not isinstance(value, (int, float)) else str(value)
+
+
 def create_settings_router(
     *,
     ensure_fresh: EnsureFresh,
@@ -84,18 +93,17 @@ def create_settings_router(
             update = league_update(context.state if context else {"data": data}, league_id,
                                    runtime=context.runtime if context else None)
             prices = None
-        branch, commit = repository_metadata()
         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
         scoring_rows = "".join(
-            f"<tr><td>{escape(scoring_labels.get(key, str(key).replace("_", " ").title()))}<details><summary>Source key</summary><code>{escape(str(key))}</code></details></td><td>{escape(str(value))}</td></tr>"
+            f"<tr><td>{escape(scoring_labels.get(key, str(key).replace("_", " ").title()))}</td><td>{escape(str(value))}</td></tr>"
             for key, value in sorted((data.get("scoring_settings") or {}).items())
         )
         setting_rows = "".join(
-            f"<tr><td>{escape(str(key))}</td><td>{escape(str(value))}</td></tr>"
+            f"<tr><td>{escape(human_status(key))}</td><td>{escape(_setting_value(value))}</td></tr>"
             for key, value in sorted((data.get("league_settings") or {}).items())
         )
         positions = " ".join(
-            f'<span class="pill">{escape(str(position))}</span>'
+            f'<span class="pill">{escape(lineup_slot_label(position))}</span>'
             for position in data.get("roster_positions") or ()
         )
         provider_status = (data.get('market_data') or {}).get('provider_status') or {}
@@ -134,8 +142,6 @@ def create_settings_router(
     <table><tbody>
       <tr><td>DTOS version</td><td>{escape(PRODUCT_VERSION)}</td></tr>
       <tr><td>Build</td><td>{BUILD_NUMBER}</td></tr>
-      <tr><td>Git branch</td><td>{escape(branch)}</td></tr>
-      <tr><td>Latest commit</td><td>{escape(commit)}</td></tr>
     </tbody></table>
   </div>
 <div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>

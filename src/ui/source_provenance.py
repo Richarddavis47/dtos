@@ -2,7 +2,6 @@
 
 from datetime import datetime, timezone
 from html import escape
-import json
 
 from src.core.projection_intelligence.sleeper_provider import source_update_time
 
@@ -30,14 +29,18 @@ def source_presentation(evidence, identity=None, *, now=None):
     original = list(
         dict.fromkeys(str(t) for t in evidence.get("source_observations") or [])
     )
-    valid, unknown = [], 0
+    valid, display_clocks, unknown = [], [], 0
     for stamp in original:
         normalized = source_update_time(stamp)
         parsed = datetime.fromisoformat(normalized) if normalized else None
-        if parsed is None or parsed > now:
+        if parsed is None:
             unknown += 1
+        elif parsed > now:
+            unknown += 1
+            display_clocks.append((stamp, ' · Source reported a future time. DTOS could not verify it.'))
         else:
             valid.append(parsed)
+            display_clocks.append((stamp, ''))
     scoped = evidence.get("freshness_source_scope") == "league_rosters_excluding_explicit_reserve_storage"
     parts = [
         "Projection updates: "
@@ -71,19 +74,16 @@ def source_presentation(evidence, identity=None, *, now=None):
     summary = (
         '<p class="diagnostic-source-summary">' + escape(" · ".join(parts)) + ".</p>"
     )
-    clocks = "".join(
-        "<li><time>" + escape(stamp) + "</time></li>" for stamp in original
-    )
-    facts = {
-        "source_identity": identity or "Unavailable",
-        **{
-            key: value
-            for key, value in evidence.items()
-            if key != "source_observations"
-        },
-    }
-    # All original fields remain inspectable, including retention/attempt clocks;
-    # no internal solver objects or player dictionaries are dumped here.
+    clocks = "".join("<li><time>" + escape(stamp) + "</time>" + qualifier + "</li>"
+                     for stamp, qualifier in display_clocks)
+    if unknown:
+        summary_note = ('One recorded entry has no verified source update time.' if unknown == 1
+                        else f'{unknown} recorded entries have no verified source update time.')
+    else:
+        summary_note = ''
+    week = (identity or {}).get("week")
+    context = f"<p>Sleeper projections for Week {week}.</p>" if type(week) is int else "<p>Sleeper projection evidence.</p>"
+    limitations = "".join("<li>" + escape(str(note)) + "</li>" for note in evidence.get("limitations") or ())
     details = (
         '<details class="diagnostic-source-provenance"><summary>Detailed source provenance</summary>'
         + ("<p>Freshness for this roster comparison uses its eligible roster references. The full publication clocks below also include assets outside that comparison.</p>" if scoped else "")
@@ -92,10 +92,10 @@ def source_presentation(evidence, identity=None, *, now=None):
         + (
             "<ul>" + clocks + "</ul>"
             if clocks
-            else "<p>Source observation times unavailable.</p>"
+            else "<p>No verified source observation time is recorded.</p>"
         )
-        + '</div><details><summary>Source identity and qualifications</summary><pre style="max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">'
-        + escape(json.dumps(facts, indent=2, default=str))
-        + "</pre></details></details>"
+        + '</div>' + (f'<p>{summary_note}</p>' if summary_note else '') + context
+        + ("<h4>Limits of this lineup check</h4><ul>" + limitations + "</ul>" if limitations else "")
+        + "</details>"
     )
     return summary, details

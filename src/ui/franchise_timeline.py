@@ -9,9 +9,13 @@ def _movement_details(row):
     assets = row.get('assets') or []
     def render_asset(asset):
         links = ''.join('<a href="' + escape(ref['url']) + '">' + escape(str(ref['season']))
-                        + ' · ' + escape(ref['direction']) + ' · trade ' + escape(ref['transaction_id']) + '</a>'
+                        + ' · ' + escape(ref['direction']) + ' · View completed trade</a>'
                         for ref in asset['references'])
-        label = escape(asset['label'])
+        recorded_label = asset['label']
+        if recorded_label == asset['id']:
+            recorded_label = (f"{asset['season']} round {asset['round']} · original franchise name not recorded"
+                              if asset['kind'] == 'pick' else 'Player name not recorded')
+        label = escape(recorded_label)
         if asset['kind'] == 'pick':
             origin = asset['references'][0]['transaction_id'] if asset['references'] else None
             url = '/picks/' + quote(asset['id'], safe='')
@@ -22,7 +26,7 @@ def _movement_details(row):
         def gross(direction):
             n = asset[direction]
             return str(n) if asset['complete_in_sample'] else 'at least ' + str(n) if n else 'unknown'
-        return '<li><b>' + label + '</b><p>Acquired ' + gross('acquired') + ' · sent ' + gross('sent') + ' · observed net ' + net + '.</p><p>Exact identity: ' + escape(asset['id']) + '</p>' + links + '</li>'
+        return '<li><b>' + label + '</b><p>Acquired ' + gross('acquired') + ' · sent ' + gross('sent') + ' · observed net ' + net + '.</p>' + links + '</li>'
     players = [a for a in assets if a['kind'] == 'player']
     parts.append('<ul>' + ''.join(render_asset(a) for a in players) + '</ul>' if players else '<p>No supported player identities are listed; see the sample coverage above.</p>')
     groups = {}
@@ -87,9 +91,14 @@ def _completed_trade_observations(view):
         body += '<p>' + str(row['unattributed_source_trades']) + ' source-season trades are excluded because franchise continuity or identity is unconfirmed.</p>'
     links = []
     for ref in row['references']:
-        details = ''.join('<p>First-round picks ' + direction + ': ' + escape(', '.join(ref[key])) + '.</p>'
+        labels = ref.get('firsts_labels') or {}
+        details = ''.join('<p>First-round picks ' + direction + ': '
+                          + escape(', '.join(labels.get(pick) or f"{pick.split('-')[1]} first-round pick · original franchise name not recorded"
+                                             for pick in ref[key])) + '.</p>'
                           for key, direction in (('firsts_received', 'acquired'), ('firsts_sent', 'sent')) if ref[key])
-        links.append('<li><a href="' + escape(ref['url']) + '">' + escape(str(ref['season'])) + ' · completed trade ' + escape(ref['transaction_id']) + '</a>' + details + '</li>')
+        completed = readable_time(ref.get('completion_at'))
+        links.append('<li><a href="' + escape(ref['url']) + '">' + escape(str(ref['season']))
+                     + ' completed trade · ' + escape(completed) + '</a>' + details + '</li>')
     if links:
         body += '<p>Sample evidence links; full retained events and pagination remain below. Up to four exact picks per direction are listed for each link.</p><ul>' + ''.join(links) + '</ul>'
     return body + '</details></section>'
@@ -124,7 +133,7 @@ def render_franchise_timeline(view):
 {('<p>Selected source week: ' + text(s['source_week']) + '. Unretrieved periods remain unknown.</p>') if s.get('source_week') is not None else ''}{timing}
 {('<p>' + text(gaps) + '.</p>') if gaps else ''}<p>{s['draft_selections']} draft selections retained. {text(s['draft_note'])}</p>
 <p>{text(s['continuity'])}. {'Season-observed franchise identity available.' if s['identity_observed'] else 'Franchise identity for this season is not established.'}</p>
-<details><summary>Source context</summary><p>Source league: {text(s['source_league_id'] or 'not recorded')} · retained source generation: {text(s['source_generation'] or 'not recorded')} · prepared-current fingerprint: {text(s['prepared_current_fingerprint'] or 'not used')}.</p></details></details></article>''')
+<p>Coverage uses saved Sleeper observations for this league.</p></details></article>''')
     events = []
     for r in view['events']:
         assets = []
@@ -132,8 +141,7 @@ def render_franchise_timeline(view):
             label = text(a['label'])
             if a['kind'] == 'pick' and a.get('id'):
                 label = '<a href="/picks/' + quote(a['id'], safe='') + '">' + label + '</a>'
-            assets.append('<li><b>' + label + '</b><p>' + text(a['from']) + ' → ' + text(a['to']) + '</p>'
-                          + ('<small>Exact pick identity: ' + text(a['id']) + '</small>' if a['kind'] in {'pick', 'selection'} and a.get('id') else '') + '</li>')
+            assets.append('<li><b>' + label + '</b><p>' + text(a['from']) + ' → ' + text(a['to']) + '</p></li>')
         raw_time = r['occurred_at']
         date = readable_time(raw_time) if raw_time else ('Week ' + str(r['week']) + '; exact time unavailable' if r['week'] is not None else 'Exact event time unavailable')
         detail = ('<a href="' + text(r['detail_url']) + '">View completed trade evidence</a>') if r['detail_url'] else ''
@@ -141,21 +149,24 @@ def render_franchise_timeline(view):
         source_only = 'Source roster observation · ' if attribution == 'franchise continuity unconfirmed' else ''
         attribution_note = ''
         reason = str(r['reason'] or '')
+        attribution_summary = 'Sleeper records link this event to the selected franchise.'
         if attribution == 'franchise continuity unconfirmed':
+            attribution_summary = 'Sleeper records show the event. Its link to this franchise is unconfirmed.'
             attribution_note = '<p class="cx-risk">This activity is recorded, but its link to this franchise is unconfirmed.</p>'
             reason = reason.removeprefix('Completed movement is supported in this source-season roster slot; continuity with the current franchise is unconfirmed.').strip()
         elif attribution != 'source-linked roster-slot continuity':
+            attribution_summary = 'The franchise connected to this event was not established.'
             attribution_note = '<p class="cx-risk">The franchise connected to this activity is not established.</p>'
         events.append('<article class="card fh-event"><h4>' + source_only + str(r['season']) + ' · ' + text(r['kind'].replace('_', ' ').title()) + '</h4>'
             + '<p>' + text(date) + ' · ' + text(r['status']) + '</p><ul>' + ''.join(assets) + '</ul>'
             + ('<p>' + text(reason) + '</p>' if reason else '')
             + attribution_note + detail
-            + '<details><summary>Event source</summary><p>Source league ' + text(r['source_league_id']) + ' · record ' + text(r['id']) + '</p>'
-            + '<p>Exact event timestamp: ' + text(raw_time or 'Not recorded') + '</p><p>Recorded franchise attribution: ' + text(attribution or 'Not recorded') + '</p></details></article>')
+            + '<details><summary>Event source</summary><p>Sleeper records for the ' + text(r['season']) + ' season.</p>'
+            + '<p>Exact event timestamp: ' + text(raw_time or 'Not recorded') + '</p><p>' + text(attribution_summary) + '</p></details></article>')
     if not events:
         events = ['<p class="fh-empty">No supported completed events are displayed. Review season coverage above; unavailable history is not an empty history.</p>']
     attempts = ''.join('<li>' + str(r['season']) + ' · ' + text(r['kind']) + ' · ' + text(r['status']) + ': '
-                       + text(r['reason']) + ' Source record ' + text(r['id']) + '.</li>' for r in view['attempts'])
+                       + text(r['reason']) + '</li>' for r in view['attempts'])
     attempts = ('<details class="card fh-attempts"><summary>Not completed or not attributable · ' + str(view['attempts_total'])
                 + ' retained records</summary><p>These records do not establish completed asset movements. At most 50 are shown.</p><ul>' + attempts + '</ul></details>') if attempts else ''
     changes = ''.join('<p>Observed manager changed between seasons ' + ' and '.join(map(str, c['observed_season_interval']))
