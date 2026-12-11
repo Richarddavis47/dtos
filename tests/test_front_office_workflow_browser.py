@@ -262,7 +262,7 @@ class FrontOfficeWorkflowBrowserTests(unittest.TestCase):
         prior = deepcopy(helper.draft(page)['recommendedSearch'])
         self.assertEqual(prior['position'], position)
         self.assertEqual({row['id'] for row in prior['protections']}, {'2029-R1-1', 'a'})
-        self.assertIn('2029-R1-1', page.locator('#trade-result .tw-applied-protections').inner_text())
+        self.assertTrue(page.locator('#trade-result .tw-applied-protections [data-asset-id="2029-R1-1"]').is_visible())
         page.locator('#recommendation-protection-clear').press('Enter')
         page.locator('#recommendation-position-clear').press('Enter')
         edited_choice = deepcopy(helper.draft(page)['teamNeedChoice'])
@@ -271,7 +271,7 @@ class FrontOfficeWorkflowBrowserTests(unittest.TestCase):
         previous = page.locator('#recommendation-previous')
         previous.locator('summary').press('Enter')
         self.assertIn(f'Earlier search: {position}', previous.inner_text())
-        self.assertIn('2029-R1-1', previous.inner_text())
+        self.assertTrue(previous.locator('.tw-applied-protections [data-asset-id="2029-R1-1"]').is_visible())
         self.assertEqual(len(posts()), 1)
         self.assertEqual(helper.draft(page)['currentProposal'], initial['currentProposal'])
 

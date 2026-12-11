@@ -870,7 +870,9 @@
     if (locks.length) {
       const details = node('details', null, 'ds-badge-detail'); details.dataset.badge = 'protection-summary';
       details.append(node('summary', '🔒 Exact protections: ' + locks.length));
-      for (const id of locks) details.append(lockDetail(id).querySelector('p'));
+      for (const id of locks) {
+        const item = lockDetail(id).querySelector('p'); item.dataset.assetId = id; details.append(item);
+      }
       box.append(details);
     }
     if (selected.sent.some(id => session.protectedAssets.includes(id)) || [...selected.sent, ...selected.received].some(id => session.excludedAssets.includes(id))) box.append(node('p', 'Protected-asset conflict: remove the protected asset from this offer or explicitly release its lock.', 'tw-error'));

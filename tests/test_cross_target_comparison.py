@@ -74,7 +74,8 @@ class CrossTargetComparisonTests(unittest.TestCase):
             self.assertEqual(panel.get_attribute('data-comparison-state'), 'retained')
             self.assertIn('NOT REVALIDATED', panel.inner_text())
             self.assertIn('Keep your roster', panel.inner_text())
-            self.assertIn('2028-R1-3', panel.inner_text())
+            self.assertIn('Draft picks spent: 2028', panel.inner_text())
+            self.assertNotIn('2028-R1-3', panel.inner_text())
             self.assertEqual(panel.locator('.tw-target-gains strong').all_text_contents(),
                              ['0.00', f'{first_delta:+.2f}', f'{second_delta:+.2f}'])
             if folder := os.environ.get('DTOS_CROSS_TARGET_EVIDENCE'):

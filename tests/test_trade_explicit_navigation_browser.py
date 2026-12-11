@@ -255,7 +255,9 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
             pending[1].fulfill(json={'target_asset_id': 'player:y', 'results': [self.fixture.offer(['player:a'], ['player:y'])]})
             context = page.locator('#trade-result > .tw-search-context')
             context.get_by_text('Search goal: Win Now', exact=False).wait_for()
-            self.assertIn('player:y', context.inner_text())
+            self.assertIn('CeeDee Lamb', context.inner_text())
+            self.assertEqual(context.get_attribute('data-target-asset-id'), 'player:y')
+            self.assertNotIn('player:y', context.inner_text())
             self.assertNotIn('player:x', context.inner_text())
             self.assertEqual((requests[-1][1]['strategy'], requests[-1][1]['asset_id']), ('WIN NOW', 'player:y'))
 
