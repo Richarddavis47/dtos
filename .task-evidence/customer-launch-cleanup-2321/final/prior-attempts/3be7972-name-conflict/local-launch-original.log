@@ -1,0 +1,11 @@
+Error response from daemon: Conflict. The container name "/dtos-2321-canonical-local" is already in use by container "e3819d498696a8dfa1f766acdade91320b3f4dc6ece59faf8325885d4980f8cc". You have to remove (or rename) that container to be able to reuse that name.
+Traceback (most recent call last):
+  File "/workspace/release2321/release/launch-local.py", line 48, in <module>
+    cid = subprocess.check_output(args, text=True).strip()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['docker', 'create', '--name', 'dtos-2321-canonical-local', '--init', '--memory', '2g', '--memory-swap', '2g', '--cpus', '2', '--network', 'none', '--user', '1000:1000', '-e', 'HOME=/tmp', '-e', 'DTOS_EXPECTED_HEAD=3be79722767bb16513047504c71bcb4929e41ae2', '-e', 'DTOS_EXPECTED_TREE=db6f3fae68d021dbd7bc6d24ae05dfa9171a57a8', '-e', 'DTOS_EXPECTED_TEST_COUNT=4798', '-v', '/workspace/dtos:/app', '-v', '/workspace/release2321/release/local-canonical:/output', '-v', '/dev/shm/dtos-2321-full-d2oz2eyo:/fixture', '-v', '/tmp/dtos-2321-local-tmp-ju3i3ns0:/tmp', '-w', '/app', 'sha256:b4157def8fcddc11980e2809c3b26372db9004555e7d06786085a3a3a8602687', 'python', '/output/runner.py']' returned non-zero exit status 1.

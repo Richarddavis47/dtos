@@ -1,0 +1,22 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open) ... ERROR
+
+======================================================================
+ERROR: test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_technical_details_browser.py", line 96, in test_real_market_and_player_disclosures_closed_and_open
+    market = cache.get(data, {'data': data}, store, 'league-1')
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1956, in get
+    **self._isolated_semantic_identities(
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/src/core/asset_market/engine.py", line 1030, in _isolated_semantic_identities
+    raise MarketMemoryBudgetError("semantic_preparation", admission)
+src.core.asset_market.read_model.MarketMemoryBudgetError: Asset Market stage semantic_preparation deferred by the memory safety budget.
+
+----------------------------------------------------------------------
+Ran 1 test in 0.572s
+
+FAILED (errors=1)

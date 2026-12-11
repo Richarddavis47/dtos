@@ -1,0 +1,22 @@
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_native_target_cost_fit_comparison_and_return (__main__.StyledSourceScreen.test_native_target_cost_fit_comparison_and_return) ... {"timestamp":"2026-12-11T04:03:15.648604+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T04:03:15.668666+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-11T04:03:15.763415+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 364544, 'rows': {'projection_snapshots': 10, 'projection_source_history': 8, 'projection_player_states': 272}, 'free_bytes': 9385340928, 'row_delta': {'projection_snapshots': 5, 'projection_source_history': 4, 'projection_player_states': 224}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-11T04:03:15.795852+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+FAIL
+
+======================================================================
+FAIL: test_native_target_cost_fit_comparison_and_return (__main__.StyledSourceScreen.test_native_target_cost_fit_comparison_and_return)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/evidence/capture-trade-candidate.py", line 47, in test_native_target_cost_fit_comparison_and_return
+    self.assertEqual(unavailable.status_code,410)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 409 != 410
+
+----------------------------------------------------------------------
+Ran 1 test in 0.887s
+
+FAILED (failures=1)
+{"source": {"candidate": "f5f01e3ef2958bab5f4c349c9cfff46acad0550b", "tree": "6d2777f5e2b139e8f92bf656d9915ee2258bc03a", "baseline": "6e80651f437a95c6b4b2cfbd7163c19b8cbcd97f", "baseline_tree": "9aac4f755824e11799de1dbf0ecd9c53fc6b2e61", "version": "1.22.106", "build": 2321, "expected_test_count": 4798, "repository": "Richarddavis47/dtos", "pr": 410, "branch": "fix/customer-launch-cleanup-2321"}, "tests": 1, "failures": 1, "errors": 0, "skipped": 0, "passed": false, "limit": 2147483648, "peak": 80957440, "events": {"low": "0", "high": "0", "max": "0", "oom": "0", "oom_kill": "0", "oom_group_kill": "0"}}
