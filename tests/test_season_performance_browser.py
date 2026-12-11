@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 from tools.validation.browser_runtime import launch_chromium
 from tests import test_roster_diagnostic_http as fixtures
 from services.matchup_season import METHOD
+from services.season_performance import season_performance
 from src.core.intelligence.season_calendar import season_calendar
 from src.core.player_value_projection.sleeper_actuals import scoring_identity
 
@@ -64,7 +65,9 @@ class SeasonPerformanceBrowserTests(unittest.TestCase):
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
                         panel.get_by_text('Weeks, coverage and sources', exact=True).focus()
                         panel.get_by_text('Weeks, coverage and sources', exact=True).press('Enter')
-                        self.assertIn('native-fixture', panel.inner_text())
+                        self.assertEqual(season_performance(data, 1)['generation'], 'native-fixture')
+                        self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 12:00 UTC', panel.inner_text())
+                        self.assertNotIn('native-fixture', panel.inner_text())
                         if root:
                             page.screenshot(path=str(root / f'team-expanded-{width}.png'), full_page=True)
                         page.goto('https://dtos.test/')
@@ -122,7 +125,9 @@ class SeasonPerformanceBrowserTests(unittest.TestCase):
                             self.assertIn('retained results', panel.inner_text())
                         self.assertIn('League comparison withheld', panel.inner_text())
                         panel.get_by_text('Weeks, coverage and sources', exact=True).click()
-                        self.assertIn('partial-native', panel.inner_text())
+                        self.assertEqual(season_performance(f.f.f.data, 1)['generation'], f'partial-native-{index}')
+                        self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 12:00 UTC', panel.inner_text())
+                        self.assertNotIn(f'partial-native-{index}', panel.inner_text())
                         page.goto('https://dtos.test/')
                         page.locator('.home-week details > summary').click()
                         lead = page.get_by_role('heading', name='Season so far').locator('..')
