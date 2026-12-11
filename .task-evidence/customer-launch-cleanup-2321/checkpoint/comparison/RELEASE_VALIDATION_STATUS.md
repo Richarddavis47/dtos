@@ -1,7 +1,9 @@
 # Build 2321 validation checkpoint
 
-The complete local canonical and hosted checks are pending. The PR remains a draft. Production was independently verified on build 2320. Release requires all final-source checks and guarded publication.
+PR #410 targets v1.22.106 / build 2321. Render and GitHub still identify v1.22.105 / build 2320 as the production baseline. The exact candidate is `182f8418ad3838c350a02ac34184c90d87665303`, tree `7037f8f0a58cb33427d369dd5bf2c611febec8da`. The 2 GiB local canonical run and required hosted checks are running. The PR remains a draft.
 
-The exact candidate passed 148 focused tests. The matched Chromium onboarding replay passed at 320, 390 and 1280 pixels using disposable accounts and controlled Sleeper discovery. It exercised account creation, missing leagues, a successful connection, league activation, sign-out, recovery and sign-in. These screenshots avoid recovery codes.
+The exact candidate passed 173 focused unit and HTTP checks. The matched onboarding exercises passed at 320, 390 and 1280 pixels using disposable account storage and controlled Sleeper discovery. The Superflex and 1-QB playoff browser run passed at all three widths. It covered a linked conditional fallback, a ready lineup, a pending opponent, and contextual Back. The saved-ranking replay retained the same board, rank and missing price while recovering the exact Sleeper identity.
 
-An earlier capped browser rehearsal found outdated strings in the test expectations and evidence that needed to remain accessible. The final source preserves the exact timestamps, structured exports, verified zeroes, keyboard controls and private API contracts. Earlier originals remain under prior-attempts. The production owner route returned HTTP 401. Physical iPhone Safari is open.
+An earlier candidate stopped for additional in-scope copy changes. Its hosted Public Welcome check also found that two assertions expected outdated text, and that a browser journey still expected a raw JSON disclosure. Original failure and interruption logs remain separate. The current disclosure retains verified clocks and explicitly counts entries whose clock cannot be verified. The tests still verify the expanded evidence and dates.
+
+The authorized production owner inspection returned HTTP 401. Private Day Traders data remains unverified. Physical iPhone Safari remains open.

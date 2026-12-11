@@ -22,3 +22,5 @@ Production baseline v1.22.105 / build 2320. Render readiness named commit `6e806
 - Sleeper homepage read returned HTTP 200. The actual native Sleeper lineup screen and manager’s production roster were outside this environment’s access.
 
 The public Sleeper NFL catalog returned 12,229 records. The candidate admitted 4,043 exact names for QB, RB, WR and TE, below the 8,192-name bound. The public lookup confirmed Sleeper player 4984 is Josh Allen, QB. This observation does not answer any league’s saved-price or ranking coverage.
+
+The latest candidate also replaces visible technical identifiers in My Team, Matchups, Trade comparison and shortlist, and the specialist Analysis view. Matchups reports the selected week’s retrieval date and the week projection preparation time when recorded. The date belongs to the relevant prepared week. My Team separates submitted and suggested projections. The account and trade records retain exact asset identities and compatible results. When a source clock is unknown, the expanded diagnostic counts the affected entries and leaves their date unverified.

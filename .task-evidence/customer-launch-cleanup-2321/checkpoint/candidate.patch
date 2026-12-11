@@ -458,6 +458,45 @@ index 0a611c5..2e38e61 100644
      </tbody></table>
    </div>
  <div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
+diff --git a/routes/teams.py b/routes/teams.py
+index 7592844..ab532bf 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -150,15 +150,18 @@ def _decision_horizons(view: dict[str, Any]) -> str:
+     assessment = view["assessment"]
+     evidence = assessment.roster_evidence
+     rows = (
+-        ("Actual starters · projected points", evidence.actual_lineup_projection),
+-        ("Optimal legal lineup · projected points", evidence.optimal_lineup_projection),
++        ("Submitted Sleeper lineup · projected points", evidence.actual_lineup_projection),
++        ("Best eligible lineup · projected points", evidence.optimal_lineup_projection),
+         ("Projection coverage", f"{evidence.projection_covered}/{evidence.roster_count}"),
+     )
++    prepared_at = readable_time(assessment.projection_as_of)
++    timing = ('No compatible Sleeper projections are prepared for this week.' if assessment.projection_week is None
++              else f'Week {assessment.projection_week} projections · {"preparation time not recorded" if prepared_at == "Time not recorded" else "prepared " + prepared_at}.')
+     return (
+         '<div class="thq-evidence-dimensions">'
+         + "".join(f'<p><b>{escape(label)}:</b> {escape(str(value) if value is not None else "Unavailable")}</p>' for label, value in rows)
+         + ''.join(f'<article class="thq-kpi"><span>{label}</span><b>{_display(value)}</b></article>' for label, value in (("Weekly Ceiling (points)", assessment.weekly_ceiling), ("Weekly Floor (points)", assessment.weekly_floor)))
+-        + f'<p class="muted">Evidence generation: {escape(assessment.generation)}. Actual starters are not replaced by the optimizer.</p></div>'
++        + f'<p class="muted">{escape(timing)} DTOS suggestions leave your submitted Sleeper lineup as it is.</p></div>'
+     )
+ 
+ 
+diff --git a/routes/trade_shortlist.py b/routes/trade_shortlist.py
+index eb3e050..538e317 100644
+--- a/routes/trade_shortlist.py
++++ b/routes/trade_shortlist.py
+@@ -53,7 +53,7 @@ def _card(record, account):
+         impact = f"Week {entry['baseline'].get('week', 'unverified')} · {delta:+.2f} projected starting-lineup points{qualifier}"
+     assets = "".join(
+         f"<h3>{title}</h3><ul>" + "".join(
+-            f"<li>{escape(a['label'])} <small>{escape(a['id'])}</small></li>" for a in entry['assets'][side]
++            f"<li data-asset-id=\"{escape(a['id'])}\">{escape(a['label']) if a['label'] != a['id'] else 'Asset name not recorded'}</li>" for a in entry['assets'][side]
+         ) + "</ul>" for side, title in (('sent', 'You send'), ('received', 'You receive'))
+     )
+     mode = 'Custom DTOS' if s['mode'] == 'custom' else 'Neutral Market'
 diff --git a/routes/transactions.py b/routes/transactions.py
 index 4afe2c5..f89c628 100644
 --- a/routes/transactions.py
@@ -513,6 +552,37 @@ index 4afe2c5..f89c628 100644
  {shortcuts}
  {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}
  {workload_html}
+diff --git a/routes/valuation.py b/routes/valuation.py
+index 4ec5077..ff14516 100644
+--- a/routes/valuation.py
++++ b/routes/valuation.py
+@@ -240,12 +240,15 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
+         async def brain_dashboard() -> HTMLResponse:
+             await ensure_fresh()
+             health = brain_service(require_data()).health()
+-            migration = health["migration"]
+             evidence = _valuation_evidence(
+                 health["asset_count"], health["status"] == "healthy", health["generated_at"],
+                 health["coverage"], health["confidence"], health["agreement"],
+             )
+-            details = source_details(f'''<h3>Migration</h3><p>{migration["migrated_count"]} of {migration["consumer_count"]} consumers use the canonical boundary.</p><p>Duplicate calculations: {migration["duplicate_calculation_count"]} · Legacy consumers: {migration["legacy_consumer_count"]}</p><h3>Cache and synchronization</h3><p>Mode: synchronized snapshot · Request-time provider calls: 0 · Request-time recalculation: no</p><p>Brain schema {health["brain_schema_version"]}</p>''', summary="Snapshot sources and calculations")
++            details = source_details(
++                '<p>This page uses the valuation evidence prepared for your active league. Opening it uses saved evidence.</p>'
++                '<p>Market coverage shows which assets have evidence. Agreement describes how closely independent sources match.</p>',
++                summary="About price evidence",
++            )
+             body = '<h2>Evidence for this league</h2>' + evidence + details
+             return page("Analysis tools", body)
+ 
+@@ -289,7 +292,7 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
+                 f'<td>{_display_metric(row.get("record_count"))}</td><td>{_display_metric(row.get("coverage_percentage"), "%")}</td>'
+                 f'<td>{_display_metric(row.get("identity_match_rate"), "%")}</td>'
+                 f'<td>{_display_metric(row.get("reliability_score"))}</td><td>{_display_metric(row.get("effective_calibration_weight"))}</td>'
+-                f'<td>{escape(str(row.get("status_explanation") or "Awaiting background provider generation."))}</td></tr>'
++                f'<td>{escape(str(row.get("status_explanation") or "Waiting for prices from this source."))}</td></tr>'
+                 for row in provider_report["providers"]
+             )
+             evidence_summary = intelligence_report["summary"]
 diff --git a/services/asset_explanations.py b/services/asset_explanations.py
 index bee1945..6d5fd03 100644
 --- a/services/asset_explanations.py
@@ -598,7 +668,7 @@ index bee1945..6d5fd03 100644
      return _build('Pick history explained', 'pick_history', league_id, dossier['pick_id'], rows,
          ('HISTORICAL_OWNERSHIP', 'Historical transfers remain historical; a return to an earlier owner is retained.'), limits=limits)
 diff --git a/services/matchup_season.py b/services/matchup_season.py
-index e73d78a..3629685 100644
+index e73d78a..e6bd637 100644
 --- a/services/matchup_season.py
 +++ b/services/matchup_season.py
 @@ -464,6 +464,10 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
@@ -612,6 +682,15 @@ index e73d78a..3629685 100644
              groups['own'] = [side]
              break
          side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
+@@ -546,6 +550,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+               "generation": prepared.get("semantic_generation") if compatible else None,
+               "projection_generation": (snapshot or {}).get("horizon_generation"),
+               "observed_at": prepared.get("observed_at") if compatible else None,
++              "week_observed_at": evidence.get("observed_at"),
++              "week_projection_prepared_at": (snapshot or {}).get("generated_at"),
+               "period": "historical" if historical else "current" if week == current else "future",
+               "round_weeks": component, "round_complete": bool(component) and completed >= max(component),
+               "opponents_locked": locked, "methodology": METHOD, "bracket_labels": bracket_labels,
 diff --git a/services/personal_rankings.py b/services/personal_rankings.py
 index 73d9744..60df979 100644
 --- a/services/personal_rankings.py
@@ -705,9 +784,18 @@ index 54206bc..98a1b76 100644
                  **retained_history,
              }
 diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
-index ce54241..d434ff5 100644
+index ce54241..cfc0e49 100644
 --- a/services/trade_intelligence.py
 +++ b/services/trade_intelligence.py
+@@ -436,7 +436,7 @@ def evaluate_trade_request(
+     received_ids = tuple(str(item) for item in payload.get("assets_received") or ())
+     unknown = [item for item in (*sent_ids, *received_ids) if item not in assets]
+     if unknown:
+-        raise ValueError(f"Unknown trade assets: {', '.join(unknown)}")
++        raise ValueError("An asset is missing from this league’s trade list. Check your package and try again.")
+     proposal = TradeProposal(active_id, partner_id, tuple(assets[item] for item in sent_ids), tuple(assets[item] for item in received_ids), str(payload.get("package_type") or "Manual"))
+     if context.get('mode') == 'custom':
+         missing_personal = tuple(item for item in (*sent_ids, *received_ids)
 @@ -1385,7 +1385,7 @@ def assist_trade_request(data: dict[str, Any], payload: dict[str, Any]) -> dict[
          repair_diagnostics['budget_reached'] = evaluation_count >= funnel.budget
          no_path = no_cheaper_reason(funnel, repair_diagnostics)
@@ -967,13 +1055,14 @@ index c0302f9..3835a90 100644
          '</details></div>'
      )
 diff --git a/src/ui/matchup_season.py b/src/ui/matchup_season.py
-index 3a62adc..cde90eb 100644
+index 3a62adc..86b1e3c 100644
 --- a/src/ui/matchup_season.py
 +++ b/src/ui/matchup_season.py
-@@ -3,13 +3,14 @@ from html import escape
+@@ -3,13 +3,15 @@ from html import escape
  from src.core.intelligence.lineup_review import timestamp
  from src.core.player_value_projection.sleeper_actuals import actual_display
  from urllib.parse import urlencode
++from src.ui.customer_experience import readable_time
 +from src.ui.intelligence_presentation import lineup_slot_label
  
  
@@ -986,7 +1075,7 @@ index 3a62adc..cde90eb 100644
      if not desk:
          return ''
      mode = desk['mode']
-@@ -23,9 +24,14 @@ def render_desk(desk):
+@@ -23,9 +25,14 @@ def render_desk(desk):
          content += f'<p>Periodically refreshed score evidence · observed {escape(str(desk.get("observed_at") or "Unavailable"))}. This is retrieval time; provider update time is unavailable.</p>'
          content += '<p>Players remaining, win probability and lead-change history are unavailable.</p>'
      else:
@@ -1003,7 +1092,7 @@ index 3a62adc..cde90eb 100644
          content += '<p>Historical legal bench alternatives are not verified. This recap does not infer lineup mistakes or projected upsets.</p>'
      banter = desk.get('smack_talk')
      if banter:
-@@ -148,7 +154,7 @@ def _aligned_roster(sides, week, identity, state):
+@@ -148,7 +155,7 @@ def _aligned_roster(sides, week, identity, state):
              body += '<p>No players listed in this source section.</p>'
          for index in range(max(map(len, groups), default=0)):
              rows = [group[index] if index < len(group) else None for group in groups]
@@ -1012,7 +1101,7 @@ index 3a62adc..cde90eb 100644
              cells = ''.join(_player_cell(p, week, identity, state, starter=key == 'lineup', team_label=side['team'])
                              for p, side in zip(rows, sides))
              body += f'<div class="matchup-roster-row"><div class="matchup-slot">{escape(slot)}</div><div class="matchup-pair">{cells}</div></div>'
-@@ -232,7 +238,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
+@@ -232,7 +239,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                                + (f'<p>Optimal legal lineup projection: <b>{_points(optimum)}</b> · DTOS-derived; not the submitted lineup.</p>'
                                   if optimum is not None else '<p>No complete optimal lineup projection is prepared for this week. The optimal lineup is a separate comparison and is not the submitted lineup.</p>'))
                  if optimal.get('entries'):
@@ -1021,6 +1110,24 @@ index 3a62adc..cde90eb 100644
                          + (f' ({escape(e["position"])})' if e.get('position') else '') + '</li>' for e in side.get('optimal_display_entries') or []) + '</ul>'
          for side in sides:
              if side.get('round_scores'):
+@@ -244,4 +251,16 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
+         cards.append('<section class="card"><h3>No matchups are available for this week</h3><p>Choose another available week. No opponents or results are assumed.</p></section>')
+     if view.get('viewer_roster_id') and not any(s.get('is_viewer') for sides in view['groups'].values() for s in sides) and not any(s['roster_id'] == view['viewer_roster_id'] for s in view.get('byes') or []):
+         body += '<p class="matchup-warning">Your franchise has no published matchup in this week.</p>'
+-    return body + byes + ''.join(cards) + f'<details class="matchup-evidence"><summary>Source and coverage</summary><p>Sleeper · observed {escape(str(view["observed_at"] or "Unavailable"))}. Observation is retrieval time, not a provider update timestamp.</p><p>Projection generation: {escape(str(view["projection_generation"] or "Unavailable"))}</p></details>'
++    observed = readable_time(view.get('week_observed_at'))
++    recorded = ('Sleeper matchup retrieval time was not recorded for this week.' if observed == 'Time not recorded'
++                else f'DTOS retrieved this week’s matchup records from Sleeper on {observed}.')
++    if view['period'] == 'historical':
++        projection_timing = 'Any verified pregame projection and its recorded date appear with the matched lineup.'
++    elif view.get('projection_generation'):
++        prepared = readable_time(view.get('week_projection_prepared_at'))
++        projection_timing = ('This week has prepared Sleeper projections. The preparation time was not recorded.'
++                             if prepared == 'Time not recorded' else f'DTOS prepared this week’s Sleeper projections on {prepared}.')
++    else:
++        projection_timing = 'The lineup projection section explains any missing data for this week.'
++    return (body + byes + ''.join(cards) + '<details class="matchup-evidence"><summary>Source and coverage</summary>'
++            + f'<p>{escape(recorded)}</p><p>{escape(projection_timing)}</p></details>')
 diff --git a/src/ui/playoff_lineup.py b/src/ui/playoff_lineup.py
 index f9daf00..d17d20c 100644
 --- a/src/ui/playoff_lineup.py
@@ -1135,7 +1242,7 @@ index 6da5e59..a5a9ac7 100644
      return (
          '<section class="card recent-workload" style="min-width:0;overflow-wrap:anywhere" aria-labelledby="recent-workload-title">'
 diff --git a/src/ui/source_provenance.py b/src/ui/source_provenance.py
-index 7f60fdd..684de5b 100644
+index 7f60fdd..d833f67 100644
 --- a/src/ui/source_provenance.py
 +++ b/src/ui/source_provenance.py
 @@ -2,7 +2,6 @@
@@ -1146,13 +1253,30 @@ index 7f60fdd..684de5b 100644
  
  from src.core.projection_intelligence.sleeper_provider import source_update_time
  
-@@ -72,18 +71,11 @@ def source_presentation(evidence, identity=None, *, now=None):
+@@ -30,7 +29,7 @@ def source_presentation(evidence, identity=None, *, now=None):
+     original = list(
+         dict.fromkeys(str(t) for t in evidence.get("source_observations") or [])
+     )
+-    valid, unknown = [], 0
++    valid, verified_stamps, unknown = [], [], 0
+     for stamp in original:
+         normalized = source_update_time(stamp)
+         parsed = datetime.fromisoformat(normalized) if normalized else None
+@@ -38,6 +37,7 @@ def source_presentation(evidence, identity=None, *, now=None):
+             unknown += 1
+         else:
+             valid.append(parsed)
++            verified_stamps.append(stamp)
+     scoped = evidence.get("freshness_source_scope") == "league_rosters_excluding_explicit_reserve_storage"
+     parts = [
+         "Projection updates: "
+@@ -71,19 +71,15 @@ def source_presentation(evidence, identity=None, *, now=None):
+     summary = (
          '<p class="diagnostic-source-summary">' + escape(" · ".join(parts)) + ".</p>"
      )
-     clocks = "".join(
+-    clocks = "".join(
 -        "<li><time>" + escape(stamp) + "</time></li>" for stamp in original
-+        "<li><time>" + escape(stamp) + "</time></li>" for stamp in original if source_update_time(stamp)
-     )
+-    )
 -    facts = {
 -        "source_identity": identity or "Unavailable",
 -        **{
@@ -1163,20 +1287,29 @@ index 7f60fdd..684de5b 100644
 -    }
 -    # All original fields remain inspectable, including retention/attempt clocks;
 -    # no internal solver objects or player dictionaries are dumped here.
++    clocks = "".join("<li><time>" + escape(stamp) + "</time></li>" for stamp in verified_stamps)
++    if unknown:
++        summary_note = ('One recorded entry has no verified source update time.' if unknown == 1
++                        else f'{unknown} recorded entries have no verified source update time.')
++    else:
++        summary_note = ''
 +    week = (identity or {}).get("week")
 +    context = f"<p>Sleeper projections for Week {week}.</p>" if type(week) is int else "<p>Sleeper projection evidence.</p>"
 +    limitations = "".join("<li>" + escape(str(note)) + "</li>" for note in evidence.get("limitations") or ())
      details = (
          '<details class="diagnostic-source-provenance"><summary>Detailed source provenance</summary>'
          + ("<p>Freshness for this roster comparison uses its eligible roster references. The full publication clocks below also include assets outside that comparison.</p>" if scoped else "")
-@@ -94,8 +86,8 @@ def source_presentation(evidence, identity=None, *, now=None):
+@@ -92,10 +88,10 @@ def source_presentation(evidence, identity=None, *, now=None):
+         + (
+             "<ul>" + clocks + "</ul>"
              if clocks
-             else "<p>Source observation times unavailable.</p>"
+-            else "<p>Source observation times unavailable.</p>"
++            else "<p>No verified source observation time is recorded.</p>"
          )
 -        + '</div><details><summary>Source identity and qualifications</summary><pre style="max-height:24rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">'
 -        + escape(json.dumps(facts, indent=2, default=str))
 -        + "</pre></details></details>"
-+        + '</div>' + context
++        + '</div>' + (f'<p>{summary_note}</p>' if summary_note else '') + context
 +        + ("<h4>Limits of this lineup check</h4><ul>" + limitations + "</ul>" if limitations else "")
 +        + "</details>"
      )
@@ -1399,11 +1532,182 @@ index 8992d63..7f08297 100644
        details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openRows.add(id); else openRows.delete(id); });
        const editing = node('div', null, 'personal-editing');
        if (row.market_rank != null) editing.append(node('p', `Current Market overall #${row.market_rank} among assets eligible for Custom Rankings${row.personal_rank != null ? ` · Your saved overall #${row.personal_rank}` : ''}`, 'muted'));
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index a1d79f2..5b6f1b3 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -158,7 +158,11 @@
+     const r = readCapital(record, scope);
+     if (!r) { box.append(node('p', 'Recorded compatible pick inventory was not retained. Remaining totals are unknown; today’s inventory is not substituted.')); return box; }
+     box.append(node('small', retained ? 'Recorded ownership · NOT REVALIDATED. No current inventory is substituted.' : 'Ownership recorded with this assessment. Only retained seasons and configured rounds are covered.'));
+-    const label = k => `${k[0]} round ${k[1]} · Original franchise: ${r.names?.[String(k[2])] || k[2]}${k[2] === r.roster ? ' · Your own pick' : ' · Acquired franchise pick'} · Exact ${k[0]}-R${k[1]}-${k[2]}`;
++    const pickRow = k => {
++      const row = node('li', `${k[0]} round ${k[1]} · Original franchise: ${r.names?.[String(k[2])] || 'Name not recorded'}${k[2] === r.roster ? ' · Your own pick' : ' · Acquired franchise pick'}`);
++      row.dataset.assetId = `${k[0]}-R${k[1]}-${k[2]}`;
++      return row;
++    };
+     const sent = keep ? [] : r.sent || [], received = keep ? [] : r.received || [];
+     if (r.complete) {
+       const after = r.before.filter(k => !sent.some(s => s.join(':') === k.join(':'))).concat(received);
+@@ -172,13 +176,13 @@
+       }
+       const details = node('details'); details.append(node('summary', 'Exact owned picks · before and after'));
+       for (const [title, rows] of [['Before', r.before], ['After', after]]) {
+-        details.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(node('li', label(k))); details.append(list);
++        details.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(pickRow(k)); details.append(list);
+       }
+       box.append(details);
+     } else box.append(node('p', r.reason || 'Complete inventory unavailable; remaining totals are unknown.'));
+     const moves = node('details'); moves.append(node('summary', 'Exact picks sent and acquired'));
+     for (const [title, rows] of [['Sent', sent], ['Acquired', received]]) {
+-      moves.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(node('li', label(k)));
++      moves.append(node('h6', title)); const list = node('ul'); for (const k of rows) list.append(pickRow(k));
+       if (!rows.length) list.append(node('li', r.invalid ? 'Unverified movement' : 'None in this recorded exchange')); moves.append(list);
+     }
+     box.append(moves); return box;
+@@ -274,7 +278,7 @@
+       for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
+         out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
+         for (const item of entry.assets[side]) {
+-          const row = node('li', item.label); row.append(node('small', 'Exact asset: ' + item.id)); list.append(row);
++          const row = node('li', item.label); row.dataset.assetId = item.id; list.append(row);
+         }
+         out.append(list);
+       }
+@@ -317,9 +321,9 @@
+       if (!change) return;
+       const before = rows[change.base], after = rows[change.revised];
+       const section = node('section', null, 'tw-pick-change');
+-      section.append(node('h4', 'What the added pick changed'),
+-        node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ')
+-          + change.item.label + ' · Exact asset ' + change.item.id));
++      const asset = node('p', 'Offer ' + (change.revised + 1) + (change.side === 'sent' ? ' sends ' : ' receives ') + change.item.label);
++      asset.dataset.assetId = change.item.id;
++      section.append(node('h4', 'What the added pick changed'), asset);
+       const a = before.summary, b = after.summary;
+       if (rows.some(row => row.retained || row.context?.restored))
+         return {state: 'stale', reason: 'At least one offer uses a saved evaluation that has not been revalidated.'};
+@@ -399,7 +403,7 @@
+         if (!result.supported) card.append(node('p', impact, 'tw-comparison-gain'));
+         card.append(node('p', 'Depth in the recorded assessment: ' + customerText(summary.depth?.active || 'Backup impact unavailable.')),
+           node('p', 'Draft picks spent: ' + (row.assets.sent.filter(a => a.kind === 'pick' || /^(?:\d{4}-R\d+-\d+|pick:\d{4}:\d+:\d+)$/.test(a.id))
+-            .map(a => a.label + ' · ' + a.id).join(', ') || 'None in this offer.')));
++            .map(a => a.label).join(', ') || 'None in this offer.')));
+         const custom = summary.mode === 'custom';
+         card.append(node('p', price(custom ? summary.personal : summary.neutral, custom ? 'Custom DTOS' : 'Neutral Market')),
+           node('p', 'Offer verdict: ' + summary.verdict),
+@@ -418,7 +422,7 @@
+         for (const [verb, current, other] of [['Add', after, before], ['Remove', before, after]]) {
+           for (const item of current.assets[side].filter(item => !other.assets[side].some(previous => previous.id === item.id))) {
+             const line = node('li', title + ' · ' + verb + ' ' + item.label);
+-            line.append(node('small', 'Exact asset: ' + item.id)); list.append(line);
++            line.dataset.assetId = item.id; list.append(line);
+           }
+         }
+       }
 diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
-index 07c0931..2651289 100644
+index 07c0931..eab1255 100644
 --- a/static/js/trade_workspace.js
 +++ b/static/js/trade_workspace.js
-@@ -468,12 +468,18 @@
+@@ -106,11 +106,13 @@
+   const goalOrigin = () => goalOverridden() ? 'Temporary override for this workflow' : savedGoalOrigin;
+   const targetId = () => flow === 'shop' ? session.requiredOutgoingAsset : session.requiredIncomingAsset;
+   const targetOwner = id => workspace.teams.find(t => t.assets.some(a => a.asset_id === id));
+-  function searchLabel(run) {
++  function searchContext(run) {
+     const goal = run ? (goalLabels[run.goal] || 'Goal not recorded') : 'Goal not recorded';
+-    return 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
+-      + (run?.target ? ' · Target: ' + run.label + ' · Exact asset: ' + run.target : '')
+-      + (run?.partner ? ' · Partner: ' + run.partnerLabel : '');
++    const caption = node('p', 'Search goal: ' + goal + (run?.origin ? ' · ' + run.origin : '')
++      + (run?.target ? ' · Target: ' + run.label : '')
++      + (run?.partner ? ' · Partner: ' + run.partnerLabel : ''), 'tw-search-context');
++    if (run?.target) caption.dataset.targetAssetId = run.target;
++    return caption;
+   }
+   let balanceFeedback = null;
+   let searchFeedback = null;
+@@ -161,6 +163,8 @@
+   const team = id => workspace?.teams.find(t => t.roster_id === Number(id));
+   const asset = id => workspace?.teams.flatMap(t => t.assets).find(a => a.asset_id === id);
+   const label = a => a.raw_label || a.label;
++  const assetName = id => label(asset(id) || {}) || 'Asset name not recorded';
++  const franchiseName = id => team(id)?.team_name || 'Name not recorded';
+   const partner = () => selected.partner;
+   const setPartner = id => { selected.partner = Number(id); el('trade-partner').value = flow === 'shop' ? (session.shopSearchPartner ? String(session.shopSearchPartner) : '') : Number(id) ? String(id) : ''; };
+   const storageKey = () => 'dtos-trade-workspace:' + workspace.workspace_context.binding;
+@@ -277,8 +281,8 @@
+   function protectionFacts(ids) {
+     return ids.map(id => {
+       const a = asset(id);
+-      const original = a?.kind === 'pick' ? ` · ${a.season} round ${a.round} · Original franchise: ${team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'}` : '';
+-      return {id, label: (a ? label(a) : id) + original};
++      const original = a?.kind === 'pick' ? ` · ${a.season} round ${a.round} · Original franchise: ${franchiseName(a.original_roster_id)}` : '';
++      return {id, label: assetName(id) + original};
+     });
+   }
+   function appliedProtections(out, facts) {
+@@ -287,7 +291,9 @@
+     section.append(node('h4', 'Outgoing protections applied'));
+     if (!Array.isArray(facts)) section.append(node('p', 'This earlier search did not retain its exact protection settings. No new restrictions are inferred.'));
+     else if (!facts.length) section.append(node('p', 'No outgoing asset protections were applied to this search.'));
+-    else for (const row of facts) section.append(node('p', row.label), node('small', 'Exact asset: ' + row.id));
++    else for (const row of facts) {
++      const item = node('p', row.label); item.dataset.assetId = row.id; section.append(item);
++    }
+     section.append(node('small', 'Protections limit outgoing assets; they do not explain a trade’s verdict.'));
+     out.append(section);
+   }
+@@ -296,7 +302,7 @@
+     const selectedId = picker.value, protectedIds = session.recommendationProtectedAssets;
+     picker.replaceChildren(new Option('Choose an owned asset', ''));
+     for (const row of protectionFacts((team(active)?.assets || []).map(a => a.asset_id).filter(id => !protectedIds.includes(id)))) {
+-      picker.append(new Option(row.label + ' · ' + row.id, row.id));
++      picker.append(new Option(row.label, row.id));
+     }
+     if (Array.from(picker.options).some(o => o.value === selectedId)) picker.value = selectedId;
+     picker.disabled = busy;
+@@ -305,10 +311,10 @@
+     el('recommendation-protection-selection').hidden = !protectedIds.length;
+     const list = el('recommendation-protection-list'); list.replaceChildren();
+     for (const row of protectionFacts(protectedIds)) {
+-      const item = node('li'), remove = node('button', 'Remove protection'); remove.type = 'button'; remove.disabled = busy;
++      const item = node('li'), remove = node('button', 'Remove protection'); item.dataset.assetId = row.id; remove.type = 'button'; remove.disabled = busy;
+       remove.setAttribute('aria-label', 'Remove protection for ' + row.label); remove.dataset.protectedAsset = row.id;
+       remove.onclick = () => { if (busy) return; session.recommendationProtectedAssets = protectedIds.filter(id => id !== row.id); positionChanged(false); picker.focus({preventScroll: true}); };
+-      item.append(node('span', row.label), node('small', 'Exact asset: ' + row.id), remove); list.append(item);
++      item.append(node('span', row.label), remove); list.append(item);
+     }
+     el('recommendation-protection-clear').hidden = !protectedIds.length;
+     el('recommendation-protection-clear').disabled = busy;
+@@ -320,7 +326,7 @@
+     const prior = flow === 'recommended' ? session.recommendedSearch : session.targetedSearch?.workflow === flow ? session.targetedSearch : null;
+     out.replaceChildren(); panel.hidden = !prior;
+     if (!prior) return;
+-    out.append(node('p', searchLabel(prior.context), 'tw-search-context'));
++    out.append(searchContext(prior.context));
+     if (flow === 'recommended') out.append(node('p', `Earlier search: ${prior.position || 'all positions'} · ${prior.type || 'all'} opportunities. ${prior.count} offers in the saved result; up to eight offer contexts retained for review.`));
+     if (targeted) out.append(node('p', `${prior.count} offers from the previous search.`));
+     appliedProtections(out, prior.protections);
+@@ -387,7 +393,7 @@
+     const detail = node('details', null, 'ds-badge-detail'); detail.dataset.badge = 'protection';
+     detail.dataset.assetId = id;
+     const title = session.protectedAssets.includes(id) ? 'Exact protected asset' : session.excludedAssets.includes(id) ? 'Excluded exact asset' : id === session.requiredOutgoingAsset ? 'Required outgoing Shop asset' : 'Required incoming Trade For target';
+-    detail.append(node('summary', '🔒 ' + title), node('p', label(asset(id) || {label:id}) + ' · ' + id + ': ' + meanings.join(' ')));
++    detail.append(node('summary', '🔒 ' + title), node('p', assetName(id) + '. ' + meanings.join(' ')));
+     return detail;
+   }
+   function identity(a, insideAction = false) {
+@@ -429,7 +435,7 @@
+     for (const a of pickerAssets(assets)) {
+       const name = pickerGroup(a);
+       if (name !== previous) { group = node('optgroup'); group.label = name; select.append(group); previous = name; }
+-      const option = node('option', label(a) + (a.kind === 'pick' ? ' · ' + a.season + ' Round ' + a.round + ' · Originally ' + (team(a.original_roster_id)?.team_name || a.original_roster_id) : '') + ' · Market ' + displayMarket(a.trade_value));
++      const option = node('option', label(a) + (a.kind === 'pick' ? ' · ' + a.season + ' Round ' + a.round + ' · Originally ' + franchiseName(a.original_roster_id) : '') + ' · Market ' + displayMarket(a.trade_value));
+       option.value = a.asset_id; group.append(option);
+     }
+   }
+@@ -468,12 +474,18 @@
      if (a.market_fact) {
        const f = a.market_fact;
        details.append(node('p', f.unavailability_reason || `${f.freshness} · ${f.evidence_coverage.join(', ')} · Evidence confidence ${f.confidence}/100`),
@@ -1426,7 +1730,40 @@ index 07c0931..2651289 100644
      }
      details.style.overflowWrap = 'anywhere'; details.style.minWidth = '0';
      return details;
-@@ -909,7 +915,7 @@
+@@ -541,7 +553,7 @@
+     if (el('recommendation-position-clear')) el('recommendation-position-clear').disabled = busy;
+     paintSearchProtections();
+     const sourceIdentity = el('trade-source-context-identity');
+-    if (sourceIdentity) sourceIdentity.textContent = `League ID: ${workspace.manager_context.league_id}`;
++    if (sourceIdentity) sourceIdentity.textContent = `Active league: ${leagueLabel}`;
+     for (const id of ['shop-preference','shop-protected']) if (el(id)) el(id).disabled = busy;
+     if (el('shop-position')) el('shop-position').disabled = busy || el('shop-preference').value !== 'position_need';
+     el('trade-run').disabled = busy || !selected.sent.length || !selected.received.length;
+@@ -847,7 +859,7 @@
+           const row = asset(id);
+           const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
+             ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
+-          customGauge.append(node('p', `${row?.label || id}: ${reason}`));
++          customGauge.append(node('p', `${assetName(id)}: ${reason}`));
+         }
+         if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
+         else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
+@@ -869,11 +881,11 @@
+         const a = asset(id), row = node('div', null, 'tw-calculator-asset');
+         const owner = workspace.teams.find(t => t.assets.some(item => item.asset_id === id));
+         const identity = node('span', null, 'tw-calculator-identity');
+-        identity.append(node('b', a ? label(a) : 'Ownership unavailable'), node('small', [a?.kind === 'pick' ? 'Originally ' + (team(a.original_roster_id)?.team_name || 'franchise #' + a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
++        identity.append(node('b', assetName(id)), node('small', [a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
+         if (a?.kind === 'pick') identity.append(node('small',
+-          [a.exact_slot || 'Exact pick ' + a.asset_id, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
++          [a.exact_slot, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
+         row.append(identity);
+-        const remove = node('button', 'Remove'); remove.type = 'button'; remove.disabled = busy; remove.setAttribute('aria-label', 'Remove ' + (a ? label(a) : id) + ' from calculator'); remove.onclick = () => toggle(which, id); row.append(remove); const protection = lockDetail(id); if (protection) row.append(protection); list.append(row);
++        const remove = node('button', 'Remove'); remove.type = 'button'; remove.disabled = busy; remove.setAttribute('aria-label', 'Remove ' + assetName(id) + ' from calculator'); remove.onclick = () => toggle(which, id); row.append(remove); const protection = lockDetail(id); if (protection) row.append(protection); list.append(row);
+         const evidence = marketEvidence(a); if (evidence) list.append(evidence);
+         if (which === 'received' && a) {
+           const keep = node('button', session.requiredIncomingAsset === id ? 'Release incoming target' : 'Keep incoming target'); keep.type = 'button'; keep.disabled = busy; keep.onclick = () => { if (busy) return; session.requiredIncomingAsset = session.requiredIncomingAsset === id ? null : id; changed(); }; list.append(keep);
+@@ -909,7 +921,7 @@
          const error = new Error('Market or projection evidence refreshed during this search. Your proposal and exact protections are unchanged. Try again when the refresh settles.');
          error.code = code; throw error;
        }
@@ -1435,7 +1772,48 @@ index 07c0931..2651289 100644
        error.code = code;
        if (d?.recovery_url === '/account/my-dtos#personal-compatibility') error.personalRecovery = true;
        throw error;
-@@ -1657,7 +1663,24 @@
+@@ -1220,10 +1232,10 @@
+         const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
+         const pick = a?.kind === 'pick' ? [
+           a.season + ' round ' + a.round,
+-          'Original franchise: ' + (team(a.original_roster_id)?.team_name || a.original_roster_id || 'unavailable'),
++          'Original franchise: ' + franchiseName(a.original_roster_id),
+           fact?.exact_slot, fact?.pick_tier_label, fact?.pick_price_label,
+         ] : [];
+-        const shown = [a ? label(a) : id, ...pick].filter(Boolean).join(' · ');
++        const shown = [assetName(id), ...pick].filter(Boolean).join(' · ');
+         return {id, label: shown.slice(0,512), ...(a?.kind === 'pick' ? {kind: 'pick'} : {})};
+       });
+     }
+@@ -1308,7 +1320,7 @@
+           }
+           feedback.textContent = 'Saved. ';
+           const link = node('a', 'Open Trade shortlist'); link.href = '/front-offices/shortlist'; feedback.append(link);
+-        } catch (error) { feedback.textContent = error.message; button.disabled = false; }
++        } catch (error) { feedback.textContent = error instanceof TypeError ? 'Could not connect. Try saving this offer again.' : error.message; button.disabled = false; }
+         return;
+       }
+       if (!window.DTOSOfferComparison.sameScope(snapshot, comparisonScope()) || !comparison.add(snapshot, button))
+@@ -1524,7 +1536,7 @@
+       out.append(node('p', 'Earlier analysis strategy: ' + (context?.identity?.strategy || 'Use supported competitive window') + ' · Counterparty at assessment: ' + (context?.identity?.counterparty || 'Unavailable')));
+       try {
+         const [, sent, received] = JSON.parse(context?.identity?.package || 'null');
+-        const names = ids => ids.map(id => asset(id) ? label(asset(id)) : id + ' (saved exact identity; display name unavailable)').join(' + ') || 'None';
++        const names = ids => ids.map(assetName).join(' + ') || 'None';
+         if (Array.isArray(sent) && Array.isArray(received)) out.append(node('p', 'Earlier you send: ' + names(sent)), node('p', 'Earlier you receive: ' + names(received)));
+       } catch (_) { out.append(node('p', 'Earlier exact package identities unavailable in retained context.')); }
+     }
+@@ -1565,7 +1577,8 @@
+     for (const warning of e.personal_preference_warnings || []) out.append(node('p', warning + '. Your manually entered offer was not altered.', 'tw-drawback'));
+     if (!retained) for (const conflict of e.personal_preference_conflicts || []) {
+       if (conflict.kind !== 'protect') continue;
+-      const override = node('button', session.overrideSavedProtections.includes(conflict.asset_id) ? 'Restore saved protection for ' + label(asset(conflict.asset_id) || {label: conflict.asset_id}) : 'Allow ' + label(asset(conflict.asset_id) || {label: conflict.asset_id}) + ' in suggestions for this trade only');
++      const name = assetName(conflict.asset_id);
++      const override = node('button', session.overrideSavedProtections.includes(conflict.asset_id) ? 'Restore saved protection for ' + name : 'Allow ' + name + ' in suggestions for this trade only');
+       override.type = 'button'; override.onclick = () => {
+         if (busy) return;
+         if (session.overrideSavedProtections.includes(conflict.asset_id)) session.overrideSavedProtections = session.overrideSavedProtections.filter(id => id !== conflict.asset_id);
+@@ -1657,7 +1670,24 @@
        const strategy = e.dimensions?.strategic_fit?.[which];
        if (strategy) {
          const detail = node('details'); detail.append(node('summary', title + ' depth and roster space'));
@@ -1461,7 +1839,7 @@ index 07c0931..2651289 100644
          const reserves = reserveEvidence?.reserve_quality_by_week || strategy.reserve_quality_by_week || {};
          if (Object.keys(reserves).length) {
            detail.append(node('p', retained ? 'Previous useful replacement production · NOT REVALIDATED' : 'Useful replacement production'));
-@@ -1691,7 +1714,7 @@
+@@ -1691,7 +1721,7 @@
        if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));
        for (const ref of partnerHistory.references || []) {
          if (/^\/trades\/history\/TRADE-[a-zA-Z0-9_-]+$/.test(ref.url || '')) {
@@ -1470,7 +1848,7 @@ index 07c0931..2651289 100644
            link.href = ref.url; const item = node('p'); item.append(link); detail.append(item);
          }
        }
-@@ -1709,7 +1732,7 @@
+@@ -1709,7 +1739,7 @@
            let provenance;
            if (evidence) {
              detail.append(node('p', (retained ? 'Previous ' + phase.toLowerCase() + ' evidence (not current)' : phase) + ': ' + (evidence.conclusion_state || 'unavailable') + ' · Projection evidence ' + (evidence.projection_freshness || ['Unavailable']).join(', ')));
@@ -1479,7 +1857,7 @@ index 07c0931..2651289 100644
              detail.append(provenance.summary);
            }
            for (const player of eligibility || []) if (player.excluded || player.status !== 'active') detail.append(node('p', phase + ' · ' + player.name + ': ' + player.status + (player.excluded ? ' — excluded from backup options.' : ' — availability uncertain.')));
-@@ -1737,9 +1760,11 @@
+@@ -1737,9 +1767,11 @@
      if (e.major_limitations?.length) out.append(node('h4', 'Evidence limitations'), node('p', e.major_limitations.join(', ').replaceAll('_', ' ')));
      if (context) {
        const detail = node('details'); detail.append(node('summary', 'Assessment source & strategy context'));
@@ -1494,7 +1872,7 @@ index 07c0931..2651289 100644
        out.append(detail);
      }
    }
-@@ -1756,7 +1781,7 @@
+@@ -1756,7 +1788,7 @@
      if (!states.size || [...states].some(value => !['fresh','aging','stale'].includes(value))) parts.push(parts.length ? 'other update times are not verified' : 'Projection update times are not verified');
      return parts.join('; ');
    }
@@ -1503,7 +1881,7 @@ index 07c0931..2651289 100644
      // Presentation only: canonical qualification remains authoritative.
      const original = [...new Set((evidence.source_observations || []).map(String))];
      const valid = original.map(t => /(?:Z|[+-]\d{2}:\d{2})$/.test(t) ? Date.parse(t) : NaN).filter(t => Number.isFinite(t) && t <= Date.now()).sort((a,b) => a-b);
-@@ -1772,12 +1797,10 @@
+@@ -1772,12 +1804,10 @@
      const detail = node('details', '', 'diagnostic-source-provenance');
      detail.append(node('summary', 'Detailed source provenance'), node('p', 'Original source observations; retrieval and refresh attempts do not reset source age. Fresh before 1 hour; Aging from 1 hour; Stale from 6 hours.'));
      const scroll = node('div'); scroll.style.cssText = 'max-height:24rem;overflow:auto;overflow-wrap:anywhere'; scroll.tabIndex = 0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-label','Complete source observations');
@@ -1520,7 +1898,16 @@ index 07c0931..2651289 100644
      return {summary, detail};
    }
    function focusResult() {
-@@ -2009,7 +2032,7 @@
+@@ -1983,7 +2013,7 @@
+     rememberPreview(row, context);
+     const out = el('trade-result'); out.hidden = false; out.replaceChildren(node('h3', 'Trade review'));
+     delete out.dataset.assessment;
+-    const names = ids => ids.map(id => label(asset(id) || {label: id})).join(' + ') || 'None';
++    const names = ids => ids.map(assetName).join(' + ') || 'None';
+     const comparison = node('details');
+     comparison.append(node('summary', 'Compare with your current draft'));
+     comparison.append(node('p', 'Original: ' + names(original.sent) + ' → ' + names(original.received)),
+@@ -2009,7 +2039,7 @@
      const m = balance[name] || {}, compatible = Boolean(balance.market_generation) && balance.market_generation === workspace.calculator_generation;
      const full = compatible && [m.sent?.total, m.received?.total, m.absolute_gap].every(value => typeof value === 'number' && Number.isFinite(value)) && m.availability !== 'partial' && m.availability !== 'unavailable';
      const shown = balance.display?.[name] || {};
@@ -1529,7 +1916,67 @@ index 07c0931..2651289 100644
      return {sent: side('sent'), received: side('received'), gap: full ? shown.gap ?? displayMarket(m.absolute_gap) : 'Unavailable · incomplete comparison'};
    }
    function balanceOfferCard(row, preview, context) {
-@@ -2331,7 +2354,18 @@
+@@ -2024,7 +2054,7 @@
+     card.append(node('p', `${balance?.valuation_context?.startsWith('Custom') ? 'Your personal valuation' : 'Current Market'}: You send ${shown.sent} / You receive ${shown.received}. Difference: ${shown.gap}.`, 'tw-offer-market'));
+     const original = preview ? session.originalProposal || selected : selected;
+     const changes = (before, after, side) => {
+-      const names = ids => ids.slice(0, 2).map(id => label(asset(id) || {label:id})).join(' + ') + (ids.length > 2 ? ' + ' + (ids.length - 2) + ' more' : '');
++      const names = ids => ids.slice(0, 2).map(assetName).join(' + ') + (ids.length > 2 ? ' + ' + (ids.length - 2) + ' more' : '');
+       const added = after.filter(id => !before.includes(id)), removed = before.filter(id => !after.includes(id));
+       return [added.length ? 'Add ' + names(added) + ' to ' + side : '', removed.length ? 'Remove ' + names(removed) + ' from ' + side : ''].filter(Boolean).join('; ');
+     };
+@@ -2082,16 +2112,16 @@
+   function packageText(ids, presented, retained = false) {
+     return ids.map(id => {
+       const original = presented?.find(row => row.asset_id === id), current = retained ? null : asset(id);
+-      const name = original?.label || (current ? label(current) : id + (retained ? ' (recorded identity)' : ''));
++      const name = original?.label || (current ? label(current) : 'Asset name not recorded');
+       if (retained) {
+         if (original?.kind !== 'pick') return name;
+         return name + ' · ' + (original.year || 'Year not recorded') + ' round ' + (original.round || 'not recorded')
+-          + ' · original franchise #' + (original.original_franchise || 'not recorded') + (original.pick_tier_label || original.exact_slot ? ' · At assessment: ' + [original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
++          + (original.pick_tier_label || original.exact_slot ? ' · At assessment: ' + [original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ') : '');
+       }
+       if (current?.kind !== 'pick') return name;
+-      const origin = team(current.original_roster_id)?.team_name || 'Franchise ' + current.original_roster_id;
++      const origin = franchiseName(current.original_roster_id);
+       const captured = original?.pick_tier_label ? original : current;
+-      return [name + ' · originally ' + origin + ' (#' + current.original_roster_id + ')',
++      return [name + ' · original franchise: ' + origin,
+         captured.exact_slot, captured.pick_tier_label, captured.pick_price_label].filter(Boolean).join(' · ');
+     }).join(' + ') || 'None';
+   }
+@@ -2244,7 +2274,6 @@
+       for (const risk of [...(e.major_risks || []), ...(e.major_limitations || [])]) sources.append(node('p', risk.replaceAll('_', ' ')));
+     }
+     if (decision.evidence_next_action) sources.append(node('p', decision.evidence_next_action));
+-    if (e.provenance?.evaluation_id) sources.append(node('small', 'Assessment: ' + e.provenance.evaluation_id));
+     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
+     const actions = node('div', null, 'tw-review-actions'); addComparisonControl(actions, row, context);
+     addComparisonControl(actions, row, context, true);
+@@ -2276,7 +2305,7 @@
+     if (blocker) {
+       const conflict = node('section', null, 'tw-conflict');
+       conflict.append(node('h4', blocker === body ? 'Exact constraint conflict' : 'Evaluated package blocker'));
+-      for (const id of blocker.blocking_asset_ids || []) conflict.append(node('p', 'Blocking asset: ' + label(asset(id) || {label: id}) + ' · ' + id));
++      for (const id of blocker.blocking_asset_ids || []) conflict.append(node('p', 'Blocking asset: ' + assetName(id)));
+       if (blocker.conflict_explanation) conflict.append(node('p', blocker.conflict_explanation));
+       else if (blocker.blocking_asset_ids?.length) conflict.append(node('p', 'These exact locks conflict with the required trade objective.'));
+       if (blocker.smallest_optional_relaxation) conflict.append(node('p', 'Optional change: ' + blocker.smallest_optional_relaxation));
+@@ -2288,10 +2317,10 @@
+       for (const row of body.near_misses) {
+         const p = row.proposal;
+         if (!p || !row.evaluation) continue; // A near miss must be an assessed package.
+-        const names = (presented, ids) => presented?.length ? presented.map(a => a.label).join(' + ') : (ids || []).map(id => label(asset(id) || {label: id})).join(' + ');
++        const names = (presented, ids) => presented?.length ? presented.map(a => a.label).join(' + ') : (ids || []).map(assetName).join(' + ');
+         detail.append(node('p', names(row.proposal_presentation?.send, p.assets_sent) + ' → ' + names(row.proposal_presentation?.receive, p.assets_received)),
+           node('p', row.conflict_explanation || row.blocker_type + ': ' + (row.blockers || []).join(', ').replaceAll('_', ' ')));
+-        for (const id of row.blocking_asset_ids || []) detail.append(node('p', 'Blocking asset: ' + label(asset(id) || {label: id}) + ' · ' + id));
++        for (const id of row.blocking_asset_ids || []) detail.append(node('p', 'Blocking asset: ' + assetName(id)));
+         if (row.smallest_optional_relaxation) detail.append(node('p', (row.blocker_type === 'MISSING REQUIRED EVIDENCE' ? 'Evidence limit: ' : row.blocker_type === 'ANALYSIS GOAL REQUIRED' ? 'Analysis choice: ' : 'Optional change: ') + row.smallest_optional_relaxation));
+         detail.append(node('p', 'Other franchise: ' + (team(p.partner_roster_id)?.team_name || 'selected counterparty')));
+         const diagnosed = decisionPresentation(row.evaluation);
+@@ -2331,7 +2360,18 @@
        detail.append(node('small', 'Categories overlap. These are recorded evaluation gaps, not proof that Sleeper lacks the data. Availability, reserve and manager-history qualifications are recorded separately; changing a pick cannot supply missing projections.'));
        out.append(detail);
      }
@@ -1549,7 +1996,25 @@ index 07c0931..2651289 100644
    }
    const expandedTradeIdeas = new WeakMap();
    function appendRankedOffers(out, rows, originalOrder = rows) {
-@@ -2537,7 +2571,7 @@
+@@ -2377,7 +2417,7 @@
+     offers(body, isBalance, search);
+     if (search) {
+       el('recommendation-previous').hidden = true;
+-      el('trade-result').prepend(node('p', searchLabel(search), 'tw-search-context'));
++      el('trade-result').prepend(searchContext(search));
+     }
+   }
+   function offers(body, isBalance, search) {
+@@ -2497,7 +2537,7 @@
+     const requestPayload = {...payload(), ...extra};
+     const search = path === 'generate' ? {goal: requestPayload.strategy || '', origin: goalOrigin(),
+       target: requestPayload.asset_id || null, partner: requestPayload.recommendation_partner || null,
+-      partnerLabel: team(requestPayload.recommendation_partner)?.team_name, label: asset(requestPayload.asset_id) ? label(asset(requestPayload.asset_id)) : requestPayload.asset_id} : null;
++      partnerLabel: team(requestPayload.recommendation_partner)?.team_name, label: assetName(requestPayload.asset_id)} : null;
+     if (path === 'generate') el('trade-results-home').after(el('trade-result'));
+     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
+     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
+@@ -2537,7 +2577,7 @@
        }
        if (path === 'balance') balanceStatus(body.results?.length ? 'Balancing options ready. Preview before adopting.' : body.other_trade_ideas?.length ? 'No supported target-preserving option. Other trade ideas are separate below; your offer is unchanged.' : 'No balancing options returned. Your offer is unchanged.', started, startedRun);
        if (['generate', 'evaluate', 'assist', 'alternatives', 'compare'].includes(path) && el('trade-search-readiness')) {
@@ -1558,7 +2023,7 @@ index 07c0931..2651289 100644
          el('trade-search-readiness').dataset.state = 'ready';
        }
        if (path === 'generate') searchStatus(completedOffers.some(qualifiedOffer) ? 'Trade options ready. Search complete; review the qualified offers before adopting.' : 'Search complete. No qualified recommendations; any alternatives keep their own limitations.', 'complete', started, startedRun);
-@@ -2565,7 +2599,7 @@
+@@ -2565,7 +2605,7 @@
          showOffers(body, path === 'balance', context);
        }
      } catch (error) { if (started === revision) {
@@ -1567,7 +2032,16 @@ index 07c0931..2651289 100644
        if (path === 'balance') balanceStatus(feedback, started, startedRun);
        const capacityDeferred = error.code === 'trade_capacity_deferred';
        if (capacityDeferred && el('trade-search-readiness')) {
-@@ -3006,8 +3040,8 @@
+@@ -2828,7 +2868,7 @@
+       for (const owner of data.teams.filter(t => (t.roster_id === active) === (flow === 'shop'))) {
+         const group = node('optgroup'); group.label = owner.team_name;
+         for (const a of pickerAssets(owner.assets)) {
+-          const text = a.kind === 'pick' ? label(a) + ' · Original roster ' + a.original_roster_id + ' · ' + a.asset_id : label(a);
++          const text = a.kind === 'pick' ? label(a) + ' · Original franchise: ' + franchiseName(a.original_roster_id) : label(a);
+           const option = node('option', text); option.value = a.asset_id; group.append(option);
+         }
+         picker.append(group);
+@@ -3006,8 +3046,8 @@
      syncLocks(); el('trade-find').hidden = flow === 'create'; persist(); paint();
      if (data.projection_evidence) latestEvidence.projection_generation = data.projection_evidence.generation;
      if (el('trade-search-readiness') && data.search_readiness) {
@@ -1603,6 +2077,20 @@ index f6bdee2..79b8498 100644
          self.assertIn('missing transfer links', explanation_panel(history))
  
  
+diff --git a/tests/test_builder_plain_english.py b/tests/test_builder_plain_english.py
+index 3bef445..fd302e5 100644
+--- a/tests/test_builder_plain_english.py
++++ b/tests/test_builder_plain_english.py
+@@ -92,7 +92,8 @@ class BuilderPlainEnglishBrowserTests(unittest.TestCase):
+                 self.assertNotEqual(summary.evaluate('e=>getComputedStyle(e).outlineStyle'), 'none')
+                 summary.press('Enter')
+                 self.assertTrue(detail.evaluate('e=>e.open'))
+-                self.assertIn('League ID: league-1', detail.inner_text())
++                self.assertIn('Active league: Day Traders & Friends <not markup>', detail.inner_text())
++                self.assertNotIn('league-1', detail.inner_text())
+                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth-innerWidth'), 0)
+                 self.assertEqual(f.requests, [])
+                 output = os.environ.get('DTOS_BUILDER_WORDING_EVIDENCE')
 diff --git a/tests/test_canonical_asset_facts_browser.py b/tests/test_canonical_asset_facts_browser.py
 index 7af8663..354ce8f 100644
 --- a/tests/test_canonical_asset_facts_browser.py
@@ -1617,6 +2105,44 @@ index 7af8663..354ce8f 100644
                                  self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                                  headlines = page.locator('.market-fact').evaluate_all('(rows) => rows.map(r => r.dataset.marketGeneration)')
                                  self.assertGreaterEqual(len(headlines), 2)
+diff --git a/tests/test_canonical_team_assessment.py b/tests/test_canonical_team_assessment.py
+index 0c993df..5ceba89 100644
+--- a/tests/test_canonical_team_assessment.py
++++ b/tests/test_canonical_team_assessment.py
+@@ -127,6 +127,7 @@ class CanonicalTeamAssessmentTests(TestCase):
+         self.assertIn("Weekly Floor (points)</span><b>60.0", response.text)
+         self.assertNotIn("Weekly Ceiling</span><b>0/100", response.text)
+         self.assertNotIn("Legacy diagnostic:", response.text)
+-        self.assertIn("Actual starters · projected points", response.text)
+-        self.assertIn("Optimal legal lineup · projected points", response.text)
+-        self.assertIn("Evidence generation:", response.text)
++        self.assertIn("Submitted Sleeper lineup · projected points", response.text)
++        self.assertIn("Best eligible lineup · projected points", response.text)
++        self.assertIn("Week 1 projections · prepared Sep 1, 2026", response.text)
++        self.assertNotIn(self.engine.analyze(self.data, 1).team_assessment.generation, response.text)
+diff --git a/tests/test_customer_clarity.py b/tests/test_customer_clarity.py
+index 091c057..9349ad7 100644
+--- a/tests/test_customer_clarity.py
++++ b/tests/test_customer_clarity.py
+@@ -268,7 +268,8 @@ class CustomerClarityTests(unittest.TestCase):
+         self.assertIn("provisional", summary)
+         self.assertIn("latest refresh did not complete", summary)
+         self.assertIn("Fresh", details)
+-        self.assertIn("Unavailable", details)
++        self.assertIn("One recorded entry has no verified source update time", details)
++        self.assertIn("2026-10-29T12:00:00Z", details)
+         self.assertEqual(evidence, original)
+         self.assertTrue(all(g.call_count == 0 for g in guards))
+         self.output(
+@@ -301,7 +302,7 @@ class CustomerClarityTests(unittest.TestCase):
+         self.assertNotIn("Completed With Pending", main)
+         self.assertIn("Completed seasons ready; more evidence pending", main)
+         self.assertIn("2021–2025 complete; 2026 pending provider evidence", main)
+-        self.assertIn("5/6 seasons", response.text)
++        self.assertIn("5 of 6 seasons checked", response.text)
+         self.assertEqual(status, original)
+         self.output(
+             "history-http.json",
 diff --git a/tests/test_customer_history_presentation.py b/tests/test_customer_history_presentation.py
 index 499dcfb..bf7c953 100644
 --- a/tests/test_customer_history_presentation.py
@@ -1630,6 +2156,38 @@ index 499dcfb..bf7c953 100644
          self.assertIn('Owner in recorded transfer', markup)
          self.assertIn('These recorded transfers do not establish a currently tradable pick', markup)
          self.assertIn('PICK-2024-R1-ORIG1', markup)
+diff --git a/tests/test_customer_trade_experience.py b/tests/test_customer_trade_experience.py
+index 31d2ceb..df5a0a9 100644
+--- a/tests/test_customer_trade_experience.py
++++ b/tests/test_customer_trade_experience.py
+@@ -223,7 +223,8 @@ class CustomerTradeJourneyTests(unittest.TestCase):
+             page.get_by_role('button', name='Use this offer in my draft', exact=True).wait_for()
+             package = page.locator('.tw-offer-review .tw-offer-package').first.inner_text()
+             self.assertIn('Recorded2028 first · Harbor', package)
+-            self.assertIn('original franchise #3', package)
++            self.assertIn('2028 round 1', package)
++            self.assertNotIn('original franchise #3', package)
+             self.assertNotIn('TODAY', package)
+             self.assertIn('NOT REVALIDATED', page.locator('.tw-offer-review').inner_text())
+             self.assertEqual(harness.proposal(page), original)
+@@ -235,7 +236,7 @@ class CustomerTradeJourneyTests(unittest.TestCase):
+             self.assertEqual([a['id'] for a in selected[0]['assets']['sent']], [pick])
+             self.assertEqual([a['id'] for a in selected[0]['assets']['received']], ['player:x'])
+             self.assertIn('Recorded2028 first · Harbor', selected[0]['assets']['sent'][0]['label'])
+-            self.assertIn('original franchise #3', selected[0]['assets']['sent'][0]['label'])
++            self.assertIn('2028 round 1', selected[0]['assets']['sent'][0]['label'])
+             self.assertNotIn('TODAY', selected[0]['assets']['sent'][0]['label'])
+             page.get_by_role('button', name='Compare selected offers', exact=True).click()
+             comparison = page.locator('#trade-comparison')
+@@ -253,7 +254,7 @@ class CustomerTradeJourneyTests(unittest.TestCase):
+             page.get_by_role('button', name='Use this offer in my draft', exact=True).wait_for()
+             package = page.locator('.tw-offer-review .tw-offer-package').first.inner_text()
+             self.assertIn('Recorded2028 first · Harbor', package)
+-            self.assertIn('2028 round 1 · original franchise #3', package)
++            self.assertIn('2028 round 1', package)
+             self.assertNotIn('TODAY', package)
+             recorded = page.evaluate('JSON.parse(sessionStorage.getItem("dtos-trade-workspace:scout-session"))')
+             self.assertEqual(recorded['previewProposal']['assets_sent'], [pick])
 diff --git a/tests/test_fois_canonical_leaderboard.py b/tests/test_fois_canonical_leaderboard.py
 index c762c10..ea15e9c 100644
 --- a/tests/test_fois_canonical_leaderboard.py
@@ -1643,6 +2201,32 @@ index c762c10..ea15e9c 100644
              self.assertNotIn('#1 of', profile.text)
  
      def setUp(self) -> None:
+diff --git a/tests/test_front_office_workflow_browser.py b/tests/test_front_office_workflow_browser.py
+index 801e612..1083fcd 100644
+--- a/tests/test_front_office_workflow_browser.py
++++ b/tests/test_front_office_workflow_browser.py
+@@ -215,8 +215,8 @@ class FrontOfficeWorkflowBrowserTests(unittest.TestCase):
+         for width, height in VIEWPORTS:
+             page.set_viewport_size(dict(width=width, height=height))
+             selected = page.locator('#recommendation-protection-list')
+-            self.assertIn('2029-R1-1', selected.inner_text())
+-            self.assertIn('Exact asset: a', selected.inner_text())
++            self.assertEqual(selected.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'), ['2029-R1-1', 'a'])
++            self.assertNotIn('2029-R1-1', selected.inner_text())
+             self.assertIn('Original franchise:', selected.inner_text())
+             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+             protection_views.append(dict(width=width, height=height, exact_ids=helper.draft(page)['recommendationProtectedAssets']))
+@@ -300,8 +300,8 @@ class FrontOfficeWorkflowBrowserTests(unittest.TestCase):
+                 keep_option = panel.locator('.tw-comparison-keep h4').inner_text()
+                 panel_state = panel.get_attribute('data-comparison-state')
+                 self.assertEqual(panel.locator('.tw-comparison-offer').count(), 2)
+-                self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('small').all_text_contents(),
+-                                 ['Exact asset: 2028-R1-3', 'Exact asset: a'])
++                self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
++                                 ['2028-R1-3', 'a'])
+                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                 self.screenshot(f'{label}-comparison-{width}', page)
+                 close = page.get_by_role('button', name='Return to my offer or draft', exact=True)
 diff --git a/tests/test_historical_faab_conflicts.py b/tests/test_historical_faab_conflicts.py
 index b4a0cb8..f4e0a74 100644
 --- a/tests/test_historical_faab_conflicts.py
@@ -1943,6 +2527,68 @@ index 2b5ba64..20a0f52 100644
              self.assertEqual(self.responses[-1]['count'], 0)
              self.assertEqual(self.responses[-1]['search_evidence']['full_evaluations'], 0)
              self.assertEqual(requests[-1][1]['origin_asset_id'], 'daniels')
+diff --git a/tests/test_matchups_phone_browser.py b/tests/test_matchups_phone_browser.py
+index b74b237..993a248 100644
+--- a/tests/test_matchups_phone_browser.py
++++ b/tests/test_matchups_phone_browser.py
+@@ -22,6 +22,7 @@ class MatchupsPhoneBrowserTests(unittest.TestCase):
+         import dtos_app
+         f = phone_fixture(self)
+         data = f.data
++        data['season_matchups']['weeks']['2']['observed_at'] = '2026-09-16T13:00:00Z'
+         for t in data['teams']:
+             t['team_name'] = 'A long franchise identity with full readable text ' + str(t['roster_id'])
+             t['official_standing_rank'] = t['roster_id']
+@@ -78,6 +79,10 @@ class MatchupsPhoneBrowserTests(unittest.TestCase):
+                         back.click()
+                         self.assertTrue(page.url.endswith('/matchups/2?week=2'))
+                         self.no_overflow(page,width)
++                        sources = page.get_by_text('Source and coverage', exact=True).locator('..')
++                        expect(sources).to_contain_text('DTOS retrieved this week’s matchup records from Sleeper on Sep 16, 2026')
++                        expect(sources).not_to_contain_text('Projection generation')
++                        expect(sources).not_to_contain_text(f.reader.snapshot()['horizon_generation'])
+                         page.get_by_role('link',name='All Week 2 matchups',exact=True).click()
+                         page.get_by_role('link',name='Next week',exact=True).click()
+                         self.assertTrue(page.url.endswith('/matchups?week=3'))
+diff --git a/tests/test_offer_comparison_browser.py b/tests/test_offer_comparison_browser.py
+index a171084..e86d565 100644
+--- a/tests/test_offer_comparison_browser.py
++++ b/tests/test_offer_comparison_browser.py
+@@ -97,7 +97,8 @@ class OfferComparisonBrowserTests(unittest.TestCase):
+             page.set_viewport_size(dict(width=width, height=680))
+             self.open_readonly(page, requests)
+             difference = page.locator('.tw-pick-change')
+-            self.assertIn('Exact asset 2028-R1-3', difference.inner_text())
++            self.assertTrue(difference.locator('[data-asset-id="2028-R1-3"]').is_visible())
++            self.assertIn('2028 round 1', difference.inner_text())
+             self.assertIn('Your lineup impact · unchanged', difference.inner_text())
+             self.assertIn(f'−{expected_market:g} points in recorded net value', difference.inner_text())
+             self.assertIn('Recorded verdict', difference.inner_text())
+@@ -133,9 +134,10 @@ class OfferComparisonBrowserTests(unittest.TestCase):
+             self.assertEqual(panel.get_attribute('data-comparison-state'), 'recorded')
+             self.assertIn('Keep the roster', panel.inner_text())
+             self.assertEqual(panel.locator('.tw-comparison-offer').count(), 2)
+-            self.assertIn('Original franchise: 3', panel.inner_text())
+-            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('small').all_text_contents(),
+-                             ['Exact asset: 2028-R1-3', 'Exact asset: a'])
++            self.assertIn('Original franchise:', panel.inner_text())
++            self.assertNotIn('2028-R1-3', panel.inner_text())
++            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
++                             ['2028-R1-3', 'a'])
+             self.assertIn('Their case:', panel.inner_text())
+             disclosure = panel.locator('.tw-comparison-offer > details').first
+             disclosure.locator('summary').first.press('Enter')
+@@ -189,8 +191,8 @@ class OfferComparisonBrowserTests(unittest.TestCase):
+                     self.assertEqual(retained[key], before[key])
+                 self.assertTrue(retained['retained'])
+                 self.assertTrue(retained['context']['restored'])
+-            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('small').all_text_contents(),
+-                             ['Exact asset: 2028-R1-3', 'Exact asset: a'])
++            self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
++                             ['2028-R1-3', 'a'])
+             for key in ['currentProposal', 'valuationMode', 'strategy']:
+                 self.assertEqual(restored[key], original[key])
+             self.assertEqual([request for request in requests if request[0] == 'POST'], before_posts)
 diff --git a/tests/test_personal_rankings_compatibility.py b/tests/test_personal_rankings_compatibility.py
 index d9ac289..2f53574 100644
 --- a/tests/test_personal_rankings_compatibility.py
@@ -2109,8 +2755,32 @@ index 8116fdb..df58af2 100644
          self.assertIn('already be locked', final['unresolved'][0]['reason'])
  
      def test_checklist_ready_requires_supported_current_slots_and_no_pending_issue(self):
+diff --git a/tests/test_roster_diagnostic_aging_browser.py b/tests/test_roster_diagnostic_aging_browser.py
+index 75711ed..4692d48 100644
+--- a/tests/test_roster_diagnostic_aging_browser.py
++++ b/tests/test_roster_diagnostic_aging_browser.py
+@@ -66,14 +66,11 @@ class DiagnosticAgingBrowserTests(unittest.TestCase):
+                                 source.locator(':scope > summary').focus()
+                                 page.keyboard.press('Enter')
+                                 self.assertTrue(source.evaluate('e=>e.open'))
+-                                technical = source.locator('details').first
+-                                technical.locator(':scope > summary').focus()
+-                                page.keyboard.press('Enter')
+-                                self.assertTrue(technical.evaluate('e=>e.open'))
+-                                original_json = technical.locator('pre')
+-                                self.assertTrue(original_json.is_visible())
+-                                original = json.loads(original_json.inner_text())
+-                                self.assertEqual(original['projection_freshness'], [label])
++                                observations = source.get_by_role('region', name='Complete source observations')
++                                self.assertTrue(observations.is_visible())
++                                self.assertIn('T', observations.locator('time').first.inner_text())
++                                self.assertIn(f.observed.strftime('%Y-%m-%d'), observations.inner_text())
++                                self.assertEqual(source.locator('pre').count(), 0)
+                                 self.assertIn(
+                                     "Projection updates:", room.inner_text()
+                                 )
 diff --git a/tests/test_secondary_plain_language.py b/tests/test_secondary_plain_language.py
-index 36bc3ec..5ef3d02 100644
+index 36bc3ec..32c4842 100644
 --- a/tests/test_secondary_plain_language.py
 +++ b/tests/test_secondary_plain_language.py
 @@ -113,7 +113,7 @@ def inspect_browser(test=None):
@@ -2122,6 +2792,18 @@ index 36bc3ec..5ef3d02 100644
                          details = page.get_by_text("About this grade", exact=True)
                          details.focus()
                          details.press("Enter")
+@@ -131,6 +131,11 @@ def inspect_browser(test=None):
+                                     "0/100")
+                         test.assertIn(expected, body)
+                         test.assertNotIn("Unavailable", body)
++                        details = page.get_by_text("About price evidence", exact=True)
++                        details.focus()
++                        details.press("Enter")
++                        test.assertIn("Agreement describes how closely independent sources match", page.locator("body").inner_text())
++                        test.assertNotIn("Brain schema", page.locator("body").inner_text())
+                     else:
+                         test.assertIn("No comparable Market and DTOS values", body)
+                         test.assertIn("Uses an older Sleeper update", body)
 diff --git a/tests/test_source_evidence_presentation.py b/tests/test_source_evidence_presentation.py
 index 063c8a2..77e4ece 100644
 --- a/tests/test_source_evidence_presentation.py
@@ -2184,6 +2866,76 @@ index bad693a..10e6375 100644
                          # Wide evidence tables retain local scroll, including at 320px.
                          table_wrap = page.get_by_role('region', name='Full Market evidence')
                          self.assertEqual(table_wrap.evaluate('el=>getComputedStyle(el).overflowX'), 'auto')
+diff --git a/tests/test_trade_capital_browser.py b/tests/test_trade_capital_browser.py
+index 03426c9..c7cf6d8 100644
+--- a/tests/test_trade_capital_browser.py
++++ b/tests/test_trade_capital_browser.py
+@@ -94,8 +94,10 @@ class CapitalBrowserTests(unittest.TestCase):
+                         )
+                         self.assertIn("own firsts", box.inner_text())
+                         box.locator("summary").first.press("Enter")
+-                        self.assertIn("2028-R1-3", box.inner_text())
+-                        self.assertIn("2028-R1-1", box.inner_text())
++                        for exact_pick in ("2028-R1-3", "2028-R1-1"):
++                            self.assertTrue(box.locator(f'[data-asset-id="{exact_pick}"]').first.is_visible())
++                            self.assertNotIn(exact_pick, box.inner_text())
++                        self.assertIn('Original franchise:', box.inner_text())
+                         page.locator("#trade-result > .tw-compare-add").click()
+                         control.evaluate(page, helper, "c")
+                         page.locator("#trade-result > .tw-compare-add").click()
+diff --git a/tests/test_trade_explicit_navigation_browser.py b/tests/test_trade_explicit_navigation_browser.py
+index a7c6393..f1da21b 100644
+--- a/tests/test_trade_explicit_navigation_browser.py
++++ b/tests/test_trade_explicit_navigation_browser.py
+@@ -224,7 +224,7 @@ class ExplicitNavigationBrowserTests(unittest.TestCase):
+                 self.assertEqual(self.state(page)['currentProposal'], draft)
+                 self.assertEqual(len(requests), 3)
+                 run.click()
+-                context.get_by_text('pick:2028:1:3', exact=False).wait_for()
++                page.locator('#trade-result > .tw-search-context[data-target-asset-id="pick:2028:1:3"]').wait_for()
+                 self.assertEqual(requests[-1][1]['asset_id'], 'pick:2028:1:3')
+                 self.assertEqual(requests[-1][1]['assets_sent'], draft['sent'])
+ 
+diff --git a/tests/test_trade_package_adjustment.py b/tests/test_trade_package_adjustment.py
+index e4f293c..c725307 100644
+--- a/tests/test_trade_package_adjustment.py
++++ b/tests/test_trade_package_adjustment.py
+@@ -480,8 +480,8 @@ class TradePackageAdjustmentTests(unittest.TestCase):
+                                 for side in ('assets_sent', 'assets_received'):
+                                     delta = set(original[side]).symmetric_difference(revised[side])
+                                     for asset_id in delta:
+-                                        expect(comparison.get_by_role('list', name='Exact asset changes').get_by_text(
+-                                            'Exact asset: ' + asset_id, exact=True)).to_be_visible()
++                                        expect(comparison.get_by_role('list', name='Exact asset changes').locator(
++                                            f'[data-asset-id="{asset_id}"]')).to_be_visible()
+                                 expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('-20.05')
+                                 expect(comparison.get_by_role('row', name='Their assessed week', exact=False)).to_contain_text('Withheld')
+                                 expect(comparison.get_by_role('row', name='Your rest of season', exact=False)).to_contain_text('13, 14, 15')
+diff --git a/tests/test_trade_partner_history_browser.py b/tests/test_trade_partner_history_browser.py
+index e6a2e35..1da84ae 100644
+--- a/tests/test_trade_partner_history_browser.py
++++ b/tests/test_trade_partner_history_browser.py
+@@ -182,14 +182,15 @@ class TradePartnerHistoryBrowserTests(TestCase):
+                 for index, (side, prefix) in enumerate((('send', 'You send: '), ('receive', 'You receive: '))):
+                     text = retained_package[index]
+                     self.assertTrue(text.startswith(prefix))
+-                    # Retained display intentionally uses recorded origin IDs,
+-                    # not today's franchise-name lookup. Check every label and
+-                    # ordered year/round/original-franchise identity separately.
++                    # Keep the recorded asset labels and their order on screen.
++                    # The proposal above checks each exact original franchise.
+                     positions = [text.find(item['label']) for item in recorded[side]]
+                     self.assertTrue(all(position >= 0 for position in positions))
+                     self.assertEqual(positions, sorted(positions))
+-                    pick_identities = [tuple(map(int, match)) for match in re.findall(r'(\d{4})\s+round\s+(\d+)\s+·\s+original franchise #(\d+)', text)]
+-                    self.assertEqual(pick_identities, [(int(item['year']), int(item['round']), int(item['original_franchise'])) for item in recorded[side] if item['kind'] == 'pick'])
++                    for item in recorded[side]:
++                        if item['kind'] == 'pick':
++                            self.assertIn(f"{item['year']} round {item['round']}", text)
++                            self.assertNotIn(f"original franchise #{item['original_franchise']}", text)
+                 self.assertIn('not revalidated', page.locator('#trade-result').inner_text().lower())
+                 rows.append({'viewport':[width,height], 'preview':exact, 'draft':after['currentProposal'], 'fresh_package':package, 'retained_package':retained_package, 'recorded_presentation':recorded, 'post_requests':[r for r in requests if r[0]=='POST']})
+         self.assertFalse(errors, errors)
 diff --git a/tests/test_trade_resource_browser.py b/tests/test_trade_resource_browser.py
 index ec95941..c72037f 100644
 --- a/tests/test_trade_resource_browser.py
@@ -2206,3 +2958,33 @@ index ec95941..c72037f 100644
                          status = page.locator('#recommendation-status')
                          self.assertEqual(status.get_attribute('data-state'), 'deferred')
                          self.assertIn('searching eligible teams', status.inner_text())
+diff --git a/tests/test_trade_revision_comparison_browser.py b/tests/test_trade_revision_comparison_browser.py
+index bbfb51f..8239bad 100644
+--- a/tests/test_trade_revision_comparison_browser.py
++++ b/tests/test_trade_revision_comparison_browser.py
+@@ -67,7 +67,9 @@ class TradeRevisionComparisonBrowserTests(TestCase):
+         expect(panel.get_by_role('row', name='Verdict')).to_contain_text('Changed')
+         expect(panel.get_by_role('row', name='Their assessed week')).to_contain_text('+12.00 pts')
+         self.assertTrue(page.evaluate("compare('same concern')"))
+-        expect(panel.get_by_role('list', name='Exact asset changes').get_by_text('Exact asset: 2028-R3-4')).to_be_visible()
++        changed = panel.get_by_role('list', name='Exact asset changes').locator('[data-asset-id="2028-R3-4"]')
++        expect(changed).to_be_visible()
++        expect(changed).not_to_contain_text('2028-R3-4')
+         expect(panel.get_by_role('row', name='Package value')).to_contain_text('Closer to even')
+         expect(panel.get_by_role('row', name='Verdict')).to_contain_text('Unchanged')
+         expect(panel.get_by_role('row', name='Your assessed week')).to_contain_text('0.00 pts')
+diff --git a/tests/test_trade_shortlist.py b/tests/test_trade_shortlist.py
+index 97e1959..5b68f4f 100644
+--- a/tests/test_trade_shortlist.py
++++ b/tests/test_trade_shortlist.py
+@@ -115,7 +115,9 @@ class TradeShortlistTests(unittest.TestCase):
+             page.goto(helper.origin + '/front-offices/shortlist')
+             self.assertIn('Evaluated', page.locator('.shortlist-offer').inner_text())
+             page.get_by_text('Original assessment breakdown').press('Enter')
+-            self.assertIn('2028-R1-3', page.locator('.shortlist-offer').inner_text())
++            offer = page.locator('.shortlist-offer')
++            self.assertTrue(offer.locator('[data-asset-id="2028-R1-3"]').is_visible())
++            self.assertNotIn('2028-R1-3', offer.inner_text())
+             self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+             if folder := os.environ.get('DTOS_SHORTLIST_EVIDENCE'):
+                 page.screenshot(path=str(Path(folder) / f'shortlist-{width}.png'), full_page=True)
