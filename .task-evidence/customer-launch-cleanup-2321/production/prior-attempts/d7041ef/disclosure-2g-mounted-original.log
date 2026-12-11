@@ -1,0 +1,71 @@
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open) ... {"timestamp":"2026-12-10T23:45:12.955419+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-6de45bb78d674478a75fe71b6127112c","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":1,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"lifecycle_phase","span_id":1,"parent_span_id":null,"boundary":"started","timestamp":"2026-12-10T23:45:12.955356+00:00","elapsed_from_trace_ms":0.022,"duration_ms":0.004,"queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:45:12.960518+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-6de45bb78d674478a75fe71b6127112c","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":2,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"memory_sample","boundary":"captured","timestamp":"2026-12-10T23:45:12.960479+00:00","sample_id":1,"span_id":1,"requested_boundaries":[{"name":"lifecycle_phase","boundary":"started","span_id":1,"request_id":"activity-6de45bb78d674478a75fe71b6127112c","requested_at":"2026-12-10T23:45:12.955571+00:00"}],"active_activities":[{"request_id":"activity-6de45bb78d674478a75fe71b6127112c","name":"lifecycle_phase","span_id":1}],"dropped_activity_or_boundary_count":0,"memory":{"rss_bytes":90333184,"vms_bytes":250773504,"system_available_bytes":16455266304,"memory_accounting_scope":"cgroup","cgroup_current_bytes":73408512,"cgroup_limit_bytes":2147483648,"cgroup_inactive_file_bytes":0,"cgroup_anonymous_bytes":70971392,"cgroup_memory_events":{"low":0,"high":0,"max":0,"oom":0,"oom_kill":0,"oom_group_kill":0},"anonymous_bytes":70971392,"file_bytes":544768,"kernel_bytes":1011712,"shmem_bytes":544768,"cgroup_lifetime_peak_bytes":91856896,"observer_pid":7,"observer_kind":"main_process","active_process_count":1,"zombie_count":0,"process_samples_truncated":false,"process_samples_are_sequential":true,"processes":[{"pid":7,"role":"application","rss_bytes":90365952,"pss_bytes":90361856,"uss_bytes":90361856,"sample_offset_ms":1.338,"sample_duration_ms":2.131}],"capture_duration_ms":3.473,"pss_requested":true,"runtime_residency":{"resident_count":1,"warm_limit":2,"hydrating_count":0,"warm_count":0,"runtime_samples_truncated":false,"runtimes":[{"scope":"c9adb23a3e8be7a1","state":"cold","active_requests":0,"pinned":true,"owns_state":false,"background_tasks":0,"source_generation_count":0,"source_generation_identity":"4f53cda18c2baa0c","market_cache_owned":true,"projection_cache_owned":false}]},"sample_total_duration_ms":3.538},"queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:45:12.962049+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-6de45bb78d674478a75fe71b6127112c","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":3,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"lifecycle_phase","span_id":1,"parent_span_id":null,"boundary":"phase_acquired","timestamp":"2026-12-10T23:45:12.961985+00:00","elapsed_from_trace_ms":6.649,"duration_ms":6.632,"phase_name":"asset_market_build","queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:45:13.179352+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-6de45bb78d674478a75fe71b6127112c","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":4,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"lifecycle_phase","span_id":1,"parent_span_id":null,"boundary":"finished","timestamp":"2026-12-10T23:45:13.179328+00:00","elapsed_from_trace_ms":223.997,"duration_ms":223.98,"status":"complete","calling_thread_cpu_ms":180.41,"queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:45:13.218850+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-6de45bb78d674478a75fe71b6127112c","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":5,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"memory_sample","boundary":"captured","timestamp":"2026-12-10T23:45:13.218819+00:00","sample_id":2,"span_id":1,"requested_boundaries":[{"name":"lifecycle_phase","boundary":"finished","span_id":1,"request_id":"activity-6de45bb78d674478a75fe71b6127112c","requested_at":"2026-12-10T23:45:13.179432+00:00"}],"active_activities":[],"dropped_activity_or_boundary_count":0,"memory":{"rss_bytes":91422720,"vms_bytes":251990016,"system_available_bytes":16443318272,"memory_accounting_scope":"cgroup","cgroup_current_bytes":74752000,"cgroup_limit_bytes":2147483648,"cgroup_inactive_file_bytes":0,"cgroup_anonymous_bytes":72040448,"cgroup_memory_events":{"low":0,"high":0,"max":0,"oom":0,"oom_kill":0,"oom_group_kill":0},"anonymous_bytes":72314880,"file_bytes":950272,"kernel_bytes":880640,"shmem_bytes":950272,"cgroup_lifetime_peak_bytes":91856896,"observer_pid":7,"observer_kind":"main_process","active_process_count":1,"zombie_count":0,"process_samples_truncated":false,"process_samples_are_sequential":true,"processes":[{"pid":7,"role":"application","rss_bytes":92381184,"pss_bytes":91738112,"uss_bytes":91738112,"sample_offset_ms":32.237,"sample_duration_ms":3.755}],"capture_duration_ms":35.995,"pss_requested":true,"runtime_residency":{"resident_count":1,"warm_limit":2,"hydrating_count":0,"warm_count":0,"runtime_samples_truncated":false,"runtimes":[{"scope":"c9adb23a3e8be7a1","state":"cold","active_requests":0,"pinned":true,"owns_state":false,"background_tasks":0,"source_generation_count":0,"source_generation_identity":"4f53cda18c2baa0c","market_cache_owned":true,"projection_cache_owned":false}]},"sample_total_duration_ms":36.048},"queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:45:13.277628+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market?selected=player:10225 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-10T23:45:13.293223+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market?selected=player:4984 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-10T23:45:13.351039+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/10225 \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open) (width=320, route='/market?selected=player:10225')
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.14/unittest/case.py", line 58, in testPartExecutor
+    yield
+  File "/usr/local/lib/python3.14/unittest/case.py", line 565, in subTest
+    yield
+  File "/app/tests/test_technical_details_browser.py", line 57, in browse
+    inspect(page, width)
+    ~~~~~~~^^^^^^^^^^^^^
+  File "/app/tests/test_technical_details_browser.py", line 156, in inspect
+    self.assertEqual(table_wrap.evaluate('el=>getComputedStyle(el).overflowX'), 'auto')
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/sync_api/_generated.py", line 18248, in evaluate
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.evaluate(
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        )
+        ^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_locator.py", line 195, in evaluate
+    return await self._with_element(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_locator.py", line 114, in _with_element
+    handle = await self.element_handle(timeout=timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_locator.py", line 325, in element_handle
+    handle = await self._frame.wait_for_selector(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self._selector, strict=True, state="attached", **params
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_frame.py", line 395, in wait_for_selector
+    await self._channel.send(
+        "waitForSelector", self._timeout, locals_to_params(locals())
+    )
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.14/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Locator.evaluate: Timeout 30000ms exceeded.
+Call log:
+  - waiting for get_by_role("region", name="Full Market evidence")
+
+
+  test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open) (width=320, route='/market?selected=player:10225') ... ERROR

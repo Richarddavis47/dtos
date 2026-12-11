@@ -1,0 +1,57 @@
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open) ... {"timestamp":"2026-12-10T23:44:43.250431+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-8d022ecc24e04c839af13a9a9a7170dd","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":1,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"lifecycle_phase","span_id":1,"parent_span_id":null,"boundary":"started","timestamp":"2026-12-10T23:44:43.250367+00:00","elapsed_from_trace_ms":0.026,"duration_ms":0.005,"queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:44:43.252641+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-8d022ecc24e04c839af13a9a9a7170dd","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":2,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"lifecycle_phase","span_id":1,"parent_span_id":null,"boundary":"phase_acquired","timestamp":"2026-12-10T23:44:43.252599+00:00","elapsed_from_trace_ms":2.26,"duration_ms":2.239,"phase_name":"asset_market_build","queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:44:43.255052+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-8d022ecc24e04c839af13a9a9a7170dd","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":3,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"memory_sample","boundary":"captured","timestamp":"2026-12-10T23:44:43.255024+00:00","sample_id":1,"span_id":1,"requested_boundaries":[{"name":"lifecycle_phase","boundary":"started","span_id":1,"request_id":"activity-8d022ecc24e04c839af13a9a9a7170dd","requested_at":"2026-12-10T23:44:43.250644+00:00"}],"active_activities":[{"request_id":"activity-8d022ecc24e04c839af13a9a9a7170dd","name":"lifecycle_phase","span_id":1}],"dropped_activity_or_boundary_count":0,"memory":{"rss_bytes":90165248,"vms_bytes":250785792,"system_available_bytes":16422772736,"memory_accounting_scope":"cgroup","cgroup_current_bytes":73289728,"cgroup_limit_bytes":2147483648,"cgroup_inactive_file_bytes":512000,"cgroup_anonymous_bytes":71102464,"cgroup_memory_events":{"low":0,"high":0,"max":0,"oom":0,"oom_kill":0,"oom_group_kill":0},"anonymous_bytes":71102464,"file_bytes":565248,"kernel_bytes":1024000,"shmem_bytes":0,"cgroup_lifetime_peak_bytes":92061696,"observer_pid":7,"observer_kind":"main_process","active_process_count":1,"zombie_count":0,"process_samples_truncated":false,"process_samples_are_sequential":true,"processes":[{"pid":7,"role":"application","rss_bytes":90230784,"pss_bytes":90226688,"uss_bytes":90226688,"sample_offset_ms":2.397,"sample_duration_ms":1.147}],"capture_duration_ms":3.547,"pss_requested":true,"runtime_residency":{"resident_count":1,"warm_limit":2,"hydrating_count":0,"warm_count":0,"runtime_samples_truncated":false,"runtimes":[{"scope":"c9adb23a3e8be7a1","state":"cold","active_requests":0,"pinned":true,"owns_state":false,"background_tasks":0,"source_generation_count":0,"source_generation_identity":"4f53cda18c2baa0c","market_cache_owned":true,"projection_cache_owned":false}]},"sample_total_duration_ms":3.685},"queue_dropped_record_count":0}}
+{"timestamp":"2026-12-10T23:44:43.272561+00:00","level":"INFO","logger":"dtos.attribution","message":"diagnostic_boundary","request_id":"activity-8d022ecc24e04c839af13a9a9a7170dd","event":"diagnostic_boundary","diagnostic":{"schema":"request-attribution-v1","event_index":4,"event_limit":512,"dropped_so_far":0,"origin_request_id":null,"name":"lifecycle_phase","span_id":1,"parent_span_id":null,"boundary":"finished","timestamp":"2026-12-10T23:44:43.272538+00:00","elapsed_from_trace_ms":22.201,"duration_ms":22.18,"status":"failed","calling_thread_cpu_ms":6.482,"queue_dropped_record_count":0}}
+ERROR
+
+======================================================================
+ERROR: test_real_market_and_player_disclosures_closed_and_open (tests.test_technical_details_browser.TechnicalDetailsBrowserTests.test_real_market_and_player_disclosures_closed_and_open)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_technical_details_browser.py", line 96, in test_real_market_and_player_disclosures_closed_and_open
+    market = cache.get(data, {'data': data}, store, 'league-1')
+  File "/app/src/core/asset_market/engine.py", line 1993, in get
+    return self._construct(
+           ~~~~~~~~~~~~~~~^
+        data, state, store, league_id, key, store_identity,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        generation, path, contract, request_marker,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/app/src/core/asset_market/engine.py", line 1572, in _construct
+    market = construct()
+  File "/app/src/core/asset_market/engine.py", line 1559, in construct
+    market = AssetMarket(
+        data, state, store, league_id, generation=generation,
+    ...<3 lines>...
+        ),
+    )
+  File "/app/src/core/asset_market/engine.py", line 241, in __init__
+    self._read_model = build_read_model(
+                       ~~~~~~~~~~~~~~~~^
+        artifact_path, generation, rows(), {
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+        admission_observer=admission_observer,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/app/src/core/asset_market/read_model.py", line 435, in build_read_model
+    with market_admission(target):
+         ~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/usr/local/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/app/src/platform/cache_budget.py", line 141, in market_admission
+    report = require(target, entries=entries, budget=MARKET_BUDGET,
+                     incoming_bytes=MARKET_BUDGET.maximum_entry_bytes)
+  File "/app/src/platform/cache_budget.py", line 86, in require
+    raise CacheAdmissionError(','.join(result['reasons']))
+src.platform.cache_budget.CacheAdmissionError: CACHE_REPLACEMENT_HEADROOM_INSUFFICIENT
+
+----------------------------------------------------------------------
+Ran 1 test in 1.332s
+
+FAILED (errors=1)

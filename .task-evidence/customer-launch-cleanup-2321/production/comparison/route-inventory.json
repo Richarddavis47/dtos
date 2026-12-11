@@ -1,0 +1,236 @@
+{
+  "source": {
+    "candidate": "ab7e2613f44d2739c84171c3d73c871248b6dd29",
+    "tree": "baefd80726840a4eee6847d3d0459dfc143bec8e",
+    "baseline": "6e80651f437a95c6b4b2cfbd7163c19b8cbcd97f",
+    "baseline_tree": "9aac4f755824e11799de1dbf0ecd9c53fc6b2e61",
+    "version": "1.22.106",
+    "build": 2321,
+    "expected_test_count": 4798,
+    "repository": "Richarddavis47/dtos",
+    "pr": 410,
+    "branch": "fix/customer-launch-cleanup-2321"
+  },
+  "exact_full_gate_passed": true,
+  "device": "Responsive Chromium with prepared fixtures",
+  "signed_in_production": {
+    "status": "blocked",
+    "evidence": "The authorized owner inspection returned HTTP 401."
+  },
+  "iphone_safari": {
+    "status": "open",
+    "evidence": "No physical iPhone Safari session was available."
+  },
+  "routes": [
+    {
+      "route": "Welcome and three read-only demos",
+      "check": "Public entry, exact demo values, keyboard, touch, no JavaScript, no external data changes",
+      "linked_modules": [
+        "test_public_welcome_browser",
+        "test_public_welcome_security"
+      ],
+      "observed_modules": [
+        "test_public_welcome_browser",
+        "test_public_welcome_security"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Create Account, sign-in, recovery and Connect Sleeper",
+      "check": "Real form routes with disposable accounts at 320, 390 and 1280 pixels. New connection and empty results",
+      "linked_modules": [
+        "test_public_entry",
+        "test_account_activation_deferral"
+      ],
+      "observed_modules": [
+        "test_account_activation_deferral",
+        "test_public_entry"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "League picker and Account",
+      "check": "Active league and franchise name, another league, correct return during preparation and private account scope",
+      "linked_modules": [
+        "test_beginner_final_browser",
+        "test_account_activation_deferral"
+      ],
+      "observed_modules": [
+        "test_account_activation_deferral",
+        "test_beginner_final_browser"
+      ],
+      "status": "Passed"
+    },
+    {
+      "route": "Home, My Team and playoff checklist",
+      "check": "Confirmed action, conditional linked Superflex moves, a ready 1-QB lineup, pending opponent, roster navigation and return",
+      "linked_modules": [
+        "test_playoff_readiness_browser",
+        "test_my_team_sections_browser",
+        "test_product_browser_journey"
+      ],
+      "observed_modules": [
+        "test_my_team_sections_browser",
+        "test_playoff_readiness_browser",
+        "test_product_browser_journey"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Matchups, selected week, standings and player return",
+      "check": "Week navigation, long team names, actual and projected points, dated source evidence, historical fixtures and bounded requests",
+      "linked_modules": [
+        "test_matchups_phone_browser",
+        "test_matchup_browser_contract",
+        "test_standings_positioning_browser"
+      ],
+      "observed_modules": [
+        "test_matchup_browser_contract",
+        "test_matchups_phone_browser",
+        "test_standings_positioning_browser"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Build, Evaluate, Recommended, Trade For, Shop and Comparison",
+      "check": "Neutral and Custom, both teams\u2019 impact, retained original package, exact assets and protections, explicit preview and Back",
+      "linked_modules": [
+        "test_00_trade_simple_browser",
+        "test_trade_revision_comparison_browser",
+        "test_offer_comparison_browser",
+        "test_trade_explicit_navigation_browser",
+        "test_trade_package_adjustment"
+      ],
+      "observed_modules": [
+        "test_00_trade_simple_browser",
+        "test_offer_comparison_browser",
+        "test_trade_explicit_navigation_browser",
+        "test_trade_package_adjustment",
+        "test_trade_revision_comparison_browser"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Trade shortlist",
+      "check": "Save, reopen a dated evaluation, remove on phone, separate franchise/account and read-only comparison",
+      "linked_modules": [
+        "test_trade_shortlist"
+      ],
+      "observed_modules": [
+        "test_trade_shortlist"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Market, trend evidence, player and pick details",
+      "check": "Stored prices, distinct-time movement, exact drafted pick, missing and incompatible values, no price inferred",
+      "linked_modules": [
+        "test_market_directory_browser",
+        "test_market_history_coverage_browser",
+        "test_canonical_asset_facts_browser",
+        "test_dossier_status_browser",
+        "test_pick_page_prepared_evidence"
+      ],
+      "observed_modules": [
+        "test_canonical_asset_facts_browser",
+        "test_dossier_status_browser",
+        "test_market_directory_browser",
+        "test_market_history_coverage_browser",
+        "test_pick_page_prepared_evidence"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "My DTOS and Trade price recovery",
+      "check": "Saved position, exact Sleeper identity after cache restore, compatible zero, missing price, another account and league, Back",
+      "linked_modules": [
+        "test_personal_rankings_compatibility",
+        "test_personal_rankings_partial_browser",
+        "test_personal_rankings_recovery_trade_browser"
+      ],
+      "observed_modules": [
+        "test_personal_rankings_compatibility",
+        "test_personal_rankings_partial_browser",
+        "test_personal_rankings_recovery_trade_browser"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Draft Capital and the My Team Picks view",
+      "check": "Exact year/round/origin identities, known franchise labels, retained ownership, no raw displayed pick ID",
+      "linked_modules": [
+        "test_trade_capital_browser",
+        "test_pick_page_prepared_evidence"
+      ],
+      "observed_modules": [
+        "test_pick_page_prepared_evidence",
+        "test_trade_capital_browser"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Transactions, completed trade and Season or Franchise History",
+      "check": "Completed and pending, empty and unqueried, date cutoff, package gaps, pre-trade eligible asset values and Back",
+      "linked_modules": [
+        "test_current_season_history_browser",
+        "test_history_followthrough_browser",
+        "test_completed_trade_observations_browser",
+        "test_history_final_source_browser"
+      ],
+      "observed_modules": [
+        "test_completed_trade_observations_browser",
+        "test_current_season_history_browser",
+        "test_history_final_source_browser",
+        "test_history_followthrough_browser"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Settings and Sync Status",
+      "check": "Prepared league sources, deferrals and failures, switching account-scoped state, no implicit refresh on status read",
+      "linked_modules": [
+        "test_source_evidence_browser",
+        "test_technical_details_browser",
+        "test_league_runtime"
+      ],
+      "observed_modules": [
+        "test_league_runtime",
+        "test_source_evidence_browser",
+        "test_technical_details_browser"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Front Office, Manager Grades, Manager Profile, Commissioner, Analysis and Calibration",
+      "check": "Grade dates and retention, source limits, missing and zero evidence, plain source names, keyboard-expanded details",
+      "linked_modules": [
+        "test_secondary_plain_language",
+        "test_front_office_brief_browser",
+        "test_fois_final_trust_browser",
+        "test_customer_specialist_presentation",
+        "test_roster_diagnostic_aging_browser"
+      ],
+      "observed_modules": [
+        "test_customer_specialist_presentation",
+        "test_fois_final_trust_browser",
+        "test_front_office_brief_browser",
+        "test_roster_diagnostic_aging_browser",
+        "test_secondary_plain_language"
+      ],
+      "status": "Fixed and retested"
+    },
+    {
+      "route": "Weekly report",
+      "check": "Supported score, period status, links and next action with existing fixture",
+      "linked_modules": [
+        "test_product_browser_journey",
+        "test_customer_specialist_presentation"
+      ],
+      "observed_modules": [
+        "test_customer_specialist_presentation",
+        "test_product_browser_journey"
+      ],
+      "status": "Passed"
+    }
+  ]
+}

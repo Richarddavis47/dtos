@@ -1,0 +1,37 @@
+{"timestamp":"2026-12-11T04:56:19.321989+00:00","event":"validator_start","pid":16,"parent_pid":7,"process_group":16}
+{"timestamp":"2026-12-11T04:56:19.322170+00:00","event":"validation_run_id_created","pid":16,"parent_pid":7,"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:19.322259+00:00","event":"release_validation_start","pid":16,"parent_pid":7,"root":"/app","run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:19.329263+00:00","event":"documentation_validation_complete","pid":16,"parent_pid":7}
+{"timestamp":"2026-12-11T04:56:19.349390+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Committed whitespace","command":["git","show","--check","--oneline","HEAD"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:19.350017+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Committed whitespace","child_pid":17}
+{"timestamp":"2026-12-11T04:56:19.356546+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Committed whitespace","child_pid":17,"return_code":0}
+{"timestamp":"2026-12-11T04:56:19.356651+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Working-tree whitespace","command":["git","diff","--check"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:19.357273+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Working-tree whitespace","child_pid":18}
+{"timestamp":"2026-12-11T04:56:19.360759+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Working-tree whitespace","child_pid":18,"return_code":0}
+{"timestamp":"2026-12-11T04:56:19.360865+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Staged whitespace","command":["git","diff","--cached","--check"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:19.361526+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Staged whitespace","child_pid":24}
+{"timestamp":"2026-12-11T04:56:19.364601+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Staged whitespace","child_pid":24,"return_code":0}
+{"timestamp":"2026-12-11T04:56:19.364658+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Python compilation","command":["/usr/local/bin/python","-m","compileall","-q","."],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:19.365158+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Python compilation","child_pid":25}
+{"timestamp":"2026-12-11T04:56:20.636433+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Python compilation","child_pid":25,"return_code":0}
+{"timestamp":"2026-12-11T04:56:20.636578+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Ruff","command":["/usr/local/bin/python","-m","ruff","check","."],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:20.637324+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Ruff","child_pid":26}
+{"timestamp":"2026-12-11T04:56:20.996077+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Ruff","child_pid":26,"return_code":0}
+{"timestamp":"2026-12-11T04:56:20.996267+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Dependency integrity","command":["/usr/local/bin/python","-m","pip","check"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:20.996907+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Dependency integrity","child_pid":31}
+{"timestamp":"2026-12-11T04:56:22.563846+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Dependency integrity","child_pid":31,"return_code":0}
+{"timestamp":"2026-12-11T04:56:22.564436+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Unit and regression tests","command":["/usr/local/bin/python","-m","tools.validation.regression_batches","discover","-s","tests"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T04:56:22.566384+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Unit and regression tests","child_pid":32}
+{"timestamp":"2026-12-11T06:42:42.937943+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Unit and regression tests","child_pid":32,"return_code":0}
+{"timestamp":"2026-12-11T06:42:42.942555+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Route and OpenAPI validation","command":["/usr/local/bin/python","-m","tools.validation.validate_routes"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T06:42:42.947810+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Route and OpenAPI validation","child_pid":220780}
+{"timestamp":"2026-12-11T06:42:45.625126+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Route and OpenAPI validation","child_pid":220780,"return_code":0}
+{"timestamp":"2026-12-11T06:42:45.626903+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Tracked HTTP smoke validation","command":["/usr/local/bin/python","-m","tools.validation.run_http_validation"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T06:42:45.627736+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Tracked HTTP smoke validation","child_pid":220782}
+{"timestamp":"2026-12-11T06:43:12.762012+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Tracked HTTP smoke validation","child_pid":220782,"return_code":0}
+{"timestamp":"2026-12-11T06:43:12.762261+00:00","event":"validation_step_launch","pid":16,"parent_pid":7,"step":"Process cleanup","command":["/usr/local/bin/python","-m","tools.validation.process_check"],"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T06:43:12.763298+00:00","event":"validation_child_started","pid":16,"parent_pid":7,"step":"Process cleanup","child_pid":220841}
+{"timestamp":"2026-12-11T06:43:13.333945+00:00","event":"validation_child_completed","pid":16,"parent_pid":7,"step":"Process cleanup","child_pid":220841,"return_code":0}
+{"timestamp":"2026-12-11T06:43:13.334330+00:00","event":"release_validation_complete","pid":16,"parent_pid":7,"gates":10,"run_id":"4f67427aeb584f4fb20708fc18f40002"}
+{"timestamp":"2026-12-11T06:43:13.334615+00:00","event":"validator_final_summary","pid":16,"parent_pid":7,"gates":10,"total_seconds":6413.982}
+{"timestamp":"2026-12-11T06:43:13.334698+00:00","event":"validator_exit","pid":16,"parent_pid":7,"exit_code":0}
