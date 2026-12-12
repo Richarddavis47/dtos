@@ -142,7 +142,7 @@ class CustomerSpecialistPresentationTests(unittest.TestCase):
             connect = fixture.client.get("/account/sleeper", headers=fixture.headers)
             leagues = fixture.client.get("/account/leagues", headers=fixture.headers)
         self.assertEqual(account.status_code, 200)
-        self.assertIn("Sleeper account:", account.text)
+        self.assertIn("Sleeper username:", account.text)
         self.assertIn("control not independently verified", account.text)
         self.assertIn("does not provide proof that you control", connect.text)
         self.assertNotIn("resolved Sleeper identity", VisibleText(connect.text).value)

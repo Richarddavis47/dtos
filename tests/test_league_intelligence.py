@@ -81,7 +81,8 @@ class LeagueIntelligenceTests(unittest.TestCase):
         view = build_commissioner_desk(self.data, "league-1", active_roster_id=1)
         html = commissioner_desk(view)
         self.assertIn("League Opportunity Dashboard", html)
-        self.assertIn("Best Trade Partners", html)
+        self.assertIn("Current roster fit", html)
+        self.assertNotIn("Unassigned Franchise Unavailable (0)", html)
         self.assertIn("League Economy", html)
         self.assertNotIn("win probability", html.lower())
 
