@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import time
 import unittest
+from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 
@@ -95,8 +96,13 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
-    def fixture(self):
-        fixture = editor_fixtures.PersonalEditorFixture()
+    def fixture(self, *, real_shell=False):
+        def shell(title, body):
+            import dtos_app
+            with patch.object(dtos_app, 'account_store', fixture.store):
+                return dtos_app.page(title, body)
+
+        fixture = editor_fixtures.PersonalEditorFixture(page_renderer=shell if real_shell else None)
         self.addCleanup(fixture.close)
         self.command(fixture, 'initialize')
         self.command(fixture, 'reorder', asset_id='player:3', to_position=1)
@@ -147,13 +153,36 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
             **(extra or {})})
         (out / f'{name}-{width}.json').write_text(json.dumps(result, indent=2))
 
+    def assert_editor_width(self, page):
+        layout = page.evaluate("""() => ({
+            viewport: innerWidth, page: document.documentElement.scrollWidth,
+            controls: Object.fromEntries([
+                '.personal-heading a', '.account-context summary', '#personal-neutral',
+                '#personal-custom', '#personal-search', '#personal-position', '#personal-previous',
+                '#personal-next', '.personal-drag', '.personal-row-details summary'
+            ].map(selector => {
+                const control = document.querySelector(selector);
+                const rect = control.getBoundingClientRect();
+                return [selector, [rect.left, rect.right, rect.height,
+                    getComputedStyle(control).visibility]];
+            }))
+        })""")
+        self.assertLessEqual(layout['page'], layout['viewport'], layout)
+        for selector, (left, right, height, visibility) in layout['controls'].items():
+            self.assertEqual(visibility, 'visible', selector)
+            self.assertGreaterEqual(left, 0, selector)
+            self.assertLessEqual(right, layout['viewport'], selector)
+            self.assertGreaterEqual(height, 44, selector)
+        position = page.locator('#personal-position')
+        self.assertEqual(position.locator('option:checked').inner_text(), 'All')
+
     def test_named_blocker_keyboard_pointer_recovery_preserves_saved_work_all_widths(self):
         with sync_playwright() as engine:
             browser = launch_chromium(engine, headless=True)
             try:
                 for width, height in VIEWPORTS:
                     with self.subTest(width=width):
-                        fixture = self.fixture()
+                        fixture = self.fixture(real_shell=True)
                         before = self.saved(fixture)
                         fixture.market.rows[1]['values']['market_value'] = None
                         page = fixture.browser_page(browser, width, height)
@@ -161,6 +190,7 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
                         page.on('pageerror', lambda error: errors.append(str(error)))
                         page.goto('https://dtos.test/account/my-dtos')
                         self.loaded(page)
+                        self.assert_editor_width(page)
                         state = fixture.client.get('/api/my-dtos').json()
                         self.assertFalse(state['personal_available'])
                         self.assertEqual(state['compatibility_issues'][0]['asset_id'], 'player:2')
@@ -225,6 +255,8 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
                         self.assertTrue(page.locator('#personal-compatibility').is_hidden())
                         self.assertEqual(page.evaluate('document.activeElement.id'), 'personal-status')
                         self.assertFalse(errors, errors)
+                        self.assert_editor_width(page)
+                        self.assertRegex(page.locator('.personal-values').first.inner_text(), r'Personal [0-9]')
                         self.evidence('recovered', page, state, width, height,
                                       {'other_order_tiers_flags_preserved': True, 'explicit_revision_increment': 1})
                         page.get_by_role('button', name='Neutral DTOS', exact=True).click()

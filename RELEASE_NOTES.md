@@ -1,3 +1,9 @@
+## v1.22.109 / build 2324 — My DTOS mobile launch fixes
+
+- Keep Custom Rankings controls accessible on narrow screens before and after removing an asset.
+- Clarify current Market prices, missing personal prices and what removing a saved rank changes.
+- Use the same plain-language lineup wording throughout the Welcome trade example.
+
 ## v1.22.108 / build 2323 — Clearer Welcome trade example
 
 - The Welcome trade demo uses plain language to explain how each team’s best starting lineup changes under its league rules.
