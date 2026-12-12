@@ -1,0 +1,275 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 2d7c303..9232bd6 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## v1.22.111 / build 2326 — Win-Now Targets status
++
++- Explain when My Team cannot show trade targets using the league’s deadline, lineup projections and kickoff evidence.
++
+ ## v1.22.110 / build 2325 — Win-now targets and franchise trails
+ 
+ - Preview up to three roster additions in My Team using projected starting points before any trade cost.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 94685bb..e6d87b1 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,7 @@
++## v1.22.111 / build 2326 — Win-Now Targets status
++
++- Explain when My Team cannot show trade targets using the league’s deadline, lineup projections and kickoff evidence.
++
+ ## v1.22.110 / build 2325 — Win-now targets and franchise trails
+ 
+ - Preview up to three roster additions in My Team using projected starting points before any trade cost.
+diff --git a/app_metadata.py b/app_metadata.py
+index 459e52c..f2fdb0d 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.110"
+-PRODUCT_VERSION = "1.22.110"
+-BUILD_NUMBER = 2325
+-RELEASE_CODENAME = "Win-now targets and franchise trails"
++VERSION = "1.22.111"
++PRODUCT_VERSION = "1.22.111"
++BUILD_NUMBER = 2326
++RELEASE_CODENAME = "Win-Now Targets status"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/teams.py b/routes/teams.py
+index 4057f5e..871582b 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -558,11 +558,10 @@ def create_teams_router(
+             from src.core.intelligence.team_strength import compatible_profile
+             from src.core.projection_intelligence.service import player_availability
+             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
+-            if prepared_strength and data['league'].get('status') == 'in_season':
+-                from src.core.intelligence.win_now_targets import targets
+-                from src.ui.win_now_targets import render_targets
+-                target_panel = await run_manager_read(
+-                    lambda: render_targets(targets(data, roster_id, prepared_strength, pinned_service), roster_id))
++            from src.core.intelligence.win_now_targets import targets
++            from src.ui.win_now_targets import render_targets
++            target_panel = await run_manager_read(
++                lambda: render_targets(targets(data, roster_id, prepared_strength, pinned_service), roster_id))
+             from src.core.intelligence.upcoming_byes import read_upcoming_byes
+             from src.ui.upcoming_byes import upcoming_byes_panel
+             upcoming_byes = upcoming_byes_panel(
+diff --git a/src/core/intelligence/win_now_targets.py b/src/core/intelligence/win_now_targets.py
+index 239ad07..a2c8ccb 100644
+--- a/src/core/intelligence/win_now_targets.py
++++ b/src/core/intelligence/win_now_targets.py
+@@ -7,6 +7,7 @@ from src.core.intelligence.lineup_review import METHOD, player_kickoff
+ from src.core.intelligence.roster_diagnostics import _bounded, _qualification
+ from src.core.player_ownership import PlayerOwnershipIndex
+ from src.core.projection_intelligence.service import player_availability, projection_row_compatible
++from src.core.projection_intelligence.sleeper_provider import freshness_state
+ from src.core.trade_intelligence.actionable_week import _processing_time, resolve_weeks
+ from src.core.trade_intelligence.lineup import optimal_legal_lineup
+ from src.core.valuation.calibration import cached_market_facts
+@@ -15,22 +16,38 @@ from src.core.valuation.calibration import cached_market_facts
+ def targets(data, rid, profile, service, *, now=None):
+     """Use at most two weekly pools and twelve add-one solves per pool."""
+     now = now or datetime.now(timezone.utc)
+-    league = data['league']
++    league = data.get('league') or {}
+     settings = league.get('settings') or {}
+-    week = data['week']
++    week = data.get('week')
++    deadline = settings.get('trade_deadline')
++    completed = settings.get('last_scored_leg')
+     if settings.get('disable_trades') == 1:
+         return [], 'Trading is disabled in this league.'
++    if league.get('status') == 'complete':
++        return [], 'This league’s season is complete. There is no upcoming lineup week to compare.'
++    verified_deadline = type(deadline) is int and 1 <= deadline <= 18
++    if (league.get('status') == 'in_season' and verified_deadline
++            and ((type(week) is int and week > deadline) or (type(completed) is int and completed >= deadline))):
++        return [], 'This league’s trade deadline has passed.'
++    review = settings.get('trade_review_days')
++    clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
++    if (league.get('status') != 'in_season' or league.get('sport') != 'nfl'
++            or settings.get('disable_trades') != 0 or not verified_deadline or not clears
++            or type(week) is not int or type(completed) is not int):
++        return [], 'DTOS could not verify this league’s trade window or processing rules.'
++    mine = (profile.get('teams') or {}).get(str(rid))
++    pinned = service.snapshot()
++    projection_gap = 'DTOS needs current Sleeper projections that match your roster and league rules.'
++    timing_gap = 'DTOS could not verify kickoff or lineup locks for a projected upgrade.'
++    if not mine or not pinned:
++        return [], projection_gap
+     slots = league.get('roster_positions') or []
+     pools = {str(t['roster_id']): t.get('players') or [] for t in data['teams']}
+-    mine = (profile.get('teams') or {}).get(str(rid))
+-    if not mine or not _bounded(slots, pools):
+-        return [], 'A matching Sleeper lineup projection is needed.'
++    if not _bounded(slots, pools) or not _qualification(data, pinned, slots)['calculation_supported']:
++        return [], 'DTOS could not verify this league’s scoring or starting slots.'
+     ownership = PlayerOwnershipIndex(data)
+     if not ownership.complete:
+-        return [], 'League ownership is incomplete.'
+-    pinned = service.snapshot()
+-    if not pinned or not _qualification(data, pinned, slots)['calculation_supported']:
+-        return [], 'League scoring or slot rules could not be verified.'
++        return [], 'DTOS could not verify who owns the players in this league.'
+     cache = {}
+     def read(w, *, generation_snapshot):
+         if w not in cache:
+@@ -38,19 +55,12 @@ def targets(data, rid, profile, service, *, now=None):
+         return cache[w]
+     reader = SimpleNamespace(snapshot=lambda: pinned, week_snapshot=read, timing_evidence={})
+     schedule = profile.get('lineup_review_schedule') or {}
+-    review = settings.get('trade_review_days')
+-    clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
+-    if (schedule.get('method') != METHOD or schedule.get('season') != pinned.get('season')
+-            or not clears or type(settings.get('trade_deadline')) is not int
+-            or settings.get('disable_trades') != 0 or type(settings.get('last_scored_leg')) is not int):
+-        return [], 'Trade timing or kickoff times could not be verified.'
+-    deadline = settings['trade_deadline']
+-    if 1 <= deadline <= 18 and (week > deadline or settings['last_scored_leg'] >= deadline):
+-        return [], 'The league trade deadline has passed.'
+-    if not 1 <= deadline <= 18:
+-        return [], 'The league trade window could not be verified.'
++    if schedule.get('method') != METHOD or schedule.get('season') != pinned.get('season') or not schedule.get('games'):
++        return [], timing_gap
+     found = {}
+-    reason = 'No verified upgrade in the checked pool. Missing projections or lock times can limit this list.'
++    compared = False
++    missing_projections = False
++    unverified_timing = False
+     weeks = [week]
+     for _ in range(2):
+         if not weeks:
+@@ -70,6 +80,7 @@ def targets(data, rid, profile, service, *, now=None):
+         publication = read(w, generation_snapshot=pinned)
+         if not publication or publication.get('week') != w or any(
+                 publication.get(k) != pinned.get(k) for k in ('league_id', 'season', 'scoring_profile_id', 'horizon_generation')):
++            missing_projections = True
+             continue
+         rows = publication['players']
+         before = mine['weekly'].get(w) or {}
+@@ -81,9 +92,12 @@ def targets(data, rid, profile, service, *, now=None):
+                 pid = str(player['id'])
+                 row = rows.get(pid) or {}
+                 score = row.get('canonical_projection')
+-                if (score is None or pid in byes or player.get('roster_slot') in ('IR', 'Taxi', 'Reserve')
+-                        or player.get('lineup_eligible') is False or row.get('source_freshness') not in ('Fresh', 'Aging')
+-                        or not projection_row_compatible(publication, pid, row)):
++                if (pid in byes or player.get('roster_slot') in ('IR', 'Taxi', 'Reserve')
++                        or player.get('lineup_eligible') is False or player_availability(player, row) != 'active'):
++                    continue
++                if (score is None or not projection_row_compatible(publication, pid, row)
++                        or freshness_state(row.get('source_timestamp')) not in ('Fresh', 'Aging')):
++                    missing_projections = True
+                     continue
+                 item = dict(id=pid, position=row.get('position'), fantasy_positions=row.get('fantasy_positions'),
+                             projected_points=score)
+@@ -96,6 +110,8 @@ def targets(data, rid, profile, service, *, now=None):
+         # Do not inflate a gain by dropping uncertain starters from the baseline.
+         if base is not None and not {e['asset_id'] for e in before['optimal']['entries']} <= {p['id'] for p in owned}:
+             base = None
++        if base is None:
++            missing_projections = True
+         # Round-robin the highest projected players by position so a long
+         # list of quarterbacks cannot hide a need at RB, WR or TE.
+         ranked = []
+@@ -116,12 +132,15 @@ def targets(data, rid, profile, service, *, now=None):
+                 return [], timing['reason']
+             if w == week and timing.get('state') == 'later' and not weeks and timing.get('week'):
+                 weeks.append(timing['week'])
+-            if timing.get('week') != w or not after or not after.available or after.projected_points <= base:
++            if timing.get('week') != w or not after or not after.available:
+                 continue
+             kickoff = player_kickoff(data, schedule, w, pid, rows[pid], player)
+-            if not clears or not kickoff or kickoff <= clears:
++            if (not kickoff or kickoff <= clears
++                    or (timing['state'] == 'unverified' and settings.get('best_ball') != 1)):
++                unverified_timing |= after.projected_points > base
+                 continue
+-            if timing['state'] == 'unverified' and settings.get('best_ball') != 1:
++            compared = True
++            if after.projected_points <= base:
+                 continue
+             entry = next((e for e in after.entries if e.asset_id == pid), None)
+             name = player.get('name') or player.get('full_name')
+@@ -137,4 +156,9 @@ def targets(data, rid, profile, service, *, now=None):
+         for row in result:
+             fact = facts.get(row['pid'])
+             row['price'] = fact.value if fact else None
+-    return result, '' if result else reason
++        return result, ''
++    if unverified_timing:
++        return [], timing_gap
++    if missing_projections and not compared:
++        return [], projection_gap
++    return [], 'No supported lineup upgrade was found in the players checked.'
+diff --git a/tests/test_roster_targets.py b/tests/test_roster_targets.py
+index 33be674..6ff4525 100644
+--- a/tests/test_roster_targets.py
++++ b/tests/test_roster_targets.py
+@@ -55,7 +55,11 @@ class RosterTargetTests(TestCase):
+                 clock.now.return_value = replay.OBSERVED
+                 page.goto('https://dtos.test/teams/1')
+                 panel = page.locator('#win-now-targets')
+-                self.assertIn('Week 14', panel.inner_text(timeout=3000))
++                panel_text = panel.inner_text(timeout=3000)
++                self.assertIn('Week 14', panel_text)
++                self.assertIn('before giving anything up', panel_text)
++                self.assertRegex(panel_text, r'Joe Burrow · \+(20|19)\.00 pts')
++                self.assertIn('Team 2 · Neutral Market 773', panel_text)
+                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                 if folder := os.getenv('DTOS_TARGET_CAPTURE'):
+                     panel.screenshot(path=str(Path(folder) / f'targets-{width}.png'))
+@@ -70,3 +74,46 @@ class RosterTargetTests(TestCase):
+                 self.assertTrue(panel.is_visible())
+                 page.goto('https://dtos.test/teams/2')
+                 self.assertEqual(panel.count(), 0)
++
++    def test_phone_empty_states_use_prepared_evidence(self):
++        import dtos_app
++
++        for width in (320, 390):
++            f = self.fixture(superflex=width == 320, played=False)
++            app = f.auth.client.app
++            app.include_router(create_teams_router(ensure_fresh=AsyncMock(),
++                require_data=lambda: f.data, state={'data': f.data}, page=dtos_app.page))
++            app.mount('/static', StaticFiles(directory='static'))
++            settings = f.data['league']['settings']
++            with patch('routes.teams.projection_service', f.f.reader), patch(
++                    'src.core.intelligence.win_now_targets.datetime') as clock, f.browser(width) as page:
++                clock.now.return_value = replay.OBSERVED
++
++                def check(state, expected):
++                    self.assertEqual(page.goto('https://dtos.test/teams/1').status, 200)
++                    panel = page.locator('#win-now-targets')
++                    self.assertIn(expected, panel.inner_text())
++                    self.assertEqual(panel.get_by_role('link').count(), 0)
++                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                    if folder := os.getenv('DTOS_TARGET_CAPTURE'):
++                        panel.screenshot(path=str(Path(folder) / f'{state}-{width}.png'))
++
++                prepared = f.data.pop('team_strength')
++                check('missing', 'needs current Sleeper projections')
++                settings['last_scored_leg'] = 13
++                check('closed', 'trade deadline has passed')
++                settings['last_scored_leg'] = 12
++                f.data['league']['status'] = 'complete'
++                check('complete', 'season is complete')
++                f.data['league']['status'] = 'in_season'
++                settings.pop('trade_review_days')
++                check('window', 'could not verify this league’s trade window')
++                settings['trade_review_days'] = 0
++                f.data['team_strength'] = prepared
++                with patch('src.core.intelligence.win_now_targets.freshness_state', return_value='Stale'):
++                    check('stale', 'needs current Sleeper projections')
++                for team in f.data['teams'][1:]:
++                    for player in team['players']:
++                        player['status'] = 'Out'
++                check('no-upgrade', 'No supported lineup upgrade')
++                self.assertFalse(f.requests)
