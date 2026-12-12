@@ -40,10 +40,10 @@ class PlayoffReadinessBrowserTests(unittest.TestCase):
                     (granite, granite_reader, 8, 'Championship bracket vs. Fixture team 2', 'Open Week 8 lineup checklist'),
                     (future, future_reader, 9, 'Opponent pending', 'View Week 9 matchups')]
         state = {'data': day, 'reader': day_reader}
-        membership = SimpleNamespace(roster_id=1, league_id=day['league']['league_id'],
+        membership = SimpleNamespace(account_id='disposable-playoff', roster_id=1, league_id=day['league']['league_id'],
                                      team_name='Playoff Manager', franchise_name='Fixture team 1')
         account = SimpleNamespace(membership=membership, display_name='Playoff Manager',
-                                  account_id='disposable-playoff', csrf_token='fixture-only')
+                                  account_id='disposable-playoff', sleeper_username=None, csrf_token='fixture-only')
         navigation = {'scope': 'a' * 64, 'team': '/teams/1'}
         app = FastAPI()
         shared = dict(ensure_fresh=AsyncMock(), require_data=lambda: state['data'], page=dtos_app.page)
