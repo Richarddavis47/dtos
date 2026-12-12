@@ -1,0 +1,311 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 6761e6c..bd807be 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.109 / build 2324 — My DTOS mobile launch fixes
++
++- Keep Custom Rankings controls accessible on narrow screens before and after removing an asset.
++- Clarify current Market prices, missing personal prices and what removing a saved rank changes.
++- Use the same plain-language lineup wording throughout the Welcome trade example.
++
+ ## v1.22.108 / build 2323 — Clearer Welcome trade example
+ 
+ - The Welcome trade demo uses plain language to explain how each team’s best starting lineup changes under its league rules.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index a3a03b3..a2f81ee 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.109 / build 2324 — My DTOS mobile launch fixes
++
++- Keep Custom Rankings controls accessible on narrow screens before and after removing an asset.
++- Clarify current Market prices, missing personal prices and what removing a saved rank changes.
++- Use the same plain-language lineup wording throughout the Welcome trade example.
++
+ ## v1.22.108 / build 2323 — Clearer Welcome trade example
+ 
+ - The Welcome trade demo uses plain language to explain how each team’s best starting lineup changes under its league rules.
+diff --git a/app_metadata.py b/app_metadata.py
+index 92860dc..1c6c713 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.108"
+-PRODUCT_VERSION = "1.22.108"
+-BUILD_NUMBER = 2323
+-RELEASE_CODENAME = "Clearer Welcome trade example"
++VERSION = "1.22.109"
++PRODUCT_VERSION = "1.22.109"
++BUILD_NUMBER = 2324
++RELEASE_CODENAME = "My DTOS mobile launch fixes"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/personal_rankings.py b/routes/personal_rankings.py
+index f519a36..fc78dc7 100644
+--- a/routes/personal_rankings.py
++++ b/routes/personal_rankings.py
+@@ -95,7 +95,7 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
+ </details>
+ <p id="personal-publication-review" class="personal-qualification" hidden></p>
+ <button class="btn personal-start" id="personal-initialize" type="button" hidden>Create Custom Rankings</button>
+-<div class="personal-filters"><label for="personal-search">Search assets<input id="personal-search" type="search" placeholder="Player, year or franchise" autocomplete="off"></label><label for="personal-position">Position<select id="personal-position"><option value="">Overall · players and picks</option><option>QB</option><option>RB</option><option>WR</option><option>TE</option><option value="PICK">Draft picks</option></select></label></div>
++<div class="personal-filters"><label for="personal-search">Search assets<input id="personal-search" type="search" placeholder="Player or pick" autocomplete="off"></label><label for="personal-position">Position<select id="personal-position"><option value="">All</option><option>QB</option><option>RB</option><option>WR</option><option>TE</option><option value="PICK">Draft picks</option></select></label></div>
+ <nav class="personal-pagination" aria-label="Ranking pages"><button class="btn" id="personal-previous" type="button" disabled>Previous</button><span id="personal-page"></span><button class="btn" id="personal-next" type="button" disabled>Next</button></nav>
+ <div id="personal-status" role="status" aria-live="polite" tabindex="-1">Loading rankings…</div>
+ <div id="personal-error" role="alert" hidden></div>
+@@ -121,7 +121,7 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
+ <h2 id="personal-method-title">Compare Custom pricing methods</h2><p>New or lost quotes can reprice other assets. Neutral prices and your saved ranking order stay unchanged.</p><div id="personal-method-comparison"></div><p id="personal-method-disclosure"></p>
+ <p>Your order, tiers and Target/Avoid/Protect choices will not change. Confirming changes only the pricing method. It does not switch Neutral/Custom mode or create a trade.</p>
+ <div class="personal-actions"><button class="btn" id="personal-method-cancel" type="button">Keep current method</button><button class="btn" id="personal-method-confirm" type="button">Confirm method</button></div></dialog>
+-<dialog id="personal-remove-dialog" aria-labelledby="personal-remove-title" aria-describedby="personal-remove-description"><h3 id="personal-remove-title">Remove this asset from Custom ordering?</h3><p id="personal-remove-description"></p><p>This removes only this asset’s saved rank and tier break. Other assets keep their relative order and tier breaks. All Target/Avoid/Protect choices stay saved. Personal values are recalculated from the remaining ranked assets’ current Market prices. This does not change your roster or Market prices.</p><p>To include this asset in your ranking list again, use the separate Restart Rankings action. You can keep your order and retry instead if its evidence may return.</p><div class="personal-actions"><button class="btn" id="personal-remove-cancel" type="button">Keep this asset</button><button class="btn" id="personal-remove-confirm" type="button">Remove from Custom ordering</button></div></dialog>
++<dialog id="personal-remove-dialog" aria-labelledby="personal-remove-title" aria-describedby="personal-remove-description"><h3 id="personal-remove-title">Remove from Custom Rankings?</h3><p id="personal-remove-description"></p><p>Removes this saved rank and recalculates personal values. Target/Avoid/Protect choices stay saved.</p><p>To add it back once it is priced, use Restart Rankings. Restart replaces your order and tiers.</p><div class="personal-actions"><button class="btn" id="personal-remove-cancel" type="button">Keep this asset</button><button class="btn" id="personal-remove-confirm" type="button">Remove from Custom ordering</button></div></dialog>
+ <dialog id="personal-restart-dialog" aria-labelledby="personal-restart-title"><h3 id="personal-restart-title">Restart Rankings?</h3><p>This replaces your customized order and tier changes with the latest available Market rankings. Your Target, Avoid and Protect preferences are preserved unless you choose to reset them too.</p><label><input id="personal-reset-flags" type="checkbox"> Also reset Target, Avoid and Protect preferences</label><div class="personal-actions"><button class="btn" id="personal-restart-cancel" type="button">Keep my rankings</button><button class="btn" id="personal-restart-confirm" type="button">Replace with latest Market rankings</button></div></dialog>
+ </section><script src="/static/js/personal_rankings.js" defer></script>'''
+         neutral = market_return(from_market, market_league, account.membership.league_id) or "/market"
+diff --git a/src/ui/public_demo_data.json b/src/ui/public_demo_data.json
+index 0b9278e..8acb576 100644
+--- a/src/ui/public_demo_data.json
++++ b/src/ui/public_demo_data.json
+@@ -151,7 +151,7 @@
+       "reserve_before": 43.0,
+       "reserve_after": 27.0,
+       "reserve_delta": -16.0,
+-      "benefit": "The incoming receiver improves the best legal starting lineup.",
++      "benefit": "The incoming receiver improves the best starting lineup under your league rules.",
+       "cost": "Sending a starting quarterback uses the third quarterback as the Superflex starter; there is no further quarterback replacement in this example."
+     },
+     "partner": {
+@@ -162,7 +162,7 @@
+       "reserve_before": 36.0,
+       "reserve_after": 36.0,
+       "reserve_delta": 0.0,
+-      "benefit": "The incoming quarterback improves the best legal starting lineup.",
++      "benefit": "The incoming quarterback improves the best starting lineup under your league rules.",
+       "cost": "Summit gives up its highest-projected receiver and relies on its other receivers to cover WR and FLEX."
+     },
+     "recommendation": "WORTH PURSUING",
+diff --git a/static/css/personal_rankings.css b/static/css/personal_rankings.css
+index 9d2f6ac..7af986b 100644
+--- a/static/css/personal_rankings.css
++++ b/static/css/personal_rankings.css
+@@ -13,10 +13,10 @@ body:has(#my-dtos) .ds-page-header{display:none}
+ .personal-start{margin:.2rem 0;width:100%}
+ .personal-start[hidden]{display:none}
+ .personal-actions[hidden]{display:none}
+-.personal-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:.5rem;margin:.4rem 0}
++.personal-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(6.5rem,1fr);gap:.5rem;margin:.4rem 0}
+ .personal-filters label{display:flex;flex-direction:column;gap:.15rem;min-width:0;font-size:.875rem}
+ .personal-filters input,.personal-filters select{width:100%;font-size:1rem;min-width:0}
+-.personal-list{list-style:none;padding:0;margin:.4rem 0;display:grid;gap:.4rem}
++.personal-list{list-style:none;padding:0;margin:.4rem 0;display:grid;grid-template-columns:minmax(0,1fr);gap:.4rem}
+ .personal-row{position:relative;border:1px solid #45504c;border-radius:8px;padding:.5rem;background:#202523;min-width:0;scroll-margin:1rem}
+ .personal-row-heading{display:flex;gap:.5rem;align-items:flex-start;padding-right:52px;min-height:44px}
+ .personal-identity{display:flex;flex-direction:column;gap:.1rem;min-width:0;flex:1}
+@@ -54,7 +54,7 @@ body:has(#my-dtos) .ds-page-header{display:none}
+ #personal-restart-dialog label{display:flex;align-items:center;gap:.5rem;min-height:44px}
+ .personal-empty{padding:1rem;border:1px solid #56665d;line-height:1.5}
+ @media(max-width:480px){
+- .personal-mode .btn{flex:1 1 0}
++ .personal-mode .btn{flex:1 1 0;min-width:0}
+  .personal-reorder .btn{flex:1 1 auto}
+  .personal-reorder .personal-move-label{flex:1 1 100%;justify-content:space-between}
+  .personal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+@@ -87,4 +87,6 @@ body:has(#my-dtos) .ds-page-header{display:none}
+ @media(min-width:481px){.personal-method-choice label{min-width:12rem}}
+ 
+ /* Keep the account action intact; the heading may wrap independently. */
+-.personal-heading{flex-wrap:wrap}.personal-heading h1{min-width:0;flex:1 1 8rem}.personal-heading>.btn{flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
++.personal-heading{flex-wrap:wrap}
++.personal-heading>h1,.personal-heading>.dtos-page-title{flex:1 1 8rem;min-width:0}
++.personal-heading>.btn{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
+diff --git a/static/js/personal_rankings.js b/static/js/personal_rankings.js
+index 7f08297..a7c1ef8 100644
+--- a/static/js/personal_rankings.js
++++ b/static/js/personal_rankings.js
+@@ -52,7 +52,7 @@
+         box.append(node('p', 'Current values are recalculated below. Previous numerical prices are not stored by this review.'));
+       }
+       box.append(node('h3', 'Representative personal values'));
+-      for (const row of preview.examples) box.append(node('p', `${row.label}: ${value(row.current_value)} → ${value(row.proposed_value)}. Neutral Market ${value(row.market_value)}.`));
++      for (const row of preview.examples) box.append(node('p', `${row.label}: ${value(row.current_value)} → ${value(row.proposed_value)}. Neutral ${row.market_value == null ? "No current Market price" : `Market ${value(row.market_value)}`}.`));
+       box.append(node('h3', 'Hypothetical package comparisons'));
+       if (!preview.packages.length) box.append(node('p', 'No owned-versus-counterparty package is supported in this snapshot. No example was invented.'));
+       for (const pack of preview.packages) box.append(node('p', `Send ${pack.sent.map(r => r.label).join(' + ')}; receive ${pack.received.map(r => r.label).join(' + ')}. Current personal totals ${value(pack.current.sent)} / ${value(pack.current.received)}; proposed ${value(pack.proposed.sent)} / ${value(pack.proposed.received)}.`));
+@@ -147,7 +147,7 @@
+   function startRemoval(issue) {
+     if (busy || !ready || !state?.initialized || !issue.can_remove) return;
+     pendingRemoval = issue.asset_id;
+-    el('personal-remove-description').textContent = `${issue.label || 'Saved asset'}: ${issue.reason}`;
++    el('personal-remove-description').textContent = `${issue.label || 'Saved asset'}`;
+     el('personal-remove-confirm').setAttribute('aria-label', `Remove ${issue.label || 'Saved asset'} from Custom ordering`);
+     const dialog = el('personal-remove-dialog');
+     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+@@ -161,7 +161,7 @@
+       : 'See missing prices';
+     el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
+       ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
+-      : 'Absolute Slot uses the full set of Market prices for your saved board. A missing input below can leave other assets without a Custom value even when they have a Neutral price.';
++      : 'Absolute Slot uses Market prices from your full saved list. A missing price can leave another player without a personal price, even when that player has a Market price.';
+     el('personal-compatibility-preview').disabled = busy || !ready || !state.initialized;
+     el('personal-compatibility-retry').disabled = busy || !ready;
+     el('personal-compatibility-counts').textContent = `${state.saved_asset_count ?? (state.rows || []).filter(row => row.custom_ranked).length} assets in your saved order · ${state.eligible_asset_count ?? (state.rows || []).filter(row => row.identity_available !== false).length} currently eligible Market assets. These counts can differ; new eligible assets are not added to your saved order automatically.`;
+@@ -251,7 +251,7 @@
+       const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
+       const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
+       const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
+-      const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : 'Personal price pending') : 'Create rankings to personalize')); identity.append(values);
++      const values = node('p', null, 'personal-values'); values.append(node('span', `${row.market_value == null ? "No current Market price" : `Market ${value(row.market_value)}`}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : 'Personal price pending') : 'Create rankings to personalize')); identity.append(values);
+       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
+       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
+       if (saved.length) identity.append(node('span', saved.map(flag => flag[0].toUpperCase() + flag.slice(1)).join(' · '), 'personal-saved-intent'));
+@@ -330,7 +330,7 @@
+       state = result;
+       if (focusKey) { const id = focusKey.slice(0, focusKey.lastIndexOf(':')); const index = filtered().findIndex(item => rowId(item.row) === id); if (index >= 0) page = Math.floor(index / PAGE_SIZE); }
+       const moved = name === 'reorder' ? result.rows?.find(row => row.asset_id === values.asset_id) : null;
+-      status(name === 'remove_asset' ? `Saved. The reviewed asset was removed only from Custom ordering. Your other ranking work and saved choices are preserved. Revision ${result.revision}.` : moved ? `Saved. ${moved.label || moved.asset_id} moved to overall position ${moved.personal_rank || values.to_position} of ${savedRankCount()}. Revision ${result.revision}.` : `Saved. Revision ${result.revision}.`);
++      status(name === 'remove_asset' ? `Saved. Removed from Custom Rankings.` : moved ? `Saved. ${moved.label || moved.asset_id} moved to overall position ${moved.personal_rank || values.to_position} of ${savedRankCount()}. Revision ${result.revision}.` : `Saved. Revision ${result.revision}.`);
+     } catch (exc) { if (sequence === requestSequence) { state = prior; ready = false; el('personal-recovery').hidden = false; error(String(exc.message)); status('The requested change was not applied to this view. Retry rankings to check saved state before editing again.'); } }
+     finally {
+       if (sequence === requestSequence) {
+diff --git a/tests/test_personal_rankings_browser.py b/tests/test_personal_rankings_browser.py
+index 58d256b..b3da267 100644
+--- a/tests/test_personal_rankings_browser.py
++++ b/tests/test_personal_rankings_browser.py
+@@ -18,6 +18,7 @@ from fastapi import FastAPI
+ from fastapi.responses import HTMLResponse
+ from fastapi.testclient import TestClient
+ from playwright.sync_api import sync_playwright
++from starlette.staticfiles import StaticFiles
+ 
+ from routes.personal_rankings import create_personal_rankings_router
+ from src.core.accounts import AccountService, AccountStore
+@@ -73,6 +74,8 @@ class PersonalEditorFixture:
+             return HTMLResponse('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + title + '</title><style>body{margin:0;padding:12px;background:#141617;color:#f4f7f5;font:16px system-ui}a{color:#9beac2}button,input,select{background:#252b28;color:#f4f7f5;border:1px solid #77887e;border-radius:5px;padding:8px}a.btn{display:inline-flex;align-items:center;padding:8px;box-sizing:border-box;text-decoration:none}h2{font-size:1.5rem}.muted{color:#c2cdc7}button:disabled{opacity:.6}p{line-height:1.5}</style></head><body>' + body + '</body></html>')
+         app.include_router(create_personal_rankings_router(service=self.service, require_data=lambda: self.data,
+                            market_model=lambda: self.market, page=page))
++        if page_renderer is not None:
++            app.mount("/static", StaticFiles(directory="static"))
+         self.client = TestClient(app, base_url='https://dtos.test')
+         self.client.cookies.set('dtos_session', self.token)
+ 
+diff --git a/tests/test_personal_rankings_recovery_browser.py b/tests/test_personal_rankings_recovery_browser.py
+index 70f204b..9fefcb4 100644
+--- a/tests/test_personal_rankings_recovery_browser.py
++++ b/tests/test_personal_rankings_recovery_browser.py
+@@ -11,6 +11,7 @@ import os
+ from pathlib import Path
+ import time
+ import unittest
++from unittest.mock import patch
+ 
+ from playwright.sync_api import sync_playwright
+ 
+@@ -95,8 +96,13 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
+         self.assertEqual(response.status_code, 200, response.text)
+         return response.json()
+ 
+-    def fixture(self):
+-        fixture = editor_fixtures.PersonalEditorFixture()
++    def fixture(self, *, real_shell=False):
++        def shell(title, body):
++            import dtos_app
++            with patch.object(dtos_app, 'account_store', fixture.store):
++                return dtos_app.page(title, body)
++
++        fixture = editor_fixtures.PersonalEditorFixture(page_renderer=shell if real_shell else None)
+         self.addCleanup(fixture.close)
+         self.command(fixture, 'initialize')
+         self.command(fixture, 'reorder', asset_id='player:3', to_position=1)
+@@ -147,13 +153,36 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
+             **(extra or {})})
+         (out / f'{name}-{width}.json').write_text(json.dumps(result, indent=2))
+ 
++    def assert_editor_width(self, page):
++        layout = page.evaluate("""() => ({
++            viewport: innerWidth, page: document.documentElement.scrollWidth,
++            controls: Object.fromEntries([
++                '.personal-heading a', '.account-context summary', '#personal-neutral',
++                '#personal-custom', '#personal-search', '#personal-position', '#personal-previous',
++                '#personal-next', '.personal-drag', '.personal-row-details summary'
++            ].map(selector => {
++                const control = document.querySelector(selector);
++                const rect = control.getBoundingClientRect();
++                return [selector, [rect.left, rect.right, rect.height,
++                    getComputedStyle(control).visibility]];
++            }))
++        })""")
++        self.assertLessEqual(layout['page'], layout['viewport'], layout)
++        for selector, (left, right, height, visibility) in layout['controls'].items():
++            self.assertEqual(visibility, 'visible', selector)
++            self.assertGreaterEqual(left, 0, selector)
++            self.assertLessEqual(right, layout['viewport'], selector)
++            self.assertGreaterEqual(height, 44, selector)
++        position = page.locator('#personal-position')
++        self.assertEqual(position.locator('option:checked').inner_text(), 'All')
++
+     def test_named_blocker_keyboard_pointer_recovery_preserves_saved_work_all_widths(self):
+         with sync_playwright() as engine:
+             browser = launch_chromium(engine, headless=True)
+             try:
+                 for width, height in VIEWPORTS:
+                     with self.subTest(width=width):
+-                        fixture = self.fixture()
++                        fixture = self.fixture(real_shell=True)
+                         before = self.saved(fixture)
+                         fixture.market.rows[1]['values']['market_value'] = None
+                         page = fixture.browser_page(browser, width, height)
+@@ -161,6 +190,7 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
+                         page.on('pageerror', lambda error: errors.append(str(error)))
+                         page.goto('https://dtos.test/account/my-dtos')
+                         self.loaded(page)
++                        self.assert_editor_width(page)
+                         state = fixture.client.get('/api/my-dtos').json()
+                         self.assertFalse(state['personal_available'])
+                         self.assertEqual(state['compatibility_issues'][0]['asset_id'], 'player:2')
+@@ -225,6 +255,8 @@ class PersonalRankingsRecoveryBrowserTests(unittest.TestCase):
+                         self.assertTrue(page.locator('#personal-compatibility').is_hidden())
+                         self.assertEqual(page.evaluate('document.activeElement.id'), 'personal-status')
+                         self.assertFalse(errors, errors)
++                        self.assert_editor_width(page)
++                        self.assertRegex(page.locator('.personal-values').first.inner_text(), r'Personal [0-9]')
+                         self.evidence('recovered', page, state, width, height,
+                                       {'other_order_tiers_flags_preserved': True, 'explicit_revision_increment': 1})
+                         page.get_by_role('button', name='Neutral DTOS', exact=True).click()
+diff --git a/tests/test_public_welcome_browser.py b/tests/test_public_welcome_browser.py
+index ad342c8..6fa423f 100644
+--- a/tests/test_public_welcome_browser.py
++++ b/tests/test_public_welcome_browser.py
+@@ -278,8 +278,9 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
+                 for text, side in zip(deltas, ('active','partner'), strict=True):
+                     self.assertEqual(float(re.search(r'[-+]?\d+(?:\.\d+)?', text).group()), self.data['trade'][side]['delta'])
+                 trade_demo = page.locator('#demo-trade').inner_text()
+-                self.assertEqual(trade_demo.count('best starting lineup under your league rules'), 2)
++                self.assertEqual(trade_demo.count('best starting lineup under your league rules'), 4)
+                 self.assertNotIn('strongest legal lineup', trade_demo)
++                self.assertNotIn('best legal starting lineup', trade_demo)
+                 personal = [float(item.replace(',','')) for item in page.locator('#demo-values dd').all_inner_texts()]
+                 self.assertEqual(personal, [self.data['personal'][key] for key in ('neutral_sent','neutral_received','personal_sent','personal_received')])
+                 self.assertIn(self.data['trade']['recommendation'], page.locator('#demo-trade .pw-assessment').inner_text())
+diff --git a/tools/validation/public_demo_fixture.py b/tools/validation/public_demo_fixture.py
+index eb4836d..bf0346b 100644
+--- a/tools/validation/public_demo_fixture.py
++++ b/tools/validation/public_demo_fixture.py
+@@ -540,11 +540,11 @@ def generate():
+ 
+         active, partner = side("active", 0), side("partner", 1)
+         active.update(
+-            benefit="The incoming receiver improves the best legal starting lineup.",
++            benefit="The incoming receiver improves the best starting lineup under your league rules.",
+             cost="Sending a starting quarterback uses the third quarterback as the Superflex starter; there is no further quarterback replacement in this example.",
+         )
+         partner.update(
+-            benefit="The incoming quarterback improves the best legal starting lineup.",
++            benefit="The incoming quarterback improves the best starting lineup under your league rules.",
+             cost="Summit gives up its highest-projected receiver and relies on its other receivers to cover WR and FLEX.",
+         )
+         export = {
