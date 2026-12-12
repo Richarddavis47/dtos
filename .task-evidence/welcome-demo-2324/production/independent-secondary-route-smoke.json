@@ -1,0 +1,78 @@
+{
+  "source": {
+    "candidate": "66f2094b30ba1d11647e3005c6b6a8a6a5fb0cf9",
+    "tree": "c00f7047bc78cc918957488ed918a4fa300ac55e",
+    "baseline": "f73b396b9ba67c13aeaa9f1c35e3fc6060be7d34",
+    "baseline_tree": "3dc595ccef42be14bf2f1e0888ed1ca067117509",
+    "expected_test_count": 4798,
+    "version": "1.22.109",
+    "build": 2324,
+    "repository": "Richarddavis47/dtos",
+    "branch": "fix/my-dtos-mobile-2324",
+    "pr": 413
+  },
+  "origin": "https://dtos.onrender.com",
+  "checked_at": "2026-12-12T03:02:19.155873+00:00",
+  "deployed_commit": "109705c2fb63db16ebc7fe7043f30d91dd85cd19",
+  "deployed_tree": "c00f7047bc78cc918957488ed918a4fa300ac55e",
+  "readiness": {
+    "status": "ready",
+    "version": "1.22.109",
+    "build": 2324,
+    "deployment": {
+      "branch": "main",
+      "commit": "109705c2fb63db16ebc7fe7043f30d91dd85cd19",
+      "deployed_at": "2026-12-12T02:53:42.115198+00:00"
+    },
+    "reason": "Application ready."
+  },
+  "checks": {
+    "/health/live": {
+      "status": 200,
+      "location": null,
+      "private_review_present": false
+    },
+    "/welcome": {
+      "status": 200,
+      "location": null,
+      "private_review_present": false
+    },
+    "/account/sign-in": {
+      "status": 200,
+      "location": null,
+      "private_review_present": false
+    },
+    "/": {
+      "status": 303,
+      "location": "/welcome",
+      "private_review_present": false
+    },
+    "/trades/create": {
+      "status": 303,
+      "location": "/account/sign-in?next=/trades/create",
+      "private_review_present": false
+    },
+    "/market": {
+      "status": 303,
+      "location": "/account/sign-in?next=/market",
+      "private_review_present": false
+    },
+    "/players/4984": {
+      "status": 303,
+      "location": "/account/sign-in?next=/players/4984",
+      "private_review_present": false
+    },
+    "/teams/1/playoff-lineup": {
+      "status": 303,
+      "location": "/account/sign-in?next=/teams/1/playoff-lineup",
+      "private_review_present": false
+    },
+    "/matchups": {
+      "status": 303,
+      "location": "/account/sign-in?next=/matchups",
+      "private_review_present": false
+    }
+  },
+  "signed_in": false,
+  "physical_safari": false
+}
