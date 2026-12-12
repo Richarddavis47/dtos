@@ -277,6 +277,9 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
                 deltas = page.locator('#demo-trade .pw-delta').all_inner_texts()
                 for text, side in zip(deltas, ('active','partner'), strict=True):
                     self.assertEqual(float(re.search(r'[-+]?\d+(?:\.\d+)?', text).group()), self.data['trade'][side]['delta'])
+                trade_demo = page.locator('#demo-trade').inner_text()
+                self.assertEqual(trade_demo.count('best starting lineup under your league rules'), 2)
+                self.assertNotIn('strongest legal lineup', trade_demo)
                 personal = [float(item.replace(',','')) for item in page.locator('#demo-values dd').all_inner_texts()]
                 self.assertEqual(personal, [self.data['personal'][key] for key in ('neutral_sent','neutral_received','personal_sent','personal_received')])
                 self.assertIn(self.data['trade']['recommendation'], page.locator('#demo-trade .pw-assessment').inner_text())

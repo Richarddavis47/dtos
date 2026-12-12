@@ -1,3 +1,7 @@
+## v1.22.108 / build 2323 — Clearer Welcome trade example
+
+- The Welcome trade demo uses plain language to explain how each team’s best starting lineup changes under its league rules.
+
 ## v1.22.107 / build 2322 — Clearer Welcome demos
 
 - The ranking example explains why moving Justin Jefferson to No. 1 gives him the highest example value.

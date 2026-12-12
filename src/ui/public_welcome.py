@@ -123,7 +123,7 @@ def _ranking(rows: list[Mapping[str, Any]]) -> str:
 def _side(side: Mapping[str, Any]) -> str:
     return (f'<section class="pw-side"><h3>{_text(side["name"])}</h3>'
             f'<p><span class="pw-delta">{_number(side.get("delta"), signed=True)} projected points</span>'
-            f' · strongest legal lineup {_number(side.get("before"))} → {_number(side.get("after"))}</p>'
+            f' · best starting lineup under your league rules {_number(side.get("before"))} → {_number(side.get("after"))}</p>'
             f'<p><b>Benefit:</b> {_text(side["benefit"])}</p>'
             f'<p class="pw-cost"><b>Cost:</b> {_text(side["cost"])}</p></section>')
 
