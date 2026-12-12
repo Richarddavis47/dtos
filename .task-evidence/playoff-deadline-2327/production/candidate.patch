@@ -1,0 +1,179 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9232bd6..950a17c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## v1.22.112 / build 2327 — Sleeper postseason trade deadlines
++
++- Recognize a passed trade deadline during league playoffs in My Team and Trade Center.
++
+ ## v1.22.111 / build 2326 — Win-Now Targets status
+ 
+ - Explain when My Team cannot show trade targets using the league’s deadline, lineup projections and kickoff evidence.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index e6d87b1..2fc674d 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,7 @@
++## v1.22.112 / build 2327 — Sleeper postseason trade deadlines
++
++- Recognize a passed trade deadline during league playoffs in My Team and Trade Center.
++
+ ## v1.22.111 / build 2326 — Win-Now Targets status
+ 
+ - Explain when My Team cannot show trade targets using the league’s deadline, lineup projections and kickoff evidence.
+diff --git a/app_metadata.py b/app_metadata.py
+index f2fdb0d..ebd541c 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.111"
+-PRODUCT_VERSION = "1.22.111"
+-BUILD_NUMBER = 2326
+-RELEASE_CODENAME = "Win-Now Targets status"
++VERSION = "1.22.112"
++PRODUCT_VERSION = "1.22.112"
++BUILD_NUMBER = 2327
++RELEASE_CODENAME = "Sleeper postseason trade deadlines"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/src/core/intelligence/win_now_targets.py b/src/core/intelligence/win_now_targets.py
+index a2c8ccb..3cca80c 100644
+--- a/src/core/intelligence/win_now_targets.py
++++ b/src/core/intelligence/win_now_targets.py
+@@ -8,7 +8,9 @@ from src.core.intelligence.roster_diagnostics import _bounded, _qualification
+ from src.core.player_ownership import PlayerOwnershipIndex
+ from src.core.projection_intelligence.service import player_availability, projection_row_compatible
+ from src.core.projection_intelligence.sleeper_provider import freshness_state
+-from src.core.trade_intelligence.actionable_week import _processing_time, resolve_weeks
++from src.core.trade_intelligence.actionable_week import (
++    DEADLINE_PASSED, _processing_time, resolve_weeks, trade_deadline_passed,
++)
+ from src.core.trade_intelligence.lineup import optimal_legal_lineup
+ from src.core.valuation.calibration import cached_market_facts
+ 
+@@ -26,9 +28,8 @@ def targets(data, rid, profile, service, *, now=None):
+     if league.get('status') == 'complete':
+         return [], 'This league’s season is complete. There is no upcoming lineup week to compare.'
+     verified_deadline = type(deadline) is int and 1 <= deadline <= 18
+-    if (league.get('status') == 'in_season' and verified_deadline
+-            and ((type(week) is int and week > deadline) or (type(completed) is int and completed >= deadline))):
+-        return [], 'This league’s trade deadline has passed.'
++    if trade_deadline_passed(league, week):
++        return [], DEADLINE_PASSED
+     review = settings.get('trade_review_days')
+     clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
+     if (league.get('status') != 'in_season' or league.get('sport') != 'nfl'
+diff --git a/src/core/trade_intelligence/actionable_week.py b/src/core/trade_intelligence/actionable_week.py
+index e1ccdc7..27cd275 100644
+--- a/src/core/trade_intelligence/actionable_week.py
++++ b/src/core/trade_intelligence/actionable_week.py
+@@ -15,6 +15,20 @@ from src.core.trade_intelligence.lineup import BENCH_SLOTS
+ from src.core.projection_intelligence.service import projection_row_compatible
+ 
+ 
++DEADLINE_PASSED = 'This league’s trade deadline has passed.'
++
++
++def trade_deadline_passed(league, week):
++    """Recognize a closed window during league play without inferring an open one."""
++    settings = league.get('settings') or {}
++    deadline = settings.get('trade_deadline')
++    completed = settings.get('last_scored_leg')
++    return (league.get('status') in {'in_season', 'post_season'}
++            and type(deadline) is int and 1 <= deadline <= 18
++            and ((type(week) is int and week > deadline)
++                 or (type(completed) is int and completed >= deadline)))
++
++
+ def _processing_time(now, review_days):
+     if review_days == 0:
+         return now
+@@ -53,9 +67,8 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
+     later = sorted({w for w in (calendar.get('regular_season_weeks') or [])
+                     + [w for group in calendar.get('playoff_rounds') or [] for w in group] if w > current})
+     deadline, review, completed = (settings.get(k) for k in ('trade_deadline', 'trade_review_days', 'last_scored_leg'))
+-    closed = settings.get('disable_trades') == 1 or (
+-        league.get('status') == 'in_season' and type(deadline) is int and 1 <= deadline <= 18 and (current > deadline
+-        or (type(completed) is int and completed >= deadline)))
++    deadline_passed = trade_deadline_passed(league, current)
++    trading_disabled = settings.get('disable_trades') == 1
+     basic = (league.get('sport') == 'nfl' and league.get('status') == 'in_season'
+              and settings.get('disable_trades') == 0 and type(deadline) is int
+              and 1 <= deadline <= 18 and type(completed) is int)
+@@ -104,8 +117,10 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
+         side = {'week': current, 'state': 'unverified',
+                 'reason': 'Trade processing or lineup locks could not be verified. These lineup effects are conditional.'}
+         result['sides'][label] = side
+-        if closed:
+-            side.update(week=None, state='closed', reason='Sleeper trading is closed for this league. No lineup week is actionable for a new offer.')
++        if trading_disabled or deadline_passed:
++            reason = ('Sleeper trading is closed for this league. No lineup week is actionable for a new offer.'
++                      if trading_disabled else DEADLINE_PASSED)
++            side.update(week=None, state='closed', reason=reason)
+             continue
+         if not assets:
+             side.update(state='capital_only', reason='This picks-only offer does not move players or change the lineup.')
+diff --git a/tests/test_roster_targets.py b/tests/test_roster_targets.py
+index 6ff4525..8736911 100644
+--- a/tests/test_roster_targets.py
++++ b/tests/test_roster_targets.py
+@@ -103,6 +103,13 @@ class RosterTargetTests(TestCase):
+                 settings['last_scored_leg'] = 13
+                 check('closed', 'trade deadline has passed')
+                 settings['last_scored_leg'] = 12
++                f.data['league']['status'] = 'post_season'
++                f.data['week'] = settings['leg'] = 14
++                check('postseason-closed', 'This league’s trade deadline has passed.')
++                settings['trade_deadline'] = 16
++                check('postseason-unverified', 'could not verify this league’s trade window')
++                settings['trade_deadline'] = 13
++                f.data['week'] = settings['leg'] = 13
+                 f.data['league']['status'] = 'complete'
+                 check('complete', 'season is complete')
+                 f.data['league']['status'] = 'in_season'
+diff --git a/tests/test_trade_actionable_week.py b/tests/test_trade_actionable_week.py
+index 6afe305..dd67990 100644
+--- a/tests/test_trade_actionable_week.py
++++ b/tests/test_trade_actionable_week.py
+@@ -147,6 +147,36 @@ class ActionableTradeWeekTests(unittest.TestCase):
+         from services.matchup_season import trade_timing_evidence
+         self.assertFalse(trade_timing_evidence(f.data, 14).get('played'))
+ 
++    def test_postseason_deadline_closes_both_sides_and_manual_review(self):
++        f = self.fixture(current=14, deadline=13, played=False)
++        league = f.data['league']
++        league['status'] = 'post_season'
++        expected = 'This league’s trade deadline has passed.'
++        closed = self.evaluate(f)
++        for side in ('active', 'partner'):
++            timing = closed['decision_context']['lineup_timing']['sides'][side]
++            self.assertEqual(timing, {'week': None, 'state': 'closed', 'reason': expected})
++        for deadline in (16, None):
++            league['settings']['trade_deadline'] = deadline
++            result = self.evaluate(f)
++            for side in result['decision_context']['lineup_timing']['sides'].values():
++                self.assertEqual(side['state'], 'unverified')
++            self.assertEqual(result['market_evidence'], closed['market_evidence'])
++        league['settings']['trade_deadline'] = 13
++        with f.browser(390, 844) as page:
++            f.ready(page)
++            page.select_option('#trade-partner', '2')
++            f.select(page, 'sent', BIJAN)
++            f.select(page, 'received', BURROW)
++            with page.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
++                page.locator('#trade-run').click()
++            self.assertEqual(response.value.status, 200, response.value.text())
++            card = page.locator('#trade-result .tw-decision-first').first
++            card.get_by_text(expected, exact=True).wait_for()
++            self.assertIn('No actionable lineup week was established.', card.inner_text())
++            if folder := os.environ.get('DTOS_ACTIONABLE_WEEK_EVIDENCE'):
++                page.screenshot(path=str(Path(folder) / 'trade-postseason-closed-390.png'))
++
+     def test_confirmed_playoff_bye_shifts_only_one_side(self):
+         bracket = [
+             {'r': 1, 'm': 1, 't1': 2, 't2': 3},
