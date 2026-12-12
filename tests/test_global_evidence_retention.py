@@ -28,17 +28,21 @@ class GlobalEvidenceOwnershipTests(unittest.IsolatedAsyncioTestCase):
             arrivals.put_nowait(seconds)
             await permits.get()
 
+        def publish_schedule(selected, path):
+            calls.append(('schedule', selected))
+
         async def ingest(selected, path):
-            calls.append(selected)
+            calls.append(('ingest', selected))
             if failure:
                 raise RuntimeError('disposable acquisition failure')
             return {'status': status}
 
         metrics = SimpleNamespace(mark_background=lambda *values: states.append(values))
-        proxy = SimpleNamespace(sleep=sleep, CancelledError=asyncio.CancelledError)
+        proxy = SimpleNamespace(sleep=sleep, to_thread=asyncio.to_thread, CancelledError=asyncio.CancelledError)
         with patch.object(dtos_app, 'STATE', state), patch.object(dtos_app, 'asyncio', proxy), \
              patch.object(dtos_app, 'runtime_metrics', metrics), \
              patch.object(dtos_app.lifecycle_coordinator, 'startup_complete', return_value=ready), \
+             patch('services.global_evidence.publish_current_schedule', new=publish_schedule), \
              patch('services.global_evidence_ingestion.ingest_in_background', new=ingest):
             task = asyncio.create_task(dtos_app.refresh_global_evidence())
             try:
@@ -57,9 +61,13 @@ class GlobalEvidenceOwnershipTests(unittest.IsolatedAsyncioTestCase):
                         await asyncio.sleep(0)
                 self.assertIsNone(observed(), 'Sleeping evidence scheduler pins an obsolete complete league graph')
                 self.assertEqual(state['data']['native']['score'], 0)
-                self.assertEqual(calls, [2026] if ready and season else [])
+                expected_calls = []
                 if ready and season:
+                    expected_calls = [('schedule', 2026), ('ingest', 2026)]
+                    if not failure:
+                        expected_calls.append(('schedule', 2026))
                     self.assertEqual(states[-1], ('global_evidence', 'failed' if failure else status))
+                self.assertEqual(calls, expected_calls)
             finally:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
