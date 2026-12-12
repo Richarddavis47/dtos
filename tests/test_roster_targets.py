@@ -55,7 +55,11 @@ class RosterTargetTests(TestCase):
                 clock.now.return_value = replay.OBSERVED
                 page.goto('https://dtos.test/teams/1')
                 panel = page.locator('#win-now-targets')
-                self.assertIn('Week 14', panel.inner_text(timeout=3000))
+                panel_text = panel.inner_text(timeout=3000)
+                self.assertIn('Week 14', panel_text)
+                self.assertIn('before giving anything up', panel_text)
+                self.assertRegex(panel_text, r'Joe Burrow · \+(20|19)\.00 pts')
+                self.assertIn('Team 2 · Neutral Market 773', panel_text)
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                 if folder := os.getenv('DTOS_TARGET_CAPTURE'):
                     panel.screenshot(path=str(Path(folder) / f'targets-{width}.png'))
@@ -70,3 +74,46 @@ class RosterTargetTests(TestCase):
                 self.assertTrue(panel.is_visible())
                 page.goto('https://dtos.test/teams/2')
                 self.assertEqual(panel.count(), 0)
+
+    def test_phone_empty_states_use_prepared_evidence(self):
+        import dtos_app
+
+        for width in (320, 390):
+            f = self.fixture(superflex=width == 320, played=False)
+            app = f.auth.client.app
+            app.include_router(create_teams_router(ensure_fresh=AsyncMock(),
+                require_data=lambda: f.data, state={'data': f.data}, page=dtos_app.page))
+            app.mount('/static', StaticFiles(directory='static'))
+            settings = f.data['league']['settings']
+            with patch('routes.teams.projection_service', f.f.reader), patch(
+                    'src.core.intelligence.win_now_targets.datetime') as clock, f.browser(width) as page:
+                clock.now.return_value = replay.OBSERVED
+
+                def check(state, expected):
+                    self.assertEqual(page.goto('https://dtos.test/teams/1').status, 200)
+                    panel = page.locator('#win-now-targets')
+                    self.assertIn(expected, panel.inner_text())
+                    self.assertEqual(panel.get_by_role('link').count(), 0)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                    if folder := os.getenv('DTOS_TARGET_CAPTURE'):
+                        panel.screenshot(path=str(Path(folder) / f'{state}-{width}.png'))
+
+                prepared = f.data.pop('team_strength')
+                check('missing', 'needs current Sleeper projections')
+                settings['last_scored_leg'] = 13
+                check('closed', 'trade deadline has passed')
+                settings['last_scored_leg'] = 12
+                f.data['league']['status'] = 'complete'
+                check('complete', 'season is complete')
+                f.data['league']['status'] = 'in_season'
+                settings.pop('trade_review_days')
+                check('window', 'could not verify this league’s trade window')
+                settings['trade_review_days'] = 0
+                f.data['team_strength'] = prepared
+                with patch('src.core.intelligence.win_now_targets.freshness_state', return_value='Stale'):
+                    check('stale', 'needs current Sleeper projections')
+                for team in f.data['teams'][1:]:
+                    for player in team['players']:
+                        player['status'] = 'Out'
+                check('no-upgrade', 'No supported lineup upgrade')
+                self.assertFalse(f.requests)

@@ -7,6 +7,7 @@ from src.core.intelligence.lineup_review import METHOD, player_kickoff
 from src.core.intelligence.roster_diagnostics import _bounded, _qualification
 from src.core.player_ownership import PlayerOwnershipIndex
 from src.core.projection_intelligence.service import player_availability, projection_row_compatible
+from src.core.projection_intelligence.sleeper_provider import freshness_state
 from src.core.trade_intelligence.actionable_week import _processing_time, resolve_weeks
 from src.core.trade_intelligence.lineup import optimal_legal_lineup
 from src.core.valuation.calibration import cached_market_facts
@@ -15,22 +16,38 @@ from src.core.valuation.calibration import cached_market_facts
 def targets(data, rid, profile, service, *, now=None):
     """Use at most two weekly pools and twelve add-one solves per pool."""
     now = now or datetime.now(timezone.utc)
-    league = data['league']
+    league = data.get('league') or {}
     settings = league.get('settings') or {}
-    week = data['week']
+    week = data.get('week')
+    deadline = settings.get('trade_deadline')
+    completed = settings.get('last_scored_leg')
     if settings.get('disable_trades') == 1:
         return [], 'Trading is disabled in this league.'
+    if league.get('status') == 'complete':
+        return [], 'This league’s season is complete. There is no upcoming lineup week to compare.'
+    verified_deadline = type(deadline) is int and 1 <= deadline <= 18
+    if (league.get('status') == 'in_season' and verified_deadline
+            and ((type(week) is int and week > deadline) or (type(completed) is int and completed >= deadline))):
+        return [], 'This league’s trade deadline has passed.'
+    review = settings.get('trade_review_days')
+    clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
+    if (league.get('status') != 'in_season' or league.get('sport') != 'nfl'
+            or settings.get('disable_trades') != 0 or not verified_deadline or not clears
+            or type(week) is not int or type(completed) is not int):
+        return [], 'DTOS could not verify this league’s trade window or processing rules.'
+    mine = (profile.get('teams') or {}).get(str(rid))
+    pinned = service.snapshot()
+    projection_gap = 'DTOS needs current Sleeper projections that match your roster and league rules.'
+    timing_gap = 'DTOS could not verify kickoff or lineup locks for a projected upgrade.'
+    if not mine or not pinned:
+        return [], projection_gap
     slots = league.get('roster_positions') or []
     pools = {str(t['roster_id']): t.get('players') or [] for t in data['teams']}
-    mine = (profile.get('teams') or {}).get(str(rid))
-    if not mine or not _bounded(slots, pools):
-        return [], 'A matching Sleeper lineup projection is needed.'
+    if not _bounded(slots, pools) or not _qualification(data, pinned, slots)['calculation_supported']:
+        return [], 'DTOS could not verify this league’s scoring or starting slots.'
     ownership = PlayerOwnershipIndex(data)
     if not ownership.complete:
-        return [], 'League ownership is incomplete.'
-    pinned = service.snapshot()
-    if not pinned or not _qualification(data, pinned, slots)['calculation_supported']:
-        return [], 'League scoring or slot rules could not be verified.'
+        return [], 'DTOS could not verify who owns the players in this league.'
     cache = {}
     def read(w, *, generation_snapshot):
         if w not in cache:
@@ -38,19 +55,12 @@ def targets(data, rid, profile, service, *, now=None):
         return cache[w]
     reader = SimpleNamespace(snapshot=lambda: pinned, week_snapshot=read, timing_evidence={})
     schedule = profile.get('lineup_review_schedule') or {}
-    review = settings.get('trade_review_days')
-    clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
-    if (schedule.get('method') != METHOD or schedule.get('season') != pinned.get('season')
-            or not clears or type(settings.get('trade_deadline')) is not int
-            or settings.get('disable_trades') != 0 or type(settings.get('last_scored_leg')) is not int):
-        return [], 'Trade timing or kickoff times could not be verified.'
-    deadline = settings['trade_deadline']
-    if 1 <= deadline <= 18 and (week > deadline or settings['last_scored_leg'] >= deadline):
-        return [], 'The league trade deadline has passed.'
-    if not 1 <= deadline <= 18:
-        return [], 'The league trade window could not be verified.'
+    if schedule.get('method') != METHOD or schedule.get('season') != pinned.get('season') or not schedule.get('games'):
+        return [], timing_gap
     found = {}
-    reason = 'No verified upgrade in the checked pool. Missing projections or lock times can limit this list.'
+    compared = False
+    missing_projections = False
+    unverified_timing = False
     weeks = [week]
     for _ in range(2):
         if not weeks:
@@ -70,6 +80,7 @@ def targets(data, rid, profile, service, *, now=None):
         publication = read(w, generation_snapshot=pinned)
         if not publication or publication.get('week') != w or any(
                 publication.get(k) != pinned.get(k) for k in ('league_id', 'season', 'scoring_profile_id', 'horizon_generation')):
+            missing_projections = True
             continue
         rows = publication['players']
         before = mine['weekly'].get(w) or {}
@@ -81,9 +92,12 @@ def targets(data, rid, profile, service, *, now=None):
                 pid = str(player['id'])
                 row = rows.get(pid) or {}
                 score = row.get('canonical_projection')
-                if (score is None or pid in byes or player.get('roster_slot') in ('IR', 'Taxi', 'Reserve')
-                        or player.get('lineup_eligible') is False or row.get('source_freshness') not in ('Fresh', 'Aging')
-                        or not projection_row_compatible(publication, pid, row)):
+                if (pid in byes or player.get('roster_slot') in ('IR', 'Taxi', 'Reserve')
+                        or player.get('lineup_eligible') is False or player_availability(player, row) != 'active'):
+                    continue
+                if (score is None or not projection_row_compatible(publication, pid, row)
+                        or freshness_state(row.get('source_timestamp')) not in ('Fresh', 'Aging')):
+                    missing_projections = True
                     continue
                 item = dict(id=pid, position=row.get('position'), fantasy_positions=row.get('fantasy_positions'),
                             projected_points=score)
@@ -96,6 +110,8 @@ def targets(data, rid, profile, service, *, now=None):
         # Do not inflate a gain by dropping uncertain starters from the baseline.
         if base is not None and not {e['asset_id'] for e in before['optimal']['entries']} <= {p['id'] for p in owned}:
             base = None
+        if base is None:
+            missing_projections = True
         # Round-robin the highest projected players by position so a long
         # list of quarterbacks cannot hide a need at RB, WR or TE.
         ranked = []
@@ -116,12 +132,15 @@ def targets(data, rid, profile, service, *, now=None):
                 return [], timing['reason']
             if w == week and timing.get('state') == 'later' and not weeks and timing.get('week'):
                 weeks.append(timing['week'])
-            if timing.get('week') != w or not after or not after.available or after.projected_points <= base:
+            if timing.get('week') != w or not after or not after.available:
                 continue
             kickoff = player_kickoff(data, schedule, w, pid, rows[pid], player)
-            if not clears or not kickoff or kickoff <= clears:
+            if (not kickoff or kickoff <= clears
+                    or (timing['state'] == 'unverified' and settings.get('best_ball') != 1)):
+                unverified_timing |= after.projected_points > base
                 continue
-            if timing['state'] == 'unverified' and settings.get('best_ball') != 1:
+            compared = True
+            if after.projected_points <= base:
                 continue
             entry = next((e for e in after.entries if e.asset_id == pid), None)
             name = player.get('name') or player.get('full_name')
@@ -137,4 +156,9 @@ def targets(data, rid, profile, service, *, now=None):
         for row in result:
             fact = facts.get(row['pid'])
             row['price'] = fact.value if fact else None
-    return result, '' if result else reason
+        return result, ''
+    if unverified_timing:
+        return [], timing_gap
+    if missing_projections and not compared:
+        return [], projection_gap
+    return [], 'No supported lineup upgrade was found in the players checked.'

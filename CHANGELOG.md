@@ -1,3 +1,7 @@
+## v1.22.111 / build 2326 — Win-Now Targets status
+
+- Explain when My Team cannot show trade targets using the league’s deadline, lineup projections and kickoff evidence.
+
 ## v1.22.110 / build 2325 — Win-now targets and franchise trails
 
 - Preview up to three roster additions in My Team using projected starting points before any trade cost.

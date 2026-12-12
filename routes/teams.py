@@ -558,11 +558,10 @@ def create_teams_router(
             from src.core.intelligence.team_strength import compatible_profile
             from src.core.projection_intelligence.service import player_availability
             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
-            if prepared_strength and data['league'].get('status') == 'in_season':
-                from src.core.intelligence.win_now_targets import targets
-                from src.ui.win_now_targets import render_targets
-                target_panel = await run_manager_read(
-                    lambda: render_targets(targets(data, roster_id, prepared_strength, pinned_service), roster_id))
+            from src.core.intelligence.win_now_targets import targets
+            from src.ui.win_now_targets import render_targets
+            target_panel = await run_manager_read(
+                lambda: render_targets(targets(data, roster_id, prepared_strength, pinned_service), roster_id))
             from src.core.intelligence.upcoming_byes import read_upcoming_byes
             from src.ui.upcoming_byes import upcoming_byes_panel
             upcoming_byes = upcoming_byes_panel(
