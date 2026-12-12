@@ -52,7 +52,7 @@
         box.append(node('p', 'Current values are recalculated below. Previous numerical prices are not stored by this review.'));
       }
       box.append(node('h3', 'Representative personal values'));
-      for (const row of preview.examples) box.append(node('p', `${row.label}: ${value(row.current_value)} → ${value(row.proposed_value)}. Neutral Market ${value(row.market_value)}.`));
+      for (const row of preview.examples) box.append(node('p', `${row.label}: ${value(row.current_value)} → ${value(row.proposed_value)}. Neutral ${row.market_value == null ? "No current Market price" : `Market ${value(row.market_value)}`}.`));
       box.append(node('h3', 'Hypothetical package comparisons'));
       if (!preview.packages.length) box.append(node('p', 'No owned-versus-counterparty package is supported in this snapshot. No example was invented.'));
       for (const pack of preview.packages) box.append(node('p', `Send ${pack.sent.map(r => r.label).join(' + ')}; receive ${pack.received.map(r => r.label).join(' + ')}. Current personal totals ${value(pack.current.sent)} / ${value(pack.current.received)}; proposed ${value(pack.proposed.sent)} / ${value(pack.proposed.received)}.`));
@@ -147,7 +147,7 @@
   function startRemoval(issue) {
     if (busy || !ready || !state?.initialized || !issue.can_remove) return;
     pendingRemoval = issue.asset_id;
-    el('personal-remove-description').textContent = `${issue.label || 'Saved asset'}: ${issue.reason}`;
+    el('personal-remove-description').textContent = `${issue.label || 'Saved asset'}`;
     el('personal-remove-confirm').setAttribute('aria-label', `Remove ${issue.label || 'Saved asset'} from Custom ordering`);
     const dialog = el('personal-remove-dialog');
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
@@ -161,7 +161,7 @@
       : 'See missing prices';
     el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
       ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
-      : 'Absolute Slot uses the full set of Market prices for your saved board. A missing input below can leave other assets without a Custom value even when they have a Neutral price.';
+      : 'Absolute Slot uses Market prices from your full saved list. A missing price can leave another player without a personal price, even when that player has a Market price.';
     el('personal-compatibility-preview').disabled = busy || !ready || !state.initialized;
     el('personal-compatibility-retry').disabled = busy || !ready;
     el('personal-compatibility-counts').textContent = `${state.saved_asset_count ?? (state.rows || []).filter(row => row.custom_ranked).length} assets in your saved order · ${state.eligible_asset_count ?? (state.rows || []).filter(row => row.identity_available !== false).length} currently eligible Market assets. These counts can differ; new eligible assets are not added to your saved order automatically.`;
@@ -251,7 +251,7 @@
       const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
       const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
       const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
-      const values = node('p', null, 'personal-values'); values.append(node('span', `Market ${value(row.market_value)}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : 'Personal price pending') : 'Create rankings to personalize')); identity.append(values);
+      const values = node('p', null, 'personal-values'); values.append(node('span', `${row.market_value == null ? "No current Market price" : `Market ${value(row.market_value)}`}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : 'Personal price pending') : 'Create rankings to personalize')); identity.append(values);
       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
       if (saved.length) identity.append(node('span', saved.map(flag => flag[0].toUpperCase() + flag.slice(1)).join(' · '), 'personal-saved-intent'));
@@ -330,7 +330,7 @@
       state = result;
       if (focusKey) { const id = focusKey.slice(0, focusKey.lastIndexOf(':')); const index = filtered().findIndex(item => rowId(item.row) === id); if (index >= 0) page = Math.floor(index / PAGE_SIZE); }
       const moved = name === 'reorder' ? result.rows?.find(row => row.asset_id === values.asset_id) : null;
-      status(name === 'remove_asset' ? `Saved. The reviewed asset was removed only from Custom ordering. Your other ranking work and saved choices are preserved. Revision ${result.revision}.` : moved ? `Saved. ${moved.label || moved.asset_id} moved to overall position ${moved.personal_rank || values.to_position} of ${savedRankCount()}. Revision ${result.revision}.` : `Saved. Revision ${result.revision}.`);
+      status(name === 'remove_asset' ? `Saved. Removed from Custom Rankings.` : moved ? `Saved. ${moved.label || moved.asset_id} moved to overall position ${moved.personal_rank || values.to_position} of ${savedRankCount()}. Revision ${result.revision}.` : `Saved. Revision ${result.revision}.`);
     } catch (exc) { if (sequence === requestSequence) { state = prior; ready = false; el('personal-recovery').hidden = false; error(String(exc.message)); status('The requested change was not applied to this view. Retry rankings to check saved state before editing again.'); } }
     finally {
       if (sequence === requestSequence) {

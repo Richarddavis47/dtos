@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright
+from starlette.staticfiles import StaticFiles
 
 from routes.personal_rankings import create_personal_rankings_router
 from src.core.accounts import AccountService, AccountStore
@@ -73,6 +74,8 @@ class PersonalEditorFixture:
             return HTMLResponse('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + title + '</title><style>body{margin:0;padding:12px;background:#141617;color:#f4f7f5;font:16px system-ui}a{color:#9beac2}button,input,select{background:#252b28;color:#f4f7f5;border:1px solid #77887e;border-radius:5px;padding:8px}a.btn{display:inline-flex;align-items:center;padding:8px;box-sizing:border-box;text-decoration:none}h2{font-size:1.5rem}.muted{color:#c2cdc7}button:disabled{opacity:.6}p{line-height:1.5}</style></head><body>' + body + '</body></html>')
         app.include_router(create_personal_rankings_router(service=self.service, require_data=lambda: self.data,
                            market_model=lambda: self.market, page=page))
+        if page_renderer is not None:
+            app.mount("/static", StaticFiles(directory="static"))
         self.client = TestClient(app, base_url='https://dtos.test')
         self.client.cookies.set('dtos_session', self.token)
 

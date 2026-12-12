@@ -540,11 +540,11 @@ def generate():
 
         active, partner = side("active", 0), side("partner", 1)
         active.update(
-            benefit="The incoming receiver improves the best legal starting lineup.",
+            benefit="The incoming receiver improves the best starting lineup under your league rules.",
             cost="Sending a starting quarterback uses the third quarterback as the Superflex starter; there is no further quarterback replacement in this example.",
         )
         partner.update(
-            benefit="The incoming quarterback improves the best legal starting lineup.",
+            benefit="The incoming quarterback improves the best starting lineup under your league rules.",
             cost="Summit gives up its highest-projected receiver and relies on its other receivers to cover WR and FLEX.",
         )
         export = {
