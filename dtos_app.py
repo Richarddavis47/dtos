@@ -964,14 +964,17 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         csrf_html = f'<input type="hidden" name="csrf_token" value="{escape(account.csrf_token)}">'
         memberships = sorted(account_store.memberships(account.account_id),
                              key=lambda item: str(item.league_id) != selected_league_id)
+        from src.core.team_identity import prepared_membership_name
+        league_data = selected_state.get('data') or {}
         switches = "".join(
             f'<form method="post" action="/account/leagues/{escape(item.league_id)}/activate">{csrf_html}'
             f'<button class="ds-action" type="submit"'
             f'{" aria-current=true" if str(item.league_id) == selected_league_id else ""}>'
-            f'{escape(item.league_name or item.league_id)}</button></form>'
+            f'{escape(item.league_name or item.league_id)}'
+            f'{(" · " + escape(name)) if (name := prepared_membership_name(item, league_data)) else ""}</button></form>'
             for item in memberships if item.status == "active" and item.roster_id is not None
         )
-        franchise = account.membership.franchise_name if account.membership else "Choose a league"
+        franchise = prepared_membership_name(account.membership, league_data) if account.membership else "Choose a league"
         switch_label = f'{escape(franchise or "Team name not recorded")} · Switch league'
         account_html = f'<aside aria-label="Account and league context"><details class="account-context"><summary><b>{escape(league_name)}</b><span>{switch_label}</span></summary><div class="ds-actions">{switches}<a class="ds-action" href="/account">Account · {escape(account.display_name)}</a></div><!--compact-tools--></details></aside>'
     from services.contextual_navigation import navigation_markup, with_back

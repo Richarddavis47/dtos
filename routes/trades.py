@@ -27,6 +27,13 @@ from services.strategy_session import selected_strategy, COOKIE
 from src.ui.home_trade_opportunities import cards as opportunity_cards
 from services.trade_calculator import calculate_trade_market, balance_trade_market, market_generation
 
+from src.core.intelligence.trade_window import trade_window_reason
+
+
+def _closed_window(data):
+    return trade_window_reason(data.get('league') or {}, data.get('week'))
+
+
 _STATIC_ROOT = Path(__file__).resolve().parents[1] / "static"
 _WORKSPACE_JS = (_STATIC_ROOT / "js" / "trade_workspace.js").read_text(encoding="utf-8")
 _COMPARISON_JS = (_STATIC_ROOT / "js" / "trade_comparison.js").read_text(encoding="utf-8")
@@ -297,14 +304,21 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         await ensure_fresh()
         if front_office is None:
             return page("Trade Intelligence", manager_context_selection(list(require_data().get("teams") or [])))
-        return page("Trade Intelligence", trade_center(await view(front_office)))
+        data = require_data()
+        window = _closed_window(data)
+        notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
+        return page("Trade Intelligence", notice + trade_center(await view(front_office)))
 
     async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
         await ensure_fresh()
         if front_office is None:
-            return page("Trade Center", manager_context_selection(list(require_data().get("teams") or []), workflow=workflow))
+            data = require_data()
+            window = _closed_window(data)
+            notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
+            return page("Trade Center", notice + manager_context_selection(list(data.get("teams") or []), workflow=workflow))
         try:
             context = workflow_view(front_office)
+            context["closed_trade_window"] = _closed_window(require_data())
             if workflow == 'recommended':
                 from services.team_trade_need import prepared_need, supported_positions
                 from services.team_assessment_presentation import prepared_comparison
@@ -415,6 +429,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         payload = {
             "active_front_office": workspace["active_roster_id"],
             "league_name": league_name,
+            "closed_trade_window": _closed_window(data),
             "workflows": workspace["workflows"],
             "teams": [
                 {
@@ -522,10 +537,14 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
     async def generate_trades(request: Request, payload: dict[str, Any] = Body(...)) -> JSONResponse:
         await ensure_fresh()
         try:
-            authorize_workspace(require_data(), payload)
-            payload = await personalize(payload)
             data = require_data()
+            authorize_workspace(data, payload)
+            if reason := _closed_window(data):
+                raise TradeInputError('trade_window_closed', reason)
+            payload = await personalize(payload)
             def discover():
+                if reason := _closed_window(require_data()):
+                    raise TradeInputError('trade_window_closed', reason)
                 if str(payload.get('workflow') or 'recommended') != 'recommended':
                     return generate_trade_workflow(data, payload)
                 from src.core.valuation.normalization import capture_market_publication

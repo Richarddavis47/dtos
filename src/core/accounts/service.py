@@ -132,8 +132,8 @@ class AccountService:
         roster = matches[0]
         users = {str(row.get("user_id")): row for row in users_response.json() or ()}
         owner = users.get(str(roster.get("owner_id") or ""), {})
-        metadata = roster.get("metadata") or {}
-        name = metadata.get("team_name") or owner.get("display_name") or owner.get("username")
+        from src.core.team_identity import sleeper_franchise_name
+        name = sleeper_franchise_name(roster, owner)
         return int(roster.get("roster_id")), str(name or "Franchise"), "active"
 
     @staticmethod

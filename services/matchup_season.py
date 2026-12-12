@@ -286,6 +286,38 @@ def _prepared_optimal_lineup(strength, snapshot, week, roster_id, players, seaso
     return optimal, display, evidence
 
 
+def playoff_starter_watch(data, side, schedule, week, *, now):
+    """Future kickoffs are verified independently of any fantasy score."""
+    from src.core.intelligence.lineup_review import METHOD, player_kickoff
+    league = data.get('league') or {}
+    catalog = data.get('players') or {}
+    games = []
+    unknown = 0
+    expected = len(starting_slots(league, data))
+    starters = side.get('lineup') or []
+    if len(starters) < expected:
+        unknown += expected - len(starters)
+    current_schedule = (schedule.get('method') == METHOD
+                        and str(schedule.get('season')) == str(league.get('season')))
+    for entry in starters:
+        pid = entry['player_id']
+        if pid == '0' or entry.get('participation_label') == 'On bye':
+            continue
+        player = catalog.get(pid) or {}
+        kickoff = (player_kickoff(data, schedule, week, pid, player, player)
+                   if current_schedule and entry.get('identity_available')
+                   and entry.get('projection_gap') not in {'duplicate', 'conflict'} else None)
+        if kickoff is None or (kickoff > now and entry.get('actual') not in (0, None)):
+            unknown += 1
+            continue
+        if kickoff > now:
+            games.append({'name': entry['name'], 'kickoff': kickoff.isoformat()})
+        else:
+            # An elapsed kickoff or an explicit zero cannot establish live or final status.
+            unknown += 1
+    return {'upcoming': sorted(games, key=lambda row: (row['kickoff'], row['name'])), 'unverified': unknown}
+
+
 def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
                      review_roster_id: int | None = None, preview_roster_id: int | None = None,
                      lineup_only_roster_id: int | None = None, playoff_checklist=False, now=None) -> dict:
@@ -494,6 +526,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 data, side, snapshot, strength, week=week, observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
                 retained_projection=bool(refresh.get('retained_publication')),
             )
+        if component and week == current and not historical:
+            from datetime import datetime, timezone
+            retained = data.get('team_strength') or {}
+            schedule = ((retained.get('lineup_review_schedule') or {})
+                        if retained.get('league_id') == league_id and str(retained.get('season')) == season
+                        and retained.get('calendar_reference') == calendar['reference'] else {})
+            side['playoff_watch'] = playoff_starter_watch(data, side, schedule, week,
+                                                         now=now or datetime.now(timezone.utc))
         if component:
             round_scores = []
             for component_week in component:

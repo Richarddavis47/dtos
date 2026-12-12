@@ -168,10 +168,14 @@ def _decision_horizons(view: dict[str, Any]) -> str:
 def _team_intelligence(view: dict[str, Any]) -> str:
     card = view["team_intelligence"]
     grades = (card.overall, card.market_asset_strength, card.production_quality, card.dynasty, card.starting_lineup, card.depth, *card.positions.values(), card.draft_capital, card.youth, card.future_outlook, card.roster_flexibility, card.asset_liquidity)
-    return "".join(
+    supported = "".join(
         f'<article class="thq-grade"><div class="thq-grade-head"><div><h3>{escape(item.category)}</h3><div class="thq-grade-score">{("Unavailable — see evidence or model limitation" if item.score is None else f"Score {item.score}/100 · #{item.rank} of {item.league_size} · {str(item.percentile) + "th percentile" if item.percentile is not None else "Percentile unavailable"}")}</div></div><div class="thq-grade-mark">{escape(item.grade)}</div></div><p class="ds-grade-context">Meaning: this grade compares only the explicitly named dimension, not overall dynasty value.</p><details><summary>Show Reasoning</summary><div class="thq-reasoning"><ul>{"".join(f"<li>{escape(reason)}</li>" for reason in item.reasons or card.explanation)}</ul></div></details></article>'
-        for item in grades
+        for item in grades if item.score is not None
     )
+    gaps = [item.category for item in grades if item.score is None]
+    return supported + (('<details><summary>Grades without enough evidence</summary><p>'
+                         + escape(', '.join(gaps)) + '</p><p>Each grade requires evidence for its own measure. '
+                         'The current starting lineup and longer-term outlook are separate.</p></details>') if gaps else '')
 
 
 def _present_label(value) -> bool:
@@ -630,6 +634,35 @@ def create_teams_router(
         view["outlook"]["details"].extend(overview["statuses"])
         assessment_outlook = view['outlook']
         comparison = prepared_comparison(data, view['projection_snapshot'])
+        from services.team_assessment_presentation import weekly_comparison
+        lineup_headline = ''
+        if comparison and data.get('week') is not None:
+            row = (comparison.get('teams') or {}).get(str(roster_id)) or {}
+            if row.get('optimal_points') is not None and (row.get('evidence') or {}).get('calculation_supported'):
+                text = weekly_comparison(view['team_intelligence'], data['week'], compact=True, diagnostics=comparison)
+                details = weekly_comparison(view['team_intelligence'], data['week'], diagnostics=comparison)
+                lineup_headline = (f'<section class="thq-section"><h2>Starting lineup outlook</h2><p><b>{escape(text)}</b></p>'
+                                   f'<details><summary>Projection basis and freshness</summary><p>{escape(details)}</p></details></section>')
+        if not lineup_headline:
+            from src.core.intelligence.team_strength import compatible_profile
+            profile = compatible_profile(data, view['projection_snapshot'])
+            if profile:
+                week = profile['current_week']
+                weekly = {key: team['weekly'][week] for key, team in profile['teams'].items()}
+                own = weekly.get(str(roster_id), {})
+                points = (own.get('optimal') or {}).get('projected_points')
+                if points is not None and own.get('available'):
+                    peers = [row['optimal']['projected_points'] for row in weekly.values()
+                             if row['available'] and row['optimal']['projected_points'] is not None]
+                    rank = 1 + sum(value > points for value in peers)
+                    required = len(profile['current_week_comparison']['required_slots'])
+                    count = own['coverage']['supported_slots']
+                    source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
+                    lineup_headline = (
+                        f'<section class="thq-section"><h2>Starting lineup outlook</h2><p><b>Week {week} · '
+                        f'{points:.2f} projected points · {count}/{required} slots · #{rank} of {len(peers)} comparable teams</b></p>'
+                        f'<p>Provisional · Sleeper projections prepared {escape(source_time)}. '
+                        'Availability and projection coverage can change.</p></section>')
         from services.team_trade_need import prepared_need
         assessment_outlook = {**assessment_outlook, 'trade_need': prepared_need(data, roster_id, comparison) if editable else None}
         body = f"""
@@ -651,6 +684,7 @@ def create_teams_router(
 </nav>
 <section id="team-roster" data-team-section aria-label="Roster">
 {roster_shortcuts()}
+{lineup_headline}
 {target_panel}
 <section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary><div class="thq-roster">{_roster_rooms(view)}</div></details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}

@@ -63,7 +63,7 @@
     return new URLSearchParams({front_office: rid, protected: JSON.stringify(c.protected_assets), excluded: JSON.stringify(c.excluded_assets)}); };
   async function load() {
     if (departed || invalidated) return;
-    const run = ++revision; request?.abort(); request = new AbortController(); find.disabled = false;
+    const run = ++revision; request?.abort(); request = new AbortController(); find.disabled = Boolean(root.dataset.closedWindow);
     if (displayedIdentity && displayedIdentity !== identity()) {
       cards.replaceChildren();
       showPriority(null, 'loading');
@@ -109,7 +109,7 @@
     } }
   }
   find.onclick = async () => {
-    if (invalidated) return;
+    if (invalidated || root.dataset.closedWindow) return;
     if (!context || !metadata?.source_identity) return load();
     const run = ++revision, before = identity(), frozen = {...locks()};
     request?.abort(); request = new AbortController(); find.disabled = true;
@@ -139,7 +139,7 @@
       status.textContent = (error.name === 'AbortError' ? 'Search interrupted or timed out. Your draft is intact; retry explicitly when ready.' : error.message)
         + (cards.children.length ? ' Earlier results remain below; this search did not update them.' : ' No new search result is available.');
     } }
-    finally { clearTimeout(timeout); if (run === revision && !invalidated) find.disabled = false; }
+    finally { clearTimeout(timeout); if (run === revision && !invalidated) find.disabled = Boolean(root.dataset.closedWindow); }
   };
   reload.onclick = () => location.reload();
   addEventListener('pagehide', () => { departed = true; revision++; request?.abort(); });
