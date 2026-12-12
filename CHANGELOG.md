@@ -1,3 +1,9 @@
+## v1.22.110 / build 2325 — Win-now targets and franchise trails
+
+- Preview up to three roster additions in My Team using projected starting points before any trade cost.
+- Summarize weekly tier changes for held and transferred picks.
+- Follow completed trades to later transactions and draft selections without splitting package returns.
+
 ## v1.22.109 / build 2324 — My DTOS mobile launch fixes
 
 - Keep Custom Rankings controls accessible on narrow screens before and after removing an asset.
