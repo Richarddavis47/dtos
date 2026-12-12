@@ -122,7 +122,8 @@ class SiteAuditPlayoffTests(unittest.TestCase):
         html = render_playoff_watch([{**side, 'playoff_watch': watch}], 'in-game')
         self.assertIn('Sleeper score so far', html)
         self.assertIn('Next verified kickoff', html)
-        self.assertNotIn('>Past', html)
+        self.assertNotIn('Past', html.split('<details>', 1)[0])
+        self.assertIn('Past · Kickoff has passed', html)
 
     def test_closed_calculator_renders_exact_package_and_manual_evaluate(self):
         fixture = trade_fixture.ActionableTradeWeekTests.fixture(self, current=14, deadline=13, played=False)

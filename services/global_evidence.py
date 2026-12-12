@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import hashlib
 import json
+import sqlite3
 from dataclasses import asdict
 from datetime import datetime, timezone
 
@@ -14,12 +15,53 @@ from src.core.data_platform.global_usage import player_usage
 from src.core.data_platform.global_schedule import team_schedule
 from src.core.data_platform.evidence_availability import assess_availability
 
+_current_schedule: dict = {}
+
 
 def retained_global_evidence(path: Path = GLOBAL_EVIDENCE_FILE) -> GlobalEvidenceStore | None:
     try:
         return GlobalEvidenceStore(path, readonly=True)
     except FileNotFoundError:
         return None
+
+
+def publish_current_schedule(season: int, path: Path = GLOBAL_EVIDENCE_FILE, *, as_of: str | None = None) -> None:
+    """Publish one bounded season from approved retained facts, off the read path."""
+    from src.core.intelligence.lineup_review import prepared_games
+
+    try:
+        store = retained_global_evidence(path)
+        if store is None:
+            return
+        boundary = as_of or datetime.now(timezone.utc).isoformat()
+        facts = store.read('schedule', None, season=season, as_of=boundary, revision_conflicts=True)
+    except (OSError, sqlite3.Error, ValueError):
+        # An unavailable retained read must not block the approved refresh.
+        return
+    if facts:
+        global _current_schedule
+        _current_schedule = prepared_games(facts, season)
+
+
+def current_game_schedule(data: dict, calendar: dict) -> dict:
+    """A game time does not require a compatible fantasy projection generation."""
+    from src.core.intelligence.lineup_review import METHOD
+
+    league = data.get('league') or {}
+    season = str(league.get('season') or '')
+    nfl_season = (data.get('nfl_state') or {}).get('season')
+    if not season or league.get('sport') != 'nfl' or (nfl_season and str(nfl_season) != season):
+        return {}
+    current = _current_schedule
+    if current.get('method') == METHOD and str(current.get('season')) == season:
+        return current
+    strength = data.get('team_strength') or {}
+    retained = strength.get('lineup_review_schedule') or {}
+    if (strength.get('league_id') == str(league.get('league_id')) and str(strength.get('season')) == season
+            and strength.get('calendar_reference') == calendar['reference']
+            and retained.get('method') == METHOD and str(retained.get('season')) == season):
+        return retained
+    return {}
 
 
 def global_evidence_health(path: Path = GLOBAL_EVIDENCE_FILE) -> dict[str, object]:

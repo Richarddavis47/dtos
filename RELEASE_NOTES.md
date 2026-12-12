@@ -1,3 +1,10 @@
+## v1.22.114 / build 2329 — Franchise names and playoff game coverage
+
+- Share league-scoped franchise names across Account, Your Leagues, and the switcher.
+- Prepare approved NFL kickoff and game-result evidence independently of fantasy projection refreshes.
+- Show local kickoff times, submitted players, and specific coverage gaps in Playoff Matchup Watch.
+- Mark tied Commissioner roster fits and surface newly confirmed Sleeper pick slots on Home.
+
 ## v1.22.113 / build 2328 — Playoff evidence and trade tools
 
 - Keep Calculator and manual analysis accessible when confirmed trade rules close discovery.

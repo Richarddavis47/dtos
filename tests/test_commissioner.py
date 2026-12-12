@@ -125,6 +125,23 @@ class CommissionerDeskTests(unittest.TestCase):
         self.assertTrue(any("level" in title for title in titles))
         self.assertTrue(any("tied for" in title for title in titles))
 
+    def test_partner_fit_discloses_top_ties_without_fallback_scores(self) -> None:
+        view = self.build()
+        html = commissioner_desk(view)
+        self.assertIn('No supported partner fit is established', html)
+        self.assertIn('No common prepared Market price basis', html)
+        self.assertNotIn('Unassigned Franchise Unavailable (0)', html)
+        self.assertNotIn('40/100', html)
+
+        partners = range(2, 8)
+        view['team_names'].update({rid: f'Partner {rid}' for rid in partners})
+        view['partner_discovery'] = [SimpleNamespace(discovery_score=64, first_roster_id=1,
+            second_roster_id=rid, first_matches=('QB depth',), second_matches=('RB depth',)) for rid in partners]
+        html = commissioner_desk(view)
+        self.assertIn('6 teams share the highest supported roster-fit score.', html)
+        for rid in partners:
+            self.assertIn(f'Partner {rid} · 64/100', html)
+
     def test_component_hierarchy_persistence_responsiveness_and_dark_mode(self) -> None:
         rendered = commissioner_desk(self.build())
         for label in (

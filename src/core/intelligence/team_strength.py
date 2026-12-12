@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 from time import perf_counter
@@ -313,9 +314,12 @@ def prepare_for_data(service: Any, data: dict, *, next_n: int = 3, bye_evidence:
         from services.global_evidence import retained_global_evidence
         from src.core.data_platform.global_schedule import schedule_from_facts
         store = retained_global_evidence()
-        boundary = (pinned or {}).get('generated_at')
-        if store is not None and boundary:
-            facts = store.read('schedule', None, season=int(league['season']), as_of=boundary)
+        # Current schedule evidence can be newer than a restored projection.
+        # This cutoff applies to game times, never to fantasy points.
+        boundary = datetime.now(timezone.utc).isoformat()
+        if store is not None:
+            facts = store.read('schedule', None, season=int(league['season']), as_of=boundary,
+                               revision_conflicts=True)
             from src.core.intelligence.lineup_review import prepared_games
             lineup_schedule = prepared_games(facts, int(league['season']))
             teams = {player.get('team') or player.get('nfl_team') for team in data.get('teams') or [] for player in team.get('players') or []}
