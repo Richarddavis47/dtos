@@ -103,6 +103,13 @@ class RosterTargetTests(TestCase):
                 settings['last_scored_leg'] = 13
                 check('closed', 'trade deadline has passed')
                 settings['last_scored_leg'] = 12
+                f.data['league']['status'] = 'post_season'
+                f.data['week'] = settings['leg'] = 14
+                check('postseason-closed', 'This league’s trade deadline has passed.')
+                settings['trade_deadline'] = 16
+                check('postseason-unverified', 'could not verify this league’s trade window')
+                settings['trade_deadline'] = 13
+                f.data['week'] = settings['leg'] = 13
                 f.data['league']['status'] = 'complete'
                 check('complete', 'season is complete')
                 f.data['league']['status'] = 'in_season'

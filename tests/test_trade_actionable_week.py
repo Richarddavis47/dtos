@@ -147,6 +147,36 @@ class ActionableTradeWeekTests(unittest.TestCase):
         from services.matchup_season import trade_timing_evidence
         self.assertFalse(trade_timing_evidence(f.data, 14).get('played'))
 
+    def test_postseason_deadline_closes_both_sides_and_manual_review(self):
+        f = self.fixture(current=14, deadline=13, played=False)
+        league = f.data['league']
+        league['status'] = 'post_season'
+        expected = 'This league’s trade deadline has passed.'
+        closed = self.evaluate(f)
+        for side in ('active', 'partner'):
+            timing = closed['decision_context']['lineup_timing']['sides'][side]
+            self.assertEqual(timing, {'week': None, 'state': 'closed', 'reason': expected})
+        for deadline in (16, None):
+            league['settings']['trade_deadline'] = deadline
+            result = self.evaluate(f)
+            for side in result['decision_context']['lineup_timing']['sides'].values():
+                self.assertEqual(side['state'], 'unverified')
+            self.assertEqual(result['market_evidence'], closed['market_evidence'])
+        league['settings']['trade_deadline'] = 13
+        with f.browser(390, 844) as page:
+            f.ready(page)
+            page.select_option('#trade-partner', '2')
+            f.select(page, 'sent', BIJAN)
+            f.select(page, 'received', BURROW)
+            with page.expect_response(lambda r: r.url.endswith('/api/trades/evaluate')) as response:
+                page.locator('#trade-run').click()
+            self.assertEqual(response.value.status, 200, response.value.text())
+            card = page.locator('#trade-result .tw-decision-first').first
+            card.get_by_text(expected, exact=True).wait_for()
+            self.assertIn('No actionable lineup week was established.', card.inner_text())
+            if folder := os.environ.get('DTOS_ACTIONABLE_WEEK_EVIDENCE'):
+                page.screenshot(path=str(Path(folder) / 'trade-postseason-closed-390.png'))
+
     def test_confirmed_playoff_bye_shifts_only_one_side(self):
         bracket = [
             {'r': 1, 'm': 1, 't1': 2, 't2': 3},
