@@ -34,33 +34,34 @@ def watchlist(data, roster_id):
     comparison = reconstructed_movement(data, standings_order(data))
     watched = {}
     for key, pick in relevant.items():
-        note = _change(pick, league_id, season, through, comparison)
+        note, prior = _change(pick, league_id, season, through, comparison)
         owner = pick['current_owner_id']
         watched[key] = {**pick, 'original_team': teams[key[2]] or f'Franchise {key[2]}',
-                        'current_owner': teams[owner] or f'Franchise {owner}', 'watch_change': note}
+                        'current_owner': teams[owner] or f'Franchise {owner}', 'watch_change': note,
+                        'previous_tier': prior}
     return watched
 
 
 def _change(pick, league_id, season, through, comparison):
     if pick.get('exact_slot_established'):
-        return 'Sleeper has confirmed the slot. An earlier confirmed slot is not retained for comparison.'
+        return 'Sleeper has confirmed the slot. An earlier confirmed slot is not retained for comparison.', None
     evidence = pick.get('range_evidence') or {}
     basis = f'{season} standings through Week {through}'
     if (pick.get('range_method') != STANDINGS_METHOD or not pick.get('range_supported')
             or evidence.get('concept') != 'sleeper_standings_thirds' or evidence.get('basis') != basis):
-        return 'Previous-week tier comparison needs a verified current standings estimate.'
+        return 'Previous-week tier comparison needs a verified current standings estimate.', None
     if comparison.get('through_week') != through:
         if comparison.get('placements'):
-            return 'The latest verified completed regular-season week does not match this estimate.'
+            return 'The latest verified completed regular-season week does not match this estimate.', None
         return (comparison.get('reason') or 'A previous completed week could not be verified.').removeprefix(
-            'Standings movement unavailable: ')
+            'Standings movement unavailable: '), None
     first, last = (comparison.get('placements') or {}).get(pick['original_roster_id'], (None, None))
     prior = assess_pick_range({**pick, 'range_evidence': {**evidence, 'first_rank': first, 'last_rank': last,
                                                         'basis': f'{season} standings through Week {through - 1}'}},
                               league_id=league_id)
     if not prior['range_supported']:
-        return f'Week {through - 1}: {prior["pick_tier_label"]}'
+        return f'Week {through - 1}: {prior["pick_tier_label"]}', None
     before, now = prior['projected_range'].title(), pick['projected_range'].title()
     if before == now:
-        return f'Tier unchanged since completed Week {through - 1}: {now} estimate.'
-    return f'Tier estimate: {before} → {now} since completed Week {through - 1}.'
+        return f'Tier unchanged since completed Week {through - 1}: {now} estimate.', before
+    return f'Tier estimate: {before} → {now} since completed Week {through - 1}.', before

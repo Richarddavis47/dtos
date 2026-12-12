@@ -211,6 +211,7 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
 
     groups = {p['id']: {'party': p, 'sent': [], 'received': []} for p in model['participants']}
     summary = []
+    trails = []
     branches = []
     for branch in model["branches"]:
         link = f"<a class='timeline-link' href='{href(branch['url'])}?from_trade={quote(origin_id, safe='')}'>{safe(branch['label'])}</a>"
@@ -256,10 +257,21 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
             current_state += f'<p><a class="timeline-link" href="#next-exchange-{index}">See the next observed exchange</a></p>'
         elif follow.get('reason'):
             warnings += '<p class="muted">Next exchange: ' + safe(follow['reason']) + '</p>'
+        # Summarize the existing bounded lineage. Never infer an individual return
+        # from the other assets in a package, or traverse additional history here.
+        if moves:
+            steps = []
+            for event in branch['events'][:4]:
+                date = readable_time(event['occurred_at']) if event['occurred_at'] else 'Selection date uncertain'
+                target = event.get('selected_player_label') or ', '.join(event['to_names']) or 'Left roster'
+                steps.append(f'<li>{safe(date)} · {safe(event["asset_label"])} → {safe(target)}</li>')
+            trails.append(f'<li><b>{safe(branch["label"])}</b> · received by {people(branch["received_by"])}'
+                          f'<ol>{"".join(steps)}</ol><a class="timeline-link" href="#asset-trail-{len(branches)}">'
+                          'See all recorded events and sources</a></li>')
         last = branch.get('last_verified_event')
         last_note = f"<p>Last admitted event: {safe(last['type'].replace('_', ' '))} · {safe(last.get('occurred_at') or 'bounded draft time')} · {safe(', '.join(last.get('to_names') or []) or 'Ownership exit')}.</p>" if last else ''
         branches.append(
-            f"<section class='card'><b>{safe(branch['label'])}</b>{current_state}{last_note}<details class='timeline-asset'><summary>{len(moves)} supported subsequent events · {safe(branch['state'])}</summary><ol class='timeline-events'>{''.join(moves) or '<li>No later event admitted from prepared evidence; this is not proof of no movement.</li>'}</ol>{warnings}</details></section>"
+            f"<section class='card' id='asset-trail-{len(branches)}'><b>{safe(branch['label'])}</b>{current_state}{last_note}<details class='timeline-asset'><summary>{len(moves)} supported subsequent events · {safe(branch['state'])}</summary><ol class='timeline-events'>{''.join(moves) or '<li>No later event admitted from prepared evidence; this is not proof of no movement.</li>'}</ol>{warnings}</details></section>"
         )
     evidence = dossier["trade_time_intelligence"]
     for movement in model.get("faab_movements") or ():
@@ -284,12 +296,16 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
     production_url = f"/trades/history/{quote(dossier['transaction_id'], safe='')}/production?generation={quote(model.get('generation') or '', safe='')}"
     production = f'''<details class="card" data-trade="{href(dossier['transaction_id'])}" data-production-endpoint="{href(production_url)}" data-league="{href(model['league_id'])}" data-generation="{href(model.get('generation') or '')}"><summary>Supported production · recipient roster weeks and interval limits</summary><div data-production-content aria-live="polite">Open to retrieve existing scoring evidence. Complete holding-period benefit may remain unavailable.</div></details><script defer src="/static/js/history-production.js"></script>'''
     back_label = 'Back to original trade timeline' if return_url.startswith('/trades/history/') else 'Back to Home' if return_url == '/' else 'Back to transaction history'
+    trail = ('<details class="card trade-trail"><summary>What this trade turned into</summary>'
+             '<p>First recorded steps for each asset with later activity. A bundled return belongs to the whole '
+             'package. These events cannot tell us who won.</p><ul>' + ''.join(trails) + '</ul></details>'
+             if trails else '<p>No later player or pick movements verified in the prepared history.</p>')
     trade_date = readable_time(model.get('occurred_at'))
     precise_date = (f'<p>Exact transaction timestamp: {safe(model["occurred_at"])}</p>'
                     if trade_date != 'Time not recorded' else '')
     return (
         CSS
-        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} player and pick assets have eligible individual pre-trade prices.</p><p>{safe(price_text)}</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Trade reference date {safe(trade_date)}. Current prices and later lineup results are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary>{precise_date}<p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}</details></section>'''
+        + f'''<section class="trade-timeline"><a class="back" href="{href(return_url)}">← {back_label}</a><h2>Original completed trade</h2><p><b>{safe(model["league_name"])} · {safe(model["season"])} · {safe(trade_date)}</b></p><section><h3>Assets sent and received</h3><p>{safe(' ↔ '.join(p['name'] for p in model['participants']))}</p><div class="timeline-sides">{participants}</div>{'<h4>FAAB consideration</h4><ul>' + ''.join(cash) + '</ul>' if cash else ''}<details><summary>Historical manager context</summary><p>Managers are season observations; exact trade-time takeover timing is not established.</p></details></section>{trail}{render_next_exchanges(model, origin_id)}<h3>What happened next</h3><p>Recorded movements and the latest observed owner are shown separately. Gaps do not establish continuous ownership.</p>{"".join(branches)}{production}<section class="card"><h3>At the time: Market evidence</h3><p>{evidence.get('valued_assets', 0)} / {evidence.get('total_assets', 0)} player and pick assets have eligible individual pre-trade prices.</p><p>{safe(price_text)}</p><p>Historical grades: RETAINED / NOT REVALIDATED. These prices do not judge the manager’s decision.</p><details class="timeline-evidence"><summary>Prices, dates and limitations</summary><p>{safe(package_policy)}</p><ul>{"".join(quotes)}</ul><p>Trade reference date {safe(trade_date)}. Current prices and later lineup results are separate.</p></details></section>{render_source_coverage(model.get('source_coverage') or {})}<details class="card timeline-evidence"><summary>Source provenance and branch limitations</summary>{precise_date}<p>Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times. Missing intervals do not establish uninterrupted ownership.</p>{"".join("<p>" + safe(x) + "</p>" for x in model["limitations"])}</details></section>'''
     )
 
 

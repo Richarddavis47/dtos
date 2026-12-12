@@ -59,6 +59,7 @@ class WatchlistTests(unittest.TestCase):
         data = pick_fixture()
         row = watchlist(data, 1)[(2027, 1, 1)]
         self.assertEqual(row['current_owner_id'], 4)
+        self.assertEqual(row['previous_tier'], 'Early')
         self.assertEqual(row['watch_change'], 'Tier estimate: Early → Late since completed Week 1.')
         key = (2027, 1, 1)
         data['pick_ledger'].append(dict(row, league_id='other-league', current_owner_id=9))
@@ -94,6 +95,7 @@ class WatchlistTests(unittest.TestCase):
                 text = card.inner_text()
                 self.assertIn('Week3 is a bigger joke', text)
                 self.assertIn('Early → Late', text)
+                self.assertIn('tier changes', page.locator('#team-picks').inner_text())
                 self.assertIn('tier change can leave the price unchanged', text)
                 self.assertEqual(card.get_by_role('link', name='Shop pick').count(), 0)
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)

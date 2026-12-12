@@ -285,6 +285,13 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None) -> str:
     for key, pick in sorted(watched.items()):
         if key not in seen:
             groups.setdefault(key[0], []).append(pick)
+    if watched:
+        comparable = [row for row in watched.values() if row['previous_tier']]
+        changes = sum(row['previous_tier'] != row['projected_range'].title() for row in comparable)
+        unchanged = len(comparable) - changes
+        sections.append(f'<p class="muted">{len(watched)} watched · {changes} tier changes · '
+                        f'{unchanged} unchanged · {len(watched)-changes-unchanged} without a tier comparison. '
+                        'Estimates follow the original team, even after a trade. Confirmed slots take priority.</p>')
     for year, picks in sorted(groups.items(), key=lambda item: str(item[0])):
         rows = []
         for pick in picks:
@@ -537,6 +544,7 @@ def create_teams_router(
         lineup_fallback = ''
         playoff_link = ''
         upcoming_byes = ''
+        target_panel = ''
         lineup_assets = ''
         # Reuse prepared facts only, and only for the authenticated controlled
         # franchise. Unknown lock evidence never adds a positive alert.
@@ -550,6 +558,11 @@ def create_teams_router(
             from src.core.intelligence.team_strength import compatible_profile
             from src.core.projection_intelligence.service import player_availability
             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
+            if prepared_strength and data['league'].get('status') == 'in_season':
+                from src.core.intelligence.win_now_targets import targets
+                from src.ui.win_now_targets import render_targets
+                target_panel = await run_manager_read(
+                    lambda: render_targets(targets(data, roster_id, prepared_strength, pinned_service), roster_id))
             from src.core.intelligence.upcoming_byes import read_upcoming_byes
             from src.ui.upcoming_byes import upcoming_byes_panel
             upcoming_byes = upcoming_byes_panel(
@@ -639,6 +652,7 @@ def create_teams_router(
 </nav>
 <section id="team-roster" data-team-section aria-label="Roster">
 {roster_shortcuts()}
+{target_panel}
 <section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary><div class="thq-roster">{_roster_rooms(view)}</div></details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
 <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(view['last_updated'])}</small></div></section>
