@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 from fastapi.staticfiles import StaticFiles
 from routes.navigation import create_navigation_router
 from routes.teams import create_teams_router
-from services.win_now_targets import targets
+from src.core.intelligence.win_now_targets import targets
 from tests import test_trade_actionable_week as replay
 
 
@@ -51,7 +51,7 @@ class RosterTargetTests(TestCase):
                 require_data=lambda: f.data, state={'data': f.data}, page=dtos_app.page))
             f.auth.client.app.include_router(create_navigation_router())
             f.auth.client.app.mount('/static', StaticFiles(directory='static'))
-            with patch('routes.teams.projection_service', f.f.reader), patch('services.win_now_targets.datetime') as clock, f.browser(width) as page:
+            with patch('routes.teams.projection_service', f.f.reader), patch('src.core.intelligence.win_now_targets.datetime') as clock, f.browser(width) as page:
                 clock.now.return_value = replay.OBSERVED
                 page.goto('https://dtos.test/teams/1')
                 panel = page.locator('#win-now-targets')

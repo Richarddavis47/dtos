@@ -559,7 +559,7 @@ def create_teams_router(
             from src.core.projection_intelligence.service import player_availability
             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
             if prepared_strength and data['league'].get('status') == 'in_season':
-                from services.win_now_targets import targets
+                from src.core.intelligence.win_now_targets import targets
                 from src.ui.win_now_targets import render_targets
                 target_panel = await run_manager_read(
                     lambda: render_targets(targets(data, roster_id, prepared_strength, pinned_service), roster_id))
