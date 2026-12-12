@@ -1,3 +1,10 @@
+## v1.22.113 / build 2328 — Playoff evidence and trade tools
+
+- Keep Calculator and manual analysis accessible when confirmed trade rules close discovery.
+- Bring verified current standings and published playoff rounds into Season History.
+- Align player scoring, franchise labels, Commissioner findings and My Team lineup evidence.
+- Surface verified future kickoffs in playoff matchups and draft pick changes on Home.
+
 ## v1.22.112 / build 2327 — Sleeper postseason trade deadlines
 
 - Recognize a passed trade deadline during league playoffs in My Team and Trade Center.

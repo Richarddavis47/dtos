@@ -163,6 +163,29 @@ def _aligned_roster(sides, week, identity, state):
     return body
 
 
+def render_playoff_watch(sides, state):
+    from src.ui.customer_experience import readable_time
+    cards = []
+    label = 'Sleeper score so far' if state == 'in-game' else 'Recorded Sleeper score'
+    for side in sides:
+        watch = side.get('playoff_watch')
+        if watch is None:
+            continue
+        upcoming = watch['upcoming']
+        next_game = (f'<p>Next verified kickoff · {escape(readable_time(upcoming[0]["kickoff"]))}</p>'
+                     if upcoming else '<p>No remaining starter kickoff could be verified.</p>')
+        starters = ''.join(f'<li>{escape(row["name"])} · {escape(readable_time(row["kickoff"]))}</li>'
+                           for row in upcoming)
+        remaining = f'<ul>{starters}</ul>' if starters else ''
+        limits = (f'<p>Kickoff or live/final game status could not be confirmed for {watch["unverified"]} submitted slots.</p>'
+                  if watch['unverified'] else '')
+        score = _points(side['actual']) if side['actual'] is not None else 'Score not recorded'
+        cards.append(f'<h4>{escape(side["team"])}</h4><p>{label} · <b>{score}</b></p>'
+                     + next_game + remaining + limits)
+    return ('<section aria-label="Playoff Matchup Watch"><h3>Playoff Matchup Watch</h3>'
+            '<p>Submitted starters with verified games still to come.</p>' + ''.join(cards) + '</section>') if cards else ''
+
+
 def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
     week = view['week']
     nav = week_navigation(view['calendar'], week, view.get('overview'))
@@ -224,7 +247,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
             label = 'Open Week ' + str(week) + ' matchup: ' + ' versus '.join(s['team'] for s in sides)
             content = f'<a class="matchup-card-link" aria-label="{escape(label)}" href="/matchups/{escape(identity)}?week={week}">{content}</a>'
         else:
-            content = content + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state)
+            content = content + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state)
         technical = '<details class="matchup-evidence"><summary>Lineup and projection evidence</summary><p>' + escape(coverage) + '</p>'
         if view['period'] == 'historical':
             for side in sides:

@@ -138,6 +138,22 @@ def create_home_router(
             body += ('<details class="cx-evidence" data-fois-availability="' + active.fois_state + '"><summary>Manager-grade status</summary><p role="status">'
                      + wording + retained + ' Your roster, Market and Trade remain usable. '
                      '<a href="/fois">Review manager grades</a></p></details>')
+        if owner_home:
+            from config import METADATA_DATABASE_FILE
+            from services.pick_watchlist import home_pick_movement
+            movements = home_pick_movement(data, int(rid), METADATA_DATABASE_FILE, now=now)
+            if movements:
+                items = ''.join(f'<li><a href="/picks/{escape(row["identity"], quote=True)}">{escape(row["label"])}</a>'
+                                f' · {escape(row["change"])} · Held by {escape(row["holder"])}</li>' for row in movements)
+                body = body.replace('<!--home-pick-movement-->',
+                    '<section class="card"><h2>Pick Watch</h2><ul>' + items + '</ul>'
+                    '<p>Pick movement describes draft position. Market prices are separate.</p></section>')
+            from src.core.intelligence.trade_window import trade_window_reason
+            if closed := trade_window_reason(data.get('league') or {}, data.get('week')):
+                notice = f'<p role="status">{escape(closed)} <a href="/trades/calculator?front_office={int(rid)}">Open Trade Calculator</a></p>'
+                body = body.replace('id="home-opportunities"', f'id="home-opportunities" data-closed-window="{escape(closed, quote=True)}"', 1)
+                body = body.replace('id="home-find-ideas"', 'id="home-find-ideas" disabled', 1)
+                body = body.replace('<!--home-trade-window-->', notice, 1)
         if rid:
             from services.trade_workspace_context import workspace_context
             context = escape(json.dumps(workspace_context(data, int(rid))), quote=True)
@@ -265,7 +281,7 @@ def create_home_router(
             </section>'''
             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
                     + '<!--home-league-update-->'
-                    + this_week + '<!--home-playoff-readiness--><!--home-trade-news-->'
+                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-pick-movement--><!--home-trade-news-->'
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'
                     + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion))

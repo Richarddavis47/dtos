@@ -11,22 +11,9 @@ from src.core.intelligence.lineup_review import (
     MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_kickoff, timestamp,
 )
 from src.core.intelligence.season_calendar import season_calendar
+from src.core.intelligence.trade_window import trade_window_reason
 from src.core.trade_intelligence.lineup import BENCH_SLOTS
 from src.core.projection_intelligence.service import projection_row_compatible
-
-
-DEADLINE_PASSED = 'This league’s trade deadline has passed.'
-
-
-def trade_deadline_passed(league, week):
-    """Recognize a closed window during league play without inferring an open one."""
-    settings = league.get('settings') or {}
-    deadline = settings.get('trade_deadline')
-    completed = settings.get('last_scored_leg')
-    return (league.get('status') in {'in_season', 'post_season'}
-            and type(deadline) is int and 1 <= deadline <= 18
-            and ((type(week) is int and week > deadline)
-                 or (type(completed) is int and completed >= deadline)))
 
 
 def _processing_time(now, review_days):
@@ -67,8 +54,7 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
     later = sorted({w for w in (calendar.get('regular_season_weeks') or [])
                     + [w for group in calendar.get('playoff_rounds') or [] for w in group] if w > current})
     deadline, review, completed = (settings.get(k) for k in ('trade_deadline', 'trade_review_days', 'last_scored_leg'))
-    deadline_passed = trade_deadline_passed(league, current)
-    trading_disabled = settings.get('disable_trades') == 1
+    closed = trade_window_reason(league, current)
     basic = (league.get('sport') == 'nfl' and league.get('status') == 'in_season'
              and settings.get('disable_trades') == 0 and type(deadline) is int
              and 1 <= deadline <= 18 and type(completed) is int)
@@ -117,10 +103,8 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
         side = {'week': current, 'state': 'unverified',
                 'reason': 'Trade processing or lineup locks could not be verified. These lineup effects are conditional.'}
         result['sides'][label] = side
-        if trading_disabled or deadline_passed:
-            reason = ('Sleeper trading is closed for this league. No lineup week is actionable for a new offer.'
-                      if trading_disabled else DEADLINE_PASSED)
-            side.update(week=None, state='closed', reason=reason)
+        if closed:
+            side.update(week=None, state='closed', reason=closed)
             continue
         if not assets:
             side.update(state='capital_only', reason='This picks-only offer does not move players or change the lineup.')

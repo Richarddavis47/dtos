@@ -287,6 +287,47 @@ def _league_intelligence(data: dict[str, Any], cards: dict[int, Any], league_sum
     }
 
 
+def comparable_pick_leader(data):
+    from collections import defaultdict
+    from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
+    from src.core.historical_memory.graph import canonical_pick_id
+    from services.pick_watchlist import pick_key
+
+    league = str((data.get('league') or {}).get('league_id') or '')
+    names = team_name_map(data)
+    pool = defaultdict(list)
+    for pick in data.get('pick_ledger') or ():
+        key = pick_key(pick)
+        if key and pick.get('league_id') in (None, league) and key[2] in names:
+            pool[key].append(pick)
+    groups = defaultdict(list)
+    for key, records in pool.items():
+        pick = records[0]
+        owner = pick.get('current_owner_id')
+        if owner not in names or any(record != pick for record in records[1:]):
+            continue
+        market = canonical_pick_market(pick, data.get('market_data') or {})
+        price = market.get('normalized_market_price')
+        if price is None:
+            continue
+        quote = market['quote']
+        basis = (quote.get('provider'), quote.get('market_format'), market['normalization_generation'])
+        groups[basis].append({
+            'asset': canonical_pick_id(*key), 'label': f'{key[0]} Round {key[1]} · {names[key[2]]} original',
+            'holder': names[owner], 'tier': pick.get('pick_tier_label') or 'Draft slot not verified',
+            'price': price, 'basis': pick_price_text(market),
+        })
+    primary = [rows for basis, rows in groups.items() if basis[0] == 'FantasyCalc']
+    if not primary and len(groups) == 1:
+        primary = list(groups.values())
+    if len(primary) != 1:
+        return {'reason': 'No common prepared Market price basis establishes a leading pick.'}
+    rows = primary[0]
+    highest = max(row['price'] for row in rows)
+    leaders = [row for row in rows if row['price'] == highest]
+    return {'leaders': leaders[:3], 'tied_count': len(leaders), 'priced': len(rows), 'pool': len(pool)}
+
+
 def build_commissioner_desk(
     data: dict[str, Any],
     configured_league_id: str,
@@ -340,6 +381,9 @@ def build_commissioner_desk(
         "recommendations": decision.recommendations,
         "unified_recommendation": intelligence.recommendation,
         "league_opportunity": intelligence.league,
+        "comparable_pick_leader": comparable_pick_leader(data),
+        "partner_discovery": [pair for key, pair in intelligence.front_office_model.compatibilities.items()
+                              if selected_front_office.roster_id in key and pair.discovery_score is not None],
         "team_names": team_name_map(data),
         "league_intelligence": _league_intelligence(data, intelligence.roster.team_intelligence, intelligence.roster.league_summary),
         "snapshot": {

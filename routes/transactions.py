@@ -508,7 +508,6 @@ def create_transactions_router(
         consensus = live["consensus"]
         from services.asset_explanations import player_profile_explanation
         from src.ui.explanations import explanation_panel
-        profile_explanation = explanation_panel(player_profile_explanation(report, league_id=selected_league))
         provider_values = "".join(
             f'<tr><td>{escape(str(row["provider"]))}</td><td>{escape(str(row["value"] if row["value"] is not None else row["availability"]))}</td><td>{escape(str(row["freshness"]))}</td><td>{escape(str(row["confidence"]))}%</td><td>{escape(str((live["provider_availability"].get(row["provider"]) or {}).get("reason", "Available")))}</td></tr>'
             for row in live["provider_values"]
@@ -524,6 +523,7 @@ def create_transactions_router(
         from src.ui.canonical_production import production_panel, production_summary
         from services.history import previous_season_player_scores
         previous = previous_season_player_scores(data, history_graph, player_id)
+        profile_explanation = explanation_panel(player_profile_explanation(report, league_id=selected_league, previous=previous))
         canonical = data.get('canonical_player_production')
         production = (asdict(prepared_production_context(canonical, league_id=selected_league, player_id=player_id, data=data, previous=previous))
                       if canonical else None)
@@ -597,7 +597,7 @@ def create_transactions_router(
         body = f"""
 {TRANSACTIONS_CSS}
 {market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
-{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'))}
+{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous)}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
 {shortcuts}
 {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}

@@ -559,7 +559,7 @@
     el('trade-run').disabled = busy || !selected.sent.length || !selected.received.length;
     root.querySelectorAll('[data-reevaluate]').forEach(button => { button.disabled = el('trade-run').disabled; });
     root.querySelectorAll('[data-better-offer-action]').forEach(button => { button.disabled = busy; });
-    el('trade-find').disabled = busy || entryBlocked;
+    el('trade-find').disabled = busy || entryBlocked || Boolean(workspace?.closed_trade_window || el('trade-window-closed'));
     el('trade-find').setAttribute('aria-busy', String(busy && activeRequest !== null));
     el('trade-cancel').hidden = !busy;
     el('trade-apply-adjust').disabled = busy;
@@ -2484,7 +2484,7 @@
     interruptedNavigation = false;
     if (personalRevisionStale) return personalChangedNotice();
     if (busy || !workspace) return;
-    if (path === 'generate' && entryBlocked) return;
+    if (path === 'generate' && (entryBlocked || workspace.closed_trade_window || el('trade-window-closed'))) return;
     if (path === 'generate' && ((flow === 'shop' && !session.requiredOutgoingAsset && selected.sent.length !== 1) || (flow === 'trade_for' && !session.requiredIncomingAsset && selected.received.length !== 1))) return message('Choose one target asset for this search. Multi-asset proposals can still be evaluated directly.', true);
     if (path === 'generate' && flow === 'shop') {
       session.requiredOutgoingAsset = session.requiredOutgoingAsset || selected.sent[0]; session.requiredIncomingAsset = null; session.originWorkflow = 'shop';
@@ -3051,6 +3051,10 @@
       const capacityText = {ready: 'You can start a search.', deferred: 'DTOS is busy preparing league data. Try the search again shortly.', unknown: 'DTOS will check whether it can start a search when you select Generate.'};
       el('trade-search-readiness').textContent = [data.lineup_preparation?.state === 'prepared' ? 'Lineup projections are ready.' : 'Lineup projections are still needed to estimate points. You can compare Market prices.', capacityText[data.search_readiness.state] || data.search_readiness.message].filter(Boolean).join(' ');
       el('trade-search-readiness').dataset.state = data.search_readiness.state;
+      if (data.closed_trade_window) {
+        el('trade-search-readiness').textContent = 'Manual analysis remains available.';
+        el('trade-search-readiness').dataset.state = 'closed';
+      }
     }
     if (flow === 'recommended') searchStatus(data.search_readiness && data.search_readiness.state !== 'ready' ? 'Search capacity is temporarily unconfirmed. Generate rechecks it before searching eligible teams; no search has run.' : 'Choose Generate to search eligible teams; choosing a goal is optional.', data.search_readiness && data.search_readiness.state !== 'ready' ? 'deferred' : 'ready');
     if (flow === 'create') operationStatus('Choose assets to evaluate below.', 'ready');
@@ -3070,6 +3074,8 @@
       }});
     if (flow === 'trade_for') searchStatus('Review the goal and target, then choose Find offers.', 'ready');
     if (flow === 'shop') { el('trade-find').textContent = 'Find offers'; searchStatus('Not started. Find offers searches the selected teams; a goal does not fill missing projections.', 'not_started'); }
+    if (data.closed_trade_window && ['shop', 'trade_for', 'recommended'].includes(flow))
+      searchStatus(data.closed_trade_window, 'closed');
     if (session.currentAssessment && !entryBlocked) showEvaluation(session.currentAssessment.evaluation || {}, session.currentAssessment.opportunity, session.currentAssessment);
     if (session.previewProposal && !entryBlocked) previewOffer({proposal: session.previewProposal});
     if (interruptedNavigation && !entryBlocked) operationStatus('The previous operation stopped when you left. Your exact workspace is retained; Generate or Evaluate explicitly to continue.', 'cancelled');

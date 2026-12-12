@@ -330,7 +330,6 @@ async def _sync_sleeper(
             for roster in rosters:
                 owner_id = str(roster.get("owner_id") or "")
                 owner = user_by_id.get(owner_id, {})
-                metadata = owner.get("metadata") or {}
                 settings = roster.get("settings") or {}
                 player_ids = roster.get("players") or []
                 starter_list = [str(x) for x in (roster.get("starters") or [])]
@@ -370,11 +369,14 @@ async def _sync_sleeper(
                 slot_order = {"Starter": 0, "Bench": 1, "IR": 2, "Taxi": 3}
                 pos_order = {"QB": 0, "RB": 1, "WR": 2, "TE": 3, "K": 4, "DEF": 5}
                 player_rows.sort(key=lambda p: (slot_order.get(p["roster_slot"], 9), pos_order.get(p["position"], 8), p["name"]))
+                from src.core.team_identity import sleeper_franchise_name
+                franchise_name = sleeper_franchise_name(roster, owner)
                 team_rows.append({
                     "roster_id": roster.get("roster_id"),
                     "owner_id": owner_id,
                     "owner": owner.get("display_name") or owner.get("username") or "Unassigned",
-                    "team_name": metadata.get("team_name") or owner.get("display_name") or "Unassigned Franchise",
+                    "team_name": franchise_name or owner.get("display_name") or "Unassigned Franchise",
+                    "verified_franchise_name": franchise_name,
                     "avatar": owner.get("avatar"),
                     "official_standing_rank": settings.get("rank"),
                     **record_fields(settings),

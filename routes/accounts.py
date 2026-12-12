@@ -204,7 +204,11 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             return RedirectResponse("/account/sleeper", status_code=303)
         if not context.membership:
             return RedirectResponse("/account/leagues", status_code=303)
-        return _shell("Account", f'<section class="card"><h2>{escape(context.display_name)}</h2><p>Sleeper account: <b>{escape(context.sleeper_username or "Connected account")}</b> <span class="muted">(account control not independently verified)</span></p><p>Active league: <b>{escape(context.membership.league_name or context.membership.league_id)}</b><br>Your team: <b>{escape(context.membership.franchise_name or "Team found on Sleeper")}</b></p><p><a class="btn ds-action primary" data-dtos-action="primary" data-action-id="open-front-office" href="/">Open DTOS</a> &nbsp; <a href="/account/leagues">Your leagues</a> &nbsp; <a href="/account/my-dtos">My DTOS · Custom Rankings</a></p><form method="post" action="/account/logout"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">Log out</button></form></section>', purpose="Review your Sleeper account and open your active team.")
+        from src.core.team_identity import prepared_membership_name
+        from src.platform.league_context import current_league_context
+        active = current_league_context()
+        team_name = prepared_membership_name(context.membership, active.data if active else {})
+        return _shell("Account", f'<section class="card"><h2>{escape(context.display_name)}</h2><p>Sleeper username: <b>{escape(context.sleeper_username or "Connected account")}</b> <span class="muted">(account control not independently verified)</span></p><p>Active league: <b>{escape(context.membership.league_name or context.membership.league_id)}</b><br>Your team: <b>{escape(team_name or "Team name not recorded")}</b></p><p><a class="btn ds-action primary" data-dtos-action="primary" data-action-id="open-front-office" href="/">Open DTOS</a> &nbsp; <a href="/account/leagues">Your leagues</a> &nbsp; <a href="/account/my-dtos">My DTOS · Custom Rankings</a></p><form method="post" action="/account/logout"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">Log out</button></form></section>', purpose="Review your Sleeper account and open your active team.")
 
     @router.get("/account/sign-in")
     async def sign_in_page(error: str = "") -> HTMLResponse:
@@ -359,6 +363,9 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             member = memberships.get(league_id)
             return 0 if league_id == active_id else 1 if member and member.status == "active" else 2
 
+        from src.core.team_identity import prepared_membership_name
+        from src.platform.league_context import current_league_context
+        active = current_league_context()
         cards = []
         for league in sorted(discovered, key=picker_order):
             league_id = str(league.get("league_id"))
@@ -371,7 +378,9 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             history = league.get("historical_seasons") or []
             years = ", ".join(str(row.get("season")) for row in history if row.get("season"))
             coverage = "Saved connection · discovery not refreshed" if league.get("saved_connection") else f"Current season: {escape(str(league.get('season') or 'Unknown'))} · {int(league.get('total_rosters') or 0)} teams"
-            cards.append(f'<article class="card"><h2>{escape(str(league.get("name") or "Sleeper league"))}</h2>{active_label}<p>{coverage}</p>{f"<p>History: {escape(years)}</p>" if years else ""}<p>{"Your team: <b>" + escape(membership.franchise_name or "Team found on Sleeper") + "</b>" if membership else "DTOS will look for the team linked to your Sleeper account."}</p><form method="post" action="{escape(action)}"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">{state}</button></form></article>')
+            name = prepared_membership_name(membership, active.data if active and is_active else {})
+            franchise_label = f'<p>Your team: <b>{escape(name)}</b></p>' if name else ''
+            cards.append(f'<article class="card"><h2>{escape(str(league.get("name") or "Sleeper league"))}</h2>{active_label}{franchise_label}<p>{coverage}</p>{f"<p>History: {escape(years)}</p>" if years else ""}<p>{"Your team: <b>" + escape(membership.franchise_name or "Team found on Sleeper") + "</b>" if membership else "DTOS will look for the team linked to your Sleeper account."}</p><form method="post" action="{escape(action)}"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">{state}</button></form></article>')
         return _shell("Your leagues", f'{saved_notice}<p class="muted">Choose the league you want to use. The Active league label shows which league is open now.</p>{"".join(cards) or "<section class=\"card\"><h2>No eligible leagues found</h2><p>Check the linked Sleeper username or try again later.</p></section>"}<section class="card"><h2>Add another league</h2><p>Enter a Sleeper league ID. DTOS can add the league only when your Sleeper account matches exactly one team.</p><form class="grid" method="post" action="/account/leagues/import"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper league ID<input name="league_id" inputmode="numeric" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="import-league" type="submit">Add to DTOS</button></form></section>', purpose="Choose a connected league or add another league you belong to.")
 
     @router.post("/account/leagues/import")

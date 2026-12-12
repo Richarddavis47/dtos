@@ -1,6 +1,8 @@
 """Application-facing Front Office Intelligence views."""
 from __future__ import annotations
 
+from src.core.intelligence.trade_window import trade_window_reason
+
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
@@ -163,6 +165,7 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
         "lineup_coverage": prepared_lineup_coverage(data, selected),
         "reports": tuple(reports[key] for key in sorted(reports)),
         "compatibilities": tuple(partners),
+        "closed_trade_window": trade_window_reason(data.get("league") or {}, data.get("week")),
         "partner_search_league": league_id if controlled else None,
         "partner_search_binding": workspace_binding(league_id, selected) if controlled else None,
         "partner_search_strategy": goal,

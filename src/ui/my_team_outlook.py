@@ -5,12 +5,14 @@ import json
 from services.my_team_outlook import goal_options
 
 
-def roster_shortcuts():
-    return '''<nav class="thq-actions" aria-label="Roster sections">
+def roster_shortcuts(*, has_targets=False):
+    targets_link = ('<a class="thq-action" href="#win-now-targets" aria-label="Win-now targets">Targets</a>'
+                    if has_targets else '')
+    return f'''<nav class="thq-actions" aria-label="Roster sections">
 <a class="thq-action" href="#full-roster" aria-label="View full roster">Players</a>
 <a class="thq-action" href="#my-team-outlook" aria-label="Roster outlook and next step">Outlook</a>
 <a class="thq-action" href="#positional-depth">Depth</a>
-</nav>'''
+{targets_link}</nav>'''
 
 
 def outlook_panel(outlook, *, editable, roster_id):

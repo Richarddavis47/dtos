@@ -158,6 +158,9 @@ def front_office_center(view: dict) -> str:
         compatibility.append(f'<article class="foi-card" data-partner-id="{partner_id}"><h3>{escape(partner.team_name)}</h3>'
                              f'<p><b>{escape(status)}</b></p>' + ''.join(sides) + search
                              + source_details(detail, summary="Why this partner may fit") + '</article>')
+    window = view.get('closed_trade_window')
+    trade_status = (f'<p role="status">{escape(window)} <a href="/trades/calculator?front_office={active.roster_id}">'
+                    'Analyze a package</a></p>') if window else ''
     goal = view.get('partner_search_strategy')
     goal_context = f'<p>Team strategy for this search · {escape(goal.title())}</p>' if goal else ''
     week = view.get('week')
@@ -202,5 +205,5 @@ def front_office_center(view: dict) -> str:
             + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p>'
             + _lineup_evidence(view.get('lineup_coverage')) + '</article></section>'
             + source_details(profile_details, summary="Profile calculations and sources")
-            + f'<h2>Potential trade partners</h2>{goal_context}<p>{escape(summary_note)}</p>'
+            + f'<h2>Potential trade partners</h2>{trade_status}{goal_context}<p>{escape(summary_note)}</p>'
             + '<section class="foi-grid">' + ''.join(compatibility) + '</section>')

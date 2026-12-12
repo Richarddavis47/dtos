@@ -15,7 +15,7 @@ def instant(value):
         return None
 
 
-def pick_changes(data, roster_id, path, *, now=None):
+def pick_changes(data, roster_id, path, *, now=None, watched=None):
     now = now or datetime.now(timezone.utc)
     league = str((data.get('league') or {}).get('league_id') or '')
     rows = []
@@ -27,6 +27,8 @@ def pick_changes(data, roster_id, path, *, now=None):
     owned = [p for p in data.get('pick_ledger') or []
              if str(p.get('current_owner_id')) == str(roster_id)
              and str(p.get('league_id', league)) == league]
+    if watched is not None:
+        owned = watched.values()
     try:
         with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as connection:
             for pick in owned:
@@ -62,7 +64,7 @@ def pick_changes(data, roster_id, path, *, now=None):
                 code = 'EXACT_SLOT_ESTABLISHED' if exact else 'PICK_RANGE_COVERAGE_CHANGED' if coverage else 'PICK_RANGE_CHANGED'
                 rows.append({'identity': identity, 'family': 'pick_change', 'kind': 'change_event',
                     'qualifies': reason is None, 'reason': reason or code, 'league_id': league,
-                    'original_franchise': pick.get('original_roster_id'), 'current_owner': roster_id,
+                    'original_franchise': pick.get('original_roster_id'), 'current_owner': pick.get('current_owner_id'),
                     'prior': old, 'current': new, 'observed_at': after.get('observed_at'),
                     'clock_semantic': 'canonical range observation; not provider price update',
                     'generation': identity, 'source_methodology': new.get('range_method') or 'unavailable',

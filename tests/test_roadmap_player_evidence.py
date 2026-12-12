@@ -185,6 +185,9 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
                 prior = page.locator('.previous-season-actuals')
                 self.assertIn(f'{average} fantasy points per score observation', prior.inner_text())
                 self.assertIn('18 of 18 retained observations with scores', prior.inner_text())
+                body = page.locator('main').text_content()
+                self.assertNotRegex(body, r'Previous Season Average:\s*Unavailable')
+                self.assertIn(f'{average} across 18 retained', body)
                 self.assertIn(rank, page.locator('.ai-market-position').inner_text())
                 self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                 if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):

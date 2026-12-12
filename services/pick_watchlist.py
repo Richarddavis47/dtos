@@ -65,3 +65,34 @@ def _change(pick, league_id, season, through, comparison):
     if before == now:
         return f'Tier unchanged since completed Week {through - 1}: {now} estimate.', before
     return f'Tier estimate: {before} → {now} since completed Week {through - 1}.', before
+
+def home_pick_movement(data, roster_id, path, *, now=None):
+    from services.attention_changes import pick_changes
+    from src.core.historical_memory.graph import canonical_pick_id
+
+    watched = watchlist(data, roster_id)
+    events, _ = pick_changes(data, roster_id, path, now=now, watched=watched) if watched else ([], None)
+    slots = {event['reference']: event for event in events
+             if event['qualifies'] and event['reason'] == 'EXACT_SLOT_ESTABLISHED'}
+    result = []
+    league = str((data.get('league') or {}).get('league_id') or '')
+    import json
+    for (year, round_number, original), pick in watched.items():
+        basis = pick.get('previous_tier')
+        current = (pick.get('projected_range') or '').title()
+        key = 'pick_range_history/' + json.dumps([league, year, round_number, original], separators=(',', ':'))
+        exact = slots.get(key)
+        if exact:
+            old = exact['prior']
+            basis = old.get('exact_slot') or (
+                old['projected_range'].title() + ' estimate' if old.get('projected_range') in {'EARLY', 'MID', 'LATE'}
+                else 'Slot unconfirmed')
+            change = f'{basis} → confirmed slot {pick["exact_slot"]}'
+        elif basis and current and basis != current:
+            change = pick['watch_change']
+        else:
+            continue
+        result.append({'identity': canonical_pick_id(year, round_number, original),
+                       'label': f'{year} Round {round_number} · {pick["original_team"]}',
+                       'holder': pick['current_owner'], 'change': change, 'confirmed': bool(exact)})
+    return sorted(result, key=lambda row: (not row['confirmed'], row['identity']))[:3]

@@ -97,19 +97,35 @@ def season_postseason_results(archive):
     from src.core.history_context.playoffs import admitted_bracket_row, roster_identity
     names = {int(row['roster_id']): row.get('team_name')
              for row in archive.get('standings') or [] if roster_identity(row.get('roster_id')) is not None}
+    playoffs = archive.get('playoffs') or {}
+    names.update({int(rid): name for rid, name in (playoffs.get('names') or {}).items()})
+    rounds = playoffs.get('rounds') or []
+    through = playoffs.get('through_week')
     def franchise(identity):
-        return escape(str(names.get(identity) or ('Franchise ' + str(identity)))) if identity is not None else 'Not recorded'
+        return escape(str(names.get(identity) or ('Franchise ' + str(identity)))) if identity is not None else 'Pending opponent'
     rows = []
     for record in ((archive.get('playoffs') or {}).get('brackets') or [])[:10]:
         payload = record.get('payload') or {}
         bracket_name = 'Championship bracket' if payload.get('type') == 'winners' else 'Consolation bracket' if payload.get('type') == 'consolation' else 'Recorded bracket'
         matches = []
+        if rounds and payload.get('type') == 'winners':
+            from src.core.history_context.playoffs import playoff_facts
+            for rid in playoff_facts(payload.get('bracket') or [])['first_round_bye_roster_ids']:
+                if roster_identity(rid) in names:
+                    matches.append('<li>' + franchise(int(rid)) + ' · first-round bye</li>')
         for raw in (payload.get('bracket') or [])[:100]:
             if not isinstance(raw, dict):
                 continue
             row = admitted_bracket_row(raw, set(names))
-            participants = franchise(row.get('t1')) + ' vs ' + franchise(row.get('t2'))
-            outcome = 'Winner: ' + franchise(row['w']) if row.get('w') is not None else 'Winner not established from the retained result.'
+            ordinal = row.get('r')
+            weeks = rounds[ordinal - 1] if type(ordinal) is int and 0 < ordinal <= len(rounds) else []
+            participants = ' vs '.join(franchise(roster_identity(row.get(side))) for side in ('t1', 't2'))
+            if weeks:
+                participants = 'Week ' + '–'.join(map(str, (weeks[0], weeks[-1]) if len(weeks) > 1 else weeks)) + ' · ' + participants
+            complete = through is None or (weeks and max(weeks) <= through)
+            outcome = ('Winner: ' + franchise(row['w']) if complete and row.get('w') is not None
+                       else 'Pending matchup or final result.' if through is not None
+                       else 'Winner not established from the retained result.')
             matches.append('<li>' + participants + '<p>' + outcome + '</p></li>')
         if matches:
             rows.append('<h4>' + bracket_name + '</h4><ul>' + ''.join(matches) + '</ul>')
