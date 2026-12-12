@@ -42,10 +42,23 @@ def _number(value, *, signed=False) -> str:
     return f"{value:+.2f}" if signed else str(value)
 
 
-def _evidence(evaluation: AssetEvaluation) -> str:
+def _evidence_rows(evidence, previous):
+    if previous is None:
+        return evidence
+    from dataclasses import replace
+    from src.core.player_value_projection.sleeper_actuals import actual_display
+    value = previous.get('points_per_observation')
+    detail = (f'{actual_display(value)} across {previous["scored_observation_count"]} retained Sleeper scores'
+              if value is not None else previous['reason'])
+    label = f'{previous["season"]} season average' if previous.get('season') else 'Previous season'
+    return tuple(replace(item, factor=label, observed_value=detail, available=value is not None)
+                 if item.factor == 'Previous Season Average' else item for item in evidence)
+
+
+def _evidence(evaluation: AssetEvaluation, *, previous=None) -> str:
     rows = "".join(
         f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))} <small>Source: {escape(item.source)}</small></li>"
-        for item in evaluation.evidence
+        for item in _evidence_rows(evaluation.evidence, previous)
     )
     limits = "".join(f"<li>{escape(item)}</li>" for item in evaluation.limitations)
     return f'<details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{rows}</ul>{f"<b>Limitations</b><ul>{limits}</ul>" if limits else ""}</details>'
@@ -79,14 +92,14 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
 
 def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *,
                    weekly_projection_html: str | None = None, ownership: dict | None = None,
-                   market_position: dict | None = None, global_market_rank: dict | None = None) -> str:
+                   market_position: dict | None = None, global_market_rank: dict | None = None, previous=None) -> str:
     profile = report.profile
     options = "".join(
         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
         for team in teams
     )
     values = "".join(
-        f'<article class="ai-value"><span>{escape(value.name)}</span><b>{_number(value.score)}</b><small>Scale 0–{value.scale_maximum} · {value.confidence}% {"evidence confidence" if value is report.core_values.market else "confidence"}</small>{market_fact_html(report.market_fact) if value is report.core_values.market else ""}{_evidence(value)}</article>'
+        f'<article class="ai-value"><span>{escape(value.name)}</span><b>{_number(value.score)}</b><small>Scale 0–{value.scale_maximum} · {value.confidence}% {"evidence confidence" if value is report.core_values.market else "confidence"}</small>{market_fact_html(report.market_fact) if value is report.core_values.market else ""}{_evidence(value, previous=previous)}</article>'
         for value in (report.core_values.market, report.core_values.dynasty, report.core_values.redraft, report.core_values.team_fit)
     )
     snapshot = (("Asset Tier", report.archetypes[0]), ("Position", profile.position), ("NFL Team", profile.nfl_team), ("Age", str(profile.age or "Sleeper metadata does not provide age.")), ("Experience", str(profile.experience if profile.experience is not None else "Sleeper metadata does not provide NFL experience.")), ("Contract", profile.contract_status if profile.contract_status != "Unavailable" else "No supported provider supplies contract data."), ("Injury", profile.injury_status), ("Bye", profile.bye_week if profile.bye_week != "Unavailable" else "Bye week not confirmed; check the NFL schedule."))
@@ -108,12 +121,12 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
         text = (f'{rank} among {market_position["priced"]} priced players at this position on league rosters'
                 if rank else market_position['reason'])
         market_rank = '<p class="ai-market-position"><b>League rostered Neutral Market rank</b> · ' + escape(text) + '</p>'
-    risk_evidence = "".join(f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in report.risk.evidence)
+    risk_evidence = "".join(f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in _evidence_rows(report.risk.evidence, previous))
     supported_opportunity = [(label, value) for label, value in report.opportunity.items() if value.score is not None]
     opportunity = "".join(f"<li><b>{escape(label)}:</b> {_number(value.score)} — {escape(outlook_text(value.summary))}</li>" for label, value in supported_opportunity)
     forecast_limits = tuple(dict.fromkeys(outlook_text(value.summary) for value in report.opportunity.values() if value.score is None))
     forecast_html = ('<details class="ai-evidence"><summary>Forecast limits</summary><p>DTOS does not publish unsupported season or multi-year forecasts.</p><ul>' + ''.join('<li>' + escape(item) + '</li>' for item in forecast_limits) + '</ul></details>') if forecast_limits else ''
-    recommendation_evidence = tuple(f"{item.factor}: {item.observed_value} — {evidence_text(item.explanation)}" for item in report.recommendation.evidence)
+    recommendation_evidence = tuple(f"{item.factor}: {item.observed_value} — {evidence_text(item.explanation)}" for item in _evidence_rows(report.recommendation.evidence, previous))
     active_roster_id = int(selected_team.get("roster_id") or 0)
     player_id = str(profile.player_id)
     ownership = ownership or PlayerOwnershipIndex({"teams": teams, "players": {player_id: profile}}).resolve(player_id, active_roster_id)

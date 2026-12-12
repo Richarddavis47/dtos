@@ -57,6 +57,9 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     partner_placeholder = 'All eligible teams' if workflow == 'shop' else 'Choose a trade partner'
     partner_help = '<p id="shop-partner-help" class="muted">Choosing a partner is optional. With All eligible teams, Shop searches eligible counterparties while keeping your outgoing asset.</p>' if workflow == 'shop' else ''
     heading = f'<div class="tw-heading"><h2>{escape(title)}</h2></div>'
+    if closed := view.get('closed_trade_window'):
+        heading += (f'<p role="status" id="trade-window-closed">{escape(closed)} '
+                    'You can analyze a package in the Calculator. This offer cannot be made in the current window.</p>')
     discovery = ('<button id="trade-find" class="tw-primary-action" type="button" disabled>Generate Trades</button>' if workflow == 'recommended' else '<button id="trade-find" class="tw-primary-action" type="button" disabled>Find offers</button>' if workflow in ('shop', 'trade-for') else '')
     partner_controls = f'<div class="tw-partner-controls"><label for="trade-partner">Trade partner</label><select id="trade-partner"><option value="">{partner_placeholder}</option></select>{partner_help}</div>'
     scoped_partner = view.get('recommendation_partner')

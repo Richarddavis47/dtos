@@ -160,23 +160,32 @@ def evaluate_league(intelligence: Any) -> LeagueIntelligenceReport:
         )
         trade_recommendations.append(LeagueTradeRecommendation(dossier.partner.roster_id, sent, received, dossier.impact.asset_value, market_delta, dossier.impact.current_outlook, direction, dossier.recommendation.confidence, (dossier.why_active_improves, dossier.why_partner_improves, dossier.why_realistic, dossier.why_now)))
 
-    active_partners = sorted(((score, roster_id) for roster_id, score in partner_scores.items()), reverse=True)
+    active_partners = [
+        (observed.discovery_score, second if first == active_id else first)
+        for (first, second), observed in intelligence.front_office_model.compatibilities.items()
+        if active_id in {first, second} and observed.discovery_score is not None
+    ]
+    best_score = max((score for score, _ in active_partners), default=None)
+    best_partners = [rid for score, rid in active_partners if score == best_score]
     undervalued = max(intelligence.market.opportunities, key=lambda item: item.value_gap.difference or -999, default=None)
     overvalued = min((item for item in intelligence.market.assets.values() if item.value_gap.difference is not None and item.value_gap.difference < 0), key=lambda item: item.value_gap.difference, default=None)
     most_tradable = max((item for item in availability.values() if item.status in status_scores and item.status != "Untouchable"), key=lambda item: status_scores[item.status], default=None)
-    strongest = max(((score, roster_id, position) for roster_id, rooms in roster.league_rooms.items() for position, score in rooms.items() if score is not None), default=(0, 0, "Unavailable"))
-    weakest = min(((score, roster_id, position) for roster_id, rooms in roster.league_rooms.items() for position, score in rooms.items() if score is not None), default=(0, 0, "Unavailable"))
+    strongest = max(((score, roster_id, position) for roster_id, rooms in roster.league_rooms.items() for position, score in rooms.items() if score is not None), default=None)
+    weakest = min(((score, roster_id, position) for roster_id, rooms in roster.league_rooms.items() for position, score in rooms.items() if score is not None), default=None)
     names = {roster_id: getattr(decision.profile, "team_name", "Unassigned Franchise") for roster_id, decision in intelligence.decisions.items()}
     largest_need = max((item for rows in needs.values() for item in rows if item.score is not None), key=lambda item: item.score, default=None)
     dashboard = {
-        "Today's Best Trade Partner": names.get(active_partners[0][1], "Unassigned Franchise") if active_partners else "Unavailable",
+        "Strongest supported roster fit": (names[best_partners[0]] if len(best_partners) == 1
+            else f'{len(best_partners)} teams tied on current roster evidence' if best_partners
+            else 'Current roster evidence does not distinguish a partner'),
         "Most Undervalued Player": undervalued.label if undervalued else "Unavailable",
         "Most Overvalued Player": overvalued.label if overvalued and overvalued.value_gap.difference is not None else "Unavailable",
         "Largest Team Need": f"{names.get(largest_need.roster_id, 'Unassigned Franchise')} {largest_need.position}" if largest_need else 'Unavailable',
         "Most Tradable Asset": most_tradable.player_id if most_tradable else "Unavailable",
-        "Most Valuable Pick": "Requires pick-market provider",
-        "Strongest Position Group": f"{names.get(strongest[1], 'Unassigned Franchise')} {strongest[2]} ({strongest[0]})",
-        "Weakest Position Group": f"{names.get(weakest[1], 'Unassigned Franchise')} {weakest[2]} ({weakest[0]})",
+        "Strongest Position Group": (f"{names[strongest[1]]} {strongest[2]} ({strongest[0]})" if strongest
+                                     else "Comparable starting and backup evidence is incomplete"),
+        "Weakest Position Group": (f"{names[weakest[1]]} {weakest[2]} ({weakest[0]})" if weakest
+                                   else "Comparable starting and backup evidence is incomplete"),
         "Highest Opportunity Score": f"{opportunities[0].player_name} ({opportunities[0].score})" if opportunities else "Unavailable",
         "League Market Summary": ", ".join(f"{position} {item.state}" for position, item in economy.items()),
     }

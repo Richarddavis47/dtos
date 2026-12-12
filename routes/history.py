@@ -21,6 +21,7 @@ from services.history import (
     season_archive,
     season_archive_section,
     season_archive_summary,
+    prepared_season_sections,
     season_index,
 )
 
@@ -64,6 +65,33 @@ def create_history_router(
     def selected_league() -> str:
         return league_resolver() if league_resolver else league_id
 
+    def current_sections(selected, season):
+        if require_data is None:
+            return {}
+        try:
+            data = require_data()
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+            return {}
+        return prepared_season_sections(data, selected, season)
+
+    def active_archive(selected, season):
+        archive = season_archive(selected, season)
+        current = current_sections(selected, season)
+        if current:
+            archive.update(season_status=current['season_status'], state='current', display_status='In progress')
+            if current['league_name']:
+                archive['league_name'] = current['league_name']
+            if current['standings']:
+                archive.update(current['standings'])
+                archive['availability']['standings'] = True
+                archive['counts']['standings'] = len(archive['standings'])
+            if current['brackets']:
+                archive['playoffs'].update(brackets=current['brackets'], rounds=current['rounds'],
+                                          through_week=current['through_week'], names=current['names'])
+        return archive
+
     def trade_context(identity):
         from services.asset_intelligence import validated_trade_origin
         from src.core.historical_memory.read_model import historical_graph
@@ -99,6 +127,10 @@ def create_history_router(
             for row in seasons["records"]:
                 year = int(row["season"])
                 summary = season_archive_summary(selected, year)
+                current = current_sections(selected, year)
+                if current.get('standings'):
+                    summary.update(display_status='In progress',
+                                   standings_week=current['standings']['standings_week'], prepared=True)
                 coverage = []
                 if summary["standings_week"]:
                     coverage.append(f'Standings through Week {summary["standings_week"]}')
@@ -138,9 +170,9 @@ def create_history_router(
 
     @router.get("/api/history/seasons/{season}")
     async def history_season_api(season: int) -> dict:
-        archive = await asyncio.to_thread(season_archive, selected_league(), season)
+        archive = await asyncio.to_thread(active_archive, selected_league(), season)
         if (not archive["standings"] and not archive["weeks"] and not any(archive["availability"].values())
-                and archive.get("season_status") not in {"in_season", "complete"}):
+                and archive.get("season_status") not in {"in_season", "post_season", "complete"}):
             raise HTTPException(404, "No historical season evidence is available.")
         return archive
 
@@ -149,16 +181,19 @@ def create_history_router(
         section = await asyncio.to_thread(
             season_archive_section, selected_league(), season, "standings",
         )
-        return {"season": season, **section}
+        current = await asyncio.to_thread(current_sections, selected_league(), season)
+        return {"season": season, **(current.get("standings") or section)}
 
     @router.get("/api/history/seasons/{season}/playoffs")
     async def history_season_playoffs(season: int) -> dict:
         section = await asyncio.to_thread(
             season_archive_section, selected_league(), season, "playoffs",
         )
-        return {"season": season, "playoffs": {
-            "result": section["result"], "brackets": section["brackets"],
-        }}
+        current = await asyncio.to_thread(current_sections, selected_league(), season)
+        playoffs = {"result": section["result"], "brackets": section["brackets"]}
+        if current.get('brackets'):
+            playoffs.update(brackets=current['brackets'], rounds=current['rounds'], through_week=current['through_week'])
+        return {"season": season, "playoffs": playoffs}
 
     @router.get("/api/history/seasons/{season}/weeks")
     async def history_season_weeks(season: int) -> dict:
@@ -206,6 +241,7 @@ def create_history_router(
         elif archive.get("season_status") == "complete":
             standing_heading = "Final recorded standings"
         standing_gap = archive.get("standings_reason")
+        provisional = '<p>Provisional standings · final placements are pending.</p>' if archive.get('standings_provisional') else ''
         standing_note = f'<p class="muted">{escape(standing_gap)}</p>' if standing_gap else ""
         standings = "".join(
             "<tr>"
@@ -242,7 +278,7 @@ def create_history_router(
         standings_table = ('<div class="ds-table-wrap" role="region" aria-label="Season standings" tabindex="0"><table>'
                            '<thead><tr><th>Rank</th><th>Team</th><th>GM</th><th>Record</th><th>PF</th><th>PA</th><th>Postseason</th></tr></thead>'
                            f'<tbody>{standings}</tbody></table></div>') if standings else '<p>No standings are available for this season yet.</p>'
-        standings_section = f'<section class="card"><h3>{escape(standing_heading)}</h3>{standing_note}{standings_table}</section>'
+        standings_section = f'<section class="card"><h3>{escape(standing_heading)}</h3>{provisional}{standing_note}{standings_table}</section>'
         active = archive.get('state') == 'current'
         podium = f"""<div class="season-podium"><article class="season-champion"><span class="identity-kicker">{season} Champion</span><h3 class="{'status-trophy' if champion.get('team_name') else ''}">{escape(str(champion.get('team_name') or 'Pending / unavailable'))}</h3></article><article class="season-runner-up"><span>Runner-up</span><b>{escape(str(runner_up.get('team_name') or 'Pending / unavailable'))}</b></article></div>"""
         achievements = season_history_summary(archive)
@@ -255,7 +291,7 @@ def create_history_router(
 <section class="card"><h3>Weekly Results</h3>{weeks}</section>
 {podium + achievements if active else ""}
 <section class="card"><h3>Season Leaders</h3><ol>{leaders}</ol></section>
-<div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Verified bracket results unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
+<div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Published Sleeper bracket · final placements pending.' if archive['playoffs'].get('brackets') else 'Published bracket unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
 """
         from src.ui.trade_timeline import render_source_coverage
         return page(f"{season} Season Archive", body + render_source_coverage({'seasons': archive.get('source_coverage', [])}))

@@ -637,11 +637,62 @@ def history_records(
 
 
 def _season_display_status(status: str | None, season: int, *, complete_coverage=False) -> tuple[str, str]:
-    if status == "in_season" or (status is None and season == date.today().year):
+    if status in {"in_season", "post_season"} or (status is None and season == date.today().year):
         return "current", "In progress"
     if status == "complete" or (status is None and complete_coverage):
         return "complete", "Complete"
     return "partial", "Partial"
+
+
+def prepared_season_sections(data, league_id, season):
+    """Read the same current Sleeper records as League without replacing archived seasons."""
+    from services.matchup_season import _prepared_schedule
+    from services.standings import standings_order
+    from src.ui.badges import official_ranks
+
+    league = data.get('league') or {}
+    settings = league.get('settings') or {}
+    completed = settings.get('last_scored_leg')
+    if (str(league.get('league_id')) != str(league_id) or str(league.get('season')) != str(season)
+            or league.get('status') not in {'in_season', 'post_season'}
+            or type(completed) is not int or not 1 <= completed <= 18):
+        return {}
+    order = standings_order(data)
+    ranks = official_ranks(data)
+    teams = order['teams']
+    standings = {}
+    if ranks or order['placements']:
+        if ranks:
+            teams = sorted(teams, key=lambda team: ranks[team['roster_id']])
+        standings = dict(standings=[
+            {**{field: team.get(field) for field in ('roster_id', 'wins', 'losses', 'ties', 'points_for', 'points_against')},
+             'team_name': team.get('team_name') or 'Franchise', 'gm_name': team.get('owner') or 'Manager not recorded',
+             'franchise_id': f'{league_id}:franchise:{team["roster_id"]}',
+             'rank': (ranks or order['ranks']).get(team['roster_id']),
+             'placement': order['placements'].get(team['roster_id']) if not ranks else None}
+            for team in teams], standings_week=completed, standings_provisional=True,
+            standings_reason=None if ranks else order['reason'])
+    current = data.get('week')
+    calendar, prepared = _prepared_schedule(data, current) if type(current) is int and 1 <= current <= 18 else ({}, {})
+    rounds = calendar.get('playoff_rounds') or []
+    brackets = []
+    for key, label in (('winners_bracket', 'winners'), ('losers_bracket', 'consolation')):
+        rows = (prepared.get('brackets') or {}).get(key) or []
+        if rows:
+            from src.core.history_context.playoffs import admitted_bracket_row
+            admitted = []
+            ids = {str(row.get('m')) for row in rows}
+            for raw in rows:
+                row = admitted_bracket_row(raw, {team['roster_id'] for team in teams})
+                index = row.get('r')
+                if (len(ids) != len(rows) or type(index) is not int or not 1 <= index <= len(rounds)
+                        or completed < max(rounds[index - 1])):
+                    row.update(w=None, l=None)
+                admitted.append(row)
+            brackets.append({'payload': {'type': label, 'bracket': admitted}})
+    return {'standings': standings, 'brackets': brackets, 'rounds': rounds, 'through_week': completed,
+            'season_status': league['status'], 'league_name': league.get('name'),
+            'names': {team['roster_id']: team.get('team_name') for team in teams}}
 
 
 def season_archive_summary(league_id: str, season: int) -> dict[str, Any]:

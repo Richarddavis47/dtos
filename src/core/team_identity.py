@@ -28,3 +28,23 @@ def team_name_for(data: dict[str, Any], roster_id: int | str | None) -> str:
     except (TypeError, ValueError):
         key = 0
     return team_name_map(data).get(key, "Unassigned Franchise")
+
+
+def sleeper_franchise_name(roster, owner):
+    """Team names in the Sleeper league users list are scoped to that league."""
+    for metadata in (roster.get('metadata'), owner.get('metadata')):
+        name = (metadata or {}).get('team_name')
+        if isinstance(name, str) and name.strip():
+            return name.strip()
+    return None
+
+
+def prepared_membership_name(membership, data):
+    if membership and str((data.get('league') or {}).get('league_id')) == str(membership.league_id):
+        matches = [team for team in data.get('teams') or [] if team.get('roster_id') == membership.roster_id]
+        if len(matches) == 1:
+            team = matches[0]
+            if (name := team.get('verified_franchise_name')) or (
+                    (name := team.get('team_name')) and team.get('owner') and name != team['owner']):
+                return name
+    return membership.franchise_name if membership else None

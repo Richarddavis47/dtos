@@ -38,7 +38,7 @@ def player_projection_explanation(view):
         ('WEEKLY_SOURCE_CONTEXT', 'League-scored weekly expectation, not dynasty value.'), limits=limits)
 
 
-def player_profile_explanation(report, *, league_id):
+def player_profile_explanation(report, *, league_id, previous=None):
     from src.ui.player_dossier_text import outlook_text
     profile = report.profile
     rows = [row('identity', 'Player', profile.name, 'player identity', K.SOURCE),
@@ -63,10 +63,19 @@ def player_profile_explanation(report, *, league_id):
         'NFLverse carries per observed game': 'carries per observed NFLverse game',
     }
     for index, evidence in enumerate(report.core_values.redraft.evidence):
-        if evidence.factor in units:
+        if evidence.factor in units and (previous is None or evidence.factor != 'Previous Season Average'):
             rows.append(row(f'production.{index}', evidence.factor,
                             evidence.observed_value if evidence.available else None,
                             units[evidence.factor]))
+    if previous is not None:
+        value = previous.get('points_per_observation')
+        label = f'{previous["season"]} season average' if previous.get('season') else 'Previous season'
+        if value is not None:
+            from src.core.player_value_projection.sleeper_actuals import actual_display
+            detail = f'{actual_display(value)} across {previous["scored_observation_count"]} retained scores'
+        else:
+            detail = previous['reason']
+        rows.append(row('production.previous', label, detail, units['Previous Season Average']))
     return _build('Player evidence context', 'player', league_id, f'player:{profile.player_id}', rows,
         ('PLAYER_EVIDENCE_SCOPE', 'Market price, demonstrated production and weekly expectation answer different questions.'))
 
