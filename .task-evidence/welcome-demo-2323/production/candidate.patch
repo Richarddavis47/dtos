@@ -1,0 +1,70 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index da327a1..6761e6c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,7 @@
++## v1.22.108 / build 2323 — Clearer Welcome trade example
++
++- The Welcome trade demo uses plain language to explain how each team’s best starting lineup changes under its league rules.
++
+ ## v1.22.107 / build 2322 — Clearer Welcome demos
+ 
+ - The ranking example explains why moving Justin Jefferson to No. 1 gives him the highest example value.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index ed37002..a3a03b3 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,7 @@
++## v1.22.108 / build 2323 — Clearer Welcome trade example
++
++- The Welcome trade demo uses plain language to explain how each team’s best starting lineup changes under its league rules.
++
+ ## v1.22.107 / build 2322 — Clearer Welcome demos
+ 
+ - The ranking example explains why moving Justin Jefferson to No. 1 gives him the highest example value.
+diff --git a/app_metadata.py b/app_metadata.py
+index d33dc1d..92860dc 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.107"
+-PRODUCT_VERSION = "1.22.107"
+-BUILD_NUMBER = 2322
+-RELEASE_CODENAME = "Clearer Welcome demos"
++VERSION = "1.22.108"
++PRODUCT_VERSION = "1.22.108"
++BUILD_NUMBER = 2323
++RELEASE_CODENAME = "Clearer Welcome trade example"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/src/ui/public_welcome.py b/src/ui/public_welcome.py
+index 8506f3b..a671576 100644
+--- a/src/ui/public_welcome.py
++++ b/src/ui/public_welcome.py
+@@ -123,7 +123,7 @@ def _ranking(rows: list[Mapping[str, Any]]) -> str:
+ def _side(side: Mapping[str, Any]) -> str:
+     return (f'<section class="pw-side"><h3>{_text(side["name"])}</h3>'
+             f'<p><span class="pw-delta">{_number(side.get("delta"), signed=True)} projected points</span>'
+-            f' · strongest legal lineup {_number(side.get("before"))} → {_number(side.get("after"))}</p>'
++            f' · best starting lineup under your league rules {_number(side.get("before"))} → {_number(side.get("after"))}</p>'
+             f'<p><b>Benefit:</b> {_text(side["benefit"])}</p>'
+             f'<p class="pw-cost"><b>Cost:</b> {_text(side["cost"])}</p></section>')
+ 
+diff --git a/tests/test_public_welcome_browser.py b/tests/test_public_welcome_browser.py
+index d9d7e71..ad342c8 100644
+--- a/tests/test_public_welcome_browser.py
++++ b/tests/test_public_welcome_browser.py
+@@ -277,6 +277,9 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
+                 deltas = page.locator('#demo-trade .pw-delta').all_inner_texts()
+                 for text, side in zip(deltas, ('active','partner'), strict=True):
+                     self.assertEqual(float(re.search(r'[-+]?\d+(?:\.\d+)?', text).group()), self.data['trade'][side]['delta'])
++                trade_demo = page.locator('#demo-trade').inner_text()
++                self.assertEqual(trade_demo.count('best starting lineup under your league rules'), 2)
++                self.assertNotIn('strongest legal lineup', trade_demo)
+                 personal = [float(item.replace(',','')) for item in page.locator('#demo-values dd').all_inner_texts()]
+                 self.assertEqual(personal, [self.data['personal'][key] for key in ('neutral_sent','neutral_received','personal_sent','personal_received')])
+                 self.assertIn(self.data['trade']['recommendation'], page.locator('#demo-trade .pw-assessment').inner_text())
