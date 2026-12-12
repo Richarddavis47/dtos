@@ -8,7 +8,9 @@ from src.core.intelligence.roster_diagnostics import _bounded, _qualification
 from src.core.player_ownership import PlayerOwnershipIndex
 from src.core.projection_intelligence.service import player_availability, projection_row_compatible
 from src.core.projection_intelligence.sleeper_provider import freshness_state
-from src.core.trade_intelligence.actionable_week import _processing_time, resolve_weeks
+from src.core.trade_intelligence.actionable_week import (
+    DEADLINE_PASSED, _processing_time, resolve_weeks, trade_deadline_passed,
+)
 from src.core.trade_intelligence.lineup import optimal_legal_lineup
 from src.core.valuation.calibration import cached_market_facts
 
@@ -26,9 +28,8 @@ def targets(data, rid, profile, service, *, now=None):
     if league.get('status') == 'complete':
         return [], 'This league’s season is complete. There is no upcoming lineup week to compare.'
     verified_deadline = type(deadline) is int and 1 <= deadline <= 18
-    if (league.get('status') == 'in_season' and verified_deadline
-            and ((type(week) is int and week > deadline) or (type(completed) is int and completed >= deadline))):
-        return [], 'This league’s trade deadline has passed.'
+    if trade_deadline_passed(league, week):
+        return [], DEADLINE_PASSED
     review = settings.get('trade_review_days')
     clears = _processing_time(now, review) if type(review) is int and 0 <= review <= 14 else None
     if (league.get('status') != 'in_season' or league.get('sport') != 'nfl'

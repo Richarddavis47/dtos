@@ -1,3 +1,7 @@
+## v1.22.112 / build 2327 — Sleeper postseason trade deadlines
+
+- Recognize a passed trade deadline during league playoffs in My Team and Trade Center.
+
 ## v1.22.111 / build 2326 — Win-Now Targets status
 
 - Explain when My Team cannot show trade targets using the league’s deadline, lineup projections and kickoff evidence.
