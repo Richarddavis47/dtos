@@ -641,7 +641,7 @@ def create_teams_router(
             if row.get('optimal_points') is not None and (row.get('evidence') or {}).get('calculation_supported'):
                 text = weekly_comparison(view['team_intelligence'], data['week'], compact=True, diagnostics=comparison)
                 details = weekly_comparison(view['team_intelligence'], data['week'], diagnostics=comparison)
-                lineup_headline = (f'<section class="thq-section"><h2>Starting lineup outlook</h2><p><b>{escape(text)}</b></p>'
+                lineup_headline = (f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2><p><b>{escape(text)}</b></p>'
                                    f'<details><summary>Projection basis and freshness</summary><p>{escape(details)}</p></details></section>')
         if not lineup_headline:
             from src.core.intelligence.team_strength import compatible_profile
@@ -659,10 +659,10 @@ def create_teams_router(
                     count = own['coverage']['supported_slots']
                     source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
                     lineup_headline = (
-                        f'<section class="thq-section"><h2>Starting lineup outlook</h2><p><b>Week {week} · '
+                        f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2><p><b>Provisional · Week {week} · '
                         f'{points:.2f} projected points · {count}/{required} slots · #{rank} of {len(peers)} comparable teams</b></p>'
-                        f'<p>Provisional · Sleeper projections prepared {escape(source_time)}. '
-                        'Availability and projection coverage can change.</p></section>')
+                        f'<details><summary>Projection basis and freshness</summary><p>Sleeper projections prepared {escape(source_time)}. '
+                        'Availability and projection coverage can change.</p></details></section>')
         from services.team_trade_need import prepared_need
         assessment_outlook = {**assessment_outlook, 'trade_need': prepared_need(data, roster_id, comparison) if editable else None}
         body = f"""
@@ -683,10 +683,10 @@ def create_teams_router(
 <a href="#team-roster">Roster</a><a href="#team-lineup">Lineup</a><a href="#team-byes">Byes</a><a href="#team-picks">Picks</a>
 </nav>
 <section id="team-roster" data-team-section aria-label="Roster">
-{roster_shortcuts()}
+{roster_shortcuts(has_targets=bool(target_panel))}
 {lineup_headline}
-{target_panel}
 <section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary><div class="thq-roster">{_roster_rooms(view)}</div></details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
+{target_panel}
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
 <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(view['last_updated'])}</small></div></section>
 {season_panel(data, roster_id)}

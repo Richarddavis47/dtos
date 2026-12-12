@@ -10,6 +10,13 @@
 [data-my-team-sections] .thq-header .thq-record-link { min-height: 44px; color: var(--text-secondary); }
 [data-my-team-sections] .thq-strategy small { display: block; margin-top: 8px; color: var(--text-secondary); }
 .thq-team-goal h2, .thq-tab-heading { margin: 0 0 10px; font-size: 20px; }
+.thq-actions[aria-label="Roster sections"]:has([href="#win-now-targets"]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.thq-lineup-headline { margin: 4px 0; }
+.thq-lineup-headline h2 { margin: 0; font-size: 17px; }
+.thq-lineup-headline p { margin: 4px 0 0; font-size: .9rem; }
+.thq-lineup-headline summary { min-height: 44px; align-content: center; cursor: pointer; }
 
 .thq-tabs {
   display: grid;
