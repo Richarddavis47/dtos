@@ -1,0 +1,1658 @@
+[
+  {
+    "run": {
+      "id": 49128505881,
+      "name": "Canonical release recovery",
+      "path": ".github/workflows/canonical-release-recovery.yml",
+      "event": "pull_request",
+      "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+      "head_branch": "feature/front-office-2332",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-13T15:34:14Z",
+      "updated_at": "2026-12-13T17:05:44Z",
+      "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128505881",
+      "run_attempt": 1
+    },
+    "jobs": [
+      {
+        "id": 151125813925,
+        "run_id": 49128505881,
+        "name": "canonical-release",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:19Z",
+        "completed_at": "2026-12-13T17:05:43Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128505881/job/151125813925",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:37:45Z"
+          },
+          {
+            "name": "Prepare disposable validation harness",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:37:45Z",
+            "completed_at": "2026-12-13T15:37:45Z"
+          },
+          {
+            "name": "Build production Python and browser validation image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:37:45Z",
+            "completed_at": "2026-12-13T15:38:40Z"
+          },
+          {
+            "name": "Run unchanged ten-gate validator under actual 2 GiB",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:38:40Z",
+            "completed_at": "2026-12-13T17:05:35Z"
+          },
+          {
+            "name": "Preserve container outcome",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T17:05:35Z",
+            "completed_at": "2026-12-13T17:05:35Z"
+          },
+          {
+            "name": "Upload source-pinned raw validation and phone evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T17:05:35Z",
+            "completed_at": "2026-12-13T17:05:40Z"
+          },
+          {
+            "name": "Retire owned container",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T17:05:40Z",
+            "completed_at": "2026-12-13T17:05:40Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T17:05:40Z",
+            "completed_at": "2026-12-13T17:05:40Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T17:05:40Z",
+            "completed_at": "2026-12-13T17:05:40Z"
+          }
+        ]
+      },
+      {
+        "id": 151125815005,
+        "run_id": 49128505881,
+        "name": "publish-2191",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "skipped",
+        "started_at": "2026-12-13T15:34:15Z",
+        "completed_at": "2026-12-13T15:34:15Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128505881/job/151125815005",
+        "steps": []
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16685877902,
+        "name": "canonical-release-2g-python314",
+        "size_in_bytes": 98591476,
+        "expired": false,
+        "digest": "sha256:93dc42b79b3b249738e939fd00c373520d38bc59041a6818a8cf649696b7fc2e",
+        "created_at": "2026-12-13T17:05:40Z",
+        "updated_at": "2026-12-13T17:05:40Z",
+        "workflow_run": {
+          "id": 49128505881,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      }
+    ],
+    "scope": "Whitelisted unchanged validation facts; actor/account/contact fields excluded. Raw API response retained privately."
+  },
+  {
+    "run": {
+      "id": 49128506552,
+      "name": "Product browser journeys",
+      "path": ".github/workflows/product-browser.yml",
+      "event": "pull_request",
+      "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+      "head_branch": "feature/front-office-2332",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-13T15:34:15Z",
+      "updated_at": "2026-12-13T16:03:24Z",
+      "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552",
+      "run_attempt": 1
+    },
+    "jobs": [
+      {
+        "id": 151125815761,
+        "run_id": 49128506552,
+        "name": "public-welcome-browser",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:45:53Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125815761",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:37:00Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:37:00Z",
+            "completed_at": "2026-12-13T15:37:01Z"
+          },
+          {
+            "name": "Build bounded browser validation dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:37:01Z",
+            "completed_at": "2026-12-13T15:37:48Z"
+          },
+          {
+            "name": "Verify source-pinned public routing demo security and browser controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:37:48Z",
+            "completed_at": "2026-12-13T15:45:42Z"
+          },
+          {
+            "name": "Actual 2 GiB metadata-only restoration preflight",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:45:42Z",
+            "completed_at": "2026-12-13T15:45:45Z"
+          },
+          {
+            "name": "Preserve restoration preflight including incomplete attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:45:45Z",
+            "completed_at": "2026-12-13T15:45:47Z"
+          },
+          {
+            "name": "Preserve source and public phone evidence including failed attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:45:47Z",
+            "completed_at": "2026-12-13T15:45:50Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-13T15:45:50Z",
+            "completed_at": "2026-12-13T15:45:51Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T15:45:51Z",
+            "completed_at": "2026-12-13T15:45:51Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T15:45:51Z",
+            "completed_at": "2026-12-13T15:45:51Z"
+          }
+        ]
+      },
+      {
+        "id": 151125816124,
+        "run_id": 49128506552,
+        "name": "historical-trade-timeline",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:19Z",
+        "completed_at": "2026-12-13T15:36:27Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125816124",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:22Z"
+          },
+          {
+            "name": "Fetch the exact prior publisher source",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:22Z",
+            "completed_at": "2026-12-13T15:34:25Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:25Z",
+            "completed_at": "2026-12-13T15:34:25Z"
+          },
+          {
+            "name": "Run python -m pip install -r requirements-validation.txt",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:34:25Z",
+            "completed_at": "2026-12-13T15:34:30Z"
+          },
+          {
+            "name": "Install browser dependencies and Chromium",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:34:30Z",
+            "completed_at": "2026-12-13T15:34:52Z"
+          },
+          {
+            "name": "Historical evidence, source identity and phone routes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:34:52Z",
+            "completed_at": "2026-12-13T15:36:23Z"
+          },
+          {
+            "name": "Real prior quote publisher and current reader",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:36:23Z",
+            "completed_at": "2026-12-13T15:36:25Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-13T15:36:25Z",
+            "completed_at": "2026-12-13T15:36:25Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T15:36:25Z",
+            "completed_at": "2026-12-13T15:36:25Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T15:36:25Z",
+            "completed_at": "2026-12-13T15:36:25Z"
+          }
+        ]
+      },
+      {
+        "id": 151125816169,
+        "run_id": 49128506552,
+        "name": "my-team-browser",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:19Z",
+        "completed_at": "2026-12-13T15:43:57Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125816169",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:22Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:22Z",
+            "completed_at": "2026-12-13T15:37:40Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:37:40Z",
+            "completed_at": "2026-12-13T15:37:40Z"
+          },
+          {
+            "name": "Build bounded browser validation dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:37:40Z",
+            "completed_at": "2026-12-13T15:38:19Z"
+          },
+          {
+            "name": "My Team evidence and authenticated session journeys",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:38:19Z",
+            "completed_at": "2026-12-13T15:43:53Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-13T15:43:53Z",
+            "completed_at": "2026-12-13T15:43:53Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-13T15:43:53Z",
+            "completed_at": "2026-12-13T15:43:53Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-13T15:43:53Z",
+            "completed_at": "2026-12-13T15:43:53Z"
+          }
+        ]
+      },
+      {
+        "id": 151125816177,
+        "run_id": 49128506552,
+        "name": "resident-refresh-memory",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:19Z",
+        "completed_at": "2026-12-13T15:40:43Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125816177",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:21Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:21Z",
+            "completed_at": "2026-12-13T15:39:21Z"
+          },
+          {
+            "name": "Build established bounded validation runtime",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:39:21Z",
+            "completed_at": "2026-12-13T15:39:57Z"
+          },
+          {
+            "name": "Acquire only pinned public disposable fixtures",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:39:57Z",
+            "completed_at": "2026-12-13T15:40:02Z"
+          },
+          {
+            "name": "Prove real publication, ownership, deferral and recovery under 2 GiB",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:40:02Z",
+            "completed_at": "2026-12-13T15:40:39Z"
+          },
+          {
+            "name": "Preserve completed and incomplete ownership evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:40:39Z",
+            "completed_at": "2026-12-13T15:40:40Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-13T15:40:40Z",
+            "completed_at": "2026-12-13T15:40:40Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-13T15:40:40Z",
+            "completed_at": "2026-12-13T15:40:40Z"
+          }
+        ]
+      },
+      {
+        "id": 151125816213,
+        "run_id": 49128506552,
+        "name": "beginner-navigation",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:38:08Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125816213",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:21Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:21Z",
+            "completed_at": "2026-12-13T15:34:27Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:27Z",
+            "completed_at": "2026-12-13T15:34:27Z"
+          },
+          {
+            "name": "Build bounded browser validation dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:27Z",
+            "completed_at": "2026-12-13T15:35:01Z"
+          },
+          {
+            "name": "Market pagination, visible roster and scoped fresh-start journeys",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:35:01Z",
+            "completed_at": "2026-12-13T15:38:06Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-13T15:38:06Z",
+            "completed_at": "2026-12-13T15:38:06Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-13T15:38:06Z",
+            "completed_at": "2026-12-13T15:38:06Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-13T15:38:06Z",
+            "completed_at": "2026-12-13T15:38:06Z"
+          }
+        ]
+      },
+      {
+        "id": 151125816261,
+        "run_id": 49128506552,
+        "name": "projection-display-cross-version",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:19Z",
+        "completed_at": "2026-12-13T15:35:31Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125816261",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:22Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:22Z",
+            "completed_at": "2026-12-13T15:34:27Z"
+          },
+          {
+            "name": "Fetch the exact prior publisher source",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:27Z",
+            "completed_at": "2026-12-13T15:34:30Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:30Z",
+            "completed_at": "2026-12-13T15:34:30Z"
+          },
+          {
+            "name": "Run python -m pip install -r requirements-validation.txt",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:34:30Z",
+            "completed_at": "2026-12-13T15:34:39Z"
+          },
+          {
+            "name": "Install browser dependencies and Chromium",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:34:39Z",
+            "completed_at": "2026-12-13T15:35:17Z"
+          },
+          {
+            "name": "Real prior publisher and isolated current reader",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:35:17Z",
+            "completed_at": "2026-12-13T15:35:27Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-13T15:35:27Z",
+            "completed_at": "2026-12-13T15:35:27Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-13T15:35:27Z",
+            "completed_at": "2026-12-13T15:35:27Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-13T15:35:27Z",
+            "completed_at": "2026-12-13T15:35:27Z"
+          }
+        ]
+      },
+      {
+        "id": 151125816289,
+        "run_id": 49128506552,
+        "name": "product-browser",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T16:03:24Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506552/job/151125816289",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:36:13Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:36:13Z",
+            "completed_at": "2026-12-13T15:36:14Z"
+          },
+          {
+            "name": "Prepare runner-owned Trade evidence directories",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:36:14Z",
+            "completed_at": "2026-12-13T15:36:14Z"
+          },
+          {
+            "name": "Build bounded browser validation dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:36:14Z",
+            "completed_at": "2026-12-13T15:36:49Z"
+          },
+          {
+            "name": "Authenticated product, interaction and accessibility contracts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:36:49Z",
+            "completed_at": "2026-12-13T15:58:12Z"
+          },
+          {
+            "name": "Retained history lifecycle and phone routes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:58:12Z",
+            "completed_at": "2026-12-13T16:01:50Z"
+          },
+          {
+            "name": "Preserve current-season history evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T16:01:50Z",
+            "completed_at": "2026-12-13T16:01:51Z"
+          },
+          {
+            "name": "Preserve history follow-through evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-13T16:01:51Z",
+            "completed_at": "2026-12-13T16:01:52Z"
+          },
+          {
+            "name": "Preserve Market history coverage evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-13T16:01:52Z",
+            "completed_at": "2026-12-13T16:01:52Z"
+          },
+          {
+            "name": "Preserve current-production coverage evidence",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-13T16:01:52Z",
+            "completed_at": "2026-12-13T16:01:53Z"
+          },
+          {
+            "name": "Actual 2 GiB Trade admission execution and recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-13T16:01:53Z",
+            "completed_at": "2026-12-13T16:02:52Z"
+          },
+          {
+            "name": "Preserve Trade resource evidence including incomplete attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-13T16:02:52Z",
+            "completed_at": "2026-12-13T16:02:54Z"
+          },
+          {
+            "name": "League entry with active FOIS, pressure and explicit recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-13T16:02:54Z",
+            "completed_at": "2026-12-13T16:03:07Z"
+          },
+          {
+            "name": "Preserve league entry evidence including incomplete attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-13T16:03:07Z",
+            "completed_at": "2026-12-13T16:03:08Z"
+          },
+          {
+            "name": "Cached restoration unused-memory recovery under 2 GiB",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T16:03:08Z",
+            "completed_at": "2026-12-13T16:03:14Z"
+          },
+          {
+            "name": "Preserve restoration recovery including incomplete attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T16:03:14Z",
+            "completed_at": "2026-12-13T16:03:15Z"
+          },
+          {
+            "name": "Native actuals through constrained connected-runtime restoration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18,
+            "started_at": "2026-12-13T16:03:15Z",
+            "completed_at": "2026-12-13T16:03:21Z"
+          },
+          {
+            "name": "Preserve native actuals restoration including incomplete attempts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19,
+            "started_at": "2026-12-13T16:03:21Z",
+            "completed_at": "2026-12-13T16:03:22Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 37,
+            "started_at": "2026-12-13T16:03:22Z",
+            "completed_at": "2026-12-13T16:03:22Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 38,
+            "started_at": "2026-12-13T16:03:22Z",
+            "completed_at": "2026-12-13T16:03:22Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 39,
+            "started_at": "2026-12-13T16:03:22Z",
+            "completed_at": "2026-12-13T16:03:22Z"
+          }
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16683885084,
+        "name": "restoration-unused-2g",
+        "size_in_bytes": 7341226,
+        "expired": false,
+        "digest": "sha256:eeec187885506751aee95b0b36bd24aaf22067fa712ede8470da1e6a5eaf1828",
+        "created_at": "2026-12-13T16:03:15Z",
+        "updated_at": "2026-12-13T16:03:15Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683835249,
+        "name": "history-followthrough-browser",
+        "size_in_bytes": 1362722,
+        "expired": false,
+        "digest": "sha256:7b5daa3a80d7493f0db4a99e077615a05699e842402849d79b313dcb525b34cf",
+        "created_at": "2026-12-13T16:01:51Z",
+        "updated_at": "2026-12-13T16:01:51Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683830141,
+        "name": "league-entry-2g",
+        "size_in_bytes": 12291,
+        "expired": false,
+        "digest": "sha256:0c32aa6aaacebe07cd99a842dae291f44f5135e85e4301cbdeaedaba8752b253",
+        "created_at": "2026-12-13T16:03:08Z",
+        "updated_at": "2026-12-13T16:03:08Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683750495,
+        "name": "actuals-restoration-2g",
+        "size_in_bytes": 7341563,
+        "expired": false,
+        "digest": "sha256:30115af2ea1e2bacc16edc705d2edba49138d36eff1a94ad35470e9d294ff545",
+        "created_at": "2026-12-13T16:03:22Z",
+        "updated_at": "2026-12-13T16:03:22Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683502360,
+        "name": "trade-resource-2g",
+        "size_in_bytes": 49577861,
+        "expired": false,
+        "digest": "sha256:cc0a9d6e30ac9b0e794ad734bd8d411919c711a25430ceaf60dbdc062c27369b",
+        "created_at": "2026-12-13T16:02:54Z",
+        "updated_at": "2026-12-13T16:02:54Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683392321,
+        "name": "market-history-coverage-browser",
+        "size_in_bytes": 1482855,
+        "expired": false,
+        "digest": "sha256:f4d04489a7cdb85dbc4290447635aa24b74060ef87b86680fe243fac5d803938",
+        "created_at": "2026-12-13T16:01:52Z",
+        "updated_at": "2026-12-13T16:01:52Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683135290,
+        "name": "public-welcome-security-browser",
+        "size_in_bytes": 59772143,
+        "expired": false,
+        "digest": "sha256:274a3d403be3eac475d16e4a15193fc9b61912527cf11f448bd628b5cae0621a",
+        "created_at": "2026-12-13T15:45:50Z",
+        "updated_at": "2026-12-13T15:45:50Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16683023365,
+        "name": "current-production-coverage-browser",
+        "size_in_bytes": 3051802,
+        "expired": false,
+        "digest": "sha256:5ba09fe0e43cc0e76747d447dbf8e633c19271e51ff4aa3d44d3e0a4bf13fffa",
+        "created_at": "2026-12-13T16:01:53Z",
+        "updated_at": "2026-12-13T16:01:53Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16682689778,
+        "name": "current-season-history-browser",
+        "size_in_bytes": 876176,
+        "expired": false,
+        "digest": "sha256:9639dc9104110564a6183792bc853230535cdf6661d301dac4ac906d0928b80d",
+        "created_at": "2026-12-13T16:01:51Z",
+        "updated_at": "2026-12-13T16:01:51Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16682675832,
+        "name": "resident-refresh-ownership-2g",
+        "size_in_bytes": 5712,
+        "expired": false,
+        "digest": "sha256:ffcca8902a45024e06beeaee2d84c3a0ef9220053f547b0d16d23a2d8c837566",
+        "created_at": "2026-12-13T15:40:40Z",
+        "updated_at": "2026-12-13T15:40:40Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16682084368,
+        "name": "restoration-preflight-2g",
+        "size_in_bytes": 3743,
+        "expired": false,
+        "digest": "sha256:751775e6fc868c285eee4ffa904777f8792a00f436ab902a8ec3c50e007c334e",
+        "created_at": "2026-12-13T15:45:46Z",
+        "updated_at": "2026-12-13T15:45:46Z",
+        "workflow_run": {
+          "id": 49128506552,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      }
+    ],
+    "scope": "Whitelisted unchanged validation facts; actor/account/contact fields excluded. Raw API response retained privately."
+  },
+  {
+    "run": {
+      "id": 49128506097,
+      "name": "Validation tooling",
+      "path": ".github/workflows/validation-tooling.yml",
+      "event": "pull_request",
+      "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+      "head_branch": "feature/front-office-2332",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-13T15:34:14Z",
+      "updated_at": "2026-12-13T15:36:09Z",
+      "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506097",
+      "run_attempt": 1
+    },
+    "jobs": [
+      {
+        "id": 151125813707,
+        "run_id": 49128506097,
+        "name": "tooling (windows-latest)",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:36:09Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506097/job/151125813707",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:18Z",
+            "completed_at": "2026-12-13T15:34:19Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:28Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:28Z",
+            "completed_at": "2026-12-13T15:34:30Z"
+          },
+          {
+            "name": "Install validation dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:30Z",
+            "completed_at": "2026-12-13T15:34:48Z"
+          },
+          {
+            "name": "Platform ownership and validation tooling contracts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:34:48Z",
+            "completed_at": "2026-12-13T15:34:54Z"
+          },
+          {
+            "name": "Build bounded Linux worker validation image",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6,
+            "started_at": "2026-12-13T15:34:54Z",
+            "completed_at": "2026-12-13T15:34:54Z"
+          },
+          {
+            "name": "Scratch preparation cancellation controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:34:54Z",
+            "completed_at": "2026-12-13T15:35:05Z"
+          },
+          {
+            "name": "Authoritative repository lint gate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:35:05Z",
+            "completed_at": "2026-12-13T15:35:06Z"
+          },
+          {
+            "name": "Owned full-history execution and retained evidence controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-13T15:35:06Z",
+            "completed_at": "2026-12-13T15:35:58Z"
+          },
+          {
+            "name": "Tooling compilation and whitespace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-13T15:35:58Z",
+            "completed_at": "2026-12-13T15:36:00Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19,
+            "started_at": "2026-12-13T15:36:00Z",
+            "completed_at": "2026-12-13T15:36:06Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20,
+            "started_at": "2026-12-13T15:36:06Z",
+            "completed_at": "2026-12-13T15:36:08Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21,
+            "started_at": "2026-12-13T15:36:08Z",
+            "completed_at": "2026-12-13T15:36:08Z"
+          }
+        ]
+      },
+      {
+        "id": 151125813930,
+        "run_id": 49128506097,
+        "name": "tooling (ubuntu-24.04)",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:35:22Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506097/job/151125813930",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:18Z",
+            "completed_at": "2026-12-13T15:34:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:25Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:25Z",
+            "completed_at": "2026-12-13T15:34:27Z"
+          },
+          {
+            "name": "Install validation dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:27Z",
+            "completed_at": "2026-12-13T15:34:34Z"
+          },
+          {
+            "name": "Platform ownership and validation tooling contracts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:34:34Z",
+            "completed_at": "2026-12-13T15:34:37Z"
+          },
+          {
+            "name": "Build bounded Linux worker validation image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:34:37Z",
+            "completed_at": "2026-12-13T15:34:50Z"
+          },
+          {
+            "name": "Scratch preparation cancellation controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:34:50Z",
+            "completed_at": "2026-12-13T15:34:54Z"
+          },
+          {
+            "name": "Authoritative repository lint gate",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:34:54Z",
+            "completed_at": "2026-12-13T15:34:54Z"
+          },
+          {
+            "name": "Owned full-history execution and retained evidence controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-13T15:34:54Z",
+            "completed_at": "2026-12-13T15:35:17Z"
+          },
+          {
+            "name": "Tooling compilation and whitespace",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-13T15:35:17Z",
+            "completed_at": "2026-12-13T15:35:19Z"
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19,
+            "started_at": "2026-12-13T15:35:19Z",
+            "completed_at": "2026-12-13T15:35:21Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20,
+            "started_at": "2026-12-13T15:35:21Z",
+            "completed_at": "2026-12-13T15:35:21Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21,
+            "started_at": "2026-12-13T15:35:21Z",
+            "completed_at": "2026-12-13T15:35:21Z"
+          }
+        ]
+      }
+    ],
+    "artifacts": [],
+    "scope": "Whitelisted unchanged validation facts; actor/account/contact fields excluded. Raw API response retained privately."
+  },
+  {
+    "run": {
+      "id": 49128506385,
+      "name": "Linux Asset Market lifecycle",
+      "path": ".github/workflows/linux-market-lifecycle.yml",
+      "event": "pull_request",
+      "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+      "head_branch": "feature/front-office-2332",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-13T15:34:15Z",
+      "updated_at": "2026-12-13T15:36:56Z",
+      "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506385",
+      "run_attempt": 1
+    },
+    "jobs": [
+      {
+        "id": 151125815141,
+        "run_id": 49128506385,
+        "name": "cgroup-lifecycle (archive-warmed)",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:36:56Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506385/job/151125815141",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:20Z",
+            "completed_at": "2026-12-13T15:34:24Z"
+          },
+          {
+            "name": "Build production-equivalent image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:24Z",
+            "completed_at": "2026-12-13T15:34:41Z"
+          },
+          {
+            "name": "Guarded recovery lifecycle on Linux",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:41Z",
+            "completed_at": "2026-12-13T15:34:41Z"
+          },
+          {
+            "name": "Run 2 GiB cgroup lifecycle",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:34:41Z",
+            "completed_at": "2026-12-13T15:36:52Z"
+          },
+          {
+            "name": "Authenticated navigation residency under 2 GiB",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6,
+            "started_at": "2026-12-13T15:36:52Z",
+            "completed_at": "2026-12-13T15:36:52Z"
+          },
+          {
+            "name": "Verify sanitized result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:36:52Z",
+            "completed_at": "2026-12-13T15:36:52Z"
+          },
+          {
+            "name": "Upload sanitized benchmark summary",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:36:52Z",
+            "completed_at": "2026-12-13T15:36:53Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T15:36:53Z",
+            "completed_at": "2026-12-13T15:36:54Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T15:36:54Z",
+            "completed_at": "2026-12-13T15:36:54Z"
+          }
+        ]
+      },
+      {
+        "id": 151125815439,
+        "run_id": 49128506385,
+        "name": "cgroup-lifecycle (combined-read)",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:36:40Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506385/job/151125815439",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:18Z",
+            "completed_at": "2026-12-13T15:34:19Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:22Z"
+          },
+          {
+            "name": "Build production-equivalent image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:22Z",
+            "completed_at": "2026-12-13T15:34:38Z"
+          },
+          {
+            "name": "Guarded recovery lifecycle on Linux",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:38Z",
+            "completed_at": "2026-12-13T15:34:38Z"
+          },
+          {
+            "name": "Run 2 GiB cgroup lifecycle",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:34:38Z",
+            "completed_at": "2026-12-13T15:36:38Z"
+          },
+          {
+            "name": "Authenticated navigation residency under 2 GiB",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6,
+            "started_at": "2026-12-13T15:36:38Z",
+            "completed_at": "2026-12-13T15:36:38Z"
+          },
+          {
+            "name": "Verify sanitized result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:36:38Z",
+            "completed_at": "2026-12-13T15:36:38Z"
+          },
+          {
+            "name": "Upload sanitized benchmark summary",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:36:38Z",
+            "completed_at": "2026-12-13T15:36:38Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T15:36:38Z",
+            "completed_at": "2026-12-13T15:36:39Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T15:36:39Z",
+            "completed_at": "2026-12-13T15:36:39Z"
+          }
+        ]
+      },
+      {
+        "id": 151125815535,
+        "run_id": 49128506385,
+        "name": "cgroup-lifecycle (ordinary)",
+        "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-13T15:34:18Z",
+        "completed_at": "2026-12-13T15:36:56Z",
+        "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/49128506385/job/151125815535",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:19Z"
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-13T15:34:19Z",
+            "completed_at": "2026-12-13T15:34:22Z"
+          },
+          {
+            "name": "Build production-equivalent image",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-13T15:34:22Z",
+            "completed_at": "2026-12-13T15:34:35Z"
+          },
+          {
+            "name": "Guarded recovery lifecycle on Linux",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-13T15:34:35Z",
+            "completed_at": "2026-12-13T15:35:12Z"
+          },
+          {
+            "name": "Run 2 GiB cgroup lifecycle",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-13T15:35:12Z",
+            "completed_at": "2026-12-13T15:36:51Z"
+          },
+          {
+            "name": "Authenticated navigation residency under 2 GiB",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-13T15:36:51Z",
+            "completed_at": "2026-12-13T15:36:54Z"
+          },
+          {
+            "name": "Verify sanitized result",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-13T15:36:54Z",
+            "completed_at": "2026-12-13T15:36:54Z"
+          },
+          {
+            "name": "Upload sanitized benchmark summary",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-13T15:36:54Z",
+            "completed_at": "2026-12-13T15:36:55Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-13T15:36:55Z",
+            "completed_at": "2026-12-13T15:36:55Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-13T15:36:55Z",
+            "completed_at": "2026-12-13T15:36:55Z"
+          }
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16682626161,
+        "name": "linux-market-lifecycle-ordinary-summary",
+        "size_in_bytes": 13286,
+        "expired": false,
+        "digest": "sha256:158c91fb382ea7c21abb8341580abfbd717d8371a9fb21aa45a615691110abdb",
+        "created_at": "2026-12-13T15:36:55Z",
+        "updated_at": "2026-12-13T15:36:55Z",
+        "workflow_run": {
+          "id": 49128506385,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16681937572,
+        "name": "linux-market-lifecycle-archive-warmed-summary",
+        "size_in_bytes": 13443,
+        "expired": false,
+        "digest": "sha256:a227663cc32ff3f223e6dd8dcb77a4e439098f7750800d457c3cafb95b61f8b7",
+        "created_at": "2026-12-13T15:36:53Z",
+        "updated_at": "2026-12-13T15:36:53Z",
+        "workflow_run": {
+          "id": 49128506385,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      },
+      {
+        "id": 16681907661,
+        "name": "linux-market-lifecycle-combined-read-summary",
+        "size_in_bytes": 14801,
+        "expired": false,
+        "digest": "sha256:3aa19c948177ed7d9c6df61122c4b3505851d6edb0d2de665a00dc7a05acb9ab",
+        "created_at": "2026-12-13T15:36:38Z",
+        "updated_at": "2026-12-13T15:36:38Z",
+        "workflow_run": {
+          "id": 49128506385,
+          "repository_id": 1303175701,
+          "head_repository_id": 1303175701,
+          "head_branch": "feature/front-office-2332",
+          "head_sha": "33ddc933e4b0b02b77ae1ad4cbabee7d6c4efb3c"
+        }
+      }
+    ],
+    "scope": "Whitelisted unchanged validation facts; actor/account/contact fields excluded. Raw API response retained privately."
+  }
+]
