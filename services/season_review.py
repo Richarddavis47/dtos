@@ -571,17 +571,19 @@ def archived_review(data, rid, season):
         }
         if len(values) == 1 and None not in values:
             weeks.append(dict(week=group["week"], points=values.pop()))
+    alternatives = []
     return dict(
         season=season,
         team=team,
+        alternatives=alternatives,
         weeks=weeks,
         official=official_comparison(team, weeks, False),
-        slots=archived_slots(data, rid, season, weeks),
+        slots=archived_slots(data, rid, season, weeks, alternatives),
         **summarize(weeks),
     )
 
 
-def archived_slots(data, rid, season, weeks):
+def archived_slots(data, rid, season, weeks, alternatives=None):
     """Use one ordered, verified season section. Compact checkpoints can lose order."""
     from services.history import sleeper_season_cache, history_records
     from src.core.history_context.coverage import readable_buckets
@@ -609,6 +611,12 @@ def archived_slots(data, rid, season, weeks):
         or source.get("scoring_settings") != league["scoring_settings"]
     ):
         return {}
+    from services.value_archive import restore_lineups
+    from services.matchup_projections import _scoring
+    back = dict(league=league)
+    back["season_matchups"] = dict(league_id=str(league["league_id"]), season=str(season), scoring_fingerprint=_scoring(back))
+    if alternatives is not None:
+        restore_lineups(back)
     results = defaultdict(list)
     official = {r["week"]: r["points"] for r in weeks}
     for key, rows in readable_buckets(facts, "matchups").items():
@@ -621,6 +629,12 @@ def archived_slots(data, rid, season, weeks):
         values, _, _ = _starters(
             dict(league=league, season_matchups={}), rows, selected[0], week, slots
         )
+        if alternatives is not None and (back["season_matchups"].get("lineup_evidence") or {}).get(str(week)):
+            frozen, _ = _pool(back, rows, selected[0], week)
+            if frozen:
+                alternative, _ = _opportunity(back, rows, selected[0], week, frozen, official[week])
+                if alternative:
+                    alternatives.append(alternative)
         for slot, scores in values.items():
             results[slot].append(sum(scores.values()))
     return {slot: (mean(values), len(values)) for slot, values in results.items()}

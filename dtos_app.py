@@ -1192,6 +1192,7 @@ app.include_router(
 
 app.include_router(
     create_front_offices_router(
+        market_reader=lambda: current_personal_market(),
         store=lambda: account_store,
         ensure_fresh=ensure_fresh,
         require_data=require_data,

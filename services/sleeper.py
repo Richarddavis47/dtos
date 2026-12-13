@@ -335,6 +335,7 @@ async def _sync_sleeper(
                 owner = user_by_id.get(owner_id, {})
                 settings = roster.get("settings") or {}
                 player_ids = roster.get("players") or []
+                value_members = set(map(str, player_ids))
                 starter_list = [str(x) for x in (roster.get("starters") or [])]
                 starter_ids = set(starter_list)
                 starter_index = {pid: idx for idx, pid in enumerate(starter_list)}
@@ -389,6 +390,9 @@ async def _sync_sleeper(
                     "points_against": standing_points(settings, "fpts_against"),
                     "max_points": standing_points(settings, 'ppts'),
                     "sleeper_membership_verified": sleeper_membership_verified(roster),
+                    "value_membership_verified": isinstance(roster.get("players"), list) and
+                    all(str(pid) in value_members for group in ("reserve", "taxi", "starters")
+                        for pid in roster.get(group) or () if str(pid) not in ("0", "")),
                     "players": player_rows,
                 })
             team_rows = standings_order({"league": league, "teams": team_rows})["teams"]
@@ -645,7 +649,16 @@ async def _sync_sleeper(
                     state['data'].pop('team_strength', None)
                     logger.exception('Team Strength preparation unavailable; projection evidence remains separate')
                 from services.weekly_lineups import capture_week
+                from services.value_archive import restore_lineups, save_lineups
+                try:
+                    await asyncio.to_thread(restore_lineups, state['data'])
+                except Exception:
+                    logger.exception("Week evidence restoration deferred")
                 capture_week(state['data'], utcnow().isoformat())
+                try:
+                    await asyncio.to_thread(save_lineups, state['data'], synced_at)
+                except Exception:
+                    logger.exception("Week evidence publication deferred")
                 pregame = capture_pregame(state['data'], projections.snapshot())
                 if pregame:
                     season_matchups.setdefault('pregame', {})[str(pregame['week'])] = pregame
@@ -681,6 +694,11 @@ async def _sync_sleeper(
             except Exception:
                 logger.exception("Intelligence checkpoint ingestion failed")
             diagnostics.mark('checkpoints')
+            try:
+                from services.value_archive import prepare as prepare_value
+                await asyncio.to_thread(prepare_value, state['data'], synced_at)
+            except Exception:
+                logger.exception("Franchise observation deferred")
             save_cache(state=state, league_id=league_id)
             diagnostics.mark('cache_publication')
             intelligence_cache.invalidate("snapshot:")

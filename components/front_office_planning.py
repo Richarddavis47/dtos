@@ -14,6 +14,7 @@ VIEWS = {
     "window": "Competitive Window",
     "plan": "Offseason Plan",
     "draft": "Draft War Room",
+    "value": "Franchise Value",
 }
 PATH = "/front-offices/planning"
 
@@ -291,7 +292,8 @@ def season(data, ctx, query):
         return links + card(
             f"{season} · {team.get('team_name') or 'Franchise history'}",
             summary(team, team.get("rank"), old)
-            + f"<p>{len(old['weeks'])} regular-season scores. This franchise may have changed managers. Older archives do not verify week-specific bench eligibility.</p>"
+            + f"<p>{len(old['weeks'])} regular-season scores. This franchise may have changed managers. Bench eligibility verified for {len(old['alternatives'])} weeks. Other weeks need a matching roster saved before kickoff.</p>"
+            + "".join(f"<p>Week {a['week']} · {n(a['actual'])} submitted · {n(a['maximum'])} possible in hindsight</p>" for a in old["alternatives"])
             + (
                 f"<p>Playoff finish · {e(team['postseason_finish'])}</p>"
                 if team.get("postseason_finish")
