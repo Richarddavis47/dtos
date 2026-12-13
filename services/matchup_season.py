@@ -140,6 +140,12 @@ async def prepare_season_matchups(league: dict, current_week: int, current_rows:
     result["observed_at"] = observed_at
     if (previous.get('league_id') == result['league_id'] and previous.get('season') == result['season']
             and previous.get('methodology') == METHOD):
+        from services.weekly_lineups import METHOD as roster_method
+        receipts = previous.get('lineup_evidence') or {}
+        usable = {str(w): receipts[str(w)] for w in range(1, 19) if str(w) in receipts
+                  and (receipts[str(w)].get('context') or {}).get('method') == roster_method}
+        if usable:
+            result['lineup_evidence'] = usable
         archives = previous.get('pregame') or {}
         retained = {str(week): archives[str(week)] for week in range(1, 19) if str(week) in archives
                     and archives[str(week)].get('method') == ARCHIVE_METHOD}

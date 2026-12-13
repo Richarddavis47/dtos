@@ -547,7 +547,10 @@ async def _sync_sleeper(
                 "drafts": drafts,
                 "draft_picks": draft_picks,
                 "active_draft_selections": active_draft_selections,
-                "rookie_index": rookie_index(players, league["season"], nfl_state),
+                "rookie_index": (rookie_index(players, league["season"], nfl_state)
+                                 if fetched_player_catalog or not previous_data.get("rookie_index")
+                                 or str((previous_data.get("league") or {}).get("season")) != str(league["season"])
+                                 else previous_data["rookie_index"]),
                 "transactions": transactions,
                 "season_transactions": season_transactions,
                 "transaction_acquisition": transaction_acquisition,
@@ -641,6 +644,8 @@ async def _sync_sleeper(
                 except Exception:
                     state['data'].pop('team_strength', None)
                     logger.exception('Team Strength preparation unavailable; projection evidence remains separate')
+                from services.weekly_lineups import capture_week
+                capture_week(state['data'], utcnow().isoformat())
                 pregame = capture_pregame(state['data'], projections.snapshot())
                 if pregame:
                     season_matchups.setdefault('pregame', {})[str(pregame['week'])] = pregame

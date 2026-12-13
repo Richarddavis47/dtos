@@ -81,7 +81,7 @@ class CanonicalHistoryStore:
             "draft_picks": data.get("draft_picks") or [], "traded_picks": data.get("traded_picks") or [],
             "pick_ledger": data.get("pick_ledger"),
             "season_matchups": {k: v for k, v in (data.get('season_matchups') or {}).items()
-                                if k not in {'observed_at', 'pregame'}},
+                                if k not in {'observed_at', 'pregame', 'lineup_evidence'}},
         }
         with self._lock:
             # Merge against the actual latest identity while holding the existing
@@ -759,6 +759,7 @@ class CanonicalHistoryStore:
                 "losses": settings.get("losses"), "ties": settings.get("ties"),
                 "points_for": standing_points(settings, "fpts"),
                 "points_against": standing_points(settings, "fpts_against"),
+                "max_points_for": standing_points(settings, "ppts"),
                 "rank": settings.get("rank"),
             }, franchise_id=franchise))
         for week_key, matchups in self._retained_matchups(facts).items():
@@ -965,6 +966,7 @@ class CanonicalHistoryStore:
                         "roster_id": roster_id, "rank": ranks.get(roster_id),
                         "placement": order["placements"].get(roster_id),
                         "standings_week": completed, "standings_reason": order["reason"],
+                        "max_points_for": team.get("max_points"),
                         **{key: team.get(key) for key in ("wins", "losses", "ties", "points_for", "points_against")},
                     }, franchise_id=f"{league_id}:franchise:{roster_id}"))
         for team in data.get("teams") or ():

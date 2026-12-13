@@ -6,6 +6,7 @@ from statistics import mean, pstdev
 from services.matchup_projections import starting_slots, historical_lineup_projection
 from services.matchup_season import number, source_player_actual
 from services.season_performance import season_performance
+from services.weekly_lineups import read_week
 from src.core.intelligence import (
     lineup_eligible_positions,
     SearchLineupMemo,
@@ -86,10 +87,17 @@ def eligible_snapshot(data, row, snapshot, schedule, clock):
 
 def label(data, pid):
     player = (data.get("players") or {}).get(str(pid)) or {}
+    if any(str(player.get(k, pid)) != str(pid) for k in ("player_id", "id")):
+        return "Player identity not confirmed"
+    saved = (data.get("sleeper_ranking_names") or {}).get(str(pid))
     return (
         player.get("full_name")
         or " ".join(filter(None, (player.get("first_name"), player.get("last_name"))))
-        or "Unnamed player"
+        or (
+            saved[0]
+            if isinstance(saved, (list, tuple)) and len(saved) == 2
+            else "Unnamed player"
+        )
     )
 
 
@@ -104,13 +112,38 @@ def _score(row):
 def _pool(data, rows, row, week):
     prepared = data["season_matchups"]
     slots = starting_slots(data["league"], data)
-    saved, reason = historical_lineup_projection(data, prepared, rows, row, week, slots)
-    if not saved:
-        return None, reason
-    record = prepared["pregame"][str(week)]["matchups"][str(row["matchup_id"])][
-        "teams"
-    ][str(row["roster_id"])]
-    frozen = record.get("eligible_pool") or {}
+    record, frozen = read_week(data, row, week)
+    receipts = (prepared.get("lineup_evidence") or {}).get(str(week)) or {}
+    if receipts and not record and str(row["roster_id"]) in receipts.get("records", {}):
+        return (
+            None,
+            "The roster, rules or submitted lineup changed after the saved observation.",
+        )
+    saved, _ = historical_lineup_projection(data, prepared, rows, row, week, slots)
+    if saved:
+        legacy = prepared["pregame"][str(week)]["matchups"][str(row["matchup_id"])][
+            "teams"
+        ][str(row["roster_id"])]
+        if not record:
+            frozen = legacy.get("eligible_pool")
+        elif frozen and legacy.get("eligible_pool") and not record.get("projection"):
+            # Pregame expectations attach only to the very same set of alternatives.
+            older = legacy["eligible_pool"]
+            if {k: (v[0], v[2]) for k, v in older["players"].items()} == {
+                k: (v[0], v[2]) for k, v in frozen["players"].items()
+            } and older["excluded"] == frozen["excluded"]:
+                frozen = older
+    if frozen:
+        from src.core.intelligence.lineup_review import manual_substitutions_supported
+
+        if not manual_substitutions_supported(data["league"]):
+            return None, "The saved lineup rules do not establish manual substitutions."
+    if not frozen:
+        return None, (
+            "The saved roster does not verify every player’s eligibility before kickoff."
+            if record
+            else "No matching pre-kickoff bench, reserve and eligibility record was saved."
+        )
     players = frozen.get("players") or {}
     ids = list(map(str, row.get("players") or ()))
     if (
@@ -119,10 +152,13 @@ def _pool(data, rows, row, week):
         or len(ids) != len(set(ids))
         or set(ids) != set(players) | set(frozen.get("excluded", {}))
         or len(slots) > 14
+        or len(slots) != len(row.get("starters") or [])
+        or len(set(map(str, row["starters"]))) != len(slots)
+        or set(players).intersection(frozen.get("excluded", {}))
         or any(
             pid not in players
             or not any(lineup_slot_eligible(pos, slot) for pos in players[pid][0])
-            for slot, pid in zip(slots, record["starters"])
+            for slot, pid in zip(slots, map(str, row["starters"]))
         )
     ):
         return (
@@ -202,6 +238,7 @@ def _opportunity(data, rows, row, week, frozen, points):
             "The submitted total could not be reconciled with eligible starters.",
         )
     prior = None
+    projected_changes = []
     if all(p["forecast"] is not None for p in actual):
         projected = solver.solve(
             [dict(p, projected_points=p["forecast"]) for p in actual], slots
@@ -212,7 +249,25 @@ def _opportunity(data, rows, row, week, frozen, points):
                 - sum(p["forecast"] for p in actual if p["id"] in starters),
                 2,
             )
+    if prior is not None and prior > 0:
+        projected_changes = [
+            (e.slot, label(data, e.asset_id))
+            for e in projected.entries
+            if e.asset_id not in starters
+        ]
+    moves = []
+    for slot in dict.fromkeys(slots):
+        before = [pid for pid, s in zip(starters, slots) if s == slot]
+        after = [entry.asset_id for entry in best.entries if entry.slot == slot]
+        retained = set(before) & set(after)
+        for old, new in zip(
+            [p for p in before if p not in retained],
+            [p for p in after if p not in retained],
+        ):
+            moves.append((slot, label(data, old), label(data, new)))
     return dict(
+        moves=moves if gain else [],
+        forecast_additions=projected_changes,
         week=week,
         actual=round(submitted, 2),
         maximum=maximum,
@@ -232,17 +287,198 @@ def _opportunity(data, rows, row, week, frozen, points):
     ), None
 
 
-def _positions(row, frozen):
-    scores = Counter()
-    leaders = Counter()
-    for i, pid in enumerate(map(str, row.get("starters") or ())):
-        score = source_player_actual(row, pid, i)
-        if score is None or pid not in frozen["players"]:
-            return None
-        pos = frozen["players"][pid][2]
-        scores[pos] += score
-        leaders[pos, pid] += score
-    return scores, leaders
+def official_comparison(team, weeks, complete):
+    """Both numbers must be from the same Sleeper standings row."""
+    actual, maximum = number(team.get("points_for")), number(team.get("max_points"))
+    if actual is None or maximum is None:
+        return {
+            "gap": "Sleeper needs to report both points for and Max PF for this season."
+        }
+    if complete and abs(sum(w["points"] for w in weeks) - actual) > 0.011:
+        return {
+            "gap": "The recorded regular-season scores and standings total disagree. Check scoring adjustments and the period covered."
+        }
+    return dict(
+        actual=actual,
+        maximum=maximum,
+        difference=round(maximum - actual, 2),
+        percent=round(100 * actual / maximum, 2) if maximum > 0 else None,
+        checked=complete,
+    )
+
+
+def season_totals(ctx, rid):
+    def read(i):
+        report = ctx["results"][i]
+        if not report["expected_weeks"]:
+            return {
+                "gap": "No completed regular-season period is verified for this comparison."
+            }
+        team = ctx["teams"][i]
+        if any(
+            str(team.get(k, ctx["league"][k])) != str(ctx["league"][k])
+            for k in ("league_id", "season")
+        ):
+            return {"gap": "The totals could not be matched to this league and season."}
+        return official_comparison(team, report["weeks"], not report["missing"])
+
+    result = read(rid)
+    if result.get("percent") is not None and result["checked"]:
+        peers = [read(i) for i in ctx["teams"] if i != rid]
+        values = [
+            p["percent"]
+            for p in peers
+            if p.get("checked") and p.get("percent") is not None
+        ]
+        if values:
+            result.update(peer=mean(values), sample=len(values))
+    return result
+
+
+def _starters(data, rows, row, week, slots):
+    ids = list(map(str, row.get("starters") or []))
+    if (
+        not ids
+        or len(ids) > 32
+        or len(set(ids) - {"0"}) != len(ids) - ids.count("0")
+        or any(pid in ("", "None") for pid in ids)
+    ):
+        return {}, {}, None
+    scores = [source_player_actual(row, pid, i) for i, pid in enumerate(ids)]
+    total = sum(scores) if None not in scores else None
+    record, _ = read_week(data, row, week)
+    positions = {}
+    if record:
+        positions = {pid: v[1] for pid, v in record["people"].items()}
+    else:
+        saved, _ = historical_lineup_projection(
+            data, data["season_matchups"], rows, row, week, slots
+        )
+        if saved:
+            side = data["season_matchups"]["pregame"][str(week)]["matchups"][
+                str(row["matchup_id"])
+            ]["teams"][str(row["roster_id"])]
+            positions = {
+                pid: v[2]
+                for pid, v in (side.get("eligible_pool") or {})
+                .get("players", {})
+                .items()
+            }
+    # A seasonal slot breakdown is separate from football positions. Never
+    # look up a past player's position on the present roster.
+    observed = (data["season_matchups"].get("lineup_evidence") or {}).get(
+        str(week)
+    ) or {}
+    legacy = (data["season_matchups"].get("pregame") or {}).get(str(week)) or {}
+    if (
+        len(slots) != len(ids)
+        or (observed and observed.get("context", {}).get("slots") != slots)
+        or legacy
+        and legacy.get("slots") != slots
+        or starting_slots(data["league"]) != slots
+    ):
+        return {}, {}, total
+    slots_total = defaultdict(dict)
+    pos_total = defaultdict(dict)
+    for slot, pid, value in zip(slots, ids, scores):
+        slots_total[slot][pid] = value
+        if positions.get(pid):
+            pos_total[positions[pid]][pid] = value
+    verified = {k: v for k, v in slots_total.items() if None not in v.values()}
+    return (
+        verified,
+        pos_total
+        if total is not None and all(positions.get(pid) for pid in ids)
+        else {},
+        total,
+    )
+
+
+def production(data, rid, result):
+    """Bounded starter reductions only. Does not invoke the optimizer."""
+    result.update(positions={}, slots={}, rostered={}, weekly=[], observations={})
+    stats = defaultdict(list)
+    contributors = Counter()
+    slots = starting_slots(data["league"], data)
+    cohort = {t.get("roster_id") for t in data["teams"]}
+    for line in result["weeks"]:
+        w = line["week"]
+        evidence = data["season_matchups"]["weeks"][str(w)]
+        rows = evidence.get("retained_rows" if line["retained"] else "rows") or []
+        selected = [r for r in rows if r["roster_id"] == rid]
+        if len(selected) != 1 or len(rows) > 32:
+            continue
+        row = selected[0]
+        starters = set(map(str, row.get("starters") or []))
+        result["rostered"][w] = {
+            pid: (source_player_actual(row, pid), pid in starters if starters else None)
+            for pid in map(str, (row.get("players") or [])[:64])
+        }
+        opponents = [
+            x
+            for x in rows
+            if row.get("matchup_id")
+            and x is not row
+            and x.get("matchup_id") == row["matchup_id"]
+        ]
+        other = opponents[0] if len(opponents) == 1 else {}
+        role, football, submitted = _starters(data, rows, row, w, slots)
+        result["weekly"].append(
+            dict(
+                **line,
+                submitted=submitted,
+                opponent=other.get("roster_id"),
+                against=_score(other),
+                adjusted=row.get("custom_points") is not None,
+            )
+        )
+        result["observations"][w] = (rows, row)
+        counts = Counter(x.get("roster_id") for x in rows)
+        peers = [
+            _starters(data, rows, x, w, slots)
+            for x in rows
+            if x is not row
+            and x.get("roster_id") in cohort
+            and counts[x["roster_id"]] == 1
+        ]
+        for index, (kind, values) in enumerate(
+            [("slots", role), ("positions", football)]
+        ):
+            for pos, players in values.items():
+                comparable = [
+                    sum(p[index][pos].values()) for p in peers if pos in p[index]
+                ]
+                stats[kind, pos].append(
+                    (
+                        sum(players.values()),
+                        mean(comparable) if comparable else None,
+                        len(comparable),
+                    )
+                )
+                contributors.update({(kind, pos, pid): v for pid, v in players.items()})
+    for (kind, pos), values in stats.items():
+        leaders = [
+            (v, pid) for (k, p, pid), v in contributors.items() if (k, p) == (kind, pos)
+        ]
+        own = [a for a, _, _ in values]
+        paired = [(a, b, c) for a, b, c in values if b is not None]
+        result[kind][pos] = dict(
+            weeks=len(values),
+            points=sum(own),
+            average=mean(own),
+            deviation=pstdev(own) if len(own) > 1 else None,
+            leader=max(leaders),
+            compared=len(paired),
+            above=sum(a > b for a, b, _ in paired),
+            below=sum(a < b for a, b, _ in paired),
+            matched=sum(a for a, _, _ in paired),
+            peer=sum(b for _, b, _ in paired) if paired else None,
+            sizes=sorted({c for _, _, c in paired}),
+            share=100 * max(leaders)[0] / sum(own)
+            if sum(own) > 0 and min(leaders)[0] >= 0
+            else None,
+        )
+    return result
 
 
 def summarize(weeks):
@@ -268,24 +504,15 @@ def review(data, rid):
         rostered={},
         automatic=best_ball,
     )
-    positional = defaultdict(list)
-    contributors = Counter()
+    production(data, rid, result)
     for line in weeks:
         w = line["week"]
-        evidence = data["season_matchups"]["weeks"][str(w)]
-        rows = evidence.get("retained_rows" if line["retained"] else "rows") or []
-        selected = [r for r in rows if r["roster_id"] == rid]
-        if len(selected) != 1 or len(rows) > 32:
+        if w not in result["observations"]:
             result["gaps_by_reason"]["The weekly roster is ambiguous."].append(w)
             continue
-        row = selected[0]
-        starters = set(map(str, row.get("starters") or []))
-        result["rostered"][w] = {
-            pid: (source_player_actual(row, pid), pid in starters)
-            for pid in map(str, (row.get("players") or [])[:64])
-        }
         if best_ball:
             continue
+        rows, row = result["observations"][w]
         frozen, reason = _pool(data, rows, row, w)
         if frozen:
             opportunity, reason = _opportunity(
@@ -293,37 +520,9 @@ def review(data, rid):
             )
             if opportunity:
                 result["opportunities"].append(opportunity)
-            own = _positions(row, frozen)
-            if (
-                own
-                and w in result["peer_record"]["weeks"]
-                and len(rows) == result["cohort_size"]
-            ):
-                peers = []
-                for peer in rows:
-                    if peer is row:
-                        continue
-                    saved, _ = _pool(data, rows, peer, w)
-                    values = _positions(peer, saved) if saved else None
-                    if values:
-                        peers.append(values[0])
-                if peers and len(peers) == len(rows) - 1:
-                    contributors.update(own[1])
-                    for pos in set(own[0]).union(*peers):
-                        positional[pos].append(
-                            (own[0][pos], mean(p[pos] for p in peers))
-                        )
         if reason:
             result["gaps_by_reason"][reason].append(w)
-    for pos, values in positional.items():
-        leaders = [(v, pid) for (p, pid), v in contributors.items() if p == pos]
-        result["positions"][pos] = dict(
-            weeks=len(values),
-            above=sum(a > b for a, b in values),
-            points=sum(a for a, b in values),
-            peer=sum(b for a, b in values),
-            leader=max(leaders) if leaders else None,
-        )
+    del result["observations"]
     result["opportunities"].sort(key=lambda o: -o["gain"])
     return result
 
@@ -372,4 +571,56 @@ def archived_review(data, rid, season):
         }
         if len(values) == 1 and None not in values:
             weeks.append(dict(week=group["week"], points=values.pop()))
-    return dict(season=season, team=team, weeks=weeks, **summarize(weeks))
+    return dict(
+        season=season,
+        team=team,
+        weeks=weeks,
+        official=official_comparison(team, weeks, False),
+        slots=archived_slots(data, rid, season, weeks),
+        **summarize(weeks),
+    )
+
+
+def archived_slots(data, rid, season, weeks):
+    """Use one ordered, verified season section. Compact checkpoints can lose order."""
+    from services.history import sleeper_season_cache, history_records
+    from src.core.history_context.coverage import readable_buckets
+
+    root = str(data["league"]["league_id"])
+    facts = sleeper_season_cache.sections(root, season, ("league", "matchups"))
+    league = facts.get("league") or {}
+    slots = starting_slots(league)
+    if (
+        not slots
+        or not league.get("scoring_settings")
+        or str(league.get("season")) != str(season)
+    ):
+        return {}
+    sources = history_records(
+        root, "league_season", season=season, limit=2, allow_partial=True
+    )["records"]
+    if len(sources) != 1:
+        return {}
+    source = sources[0]["payload"]
+    if (
+        not league.get("league_id")
+        or str(source.get("sleeper_season_league_id")) != str(league["league_id"])
+        or source.get("roster_positions") != league.get("roster_positions")
+        or source.get("scoring_settings") != league["scoring_settings"]
+    ):
+        return {}
+    results = defaultdict(list)
+    official = {r["week"]: r["points"] for r in weeks}
+    for key, rows in readable_buckets(facts, "matchups").items():
+        week = int(key)
+        if week not in official or len(rows) > 32:
+            continue
+        selected = [r for r in rows if r.get("roster_id") == rid]
+        if len(selected) != 1 or _score(selected[0]) != official[week]:
+            continue
+        values, _, _ = _starters(
+            dict(league=league, season_matchups={}), rows, selected[0], week, slots
+        )
+        for slot, scores in values.items():
+            results[slot].append(sum(scores.values()))
+    return {slot: (mean(values), len(values)) for slot, values in results.items()}

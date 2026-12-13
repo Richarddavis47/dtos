@@ -75,6 +75,17 @@ def patterns(data, activity, rid):
         return {}
     dates = [e["date"][:10] for e in selected if e["date"]]
     firsts = Counter()
+    dated = [event for event in selected if event["date"] and event["complete"]]
+    recent_sample = dated[:5]
+    partners = Counter(
+        other for event in selected for other in event["ids"] if other != str(rid)
+    )
+    by_direction = {"in": Counter(), "out": Counter()}
+    recent_firsts = sum(
+        kind == "pick" and "-R1-" in asset and receiver == str(rid)
+        for event in recent_sample
+        for kind, asset, _, receiver, _ in event["legs"]
+    )
     ages = Counter()
     sizes = []
     recent = 0
@@ -90,6 +101,17 @@ def patterns(data, activity, rid):
                 )
             )
         for kind, asset, sender, receiver, _ in event["legs"]:
+            if str(rid) in (sender, receiver) and kind in ("pick", "player"):
+                player = (data.get("players") or {}).get(asset) or {}
+                position = (
+                    "Picks"
+                    if kind == "pick"
+                    else player.get("position")
+                    if str(player.get("player_id", asset)) == asset
+                    else None
+                )
+                if position:
+                    by_direction["in" if receiver == str(rid) else "out"][position] += 1
             if kind == "pick" and "-R1-" in asset and str(rid) in (sender, receiver):
                 firsts["in" if receiver == str(rid) else "out"] += 1
             if kind == "player" and receiver == str(rid) and event["date"]:
@@ -108,6 +130,10 @@ def patterns(data, activity, rid):
                     ages["under 25" if age < 25 else "25 or older"] += 1
     return dict(
         count=len(selected),
+        partners=partners,
+        directions=by_direction,
+        sample=len(recent_sample),
+        recent_firsts=recent_firsts,
         dates=dates,
         firsts=firsts,
         ages=ages,
@@ -119,14 +145,14 @@ def patterns(data, activity, rid):
     )
 
 
-def _consideration(data, event, rid):
+def _consideration(data, event, rid, incoming=False):
     names = {
         str(t["roster_id"]): t.get("team_name") or "Original team unknown"
         for t in data["teams"]
     }
     items = []
-    for kind, asset, sender, _, amount in event["legs"]:
-        if sender != str(rid):
+    for kind, asset, sender, receiver, amount in event["legs"]:
+        if (receiver if incoming else sender) != str(rid):
             continue
         if kind == "player":
             items.append(label(data, asset))
@@ -139,7 +165,9 @@ def _consideration(data, event, rid):
             items.append(f"{amount} waiver dollars")
     if not event["complete"]:
         items.append("package incomplete")
-    return ", ".join(items) or "No outgoing assets verified"
+    return ", ".join(items) or (
+        "No incoming assets verified" if incoming else "No outgoing assets verified"
+    )
 
 
 def acquisitions(data, rid, report):
@@ -148,13 +176,23 @@ def acquisitions(data, rid, report):
         return None
     rows = []
     departures = defaultdict(list)
+    changes = {}
+    arrivals = defaultdict(list)
     for event in activity:
+        if not isinstance(event["raw"].get("adds") or {},dict):
+            return None
+        for pid, owner in (event["raw"].get("adds") or {}).items():
+            if str(owner) == str(rid):
+                arrivals[str(pid)].append(event["week"])
         dropped = event["raw"].get("drops")
         if dropped is not None and not isinstance(dropped, dict):
             return None
         for pid, owner in (dropped or {}).items():
             if str(owner) == str(rid):
                 departures[str(pid)].append(event["week"])
+                changes[str(pid), event["week"]] = (
+                    "Traded" if event["kind"] == "trade" else "Released"
+                )
     league = data["league"]
     from src.core.history_context.timestamps import canonical_draft_bounds
 
@@ -195,12 +233,15 @@ def acquisitions(data, rid, report):
                         saved, _ = historical_lineup_projection(
                             data, prepared, sides, side, w, starting_slots(league, data)
                         )
-                        if (
-                            saved
-                            and saved.get("lineup_observed_at")
-                            and datetime.fromisoformat(saved["lineup_observed_at"])
-                            > datetime.fromisoformat(end_clock)
-                        ):
+                        from services.weekly_lineups import read_week
+
+                        receipt, _ = read_week(data, side, w)
+                        clock = (receipt or {}).get("observed") or (saved or {}).get(
+                            "lineup_observed_at"
+                        )
+                        if clock and datetime.fromisoformat(
+                            clock
+                        ) > datetime.fromisoformat(end_clock):
                             verified.append(w)
             activity.append(
                 dict(
@@ -213,7 +254,7 @@ def acquisitions(data, rid, report):
             )
     for event in activity:
         row = event["raw"]
-        if not isinstance(row.get("adds"), dict) or str(rid) not in map(
+        if not isinstance(row.get("adds") or {}, dict) or str(rid) not in map(
             str, row.get("roster_ids") or [rid]
         ):
             continue
@@ -222,7 +263,11 @@ def acquisitions(data, rid, report):
             for pid, owner in (row.get("adds") or {}).items()
             if str(owner) == str(rid)
         ]
-        if not incoming or len(incoming) > 64:
+        pick_in = any(
+            k == "pick" and dest == str(rid)
+            for k, _, _, dest, _ in event.get("legs", [])
+        )
+        if (not incoming and not pick_in) or len(incoming) > 64:
             continue
         kind = event["kind"]
         if kind == "trade":
@@ -246,12 +291,18 @@ def acquisitions(data, rid, report):
                 ],
                 default=19,
             )
+            returns = [
+                w
+                for w in arrivals[pid]
+                if start is not None and w is not None and w > start
+            ]
             scores = [
                 pool[pid]
                 for w, pool in report["rostered"].items()
                 if start is not None
                 and None not in exits
-                and start < w < end
+                and None not in arrivals[pid]
+                and start < w < min([end, *returns])
                 and pid in pool
                 and pool[pid][0] is not None
             ]
@@ -262,6 +313,8 @@ def acquisitions(data, rid, report):
                     weeks=len(scores),
                     points=sum(p for p, _ in scores),
                     starts=len(starts),
+                    tracked=sum(started is not None for _, started in scores),
+                    exit_reason=changes.get((pid, end)),
                     starter_points=sum(starts),
                     exit=end if end < 19 else None,
                 )
@@ -271,6 +324,10 @@ def acquisitions(data, rid, report):
                 date=event["date"],
                 week=event["week"],
                 cost=cost,
+                tid=event.get("tid") if kind == "trade" else None,
+                received=_consideration(data, event, rid, True)
+                if kind == "trade"
+                else None,
                 players=results,
                 kind=kind,
             )

@@ -157,9 +157,24 @@ def summary(team, rank, report):
                 metric(f"{key.title()} · Week {row['week']}", n(row["points"]))
             )
     body = grid(metrics)
+    official = report.get("official", {})
+    if official.get("gap"):
+        body += "<p>" + e(official["gap"]) + "</p>"
+    elif official:
+        ratio = (
+            f"{official['percent']:.2f}% of Sleeper Max PF"
+            if official["percent"] is not None
+            else "A percentage needs positive Max PF"
+        )
+        body += f"<p><b>{ratio}</b> · Max PF minus points for · {n(official['difference'])} points.</p>"
+        if official.get("sample"):
+            body += f"<p>{n(official['peer'])}% average across {official['sample']} other franchises with matching totals.</p>"
+        if not official["checked"]:
+            body += "<p>Based on the standings only. Weekly results do not cover the whole period.</p>"
+        body += "<p>This season gap does not establish avoidable mistakes. Weekly alternatives require separate roster evidence.</p>"
     return body + details(
         "How to read these numbers",
-        "<p>Wins, losses and ties follow league rules, including any median games. Weekly figures use recorded regular-season scores, including official adjustments. Spread is the population standard deviation in points. Lower means steadier. Sleeper Max PF is its own season figure.</p>",
+        "<p>Wins, losses and ties follow league rules, including any median games. Weekly figures use recorded regular-season scores, including official adjustments. Spread is the population standard deviation in points. Lower means steadier. Sleeper supplies both totals. Its total does not identify which bench, taxi or injured reserve players counted. Score corrections can affect the gap.</p>",
     )
 
 
@@ -186,6 +201,10 @@ def efficiency_panel(ctx, report):
         )
     rows = report["opportunities"]
     body = f"<p>{len(rows)} of {len(report['expected_weeks'])} completed weeks support a lineup comparison.</p>"
+    if not report["expected_weeks"]:
+        body = "<p>Weekly comparisons need verified completed regular-season weeks.</p>"
+    elif report["missing"]:
+        body += "<p>Missing scores for weeks " + positions(report["missing"]) + ".</p>"
     if rows:
         total = sum(o["actual"] for o in rows)
         maximum = sum(o["maximum"] for o in rows)
@@ -211,6 +230,15 @@ def efficiency_panel(ctx, report):
                     for name, pos, slot, value in o["additions"]
                 ]
                 content += f"<p>Start {positions(changes)} together in place of {positions(o['removals'])}.</p>"
+            if o["moves"]:
+                content += (
+                    "<p>Change these slots together</p><ul>"
+                    + "".join(
+                        f"<li>{e(slot.replace('SUPER_FLEX', 'Superflex'))} · {e(before)} → {e(after)}</li>"
+                        for slot, before, after in o["moves"]
+                    )
+                    + "</ul>"
+                )
             if o["excluded"]:
                 content += (
                     "<p>Kept out of the alternatives · "
@@ -221,6 +249,17 @@ def efficiency_panel(ctx, report):
                 content += "<p>Pregame projections do not cover every option. No judgment about the decision at kickoff.</p>"
             else:
                 content += f"<p>Before kickoff, the best projected alternative offered {n(o['forecast_gain'])} more points at most. A projection is uncertain.</p>"
+                if o["forecast_additions"]:
+                    content += (
+                        "<p>Projected alternatives · "
+                        + positions(
+                            [
+                                f"{name} ({slot.replace('SUPER_FLEX', 'Superflex')})"
+                                for slot, name in o["forecast_additions"]
+                            ]
+                        )
+                        + ". These estimates were recorded before kickoff.</p>"
+                    )
             body += details(description, content)
     for reason, weeks in report["gaps_by_reason"].items():
         body += f"<p>Weeks {positions(weeks)} · {e(reason)}</p>"
@@ -258,9 +297,14 @@ def season(data, ctx, query):
                 if team.get("postseason_finish")
                 else ""
             )
+            + "".join(
+                f"<p>{e(slot.replace('SUPER_FLEX', 'Superflex'))} · {n(avg)} per week over {count} weeks.</p>"
+                for slot, (avg, count) in old["slots"].items()
+            )
             + link(f"/history/{season}", "See season results"),
         )
     report = season_review.review(data, rid)
+    report["official"] = season_review.season_totals(ctx, rid)
     points = summary(ctx["team"], ctx["ranks"].get(rid), report)
     scoring = ctx["scoring"].get(rid)
     points += f"<p>{len(report['weeks'])} of {len(report['expected_weeks'])} regular-season weeks · {peer_line(report)}</p>"
@@ -286,29 +330,67 @@ def season(data, ctx, query):
         lessons.append(
             f"Week {flips[0]['week']} had a possible {flips[0]['gain']:.2f}-point swing. Compare the pregame evidence before changing how you set starters."
         )
+    games = ""
+    for line in report["weekly"]:
+        against = line["against"]
+        opponent = (
+            team_name(ctx, line["opponent"])
+            if line["opponent"]
+            else "Opponent not confirmed"
+        )
+        title = f"Week {line['week']} · {line['points']:.2f}"
+        if against is not None:
+            title += f"–{against:.2f} · " + (
+                "Win"
+                if line["points"] > against
+                else "Loss"
+                if line["points"] < against
+                else "Tie"
+            )
+        label = "Scoring starters" if report["automatic"] else "Submitted starters"
+        desc = f"<p>{e(opponent)} · {label} · {n(line['submitted'], 'individual results incomplete')}.</p>"
+        if line["adjusted"]:
+            desc += "<p>The official result includes a commissioner adjustment.</p>"
+        games += details(title, desc)
+    if games:
+        points += details("Weekly scores and starters", games)
     groups = ""
-    if report["positions"]:
+    for kind, title in [
+        ("slots", "Starting slots"),
+        ("positions", "Football positions"),
+    ]:
+        block = ""
         for pos, row in sorted(
-            report["positions"].items(),
-            key=lambda item: item[1]["points"] - item[1]["peer"],
+            report[kind].items(), key=lambda x: x[1]["matched"] - (x[1]["peer"] or 0)
         ):
             lead = row["leader"]
-            note = (
-                f" Leading contributor · {e(season_review.label(data, lead[1]))}, {n(lead[0])}."
-                if lead
-                else ""
+            content = f"<p>{n(row['points'])} points over {row['weeks']} weeks. Weekly spread · {n(row['deviation'], 'needs two weeks')}.</p>"
+            if row["compared"]:
+                content += f"<p>{n(row['matched'])} vs {n(row['peer'])} across {row['compared']} comparable weeks. Ahead in {row['above']}, behind in {row['below']}. Other teams per week · {positions(row['sizes'])}.</p>"
+            else:
+                content += "<p>No other team has matching scores for these slots.</p>"
+            share = f" ({row['share']:.0f}%)" if row["share"] is not None else ""
+            content += f"<p>Leading contributor · {e(season_review.label(data, lead[1]))}, {n(lead[0])} points{share}.</p>"
+            block += details(
+                f"{pos.replace('SUPER_FLEX', 'Superflex')} · {row['average']:.2f} per week",
+                content,
             )
-            groups += f"<p><b>{e(pos)}</b> · {n(row['points'])} vs {n(row['peer'])} peer average · ahead in {row['above']}/{row['weeks']} weeks.{note}</p>"
             if (
-                row["weeks"] >= 3
-                and row["above"] * 2 < row["weeks"]
-                and row["points"] < row["peer"]
+                kind == "slots"
+                and row["compared"] >= 3
+                and row["below"] * 2 > row["compared"]
+                and row["matched"] < row["peer"]
                 and len(lessons) < 2
             ):
                 lessons.append(
-                    f"{pos} finished {row['peer'] - row['points']:.2f} points behind peers in {row['weeks']} measured weeks. Check absences and backup options before spending a pick."
+                    f"{pos.replace('SUPER_FLEX', 'Superflex')} trailed the other teams’ average by {row['peer'] - row['matched']:.2f} total points across {row['compared']} weeks. Check absences and backups before spending a pick."
                 )
-        groups += "<p>Submitted starters count once at their recorded position, including flexible slots. Only weeks with complete league coverage are compared.</p>"
+        if block:
+            groups += f"<h4>{title}</h4>" + block
+    if groups:
+        groups += "<p>Slots follow the season’s starting order. A player counts once in each view. Do not add the two views together. Comparisons average only teams with scores for that group in the same week.</p>"
+        if not report["positions"]:
+            groups += "<p>Individual football positions were not saved with every starter.</p>"
     if report["league_average"] is not None:
         gap = report["average"] - report["league_average"]
         lessons.append(
@@ -342,18 +424,42 @@ def season(data, ctx, query):
                 if p["weeks"]
                 else "No verified post-acquisition scoring interval"
             )
+            if p["tracked"] < p["weeks"]:
+                text = f"{p['points']:.2f} points in {p['weeks']} recorded weeks. Starter records cover {p['tracked']} of those weeks."
             if p["exit"]:
-                text += f" · Moved in Week {p['exit']}"
+                text += f" · {p['exit_reason']} in Week {p['exit']}"
             lines += f"<p>{e(p['name'])} · {text}</p>"
+        if move["received"]:
+            lines = "<p>Received · " + e(move["received"]) + "</p>" + lines
+        if move["tid"]:
+            lines += link(
+                "/trades/history/" + quote(move["tid"], safe=""),
+                "Trade-time prices and later moves",
+            )
+        title = move["players"][0]["name"] if move["players"] else "Draft capital"
         actions += details(
-            f"{move['kind'].replace('_', ' ').title()} · {(move['date'] or 'Date not recorded')[:10] if move['date'] else 'Date not recorded'} · {move['players'][0]['name']}",
-            f"<p>Whole deal · {e(move['cost'])}</p>" + lines,
+            f"{move['kind'].replace('_', ' ').title()} · {(move['date'] or 'Date not recorded')[:10] if move['date'] else 'Date not recorded'} · {title}",
+            f"<p>Cost · {e(move['cost'])}</p>" + lines,
         )
     actions = actions or (
         "This season exceeds the quick review limit."
         if moves is None
         else "No player acquisitions confirmed in the prepared periods."
     )
+    for kind in ("waiver", "rookie", "trade"):
+        measured = [
+            p
+            for move in moves or []
+            if move["kind"] == kind
+            for p in move["players"]
+            if p["tracked"] == p["weeks"] and p["starts"]
+        ]
+        if measured:
+            top = max(measured, key=lambda p: p["starter_points"])
+            actions = (
+                f"<p>Most recorded starter points from a {kind} addition · {e(top['name'])}, {n(top['starter_points'])} in {top['starts']} starts. Samples can differ.</p>"
+                + actions
+            )
     actions += link(
         "/history/team/"
         + quote(f"{ctx['league']['league_id']}:franchise:{rid}", safe=""),
@@ -367,7 +473,7 @@ def season(data, ctx, query):
         + card(
             "Position production",
             groups
-            or "<p>Comparisons need verified positions and scores for every team in the same week.</p>",
+            or "<p>The starting slots and individual starter scores could not be matched for this season.</p>",
         )
         + card(
             "Acquisitions",
@@ -380,7 +486,12 @@ def season(data, ctx, query):
 def window_title(assessment):
     value = assessment["window"].classification.value
     return {
-        "Unavailable": "Insufficient evidence",
+        "Unavailable": assessment.get("present")
+        or (
+            f"{assessment['points']:.2f} projected points this week"
+            if assessment.get("points") is not None
+            else "Waiting for comparable scores"
+        ),
         "Re-tooling": "Reload candidate",
     }.get(value, value)
 
@@ -407,11 +518,21 @@ def direction(ctx, own):
 def window(data, ctx, own, picks, portfolio):
     rid = ctx["rid"]
     body = direction(ctx, own)
+    if own["window"].classification.value == "Unavailable":
+        body += "<p>The full roster outlook still needs more evidence. Judge this season separately from next year.</p>"
     if own["points"] is not None:
         body += f"<p>Week {e(own['week'])} · {n(own['points'])} projected points from the best starting lineup under league rules. Projections can change.</p>"
     body += f"<p>{finish(ctx, rid)} · {peer_line(ctx['results'][rid])}</p>"
+    comparable = [
+        r["points"]
+        for i, r in ctx["assessment"].items()
+        if i != rid and r["points"] is not None and r["week"] == own["week"]
+    ]
+    if own["points"] is not None and comparable:
+        body += f"<p>{own['points'] - sum(comparable) / len(comparable):+.2f} points versus the average of {len(comparable)} other projected lineups for that week.</p>"
     if own["needs"] or own["depth"]:
         body += f"<p>First checks · {positions(list(dict.fromkeys(own['needs'] + own['depth'])))}. Reinforcements could improve your starter or backup options.</p>"
+    body += slot_priority(ctx)
     body += link(route("plan"), "Choose a priority")
     factors = own["window"]
     body += details(
@@ -593,6 +714,56 @@ def asset_row(row):
     return '<div class="fp-asset">' + body + "</div>"
 
 
+def slot_priority(ctx):
+    findings = []
+    for pos, row in ctx["slots"].items():
+        if row["compared"] < 3:
+            continue
+        delta = row["matched"] - row["peer"]
+        if (
+            row["below"] * 2 > row["compared"]
+            and delta < 0
+            or row["above"] * 2 > row["compared"]
+            and delta > 0
+        ):
+            findings.append((delta / row["compared"], pos, row))
+    result = ""
+    for gap, pos, row in sorted(findings)[:2]:
+        label = pos.replace("SUPER_FLEX", "Superflex")
+        note = (
+            "Review bye weeks and injuries before looking for a starter."
+            if gap < 0
+            else "Protect this advantage before spending on another starter."
+        )
+        result += f"<p>{e(label)} · {gap:+.2f} points per week versus other measured teams over {row['compared']} weeks. {note}</p>"
+    return result
+
+
+def capital_plan(ctx):
+    rows = ctx["rounds"]
+    body = ""
+    for year in sorted({y for y, r, c in rows})[:4]:
+        group = [(r, c) for y, r, c in rows if y == year]
+        count = sum(c for r, c in group)
+        firsts = dict(group).get(1)
+        message = (
+            "Compare trading down with adding a veteran."
+            if count < len(group)
+            else "Compare the cost of moving up with keeping these selections."
+        )
+        if firsts == 0:
+            message = "You have no first in this class. Consider adding one before spending later picks."
+        elif firsts == 1:
+            message = (
+                "Moving the first would leave you without another first in this class."
+            )
+        body += f"<p>{year} · {count} picks vs {len(group)} per team on average in verified rounds {positions(r for r, c in group)}. {message}</p>"
+    return (
+        body
+        or "<p>A league comparison needs verified ownership for every pick in a round.</p>"
+    )
+
+
 def plan(ctx, own, picks, portfolio, room):
     needs = own["needs"]
     depth = own["depth"]
@@ -638,7 +809,36 @@ def plan(ctx, own, picks, portfolio, room):
         priorities.append(
             "No first-round pick appears among your recorded holdings. Consider asking for draft capital when discussing surplus depth."
         )
-    text += "<ol>" + "".join(f"<li>{step}</li>" for step in priorities) + "</ol>"
+    later = (
+        slot_priority(ctx)
+        + "<ol>"
+        + "".join(f"<li>{step}</li>" for step in priorities)
+        + "</ol>"
+    )
+    for role, action in [
+        ("Starter", "Price the cost of replacing"),
+        ("Monitor", "Compare the cost of adding"),
+        ("Consider moving", "Compare returns for"),
+    ]:
+        asset = next(
+            (
+                a
+                for a in portfolio["assets"]
+                if a["role"] == role and a["value"] is not None
+            ),
+            None,
+        )
+        if asset:
+            later += f"<p>{action} {player_link(asset['pid'], asset['name'])} · {e(asset['pos'])} · {n(asset['value'])} Neutral Market points.</p>"
+    long_term = capital_plan(ctx)
+    if own["depth"]:
+        long_term += (
+            "<p>Before committing future picks, price a replacement at "
+            + positions(own["depth"][:2])
+            + " and check how an absence changes your starters.</p>"
+        )
+    if portfolio["concentration"] is not None:
+        long_term += f"<p>Three players hold {portfolio['concentration']}% of the measured Market value. Check which backups could cover a starter before moving depth.</p>"
     if ctx["closed"]:
         text += "<p>" + e(ctx["closed"]) + " Use the Calculator to plan ahead.</p>"
     text += link(f"/teams/{ctx['rid']}#team-lineup", "Review the lineup")
@@ -685,6 +885,23 @@ def plan(ctx, own, picks, portfolio, room):
     )
     return (
         card(phase(ctx, room), text)
+        + card("After the season", later)
+        + grid(
+            [
+                card(
+                    "Before the rookie draft",
+                    (
+                        "<p>Compare prospects at "
+                        + positions(list(dict.fromkeys(needs + depth)))
+                        + " with veteran options.</p>"
+                        if needs or depth
+                        else "<p>Compare the picks you still hold with the cost of a proven starter.</p>"
+                    )
+                    + link(route("draft"), "Open Draft War Room"),
+                ),
+                card("Longer-term flexibility", long_term),
+            ]
+        )
         + grid([options, card("Test a package", trade)])
         + capital_cards(picks, needs + depth, True)
     )
@@ -699,7 +916,9 @@ def draft(ctx, own, picks, portfolio, room, query, data):
         "paused": "Draft paused",
         "complete": "Draft complete",
     }.get(status, "Draft date and class pending")
-    body = f"<p>{e(room['season'])} · {e(progress)}</p>"
+    body = (
+        f"<p>{e(room['season'] if status else room['class_year'])} · {e(progress)}</p>"
+    )
     body += (
         "<p>Positions to review · " + positions(needs) + "</p>"
         if needs
@@ -717,10 +936,10 @@ def draft(ctx, own, picks, portfolio, room, query, data):
         if not room["progress"]:
             body += "<p>The selection list is incomplete. Check remaining players and picks in Sleeper.</p>"
         body += "<p>Recheck the needs above after roster updates. Selections reflect the last league update. Check Sleeper for the latest pick.</p>"
-    owned = [p for p in picks if p["owned"] and str(p["key"][0]) == room["season"]]
+    owned = [p for p in picks if p["owned"] and str(p["key"][0]) == room["class_year"]]
     if owned:
         body += (
-            "<p>Owned rounds for this class · "
+            f"<p>Owned rounds for {e(room['class_year'])} · "
             + positions([p["key"][1] for p in owned])
             + "</p>"
         )
@@ -729,14 +948,23 @@ def draft(ctx, own, picks, portfolio, room, query, data):
         body += details(
             "Compare with a rostered option", "".join(asset_row(r) for r in compare)
         )
+    body += slot_priority(ctx) + capital_plan(ctx)
     board = room["rookies"]
     content = ""
     if room["reason"]:
         content = (
-            "<p>" + e(room["reason"]) + " Check pick flexibility while you wait.</p>"
+            "<p>"
+            + e(room["reason"])
+            + " Verified names and positions will appear after a regular update. Prices and personal ranks appear separately when known.</p>"
         )
     if board:
-        if room["progress"] and board[0]["value"] is not None:
+        if status not in ("drafting", "paused", "pre_draft"):
+            content += "<p>Class preparation only. A new league draft and player availability have not been confirmed.</p>"
+        if (
+            status in ("drafting", "paused")
+            and room["progress"]
+            and board[0]["value"] is not None
+        ):
             content += f"<p>Highest price among unselected players on this board · {e(board[0]['name'])}, {n(board[0]['value'])} Neutral Market points. Check eligibility and ownership in Sleeper.</p>"
         pos = query.get("position", "")
         sort = query.get("sort", "market")
@@ -790,7 +1018,11 @@ def draft(ctx, own, picks, portfolio, room, query, data):
         content += f"<p>{len(rows)} matching rookies · Class list checked {e(room['observed'][:10])}</p>"
         for row in rows[offset : offset + 16]:
             line = (
-                player_link(row["pid"], row["name"])
+                (
+                    player_link(row["pid"], row["name"])
+                    if row["detail"]
+                    else e(row["name"])
+                )
                 + " · "
                 + e(row["pos"])
                 + " · "
@@ -819,7 +1051,7 @@ def draft(ctx, own, picks, portfolio, room, query, data):
                 )
     return (
         card("Pick preparation", body)
-        + card("Rookie board", content)
+        + card("Rookie board · " + room["class_year"], content)
         + capital_cards(picks, needs)
     )
 
@@ -848,6 +1080,23 @@ def partner_history(view, rid):
             parts.append(
                 f"Firsts observed · {recent['firsts']['in']} in, {recent['firsts']['out']} out. Incomplete packages may omit picks."
             )
+        if recent["sample"]:
+            parts.append(
+                f"Latest {recent['sample']} dated complete deals · {recent['recent_firsts']} first-round picks acquired."
+            )
+        for key, verb in [("in", "Received"), ("out", "Sent")]:
+            values = recent["directions"][key]
+            if values:
+                parts.append(
+                    verb
+                    + " this season · "
+                    + ", ".join(f"{k} × {v}" for k, v in values.most_common(6))
+                    + ". Player positions use current Sleeper records."
+                )
+        names = {str(t.roster_id): t.team_name for t in view.get("reports", [])}
+        for other, count in recent["partners"].most_common(2):
+            if count > 1 and names.get(other):
+                parts.append(f"{count} trades included {names[other]} this season.")
         if recent["ages"]:
             parts.append(
                 "Known ages at acquisition · "

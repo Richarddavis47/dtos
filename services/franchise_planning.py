@@ -61,6 +61,8 @@ def rookie_index(players, season, nfl_state):
             and row.get("years_exp") == 0
         ):
             declared = year
+        if str(declared) == str(year + 1) and row.get("years_exp") not in (None, 0):
+            continue
         if str(declared) not in (str(year), str(year + 1)):
             continue
         cohort = result.setdefault(str(declared), [])
@@ -149,16 +151,18 @@ def draft_room(data, personal):
         reason=None,
         observed=data.get("players_fetched_at"),
     )
-    if not status:
-        info["reason"] = (
-            "A single Sleeper rookie draft and its class are not confirmed yet."
+    # A league draft confirms selections. It is not a player identity source.
+    # Without an upcoming draft, require an explicit class after the season
+    # starts. A zero years-of-experience row never rolls into next year.
+    if not status or status == "complete":
+        season = str(
+            int(season) + 1
+            if status == "complete"
+            or league.get("status") in ("in_season", "post_season", "complete")
+            else year
         )
-        return info
-    if status == "complete":
-        info["reason"] = (
-            "This draft has ended. The next class needs a new Sleeper rookie draft."
-        )
-        return info
+        taken = set()
+    info["class_year"] = season
     catalog = data.get("players") or {}
     ids = (data.get("rookie_index") or {}).get(season, [])[:768]
     try:
@@ -175,6 +179,16 @@ def draft_room(data, personal):
     facts = cached_market_facts(data.get("market_data") or {}, ids)
     for pid in ids:
         row = catalog.get(pid) or {}
+        name = (data.get("sleeper_ranking_names") or {}).get(pid)
+        if not row and isinstance(name, (list, tuple)) and len(name) == 2:
+            row = dict(player_id=pid, full_name=name[0], position=name[1])
+        declared = row.get("rookie_year") or (
+            row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+        ).get("rookie_year")
+        if season == str(year + 1) and row.get("years_exp") not in (None, 0):
+            continue
+        if declared and str(declared) != season:
+            continue
         if (
             str(row.get("player_id")) != pid
             or pid in taken
@@ -185,11 +199,10 @@ def draft_room(data, personal):
         rank = ranks.get("player:" + pid)
         fact = facts.get(pid)
         value = fact.value if fact else None
-        if value is None and rank is None:
-            continue
         info["rookies"].append(
             dict(
                 pid=pid,
+                detail=pid in catalog,
                 name=row["full_name"],
                 pos=row["position"],
                 team=row.get("team"),
@@ -208,10 +221,50 @@ def draft_room(data, personal):
             counts[row["pos"]] += 1
             row.update(neutral=index, pos_rank=counts[row["pos"]])
     if not info["rookies"]:
-        info["reason"] = (
-            "No other verified class members have a compatible Market price or saved rank yet."
-        )
+        info["reason"] = "No further players have a verified identity for this class."
     return info
+
+
+def pick_comparison(data, rid):
+    """Only compare rounds with one verified owner for each original pick."""
+    from services.pick_watchlist import pick_key
+
+    teams = {t["roster_id"] for t in data["teams"]}
+    league = data["league"]
+    if len(teams) < 2 or len(teams) != (league.get("settings") or {}).get("num_teams"):
+        return []
+    rounds = {}
+    for pick in data.get("pick_ledger") or []:
+        key = pick_key(pick)
+        if (
+            not key
+            or key[0] < int(league["season"])
+            or pick.get("league_id") not in (None, str(league["league_id"]))
+        ):
+            continue
+        rounds.setdefault(key[:2], {}).setdefault(key[2], set()).add(
+            pick.get("current_owner_id")
+        )
+    result = []
+    for (year, rnd), picks in sorted(rounds.items()):
+        if set(picks) == teams and all(
+            len(ids) == 1 and ids <= teams for ids in picks.values()
+        ):
+            result.append((year, rnd, sum(rid in ids for ids in picks.values())))
+    return result
+
+
+def present_strength(report):
+    peer = report["peer_record"]
+    if peer["weeks"]:
+        if peer["wins"] > peer["losses"]:
+            return "More wins than losses against the field"
+        if peer["wins"] < peer["losses"]:
+            return "More losses than wins against the field"
+        return "Even against the field"
+    if report["average"] is not None:
+        return f"{report['average']:.2f} points per recorded week"
+    return None
 
 
 def league_context(data, rid):
@@ -285,6 +338,7 @@ def current_strength(data, ctx):
         ]
         assessment[i] = dict(
             window=report.competitive_window,
+            present=present_strength(ctx["results"][i]),
             needs=needs,
             depth=depth,
             surplus=surplus,
@@ -295,6 +349,12 @@ def current_strength(data, ctx):
             state=diag.get("conclusion_state"),
             week=diag.get("week") or ctx["week"],
         )
+    from services.season_review import production
+
+    ctx["slots"] = production(data, ctx["rid"], dict(ctx["results"][ctx["rid"]]))[
+        "slots"
+    ]
+    ctx["rounds"] = pick_comparison(data, ctx["rid"])
     ctx["assessment"] = assessment
     return assessment[ctx["rid"]]
 
