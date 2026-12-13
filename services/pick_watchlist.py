@@ -86,6 +86,7 @@ def home_pick_movement(data, roster_id, path, *, now=None):
             old = exact['prior']
             basis = old.get('exact_slot') or (
                 old['projected_range'].title() + ' estimate' if old.get('projected_range') in {'EARLY', 'MID', 'LATE'}
+                and old.get('range_method') == pick.get('range_method')
                 else 'Slot unconfirmed')
             change = f'{basis} → confirmed slot {pick["exact_slot"]}'
         elif basis and current and basis != current:

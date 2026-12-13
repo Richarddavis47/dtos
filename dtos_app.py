@@ -524,6 +524,7 @@ async def background_sync() -> None:
 async def refresh_global_evidence() -> None:
     """One global current-season flight; never one job per league or request."""
     from config import GLOBAL_EVIDENCE_FILE
+    from services.global_evidence import publish_current_schedule
     from services.global_evidence_ingestion import ingest_in_background
 
     delay = 30
@@ -539,7 +540,9 @@ async def refresh_global_evidence() -> None:
         runtime_metrics.mark_background("global_evidence", "preparing")
         try:
             async with intelligence_heavy_lock:
+                await asyncio.to_thread(publish_current_schedule, int(season), GLOBAL_EVIDENCE_FILE)
                 result = await ingest_in_background(int(season), GLOBAL_EVIDENCE_FILE)
+                await asyncio.to_thread(publish_current_schedule, int(season), GLOBAL_EVIDENCE_FILE)
             status = result.get("status", "failed")
         except asyncio.CancelledError:
             raise
@@ -964,14 +967,14 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         csrf_html = f'<input type="hidden" name="csrf_token" value="{escape(account.csrf_token)}">'
         memberships = sorted(account_store.memberships(account.account_id),
                              key=lambda item: str(item.league_id) != selected_league_id)
-        from src.core.team_identity import prepared_membership_name
+        from src.core.team_identity import account_franchise_name
         league_data = selected_state.get('data') or {}
         switch_options = []
         for item in memberships:
             if item.status != 'active' or item.roster_id is None:
                 continue
             identity = escape(item.league_id, quote=True)
-            team_name = prepared_membership_name(item, league_data)
+            team_name = account_franchise_name(account, item, league_runtime_manager, prepared=league_data)
             description = f' aria-describedby="switch-franchise-{identity}"' if team_name else ''
             current = ' aria-current="true"' if str(item.league_id) == selected_league_id else ''
             label = f'<small id="switch-franchise-{identity}">{escape(team_name)}</small>' if team_name else ''
@@ -980,7 +983,8 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
                 f'<button class="ds-action" type="submit"{current}{description}>'
                 f'{escape(item.league_name or item.league_id)}</button>{label}</form>')
         switches = "".join(switch_options)
-        franchise = prepared_membership_name(account.membership, league_data) if account.membership else "Choose a league"
+        franchise = (account_franchise_name(account, account.membership, league_runtime_manager, prepared=league_data)
+                     if account.membership else "Choose a league")
         switch_label = f'{escape(franchise or "Team name not recorded")} · Switch league'
         account_html = f'<aside aria-label="Account and league context"><details class="account-context"><summary><b>{escape(league_name)}</b><span>{switch_label}</span></summary><div class="ds-actions">{switches}<a class="ds-action" href="/account">Account · {escape(account.display_name)}</a></div><!--compact-tools--></details></aside>'
     from services.contextual_navigation import navigation_markup, with_back

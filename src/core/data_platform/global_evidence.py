@@ -31,7 +31,7 @@ _FIELDS = {
     "usage": frozenset({"offense_snaps", "offense_pct", "targets", "carries", "touches",
         "team_targets", "team_carries", "target_share", "carry_share", "routes", "route_participation"}),
     "contract": frozenset({"year_signed", "years", "value", "apy", "guaranteed", "is_active", "expires"}),
-    "schedule": frozenset({"home_team", "away_team", "game_date", "kickoff", "game_type"}),
+    "schedule": frozenset({"home_team", "away_team", "game_date", "kickoff", "game_type", "game_status"}),
     "depth": frozenset({"depth_position", "depth_order", "role"}),
     "injury": frozenset({"status", "designation", "practice_status", "body_part"}),
     "identity": frozenset({"sleeper_id", "gsis_id", "pfr_id", "espn_id", "otc_id", "display_name"}),

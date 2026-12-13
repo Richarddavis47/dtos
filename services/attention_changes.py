@@ -44,10 +44,13 @@ def pick_changes(data, roster_id, path, *, now=None, watched=None):
                 observed, prior = instant(after.get('observed_at')), instant(before.get('observed_at'))
                 current = {k: pick.get(k) for k in ('projected_range', 'projected_range_confidence', 'range_method')}
                 current['exact_slot'] = pick.get('exact_slot') if pick.get('exact_slot_established') is True else None
+                native_confirmation = (old.get('exact_slot') is None and current['exact_slot'] is not None
+                                       and 'SLEEPER_CONFIRMED_SLOT' in (pick.get('range_reasons') or ()))
                 reason = None
                 if any(state.get('projected_range') not in {'EARLY', 'MID', 'LATE', 'UNKNOWN'} for state in (old, new)):
                     reason = 'UNSUPPORTED_RANGE_STATE'
-                elif not new.get('range_method') or old.get('range_method') != new.get('range_method') or 'METHODOLOGY_CHANGED' in after.get('reasons', []):
+                elif not new.get('range_method') or (not native_confirmation and (
+                        old.get('range_method') != new.get('range_method') or 'METHODOLOGY_CHANGED' in after.get('reasons', []))):
                     reason = 'METHODOLOGY_BOUNDARY'
                 elif new != current:
                     reason = 'CURRENT_STATE_MISMATCH'

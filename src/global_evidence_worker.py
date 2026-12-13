@@ -38,6 +38,11 @@ def run_job(request: dict, client: httpx.Client) -> dict:
         raise ValueError("Worker temporary directory must already exist.")
     with tempfile.TemporaryDirectory(prefix="global-ingestion-", dir=workspace) as temporary:
         work = Path(temporary)
+        schedule, games = ingest_schedule(client, store, season=season,
+                                         retrieved_at=stamp, temporary_directory=work)
+        store.record_source_check(f'nflverse/schedule/{season}', source_identity=schedule.get('source_sha256'),
+            checked_at=stamp, status='complete', details={'records': schedule['games'],
+                'source_bytes': schedule.get('source_bytes')})
         with download_snapshot(client, "https://api.sleeper.app/v1/players/nfl", directory=work,
                                maximum_bytes=64 * 1048576) as snapshot:
             players = json.loads(snapshot.path.read_text(encoding="utf-8"))
@@ -45,11 +50,6 @@ def run_job(request: dict, client: httpx.Client) -> dict:
             raise ValueError("Invalid public player catalog.")
         identities, crosswalk = load_crosswalk(client, players, temporary_directory=work)
         del players
-        schedule, games = ingest_schedule(client, store, season=season,
-                                         retrieved_at=stamp, temporary_directory=work)
-        store.record_source_check(f'nflverse/schedule/{season}', source_identity=schedule.get('source_sha256'),
-            checked_at=stamp, status='complete', details={'records': schedule['games'],
-                'source_bytes': schedule.get('source_bytes')})
         try:
             production = ingest_production(client, store, season=season, identities=identities,
                                            game_dates=games, retrieved_at=stamp, temporary_directory=work)

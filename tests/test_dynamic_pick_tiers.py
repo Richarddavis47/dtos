@@ -178,9 +178,11 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
         from playwright.sync_api import sync_playwright
         from routes.draft import create_draft_router
         from routes.historical_assets import create_historical_assets_router
+        from routes.hq import create_hq_router
         from routes.market import create_market_router
         from routes.personal_rankings import create_personal_rankings_router
         from routes.trades import create_trades_router
+        from services.commissioner import comparable_pick_leader
         from src.core.asset_market import AssetMarketCache
         from src.core.historical_memory.store import HistoricalStore
         from tests import test_trade_workspace_batch1 as auth
@@ -231,6 +233,8 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
         app.include_router(create_market_router(require_data=lambda:data,state=state,league_id='league-1',
             page=dtos_app.page,context_resolver=lambda:SimpleNamespace(state=state,league_id='league-1',market=cache,projection=None)))
         app.include_router(create_historical_assets_router(league_id='league-1',require_data=lambda:data,page=dtos_app.page))
+        app.include_router(create_hq_router(ensure_fresh=AsyncMock(), require_data=lambda: data,
+            state=state, league_id='league-1', page=dtos_app.page))
         prices={rid:canonical_pick_market(pick(data,rid),data['market_data'])['normalized_market_price'] for rid in (1,10)}
         self.assertEqual(market.directory(asset_type='pick',year=2027,round_number=1)['total'],10)
         self.assertTrue(all(v is not None for v in prices.values()))
@@ -288,6 +292,21 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
                         self.assertEqual(trade['projected_range'],'UNKNOWN' if baseline else tier.upper())
                         capture(f'trade-{rid}')
                     if not baseline:
+                        leader = comparable_pick_leader(data)['leaders'][0]
+                        page.goto('https://dtos.test/commissioner?front_office=1')
+                        page.get_by_text('Detailed Evidence · league assessments', exact=True).click()
+                        panel = page.locator('article').filter(has=page.get_by_role('heading', name='Highest priced comparable picks'))
+                        link = panel.locator(f'a[href="/picks/{leader["asset"]}"]')
+                        self.assertIn(f'{leader["price"]} Market points', link.locator('..').inner_text())
+                        panel.scroll_into_view_if_needed()
+                        capture('commissioner-pick')
+                        link.click()
+                        self.assertIn(f'{leader["price"]} Market points', page.locator('body').inner_text())
+                        year, round_number, origin = leader['asset'].split('-')[1:]
+                        round_number, origin = round_number.removeprefix('R'), origin.removeprefix('ORIG')
+                        page.goto(f'https://dtos.test/market?position=PICK&q={year}+round+{round_number}')
+                        row = page.locator(f'[data-asset-id="pick:{year}:{round_number}:{origin}"]')
+                        self.assertIn(str(leader['price']), row.inner_text())
                         price = canonical_pick_market(pick(data, 1, 2028), data['market_data'])['normalized_market_price']
                         label = 'Mid estimate · 2026 standings through Week 12'
                         for view, path, row_selector, price_text in (

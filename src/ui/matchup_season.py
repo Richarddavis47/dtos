@@ -164,26 +164,42 @@ def _aligned_roster(sides, week, identity, state):
 
 
 def render_playoff_watch(sides, state):
+    from itertools import groupby
     from src.ui.customer_experience import readable_time
+
+    def kickoff_time(value):
+        return f'<time data-local-kickoff datetime="{escape(value, quote=True)}">{escape(readable_time(value))}</time>'
+
     cards = []
-    label = 'Sleeper score so far' if state == 'in-game' else 'Recorded Sleeper score'
+    label = {'in-game': 'Sleeper score so far', 'final': 'Final Sleeper score'}.get(state, 'Recorded Sleeper score')
     for side in sides:
         watch = side.get('playoff_watch')
         if watch is None:
             continue
         upcoming = watch['upcoming']
-        next_game = (f'<p>Next verified kickoff · {escape(readable_time(upcoming[0]["kickoff"]))}</p>'
-                     if upcoming else '<p>No remaining starter kickoff could be verified.</p>')
-        starters = ''.join(f'<li>{escape(row["name"])} · {escape(readable_time(row["kickoff"]))}</li>'
-                           for row in upcoming)
-        remaining = f'<ul>{starters}</ul>' if starters else ''
-        limits = (f'<p>Kickoff or live/final game status could not be confirmed for {watch["unverified"]} submitted slots.</p>'
-                  if watch['unverified'] else '')
+        groups = []
+        for kickoff, players in groupby(upcoming, key=lambda row: row['kickoff']):
+            starts = ', '.join(escape(row['name']) for row in players)
+            prefix = 'Next verified kickoff · ' if not groups else ''
+            groups.append(f'<li>{prefix}{kickoff_time(kickoff)}<br>{starts}</li>')
+        remaining = ('<ul>' + ''.join(groups) + '</ul>' if groups else
+                     '<p>No remaining starter kickoff could be verified.</p>' if watch['unverified'] else
+                     '<p>No submitted starters are still waiting to play.</p>')
+        complete = ', '.join(escape(row['name']) for row in watch['completed'])
+        finished = f'<p>Completed games · {complete}</p>' if complete else ''
+        notes = ''.join(f'<li>{escape(row["name"])} · {escape(row["reason"])}</li>' for row in watch['gaps'])
+        if watch['missing_slots']:
+            count = watch['missing_slots']
+            notes += f'<li>Sleeper’s submitted lineup is missing {count} {"slot" if count == 1 else "slots"}.</li>'
+        count = watch['unverified']
+        limits = (f'<details><summary>Game evidence gaps · {count} {"slot" if count == 1 else "slots"}</summary><ul>{notes}</ul></details>'
+                  if notes else '')
         score = _points(side['actual']) if side['actual'] is not None else 'Score not recorded'
         cards.append(f'<h4>{escape(side["team"])}</h4><p>{label} · <b>{score}</b></p>'
-                     + next_game + remaining + limits)
+                     + remaining + finished + limits)
     return ('<section aria-label="Playoff Matchup Watch"><h3>Playoff Matchup Watch</h3>'
-            '<p>Submitted starters with verified games still to come.</p>' + ''.join(cards) + '</section>') if cards else ''
+            '<p>Game times and published NFL results from nflverse. Kickoffs use your device’s time zone when available.</p>'
+            + ''.join(cards) + '</section><script src="/static/js/local-kickoff.js" defer></script>') if cards else ''
 
 
 def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:

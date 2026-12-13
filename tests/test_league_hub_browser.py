@@ -66,10 +66,10 @@ class LeagueHubBrowserTests(unittest.TestCase):
         twelve, twelve_reader = league_fixture(12, 4, divisions=2, live=True)
         first, first_reader = league_fixture(10, None, completed=1)
         state = dict(data=ten, reader=ten_reader)
-        membership = SimpleNamespace(league_id="fixture-10", roster_id=1, franchise_name="Franchise 1",
+        membership = SimpleNamespace(account_id="disposable", league_id="fixture-10", roster_id=1, franchise_name="Franchise 1",
                                      league_name="A Long League Name for Phone Layout")
         account = SimpleNamespace(membership=membership, display_name="Manager",
-                                  account_id="disposable", csrf_token="fixture-only")
+                                  account_id="disposable", sleeper_username=None, csrf_token="fixture-only")
         navigation = {"scope": "a" * 64, "team": "/teams/1"}
         app = FastAPI()
 

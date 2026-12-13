@@ -122,7 +122,8 @@ class SiteAuditPlayoffTests(unittest.TestCase):
         html = render_playoff_watch([{**side, 'playoff_watch': watch}], 'in-game')
         self.assertIn('Sleeper score so far', html)
         self.assertIn('Next verified kickoff', html)
-        self.assertNotIn('>Past', html)
+        self.assertNotIn('Past', html.split('<details>', 1)[0])
+        self.assertIn('Past · Kickoff has passed', html)
 
     def test_closed_calculator_renders_exact_package_and_manual_evaluate(self):
         fixture = trade_fixture.ActionableTradeWeekTests.fixture(self, current=14, deadline=13, played=False)
@@ -151,11 +152,29 @@ class SiteAuditPlayoffTests(unittest.TestCase):
                 with page.expect_response(lambda response: response.url.endswith('/api/trades/evaluate')) as result:
                     page.locator('#trade-run').click()
                 self.assertEqual(result.value.status, 200, result.value.text())
-                evaluation = result.value.json()['evaluation']
+                completed = result.value.json()
+                evaluation = completed['evaluation']
                 self.assertEqual(evaluation['decision_context']['lineup_timing']['sides']['active']['state'], 'closed')
                 values = evaluation['values']
                 if width == 390:
                     self.assertGreater(values['received'] - values['sent'], 400)
+                    workspace = fixture.auth.client.get('/api/trades/workspace?front_office=1').json()
+                    draft = fixture.state(page)
+                    with patch('services.trade_intelligence._bounded_adjustment_candidates',
+                               side_effect=AssertionError('No actionable week for bilateral revisions')):
+                        revised = fixture.auth.client.post('/api/trades/assist', json={
+                            **completed['proposal'], 'workspace_context': workspace['workspace_context'],
+                            'repair_mode': 'BETTER_OFFER', 'origin_workflow': 'create',
+                        }, headers={'X-CSRF-Token': fixture.auth.csrf})
+                    self.assertEqual(revised.status_code, 200, revised.text)
+                    checked = revised.json()
+                    self.assertTrue(checked['preview_only'])
+                    self.assertEqual(checked['results'], [])
+                    self.assertIn(DEADLINE_PASSED, checked['quiet_state'])
+                    self.assertIn('Even out the price', checked['quiet_state'])
+                    self.assertEqual(checked['original_proposal']['assets_sent'], ['g'])
+                    self.assertEqual(checked['original_proposal']['assets_received'], [trade_fixture.BURROW])
+                    self.assertEqual(fixture.state(page), draft)
                 else:
                     self.assertGreater(values['sent'], 700)
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)

@@ -374,6 +374,7 @@ async def _sync_sleeper(
                 team_rows.append({
                     "roster_id": roster.get("roster_id"),
                     "owner_id": owner_id,
+                    "co_owners": list(map(str, roster.get("co_owners") or ())),
                     "owner": owner.get("display_name") or owner.get("username") or "Unassigned",
                     "team_name": franchise_name or owner.get("display_name") or "Unassigned Franchise",
                     "verified_franchise_name": franchise_name,

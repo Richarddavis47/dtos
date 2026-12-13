@@ -210,17 +210,19 @@ def league_opportunity_dashboard(view: dict[str, Any]) -> str:
         pick_text = f'<p>{escape(pick.get("reason") or "Comparable pick prices are not prepared.")}</p>'
     cards += '<article class="cd-card cd-intel"><h3>Highest priced comparable picks</h3>' + pick_text + '</article>'
     partners = sorted(view.get('partner_discovery') or (), key=lambda item: -item.discovery_score)
+    tied = sum(item.discovery_score == partners[0].discovery_score for item in partners) if partners else 0
+    tie_text = f'<p>{tied} teams share the highest supported roster-fit score.</p>' if tied > 1 else ''
     partner_rows = "".join(
         f'<div class="cd-mini-row"><b>{escape(team_names.get(item.second_roster_id if item.first_roster_id == report.active_roster_id else item.first_roster_id, "Franchise"))} · {item.discovery_score}/100</b>'
         f'<span>{escape(", ".join(dict.fromkeys((*item.first_matches, *item.second_matches))))} · Current roster fit only</span></div>'
-        for item in partners[:5]
+        for item in partners[:max(5, tied)]
     ) or '<p class="muted">No supported partner fit is established from the available team evidence.</p>'
     opportunities = "".join(
         f'<div class="cd-mini-row"><b>{escape(item.player_name)} · {item.score}/100</b><span>{escape(team_names.get(item.owner_roster_id, "Unassigned Franchise"))} · {escape(item.availability)}</span></div>'
         for item in report.opportunities[:7]
     ) or '<p class="muted">No evidence-supported player opportunity is available.</p>'
     economy = "".join(f'<div class="cd-mini-row"><b>{escape(position)} · {escape(item.state)}</b><span>{item.demand} supported need contexts / {item.supply} conditional depth suppliers · no price premium inferred</span></div>' for position, item in report.economy.items())
-    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>League Opportunity Dashboard</h2><p>Roster needs and possible partners to investigate</p></div><span class="cd-chip">Roster context</span></div><div class="cd-intelligence">{cards}</div><div class="cd-snapshots"><details class="cd-snapshot" open><summary>Current roster fit</summary><div class="cd-snapshot-body">{partner_rows}</div></details><details class="cd-snapshot"><summary>Top Player Opportunities</summary><div class="cd-snapshot-body">{opportunities}</div></details><details class="cd-snapshot"><summary>League Economy</summary><div class="cd-snapshot-body">{economy}</div></details></div></section>'
+    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>League Opportunity Dashboard</h2><p>Roster needs and possible partners to investigate</p></div><span class="cd-chip">Roster context</span></div><div class="cd-intelligence">{cards}</div><div class="cd-snapshots"><details class="cd-snapshot" open><summary>Current roster fit</summary><div class="cd-snapshot-body">{tie_text}{partner_rows}</div></details><details class="cd-snapshot"><summary>Top Player Opportunities</summary><div class="cd-snapshot-body">{opportunities}</div></details><details class="cd-snapshot"><summary>League Economy</summary><div class="cd-snapshot-body">{economy}</div></details></div></section>'
 
 
 def league_snapshot(view: dict[str, Any]) -> str:

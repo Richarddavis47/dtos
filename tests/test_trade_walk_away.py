@@ -139,7 +139,7 @@ class TradeWalkAwayTests(unittest.TestCase):
                                                page=dtos_app.page))
         app.mount('/static', StaticFiles(directory='static'), name='static')
         account = SimpleNamespace(account_id='fixture', session_id='walk-away-replay', csrf_token='fixture-only',
-            display_name='Manager', membership=SimpleNamespace(league_id='league-1', roster_id=1,
+            display_name='Manager', sleeper_username=None, membership=SimpleNamespace(account_id='fixture', league_id='league-1', roster_id=1,
                 league_name='Dynasty Best Ball', franchise_name='The tankers'))
 
         with TestClient(app) as http, patch('src.core.projection_intelligence.projection_service', self.fixture.projections), \

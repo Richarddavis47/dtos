@@ -71,8 +71,11 @@ def prepared_games(facts, season):
             team = normalize_team(team)
             key = f"{week}:{team}"
             entry = {"kickoff": kickoff.isoformat(), "reference": fact["fingerprint"]}
+            if values.get('game_status') == 'final':
+                entry['status'] = 'final'
             # Multiple conflicting games cannot establish a player's lock.
-            games[key] = entry if key not in games or games[key] == entry else None
+            games[key] = (entry if not fact.get('revision_conflict')
+                          and (key not in games or games[key] == entry) else None)
     return {"method": METHOD, "season": season, "games": games}
 
 
@@ -85,7 +88,7 @@ def manual_substitutions_supported(league):
     )
 
 
-def player_kickoff(data, schedule, week, pid, row, roster_player):
+def player_game(data, schedule, week, pid, row, roster_player):
     catalog = (data.get("players") or {}).get(pid) or {}
 
     def team_id(player):
@@ -108,9 +111,16 @@ def player_kickoff(data, schedule, week, pid, row, roster_player):
         or source_team != current_team
         or (roster_team and roster_team != source_team)
     ):
-        return None
-    game = (schedule.get("games") or {}).get(f"{week}:{source_team}") or {}
-    return timestamp(game.get("kickoff")) if game.get("reference") else None
+        return {}, 'NFL team could not be verified'
+    game = (schedule.get('games') or {}).get(f'{week}:{source_team}') or {}
+    if not game.get('reference') or timestamp(game.get('kickoff')) is None:
+        return {}, 'A compatible kickoff is missing for the player’s NFL team'
+    return game, None
+
+
+def player_kickoff(data, schedule, week, pid, row, roster_player):
+    game, _ = player_game(data, schedule, week, pid, row, roster_player)
+    return timestamp(game.get('kickoff'))
 
 
 def review_lineup(

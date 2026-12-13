@@ -134,13 +134,13 @@ class AccountService:
         owner = users.get(str(roster.get("owner_id") or ""), {})
         from src.core.team_identity import sleeper_franchise_name
         name = sleeper_franchise_name(roster, owner)
-        return int(roster.get("roster_id")), str(name or "Franchise"), "active"
+        return int(roster.get("roster_id")), name, "active"
 
     @staticmethod
-    def public_context(context: AccountContext) -> dict[str, Any]:
+    def public_context(context: AccountContext, *, franchise_name: str | None) -> dict[str, Any]:
         membership = context.membership
         return {
             "status": "authenticated", "account": {"username": context.username, "display_name": context.display_name},
             "sleeper_identity": ({"username": context.sleeper_username, "link_state": context.sleeper_link_state, "ownership_verified": False} if context.sleeper_user_id else None),
-            "active_league": ({"league_id": membership.league_id, "league_name": membership.league_name, "franchise_name": membership.franchise_name, "roster_id": membership.roster_id} if membership else None),
+            "active_league": ({"league_id": membership.league_id, "league_name": membership.league_name, "franchise_name": franchise_name, "roster_id": membership.roster_id} if membership else None),
         }

@@ -287,35 +287,50 @@ def _prepared_optimal_lineup(strength, snapshot, week, roster_id, players, seaso
 
 
 def playoff_starter_watch(data, side, schedule, week, *, now):
-    """Future kickoffs are verified independently of any fantasy score."""
-    from src.core.intelligence.lineup_review import METHOD, player_kickoff
+    """Report each submitted slot from its own game evidence."""
+    from src.core.intelligence.lineup_review import METHOD, player_game, timestamp
     league = data.get('league') or {}
     catalog = data.get('players') or {}
-    games = []
-    unknown = 0
+    upcoming, completed, gaps = [], [], []
     expected = len(starting_slots(league, data))
     starters = side.get('lineup') or []
-    if len(starters) < expected:
-        unknown += expected - len(starters)
+    missing_slots = max(0, expected - len(starters))
     current_schedule = (schedule.get('method') == METHOD
                         and str(schedule.get('season')) == str(league.get('season')))
+    roster = next((team.get('players') or () for team in data.get('teams') or ()
+                   if team.get('roster_id') == side.get('roster_id')), ())
+    roster_players = {str(player['id']): player for player in roster if player.get('id') is not None}
+    verified_kickoffs = 0
     for entry in starters:
         pid = entry['player_id']
         if pid == '0' or entry.get('participation_label') == 'On bye':
             continue
-        player = catalog.get(pid) or {}
-        kickoff = (player_kickoff(data, schedule, week, pid, player, player)
-                   if current_schedule and entry.get('identity_available')
-                   and entry.get('projection_gap') not in {'duplicate', 'conflict'} else None)
-        if kickoff is None or (kickoff > now and entry.get('actual') not in (0, None)):
-            unknown += 1
-            continue
-        if kickoff > now:
-            games.append({'name': entry['name'], 'kickoff': kickoff.isoformat()})
+        name = entry['name']
+        if not entry.get('identity_available') or entry.get('projection_gap') in {'duplicate', 'conflict'}:
+            gaps.append({'name': name, 'reason': 'Submitted player identity could not be verified'})
+        elif not current_schedule:
+            gaps.append({'name': name, 'reason': 'No compatible NFL schedule is prepared'})
         else:
-            # An elapsed kickoff or an explicit zero cannot establish live or final status.
-            unknown += 1
-    return {'upcoming': sorted(games, key=lambda row: (row['kickoff'], row['name'])), 'unverified': unknown}
+            source = {'team': entry.get('nfl_team')} if 'nfl_team' in entry else catalog.get(pid) or {}
+            game, reason = player_game(data, schedule, week, pid, source, roster_players.get(pid) or {})
+            if reason:
+                gaps.append({'name': name, 'reason': reason})
+                continue
+            kickoff = timestamp(game['kickoff'])
+            if kickoff > now and (game.get('status') == 'final' or entry.get('actual') not in (0, None)):
+                gaps.append({'name': name, 'reason': 'The scheduled kickoff conflicts with a recorded result'})
+                continue
+            verified_kickoffs += 1
+            row = {'name': name, 'kickoff': kickoff.isoformat()}
+            if game.get('status') == 'final':
+                completed.append(row)
+            elif kickoff > now:
+                upcoming.append(row)
+            else:
+                gaps.append(row | {'reason': 'Kickoff has passed. The source has no live or final status'})
+    return {'upcoming': sorted(upcoming, key=lambda row: (row['kickoff'], row['name'])),
+            'completed': completed, 'gaps': gaps, 'missing_slots': missing_slots,
+            'verified_kickoffs': verified_kickoffs, 'unverified': missing_slots + len(gaps)}
 
 
 def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
@@ -528,10 +543,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
             )
         if component and week == current and not historical:
             from datetime import datetime, timezone
-            retained = data.get('team_strength') or {}
-            schedule = ((retained.get('lineup_review_schedule') or {})
-                        if retained.get('league_id') == league_id and str(retained.get('season')) == season
-                        and retained.get('calendar_reference') == calendar['reference'] else {})
+            from services.global_evidence import current_game_schedule
+            schedule = current_game_schedule(data, calendar)
             side['playoff_watch'] = playoff_starter_watch(data, side, schedule, week,
                                                          now=now or datetime.now(timezone.utc))
         if component:
