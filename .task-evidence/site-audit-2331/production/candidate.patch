@@ -1,0 +1,118 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e7e3f63..c83689f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.116 / build 2331 — Front Office planning layout
++
++- Serve the planning stylesheet on the same path used by Season Performance, Competitive Window, Offseason Plan and Draft War Room.
++- Check the served stylesheet, its contents and the rendered layout during phone and desktop navigation.
++
+ ## v1.22.115 / build 2330 — Franchise planning and draft preparation
+ 
+ - Review completed scoring weeks, all-play results, acquisitions and supported legal lineup alternatives in Season Performance.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 140647b..c1c7434 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.116 / build 2331 — Front Office planning layout
++
++- Serve the planning stylesheet on the same path used by Season Performance, Competitive Window, Offseason Plan and Draft War Room.
++- Check the served stylesheet, its contents and the rendered layout during phone and desktop navigation.
++
+ ## v1.22.115 / build 2330 — Franchise planning and draft preparation
+ 
+ - Review completed scoring weeks, all-play results, acquisitions and supported legal lineup alternatives in Season Performance.
+diff --git a/app_metadata.py b/app_metadata.py
+index d98522b..50d8fc0 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.115"
+-PRODUCT_VERSION = "1.22.115"
+-BUILD_NUMBER = 2330
+-RELEASE_CODENAME = "Franchise planning and draft preparation"
++VERSION = "1.22.116"
++PRODUCT_VERSION = "1.22.116"
++BUILD_NUMBER = 2331
++RELEASE_CODENAME = "Front Office planning layout"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/front_offices.py b/routes/front_offices.py
+index 7eff35a..b1dedb2 100644
+--- a/routes/front_offices.py
++++ b/routes/front_offices.py
+@@ -2,11 +2,12 @@
+ from __future__ import annotations
+ 
+ from dataclasses import asdict
++from pathlib import Path
+ from typing import Any, Awaitable, Callable
+ 
+ from fastapi import APIRouter, HTTPException, Request
+ from fastapi.encoders import jsonable_encoder
+-from fastapi.responses import HTMLResponse, JSONResponse
++from fastapi.responses import HTMLResponse, JSONResponse, Response
+ 
+ from components.front_office_planning import VIEWS, navigation, render
+ from components.front_office_intelligence import front_office_center
+@@ -18,6 +19,11 @@ from src.core.request_execution import run_manager_read
+ def create_front_offices_router(*, store=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
+     router = APIRouter(tags=["front-office-intelligence"])
+ 
++    @router.get("/static/css/franchise-planning.css", include_in_schema=False)
++    def planning_styles() -> Response:
++        css = Path(__file__).resolve().parents[1] / "static/css/franchise-planning.css"
++        return Response(css.read_bytes(), media_type="text/css", headers={"Cache-Control": "no-cache"})
++
+     async def view(request: Request, roster_id: int | None):
+         from services.strategy_session import COOKIE
+         raw = request.cookies.get(COOKIE)
+diff --git a/tests/test_franchise_planning.py b/tests/test_franchise_planning.py
+index 4fd9a2b..47e3a62 100644
+--- a/tests/test_franchise_planning.py
++++ b/tests/test_franchise_planning.py
+@@ -428,6 +428,11 @@ class PlanningTests(unittest.TestCase):
+                         )
+                     )
+                     client = editor.client
++                    css = "/static/css/franchise-planning.css"
++                    asset = client.get(css)
++                    self.assertEqual(asset.status_code, 200)
++                    self.assertEqual(asset.headers["content-type"].split(";")[0], "text/css")
++                    self.assertEqual(asset.content, Path(css.lstrip("/")).read_bytes())
+                     path = "/front-offices/planning"
+                     # The account middleware replaces untrusted page parameters with
+                     # the signed-in membership. A mismatched prepared league still fails.
+@@ -448,6 +453,13 @@ class PlanningTests(unittest.TestCase):
+ 
+                         def bridge(route):
+                             requests.append((route.request.method, route.request.url))
++                            if route.request.url == "http://fixture" + css:
++                                response = client.get(css)
++                                return route.fulfill(
++                                    status=response.status_code,
++                                    body=response.content,
++                                    content_type=response.headers["content-type"],
++                                )
+                             picks.WatchlistTests.bridge(route, client)
+ 
+                         page.route("**/*", bridge)
+@@ -461,6 +473,12 @@ class PlanningTests(unittest.TestCase):
+                                 page.evaluate("document.documentElement.scrollWidth"),
+                                 width,
+                             )
++                            self.assertEqual(
++                                page.locator("[data-franchise-planning]").evaluate(
++                                    "node => getComputedStyle(node).maxWidth"
++                                ),
++                                "1080px",
++                            )
+                             if folder := os.getenv("DTOS_PLANNING_OUTPUT"):
+                                 page.screenshot(
+                                     path=str(
