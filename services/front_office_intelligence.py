@@ -157,7 +157,11 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
                  'diagnostics': {'teams': {str(selected): diagnostic}}, 'strength': profile}
         findings = select_insights(facts, (), ())
         weekly_action = prepared_first_action(data, selected, profile, reader, findings)
+    from services.planning_activity import events, patterns
+    activity = events(data) if data.get('league', {}).get('league_id') and data['league'].get('season') else None
     return {
+        "observed": getattr(getattr(intelligence, 'league', None), 'observed_behavior', None),
+        "patterns": {i: patterns(data, activity, i) for i in reports} if activity else {},
         "active": reports[selected],
         "weekly_action": weekly_action,
         "weekly_gap": weekly_gap,
