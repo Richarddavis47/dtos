@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from components.front_office_planning import VIEWS, navigation, render
 from components.front_office_intelligence import front_office_center
@@ -17,6 +18,11 @@ from src.core.request_execution import run_manager_read
 
 def create_front_offices_router(*, store=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
     router = APIRouter(tags=["front-office-intelligence"])
+
+    @router.get("/static/css/franchise-planning.css", include_in_schema=False)
+    def planning_styles() -> Response:
+        css = Path(__file__).resolve().parents[1] / "static/css/franchise-planning.css"
+        return Response(css.read_bytes(), media_type="text/css", headers={"Cache-Control": "no-cache"})
 
     async def view(request: Request, roster_id: int | None):
         from services.strategy_session import COOKIE

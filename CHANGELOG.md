@@ -1,3 +1,8 @@
+## v1.22.116 / build 2331 — Front Office planning layout
+
+- Serve the planning stylesheet on the same path used by Season Performance, Competitive Window, Offseason Plan and Draft War Room.
+- Check the served stylesheet, its contents and the rendered layout during phone and desktop navigation.
+
 ## v1.22.115 / build 2330 — Franchise planning and draft preparation
 
 - Review completed scoring weeks, all-play results, acquisitions and supported legal lineup alternatives in Season Performance.

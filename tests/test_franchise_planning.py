@@ -428,6 +428,11 @@ class PlanningTests(unittest.TestCase):
                         )
                     )
                     client = editor.client
+                    css = "/static/css/franchise-planning.css"
+                    asset = client.get(css)
+                    self.assertEqual(asset.status_code, 200)
+                    self.assertEqual(asset.headers["content-type"].split(";")[0], "text/css")
+                    self.assertEqual(asset.content, Path(css.lstrip("/")).read_bytes())
                     path = "/front-offices/planning"
                     # The account middleware replaces untrusted page parameters with
                     # the signed-in membership. A mismatched prepared league still fails.
@@ -448,6 +453,13 @@ class PlanningTests(unittest.TestCase):
 
                         def bridge(route):
                             requests.append((route.request.method, route.request.url))
+                            if route.request.url == "http://fixture" + css:
+                                response = client.get(css)
+                                return route.fulfill(
+                                    status=response.status_code,
+                                    body=response.content,
+                                    content_type=response.headers["content-type"],
+                                )
                             picks.WatchlistTests.bridge(route, client)
 
                         page.route("**/*", bridge)
@@ -460,6 +472,12 @@ class PlanningTests(unittest.TestCase):
                             self.assertLessEqual(
                                 page.evaluate("document.documentElement.scrollWidth"),
                                 width,
+                            )
+                            self.assertEqual(
+                                page.locator("[data-franchise-planning]").evaluate(
+                                    "node => getComputedStyle(node).maxWidth"
+                                ),
+                                "1080px",
                             )
                             if folder := os.getenv("DTOS_PLANNING_OUTPUT"):
                                 page.screenshot(
