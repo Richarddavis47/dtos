@@ -25,6 +25,7 @@ from src.ui import player_summary
 from src.ui.my_team_outlook import outlook_panel, roster_shortcuts
 from src.ui.playoff_lineup import render_playoff_lineup
 from src.ui.season_performance import season_panel
+from components.front_office_planning import navigation as planning_navigation
 from src.ui.league_gm_diagnostics import team_observations
 from src.ui.badges import champion_badge, defending_champion, you_badge
 from src.platform.league_context import current_league_context
@@ -687,6 +688,7 @@ def create_teams_router(
 {lineup_headline}
 <section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary><div class="thq-roster">{_roster_rooms(view)}</div></details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
 {target_panel}
+{planning_navigation() if editable else ""}
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
 <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(view['last_updated'])}</small></div></section>
 {season_panel(data, roster_id)}
@@ -702,7 +704,7 @@ def create_teams_router(
 <section id="team-byes" data-team-section aria-label="Byes">
 {upcoming_byes or '<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2><p>A bye plan is available for your own team when upcoming weeks are prepared.</p></section>'}
 </section>
-<section id="team-picks" data-team-section aria-label="Picks"><section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>{picks_caption}</span></div><div class="thq-picks">{picks_html}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
+<section id="team-picks" data-team-section aria-label="Picks">{'<a class="thq-action" href="/front-offices/planning?view=draft">Open Draft War Room</a>' if editable else ''}<section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>{picks_caption}</span></div><div class="thq-picks">{picks_html}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
 </section><script src="/static/js/strategy_session.js" defer></script><script src="/static/js/my-team-sections.js" defer></script>
 """
         return page(f'{team["team_name"]} Headquarters', body)

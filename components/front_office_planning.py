@@ -1,0 +1,927 @@
+"""Manager-facing planning views. Links open existing tools. No mutations or search."""
+
+from collections import Counter
+from html import escape
+from urllib.parse import quote, urlencode
+
+from services import franchise_planning as planning, season_review
+from services.planning_activity import acquisitions
+from services.history import prepared_season_sections
+from src.core.history_context.playoffs import playoff_facts
+
+VIEWS = {
+    "season": "Season Performance",
+    "window": "Competitive Window",
+    "plan": "Offseason Plan",
+    "draft": "Draft War Room",
+}
+PATH = "/front-offices/planning"
+
+
+def e(value):
+    return escape(str(value))
+
+
+def n(value, default="Not recorded"):
+    return (
+        default
+        if value is None
+        else f"{value:,.2f}"
+        if type(value) is float
+        else e(value)
+    )
+
+
+def link(url, text):
+    return f'<a class="ds-action" href="{e(url)}">{e(text)}</a>'
+
+
+def route(view, **options):
+    return PATH + "?" + urlencode(dict(view=view, **options))
+
+
+def navigation(active=None):
+    return (
+        '<nav class="fo-links" aria-label="Franchise planning">'
+        + "".join(link(route(k), v) for k, v in VIEWS.items() if k != active)
+        + "</nav>"
+    )
+
+
+def card(title, body):
+    return f'<section class="fp-card"><h2>{e(title)}</h2>{body}</section>'
+
+
+def details(title, body):
+    return f"<details><summary>{e(title)}</summary>{body}</details>"
+
+
+def grid(items):
+    return '<div class="fp-grid">' + "".join(items) + "</div>"
+
+
+def metric(title, text):
+    return (
+        f'<div class="fp-metric"><span>{e(title)}</span><strong>{text}</strong></div>'
+    )
+
+
+def team_name(ctx, rid):
+    return (ctx["teams"].get(rid) or {}).get("team_name") or "Franchise name pending"
+
+
+def positions(items):
+    return ", ".join(map(e, items))
+
+
+def player_link(pid, name):
+    return link("/players/" + quote(str(pid), safe=""), name)
+
+
+def record(team):
+    if any(team.get(k) is None for k in ("wins", "losses", "ties")):
+        return "Record not verified"
+    return f"{team['wins']}–{team['losses']}–{team['ties']}"
+
+
+def finish(ctx, rid):
+    p = ctx["playoffs"]
+    if p["kind"] == "bracket":
+        return (
+            "Playoff berth confirmed"
+            if rid in p["qualifiers"]
+            else "Outside the championship bracket"
+        )
+    if p["qualifiers"]:
+        return (
+            "Currently in playoff position"
+            if rid in p["qualifiers"]
+            else "Currently outside playoff positions"
+        )
+    return "Playoff qualification not confirmed"
+
+
+def results(data, ctx):
+    league = ctx["league"]
+    sections = prepared_season_sections(
+        data, str(league["league_id"]), int(league["season"])
+    )
+    bracket = next(
+        (
+            b["payload"]["bracket"]
+            for b in sections.get("brackets", [])
+            if b["payload"]["type"] == "winners"
+        ),
+        [],
+    )
+    rid = ctx["rid"]
+    lines = [finish(ctx, rid)]
+    for game in bracket:
+        if rid in (game.get("t1"), game.get("t2")) and game.get("w") and game.get("l"):
+            lines.append(
+                f"Round {game['r']} · " + ("won" if game["w"] == rid else "lost")
+            )
+    champion = playoff_facts(bracket).get("champion_roster_id")
+    lines.append(
+        "Champion · " + team_name(ctx, int(champion))
+        if champion
+        else "Champion not confirmed"
+    )
+    return "<p>" + e(" · ".join(lines)) + "</p>"
+
+
+def summary(team, rank, report):
+    metrics = [
+        metric("Sleeper record", e(record(team))),
+        metric("Standing", f"#{rank}" if rank else "Order not verified"),
+    ]
+    for key, title in [
+        ("points_for", "Points for"),
+        ("points_against", "Points against"),
+        ("max_points", "Sleeper Max PF"),
+    ]:
+        metrics.append(metric(title, n(team.get(key))))
+    if report.get("high"):
+        metrics += [
+            metric("Weekly average", n(report["average"])),
+            metric(
+                "Weekly spread",
+                n(report["deviation"])
+                if len(report["weeks"]) > 1
+                else "Needs two weeks",
+            ),
+        ]
+        for key in ("high", "low"):
+            row = report[key]
+            metrics.append(
+                metric(f"{key.title()} · Week {row['week']}", n(row["points"]))
+            )
+    body = grid(metrics)
+    return body + details(
+        "How to read these numbers",
+        "<p>Wins, losses and ties follow league rules, including any median games. Weekly figures use recorded regular-season scores, including official adjustments. Spread is the population standard deviation in points. Lower means steadier. Sleeper Max PF is its own season figure.</p>",
+    )
+
+
+def peer_line(report):
+    peer = report["peer_record"]
+    if not peer["weeks"]:
+        return "All-play needs at least one week with every franchise score."
+    return f"All-play {peer['wins']}–{peer['losses']}–{peer['ties']} over {len(peer['weeks'])} weeks against every other team."
+
+
+def efficiency(actual, maximum):
+    return (
+        f"{100 * actual / maximum:.1f}%"
+        if maximum > 0 and actual >= 0
+        else "Percentage needs a positive maximum and nonnegative score"
+    )
+
+
+def efficiency_panel(ctx, report):
+    if report["automatic"]:
+        return card(
+            "Best ball",
+            "<p>Scoring starters are selected automatically. Use the weekly scoring and all-play results to review roster strength. Bench points are not manual lineup decisions.</p>",
+        )
+    rows = report["opportunities"]
+    body = f"<p>{len(rows)} of {len(report['expected_weeks'])} completed weeks support a lineup comparison.</p>"
+    if rows:
+        total = sum(o["actual"] for o in rows)
+        maximum = sum(o["maximum"] for o in rows)
+        body += grid(
+            [
+                metric("Submitted", n(total)),
+                metric("Legal maximum", n(maximum)),
+                metric("Left on bench", n(maximum - total)),
+                metric("Efficiency", efficiency(total, maximum)),
+            ]
+        )
+        body += "<p>Hindsight only. The same league slots are filled with eligible players from that week using actual Sleeper results. Efficiency divides submitted points by this analytical maximum.</p>"
+        for o in rows:
+            description = f"Week {o['week']} · {o['gain']:.2f} left"
+            content = f"<p>Submitted {n(o['actual'])} · Best {n(o['maximum'])} · {efficiency(o['actual'], o['maximum'])}</p>"
+            if o["score"] is not None:
+                content += f"<p>Against {e(team_name(ctx, o['opponent']))} · {n(o['score'])} · Original margin {o['actual'] - o['score']:+.2f}</p>"
+            if o["flip"]:
+                description += " · A win was possible"
+            if o["additions"]:
+                changes = [
+                    f"{name} ({pos}, {slot.replace('SUPER_FLEX', 'Superflex')}, {value:.2f})"
+                    for name, pos, slot, value in o["additions"]
+                ]
+                content += f"<p>Start {positions(changes)} together in place of {positions(o['removals'])}.</p>"
+            if o["excluded"]:
+                content += (
+                    "<p>Kept out of the alternatives · "
+                    + positions([f"{k} × {v}" for k, v in o["excluded"].items()])
+                    + "</p>"
+                )
+            if o["forecast_gain"] is None:
+                content += "<p>Pregame projections do not cover every option. No judgment about the decision at kickoff.</p>"
+            else:
+                content += f"<p>Before kickoff, the best projected alternative offered {n(o['forecast_gain'])} more points at most. A projection is uncertain.</p>"
+            body += details(description, content)
+    for reason, weeks in report["gaps_by_reason"].items():
+        body += f"<p>Weeks {positions(weeks)} · {e(reason)}</p>"
+    return card("Lineup efficiency & possible swings", body)
+
+
+def season(data, ctx, query):
+    rid = ctx["rid"]
+    years = season_review.archives(data)
+    year = int(ctx["league"]["season"])
+    links = (
+        "".join(
+            link(route("season", season=y, league=ctx["league"]["league_id"]), y)
+            for y in [year, *years]
+        )
+        if years
+        else ""
+    )
+    if query.get("season", str(year)) != str(year):
+        if query["season"] not in map(str, years):
+            return card(
+                "Check the selected season",
+                "<p>No matching franchise history is prepared for this league.</p>"
+                + link(route("season"), "Current season"),
+            )
+        season = int(query["season"])
+        old = season_review.archived_review(data, rid, season)
+        team = old["team"]
+        return links + card(
+            f"{season} · {team.get('team_name') or 'Franchise history'}",
+            summary(team, team.get("rank"), old)
+            + f"<p>{len(old['weeks'])} regular-season scores. This franchise may have changed managers. Older archives do not verify week-specific bench eligibility.</p>"
+            + (
+                f"<p>Playoff finish · {e(team['postseason_finish'])}</p>"
+                if team.get("postseason_finish")
+                else ""
+            )
+            + link(f"/history/{season}", "See season results"),
+        )
+    report = season_review.review(data, rid)
+    points = summary(ctx["team"], ctx["ranks"].get(rid), report)
+    scoring = ctx["scoring"].get(rid)
+    points += f"<p>{len(report['weeks'])} of {len(report['expected_weeks'])} regular-season weeks · {peer_line(report)}</p>"
+    points += (
+        f"<p>Scoring rank #{scoring} of {len(ctx['teams'])} by weekly average.</p>"
+        if scoring
+        else "<p>Scoring rank needs matching coverage for the league.</p>"
+    )
+    if report.get("observed_at"):
+        points += f"<p>Results checked {e(str(report['observed_at'])[:10])}</p>"
+    if report["reason"]:
+        points += f"<p>{e(report['reason'])} {positions(report['missing'])}</p>"
+    if report["retained"]:
+        points += "<p>Includes last saved results where updates were incomplete.</p>"
+    points += results(data, ctx)
+    if not report["expected_weeks"] and not report["weeks"]:
+        points = points.replace(
+            "0 of 0 regular-season weeks", "No verified regular-season sample"
+        )
+    lessons = []
+    flips = [o for o in report["opportunities"] if o["flip"]]
+    if flips:
+        lessons.append(
+            f"Week {flips[0]['week']} had a possible {flips[0]['gain']:.2f}-point swing. Compare the pregame evidence before changing how you set starters."
+        )
+    groups = ""
+    if report["positions"]:
+        for pos, row in sorted(
+            report["positions"].items(),
+            key=lambda item: item[1]["points"] - item[1]["peer"],
+        ):
+            lead = row["leader"]
+            note = (
+                f" Leading contributor · {e(season_review.label(data, lead[1]))}, {n(lead[0])}."
+                if lead
+                else ""
+            )
+            groups += f"<p><b>{e(pos)}</b> · {n(row['points'])} vs {n(row['peer'])} peer average · ahead in {row['above']}/{row['weeks']} weeks.{note}</p>"
+            if (
+                row["weeks"] >= 3
+                and row["above"] * 2 < row["weeks"]
+                and row["points"] < row["peer"]
+                and len(lessons) < 2
+            ):
+                lessons.append(
+                    f"{pos} finished {row['peer'] - row['points']:.2f} points behind peers in {row['weeks']} measured weeks. Check absences and backup options before spending a pick."
+                )
+        groups += "<p>Submitted starters count once at their recorded position, including flexible slots. Only weeks with complete league coverage are compared.</p>"
+    if report["league_average"] is not None:
+        gap = report["average"] - report["league_average"]
+        lessons.append(
+            f"{gap:+.2f} points per week versus the league average. "
+            + (
+                "Check whether your depth can protect that scoring edge."
+                if gap > 0
+                else "Review starter needs before adding more bench players."
+            )
+        )
+    if report["missing"]:
+        lessons.append(
+            f"Week {report['missing'][0]} is missing. Check season history before relying on the average."
+        )
+    insights = (
+        card(
+            "What to take forward",
+            "".join("<p>" + e(line) + "</p>" for line in lessons[:3])
+            + link(route("plan"), "Open your plan"),
+        )
+        if lessons
+        else ""
+    )
+    moves = acquisitions(data, rid, report)
+    actions = ""
+    for move in moves or []:
+        lines = ""
+        for p in move["players"]:
+            text = (
+                f"{p['points']:.2f} points in {p['weeks']} recorded roster weeks · {p['starter_points']:.2f} in {p['starts']} starts"
+                if p["weeks"]
+                else "No verified post-acquisition scoring interval"
+            )
+            if p["exit"]:
+                text += f" · Moved in Week {p['exit']}"
+            lines += f"<p>{e(p['name'])} · {text}</p>"
+        actions += details(
+            f"{move['kind'].replace('_', ' ').title()} · {(move['date'] or 'Date not recorded')[:10] if move['date'] else 'Date not recorded'} · {move['players'][0]['name']}",
+            f"<p>Whole deal · {e(move['cost'])}</p>" + lines,
+        )
+    actions = actions or (
+        "This season exceeds the quick review limit."
+        if moves is None
+        else "No player acquisitions confirmed in the prepared periods."
+    )
+    actions += link(
+        "/history/team/"
+        + quote(f"{ctx['league']['league_id']}:franchise:{rid}", safe=""),
+        "Trade packages & later moves",
+    )
+    return (
+        links
+        + card(f"{year} · Season results", points)
+        + insights
+        + efficiency_panel(ctx, report)
+        + card(
+            "Position production",
+            groups
+            or "<p>Comparisons need verified positions and scores for every team in the same week.</p>",
+        )
+        + card(
+            "Acquisitions",
+            "<p>Up to 60 recorded additions. Counts include scored weeks on this roster after arrival and before departure. A result does not grade the decision or the manager.</p>"
+            + actions,
+        )
+    )
+
+
+def window_title(assessment):
+    value = assessment["window"].classification.value
+    return {
+        "Unavailable": "Insufficient evidence",
+        "Re-tooling": "Reload candidate",
+    }.get(value, value)
+
+
+def direction(ctx, own):
+    title = window_title(own)
+    goal = ctx["goal"]
+    note = "Your goal · " + e(goal.title()) if goal else "No strategy selected"
+    if goal == "WIN NOW" and title in (
+        "Reload candidate",
+        "Rebuilding",
+        "Full Rebuild",
+    ):
+        note += " · Improving now is still your choice. Check the cost of losing future picks before committing."
+    elif goal == "REBUILD" and title in (
+        "Contender",
+        "Elite Contender",
+        "Playoff Team",
+    ):
+        note += " · Your current lineup may compete. Compare the effect on starters before moving a core player."
+    return f"<p>{note}. Your settings stay unchanged.</p>"
+
+
+def window(data, ctx, own, picks, portfolio):
+    rid = ctx["rid"]
+    body = direction(ctx, own)
+    if own["points"] is not None:
+        body += f"<p>Week {e(own['week'])} · {n(own['points'])} projected points from the best starting lineup under league rules. Projections can change.</p>"
+    body += f"<p>{finish(ctx, rid)} · {peer_line(ctx['results'][rid])}</p>"
+    if own["needs"] or own["depth"]:
+        body += f"<p>First checks · {positions(list(dict.fromkeys(own['needs'] + own['depth'])))}. Reinforcements could improve your starter or backup options.</p>"
+    body += link(route("plan"), "Choose a priority")
+    factors = own["window"]
+    body += details(
+        "What drives the assessment",
+        "<p>League-relative estimates out of 100, not odds. Saved strategy is separate.</p>"
+        + "".join(
+            "<p>"
+            + e(
+                r.replace("unavailable:", "missing ").replace(
+                    " is league-relative ", " relative to this league · "
+                )
+            )
+            + "</p>"
+            for r in (*factors.reasons[:2], *factors.strengths, *factors.weaknesses)
+        ),
+    )
+    season = int(ctx["league"]["season"])
+    years = Counter(p["key"][0] for p in picks if p["owned"])
+    notes = []
+    if portfolio["mean_age"] is not None:
+        notes.append(
+            f"Average age {portfolio['mean_age']:.1f} across {len(own['ages'])} projected starters with known ages. Review succession at thin positions."
+        )
+    if portfolio["concentration"] is not None:
+        notes.append(
+            f"The three highest prices account for {portfolio['concentration']}% of the {portfolio['priced']} priced players on a roster of {portfolio['held']}. Check your alternatives if one misses time."
+        )
+    by_year = " · ".join(
+        f"{year} × {count}"
+        for year, count in sorted(years.items())
+        if year <= season + 3
+    )
+    horizons = card(
+        "Next season",
+        (
+            "<p>" + e(" ".join(notes)) + "</p>"
+            if notes
+            else "<p>Starter ages and Market concentration lack enough coverage.</p>"
+        )
+        + (
+            f"<p>{years[season + 1]} next-year picks identified in the prepared ledger.</p>"
+            if any(p["key"][0] == season + 1 for p in picks)
+            else "<p>Next-year ownership is not confirmed.</p>"
+        ),
+    )
+    longer = card(
+        "Three years & beyond",
+        f"<p>{e(by_year or 'Future capital is not established')}</p><p>These are options to add players. Future picks, injuries and roster turnover make long-term starting points uncertain.</p>"
+        + link(route("draft"), "Check draft flexibility"),
+    )
+    comparison = ""
+    performances = [
+        r["average"]
+        for r in ctx["results"].values()
+        if r.get("average") is not None and not r["missing"]
+    ]
+    if ctx["scoring"] and performances:
+        from statistics import mean
+
+        comparison += f"<p>Regular season · {n(ctx['results'][rid]['average'])} points per week vs {n(mean(performances))} league average and {n(max(performances))} for the leader.</p>"
+    slots = ctx["league"].get("roster_positions") or []
+    if "SUPER_FLEX" in slots or "SF" in slots:
+        comparison += "<p>Superflex allows another quarterback. Check quarterback depth before giving up a starter.</p>"
+    years_past = season_review.archives(data)
+    if years_past:
+        from services.history import season_archive_section
+
+        prior = season_archive_section(
+            str(ctx["league"]["league_id"]), years_past[0], "standings"
+        )["standings"]
+        old = next((t for t in prior if str(t["roster_id"]) == str(rid)), None)
+        if old and old.get("rank"):
+            comparison += f"<p>This franchise finished #{e(old['rank'])} in {years_past[0]}. Ownership and league rules may have changed.</p>"
+    comparison += link(route("season"), "Compare seasons")
+    for i, row in sorted(
+        ctx["assessment"].items(), key=lambda pair: ctx["ranks"].get(pair[0]) or 100
+    ):
+        report = ctx["results"][i]
+        points = n(row["points"], "Lineup incomplete")
+        evidence = f"<p>{e(record(ctx['teams'][i]))} · {finish(ctx, i)} · Weekly average {n(report['average'], 'no scores')} · {peer_line(report)}</p><p>Best projected points · {points}</p>"
+        if row["needs"] or row["depth"]:
+            evidence += (
+                "<p>Starter needs · "
+                + (positions(row["needs"]) or "None confirmed")
+                + " · Backup needs · "
+                + (positions(row["depth"]) or "None confirmed")
+                + "</p>"
+            )
+        comparison += details(f"{team_name(ctx, i)} · {window_title(row)}", evidence)
+    return (
+        card(window_title(own), body)
+        + grid([horizons, longer])
+        + card("League comparison", comparison)
+    )
+
+
+def capital_cards(picks, needs, plan=False):
+    owned = [p for p in picks if p["owned"]]
+    if not picks:
+        return card(
+            "Draft capital",
+            "<p>Pick ownership is not verified in the prepared league ledger.</p>",
+        )
+    summary = Counter((p["key"][0], p["key"][1]) for p in owned)
+    body = (
+        "<p>"
+        + (
+            " · ".join(
+                f"{year} Round {r} × {count}" for (year, r), count in summary.items()
+            )
+            or "No owned picks identified"
+        )
+        + "</p>"
+    )
+    for p in picks:
+        year, r, _ = p["key"]
+        title = f"{year} Round {r} · {p['original']} · " + (
+            "Yours" if p["owned"] else "Moved away"
+        )
+        line = f"<p>Held by {e(p['holder'])} · {e(p['tier'])}</p><p>Neutral Market · {n(p['value'], 'No compatible price')} · {e(p['basis'])}</p><p>{e(p['movement'])} A tier change alone does not change a generic round price.</p>"
+        if p["owned"]:
+            left = sum(1 for item in owned if item["key"][0] == year) - 1
+            line += f"<p>Moving it would leave {left} other recorded picks in {year}. "
+            line += (
+                "Consider moving down to keep another path to a starter."
+                if not left
+                else "Compare the cost of moving up with keeping multiple selections."
+            )
+            if needs:
+                line += (
+                    " Compare "
+                    + positions(needs[:2])
+                    + " options with veterans at the same cost."
+                )
+            line += "</p>"
+        body += details(title, line + link(p["path"], "Pick Details"))
+    return card(
+        "Draft capital",
+        body
+        if not plan
+        else details("All picks and ownership", body)
+        + link(route("draft"), "Open Draft War Room"),
+    )
+
+
+def phase(ctx, room):
+    state = ctx["league"].get("status")
+    if (
+        state == "post_season"
+        and ctx["playoffs"]["kind"] == "bracket"
+        and ctx["rid"] not in ctx["playoffs"]["qualifiers"]
+    ):
+        return "Outside the playoffs · Plan for next season"
+    if state == "post_season":
+        return "Playoffs · Protect the next starting lineup"
+    if state == "in_season":
+        return "Regular season · Review the next lineup first"
+    if room["status"] == "complete":
+        return "After the draft · Recheck your depth"
+    if room["status"] in ("drafting", "paused"):
+        return "Draft underway · Check remaining positions"
+    if room["status"] == "pre_draft":
+        return "Before the draft · Compare picks with needs"
+    return "Offseason planning"
+
+
+def asset_row(row):
+    body = (
+        player_link(row["pid"], row["name"])
+        + f" · {e(row['pos'])} · {e(row['owner'] or 'Owner pending')} · Neutral Market {n(row['value'], 'price missing')}"
+    )
+    if sample := row.get("production"):
+        body += f"<p>{n(sample['total'])} actual points across {sample['weeks']} scored roster weeks.</p>"
+    if row.get("outproduced"):
+        body += f"<p>Outscored the higher-priced {e(row['outproduced'])} at this position in total over the same weeks. Current price is separate from past results.</p>"
+    if row.get("action"):
+        title, path = row["action"]
+        body += " " + link(path, title)
+    return '<div class="fp-asset">' + body + "</div>"
+
+
+def plan(ctx, own, picks, portfolio, room):
+    needs = own["needs"]
+    depth = own["depth"]
+    surplus = own["surplus"]
+    priorities = []
+    if needs:
+        priorities.append(
+            f"Compare starters at {positions(needs)}. The projected lineup can improve there under your league rules."
+        )
+    if depth:
+        priorities.append(
+            f"Check backup options at {positions(depth)} before moving anyone. An absence could reduce scoring or leave a slot open."
+        )
+    if surplus:
+        priorities.append(
+            f"Price alternatives at {positions(surplus)} before spending there. Existing depth may help another team."
+        )
+    if not priorities:
+        priorities.append(
+            "No specific upgrade is confirmed. Review the starter and backup projections before committing future picks."
+        )
+    for p in dict.fromkeys(needs + depth):
+        ages = [
+            a["age"]
+            for a in portfolio["assets"]
+            if a["role"] == "Starter" and a["pos"] == p and type(a.get("age")) is int
+        ]
+        if ages:
+            priorities.append(
+                f"{e(p)} starters with recorded ages · {positions(ages)}. Check succession alongside depth. Age alone does not decide whom to trade."
+            )
+            break
+    text = (
+        direction(ctx, own)
+        + f"<p>Week {n(own['week'], 'not confirmed')} · {e(window_title(own))}. Check temporary byes and injuries before treating a weekly gap as permanent.</p>"
+    )
+    firsts = [p for p in picks if p["owned"] and p["key"][1] == 1]
+    if firsts and len(firsts) == 1:
+        priorities.append(
+            f"Keep the {firsts[0]['key'][0]} first in view. Spending it would leave no other first in the recorded portfolio."
+        )
+    elif picks and not firsts and (needs or depth):
+        priorities.append(
+            "No first-round pick appears among your recorded holdings. Consider asking for draft capital when discussing surplus depth."
+        )
+    text += "<ol>" + "".join(f"<li>{step}</li>" for step in priorities) + "</ol>"
+    if ctx["closed"]:
+        text += "<p>" + e(ctx["closed"]) + " Use the Calculator to plan ahead.</p>"
+    text += link(f"/teams/{ctx['rid']}#team-lineup", "Review the lineup")
+    choices = ""
+    for role, title, note in [
+        (
+            "Starter",
+            "Build around your starters",
+            "Highest-priced projected starters first. Check the cost of replacing their points.",
+        ),
+        (
+            "Consider moving",
+            "Explore a return",
+            "Potential spare depth outside the best lineup. Recheck the loss before moving a player.",
+        ),
+        (
+            "Monitor",
+            "Players to monitor",
+            "Other teams have depth where you may need help. No deal has been evaluated.",
+        ),
+        (
+            "Depth",
+            "Other roster options",
+            "A reserve can still protect a starting slot.",
+        ),
+    ]:
+        rows = [r for r in portfolio["assets"] if r["role"] == role]
+        if rows:
+            choices += details(
+                title, f"<p>{note}</p>" + "".join(asset_row(r) for r in rows[:8])
+            )
+    options = card(
+        "Player decisions", choices + link("/market", "Review Market prices")
+    )
+    rid = ctx["rid"]
+    trade = (
+        f"<p>{e(ctx['closed'])} Plan hypothetical moves only.</p>"
+        if ctx["closed"]
+        else "<p>Review the goal and trade window before generating offers.</p>"
+        + link(f"/trades/recommended?front_office={rid}", "Recommended Trades")
+    )
+    trade += link(f"/trades/calculator?front_office={rid}", "Open Calculator") + link(
+        "/front-offices#potential-partners", "Explore partners"
+    )
+    return (
+        card(phase(ctx, room), text)
+        + grid([options, card("Test a package", trade)])
+        + capital_cards(picks, needs + depth, True)
+    )
+
+
+def draft(ctx, own, picks, portfolio, room, query, data):
+    needs = list(dict.fromkeys(own["needs"] + own["depth"]))
+    status = room["status"]
+    progress = {
+        "pre_draft": "Before the draft",
+        "drafting": "Draft in progress",
+        "paused": "Draft paused",
+        "complete": "Draft complete",
+    }.get(status, "Draft date and class pending")
+    body = f"<p>{e(room['season'])} · {e(progress)}</p>"
+    body += (
+        "<p>Positions to review · " + positions(needs) + "</p>"
+        if needs
+        else "<p>No priority position confirmed by the current lineup.</p>"
+    )
+    if status in ("drafting", "paused", "complete"):
+        lines = "".join(
+            f"<p>#{r['pick_no']} · {e(season_review.label(data, r['player_id']))} · {e(team_name(ctx, r.get('roster_id')))}</p>"
+            for r in room["picks"]
+        )
+        body += details(
+            f"{len(room['picks'])} recorded selection{'s' if len(room['picks']) != 1 else ''}",
+            lines or "<p>No selection confirmed.</p>",
+        )
+        if not room["progress"]:
+            body += "<p>The selection list is incomplete. Check remaining players and picks in Sleeper.</p>"
+        body += "<p>Recheck the needs above after roster updates. Selections reflect the last league update. Check Sleeper for the latest pick.</p>"
+    owned = [p for p in picks if p["owned"] and str(p["key"][0]) == room["season"]]
+    if owned:
+        body += (
+            "<p>Owned rounds for this class · "
+            + positions([p["key"][1] for p in owned])
+            + "</p>"
+        )
+    compare = [row for row in portfolio["assets"] if row["role"] == "Monitor"][:3]
+    if compare:
+        body += details(
+            "Compare with a rostered option", "".join(asset_row(r) for r in compare)
+        )
+    board = room["rookies"]
+    content = ""
+    if room["reason"]:
+        content = (
+            "<p>" + e(room["reason"]) + " Check pick flexibility while you wait.</p>"
+        )
+    if board:
+        if room["progress"] and board[0]["value"] is not None:
+            content += f"<p>Highest price among unselected players on this board · {e(board[0]['name'])}, {n(board[0]['value'])} Neutral Market points. Check eligibility and ownership in Sleeper.</p>"
+        pos = query.get("position", "")
+        sort = query.get("sort", "market")
+        content += "<p>Neutral ranks compare priced rookies on this board. Personal ranks use your full saved order. Recorded selections are removed. A remaining name does not guarantee availability at your pick.</p>"
+        content += f'<form method="get" action="{PATH}"><input type="hidden" name="view" value="draft"><input type="hidden" name="league" value="{e(ctx["league"]["league_id"])}">'
+        for field, caption, options, value in [
+            (
+                "position",
+                "Position",
+                [("", "All")] + [(p, p) for p in sorted({r["pos"] for r in board})],
+                pos,
+            ),
+            (
+                "sort",
+                "Sort",
+                [
+                    ("market", "Neutral Market"),
+                    ("personal", "Personal rank"),
+                    ("name", "Name"),
+                ],
+                sort,
+            ),
+        ]:
+            content += (
+                f'<label>{caption}<select name="{field}">'
+                + "".join(
+                    f'<option value="{e(k)}"'
+                    + (" selected" if k == value else "")
+                    + ">"
+                    + e(v)
+                    + "</option>"
+                    for k, v in options
+                )
+                + "</select></label>"
+            )
+        content += '<button type="submit" class="ds-action">Apply</button></form>'
+        rows = [r for r in board if not pos or pos == r["pos"]]
+        if sort == "personal":
+            rows.sort(key=lambda r: r["personal"] or 10001)
+        elif sort == "name":
+            rows.sort(key=lambda r: r["name"].casefold())
+        raw = query.get("offset", "0")
+        offset = (
+            int(raw)
+            if raw.isascii()
+            and raw.isdigit()
+            and len(raw) <= 3
+            and int(raw) < len(rows)
+            else 0
+        )
+        content += f"<p>{len(rows)} matching rookies · Class list checked {e(room['observed'][:10])}</p>"
+        for row in rows[offset : offset + 16]:
+            line = (
+                player_link(row["pid"], row["name"])
+                + " · "
+                + e(row["pos"])
+                + " · "
+                + e(row["team"] or "Team pending")
+            )
+            if row["pos"] in needs:
+                line += " · Matches a need"
+            line += f"<p>Neutral Market {n(row['value'], 'price missing')}"
+            if row["neutral"]:
+                line += (
+                    f" · Class #{row['neutral']} · {e(row['pos'])} #{row['pos_rank']}"
+                )
+            line += f" · Personal {('#' + str(row['personal'])) if row['personal'] else 'not ranked'}</p>"
+            content += '<div class="fp-asset">' + line + "</div>"
+        for next_offset, title in [(offset - 16, "Previous"), (offset + 16, "Next")]:
+            if 0 <= next_offset < len(rows):
+                content += link(
+                    route(
+                        "draft",
+                        position=pos,
+                        sort=sort,
+                        offset=next_offset,
+                        league=ctx["league"]["league_id"],
+                    ),
+                    title,
+                )
+    return (
+        card("Pick preparation", body)
+        + card("Rookie board", content)
+        + capital_cards(picks, needs)
+    )
+
+
+def partner_history(view, rid):
+    report = view.get("observed") or {}
+    history = (report.get("teams") or {}).get(str(rid)) or {}
+    row = history.get("franchise") or {}
+    recent = (view.get("patterns") or {}).get(rid) or {}
+    parts = []
+    if recent:
+        dates = recent["dates"]
+        period = (
+            f" · {min(dates)} to {max(dates)} ({len(dates)} dated)"
+            if dates
+            else " · completion dates missing"
+        )
+        parts.append(f"This season · {recent['count']} recorded trades{period}.")
+        if recent["recent"] is not None:
+            parts.append(f"{recent['recent']} in the last four completed weeks.")
+        if recent["median"] is not None:
+            parts.append(
+                f"Median package size across {recent['complete']} complete deals · {recent['median']:g} players and picks sent plus received."
+            )
+        if recent["firsts"]:
+            parts.append(
+                f"Firsts observed · {recent['firsts']['in']} in, {recent['firsts']['out']} out. Incomplete packages may omit picks."
+            )
+        if recent["ages"]:
+            parts.append(
+                "Known ages at acquisition · "
+                + ", ".join(f"{v} {k}" for k, v in recent["ages"].items())
+                + "."
+            )
+    if row.get("trades"):
+        parts.append(f"Across prepared history · {row['trades']} franchise trades.")
+        for field, title in [
+            ("acquired_positions", "Positions acquired in deals"),
+            ("moved_positions", "Positions sent in deals"),
+            ("counterparties", "Other franchises"),
+        ]:
+            values = Counter(row.get(field) or {})
+            names = {str(t.roster_id): t.team_name for t in view["reports"]}
+            if values:
+                parts.append(
+                    title
+                    + " · "
+                    + ", ".join(
+                        f"{names.get(k, 'Former team') if field == 'counterparties' else k} × {v}"
+                        for k, v in values.most_common(4)
+                    )
+                )
+        for key, title in [("incoming", "acquired"), ("outgoing", "sent")]:
+            if (row.get(key) or {}).get("pick"):
+                parts.append(f"Exact picks {title} · {row[key]['pick']}")
+        if history.get("manager", {}).get("trades"):
+            parts.append(
+                f"{history['manager']['trades']} deals match the manager through season ownership evidence."
+            )
+    if (
+        row.get("trades")
+        and report.get("first_supported_completion")
+        and report.get("latest_supported_completion")
+    ):
+        parts.append(
+            f"League history with dates · {report['first_supported_completion'][:10]} to {report['latest_supported_completion'][:10]}."
+        )
+    if not parts:
+        parts.append(
+            "No confirmed sample of completed trades here. This does not establish that the manager avoids trades."
+        )
+    parts.append(
+        "Coverage may be partial. Franchise history can span different managers. Past deals do not establish current intentions or willingness."
+    )
+    return details(
+        "Trade history & tendencies", "".join(f"<p>{e(line)}</p>" for line in parts)
+    )
+
+
+def render(data, rid, goal, personal, query):
+    key = query.get("view", "plan")
+    ctx = planning.league_context(data, rid)
+    ctx["goal"] = goal
+    if key == "season":
+        body = season(data, ctx, query)
+    else:
+        own = planning.current_strength(data, ctx)
+        picks = planning.capital(data, rid)
+        portfolio = planning.portfolio(data, ctx, personal)
+        if key == "window":
+            body = window(data, ctx, own, picks, portfolio)
+        else:
+            room = planning.draft_room(data, personal)
+            body = (
+                draft(ctx, own, picks, portfolio, room, query, data)
+                if key == "draft"
+                else plan(ctx, own, picks, portfolio, room)
+            )
+    return (
+        '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp" data-franchise-planning>'
+        + f'<p class="fp-caption">{e(team_name(ctx, rid))} · {e(ctx["league"].get("name") or "Selected league")}</p>'
+        + body
+        + navigation(key)
+        + "</div>"
+    )

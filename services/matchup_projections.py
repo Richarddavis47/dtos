@@ -130,6 +130,10 @@ def capture_pregame(data, snapshot):
             if len(values) != len(slots):
                 break
             teams[str(row['roster_id'])] = {'starters': players, 'points': values}
+            from services.season_review import eligible_snapshot
+            pool = eligible_snapshot(data, row, snapshot, schedule, max(projection_clock, lineup_clock))
+            if pool:
+                teams[str(row['roster_id'])]['eligible_pool'] = pool
         if len(teams) == 2 and any(point is not None for team in teams.values() for point in team['points']):
             records[str(mid)] = {'projection_observed_at': projection_clock.isoformat(),
                                  'lineup_observed_at': lineup_clock.isoformat(),

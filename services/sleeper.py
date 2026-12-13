@@ -250,6 +250,8 @@ async def _sync_sleeper(
                     lambda path: sleeper_get(client, path), observed_at=lambda: utcnow().isoformat(),
                 )
                 draft_picks = []
+                from services.franchise_planning import rookie_index, selections as compact_selections
+                active_draft_selections = {}
                 active_draft_taken = {}
                 for index, draft in enumerate(drafts or ()):
                     draft_id = str(draft.get("draft_id") or "")
@@ -266,6 +268,7 @@ async def _sync_sleeper(
                         elif (isinstance(selections, list) and all(isinstance(row, dict)
                               and str(row.get('draft_id')) == draft_id and type(row.get('round')) is int
                               and type(row.get('draft_slot')) is int for row in selections)):
+                            active_draft_selections[draft_id] = compact_selections(selections)
                             active_draft_taken[draft_id] = {(row['round'], row['draft_slot']) for row in selections}
 
                 cached_players = (state.get("data") or {}).get("players") or {}
@@ -543,6 +546,8 @@ async def _sync_sleeper(
                 "pick_ledger": pick_ledger,
                 "drafts": drafts,
                 "draft_picks": draft_picks,
+                "active_draft_selections": active_draft_selections,
+                "rookie_index": rookie_index(players, league["season"], nfl_state),
                 "transactions": transactions,
                 "season_transactions": season_transactions,
                 "transaction_acquisition": transaction_acquisition,

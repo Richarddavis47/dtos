@@ -8,13 +8,14 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from components.front_office_planning import VIEWS, navigation, render
 from components.front_office_intelligence import front_office_center
 from services.front_office_intelligence import build_front_office_center
 from src.core.intelligence.serialization import recommendation_contract
 from src.core.request_execution import run_manager_read
 
 
-def create_front_offices_router(*, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
+def create_front_offices_router(*, store=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
     router = APIRouter(tags=["front-office-intelligence"])
 
     async def view(request: Request, roster_id: int | None):
@@ -33,8 +34,37 @@ def create_front_offices_router(*, ensure_fresh: Callable[[], Awaitable[None]], 
         return page(
             "Front Office Intelligence",
             '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
+            + navigation()
             + front_office_center(await view(request, front_office)),
         )
+
+    @router.get("/front-offices/planning", response_class=HTMLResponse)
+    async def planning(request: Request) -> HTMLResponse:
+        from services.strategy_session import COOKIE, selected_strategy
+        from src.core.accounts.personal_store import load_personal
+        from src.platform.account_context import current_account
+
+        query = dict(request.query_params)
+        key = query.get("view", "plan")
+        account = current_account()
+        membership = account.membership if account else None
+        if key not in VIEWS or not membership:
+            raise HTTPException(404, "Choose a connected franchise to open a plan.")
+
+        def build():
+            data = require_data()
+            league = data.get("league") or {}
+            lid, rid = membership.league_id, membership.roster_id
+            if (not lid or str(league.get("league_id")) != lid or not str(league.get("season") or "").isdigit()
+                    or query.get("league", lid) != lid or query.get("front_office", str(rid)) != str(rid)
+                    or sum(t.get("roster_id") == rid for t in data.get("teams") or []) != 1):
+                raise HTTPException(409, "Open My Team for your active league and choose a plan again.")
+            personal = load_personal(store(), account.account_id, lid, rid) if store and key in ("draft", "plan") else None
+            return render(data, rid, selected_strategy(request.cookies.get(COOKIE), lid, rid), personal, query)
+
+        response = page(VIEWS[key], await run_manager_read(build))
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @router.get("/api/front-offices", response_class=JSONResponse)
     async def front_offices_api(request: Request, front_office: int | None = None) -> JSONResponse:

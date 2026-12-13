@@ -1,3 +1,11 @@
+## v1.22.115 / build 2330 — Franchise planning and draft preparation
+
+- Review completed scoring weeks, all-play results, acquisitions and supported legal lineup alternatives in Season Performance.
+- Compare competitive windows with league peers and turn roster needs and draft capital into an Offseason Plan.
+- Read recorded franchise trade tendencies alongside current two-way fit in Front Office.
+- Prepare for the rookie draft with exact picks, class filters and recorded Sleeper selections in Draft War Room.
+- Trade searches, evaluations and lineup decisions remain explicit. Missing historical eligibility and prospect evidence stay visible.
+
 ## v1.22.114 / build 2329 — Franchise names and playoff game coverage
 
 - Share league-scoped franchise names across Account, Your Leagues, and the switcher.

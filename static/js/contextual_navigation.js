@@ -45,6 +45,7 @@
   }
   function label(url) {
     const u = new URL(url, location.origin), first = u.pathname.split('/')[1];
+    if (u.pathname === '/front-offices/planning') return 'Franchise planning';
     if (u.pathname === '/account/my-dtos') return 'My DTOS';
     if (u.pathname.startsWith('/trades/history/')) return 'Trade history';
     if (u.pathname === team + '/playoff-lineup') return 'Playoff lineup checklist';

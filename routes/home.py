@@ -276,7 +276,7 @@ def create_home_router(
               <details class="ds-home-detail"><summary>Week {report_week} report and season results</summary>
                 <p>{escape(report_state)} · <a href="/reports/weekly?week={report_week}">Open weekly report</a></p>
                 <div><h3>Season so far</h3><p>{escape(scoring_note)}</p>
-                <a href="/teams/{roster_id}#season-so-far">Review season results</a></div>
+                <a href="/teams/{roster_id}#season-so-far">Review season results</a> · <a href="/front-offices/planning?view=plan">Check roster priorities</a></div>
               </details>
             </section>'''
             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
@@ -356,7 +356,7 @@ def create_home_router(
         ) + '</nav>'
         body = ('<link rel="stylesheet" href="/static/css/league_hub.css"><div class="league-hub">'
                 + league_heading() + visual_standings + matchup_preview(selected, view, viewer, matchup_week_control(data, selected))
-                + recap + links + preseason_analysis + observations_html
+                + recap + links + '<p><a class="ds-action" href="/front-offices#potential-partners">Trade partners &amp; tendencies</a></p>' + preseason_analysis + observations_html
                 + '<details class="cx-evidence"><summary>Manager grades and specialist tools</summary>'
                 + '<a class="ds-action" href="/fois">Manager grades (FOIS)</a><!--league-secondary-chrome--></details></div>')
         return page("League", body)
