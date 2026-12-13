@@ -4,6 +4,7 @@
 - Prepare approved NFL kickoff and game-result evidence independently of fantasy projection refreshes.
 - Show local kickoff times, submitted players, and specific coverage gaps in Playoff Matchup Watch.
 - Mark tied Commissioner roster fits and surface newly confirmed Sleeper pick slots on Home.
+- Explain why Better Offer has no current lineup comparison after the deadline and keep price previews available.
 
 ## v1.22.113 / build 2328 — Playoff evidence and trade tools
 

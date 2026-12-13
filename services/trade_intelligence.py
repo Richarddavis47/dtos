@@ -766,15 +766,21 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
         return finish('MISSING_REQUIRED_EVIDENCE', message)
     if baseline.get('generated_trade_eligible') and not package_blocks_recommendation(baseline) and not (sent & protected or (sent | received) & excluded):
         return finish('ALREADY_SUPPORTED', 'This package now clears the recommendation checks on the prepared evidence.')
-    candidates = _bounded_adjustment_candidates({**workspace, 'pools': neutral}, {**payload,
-        'required_outgoing_assets': required_sent, 'required_incoming_assets': required_received},
-        allow_target_change=True)
 
     def partner_production(evaluation):
         fit = evaluation['dimensions']['strategic_fit']['partner']
-        return fit['production_evidence'], fit['horizons']['current_week']
+        return fit['production_evidence'], fit['horizons'].get('current_week', {})
 
     prior, prior_week = partner_production(baseline)
+    timing = (baseline.get('decision_context', {}).get('lineup_timing') or {}).get('sides', {}).get('partner', {})
+    if not prior_week and timing.get('state') == 'closed':
+        return finish('NO_CREDIBLE_ADJUSTMENT',
+                      f'{timing["reason"]} There is no current lineup impact to compare. '
+                      'Return to your draft and choose Even out the price to preview price changes.')
+
+    candidates = _bounded_adjustment_candidates({**workspace, 'pools': neutral}, {**payload,
+        'required_outgoing_assets': required_sent, 'required_incoming_assets': required_received},
+        allow_target_change=True)
     prior_selected = prior_week.get('delta')
     week_threshold = max(1, (prior_week.get('pre_total') or 0) * .03)
     prior_week_loss = prior_selected is not None and prior_selected <= -week_threshold
