@@ -6,10 +6,10 @@ from statistics import mean, pstdev
 from services.matchup_projections import starting_slots, historical_lineup_projection
 from services.matchup_season import number, source_player_actual
 from services.season_performance import season_performance
-from src.core.trade_intelligence.lineup import (
-    eligible_positions,
-    optimal_legal_lineup,
-    FLEX_ELIGIBILITY,
+from src.core.intelligence import (
+    lineup_eligible_positions,
+    SearchLineupMemo,
+    lineup_slot_eligible,
 )
 
 
@@ -61,7 +61,7 @@ def eligible_snapshot(data, row, snapshot, schedule, clock):
             omitted[pid] = p["roster_slot"]
             continue
         source = (data.get("players") or {}).get(pid) or {}
-        positions = eligible_positions(source)
+        positions = lineup_eligible_positions(source)
         forecast, evidence, gap = player_projection(snapshot, pid)
         if (
             not positions
@@ -121,7 +121,7 @@ def _pool(data, rows, row, week):
         or len(slots) > 14
         or any(
             pid not in players
-            or not set(players[pid][0]).intersection(FLEX_ELIGIBILITY.get(slot, {slot}))
+            or not any(lineup_slot_eligible(pos, slot) for pos in players[pid][0])
             for slot, pid in zip(slots, record["starters"])
         )
     ):
@@ -157,7 +157,27 @@ def _opportunity(data, rows, row, week, frozen, points):
             None,
             "The official score has an adjustment or does not match the starter total.",
         )
-    best = optimal_legal_lineup(actual, slots)
+    # Use the same bounded, exact-input memo as Trade, with a separate
+    # historical namespace. No current projection is substituted here.
+    from src.platform.account_context import current_account
+
+    account = current_account()
+    league = data["league"]
+    archive = data.get("season_matchups") or {}
+    solver = SearchLineupMemo(
+        (
+            "season-review",
+            account.account_id if account else None,
+            account.session_id if account else None,
+            league.get("league_id"),
+            league.get("season"),
+            row["roster_id"],
+            week,
+            archive.get("semantic_generation"),
+            archive.get("scoring_fingerprint"),
+        )
+    )
+    best = solver.solve(actual, slots)
     if not best.available:
         return None, "The saved positions could not fill every starting slot."
     incoming = [entry for entry in best.entries if entry.asset_id not in starters]
@@ -183,7 +203,7 @@ def _opportunity(data, rows, row, week, frozen, points):
         )
     prior = None
     if all(p["forecast"] is not None for p in actual):
-        projected = optimal_legal_lineup(
+        projected = solver.solve(
             [dict(p, projected_points=p["forecast"]) for p in actual], slots
         )
         if projected.available:
