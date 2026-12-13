@@ -867,6 +867,7 @@ def _build_season_archive_section(
                 "wins": payload.get("wins"), "losses": payload.get("losses"),
                 "ties": payload.get("ties"), "points_for": payload.get("points_for"),
                 "points_against": payload.get("points_against"),
+                "max_points": payload.get("max_points_for"),
                 "postseason_finish": places.get(roster_id),
             })
         published = [row["payload"] for row in standings["records"] if row["payload"].get("standings_week")]

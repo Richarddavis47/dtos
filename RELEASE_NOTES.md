@@ -1,3 +1,11 @@
+## v1.22.117 / build 2332 — Season evidence and franchise planning
+
+- Compare official Sleeper points and Max PF independently from weekly lineup reconstruction.
+- Review submitted production, peer comparisons, whole lineup changes and acquisition packages on their own evidence.
+- Preserve week-specific eligibility during ordinary updates even when no projection is available.
+- See how the team performed against the field, what to do after the season, and where draft capital is thin.
+- Review recent franchise tendencies separately from manager history. Prepare for verified incoming classes before a league draft exists.
+
 ## v1.22.116 / build 2331 — Front Office planning layout
 
 - Serve the planning stylesheet on the same path used by Season Performance, Competitive Window, Offseason Plan and Draft War Room.
