@@ -1,0 +1,1103 @@
+﻿2026-12-13T05:05:15.1717287Z Current runner version: '2.338.2'
+2026-12-13T05:05:15.1745604Z ##[group]Runner Image Provisioner
+2026-12-13T05:05:15.1746913Z Hosted Compute Agent
+2026-12-13T05:05:15.1747651Z Version: 20261111.635
+2026-12-13T05:05:15.1748550Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-13T05:05:15.1749534Z Build Date: 2026-11-11T01:49:01Z
+2026-12-13T05:05:15.1750399Z Worker ID: {e97ffcb2-462a-42ff-960d-22a0c890d8ef}
+2026-12-13T05:05:15.1751365Z Region: eastus2
+2026-12-13T05:05:15.1752013Z Cloud: Azure
+2026-12-13T05:05:15.1752692Z ##[endgroup]
+2026-12-13T05:05:15.1754527Z ##[group]Operating System
+2026-12-13T05:05:15.1755487Z Ubuntu
+2026-12-13T05:05:15.1756256Z 24.04.5
+2026-12-13T05:05:15.1756877Z LTS
+2026-12-13T05:05:15.1757568Z ##[endgroup]
+2026-12-13T05:05:15.1758264Z ##[group]Runner Image
+2026-12-13T05:05:15.1758989Z Image: ubuntu-24.04
+2026-12-13T05:05:15.1759749Z Version: 20261129.29.1
+2026-12-13T05:05:15.1761305Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-13T05:05:15.1763349Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-13T05:05:15.1764473Z ##[endgroup]
+2026-12-13T05:05:15.1766425Z ##[group]GITHUB_TOKEN Permissions
+2026-12-13T05:05:15.1769365Z Actions: read
+2026-12-13T05:05:15.1770094Z Checks: read
+2026-12-13T05:05:15.1770800Z Contents: write
+2026-12-13T05:05:15.1771550Z Metadata: read
+2026-12-13T05:05:15.1772200Z PullRequests: read
+2026-12-13T05:05:15.1772982Z ##[endgroup]
+2026-12-13T05:05:15.1775827Z Secret source: Actions
+2026-12-13T05:05:15.1777029Z Cache mode: write
+2026-12-13T05:05:15.1778245Z Prepare workflow directory
+2026-12-13T05:05:15.2202465Z Prepare all required actions
+2026-12-13T05:05:15.2280905Z Getting action download info
+2026-12-13T05:05:15.5217659Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-13T05:05:15.6533177Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-13T05:05:15.7822349Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-13T05:05:16.0575823Z Complete job name: guarded-release-publisher
+2026-12-13T05:05:16.1385100Z ##[group]Run actions/checkout@v4
+2026-12-13T05:05:16.1386725Z with:
+2026-12-13T05:05:16.1387834Z   ref: 756386557e21784cde7c762f1b26d9a2b0cd9420
+2026-12-13T05:05:16.1389251Z   fetch-depth: 0
+2026-12-13T05:05:16.1390357Z   persist-credentials: false
+2026-12-13T05:05:16.1391631Z   repository: Richarddavis47/dtos
+2026-12-13T05:05:16.1402451Z   token: ***
+2026-12-13T05:05:16.1403479Z   ssh-strict: true
+2026-12-13T05:05:16.1404484Z   ssh-user: git
+2026-12-13T05:05:16.1405544Z   clean: true
+2026-12-13T05:05:16.1406579Z   sparse-checkout-cone-mode: true
+2026-12-13T05:05:16.1407837Z   fetch-tags: false
+2026-12-13T05:05:16.1408759Z   show-progress: true
+2026-12-13T05:05:16.1409695Z   lfs: false
+2026-12-13T05:05:16.1410553Z   submodules: false
+2026-12-13T05:05:16.1411553Z   set-safe-directory: true
+2026-12-13T05:05:16.1412706Z   allow-unsafe-pr-checkout: false
+2026-12-13T05:05:16.1414146Z env:
+2026-12-13T05:05:16.1415274Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-13T05:05:16.1416680Z ##[endgroup]
+2026-12-13T05:05:16.3378352Z Syncing repository: Richarddavis47/dtos
+2026-12-13T05:05:16.3381620Z ##[group]Getting Git version info
+2026-12-13T05:05:16.3383106Z Working directory is '/home/runner/work/dtos/dtos'
+2026-12-13T05:05:16.3385191Z [command]/usr/bin/git version
+2026-12-13T05:05:16.3437485Z git version 2.56.1
+2026-12-13T05:05:16.3468027Z ##[endgroup]
+2026-12-13T05:05:16.3482115Z Temporarily overriding HOME='/home/runner/work/_temp/8bac9b55-839c-40e4-b574-fb8c6e73f1f5' before making global git config changes
+2026-12-13T05:05:16.3485593Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T05:05:16.3488163Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+2026-12-13T05:05:16.3531254Z Deleting the contents of '/home/runner/work/dtos/dtos'
+2026-12-13T05:05:16.3534695Z ##[group]Initializing the repository
+2026-12-13T05:05:16.3538622Z [command]/usr/bin/git init /home/runner/work/dtos/dtos
+2026-12-13T05:05:16.3619599Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-13T05:05:16.3622229Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-13T05:05:16.3624573Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-13T05:05:16.3626686Z hint: call:
+2026-12-13T05:05:16.3627753Z hint:
+2026-12-13T05:05:16.3629056Z hint: 	git config --global init.defaultBranch <name>
+2026-12-13T05:05:16.3631037Z hint:
+2026-12-13T05:05:16.3632911Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-13T05:05:16.3635791Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-13T05:05:16.3637715Z hint:
+2026-12-13T05:05:16.3639046Z hint: 	git branch -m <name>
+2026-12-13T05:05:16.3640360Z hint:
+2026-12-13T05:05:16.3642134Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-13T05:05:16.3644718Z Initialized empty Git repository in /home/runner/work/dtos/dtos/.git/
+2026-12-13T05:05:16.3648282Z [command]/usr/bin/git remote add origin https://github.com/Richarddavis47/dtos
+2026-12-13T05:05:16.3693406Z ##[endgroup]
+2026-12-13T05:05:16.3694633Z ##[group]Disabling automatic garbage collection
+2026-12-13T05:05:16.3696801Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-13T05:05:16.3738821Z ##[endgroup]
+2026-12-13T05:05:16.3741088Z ##[group]Setting up auth
+2026-12-13T05:05:16.3747465Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T05:05:16.3795367Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T05:05:16.4232585Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T05:05:16.4273033Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T05:05:16.4477033Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T05:05:16.4514762Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T05:05:16.4719271Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-13T05:05:16.4762648Z ##[endgroup]
+2026-12-13T05:05:16.4764042Z ##[group]Fetching the repository
+2026-12-13T05:05:16.4774063Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-12-13T05:07:22.5017844Z From https://github.com/Richarddavis47/dtos
+2026-12-13T05:07:22.5018986Z  * [new branch]          agent/repository-guidance-changelog -> origin/agent/repository-guidance-changelog
+2026-12-13T05:07:22.5020222Z  * [new branch]          audit/2225-cache-admission-corrigendum -> origin/audit/2225-cache-admission-corrigendum
+2026-12-13T05:07:22.5021374Z  * [new branch]          audit/granite-restoration-study-handoff -> origin/audit/granite-restoration-study-handoff
+2026-12-13T05:07:22.5022372Z  * [new branch]          codex/build2201-final-memory -> origin/codex/build2201-final-memory
+2026-12-13T05:07:22.5023301Z  * [new branch]          codex/build2201-headroom-audit -> origin/codex/build2201-headroom-audit
+2026-12-13T05:07:22.5024261Z  * [new branch]          codex/storage-architecture-correction -> origin/codex/storage-architecture-correction
+2026-12-13T05:07:22.5025411Z  * [new branch]          codex/v1.21.96-public-welcome -> origin/codex/v1.21.96-public-welcome
+2026-12-13T05:07:22.5026246Z  * [new branch]          codex/v1.22.11-granite-preflight -> origin/codex/v1.22.11-granite-preflight
+2026-12-13T05:07:22.5027607Z  * [new branch]          dtos-chatgpt-fetch-probe -> origin/dtos-chatgpt-fetch-probe
+2026-12-13T05:07:22.5028410Z  * [new branch]          dtos-release-automation -> origin/dtos-release-automation
+2026-12-13T05:07:22.5029200Z  * [new branch]          dtos-v0.8.9-draft-migration -> origin/dtos-v0.8.9-draft-migration
+2026-12-13T05:07:22.5030052Z  * [new branch]          dtos-v0.9.0-front-office-foundation -> origin/dtos-v0.9.0-front-office-foundation
+2026-12-13T05:07:22.5031108Z  * [new branch]          dtos-v1.10.0-live-projection-forward-production -> origin/dtos-v1.10.0-live-projection-forward-production
+2026-12-13T05:07:22.5032412Z  * [new branch]          dtos-v1.10.37-chatgpt-current-visual-mirror -> origin/dtos-v1.10.37-chatgpt-current-visual-mirror
+2026-12-13T05:07:22.5033624Z  * [new branch]          dtos-v1.10.56-mobile-trade-filter-visibility -> origin/dtos-v1.10.56-mobile-trade-filter-visibility
+2026-12-13T05:07:22.5035003Z  * [new branch]          dtos-v1.10.68-visual-fidelity-correction -> origin/dtos-v1.10.68-visual-fidelity-correction
+2026-12-13T05:07:22.5036278Z  * [new branch]          dtos-v1.13.0-multi-league-intelligence-isolation -> origin/dtos-v1.13.0-multi-league-intelligence-isolation
+2026-12-13T05:07:22.5037560Z  * [new branch]          dtos-v1.13.1-account-league-context-isolation -> origin/dtos-v1.13.1-account-league-context-isolation
+2026-12-13T05:07:22.5038814Z  * [new branch]          dtos-v1.13.2-projection-restore-league-isolation -> origin/dtos-v1.13.2-projection-restore-league-isolation
+2026-12-13T05:07:22.5040145Z  * [new branch]          dtos-v1.13.3-semantic-freshness-restart-evidence -> origin/dtos-v1.13.3-semantic-freshness-restart-evidence
+2026-12-13T05:07:22.5041294Z  * [new branch]          dtos-v1.13.4-restart-evidence-deduplication -> origin/dtos-v1.13.4-restart-evidence-deduplication
+2026-12-13T05:07:22.5042255Z  * [new branch]          dtos-v1.13.5-fois-tenure-continuity -> origin/dtos-v1.13.5-fois-tenure-continuity
+2026-12-13T05:07:22.5043111Z  * [new branch]          dtos-v1.13.6-dins-bounded-capture -> origin/dtos-v1.13.6-dins-bounded-capture
+2026-12-13T05:07:22.5044317Z  * [new branch]          dtos-v1.8.10-market-health-dataset-scope -> origin/dtos-v1.8.10-market-health-dataset-scope
+2026-12-13T05:07:22.5045616Z  * [new branch]          dtos-v1.8.12-market-memory-admission -> origin/dtos-v1.8.12-market-memory-admission
+2026-12-13T05:07:22.5046813Z  * [new branch]          dtos-v1.8.9-semantic-market-artifact-identity -> origin/dtos-v1.8.9-semantic-market-artifact-identity
+2026-12-13T05:07:22.5047996Z  * [new branch]          dtos-v1.9.4-valuation-fois-history-corrections -> origin/dtos-v1.9.4-valuation-fois-history-corrections
+2026-12-13T05:07:22.5048998Z  * [new branch]          evidence/actionable-guidance-2313 -> origin/evidence/actionable-guidance-2313
+2026-12-13T05:07:22.5050314Z  * [new branch]          evidence/better-offer-2284 -> origin/evidence/better-offer-2284
+2026-12-13T05:07:22.5051455Z  * [new branch]          evidence/bye-availability-2270 -> origin/evidence/bye-availability-2270
+2026-12-13T05:07:22.5052484Z  * [new branch]          evidence/bye-pickup-dependencies-2272 -> origin/evidence/bye-pickup-dependencies-2272
+2026-12-13T05:07:22.5053446Z  * [new branch]          evidence/bye-pickup-drop-2275 -> origin/evidence/bye-pickup-drop-2275
+2026-12-13T05:07:22.5054477Z  * [new branch]          evidence/bye-pickup-ir-2274 -> origin/evidence/bye-pickup-ir-2274
+2026-12-13T05:07:22.5055955Z  * [new branch]          evidence/bye-pickup-roster-space-2273 -> origin/evidence/bye-pickup-roster-space-2273
+2026-12-13T05:07:22.5056772Z  * [new branch]          evidence/bye-pickups-2271 -> origin/evidence/bye-pickups-2271
+2026-12-13T05:07:22.5057468Z  * [new branch]          evidence/cache-string-sharing-2237 -> origin/evidence/cache-string-sharing-2237
+2026-12-13T05:07:22.5058298Z  * [new branch]          evidence/counterparty-qualification-2285 -> origin/evidence/counterparty-qualification-2285
+2026-12-13T05:07:22.5059338Z  * [new branch]          evidence/cross-target-2287 -> origin/evidence/cross-target-2287
+2026-12-13T05:07:22.5060222Z  * [new branch]          evidence/current-production-coverage-2233 -> origin/evidence/current-production-coverage-2233
+2026-12-13T05:07:22.5061141Z  * [new branch]          evidence/current-season-history-2230 -> origin/evidence/current-season-history-2230
+2026-12-13T05:07:22.5062022Z  * [new branch]          evidence/custom-known-player-2312 -> origin/evidence/custom-known-player-2312
+2026-12-13T05:07:22.5062889Z  * [new branch]          evidence/custom-price-recovery-2305 -> origin/evidence/custom-price-recovery-2305
+2026-12-13T05:07:22.5063694Z  * [new branch]          evidence/custom-pricing-2300 -> origin/evidence/custom-pricing-2300
+2026-12-13T05:07:22.5064535Z  * [new branch]          evidence/customer-launch-cleanup-2321 -> origin/evidence/customer-launch-cleanup-2321
+2026-12-13T05:07:22.5065605Z  * [new branch]          evidence/dynamic-pick-tiers-2295 -> origin/evidence/dynamic-pick-tiers-2295
+2026-12-13T05:07:22.5066345Z  * [new branch]          evidence/first-use-2306 -> origin/evidence/first-use-2306
+2026-12-13T05:07:22.5067037Z  * [new branch]          evidence/franchise-history-2229 -> origin/evidence/franchise-history-2229
+2026-12-13T05:07:22.5067829Z  * [new branch]          evidence/franchise-outlook-2260 -> origin/evidence/franchise-outlook-2260
+2026-12-13T05:07:22.5068775Z  * [new branch]          evidence/front-office-partners-2301 -> origin/evidence/front-office-partners-2301
+2026-12-13T05:07:22.5069551Z  * [new branch]          evidence/future-pick-trade-audit-2297 -> origin/evidence/future-pick-trade-audit-2297
+2026-12-13T05:07:22.5070073Z  * [new branch]          evidence/history-clarity-2303 -> origin/evidence/history-clarity-2303
+2026-12-13T05:07:22.5070549Z  * [new branch]          evidence/history-evidence-2293 -> origin/evidence/history-evidence-2293
+2026-12-13T05:07:22.5071119Z  * [new branch]          evidence/history-trade-followthrough-2231 -> origin/evidence/history-trade-followthrough-2231
+2026-12-13T05:07:22.5071688Z  * [new branch]          evidence/home-priority-2277 -> origin/evidence/home-priority-2277
+2026-12-13T05:07:22.5072334Z  * [new branch]          evidence/league-redesign-2281 -> origin/evidence/league-redesign-2281
+2026-12-13T05:07:22.5072852Z  * [new branch]          evidence/league-sync-status-2309 -> origin/evidence/league-sync-status-2309
+2026-12-13T05:07:22.5073339Z  * [new branch]          evidence/lineup-fallback-2266 -> origin/evidence/lineup-fallback-2266
+2026-12-13T05:07:22.5073787Z  * [new branch]          evidence/lineup-recheck-2267 -> origin/evidence/lineup-recheck-2267
+2026-12-13T05:07:22.5074249Z  * [new branch]          evidence/manager-evidence-2294 -> origin/evidence/manager-evidence-2294
+2026-12-13T05:07:22.5074749Z  * [new branch]          evidence/market-evidence-2292 -> origin/evidence/market-evidence-2292
+2026-12-13T05:07:22.5075631Z  * [new branch]          evidence/market-history-coverage-2232 -> origin/evidence/market-history-coverage-2232
+2026-12-13T05:07:22.5076209Z  * [new branch]          evidence/market-history-evidence-2302 -> origin/evidence/market-history-evidence-2302
+2026-12-13T05:07:22.5076820Z  * [new branch]          evidence/market-history-release-boundary-2318 -> origin/evidence/market-history-release-boundary-2318
+2026-12-13T05:07:22.5077380Z  * [new branch]          evidence/market-redesign-2280 -> origin/evidence/market-redesign-2280
+2026-12-13T05:07:22.5077879Z  * [new branch]          evidence/market-timestamp-2311 -> origin/evidence/market-timestamp-2311
+2026-12-13T05:07:22.5078524Z  * [new branch]          evidence/market-trend-compatible-segment-2319 -> origin/evidence/market-trend-compatible-segment-2319
+2026-12-13T05:07:22.5079239Z  * [new branch]          evidence/matchup-evidence-2290 -> origin/evidence/matchup-evidence-2290
+2026-12-13T05:07:22.5079956Z  * [new branch]          evidence/my-team-redesign-2278 -> origin/evidence/my-team-redesign-2278
+2026-12-13T05:07:22.5080972Z  * [new branch]          evidence/next-trade-package-2259 -> origin/evidence/next-trade-package-2259
+2026-12-13T05:07:22.5081711Z  * [new branch]          evidence/original-revision-comparison-2317 -> origin/evidence/original-revision-comparison-2317
+2026-12-13T05:07:22.5082246Z  * [new branch]          evidence/pick-market-2308 -> origin/evidence/pick-market-2308
+2026-12-13T05:07:22.5082733Z  * [new branch]          evidence/player-evidence-2289 -> origin/evidence/player-evidence-2289
+2026-12-13T05:07:22.5083241Z  * [new branch]          evidence/player-week-reasons-2299 -> origin/evidence/player-week-reasons-2299
+2026-12-13T05:07:22.5083739Z  * [new branch]          evidence/playoff-deadline-2327 -> origin/evidence/playoff-deadline-2327
+2026-12-13T05:07:22.5084281Z  * [new branch]          evidence/playoff-lineup-checklist-2320 -> origin/evidence/playoff-lineup-checklist-2320
+2026-12-13T05:07:22.5084785Z  * [new branch]          evidence/playoff-race-2265 -> origin/evidence/playoff-race-2265
+2026-12-13T05:07:22.5085449Z  * [new branch]          evidence/playoff-readiness-2315 -> origin/evidence/playoff-readiness-2315
+2026-12-13T05:07:22.5085945Z  * [new branch]          evidence/positional-scope-2261 -> origin/evidence/positional-scope-2261
+2026-12-13T05:07:22.5086414Z  * [new branch]          evidence/recent-workload-2258 -> origin/evidence/recent-workload-2258
+2026-12-13T05:07:22.5086936Z  * [new branch]          evidence/restoration-recovery-2235 -> origin/evidence/restoration-recovery-2235
+2026-12-13T05:07:22.5087410Z  * [new branch]          evidence/roster-trails-2325 -> origin/evidence/roster-trails-2325
+2026-12-13T05:07:22.5087872Z  * [new branch]          evidence/season-peer-record-2264 -> origin/evidence/season-peer-record-2264
+2026-12-13T05:07:22.5088357Z  * [new branch]          evidence/season-performance-2262 -> origin/evidence/season-performance-2262
+2026-12-13T05:07:22.5088869Z  * [new branch]          evidence/season-score-rollover-2263 -> origin/evidence/season-score-rollover-2263
+2026-12-13T05:07:22.5089427Z  * [new branch]          evidence/secondary-plain-language-2314 -> origin/evidence/secondary-plain-language-2314
+2026-12-13T05:07:22.5090081Z  * [new branch]          evidence/signed-in-home-2276 -> origin/evidence/signed-in-home-2276
+2026-12-13T05:07:22.5090682Z  * [new branch]          evidence/site-audit-2328 -> origin/evidence/site-audit-2328
+2026-12-13T05:07:22.5091355Z  * [new branch]          evidence/sleeper-actuals-restoration-2236 -> origin/evidence/sleeper-actuals-restoration-2236
+2026-12-13T05:07:22.5092224Z  * [new branch]          evidence/sleeper-combined-ir-2274 -> origin/evidence/sleeper-combined-ir-2274
+2026-12-13T05:07:22.5093120Z  * [new branch]          evidence/sleeper-only-fantasy-results-2234 -> origin/evidence/sleeper-only-fantasy-results-2234
+2026-12-13T05:07:22.5177950Z  * [new branch]          evidence/snap-participation-permissions -> origin/evidence/snap-participation-permissions
+2026-12-13T05:07:22.5179304Z  * [new branch]          evidence/standings-season-history-2296 -> origin/evidence/standings-season-history-2296
+2026-12-13T05:07:22.5179894Z  * [new branch]          evidence/target-status-2326 -> origin/evidence/target-status-2326
+2026-12-13T05:07:22.5180400Z  * [new branch]          evidence/team-assessment-cd400cf -> origin/evidence/team-assessment-cd400cf
+2026-12-13T05:07:22.5180925Z  * [new branch]          evidence/trade-actionable-week-2310 -> origin/evidence/trade-actionable-week-2310
+2026-12-13T05:07:22.5181484Z  * [new branch]          evidence/trade-center-redesign-2279 -> origin/evidence/trade-center-redesign-2279
+2026-12-13T05:07:22.5181978Z  * [new branch]          evidence/trade-decision-2304 -> origin/evidence/trade-decision-2304
+2026-12-13T05:07:22.5182451Z  * [new branch]          evidence/trade-evidence-2291 -> origin/evidence/trade-evidence-2291
+2026-12-13T05:07:22.5182935Z  * [new branch]          evidence/trade-for-walk-away-2286 -> origin/evidence/trade-for-walk-away-2286
+2026-12-13T05:07:22.5183647Z  * [new branch]          evidence/trade-package-2282 -> origin/evidence/trade-package-2282
+2026-12-13T05:07:22.5184077Z  * [new branch]          evidence/trade-reserve-2228 -> origin/evidence/trade-reserve-2228
+2026-12-13T05:07:22.5184551Z  * [new branch]          evidence/trade-search-context-2298 -> origin/evidence/trade-search-context-2298
+2026-12-13T05:07:22.5185305Z  * [new branch]          evidence/trade-shortlist-2288 -> origin/evidence/trade-shortlist-2288
+2026-12-13T05:07:22.5185838Z  * [new branch]          evidence/trade-verdict-explanation-2316 -> origin/evidence/trade-verdict-explanation-2316
+2026-12-13T05:07:22.5186347Z  * [new branch]          evidence/upcoming-byes-2268 -> origin/evidence/upcoming-byes-2268
+2026-12-13T05:07:22.5186780Z  * [new branch]          evidence/upcoming-byes-2269 -> origin/evidence/upcoming-byes-2269
+2026-12-13T05:07:22.5187237Z  * [new branch]          evidence/visual-consistency-2283 -> origin/evidence/visual-consistency-2283
+2026-12-13T05:07:22.5187707Z  * [new branch]          evidence/weekly-actions-2307 -> origin/evidence/weekly-actions-2307
+2026-12-13T05:07:22.5188144Z  * [new branch]          evidence/welcome-demo-2322 -> origin/evidence/welcome-demo-2322
+2026-12-13T05:07:22.5188559Z  * [new branch]          evidence/welcome-demo-2323 -> origin/evidence/welcome-demo-2323
+2026-12-13T05:07:22.5188962Z  * [new branch]          evidence/welcome-demo-2324 -> origin/evidence/welcome-demo-2324
+2026-12-13T05:07:22.5189370Z  * [new branch]          feat/league-redesign-2281 -> origin/feat/league-redesign-2281
+2026-12-13T05:07:22.5189832Z  * [new branch]          feat/league-sync-status-2309 -> origin/feat/league-sync-status-2309
+2026-12-13T05:07:22.5190520Z  * [new branch]          feat/manager-evidence-2294 -> origin/feat/manager-evidence-2294
+2026-12-13T05:07:22.5191169Z  * [new branch]          feat/player-evidence-2289 -> origin/feat/player-evidence-2289
+2026-12-13T05:07:22.5191927Z  * [new branch]          feat/recommended-protections-2245 -> origin/feat/recommended-protections-2245
+2026-12-13T05:07:22.5192559Z  * [new branch]          feat/season-performance-2262 -> origin/feat/season-performance-2262
+2026-12-13T05:07:22.5193168Z  * [new branch]          feat/signed-in-home-2276 -> origin/feat/signed-in-home-2276
+2026-12-13T05:07:22.5193619Z  * [new branch]          feat/trade-actionable-week-2310 -> origin/feat/trade-actionable-week-2310
+2026-12-13T05:07:22.5194099Z  * [new branch]          feat/trade-for-shortlist-2288 -> origin/feat/trade-for-shortlist-2288
+2026-12-13T05:07:22.5194550Z  * [new branch]          feat/trade-for-walk-away-2286 -> origin/feat/trade-for-walk-away-2286
+2026-12-13T05:07:22.5195227Z  * [new branch]          feat/visual-consistency-2283 -> origin/feat/visual-consistency-2283
+2026-12-13T05:07:22.5195706Z  * [new branch]          fix/activation-deferral-2246 -> origin/fix/activation-deferral-2246
+2026-12-13T05:07:22.5196177Z  * [new branch]          fix/customer-acceptance-2253 -> origin/fix/customer-acceptance-2253
+2026-12-13T05:07:22.5196661Z  * [new branch]          fix/customer-launch-cleanup-2321 -> origin/fix/customer-launch-cleanup-2321
+2026-12-13T05:07:22.5197215Z  * [new branch]          fix/resident-refresh-reference-release -> origin/fix/resident-refresh-reference-release
+2026-12-13T05:07:22.5197750Z  * [new branch]          fix/restoration-unused-memory -> origin/fix/restoration-unused-memory
+2026-12-13T05:07:22.5198184Z  * [new branch]          fix/site-acceptance-2329 -> origin/fix/site-acceptance-2329
+2026-12-13T05:07:22.5198567Z  * [new branch]          fix/site-audit-2328     -> origin/fix/site-audit-2328
+2026-12-13T05:07:22.5198998Z  * [new branch]          fix/sleeper-actuals-restoration -> origin/fix/sleeper-actuals-restoration
+2026-12-13T05:07:22.5199473Z  * [new branch]          fix/source-health-history-2257 -> origin/fix/source-health-history-2257
+2026-12-13T05:07:22.5199941Z  * [new branch]          fix/trade-time-market-evidence -> origin/fix/trade-time-market-evidence
+2026-12-13T05:07:22.5200499Z  * [new branch]          fix/v1.21.105-history-decision-continuity -> origin/fix/v1.21.105-history-decision-continuity
+2026-12-13T05:07:22.5201175Z  * [new branch]          fix/v1.21.72-fois-navigation -> origin/fix/v1.21.72-fois-navigation
+2026-12-13T05:07:22.5201692Z  * [new branch]          fix/v1.21.83-fois-flight-source-retention -> origin/fix/v1.21.83-fois-flight-source-retention
+2026-12-13T05:07:22.5202129Z  * [new branch]          main                    -> origin/main
+2026-12-13T05:07:22.5202522Z  * [new branch]          release/2221-actions-publisher -> origin/release/2221-actions-publisher
+2026-12-13T05:07:22.5202982Z  * [new branch]          release/2222-actions-publisher -> origin/release/2222-actions-publisher
+2026-12-13T05:07:22.5203426Z  * [new branch]          release/2223-actions-publisher -> origin/release/2223-actions-publisher
+2026-12-13T05:07:22.5203863Z  * [new branch]          release/2224-actions-publisher -> origin/release/2224-actions-publisher
+2026-12-13T05:07:22.5204308Z  * [new branch]          release/2225-actions-publisher -> origin/release/2225-actions-publisher
+2026-12-13T05:07:22.5204756Z  * [new branch]          release/2226-actions-publisher -> origin/release/2226-actions-publisher
+2026-12-13T05:07:22.5205373Z  * [new branch]          release/2227-actions-publisher -> origin/release/2227-actions-publisher
+2026-12-13T05:07:22.5205823Z  * [new branch]          release/2228-actions-publisher -> origin/release/2228-actions-publisher
+2026-12-13T05:07:22.5206395Z  * [new branch]          release/2229-actions-publisher -> origin/release/2229-actions-publisher
+2026-12-13T05:07:22.5207108Z  * [new branch]          release/2230-actions-publisher -> origin/release/2230-actions-publisher
+2026-12-13T05:07:22.5207846Z  * [new branch]          release/2231-actions-publisher -> origin/release/2231-actions-publisher
+2026-12-13T05:07:22.5208552Z  * [new branch]          release/2232-actions-publisher -> origin/release/2232-actions-publisher
+2026-12-13T05:07:22.5209250Z  * [new branch]          release/2233-actions-publisher -> origin/release/2233-actions-publisher
+2026-12-13T05:07:22.5209944Z  * [new branch]          release/2234-actions-publisher -> origin/release/2234-actions-publisher
+2026-12-13T05:07:22.5210840Z  * [new branch]          release/2235-actions-publisher -> origin/release/2235-actions-publisher
+2026-12-13T05:07:22.5211608Z  * [new branch]          release/2236-actions-publisher -> origin/release/2236-actions-publisher
+2026-12-13T05:07:22.5212335Z  * [new branch]          release/2237-actions-publisher -> origin/release/2237-actions-publisher
+2026-12-13T05:07:22.5213063Z  * [new branch]          release/2238-actions-publisher -> origin/release/2238-actions-publisher
+2026-12-13T05:07:22.5213782Z  * [new branch]          release/2239-actions-publisher -> origin/release/2239-actions-publisher
+2026-12-13T05:07:22.5214519Z  * [new branch]          release/2240-actions-publisher -> origin/release/2240-actions-publisher
+2026-12-13T05:07:22.5215475Z  * [new branch]          release/2241-actions-publisher -> origin/release/2241-actions-publisher
+2026-12-13T05:07:22.5216233Z  * [new branch]          release/2242-actions-publisher -> origin/release/2242-actions-publisher
+2026-12-13T05:07:22.5216949Z  * [new branch]          release/2243-actions-publisher -> origin/release/2243-actions-publisher
+2026-12-13T05:07:22.5217651Z  * [new branch]          release/2244-actions-publisher -> origin/release/2244-actions-publisher
+2026-12-13T05:07:22.5218382Z  * [new branch]          release/2245-actions-publisher -> origin/release/2245-actions-publisher
+2026-12-13T05:07:22.5219122Z  * [new branch]          release/2246-actions-publisher -> origin/release/2246-actions-publisher
+2026-12-13T05:07:22.5219845Z  * [new branch]          release/2247-actions-publisher -> origin/release/2247-actions-publisher
+2026-12-13T05:07:22.5220585Z  * [new branch]          release/2248-actions-publisher -> origin/release/2248-actions-publisher
+2026-12-13T05:07:22.5221295Z  * [new branch]          release/2249-actions-publisher -> origin/release/2249-actions-publisher
+2026-12-13T05:07:22.5222230Z  * [new branch]          release/2250-actions-publisher -> origin/release/2250-actions-publisher
+2026-12-13T05:07:22.5222985Z  * [new branch]          release/2251-actions-publisher -> origin/release/2251-actions-publisher
+2026-12-13T05:07:22.5223714Z  * [new branch]          release/2252-actions-publisher -> origin/release/2252-actions-publisher
+2026-12-13T05:07:22.5224434Z  * [new branch]          release/2253-actions-publisher -> origin/release/2253-actions-publisher
+2026-12-13T05:07:22.5225360Z  * [new branch]          release/2254-actions-publisher -> origin/release/2254-actions-publisher
+2026-12-13T05:07:22.5226073Z  * [new branch]          release/2255-actions-publisher -> origin/release/2255-actions-publisher
+2026-12-13T05:07:22.5226830Z  * [new branch]          release/2256-actions-publisher -> origin/release/2256-actions-publisher
+2026-12-13T05:07:22.5227718Z  * [new branch]          release/2257-actions-publisher -> origin/release/2257-actions-publisher
+2026-12-13T05:07:22.5228183Z  * [new branch]          release/2258-actions-publisher -> origin/release/2258-actions-publisher
+2026-12-13T05:07:22.5228622Z  * [new branch]          release/2259-actions-publisher -> origin/release/2259-actions-publisher
+2026-12-13T05:07:22.5229067Z  * [new branch]          release/2260-actions-publisher -> origin/release/2260-actions-publisher
+2026-12-13T05:07:22.5229518Z  * [new branch]          release/2261-actions-publisher -> origin/release/2261-actions-publisher
+2026-12-13T05:07:22.5229951Z  * [new branch]          release/2262-actions-publisher -> origin/release/2262-actions-publisher
+2026-12-13T05:07:22.5230382Z  * [new branch]          release/2263-actions-publisher -> origin/release/2263-actions-publisher
+2026-12-13T05:07:22.5230816Z  * [new branch]          release/2264-actions-publisher -> origin/release/2264-actions-publisher
+2026-12-13T05:07:22.5231243Z  * [new branch]          release/2265-actions-publisher -> origin/release/2265-actions-publisher
+2026-12-13T05:07:22.5231688Z  * [new branch]          release/2266-actions-publisher -> origin/release/2266-actions-publisher
+2026-12-13T05:07:22.5232274Z  * [new branch]          release/2267-actions-publisher -> origin/release/2267-actions-publisher
+2026-12-13T05:07:22.5232738Z  * [new branch]          release/2268-actions-publisher -> origin/release/2268-actions-publisher
+2026-12-13T05:07:22.5233177Z  * [new branch]          release/2269-actions-publisher -> origin/release/2269-actions-publisher
+2026-12-13T05:07:22.5233621Z  * [new branch]          release/2270-actions-publisher -> origin/release/2270-actions-publisher
+2026-12-13T05:07:22.5234065Z  * [new branch]          release/2271-actions-publisher -> origin/release/2271-actions-publisher
+2026-12-13T05:07:22.5234494Z  * [new branch]          release/2272-actions-publisher -> origin/release/2272-actions-publisher
+2026-12-13T05:07:22.5235119Z  * [new branch]          release/2273-actions-publisher -> origin/release/2273-actions-publisher
+2026-12-13T05:07:22.5235576Z  * [new branch]          release/2274-actions-publisher -> origin/release/2274-actions-publisher
+2026-12-13T05:07:22.5236018Z  * [new branch]          release/2275-actions-publisher -> origin/release/2275-actions-publisher
+2026-12-13T05:07:22.5236508Z  * [new branch]          release/2276-actions-publisher -> origin/release/2276-actions-publisher
+2026-12-13T05:07:22.5237389Z  * [new branch]          release/2277-actions-publisher -> origin/release/2277-actions-publisher
+2026-12-13T05:07:22.5238092Z  * [new branch]          release/2278-actions-publisher -> origin/release/2278-actions-publisher
+2026-12-13T05:07:22.5238797Z  * [new branch]          release/2279-actions-publisher -> origin/release/2279-actions-publisher
+2026-12-13T05:07:22.5239407Z  * [new branch]          release/2280-actions-publisher -> origin/release/2280-actions-publisher
+2026-12-13T05:07:22.5239888Z  * [new branch]          release/2281-actions-publisher -> origin/release/2281-actions-publisher
+2026-12-13T05:07:22.5240323Z  * [new branch]          release/2282-actions-publisher -> origin/release/2282-actions-publisher
+2026-12-13T05:07:22.5240962Z  * [new branch]          release/2283-actions-publisher -> origin/release/2283-actions-publisher
+2026-12-13T05:07:22.5241401Z  * [new branch]          release/2284-actions-publisher -> origin/release/2284-actions-publisher
+2026-12-13T05:07:22.5241840Z  * [new branch]          release/2285-actions-publisher -> origin/release/2285-actions-publisher
+2026-12-13T05:07:22.5242274Z  * [new branch]          release/2286-actions-publisher -> origin/release/2286-actions-publisher
+2026-12-13T05:07:22.5242713Z  * [new branch]          release/2287-actions-publisher -> origin/release/2287-actions-publisher
+2026-12-13T05:07:22.5243146Z  * [new branch]          release/2288-actions-publisher -> origin/release/2288-actions-publisher
+2026-12-13T05:07:22.5243592Z  * [new branch]          release/2289-actions-publisher -> origin/release/2289-actions-publisher
+2026-12-13T05:07:22.5244038Z  * [new branch]          release/2290-actions-publisher -> origin/release/2290-actions-publisher
+2026-12-13T05:07:22.5244480Z  * [new branch]          release/2291-actions-publisher -> origin/release/2291-actions-publisher
+2026-12-13T05:07:22.5245088Z  * [new branch]          release/2292-actions-publisher -> origin/release/2292-actions-publisher
+2026-12-13T05:07:22.5245549Z  * [new branch]          release/2293-actions-publisher -> origin/release/2293-actions-publisher
+2026-12-13T05:07:22.5245992Z  * [new branch]          release/2294-actions-publisher -> origin/release/2294-actions-publisher
+2026-12-13T05:07:22.5246433Z  * [new branch]          release/2295-actions-publisher -> origin/release/2295-actions-publisher
+2026-12-13T05:07:22.5246866Z  * [new branch]          release/2296-actions-publisher -> origin/release/2296-actions-publisher
+2026-12-13T05:07:22.5247303Z  * [new branch]          release/2297-actions-publisher -> origin/release/2297-actions-publisher
+2026-12-13T05:07:22.5247761Z  * [new branch]          release/2298-actions-publisher -> origin/release/2298-actions-publisher
+2026-12-13T05:07:22.5248206Z  * [new branch]          release/2299-actions-publisher -> origin/release/2299-actions-publisher
+2026-12-13T05:07:22.5248780Z  * [new branch]          release/2300-actions-publisher -> origin/release/2300-actions-publisher
+2026-12-13T05:07:22.5249222Z  * [new branch]          release/2301-actions-publisher -> origin/release/2301-actions-publisher
+2026-12-13T05:07:22.5249858Z  * [new branch]          release/2302-actions-publisher -> origin/release/2302-actions-publisher
+2026-12-13T05:07:22.5250305Z  * [new branch]          release/2303-actions-publisher -> origin/release/2303-actions-publisher
+2026-12-13T05:07:22.5250746Z  * [new branch]          release/2304-actions-publisher -> origin/release/2304-actions-publisher
+2026-12-13T05:07:22.5251185Z  * [new branch]          release/2305-actions-publisher -> origin/release/2305-actions-publisher
+2026-12-13T05:07:22.5251645Z  * [new branch]          release/2306-actions-publisher -> origin/release/2306-actions-publisher
+2026-12-13T05:07:22.5252094Z  * [new branch]          release/2307-actions-publisher -> origin/release/2307-actions-publisher
+2026-12-13T05:07:22.5252534Z  * [new branch]          release/2308-actions-publisher -> origin/release/2308-actions-publisher
+2026-12-13T05:07:22.5252970Z  * [new branch]          release/2309-actions-publisher -> origin/release/2309-actions-publisher
+2026-12-13T05:07:22.5253409Z  * [new branch]          release/2310-actions-publisher -> origin/release/2310-actions-publisher
+2026-12-13T05:07:22.5253838Z  * [new branch]          release/2311-actions-publisher -> origin/release/2311-actions-publisher
+2026-12-13T05:07:22.5254270Z  * [new branch]          release/2312-actions-publisher -> origin/release/2312-actions-publisher
+2026-12-13T05:07:22.5254707Z  * [new branch]          release/2313-actions-publisher -> origin/release/2313-actions-publisher
+2026-12-13T05:07:22.5255287Z  * [new branch]          release/2314-actions-publisher -> origin/release/2314-actions-publisher
+2026-12-13T05:07:22.5255841Z  * [new branch]          release/2315-actions-publisher -> origin/release/2315-actions-publisher
+2026-12-13T05:07:22.5256279Z  * [new branch]          release/2316-actions-publisher -> origin/release/2316-actions-publisher
+2026-12-13T05:07:22.5256712Z  * [new branch]          release/2317-actions-publisher -> origin/release/2317-actions-publisher
+2026-12-13T05:07:22.5257144Z  * [new branch]          release/2318-actions-publisher -> origin/release/2318-actions-publisher
+2026-12-13T05:07:22.5257574Z  * [new branch]          release/2319-actions-publisher -> origin/release/2319-actions-publisher
+2026-12-13T05:07:22.5258019Z  * [new branch]          release/2320-actions-publisher -> origin/release/2320-actions-publisher
+2026-12-13T05:07:22.5258450Z  * [new branch]          release/2321-actions-publisher -> origin/release/2321-actions-publisher
+2026-12-13T05:07:22.5258880Z  * [new branch]          release/2322-actions-publisher -> origin/release/2322-actions-publisher
+2026-12-13T05:07:22.5259329Z  * [new branch]          release/2323-actions-publisher -> origin/release/2323-actions-publisher
+2026-12-13T05:07:22.5259775Z  * [new branch]          release/2324-actions-publisher -> origin/release/2324-actions-publisher
+2026-12-13T05:07:22.5260208Z  * [new branch]          release/2325-actions-publisher -> origin/release/2325-actions-publisher
+2026-12-13T05:07:22.5260646Z  * [new branch]          release/2326-actions-publisher -> origin/release/2326-actions-publisher
+2026-12-13T05:07:22.5261091Z  * [new branch]          release/2327-actions-publisher -> origin/release/2327-actions-publisher
+2026-12-13T05:07:22.5261525Z  * [new branch]          release/2328-actions-publisher -> origin/release/2328-actions-publisher
+2026-12-13T05:07:22.5261959Z  * [new branch]          release/2329-actions-publisher -> origin/release/2329-actions-publisher
+2026-12-13T05:07:22.5262422Z  * [new branch]          tooling/cloud-validation-polish -> origin/tooling/cloud-validation-polish
+2026-12-13T05:07:22.5262910Z  * [new branch]          validation/2221-focused-resources -> origin/validation/2221-focused-resources
+2026-12-13T05:07:22.5263292Z  * [new tag]             v0.9.4                  -> v0.9.4
+2026-12-13T05:07:22.5263659Z  * [new tag]             v0.9.5                  -> v0.9.5
+2026-12-13T05:07:22.5263921Z  * [new tag]             v0.9.6                  -> v0.9.6
+2026-12-13T05:07:22.5264170Z  * [new tag]             v0.9.7                  -> v0.9.7
+2026-12-13T05:07:22.5264417Z  * [new tag]             v0.9.8                  -> v0.9.8
+2026-12-13T05:07:22.5264658Z  * [new tag]             v0.9.9                  -> v0.9.9
+2026-12-13T05:07:22.5265080Z  * [new tag]             v1.0.0                  -> v1.0.0
+2026-12-13T05:07:22.5265368Z  * [new tag]             v1.1.0                  -> v1.1.0
+2026-12-13T05:07:22.5265628Z  * [new tag]             v1.10.0                 -> v1.10.0
+2026-12-13T05:07:22.5265883Z  * [new tag]             v1.10.1                 -> v1.10.1
+2026-12-13T05:07:22.5266277Z  * [new tag]             v1.10.10                -> v1.10.10
+2026-12-13T05:07:22.5266607Z  * [new tag]             v1.10.11                -> v1.10.11
+2026-12-13T05:07:22.5266874Z  * [new tag]             v1.10.12                -> v1.10.12
+2026-12-13T05:07:22.5267129Z  * [new tag]             v1.10.13                -> v1.10.13
+2026-12-13T05:07:22.5267380Z  * [new tag]             v1.10.14                -> v1.10.14
+2026-12-13T05:07:22.5267633Z  * [new tag]             v1.10.15                -> v1.10.15
+2026-12-13T05:07:22.5267883Z  * [new tag]             v1.10.16                -> v1.10.16
+2026-12-13T05:07:22.5268135Z  * [new tag]             v1.10.17                -> v1.10.17
+2026-12-13T05:07:22.5268386Z  * [new tag]             v1.10.18                -> v1.10.18
+2026-12-13T05:07:22.5268642Z  * [new tag]             v1.10.19                -> v1.10.19
+2026-12-13T05:07:22.5268894Z  * [new tag]             v1.10.2                 -> v1.10.2
+2026-12-13T05:07:22.5269148Z  * [new tag]             v1.10.20                -> v1.10.20
+2026-12-13T05:07:22.5269527Z  * [new tag]             v1.10.21                -> v1.10.21
+2026-12-13T05:07:22.5269785Z  * [new tag]             v1.10.22                -> v1.10.22
+2026-12-13T05:07:22.5270049Z  * [new tag]             v1.10.23                -> v1.10.23
+2026-12-13T05:07:22.5270300Z  * [new tag]             v1.10.24                -> v1.10.24
+2026-12-13T05:07:22.5270553Z  * [new tag]             v1.10.25                -> v1.10.25
+2026-12-13T05:07:22.5270808Z  * [new tag]             v1.10.26                -> v1.10.26
+2026-12-13T05:07:22.5271063Z  * [new tag]             v1.10.27                -> v1.10.27
+2026-12-13T05:07:22.5271309Z  * [new tag]             v1.10.28                -> v1.10.28
+2026-12-13T05:07:22.5271561Z  * [new tag]             v1.10.29                -> v1.10.29
+2026-12-13T05:07:22.5271811Z  * [new tag]             v1.10.3                 -> v1.10.3
+2026-12-13T05:07:22.5272065Z  * [new tag]             v1.10.30                -> v1.10.30
+2026-12-13T05:07:22.5272333Z  * [new tag]             v1.10.31                -> v1.10.31
+2026-12-13T05:07:22.5272581Z  * [new tag]             v1.10.32                -> v1.10.32
+2026-12-13T05:07:22.5272836Z  * [new tag]             v1.10.33                -> v1.10.33
+2026-12-13T05:07:22.5273089Z  * [new tag]             v1.10.34                -> v1.10.34
+2026-12-13T05:07:22.5273347Z  * [new tag]             v1.10.35                -> v1.10.35
+2026-12-13T05:07:22.5273596Z  * [new tag]             v1.10.36                -> v1.10.36
+2026-12-13T05:07:22.5273846Z  * [new tag]             v1.10.37                -> v1.10.37
+2026-12-13T05:07:22.5274095Z  * [new tag]             v1.10.38                -> v1.10.38
+2026-12-13T05:07:22.5274340Z  * [new tag]             v1.10.39                -> v1.10.39
+2026-12-13T05:07:22.5274588Z  * [new tag]             v1.10.4                 -> v1.10.4
+2026-12-13T05:07:22.5274974Z  * [new tag]             v1.10.40                -> v1.10.40
+2026-12-13T05:07:22.5275305Z  * [new tag]             v1.10.41                -> v1.10.41
+2026-12-13T05:07:22.5275581Z  * [new tag]             v1.10.42                -> v1.10.42
+2026-12-13T05:07:22.5276023Z  * [new tag]             v1.10.43                -> v1.10.43
+2026-12-13T05:07:22.5276286Z  * [new tag]             v1.10.44                -> v1.10.44
+2026-12-13T05:07:22.5276543Z  * [new tag]             v1.10.45                -> v1.10.45
+2026-12-13T05:07:22.5276795Z  * [new tag]             v1.10.46                -> v1.10.46
+2026-12-13T05:07:22.5277043Z  * [new tag]             v1.10.47                -> v1.10.47
+2026-12-13T05:07:22.5277291Z  * [new tag]             v1.10.48                -> v1.10.48
+2026-12-13T05:07:22.5277541Z  * [new tag]             v1.10.49                -> v1.10.49
+2026-12-13T05:07:22.5277792Z  * [new tag]             v1.10.5                 -> v1.10.5
+2026-12-13T05:07:22.5278052Z  * [new tag]             v1.10.50                -> v1.10.50
+2026-12-13T05:07:22.5278307Z  * [new tag]             v1.10.51                -> v1.10.51
+2026-12-13T05:07:22.5278565Z  * [new tag]             v1.10.52                -> v1.10.52
+2026-12-13T05:07:22.5278815Z  * [new tag]             v1.10.53                -> v1.10.53
+2026-12-13T05:07:22.5279071Z  * [new tag]             v1.10.54                -> v1.10.54
+2026-12-13T05:07:22.5279324Z  * [new tag]             v1.10.55                -> v1.10.55
+2026-12-13T05:07:22.5279575Z  * [new tag]             v1.10.56                -> v1.10.56
+2026-12-13T05:07:22.5279822Z  * [new tag]             v1.10.57                -> v1.10.57
+2026-12-13T05:07:22.5280083Z  * [new tag]             v1.10.58                -> v1.10.58
+2026-12-13T05:07:22.5280334Z  * [new tag]             v1.10.59                -> v1.10.59
+2026-12-13T05:07:22.5280581Z  * [new tag]             v1.10.6                 -> v1.10.6
+2026-12-13T05:07:22.5280831Z  * [new tag]             v1.10.60                -> v1.10.60
+2026-12-13T05:07:22.5281093Z  * [new tag]             v1.10.61                -> v1.10.61
+2026-12-13T05:07:22.5281471Z  * [new tag]             v1.10.62                -> v1.10.62
+2026-12-13T05:07:22.5281725Z  * [new tag]             v1.10.63                -> v1.10.63
+2026-12-13T05:07:22.5281981Z  * [new tag]             v1.10.64                -> v1.10.64
+2026-12-13T05:07:22.5282237Z  * [new tag]             v1.10.65                -> v1.10.65
+2026-12-13T05:07:22.5282498Z  * [new tag]             v1.10.66                -> v1.10.66
+2026-12-13T05:07:22.5282755Z  * [new tag]             v1.10.67                -> v1.10.67
+2026-12-13T05:07:22.5283006Z  * [new tag]             v1.10.68                -> v1.10.68
+2026-12-13T05:07:22.5283257Z  * [new tag]             v1.10.69                -> v1.10.69
+2026-12-13T05:07:22.5283514Z  * [new tag]             v1.10.7                 -> v1.10.7
+2026-12-13T05:07:22.5283766Z  * [new tag]             v1.10.70                -> v1.10.70
+2026-12-13T05:07:22.5284019Z  * [new tag]             v1.10.71                -> v1.10.71
+2026-12-13T05:07:22.5284265Z  * [new tag]             v1.10.8                 -> v1.10.8
+2026-12-13T05:07:22.5284519Z  * [new tag]             v1.10.9                 -> v1.10.9
+2026-12-13T05:07:22.5284775Z  * [new tag]             v1.12.0                 -> v1.12.0
+2026-12-13T05:07:22.5285165Z  * [new tag]             v1.12.1                 -> v1.12.1
+2026-12-13T05:07:22.5285414Z  * [new tag]             v1.12.2                 -> v1.12.2
+2026-12-13T05:07:22.5285664Z  * [new tag]             v1.12.3                 -> v1.12.3
+2026-12-13T05:07:22.5285913Z  * [new tag]             v1.12.4                 -> v1.12.4
+2026-12-13T05:07:22.5286157Z  * [new tag]             v1.12.5                 -> v1.12.5
+2026-12-13T05:07:22.5286412Z  * [new tag]             v1.12.6                 -> v1.12.6
+2026-12-13T05:07:22.5286659Z  * [new tag]             v1.12.7                 -> v1.12.7
+2026-12-13T05:07:22.5286924Z  * [new tag]             v1.12.8                 -> v1.12.8
+2026-12-13T05:07:22.5287170Z  * [new tag]             v1.12.9                 -> v1.12.9
+2026-12-13T05:07:22.5287423Z  * [new tag]             v1.13.0                 -> v1.13.0
+2026-12-13T05:07:22.5287672Z  * [new tag]             v1.13.1                 -> v1.13.1
+2026-12-13T05:07:22.5288032Z  * [new tag]             v1.13.2                 -> v1.13.2
+2026-12-13T05:07:22.5288283Z  * [new tag]             v1.13.3                 -> v1.13.3
+2026-12-13T05:07:22.5288538Z  * [new tag]             v1.13.4                 -> v1.13.4
+2026-12-13T05:07:22.5288785Z  * [new tag]             v1.13.5                 -> v1.13.5
+2026-12-13T05:07:22.5289038Z  * [new tag]             v1.13.6                 -> v1.13.6
+2026-12-13T05:07:22.5289287Z  * [new tag]             v1.13.7                 -> v1.13.7
+2026-12-13T05:07:22.5289531Z  * [new tag]             v1.14.0                 -> v1.14.0
+2026-12-13T05:07:22.5289774Z  * [new tag]             v1.14.1                 -> v1.14.1
+2026-12-13T05:07:22.5290021Z  * [new tag]             v1.15.0                 -> v1.15.0
+2026-12-13T05:07:22.5290267Z  * [new tag]             v1.15.1                 -> v1.15.1
+2026-12-13T05:07:22.5290519Z  * [new tag]             v1.16.0                 -> v1.16.0
+2026-12-13T05:07:22.5290766Z  * [new tag]             v1.16.1                 -> v1.16.1
+2026-12-13T05:07:22.5291019Z  * [new tag]             v1.17.0                 -> v1.17.0
+2026-12-13T05:07:22.5291273Z  * [new tag]             v1.17.1                 -> v1.17.1
+2026-12-13T05:07:22.5291520Z  * [new tag]             v1.17.2                 -> v1.17.2
+2026-12-13T05:07:22.5291767Z  * [new tag]             v1.18.0                 -> v1.18.0
+2026-12-13T05:07:22.5292014Z  * [new tag]             v1.18.1                 -> v1.18.1
+2026-12-13T05:07:22.5292263Z  * [new tag]             v1.19.0                 -> v1.19.0
+2026-12-13T05:07:22.5292514Z  * [new tag]             v1.19.1                 -> v1.19.1
+2026-12-13T05:07:22.5292768Z  * [new tag]             v1.2.0                  -> v1.2.0
+2026-12-13T05:07:22.5293018Z  * [new tag]             v1.20.0                 -> v1.20.0
+2026-12-13T05:07:22.5293426Z  * [new tag]             v1.21.0                 -> v1.21.0
+2026-12-13T05:07:22.5293676Z  * [new tag]             v1.21.1                 -> v1.21.1
+2026-12-13T05:07:22.5293932Z  * [new tag]             v1.21.10                -> v1.21.10
+2026-12-13T05:07:22.5294199Z  * [new tag]             v1.21.100               -> v1.21.100
+2026-12-13T05:07:22.5294461Z  * [new tag]             v1.21.101               -> v1.21.101
+2026-12-13T05:07:22.5294716Z  * [new tag]             v1.21.102               -> v1.21.102
+2026-12-13T05:07:22.5295170Z  * [new tag]             v1.21.103               -> v1.21.103
+2026-12-13T05:07:22.5295436Z  * [new tag]             v1.21.104               -> v1.21.104
+2026-12-13T05:07:22.5295695Z  * [new tag]             v1.21.105               -> v1.21.105
+2026-12-13T05:07:22.5295951Z  * [new tag]             v1.21.106               -> v1.21.106
+2026-12-13T05:07:22.5296207Z  * [new tag]             v1.21.107               -> v1.21.107
+2026-12-13T05:07:22.5296456Z  * [new tag]             v1.21.108               -> v1.21.108
+2026-12-13T05:07:22.5296719Z  * [new tag]             v1.21.109               -> v1.21.109
+2026-12-13T05:07:22.5296975Z  * [new tag]             v1.21.11                -> v1.21.11
+2026-12-13T05:07:22.5297225Z  * [new tag]             v1.21.110               -> v1.21.110
+2026-12-13T05:07:22.5297475Z  * [new tag]             v1.21.111               -> v1.21.111
+2026-12-13T05:07:22.5297724Z  * [new tag]             v1.21.112               -> v1.21.112
+2026-12-13T05:07:22.5297986Z  * [new tag]             v1.21.113               -> v1.21.113
+2026-12-13T05:07:22.5298240Z  * [new tag]             v1.21.114               -> v1.21.114
+2026-12-13T05:07:22.5298490Z  * [new tag]             v1.21.12                -> v1.21.12
+2026-12-13T05:07:22.5298745Z  * [new tag]             v1.21.13                -> v1.21.13
+2026-12-13T05:07:22.5298998Z  * [new tag]             v1.21.14                -> v1.21.14
+2026-12-13T05:07:22.5299247Z  * [new tag]             v1.21.15                -> v1.21.15
+2026-12-13T05:07:22.5299503Z  * [new tag]             v1.21.16                -> v1.21.16
+2026-12-13T05:07:22.5299757Z  * [new tag]             v1.21.17                -> v1.21.17
+2026-12-13T05:07:22.5300118Z  * [new tag]             v1.21.18                -> v1.21.18
+2026-12-13T05:07:22.5300619Z  * [new tag]             v1.21.19                -> v1.21.19
+2026-12-13T05:07:22.5300875Z  * [new tag]             v1.21.2                 -> v1.21.2
+2026-12-13T05:07:22.5301127Z  * [new tag]             v1.21.20                -> v1.21.20
+2026-12-13T05:07:22.5301375Z  * [new tag]             v1.21.21                -> v1.21.21
+2026-12-13T05:07:22.5301619Z  * [new tag]             v1.21.22                -> v1.21.22
+2026-12-13T05:07:22.5301872Z  * [new tag]             v1.21.23                -> v1.21.23
+2026-12-13T05:07:22.5302121Z  * [new tag]             v1.21.24                -> v1.21.24
+2026-12-13T05:07:22.5302378Z  * [new tag]             v1.21.25                -> v1.21.25
+2026-12-13T05:07:22.5302642Z  * [new tag]             v1.21.26                -> v1.21.26
+2026-12-13T05:07:22.5302894Z  * [new tag]             v1.21.27                -> v1.21.27
+2026-12-13T05:07:22.5303147Z  * [new tag]             v1.21.28                -> v1.21.28
+2026-12-13T05:07:22.5303395Z  * [new tag]             v1.21.29                -> v1.21.29
+2026-12-13T05:07:22.5303651Z  * [new tag]             v1.21.3                 -> v1.21.3
+2026-12-13T05:07:22.5303899Z  * [new tag]             v1.21.30                -> v1.21.30
+2026-12-13T05:07:22.5304152Z  * [new tag]             v1.21.31                -> v1.21.31
+2026-12-13T05:07:22.5304400Z  * [new tag]             v1.21.32                -> v1.21.32
+2026-12-13T05:07:22.5304651Z  * [new tag]             v1.21.33                -> v1.21.33
+2026-12-13T05:07:22.5305055Z  * [new tag]             v1.21.34                -> v1.21.34
+2026-12-13T05:07:22.5305310Z  * [new tag]             v1.21.35                -> v1.21.35
+2026-12-13T05:07:22.5305562Z  * [new tag]             v1.21.36                -> v1.21.36
+2026-12-13T05:07:22.5305935Z  * [new tag]             v1.21.37                -> v1.21.37
+2026-12-13T05:07:22.5306184Z  * [new tag]             v1.21.38                -> v1.21.38
+2026-12-13T05:07:22.5306449Z  * [new tag]             v1.21.39                -> v1.21.39
+2026-12-13T05:07:22.5306807Z  * [new tag]             v1.21.4                 -> v1.21.4
+2026-12-13T05:07:22.5307133Z  * [new tag]             v1.21.40                -> v1.21.40
+2026-12-13T05:07:22.5307398Z  * [new tag]             v1.21.41                -> v1.21.41
+2026-12-13T05:07:22.5307663Z  * [new tag]             v1.21.42                -> v1.21.42
+2026-12-13T05:07:22.5307913Z  * [new tag]             v1.21.43                -> v1.21.43
+2026-12-13T05:07:22.5308181Z  * [new tag]             v1.21.44                -> v1.21.44
+2026-12-13T05:07:22.5308428Z  * [new tag]             v1.21.45                -> v1.21.45
+2026-12-13T05:07:22.5308676Z  * [new tag]             v1.21.46                -> v1.21.46
+2026-12-13T05:07:22.5308934Z  * [new tag]             v1.21.47                -> v1.21.47
+2026-12-13T05:07:22.5309185Z  * [new tag]             v1.21.48                -> v1.21.48
+2026-12-13T05:07:22.5309440Z  * [new tag]             v1.21.49                -> v1.21.49
+2026-12-13T05:07:22.5309694Z  * [new tag]             v1.21.5                 -> v1.21.5
+2026-12-13T05:07:22.5309939Z  * [new tag]             v1.21.50                -> v1.21.50
+2026-12-13T05:07:22.5310187Z  * [new tag]             v1.21.51                -> v1.21.51
+2026-12-13T05:07:22.5310436Z  * [new tag]             v1.21.52                -> v1.21.52
+2026-12-13T05:07:22.5310686Z  * [new tag]             v1.21.53                -> v1.21.53
+2026-12-13T05:07:22.5310929Z  * [new tag]             v1.21.54                -> v1.21.54
+2026-12-13T05:07:22.5311176Z  * [new tag]             v1.21.55                -> v1.21.55
+2026-12-13T05:07:22.5311423Z  * [new tag]             v1.21.56                -> v1.21.56
+2026-12-13T05:07:22.5311681Z  * [new tag]             v1.21.57                -> v1.21.57
+2026-12-13T05:07:22.5311937Z  * [new tag]             v1.21.58                -> v1.21.58
+2026-12-13T05:07:22.5312300Z  * [new tag]             v1.21.59                -> v1.21.59
+2026-12-13T05:07:22.5312558Z  * [new tag]             v1.21.6                 -> v1.21.6
+2026-12-13T05:07:22.5312816Z  * [new tag]             v1.21.60                -> v1.21.60
+2026-12-13T05:07:22.5313071Z  * [new tag]             v1.21.61                -> v1.21.61
+2026-12-13T05:07:22.5313319Z  * [new tag]             v1.21.62                -> v1.21.62
+2026-12-13T05:07:22.5313569Z  * [new tag]             v1.21.63                -> v1.21.63
+2026-12-13T05:07:22.5313818Z  * [new tag]             v1.21.64                -> v1.21.64
+2026-12-13T05:07:22.5314076Z  * [new tag]             v1.21.65                -> v1.21.65
+2026-12-13T05:07:22.5314325Z  * [new tag]             v1.21.66                -> v1.21.66
+2026-12-13T05:07:22.5314573Z  * [new tag]             v1.21.67                -> v1.21.67
+2026-12-13T05:07:22.5314952Z  * [new tag]             v1.21.68                -> v1.21.68
+2026-12-13T05:07:22.5315318Z  * [new tag]             v1.21.69                -> v1.21.69
+2026-12-13T05:07:22.5315640Z  * [new tag]             v1.21.7                 -> v1.21.7
+2026-12-13T05:07:22.5315890Z  * [new tag]             v1.21.70                -> v1.21.70
+2026-12-13T05:07:22.5316139Z  * [new tag]             v1.21.71                -> v1.21.71
+2026-12-13T05:07:22.5316386Z  * [new tag]             v1.21.72                -> v1.21.72
+2026-12-13T05:07:22.5316639Z  * [new tag]             v1.21.73                -> v1.21.73
+2026-12-13T05:07:22.5316890Z  * [new tag]             v1.21.74                -> v1.21.74
+2026-12-13T05:07:22.5317187Z  * [new tag]             v1.21.75                -> v1.21.75
+2026-12-13T05:07:22.5317442Z  * [new tag]             v1.21.76                -> v1.21.76
+2026-12-13T05:07:22.5317692Z  * [new tag]             v1.21.77                -> v1.21.77
+2026-12-13T05:07:22.5318085Z  * [new tag]             v1.21.78                -> v1.21.78
+2026-12-13T05:07:22.5318336Z  * [new tag]             v1.21.79                -> v1.21.79
+2026-12-13T05:07:22.5318606Z  * [new tag]             v1.21.8                 -> v1.21.8
+2026-12-13T05:07:22.5318880Z  * [new tag]             v1.21.80                -> v1.21.80
+2026-12-13T05:07:22.5319135Z  * [new tag]             v1.21.81                -> v1.21.81
+2026-12-13T05:07:22.5319385Z  * [new tag]             v1.21.82                -> v1.21.82
+2026-12-13T05:07:22.5319635Z  * [new tag]             v1.21.83                -> v1.21.83
+2026-12-13T05:07:22.5319885Z  * [new tag]             v1.21.84                -> v1.21.84
+2026-12-13T05:07:22.5320135Z  * [new tag]             v1.21.85                -> v1.21.85
+2026-12-13T05:07:22.5320385Z  * [new tag]             v1.21.86                -> v1.21.86
+2026-12-13T05:07:22.5320636Z  * [new tag]             v1.21.87                -> v1.21.87
+2026-12-13T05:07:22.5320886Z  * [new tag]             v1.21.88                -> v1.21.88
+2026-12-13T05:07:22.5321147Z  * [new tag]             v1.21.89                -> v1.21.89
+2026-12-13T05:07:22.5321401Z  * [new tag]             v1.21.9                 -> v1.21.9
+2026-12-13T05:07:22.5321655Z  * [new tag]             v1.21.90                -> v1.21.90
+2026-12-13T05:07:22.5321904Z  * [new tag]             v1.21.91                -> v1.21.91
+2026-12-13T05:07:22.5322150Z  * [new tag]             v1.21.92                -> v1.21.92
+2026-12-13T05:07:22.5322402Z  * [new tag]             v1.21.93                -> v1.21.93
+2026-12-13T05:07:22.5322650Z  * [new tag]             v1.21.94                -> v1.21.94
+2026-12-13T05:07:22.5322897Z  * [new tag]             v1.21.95                -> v1.21.95
+2026-12-13T05:07:22.5323146Z  * [new tag]             v1.21.96                -> v1.21.96
+2026-12-13T05:07:22.5323404Z  * [new tag]             v1.21.97                -> v1.21.97
+2026-12-13T05:07:22.5323652Z  * [new tag]             v1.21.98                -> v1.21.98
+2026-12-13T05:07:22.5323906Z  * [new tag]             v1.21.99                -> v1.21.99
+2026-12-13T05:07:22.5324154Z  * [new tag]             v1.22.0                 -> v1.22.0
+2026-12-13T05:07:22.5324499Z  * [new tag]             v1.22.1                 -> v1.22.1
+2026-12-13T05:07:22.5324752Z  * [new tag]             v1.22.10                -> v1.22.10
+2026-12-13T05:07:22.5325171Z  * [new tag]             v1.22.100               -> v1.22.100
+2026-12-13T05:07:22.5325435Z  * [new tag]             v1.22.101               -> v1.22.101
+2026-12-13T05:07:22.5325698Z  * [new tag]             v1.22.102               -> v1.22.102
+2026-12-13T05:07:22.5325952Z  * [new tag]             v1.22.103               -> v1.22.103
+2026-12-13T05:07:22.5326204Z  * [new tag]             v1.22.104               -> v1.22.104
+2026-12-13T05:07:22.5326456Z  * [new tag]             v1.22.105               -> v1.22.105
+2026-12-13T05:07:22.5326714Z  * [new tag]             v1.22.106               -> v1.22.106
+2026-12-13T05:07:22.5326977Z  * [new tag]             v1.22.107               -> v1.22.107
+2026-12-13T05:07:22.5327230Z  * [new tag]             v1.22.108               -> v1.22.108
+2026-12-13T05:07:22.5327491Z  * [new tag]             v1.22.109               -> v1.22.109
+2026-12-13T05:07:22.5327742Z  * [new tag]             v1.22.11                -> v1.22.11
+2026-12-13T05:07:22.5328003Z  * [new tag]             v1.22.110               -> v1.22.110
+2026-12-13T05:07:22.5328250Z  * [new tag]             v1.22.111               -> v1.22.111
+2026-12-13T05:07:22.5328506Z  * [new tag]             v1.22.112               -> v1.22.112
+2026-12-13T05:07:22.5328757Z  * [new tag]             v1.22.113               -> v1.22.113
+2026-12-13T05:07:22.5329012Z  * [new tag]             v1.22.12                -> v1.22.12
+2026-12-13T05:07:22.5329265Z  * [new tag]             v1.22.13                -> v1.22.13
+2026-12-13T05:07:22.5329508Z  * [new tag]             v1.22.14                -> v1.22.14
+2026-12-13T05:07:22.5329762Z  * [new tag]             v1.22.15                -> v1.22.15
+2026-12-13T05:07:22.5330131Z  * [new tag]             v1.22.16                -> v1.22.16
+2026-12-13T05:07:22.5330388Z  * [new tag]             v1.22.17                -> v1.22.17
+2026-12-13T05:07:22.5330641Z  * [new tag]             v1.22.18                -> v1.22.18
+2026-12-13T05:07:22.5330893Z  * [new tag]             v1.22.19                -> v1.22.19
+2026-12-13T05:07:22.5331143Z  * [new tag]             v1.22.2                 -> v1.22.2
+2026-12-13T05:07:22.5331396Z  * [new tag]             v1.22.20                -> v1.22.20
+2026-12-13T05:07:22.5331650Z  * [new tag]             v1.22.21                -> v1.22.21
+2026-12-13T05:07:22.5331896Z  * [new tag]             v1.22.22                -> v1.22.22
+2026-12-13T05:07:22.5332145Z  * [new tag]             v1.22.23                -> v1.22.23
+2026-12-13T05:07:22.5332404Z  * [new tag]             v1.22.24                -> v1.22.24
+2026-12-13T05:07:22.5332657Z  * [new tag]             v1.22.25                -> v1.22.25
+2026-12-13T05:07:22.5332913Z  * [new tag]             v1.22.26                -> v1.22.26
+2026-12-13T05:07:22.5333167Z  * [new tag]             v1.22.27                -> v1.22.27
+2026-12-13T05:07:22.5333420Z  * [new tag]             v1.22.28                -> v1.22.28
+2026-12-13T05:07:22.5333669Z  * [new tag]             v1.22.29                -> v1.22.29
+2026-12-13T05:07:22.5333924Z  * [new tag]             v1.22.3                 -> v1.22.3
+2026-12-13T05:07:22.5334185Z  * [new tag]             v1.22.30                -> v1.22.30
+2026-12-13T05:07:22.5334449Z  * [new tag]             v1.22.31                -> v1.22.31
+2026-12-13T05:07:22.5334701Z  * [new tag]             v1.22.32                -> v1.22.32
+2026-12-13T05:07:22.5335121Z  * [new tag]             v1.22.33                -> v1.22.33
+2026-12-13T05:07:22.5335378Z  * [new tag]             v1.22.34                -> v1.22.34
+2026-12-13T05:07:22.5335630Z  * [new tag]             v1.22.35                -> v1.22.35
+2026-12-13T05:07:22.5335892Z  * [new tag]             v1.22.36                -> v1.22.36
+2026-12-13T05:07:22.5336143Z  * [new tag]             v1.22.37                -> v1.22.37
+2026-12-13T05:07:22.5336505Z  * [new tag]             v1.22.38                -> v1.22.38
+2026-12-13T05:07:22.5336768Z  * [new tag]             v1.22.39                -> v1.22.39
+2026-12-13T05:07:22.5337028Z  * [new tag]             v1.22.4                 -> v1.22.4
+2026-12-13T05:07:22.5337280Z  * [new tag]             v1.22.40                -> v1.22.40
+2026-12-13T05:07:22.5337552Z  * [new tag]             v1.22.41                -> v1.22.41
+2026-12-13T05:07:22.5337824Z  * [new tag]             v1.22.42                -> v1.22.42
+2026-12-13T05:07:22.5338074Z  * [new tag]             v1.22.43                -> v1.22.43
+2026-12-13T05:07:22.5338322Z  * [new tag]             v1.22.44                -> v1.22.44
+2026-12-13T05:07:22.5338575Z  * [new tag]             v1.22.45                -> v1.22.45
+2026-12-13T05:07:22.5338829Z  * [new tag]             v1.22.46                -> v1.22.46
+2026-12-13T05:07:22.5339084Z  * [new tag]             v1.22.47                -> v1.22.47
+2026-12-13T05:07:22.5339341Z  * [new tag]             v1.22.48                -> v1.22.48
+2026-12-13T05:07:22.5339596Z  * [new tag]             v1.22.49                -> v1.22.49
+2026-12-13T05:07:22.5339849Z  * [new tag]             v1.22.50                -> v1.22.50
+2026-12-13T05:07:22.5340097Z  * [new tag]             v1.22.51                -> v1.22.51
+2026-12-13T05:07:22.5340344Z  * [new tag]             v1.22.52                -> v1.22.52
+2026-12-13T05:07:22.5340592Z  * [new tag]             v1.22.53                -> v1.22.53
+2026-12-13T05:07:22.5340840Z  * [new tag]             v1.22.54                -> v1.22.54
+2026-12-13T05:07:22.5341099Z  * [new tag]             v1.22.55                -> v1.22.55
+2026-12-13T05:07:22.5341354Z  * [new tag]             v1.22.56                -> v1.22.56
+2026-12-13T05:07:22.5341602Z  * [new tag]             v1.22.57                -> v1.22.57
+2026-12-13T05:07:22.5341960Z  * [new tag]             v1.22.58                -> v1.22.58
+2026-12-13T05:07:22.5342209Z  * [new tag]             v1.22.59                -> v1.22.59
+2026-12-13T05:07:22.5342466Z  * [new tag]             v1.22.6                 -> v1.22.6
+2026-12-13T05:07:22.5342721Z  * [new tag]             v1.22.60                -> v1.22.60
+2026-12-13T05:07:22.5342970Z  * [new tag]             v1.22.61                -> v1.22.61
+2026-12-13T05:07:22.5343228Z  * [new tag]             v1.22.62                -> v1.22.62
+2026-12-13T05:07:22.5343478Z  * [new tag]             v1.22.63                -> v1.22.63
+2026-12-13T05:07:22.5343737Z  * [new tag]             v1.22.64                -> v1.22.64
+2026-12-13T05:07:22.5343982Z  * [new tag]             v1.22.65                -> v1.22.65
+2026-12-13T05:07:22.5344231Z  * [new tag]             v1.22.66                -> v1.22.66
+2026-12-13T05:07:22.5344481Z  * [new tag]             v1.22.67                -> v1.22.67
+2026-12-13T05:07:22.5344734Z  * [new tag]             v1.22.68                -> v1.22.68
+2026-12-13T05:07:22.5345125Z  * [new tag]             v1.22.69                -> v1.22.69
+2026-12-13T05:07:22.5345388Z  * [new tag]             v1.22.7                 -> v1.22.7
+2026-12-13T05:07:22.5345643Z  * [new tag]             v1.22.70                -> v1.22.70
+2026-12-13T05:07:22.5345906Z  * [new tag]             v1.22.71                -> v1.22.71
+2026-12-13T05:07:22.5346157Z  * [new tag]             v1.22.72                -> v1.22.72
+2026-12-13T05:07:22.5346406Z  * [new tag]             v1.22.73                -> v1.22.73
+2026-12-13T05:07:22.5346657Z  * [new tag]             v1.22.74                -> v1.22.74
+2026-12-13T05:07:22.5346905Z  * [new tag]             v1.22.75                -> v1.22.75
+2026-12-13T05:07:22.5347157Z  * [new tag]             v1.22.76                -> v1.22.76
+2026-12-13T05:07:22.5347410Z  * [new tag]             v1.22.77                -> v1.22.77
+2026-12-13T05:07:22.5347700Z  * [new tag]             v1.22.78                -> v1.22.78
+2026-12-13T05:07:22.5347963Z  * [new tag]             v1.22.79                -> v1.22.79
+2026-12-13T05:07:22.5348222Z  * [new tag]             v1.22.8                 -> v1.22.8
+2026-12-13T05:07:22.5348620Z  * [new tag]             v1.22.80                -> v1.22.80
+2026-12-13T05:07:22.5348875Z  * [new tag]             v1.22.81                -> v1.22.81
+2026-12-13T05:07:22.5349126Z  * [new tag]             v1.22.82                -> v1.22.82
+2026-12-13T05:07:22.5349380Z  * [new tag]             v1.22.83                -> v1.22.83
+2026-12-13T05:07:22.5349634Z  * [new tag]             v1.22.84                -> v1.22.84
+2026-12-13T05:07:22.5349882Z  * [new tag]             v1.22.85                -> v1.22.85
+2026-12-13T05:07:22.5350129Z  * [new tag]             v1.22.86                -> v1.22.86
+2026-12-13T05:07:22.5350379Z  * [new tag]             v1.22.87                -> v1.22.87
+2026-12-13T05:07:22.5350631Z  * [new tag]             v1.22.88                -> v1.22.88
+2026-12-13T05:07:22.5350882Z  * [new tag]             v1.22.89                -> v1.22.89
+2026-12-13T05:07:22.5351128Z  * [new tag]             v1.22.9                 -> v1.22.9
+2026-12-13T05:07:22.5351394Z  * [new tag]             v1.22.90                -> v1.22.90
+2026-12-13T05:07:22.5351642Z  * [new tag]             v1.22.91                -> v1.22.91
+2026-12-13T05:07:22.5351889Z  * [new tag]             v1.22.92                -> v1.22.92
+2026-12-13T05:07:22.5352137Z  * [new tag]             v1.22.93                -> v1.22.93
+2026-12-13T05:07:22.5352387Z  * [new tag]             v1.22.94                -> v1.22.94
+2026-12-13T05:07:22.5352641Z  * [new tag]             v1.22.95                -> v1.22.95
+2026-12-13T05:07:22.5352888Z  * [new tag]             v1.22.96                -> v1.22.96
+2026-12-13T05:07:22.5353139Z  * [new tag]             v1.22.97                -> v1.22.97
+2026-12-13T05:07:22.5353390Z  * [new tag]             v1.22.98                -> v1.22.98
+2026-12-13T05:07:22.5353641Z  * [new tag]             v1.22.99                -> v1.22.99
+2026-12-13T05:07:22.5354010Z  * [new tag]             v1.3.0                  -> v1.3.0
+2026-12-13T05:07:22.5354269Z  * [new tag]             v1.4.0                  -> v1.4.0
+2026-12-13T05:07:22.5354520Z  * [new tag]             v1.4.1                  -> v1.4.1
+2026-12-13T05:07:22.5354767Z  * [new tag]             v1.4.2                  -> v1.4.2
+2026-12-13T05:07:22.5355184Z  * [new tag]             v1.4.3                  -> v1.4.3
+2026-12-13T05:07:22.5355438Z  * [new tag]             v1.4.4                  -> v1.4.4
+2026-12-13T05:07:22.5355691Z  * [new tag]             v1.4.5                  -> v1.4.5
+2026-12-13T05:07:22.5355936Z  * [new tag]             v1.5.0                  -> v1.5.0
+2026-12-13T05:07:22.5356181Z  * [new tag]             v1.5.1                  -> v1.5.1
+2026-12-13T05:07:22.5356431Z  * [new tag]             v1.5.10                 -> v1.5.10
+2026-12-13T05:07:22.5356677Z  * [new tag]             v1.5.11                 -> v1.5.11
+2026-12-13T05:07:22.5356931Z  * [new tag]             v1.5.2                  -> v1.5.2
+2026-12-13T05:07:22.5357182Z  * [new tag]             v1.5.3                  -> v1.5.3
+2026-12-13T05:07:22.5357430Z  * [new tag]             v1.5.4                  -> v1.5.4
+2026-12-13T05:07:22.5357673Z  * [new tag]             v1.5.5                  -> v1.5.5
+2026-12-13T05:07:22.5357921Z  * [new tag]             v1.5.6                  -> v1.5.6
+2026-12-13T05:07:22.5358166Z  * [new tag]             v1.5.7                  -> v1.5.7
+2026-12-13T05:07:22.5358412Z  * [new tag]             v1.5.8                  -> v1.5.8
+2026-12-13T05:07:22.5358658Z  * [new tag]             v1.5.9                  -> v1.5.9
+2026-12-13T05:07:22.5358903Z  * [new tag]             v1.6.0                  -> v1.6.0
+2026-12-13T05:07:22.5359153Z  * [new tag]             v1.6.1                  -> v1.6.1
+2026-12-13T05:07:22.5359400Z  * [new tag]             v1.6.2                  -> v1.6.2
+2026-12-13T05:07:22.5359640Z  * [new tag]             v1.6.3                  -> v1.6.3
+2026-12-13T05:07:22.5359887Z  * [new tag]             v1.6.4                  -> v1.6.4
+2026-12-13T05:07:22.5360133Z  * [new tag]             v1.6.5                  -> v1.6.5
+2026-12-13T05:07:22.5360490Z  * [new tag]             v1.6.6                  -> v1.6.6
+2026-12-13T05:07:22.5360745Z  * [new tag]             v1.6.7                  -> v1.6.7
+2026-12-13T05:07:22.5360991Z  * [new tag]             v1.7.0                  -> v1.7.0
+2026-12-13T05:07:22.5361229Z  * [new tag]             v1.7.1                  -> v1.7.1
+2026-12-13T05:07:22.5361481Z  * [new tag]             v1.7.10                 -> v1.7.10
+2026-12-13T05:07:22.5361740Z  * [new tag]             v1.7.11                 -> v1.7.11
+2026-12-13T05:07:22.5361982Z  * [new tag]             v1.7.12                 -> v1.7.12
+2026-12-13T05:07:22.5362229Z  * [new tag]             v1.7.13                 -> v1.7.13
+2026-12-13T05:07:22.5362478Z  * [new tag]             v1.7.14                 -> v1.7.14
+2026-12-13T05:07:22.5362721Z  * [new tag]             v1.7.2                  -> v1.7.2
+2026-12-13T05:07:22.5362971Z  * [new tag]             v1.7.3                  -> v1.7.3
+2026-12-13T05:07:22.5363218Z  * [new tag]             v1.7.4                  -> v1.7.4
+2026-12-13T05:07:22.5363465Z  * [new tag]             v1.7.5                  -> v1.7.5
+2026-12-13T05:07:22.5363718Z  * [new tag]             v1.7.6                  -> v1.7.6
+2026-12-13T05:07:22.5363964Z  * [new tag]             v1.7.7                  -> v1.7.7
+2026-12-13T05:07:22.5364209Z  * [new tag]             v1.7.8                  -> v1.7.8
+2026-12-13T05:07:22.5364451Z  * [new tag]             v1.7.9                  -> v1.7.9
+2026-12-13T05:07:22.5364697Z  * [new tag]             v1.8.0                  -> v1.8.0
+2026-12-13T05:07:22.5365111Z  * [new tag]             v1.8.1                  -> v1.8.1
+2026-12-13T05:07:22.5365365Z  * [new tag]             v1.8.10                 -> v1.8.10
+2026-12-13T05:07:22.5365614Z  * [new tag]             v1.8.11                 -> v1.8.11
+2026-12-13T05:07:22.5365972Z  * [new tag]             v1.8.12                 -> v1.8.12
+2026-12-13T05:07:22.5366228Z  * [new tag]             v1.8.13                 -> v1.8.13
+2026-12-13T05:07:22.5366479Z  * [new tag]             v1.8.14                 -> v1.8.14
+2026-12-13T05:07:22.5366724Z  * [new tag]             v1.8.15                 -> v1.8.15
+2026-12-13T05:07:22.5366970Z  * [new tag]             v1.8.2                  -> v1.8.2
+2026-12-13T05:07:22.5367216Z  * [new tag]             v1.8.3                  -> v1.8.3
+2026-12-13T05:07:22.5367457Z  * [new tag]             v1.8.4                  -> v1.8.4
+2026-12-13T05:07:22.5367703Z  * [new tag]             v1.8.5                  -> v1.8.5
+2026-12-13T05:07:22.5367951Z  * [new tag]             v1.8.6                  -> v1.8.6
+2026-12-13T05:07:22.5368199Z  * [new tag]             v1.8.7                  -> v1.8.7
+2026-12-13T05:07:22.5368455Z  * [new tag]             v1.8.8                  -> v1.8.8
+2026-12-13T05:07:22.5368702Z  * [new tag]             v1.8.9                  -> v1.8.9
+2026-12-13T05:07:22.5368957Z  * [new tag]             v1.9.0                  -> v1.9.0
+2026-12-13T05:07:22.5369204Z  * [new tag]             v1.9.1                  -> v1.9.1
+2026-12-13T05:07:22.5369451Z  * [new tag]             v1.9.2                  -> v1.9.2
+2026-12-13T05:07:22.5369690Z  * [new tag]             v1.9.3                  -> v1.9.3
+2026-12-13T05:07:22.5369931Z  * [new tag]             v1.9.4                  -> v1.9.4
+2026-12-13T05:07:22.5370175Z  * [new tag]             v1.9.5                  -> v1.9.5
+2026-12-13T05:07:22.5370434Z  * [new tag]             v1.9.6                  -> v1.9.6
+2026-12-13T05:07:22.5371802Z [command]/usr/bin/git rev-parse --verify --quiet 756386557e21784cde7c762f1b26d9a2b0cd9420^{object}
+2026-12-13T05:07:22.5372185Z 756386557e21784cde7c762f1b26d9a2b0cd9420
+2026-12-13T05:07:22.5372821Z ##[endgroup]
+2026-12-13T05:07:22.5373214Z ##[group]Determining the checkout info
+2026-12-13T05:07:22.5373539Z ##[endgroup]
+2026-12-13T05:07:22.5373750Z [command]/usr/bin/git sparse-checkout disable
+2026-12-13T05:07:22.5374295Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-13T05:07:22.5375130Z ##[group]Checking out the ref
+2026-12-13T05:07:22.5375594Z [command]/usr/bin/git checkout --progress --force 756386557e21784cde7c762f1b26d9a2b0cd9420
+2026-12-13T05:07:23.3886327Z Note: switching to '756386557e21784cde7c762f1b26d9a2b0cd9420'.
+2026-12-13T05:07:23.3888474Z 
+2026-12-13T05:07:23.3889065Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-13T05:07:23.3889839Z changes and commit them, and you can discard any commits you make in this
+2026-12-13T05:07:23.3890561Z state without impacting any branches by switching back to a branch.
+2026-12-13T05:07:23.3891047Z 
+2026-12-13T05:07:23.3891284Z If you want to create a new branch to retain commits you create, you may
+2026-12-13T05:07:23.3891964Z do so (now or later) by using -c with the switch command. Example:
+2026-12-13T05:07:23.3892272Z 
+2026-12-13T05:07:23.3892566Z   git switch -c <new-branch-name>
+2026-12-13T05:07:23.3892755Z 
+2026-12-13T05:07:23.3892863Z Or undo this operation with:
+2026-12-13T05:07:23.3893035Z 
+2026-12-13T05:07:23.3893237Z   git switch -
+2026-12-13T05:07:23.3893388Z 
+2026-12-13T05:07:23.3893608Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-13T05:07:23.3894069Z 
+2026-12-13T05:07:23.3894332Z HEAD is now at 756386557 Guard release 2329 with complete exact-source validation
+2026-12-13T05:07:23.3950156Z ##[endgroup]
+2026-12-13T05:07:23.4003283Z [command]/usr/bin/git log -1 --format=%H
+2026-12-13T05:07:23.4035036Z 756386557e21784cde7c762f1b26d9a2b0cd9420
+2026-12-13T05:07:23.4044354Z ##[group]Removing auth
+2026-12-13T05:07:23.4048148Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T05:07:23.4083047Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T05:07:23.4295554Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T05:07:23.4325250Z http.https://github.com/.extraheader
+2026-12-13T05:07:23.4332517Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-13T05:07:23.4370787Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T05:07:23.4581941Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T05:07:23.4617142Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T05:07:23.4826740Z ##[endgroup]
+2026-12-13T05:07:23.5068595Z ##[group]Run actions/setup-python@v5
+2026-12-13T05:07:23.5068842Z with:
+2026-12-13T05:07:23.5069042Z   python-version: 3.12
+2026-12-13T05:07:23.5069225Z   check-latest: false
+2026-12-13T05:07:23.5070994Z   token: ***
+2026-12-13T05:07:23.5071170Z   update-environment: true
+2026-12-13T05:07:23.5071375Z   allow-prereleases: false
+2026-12-13T05:07:23.5071566Z   freethreaded: false
+2026-12-13T05:07:23.5071754Z env:
+2026-12-13T05:07:23.5071932Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-13T05:07:23.5072149Z ##[endgroup]
+2026-12-13T05:07:23.6211463Z ##[group]Installed versions
+2026-12-13T05:07:23.6291895Z (node:2233) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T05:07:23.6292499Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T05:07:23.6293109Z Successfully set up CPython (3.12.16)
+2026-12-13T05:07:23.6293714Z ##[endgroup]
+2026-12-13T05:07:23.6464412Z ##[group]Run python -m unittest -v tests.test_release_publisher
+2026-12-13T05:07:23.6465095Z [36;1mpython -m unittest -v tests.test_release_publisher[0m
+2026-12-13T05:07:23.6465538Z [36;1mpython -m compileall -q tools/release tests/test_release_publisher.py[0m
+2026-12-13T05:07:23.6465862Z [36;1mgit diff --check[0m
+2026-12-13T05:07:23.6536430Z shell: /usr/bin/bash -e {0}
+2026-12-13T05:07:23.6536682Z env:
+2026-12-13T05:07:23.6536887Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-13T05:07:23.6537182Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:23.6537549Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-13T05:07:23.6537897Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:23.6538197Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:23.6538490Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:23.6538867Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-13T05:07:23.6539125Z ##[endgroup]
+2026-12-13T05:07:24.0755736Z test_acquisition_controls_cannot_be_omitted_from_plan (tests.test_release_publisher.AcquisitionPublicationTests.test_acquisition_controls_cannot_be_omitted_from_plan) ... ok
+2026-12-13T05:07:24.0766512Z test_recovery_requires_exact_source_completed_resources_and_phone_data (tests.test_release_publisher.AcquisitionPublicationTests.test_recovery_requires_exact_source_completed_resources_and_phone_data) ... ok
+2026-12-13T05:07:24.0814487Z test_twenty_exact_completed_controls_required (tests.test_release_publisher.AcquisitionPublicationTests.test_twenty_exact_completed_controls_required) ... ok
+2026-12-13T05:07:24.0858945Z test_complete_typed_and_actual_retry_controls (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_complete_typed_and_actual_retry_controls) ... ok
+2026-12-13T05:07:24.0890987Z test_deferred_retry_is_not_completion (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_deferred_retry_is_not_completion) ... ok
+2026-12-13T05:07:24.0952476Z test_fixture_cannot_claim_live_access (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_fixture_cannot_claim_live_access) ... ok
+2026-12-13T05:07:24.0983513Z test_generic_error_is_not_typed_deferral (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_generic_error_is_not_typed_deferral) ... ok
+2026-12-13T05:07:24.1077966Z test_missing_phone_or_changed_account_cannot_pass (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_missing_phone_or_changed_account_cannot_pass) ... ok
+2026-12-13T05:07:24.1169308Z test_wrong_source_cannot_pass (tests.test_release_publisher.ActivationEvidenceIntegrityTests.test_wrong_source_cannot_pass) ... ok
+2026-12-13T05:07:24.1191505Z test_canonical_checksum_sidecar_cannot_disagree_with_manifest (tests.test_release_publisher.ArchiveIntegrityTests.test_canonical_checksum_sidecar_cannot_disagree_with_manifest) ... ok
+2026-12-13T05:07:24.1208611Z test_complete_local_validation_is_required_in_recovery (tests.test_release_publisher.ArchiveIntegrityTests.test_complete_local_validation_is_required_in_recovery) ... ok
+2026-12-13T05:07:24.1222727Z test_complete_source_pinned_evidence (tests.test_release_publisher.ArchiveIntegrityTests.test_complete_source_pinned_evidence) ... ok
+2026-12-13T05:07:24.1228424Z test_credential_shaped_payload_holds_publication (tests.test_release_publisher.ArchiveIntegrityTests.test_credential_shaped_payload_holds_publication) ... ok
+2026-12-13T05:07:24.1265546Z test_failure_skip_and_incomplete_tests_fail (tests.test_release_publisher.ArchiveIntegrityTests.test_failure_skip_and_incomplete_tests_fail) ... ok
+2026-12-13T05:07:24.1279067Z test_incomplete_local_validation_holds_publication (tests.test_release_publisher.ArchiveIntegrityTests.test_incomplete_local_validation_holds_publication) ... ok
+2026-12-13T05:07:24.1292657Z test_local_checksum_sidecar_is_required (tests.test_release_publisher.ArchiveIntegrityTests.test_local_checksum_sidecar_is_required) ... ok
+2026-12-13T05:07:24.1326681Z test_local_manifest_and_every_payload_are_required (tests.test_release_publisher.ArchiveIntegrityTests.test_local_manifest_and_every_payload_are_required) ... ok
+2026-12-13T05:07:24.1340679Z test_missing_gate_completion_fails (tests.test_release_publisher.ArchiveIntegrityTests.test_missing_gate_completion_fails) ... ok
+2026-12-13T05:07:24.1353349Z test_older_python_cannot_replace_local_canonical (tests.test_release_publisher.ArchiveIntegrityTests.test_older_python_cannot_replace_local_canonical) ... ok
+2026-12-13T05:07:24.1365515Z test_older_python_cannot_replace_production_canonical (tests.test_release_publisher.ArchiveIntegrityTests.test_older_python_cannot_replace_production_canonical) ... ok
+2026-12-13T05:07:24.1379799Z test_path_escape_and_symlink_fail (tests.test_release_publisher.ArchiveIntegrityTests.test_path_escape_and_symlink_fail) ... ok
+2026-12-13T05:07:24.1400114Z test_payload_changed_after_manifest_fails (tests.test_release_publisher.ArchiveIntegrityTests.test_payload_changed_after_manifest_fails) ... ok
+2026-12-13T05:07:24.1409745Z test_prior_archive_hash_cannot_be_substituted (tests.test_release_publisher.ArchiveIntegrityTests.test_prior_archive_hash_cannot_be_substituted) ... ok
+2026-12-13T05:07:24.1457100Z test_prior_attempts_require_their_own_source_association_and_payload_manifest (tests.test_release_publisher.ArchiveIntegrityTests.test_prior_attempts_require_their_own_source_association_and_payload_manifest) ... ok
+2026-12-13T05:07:24.1499611Z test_wrong_source_and_resource_limit_fail (tests.test_release_publisher.ArchiveIntegrityTests.test_wrong_source_and_resource_limit_fail) ... ok
+2026-12-13T05:07:24.1730795Z test_completed_feature_fail_closed_source_counts_unknown_and_interaction (tests.test_release_publisher.CompletedTradePublisherTests.test_completed_feature_fail_closed_source_counts_unknown_and_interaction) ... ok
+2026-12-13T05:07:24.1797628Z test_new_browser_namespace_does_not_replace_original_history_screenshots (tests.test_release_publisher.CompletedTradePublisherTests.test_new_browser_namespace_does_not_replace_original_history_screenshots) ... ok
+2026-12-13T05:07:24.1811230Z test_advanced_main_does_not_publish_old_merge (tests.test_release_publisher.ContextAdmissionTests.test_advanced_main_does_not_publish_old_merge) ... ok
+2026-12-13T05:07:24.1822294Z test_candidate_revision_change_is_rejected (tests.test_release_publisher.ContextAdmissionTests.test_candidate_revision_change_is_rejected) ... ok
+2026-12-13T05:07:24.1845081Z test_merged_identical_tree_is_required (tests.test_release_publisher.ContextAdmissionTests.test_merged_identical_tree_is_required) ... ok
+2026-12-13T05:07:24.1857213Z test_prepare_accepts_only_unchanged_open_candidate (tests.test_release_publisher.ContextAdmissionTests.test_prepare_accepts_only_unchanged_open_candidate) ... ok
+2026-12-13T05:07:24.1868720Z test_publish_refuses_unmerged_candidate (tests.test_release_publisher.ContextAdmissionTests.test_publish_refuses_unmerged_candidate) ... ok
+2026-12-13T05:07:24.1876138Z test_rejected_context_has_no_upload_or_tag_side_effect (tests.test_release_publisher.ContextAdmissionTests.test_rejected_context_has_no_upload_or_tag_side_effect) ... ok
+2026-12-13T05:07:24.1885800Z test_tooling_branch_cannot_smuggle_application_changes (tests.test_release_publisher.ContextAdmissionTests.test_tooling_branch_cannot_smuggle_application_changes) ... ok
+2026-12-13T05:07:24.1924204Z test_wrong_actor_event_ref_and_repository_fail (tests.test_release_publisher.ContextAdmissionTests.test_wrong_actor_event_ref_and_repository_fail) ... ok
+2026-12-13T05:07:24.2112722Z test_only_complete_exact_source_browser_evidence_is_accepted (tests.test_release_publisher.CurrentHistoryArtifactTests.test_only_complete_exact_source_browser_evidence_is_accepted) ... ok
+2026-12-13T05:07:24.2532635Z test_exact_coverage_missing_safety_and_rendered_controls_are_required (tests.test_release_publisher.CurrentProductionIntegrityTests.test_exact_coverage_missing_safety_and_rendered_controls_are_required) ... ok
+2026-12-13T05:07:24.2891150Z test_changed_png_bytes_and_missing_qualification_fail (tests.test_release_publisher.CustomerAcceptancePublicationTests.test_changed_png_bytes_and_missing_qualification_fail) ... ok
+2026-12-13T05:07:24.3333409Z test_complete_corrective_proof (tests.test_release_publisher.CustomerAcceptancePublicationTests.test_complete_corrective_proof) ... ok
+2026-12-13T05:07:24.4748190Z test_missing_source_or_viewport_is_rejected (tests.test_release_publisher.CustomerAcceptancePublicationTests.test_missing_source_or_viewport_is_rejected) ... ok
+2026-12-13T05:07:24.5767930Z test_json_zero_integer_and_float_are_same_exact_score_not_boolean (tests.test_release_publisher.CustomerActualContractFormattingTests.test_json_zero_integer_and_float_are_same_exact_score_not_boolean) ... ok
+2026-12-13T05:07:24.7379414Z test_primary_copy_can_remain_same_size_without_invented_larger_measurement (tests.test_release_publisher.CustomerActualContractFormattingTests.test_primary_copy_can_remain_same_size_without_invented_larger_measurement) ... ok
+2026-12-13T05:07:24.7393042Z test_alias_from_other_pr_or_mismatched_tree_cannot_pass (tests.test_release_publisher.CustomerBaselineAliasTests.test_alias_from_other_pr_or_mismatched_tree_cannot_pass) ... ok
+2026-12-13T05:07:24.7396854Z test_final_release_plan_aliases_match_its_actual_baseline (tests.test_release_publisher.CustomerBaselineAliasTests.test_final_release_plan_aliases_match_its_actual_baseline) ... ok
+2026-12-13T05:07:24.7398748Z test_finalized_plan_transport_leaves_room_under_unchanged_aggregate_cap (tests.test_release_publisher.CustomerBaselineAliasTests.test_finalized_plan_transport_leaves_room_under_unchanged_aggregate_cap) ... ok
+2026-12-13T05:07:24.7400925Z test_new_guards_are_required_by_actual_collector (tests.test_release_publisher.CustomerBaselineAliasTests.test_new_guards_are_required_by_actual_collector) ... ok
+2026-12-13T05:07:24.7407330Z test_reviewed_premerge_alias_requires_actual_merged_pr_and_exact_tree (tests.test_release_publisher.CustomerBaselineAliasTests.test_reviewed_premerge_alias_requires_actual_merged_pr_and_exact_tree) ... ok
+2026-12-13T05:07:24.8002953Z test_all_families_four_sizes_states_and_matched_visuals_required (tests.test_release_publisher.CustomerExperiencePublicationTests.test_all_families_four_sizes_states_and_matched_visuals_required) ... ok
+2026-12-13T05:07:24.8597069Z test_equal_fabricated_summary_cannot_override_the_retained_missing_value (tests.test_release_publisher.CustomerExperiencePublicationTests.test_equal_fabricated_summary_cannot_override_the_retained_missing_value) ... ok
+2026-12-13T05:07:24.9419213Z test_exact_new_test_ids_must_finish_once_in_both_canonical_streams (tests.test_release_publisher.CustomerExperiencePublicationTests.test_exact_new_test_ids_must_finish_once_in_both_canonical_streams) ... ok
+2026-12-13T05:07:25.1733754Z test_hidden_risk_extra_http_or_lost_state_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_hidden_risk_extra_http_or_lost_state_cannot_pass) ... ok
+2026-12-13T05:07:25.3653690Z test_missing_is_not_zero_and_decision_is_not_promoted (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_is_not_zero_and_decision_is_not_promoted) ... ok
+2026-12-13T05:07:25.4690045Z test_missing_page_size_or_expanded_evidence_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_page_size_or_expanded_evidence_cannot_pass) ... ok
+2026-12-13T05:07:25.5628482Z test_missing_screenshots_checksum_or_visual_review_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_screenshots_checksum_or_visual_review_cannot_pass) ... ok
+2026-12-13T05:07:25.6653970Z test_missing_states_or_unknown_qualifications_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_missing_states_or_unknown_qualifications_cannot_pass) ... ok
+2026-12-13T05:07:25.7257885Z test_resolved_data_loss_requires_a_matched_regression (tests.test_release_publisher.CustomerExperiencePublicationTests.test_resolved_data_loss_requires_a_matched_regression) ... ok
+2026-12-13T05:07:25.8512462Z test_smaller_fonts_cannot_substitute_for_compact_cards (tests.test_release_publisher.CustomerExperiencePublicationTests.test_smaller_fonts_cannot_substitute_for_compact_cards) ... ok
+2026-12-13T05:07:25.9547585Z test_unchanged_or_only_slightly_shorter_cards_cannot_pass (tests.test_release_publisher.CustomerExperiencePublicationTests.test_unchanged_or_only_slightly_shorter_cards_cannot_pass) ... ok
+2026-12-13T05:07:26.0556396Z test_unknown_publication_state_is_explicitly_unsupported_not_complete (tests.test_release_publisher.CustomerExperiencePublicationTests.test_unknown_publication_state_is_explicitly_unsupported_not_complete) ... ok
+2026-12-13T05:07:26.2087476Z test_wrong_source_or_unqualified_alias_is_rejected (tests.test_release_publisher.CustomerExperiencePublicationTests.test_wrong_source_or_unqualified_alias_is_rejected) ... ok
+2026-12-13T05:07:26.2105447Z test_actual_regression_population_and_required_bound_case (tests.test_release_publisher.DraftCapitalEvidenceTests.test_actual_regression_population_and_required_bound_case) ... ok
+2026-12-13T05:07:26.2131730Z test_complete_two_alternatives_at_both_league_shapes_and_four_sizes (tests.test_release_publisher.DraftCapitalEvidenceTests.test_complete_two_alternatives_at_both_league_shapes_and_four_sizes) ... ok
+2026-12-13T05:07:26.2153972Z test_disclosure_requests_are_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_disclosure_requests_are_rejected) ... ok
+2026-12-13T05:07:26.2176280Z test_distinct_original_firsts_cannot_be_replaced_by_another_scope (tests.test_release_publisher.DraftCapitalEvidenceTests.test_distinct_original_firsts_cannot_be_replaced_by_another_scope) ... ok
+2026-12-13T05:07:26.2197502Z test_foreign_source_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_foreign_source_is_rejected) ... ok
+2026-12-13T05:07:26.2219602Z test_mismatched_phone_capture_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_mismatched_phone_capture_is_rejected) ... ok
+2026-12-13T05:07:26.2241335Z test_missing_alternative_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_missing_alternative_is_rejected) ... ok
+2026-12-13T05:07:26.2263177Z test_truncated_record_is_rejected (tests.test_release_publisher.DraftCapitalEvidenceTests.test_truncated_record_is_rejected) ... ok
+2026-12-13T05:07:26.2293766Z test_actual_test_population_needs_completion_without_failure (tests.test_release_publisher.FranchiseProgressPublicationTests.test_actual_test_population_needs_completion_without_failure) ... ok
+2026-12-13T05:07:26.2344184Z test_partial_unknown_and_conversion_boundaries_cannot_be_promoted (tests.test_release_publisher.FranchiseProgressPublicationTests.test_partial_unknown_and_conversion_boundaries_cannot_be_promoted) ... ok
+2026-12-13T05:07:26.2414760Z test_phone_journey_requires_period_and_conversion_return (tests.test_release_publisher.FranchiseProgressPublicationTests.test_phone_journey_requires_period_and_conversion_return) ... ok
+2026-12-13T05:07:26.2681393Z test_all_four_distinct_viewports_and_images_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_all_four_distinct_viewports_and_images_are_required) ... ok
+2026-12-13T05:07:26.2798773Z test_build_2277_checks_exact_priority_button_text (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_build_2277_checks_exact_priority_button_text) ... ok
+2026-12-13T05:07:26.3228290Z test_comparison_source_package_order_and_supported_numbers_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_comparison_source_package_order_and_supported_numbers_are_required) ... ok
+2026-12-13T05:07:26.3305735Z test_distinct_actual_league_configurations_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_distinct_actual_league_configurations_are_required) ... ok
+2026-12-13T05:07:26.3422179Z test_effective_and_prior_protections_cannot_be_relabelled (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_effective_and_prior_protections_cannot_be_relabelled) ... ok
+2026-12-13T05:07:26.3463735Z test_explicit_zero_lineup_change_remains_supported_recorded_evidence (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_explicit_zero_lineup_change_remains_supported_recorded_evidence) ... ok
+2026-12-13T05:07:26.3582415Z test_extra_search_or_comparison_and_missing_replacement_requests_block (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_extra_search_or_comparison_and_missing_replacement_requests_block) ... ok
+2026-12-13T05:07:26.3774496Z test_fingerprint_reason_and_editable_choice_are_bound (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_fingerprint_reason_and_editable_choice_are_bound) ... ok
+2026-12-13T05:07:26.3940446Z test_foreign_or_dirty_source_and_claimed_live_scope_block (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_foreign_or_dirty_source_and_claimed_live_scope_block) ... ok
+2026-12-13T05:07:26.4260473Z test_history_reload_replacement_and_league_clearing_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_history_reload_replacement_and_league_clearing_are_required) ... ok
+2026-12-13T05:07:26.4381453Z test_independent_evaluate_locks_and_authorized_scope_are_required (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_independent_evaluate_locks_and_authorized_scope_are_required) ... ok
+2026-12-13T05:07:26.4573694Z test_missing_native_population_and_leaked_or_promoted_offers_block (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_native_population_and_leaked_or_promoted_offers_block) ... ok
+2026-12-13T05:07:26.4616214Z test_missing_near_miss_verdict_is_retained_without_becoming_an_offer (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_near_miss_verdict_is_retained_without_becoming_an_offer) ... ok
+2026-12-13T05:07:26.5033664Z test_missing_null_empty_or_malformed_pools_never_prove_exclusion (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_null_empty_or_malformed_pools_never_prove_exclusion) ... ok
+2026-12-13T05:07:26.5075827Z test_missing_overall_verdict_and_partial_market_do_not_erase_supported_lineup (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_missing_overall_verdict_and_partial_market_do_not_erase_supported_lineup) ... ok
+2026-12-13T05:07:26.5126599Z test_native_qualification_is_preserved_without_requiring_endorsement (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_native_qualification_is_preserved_without_requiring_endorsement) ... ok
+2026-12-13T05:07:26.5168796Z test_recovery_uses_the_same_guard (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_recovery_uses_the_same_guard) ... ok
+2026-12-13T05:07:26.5210442Z test_zero_offers_are_valid_with_actual_nonempty_exclusion_pools (tests.test_release_publisher.FrontOfficeWorkflowIntegrityTests.test_zero_offers_are_valid_with_actual_nonempty_exclusion_pools) ... ok
+2026-12-13T05:07:26.5518092Z test_exact_source_complete_chain_context_and_cleanup_are_required (tests.test_release_publisher.HistoryFollowThroughArtifactTests.test_exact_source_complete_chain_context_and_cleanup_are_required) ... ok
+2026-12-13T05:07:26.5519291Z test_handoff_requires_exact_source_and_no_credentials (tests.test_release_publisher.LeagueEntryIntegrityTests.test_handoff_requires_exact_source_and_no_credentials) ... ok
+2026-12-13T05:07:26.5636666Z test_real_execution_deferral_recovery_ownership_and_liveness_are_required (tests.test_release_publisher.LeagueEntryIntegrityTests.test_real_execution_deferral_recovery_ownership_and_liveness_are_required) ... ok
+2026-12-13T05:07:26.6177259Z test_complete_cache_transition_compatibility_and_cleanup_required (tests.test_release_publisher.MarketHistoryArtifactTests.test_complete_cache_transition_compatibility_and_cleanup_required) ... ok
+2026-12-13T05:07:26.6220829Z test_complete_source_bound_roundtrip_required (tests.test_release_publisher.MarketRosterEvidenceGuards.test_complete_source_bound_roundtrip_required) ... ok
+2026-12-13T05:07:26.6258781Z test_implicit_search_or_lost_state_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_implicit_search_or_lost_state_rejected) ... ok
+2026-12-13T05:07:26.6296988Z test_mismatched_phone_capture_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_mismatched_phone_capture_rejected) ... ok
+2026-12-13T05:07:26.6340244Z test_missing_stale_protection_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_missing_stale_protection_rejected) ... ok
+2026-12-13T05:07:26.6377913Z test_partial_viewport_population_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_partial_viewport_population_rejected) ... ok
+2026-12-13T05:07:26.6415538Z test_touch_and_keyboard_proof_required (tests.test_release_publisher.MarketRosterEvidenceGuards.test_touch_and_keyboard_proof_required) ... ok
+2026-12-13T05:07:26.6452927Z test_wrong_source_rejected (tests.test_release_publisher.MarketRosterEvidenceGuards.test_wrong_source_rejected) ... ok
+2026-12-13T05:07:26.6461129Z test_complete_execution_population (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_complete_execution_population) ... ok
+2026-12-13T05:07:26.6468628Z test_duplicate_execution_rejected (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_duplicate_execution_rejected) ... ok
+2026-12-13T05:07:26.6475631Z test_missing_completion_rejected (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_missing_completion_rejected) ... ok
+2026-12-13T05:07:26.6482554Z test_unrelated_tests_do_not_fill_population (tests.test_release_publisher.MarketRosterTestPopulationGuards.test_unrelated_tests_do_not_fill_population) ... ok
+2026-12-13T05:07:26.6493393Z test_completed_generic_recovery_does_not_replace_native_actuals_parity (tests.test_release_publisher.NativeRestorationAdmissionTests.test_completed_generic_recovery_does_not_replace_native_actuals_parity) ... ok
+2026-12-13T05:07:26.6512070Z test_changed_child_original_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_changed_child_original_is_rejected) ... ok
+2026-12-13T05:07:26.6527338Z test_checked_child_preserves_original_records (tests.test_release_publisher.NestedPriorEvidenceTests.test_checked_child_preserves_original_records) ... ok
+2026-12-13T05:07:26.6542133Z test_child_source_mismatch_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_child_source_mismatch_is_rejected) ... ok
+2026-12-13T05:07:26.6564134Z test_second_nested_layer_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_second_nested_layer_is_rejected) ... ok
+2026-12-13T05:07:26.6576487Z test_unsafe_child_path_is_rejected (tests.test_release_publisher.NestedPriorEvidenceTests.test_unsafe_child_path_is_rejected) ... ok
+2026-12-13T05:07:26.6583402Z test_all_ten_real_normal_execution_controls_are_required (tests.test_release_publisher.NormalExecutionRecoveryTests.test_all_ten_real_normal_execution_controls_are_required) ... ok
+2026-12-13T05:07:26.6613346Z test_missing_duplicate_or_failed_execution_cannot_be_promoted (tests.test_release_publisher.NormalExecutionRecoveryTests.test_missing_duplicate_or_failed_execution_cannot_be_promoted) ... ok
+2026-12-13T05:07:26.6617461Z test_normal_execution_population_cannot_be_omitted_from_plan (tests.test_release_publisher.NormalExecutionRecoveryTests.test_normal_execution_population_cannot_be_omitted_from_plan) ... ok
+2026-12-13T05:07:26.6843609Z test_complete_source_bound_native_controls (tests.test_release_publisher.OfferComparisonEvidenceTests.test_complete_source_bound_native_controls) ... ok
+2026-12-13T05:07:26.6893632Z test_extra_http_or_mutated_draft_blocks (tests.test_release_publisher.OfferComparisonEvidenceTests.test_extra_http_or_mutated_draft_blocks) ... ok
+2026-12-13T05:07:26.6967677Z test_fabricated_gain_or_cost_controls_block (tests.test_release_publisher.OfferComparisonEvidenceTests.test_fabricated_gain_or_cost_controls_block) ... ok
+2026-12-13T05:07:26.6992368Z test_fixture_cannot_claim_physical_or_live_scope (tests.test_release_publisher.OfferComparisonEvidenceTests.test_fixture_cannot_claim_physical_or_live_scope) ... ok
+2026-12-13T05:07:26.7207496Z test_missing_depth_stale_scope_and_custom_controls_block (tests.test_release_publisher.OfferComparisonEvidenceTests.test_missing_depth_stale_scope_and_custom_controls_block) ... ok
+2026-12-13T05:07:26.7263684Z test_missing_real_evaluation_or_qualified_control_blocks (tests.test_release_publisher.OfferComparisonEvidenceTests.test_missing_real_evaluation_or_qualified_control_blocks) ... ok
+2026-12-13T05:07:26.7312515Z test_missing_viewport_or_screenshot_blocks (tests.test_release_publisher.OfferComparisonEvidenceTests.test_missing_viewport_or_screenshot_blocks) ... ok
+2026-12-13T05:07:26.7384184Z test_source_revision_or_dirty_tree_cannot_pass (tests.test_release_publisher.OfferComparisonEvidenceTests.test_source_revision_or_dirty_tree_cannot_pass) ... ok
+2026-12-13T05:07:26.7493430Z test_extra_work_lost_draft_filters_preview_or_exact_picks_block_publication (tests.test_release_publisher.PartnerHistoryLinkIntegrityTests.test_extra_work_lost_draft_filters_preview_or_exact_picks_block_publication) ... ok
+2026-12-13T05:07:26.7602310Z test_two_source_bound_four_viewport_round_trips_are_required (tests.test_release_publisher.PartnerHistoryLinkIntegrityTests.test_two_source_bound_four_viewport_round_trips_are_required) ... ok
+2026-12-13T05:07:26.7609177Z test_placeholder_or_incomplete_evidence_cannot_publish (tests.test_release_publisher.PlanFinalizationTests.test_placeholder_or_incomplete_evidence_cannot_publish) ... ok
+2026-12-13T05:07:26.7800488Z test_advisory_scope_compatibility_and_reservations_are_required (tests.test_release_publisher.PreflightIntegrityTests.test_advisory_scope_compatibility_and_reservations_are_required) ... ok
+2026-12-13T05:07:26.7812579Z test_changed_original_payload_holds_preflight (tests.test_release_publisher.PreflightIntegrityTests.test_changed_original_payload_holds_preflight) ... ok
+2026-12-13T05:07:26.7824096Z test_exact_five_case_metadata_acceptance (tests.test_release_publisher.PreflightIntegrityTests.test_exact_five_case_metadata_acceptance) ... ok
+2026-12-13T05:07:26.7896466Z test_fois_recovery_requires_same_pressure_and_live_reservation (tests.test_release_publisher.PreflightIntegrityTests.test_fois_recovery_requires_same_pressure_and_live_reservation) ... ok
+2026-12-13T05:07:26.8045710Z test_source_resource_cleanup_and_completion_are_required (tests.test_release_publisher.PreflightIntegrityTests.test_source_resource_cleanup_and_completion_are_required) ... ok
+2026-12-13T05:07:26.8049509Z test_history_cannot_substitute_latest_success_for_failed_attempt (tests.test_release_publisher.PriorAttemptIdentityTests.test_history_cannot_substitute_latest_success_for_failed_attempt) ... ok
+2026-12-13T05:07:26.8051514Z test_history_uses_attempt_specific_endpoint_and_preserves_failure (tests.test_release_publisher.PriorAttemptIdentityTests.test_history_uses_attempt_specific_endpoint_and_preserves_failure) ... ok
+2026-12-13T05:07:26.8057798Z test_invalid_history_reference_does_not_issue_a_request (tests.test_release_publisher.PriorAttemptIdentityTests.test_invalid_history_reference_does_not_issue_a_request) ... ok
+2026-12-13T05:07:26.8066411Z test_declared_missing_parts_cannot_fall_back_to_a_legacy_zip (tests.test_release_publisher.PriorPartIntegrityTests.test_declared_missing_parts_cannot_fall_back_to_a_legacy_zip) ... ok
+2026-12-13T05:07:26.8101083Z test_missing_tampered_reordered_and_wrong_full_checksum_fail_closed (tests.test_release_publisher.PriorPartIntegrityTests.test_missing_tampered_reordered_and_wrong_full_checksum_fail_closed) ... ok
+2026-12-13T05:07:26.8108964Z test_prior_family_preserves_path_size_checksum_and_population_bounds (tests.test_release_publisher.PriorPartIntegrityTests.test_prior_family_preserves_path_size_checksum_and_population_bounds) ... ok
+2026-12-13T05:07:26.8119969Z test_prior_parts_reassemble_original_bytes (tests.test_release_publisher.PriorPartIntegrityTests.test_prior_parts_reassemble_original_bytes) ... ok
+2026-12-13T05:07:26.8141000Z test_complete_native_contract (tests.test_release_publisher.RecommendedProtectionIntegrityTests.test_complete_native_contract) ... ok
+2026-12-13T05:07:26.8174513Z test_foreign_source_and_missing_phone_are_rejected (tests.test_release_publisher.RecommendedProtectionIntegrityTests.test_foreign_source_and_missing_phone_are_rejected) ... ok
+2026-12-13T05:07:26.8193540Z test_protected_asset_in_result_is_rejected (tests.test_release_publisher.RecommendedProtectionIntegrityTests.test_protected_asset_in_result_is_rejected) ... ok
+2026-12-13T05:07:26.8204627Z test_bad_full_archive_checksum_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_bad_full_archive_checksum_is_rejected) ... ok
+2026-12-13T05:07:26.8216575Z test_bad_part_bytes_are_rejected (tests.test_release_publisher.RecoveryTransportTests.test_bad_part_bytes_are_rejected) ... ok
+2026-12-13T05:07:26.8226501Z test_missing_part_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_missing_part_is_rejected) ... ok
+2026-12-13T05:07:26.8238014Z test_original_archive_bytes_are_reassembled_before_existing_guards (tests.test_release_publisher.RecoveryTransportTests.test_original_archive_bytes_are_reassembled_before_existing_guards) ... ok
+2026-12-13T05:07:26.8250705Z test_part_size_bound_and_existing_output_are_rejected (tests.test_release_publisher.RecoveryTransportTests.test_part_size_bound_and_existing_output_are_rejected) ... ok
+2026-12-13T05:07:26.8257962Z test_path_traversal_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_path_traversal_is_rejected) ... ok
+2026-12-13T05:07:26.8264656Z test_reversed_or_duplicate_parts_are_rejected (tests.test_release_publisher.RecoveryTransportTests.test_reversed_or_duplicate_parts_are_rejected) ... ok
+2026-12-13T05:07:26.8276544Z test_symlink_part_is_rejected (tests.test_release_publisher.RecoveryTransportTests.test_symlink_part_is_rejected) ... ok
+2026-12-13T05:07:26.8277348Z test_exact_readback_metadata (tests.test_release_publisher.RemoteAttachmentTests.test_exact_readback_metadata) ... ok
+2026-12-13T05:07:26.8283039Z test_log_escape_bytes_are_retained_in_file_only (tests.test_release_publisher.RemoteAttachmentTests.test_log_escape_bytes_are_retained_in_file_only) ... ok
+2026-12-13T05:07:26.8284606Z test_missing_partial_unexpected_duplicate_and_corrupt_assets (tests.test_release_publisher.RemoteAttachmentTests.test_missing_partial_unexpected_duplicate_and_corrupt_assets) ... ok
+2026-12-13T05:07:26.8468875Z test_resource_source_cleanup_execution_and_checksums_are_required (tests.test_release_publisher.ResidentRefreshIntegrityTests.test_resource_source_cleanup_execution_and_checksums_are_required) ... ok
+2026-12-13T05:07:26.8551587Z test_incomplete_or_weakened_restoration_records_cannot_publish (tests.test_release_publisher.RestorationAdmissionEvidenceTests.test_incomplete_or_weakened_restoration_records_cannot_publish) ... ok
+2026-12-13T05:07:26.8581220Z test_automatic_generation_or_wrong_target_is_rejected (tests.test_release_publisher.RosterSourceScopePublicationTests.test_automatic_generation_or_wrong_target_is_rejected) ... ok
+2026-12-13T05:07:26.8589628Z test_duplicate_execution_does_not_replace_a_missing_case (tests.test_release_publisher.RosterSourceScopePublicationTests.test_duplicate_execution_does_not_replace_a_missing_case) ... ok
+2026-12-13T05:07:26.8603533Z test_exact_new_population_is_required (tests.test_release_publisher.RosterSourceScopePublicationTests.test_exact_new_population_is_required) ... ok
+2026-12-13T05:07:26.8633754Z test_foreign_source_is_rejected (tests.test_release_publisher.RosterSourceScopePublicationTests.test_foreign_source_is_rejected) ... ok
+2026-12-13T05:07:26.8665425Z test_genuine_uncertainty_cannot_be_promoted (tests.test_release_publisher.RosterSourceScopePublicationTests.test_genuine_uncertainty_cannot_be_promoted) ... ok
+2026-12-13T05:07:26.8692949Z test_missing_image_cannot_be_replaced_by_a_summary (tests.test_release_publisher.RosterSourceScopePublicationTests.test_missing_image_cannot_be_replaced_by_a_summary) ... ok
+2026-12-13T05:07:26.8724621Z test_native_supported_and_withheld_controls_are_both_required (tests.test_release_publisher.RosterSourceScopePublicationTests.test_native_supported_and_withheld_controls_are_both_required) ... ok
+2026-12-13T05:07:26.8727658Z test_plan_cannot_omit_the_new_population (tests.test_release_publisher.RosterSourceScopePublicationTests.test_plan_cannot_omit_the_new_population) ... ok
+2026-12-13T05:07:26.8733037Z test_exact_thirteen_jobs_are_required (tests.test_release_publisher.RunAdmissionTests.test_exact_thirteen_jobs_are_required) ... ok
+2026-12-13T05:07:26.8742823Z test_later_failed_missing_and_wrong_source_checks_reject (tests.test_release_publisher.RunAdmissionTests.test_later_failed_missing_and_wrong_source_checks_reject) ... ok
+2026-12-13T05:07:26.8749527Z test_newer_check_blocks_an_older_approved_success (tests.test_release_publisher.RunAdmissionTests.test_newer_check_blocks_an_older_approved_success) ... ok
+2026-12-13T05:07:26.8753909Z test_publish_cannot_omit_preparation_certificate (tests.test_release_publisher.RunAdmissionTests.test_publish_cannot_omit_preparation_certificate) ... ok
+2026-12-13T05:07:26.8757588Z test_successful_run_from_another_commit_is_rejected (tests.test_release_publisher.RunAdmissionTests.test_successful_run_from_another_commit_is_rejected) ... ok
+2026-12-13T05:07:26.8762574Z test_superseded_canceled_and_failed_checks_preserve_exact_latest_jobs (tests.test_release_publisher.RunAdmissionTests.test_superseded_canceled_and_failed_checks_preserve_exact_latest_jobs) ... ok
+2026-12-13T05:07:26.8774679Z test_complete_original_controls_required_in_hosted_and_local (tests.test_release_publisher.SourceHealthExecutionTests.test_complete_original_controls_required_in_hosted_and_local) ... ok
+2026-12-13T05:07:26.8807088Z test_missing_repeated_failed_and_skipped_controls_are_rejected (tests.test_release_publisher.SourceHealthExecutionTests.test_missing_repeated_failed_and_skipped_controls_are_rejected) ... ok
+2026-12-13T05:07:26.8819166Z test_auto_search_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_auto_search_blocks_publication) ... ok
+2026-12-13T05:07:26.8830488Z test_complete_source_bound_fixture_passes (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_complete_source_bound_fixture_passes) ... ok
+2026-12-13T05:07:26.8841966Z test_deferred_does_not_count_as_real_execution (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_deferred_does_not_count_as_real_execution) ... ok
+2026-12-13T05:07:26.8852741Z test_explicit_reset_retaining_context_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_explicit_reset_retaining_context_blocks_publication) ... ok
+2026-12-13T05:07:26.8863873Z test_hidden_position_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_hidden_position_blocks_publication) ... ok
+2026-12-13T05:07:26.8874724Z test_lost_draft_or_custom_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_lost_draft_or_custom_blocks_publication) ... ok
+2026-12-13T05:07:26.8886044Z test_missing_phone_is_blocked (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_missing_phone_is_blocked) ... ok
+2026-12-13T05:07:26.8895321Z test_missing_report_is_blocked (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_missing_report_is_blocked) ... ok
+2026-12-13T05:07:26.8906168Z test_obscured_label_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_obscured_label_blocks_publication) ... ok
+2026-12-13T05:07:26.8917407Z test_stale_league_hint_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_stale_league_hint_blocks_publication) ... ok
+2026-12-13T05:07:26.8928269Z test_stale_manual_override_lost_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_stale_manual_override_lost_blocks_publication) ... ok
+2026-12-13T05:07:26.8939232Z test_type_change_losing_reason_blocks_publication (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_type_change_losing_reason_blocks_publication) ... ok
+2026-12-13T05:07:26.8949077Z test_wrong_candidate_is_blocked (tests.test_release_publisher.TeamNeedHandoffGuardTests.test_wrong_candidate_is_blocked) ... ok
+2026-12-13T05:07:26.9022215Z test_exact_source_and_complete_real_work_are_required (tests.test_release_publisher.TradeResourceIntegrityTests.test_exact_source_and_complete_real_work_are_required) ... ok
+2026-12-13T05:07:26.9058669Z test_feature_source_phone_and_package_boundaries (tests.test_release_publisher.TradeTimeMarketPublisherTests.test_feature_source_phone_and_package_boundaries) ... ok
+2026-12-13T05:07:26.9064559Z test_manual_scoped_publisher_is_present_with_the_verified_plan (tests.test_release_publisher.WorkflowPublisherWiringTests.test_manual_scoped_publisher_is_present_with_the_verified_plan) ... ok
+2026-12-13T05:07:26.9065331Z 
+2026-12-13T05:07:26.9065459Z ----------------------------------------------------------------------
+2026-12-13T05:07:26.9065744Z Ran 184 tests in 2.833s
+2026-12-13T05:07:26.9065869Z 
+2026-12-13T05:07:26.9065954Z OK
+2026-12-13T05:07:27.2568296Z ##[group]Run arguments=()
+2026-12-13T05:07:27.2568554Z [36;1marguments=()[0m
+2026-12-13T05:07:27.2568776Z [36;1mif [ "$RELEASE_OPERATION" = publish ]; then[0m
+2026-12-13T05:07:27.2569064Z [36;1m  test -n "$PREPARATION_RUN_ID"[0m
+2026-12-13T05:07:27.2569328Z [36;1m  arguments+=(--prepared-run "$PREPARATION_RUN_ID")[0m
+2026-12-13T05:07:27.2569593Z [36;1mfi[0m
+2026-12-13T05:07:27.2569995Z [36;1mpython -m tools.release.publish --plan .github/release-plans/2329.json --operation "$RELEASE_OPERATION" "${arguments[@]}"[0m
+2026-12-13T05:07:27.2609159Z shell: /usr/bin/bash -e {0}
+2026-12-13T05:07:27.2609372Z env:
+2026-12-13T05:07:27.2609559Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-13T05:07:27.2609837Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:27.2610176Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-13T05:07:27.2610506Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:27.2610852Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:27.2611158Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:07:27.2611621Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-13T05:07:27.2613522Z   GH_TOKEN: ***
+2026-12-13T05:07:27.2613715Z   RELEASE_OPERATION: publish
+2026-12-13T05:07:27.2613925Z   PREPARATION_RUN_ID: 49068699500
+2026-12-13T05:07:27.2614133Z ##[endgroup]
+2026-12-13T05:07:28.6017923Z From https://github.com/Richarddavis47/dtos
+2026-12-13T05:07:28.6018390Z  * branch                refs/pull/418/head -> FETCH_HEAD
+2026-12-13T05:07:28.6018774Z  * branch                main       -> FETCH_HEAD
+2026-12-13T05:07:32.7162419Z From https://github.com/Richarddavis47/dtos
+2026-12-13T05:07:32.7162785Z  * branch                refs/pull/417/head -> FETCH_HEAD
+2026-12-13T05:08:15.3742925Z From https://github.com/Richarddavis47/dtos
+2026-12-13T05:08:15.3744252Z  * branch                refs/pull/418/head -> FETCH_HEAD
+2026-12-13T05:08:15.3744602Z  * branch                main       -> FETCH_HEAD
+2026-12-13T05:08:19.3569896Z From https://github.com/Richarddavis47/dtos
+2026-12-13T05:08:19.3570373Z  * branch                refs/pull/418/head -> FETCH_HEAD
+2026-12-13T05:08:19.3570667Z  * branch                main       -> FETCH_HEAD
+2026-12-13T05:08:23.4816687Z Verified guarded release publish completed.
+2026-12-13T05:08:23.5553461Z ##[group]Run actions/upload-artifact@v4
+2026-12-13T05:08:23.5553708Z with:
+2026-12-13T05:08:23.5553919Z   name: guarded-release-2329-publish-49069833871
+2026-12-13T05:08:23.5555345Z   path: .validation/guarded-release/outcome.json
+.validation/guarded-release/publication.json
+.validation/guarded-release/readiness.json
+.validation/guarded-release/production-smoke.json
+.validation/guarded-release/assets/VALIDATION.json
+.validation/guarded-release/assets/evidence-manifest.json
+.validation/guarded-release/assets/SHA256SUMS
+.validation/guarded-release/assets/prior-attempts.json
+
+2026-12-13T05:08:23.5556581Z   if-no-files-found: error
+2026-12-13T05:08:23.5556779Z   retention-days: 14
+2026-12-13T05:08:23.5556954Z   compression-level: 6
+2026-12-13T05:08:23.5557152Z   overwrite: false
+2026-12-13T05:08:23.5557327Z   include-hidden-files: false
+2026-12-13T05:08:23.5557529Z env:
+2026-12-13T05:08:23.5557711Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-13T05:08:23.5558029Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:08:23.5558372Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-13T05:08:23.5558713Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:08:23.5559022Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:08:23.5559322Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-13T05:08:23.5559616Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-13T05:08:23.5560008Z ##[endgroup]
+2026-12-13T05:08:23.7112603Z (node:2792) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T05:08:23.7113176Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T05:08:23.7194764Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-13T05:08:23.7198078Z The least common ancestor is /home/runner/work/dtos/dtos/.validation/guarded-release. This will be the root directory of the artifact
+2026-12-13T05:08:23.7198896Z With the provided path, there will be 8 files uploaded
+2026-12-13T05:08:23.7205378Z Artifact name is valid!
+2026-12-13T05:08:23.7206089Z Root directory input is valid!
+2026-12-13T05:08:23.9378139Z Beginning upload of artifact content to blob storage
+2026-12-13T05:08:23.9757426Z (node:2792) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-13T05:08:24.0013559Z Uploaded bytes 20799
+2026-12-13T05:08:24.0141334Z Finished uploading artifact content to blob storage!
+2026-12-13T05:08:24.0142484Z SHA256 digest of uploaded artifact zip is a12e448533737416b92a336d16062a0a09b2af2eda178ee7630218224d549f73
+2026-12-13T05:08:24.0143973Z Finalizing artifact upload
+2026-12-13T05:08:24.3180996Z Artifact guarded-release-2329-publish-49069833871.zip successfully finalized. Artifact ID 16657314434
+2026-12-13T05:08:24.3182019Z Artifact guarded-release-2329-publish-49069833871 has been successfully uploaded! Final size is 20799 bytes. Artifact ID is 16657314434
+2026-12-13T05:08:24.3186973Z Artifact download URL: https://github.com/Richarddavis47/dtos/actions/runs/49069833871/artifacts/16657314434
+2026-12-13T05:08:24.3382463Z Post job cleanup.
+2026-12-13T05:08:24.4695437Z (node:2805) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-13T05:08:24.4696045Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-13T05:08:24.4911860Z Post job cleanup.
+2026-12-13T05:08:24.5777651Z [command]/usr/bin/git version
+2026-12-13T05:08:24.5816028Z git version 2.56.1
+2026-12-13T05:08:24.5886800Z Temporarily overriding HOME='/home/runner/work/_temp/ebc56a68-9b59-4a0a-bb6a-63733bc40d02' before making global git config changes
+2026-12-13T05:08:24.5905724Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-13T05:08:24.5937370Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+2026-12-13T05:08:24.5996264Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-13T05:08:24.6076179Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-13T05:08:24.6287029Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-13T05:08:24.6333158Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-13T05:08:24.6737312Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-13T05:08:24.6764402Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-13T05:08:24.7160317Z Cleaning up orphan processes
+2026-12-13T05:08:24.9148811Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
