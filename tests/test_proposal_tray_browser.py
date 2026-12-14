@@ -192,7 +192,7 @@ class ProposalTrayBrowserTests(unittest.TestCase):
                         self.assertTrue(page.locator('#trade-tray').is_hidden())
                         page.select_option('#trade-partner', '2')
                         self.click(page, '#trade-sent-board button[data-asset-id="1-QB-0"]')
-                        self.assertIn('1 assets', page.locator('#trade-tray-text').inner_text())
+                        self.assertEqual('Trade proposal · 1 asset · Send 1 / Receive 0', page.locator('#trade-tray-text').inner_text())
                         if width < 760:
                             self.click(page, '[data-side=received]')
                         self.click(page, '#trade-received-board button[data-asset-id="2-QB-0"]')

@@ -144,6 +144,10 @@ class CalculatorBrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator(f'#trade-{side}-board input').evaluate('e=>e===document.activeElement'), True)
                     page.locator(f'#trade-{side}-board button[data-asset-id="{asset}"]').click()
                     if side == 'sent':
+                        one_side = page.locator('#trade-balance').inner_text()
+                        self.assertIn('You send: ' + ('Custom 800 · ' if mode == 'custom' else '') + 'Market 400', one_side)
+                        self.assertNotIn('missing', one_side.lower())
+                        self.assertNotIn('Unavailable', one_side)
                         self.assertIn('Choose assets to receive', page.locator('#calculator-verdict').inner_text())
                         self.assertEqual(page.locator('#trade-balance .tw-valuation-gauge').count(), 0)
                 self.assertEqual(page.locator('.tw-calculator + #trade-board').count(), 1)

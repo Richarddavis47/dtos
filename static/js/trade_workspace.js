@@ -850,6 +850,10 @@
       const goal = el('trade-strategy').value;
       pending.textContent = 'Evaluate to see the first week this offer could affect and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
     }
+    const oneSide = !both && rows.some(r => r.length);
+    const side = rows[0].length ? 0 : 1;
+    const subtotal = amounts[side] === 'Unavailable' ? 'Market price missing' : 'Market ' + amounts[side];
+    let oneSidePrice = subtotal;
     let selectedValueComplete = complete, selectedValueDifference = difference;
     if (valuationMode === 'custom') {
       const values = workspace.personalization?.values || {};
@@ -883,8 +887,13 @@
         else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
       }
       if (both) box.prepend(customGauge, priorNeutral);
+      if (oneSide) {
+        const personal = personalTotals[side] == null ? 'Custom price missing' : 'Custom ' + personalDisplay[side];
+        oneSidePrice = personal + ' · ' + subtotal;
+      }
     }
     if (!both) {
+      if (oneSide) box.prepend(node('p', (side === 0 ? 'You send: ' : 'You receive: ') + oneSidePrice));
       verdict.textContent = !rows[0].length && !rows[1].length ? 'Add players or picks to both sides to compare.'
         : rows[0].length ? 'Choose assets to receive.' : 'Choose assets to send.';
     }
