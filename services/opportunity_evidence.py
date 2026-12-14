@@ -89,14 +89,14 @@ def production(data, ids):
     return result
 
 
-def football_context(data, rid, service):
+def football_context(data, rid, service, requested=None):
     """Reuse verified Win Now targets and check a bounded set of starter removals.
     A removal is a depth scenario, never a claim about trade processing or locks.
     """
     from src.core.intelligence.team_strength import compatible_profile
     from src.core.intelligence.win_now_targets import targets
     from src.core.intelligence.roster_diagnostics import _bounded
-    from src.core.trade_intelligence.lineup import optimal_legal_lineup
+    from src.core.intelligence.roster_diagnostics import player_removal_effects
     from services.player_week_evidence import player_projection, known_byes
     from src.core.projection_intelligence.sleeper_provider import freshness_state
     from src.core.intelligence.trade_window import trade_window_reason
@@ -134,8 +134,11 @@ def football_context(data, rid, service):
     weeks = team.get("weekly") or {}
     baseline = weeks.get(week) or weeks.get(str(week)) or {}
     reserve = (baseline.get("reserve_capacity") or {}).get("qualification") or {}
-    if not closed and all(
-        week in (t.get("weekly") or {}) for t in profile["teams"].values()
+    active_ids = {str(p["id"]) for p in pools[str(rid)]}
+    if (
+        not closed
+        and (requested is None or requested - active_ids)
+        and all(week in (t.get("weekly") or {}) for t in profile["teams"].values())
     ):
         found, why = targets(data, rid, profile, service)
         notes["reason"] = (
@@ -146,6 +149,8 @@ def football_context(data, rid, service):
                 gain=row["gain"], week=row["week"], slot=row["slot"]
             )
     notes["byes"] = set(known_byes(profile, week))
+    if requested is not None and not requested.intersection(active_ids):
+        return notes
     current = service.week_snapshot(week, generation_snapshot=snap)
     if (
         not current
@@ -161,7 +166,7 @@ def football_context(data, rid, service):
         pid = str(player["id"])
         if (
             pid in notes["byes"]
-            or player.get("roster_slot") in ("IR", "Taxi", "Reserve")
+            or str(player.get("roster_slot")).upper() in ("IR", "TAXI", "RESERVE")
             or player.get("lineup_eligible") is False
         ):
             continue
@@ -188,39 +193,7 @@ def football_context(data, rid, service):
         or not reserve.get("calculation_supported")
     ):
         return notes
-    best = optimal_legal_lineup(pool, slots, week=week)
-    if not best.available or best.projected_points != (
-        baseline.get("optimal") or {}
-    ).get("projected_points"):
-        return notes
-    starters = {e.asset_id: e for e in best.entries}
-    if len(starters) > 24:
-        return notes
-    for row in pool:
-        pid = row["id"]
-        # An unselected player has zero marginal starter impact. Depth still matters.
-        alternative = (
-            optimal_legal_lineup([p for p in pool if p["id"] != pid], slots, week=week)
-            if pid in starters
-            else best
-        )
-        if not alternative.available:
-            continue
-        new = {e.asset_id for e in alternative.entries}
-        changes = [
-            p
-            for p in pool
-            if p["id"] not in new
-            and p["id"] != pid
-            and p["position"] == row["position"]
-        ]
-        notes["fit"][pid] = dict(
-            week=week,
-            starter=pid in starters,
-            loss=round(best.projected_points - alternative.projected_points, 2),
-            backup=next(iter(sorted(new - set(starters))), None),
-            depth=len(changes),
-        )
+    notes["fit"].update(player_removal_effects(pool, slots, week, baseline, requested))
     return notes
 
 

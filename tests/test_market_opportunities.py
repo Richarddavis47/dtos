@@ -198,6 +198,32 @@ class Intelligence(unittest.TestCase):
         self.assertNotIn("peer", group[3])
         self.assertNotIn("peer", group[4])
 
+    def test_actual_removal_solver_protects_starters_and_checks_spare_depth(self):
+        from src.core.intelligence.roster_diagnostics import player_removal_effects
+
+        pool = [
+            dict(id=pid, position="QB", projected_points=points)
+            for pid, points in zip("abcd", [23, 18, 12, 0])
+        ]
+        baseline = {"optimal": {"projected_points": 41}}
+        slots = ["QB", "SUPER_FLEX", "BN", "BN"]
+        moves = player_removal_effects(pool, slots, 9, baseline)
+        self.assertEqual(
+            (moves["a"]["loss"], moves["a"]["backup"], moves["a"]["depth"]),
+            (11, "c", 0),
+        )
+        self.assertEqual((moves["c"]["loss"], moves["c"]["depth"]), (0, 0))
+        pool.append(dict(id="e", position="QB", projected_points=7))
+        partial = player_removal_effects(pool, slots, 9, baseline, {"c"})
+        self.assertEqual(list(partial), ["c"])
+        self.assertEqual(partial["c"]["depth"], 1)
+        self.assertFalse(player_removal_effects(pool + [pool[-1]], slots, 9, baseline))
+        self.assertFalse(
+            player_removal_effects(
+                pool, slots, 9, {"optimal": {"projected_points": 999}}
+            )
+        )
+
     def test_real_target_optimizer_and_closed_deadline(self):
         from tests import test_trade_actionable_week as replay
 

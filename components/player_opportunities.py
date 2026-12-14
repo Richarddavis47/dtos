@@ -126,7 +126,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
         body += f"<p>Week {f['week']} · {(-f['loss'] if f['loss'] else 0):+g} projected points without him. "
         if name:
             body += f"{e(name)} enters the best lineup. "
-        body += f"{f['depth']} other {position} backups after the move.</p>"
+        body += f"{f['depth']} other {position} backups projected above zero after the move.</p>"
     if "recent" in p:
         body += f"<p>Sleeper scoring median · {p['prior']:g} → {p['recent']:g} points over two groups of three.</p>"
     body += f'<p class="op-risk">{e(row["risk"])}</p>' + watch_summary(doc, row, ctx)

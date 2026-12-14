@@ -1273,3 +1273,53 @@ def package_diagnostics(
         else "current"
     )
     return result
+
+
+def player_removal_effects(pool, slots, week, baseline, requested=None):
+    """Bounded one-team loss and remaining positive depth over an admitted active pool."""
+    from src.core.trade_intelligence.lineup import optimal_legal_lineup
+
+    if (not _bounded(slots, {"active": pool})
+            or len(pool) > 96 or len({p["id"] for p in pool}) != len(pool)
+            or any(not eligible_positions(p) or p.get("position") not in eligible_positions(p)
+                   or p.get("projected_points") is None for p in pool)):
+
+        return {}
+    best = optimal_legal_lineup(pool, slots, week=week)
+    if not best.available or best.projected_points != (
+        baseline.get("optimal") or {}
+    ).get("projected_points"):
+        return {}
+    starters = {e.asset_id: e for e in best.entries}
+    if len(starters) > 14:
+        return {}
+    effects = {}
+    for row in pool:
+        pid = row["id"]
+        if requested is not None and pid not in requested:
+            continue
+        # An unselected player has zero marginal starter impact. Depth still matters.
+        alternative = (
+            optimal_legal_lineup([p for p in pool if p["id"] != pid], slots, week=week)
+            if pid in starters
+            else best
+        )
+        if not alternative.available:
+            continue
+        new = {e.asset_id for e in alternative.entries}
+        changes = [
+            p
+            for p in pool
+            if p["id"] not in new
+            and p["id"] != pid
+            and p["position"] == row["position"]
+            and p["projected_points"] > 0
+        ]
+        effects[pid] = dict(
+            week=week,
+            starter=pid in starters,
+            loss=round(best.projected_points - alternative.projected_points, 2),
+            backup=next(iter(sorted(new - set(starters))), None),
+            depth=len(changes),
+        )
+    return effects

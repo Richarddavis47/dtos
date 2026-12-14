@@ -294,7 +294,8 @@ def board(
     players = data.get("players") or {}
     market = data.get("market_data") or {}
     index = PlayerOwnershipIndex(data)
-    context = football_context(data, rid, service)
+    requested = {player} if player else set(watch) if watched_only else None
+    context = football_context(data, rid, service, requested)
     now = datetime.now(timezone.utc)
     members = {
         str(p["id"]): p
@@ -363,7 +364,7 @@ def board(
             team=meta.get("team") or p.get("team"),
             age=meta.get("age") or p.get("age"),
             ownership=owner,
-            restricted=p.get("roster_slot") in ("IR", "Taxi", "Reserve")
+            restricted=str(p.get("roster_slot")).upper() in ("IR", "TAXI", "RESERVE")
             or p.get("lineup_eligible") is False,
             bye=pid in context["byes"],
             availability=player_availability({**meta, **p}, None),
