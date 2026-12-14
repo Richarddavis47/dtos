@@ -146,9 +146,11 @@ def _briefing(data: dict[str, Any], since: datetime) -> DailyBriefing:
             )
     events.sort(key=lambda event: event.occurred_ms, reverse=True)
     counts = Counter(event.event_type.value for event in events)
+    # Apply the display limit to whole transactions, never part of a package.
+    visible = set(list(dict.fromkeys(e.source_id for e in events))[:30])
     return DailyBriefing(
         since_label=since.strftime("%Y-%m-%d %H:%M UTC"),
-        events=tuple(events[:30]),
+        events=tuple(event for event in events if event.source_id in visible),
         counts=dict(counts),
         unavailable=(
             "Standings movement requires a prior standings snapshot.",

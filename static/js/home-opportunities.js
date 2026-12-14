@@ -99,7 +99,7 @@
       displayedIdentity = identity(); // Escaped same-origin canonical presentation, no scoring here.
       status.textContent = body.count ? 'Recently completed search · matches the current team and data. These offers have not been submitted.' : body.retained ? (body.reason || 'No supported opportunities in this bounded search.') : 'No current matching search has been completed. Find Trade Ideas when ready.';
       if (!body.source_identity) status.textContent = 'Trade prices are unavailable or changing. Your roster facts are still shown separately. Review My Team or try again shortly.';
-      else if (!body.brief_count && 'brief_count' in body) status.textContent = 'No actionable insight qualifies from the available team data. Review My Team or choose Find Trade Ideas; this does not mean no useful trades exist.';
+      else if (!body.brief_count && 'brief_count' in body) status.textContent = 'No clear move stands out in the team information available. Review My Team or choose Find Trade Ideas. Other trades may still help.';
       root.dataset.state = body.state;
       root.dataset.presentation = body.brief_count ? 'prepared' : 'empty';
     } catch (error) { if (run === revision && !departed && error.name !== 'AbortError') {

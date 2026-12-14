@@ -45,7 +45,7 @@ class PublicWelcomePresentationTests(unittest.TestCase):
         self.assertFalse(any(tag in {'script', 'form', 'input', 'iframe', 'img', 'video'} for tag, attrs in doc.elements))
         self.assertFalse(any(key.startswith('on') for tag, attrs in doc.elements for key in attrs))
         destinations = {attrs['href'] for tag, attrs in doc.elements if tag == 'a'}
-        self.assertEqual(destinations, {'#main', '#demo', '#demo-team', '#demo-trade', '#demo-values',
+        self.assertEqual(destinations, {'#main', '#demo', '#open-team', '#open-trade', '#open-values',
                                         '/welcome', '/account/sign-in', '/account/create', '/account/recover'})
         self.assertNotIn('/api/', source)
         self.assertNotIn('dtos_session', source)
@@ -71,7 +71,7 @@ class PublicWelcomePresentationTests(unittest.TestCase):
             self.assertIn(self.fixture['trade'][side]['cost'], text)
         self.assertIn(self.fixture['trade']['qualification'], text)
         self.assertIn(self.fixture['personal']['cohort_label'], text)
-        self.assertIn('Unpriced future picks remain capital facts', text)
+        self.assertIn('You still own picks without a price. They do not count toward your personal total.', text)
         self.assertIn(f"Week {self.fixture['week']}: projected lineup #{self.fixture['team']['comparison_rank']}", text)
         self.assertIn('This compares projections, not league standings.', text)
         for pick in self.fixture['team']['capital']:

@@ -241,10 +241,17 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
             with self.subTest(width=width), self.browser(width, height, touch=width<760) as page:
                 page.goto(self.origin+'/welcome?league=foreign&front_office=999&mode=custom')
                 for fragment in ('demo-team', 'demo-trade', 'demo-values'):
-                    page.locator('.pw-demo-nav a[href="#'+fragment+'"]').click()
-                    self.assertEqual(urlsplit(page.url).fragment, fragment)
+                    target = fragment.replace('demo-', 'open-')
+                    page.locator('.pw-demo-nav a[href="#'+target+'"]').click()
+                    self.assertEqual(urlsplit(page.url).fragment, target)
+                    self.assertTrue(page.locator('#'+fragment).evaluate('e=>e.open'))
+                    self.assertTrue(page.locator('#'+fragment+' .pw-demo-note').first.is_visible())
+                    self.assertLess(page.locator('#'+fragment+'>summary').bounding_box()['y'], height)
                     self.assertTrue(page.locator('#'+fragment+'>summary').is_visible())
                 for selector in ('#demo-roster', '#demo-capital', '#demo-trade', '#demo-values', '#demo-evidence'):
+                    if page.locator(selector).evaluate('e=>e.open'):
+                        page.locator(selector+'>summary').click()
+                        self.assertFalse(page.locator(selector).evaluate('e=>e.open'))
                     page.locator(selector+'>summary').click()
                     self.assertTrue(page.locator(selector).evaluate('e=>e.open'))
                 ranking = page.locator('#demo-values .pw-detail')

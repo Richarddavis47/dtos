@@ -239,7 +239,7 @@ class ProductionRenderedCoverageTests(unittest.TestCase):
             response=f.f.client.get(path)
             self.assertEqual(response.status_code,200)
             self.assertIn('8 of 8 completed-week score observations',response.text)
-            self.assertIn('18.00 fantasy points per score observation',response.text)
+            self.assertIn('18.00 fantasy points per recorded score',response.text)
             self.assertNotIn('This player context does not include a season production summary',response.text)
         self.assertEqual(f.api()['windows'][3]['fantasy_points'],18)
         f.set_scoring({'pass_yd':.04,'st_ff':1,'sack':1})
@@ -248,7 +248,7 @@ class ProductionRenderedCoverageTests(unittest.TestCase):
             response=f.f.client.get(path)
             self.assertEqual(response.status_code,200)
             self.assertIn('8 of 8 completed-week score observations',response.text)
-            self.assertIn('18.00 fantasy points per score observation',response.text)
+            self.assertIn('18.00 fantasy points per recorded score',response.text)
             self.assertIn('Sleeper actual fantasy results',response.text)
 
     def test_failed_refresh_preserves_the_same_facts_and_changes_both_cached_explanations(self):

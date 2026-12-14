@@ -28,6 +28,7 @@ def _presentation(title: str) -> PagePresentation:
     planning = {
         "scenario planner": "Save private alternatives. Your roster, rankings and Trade drafts stay as they are.",
         "review your plan": "Check the affected move and reopen your saved plan.",
+        "weekly coaching report": "Review a completed week, your scoring starters and any verified alternatives.",
         "season performance": "Compare official results with the lineups you could verify each week.",
         "competitive window": "Compare your team today with the resources you have for future seasons.",
         "offseason plan": "Choose what to do now and what to prepare for the draft.",
@@ -175,8 +176,8 @@ def recommendation_panel(*, title: str, recommendation: str, confidence: int, pr
     original_record = ("<h3>Original assessment record</h3>" + "".join(
         "<p>" + escape(value) + "</p>" for value in originals
     )) if originals != (title, recommendation, primary_reason, expected_impact) else ""
-    evidence_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(evidence)) or "<li>No additional supporting evidence crossed the current confidence boundary.</li>"
-    limitations_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(limitations)) or "<li>No material limitation was identified in the current cached evidence.</li>"
+    evidence_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(evidence)) or "<li>No other reason could be confirmed.</li>"
+    limitations_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(limitations)) or "<li>The latest checks found no additional concerns.</li>"
     action_html = f'<a class="ds-action primary" href="{escape(action_href)}">{escape(action_label)}</a>' if action_href else ""
     reason_html = (f'<p><b>Primary reason:</b> {escape(primary_reason)}</p>'
                    if primary_reason not in {title, recommendation} else '')

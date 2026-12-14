@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from src.core.brain import brain_service
 from src.core.provider_network import provider_network_report
-from src.core.valuation.automation import calibration_report
+from src.core.valuation.automation import MINIMUM_CATEGORY_SAMPLE, calibration_report
 from src.core.valuation.config import DEFAULT_CONFIG, NORMALIZATION_VERSION
 from src.core.valuation.universe import ValuationUniverse
 from src.core.valuation_intelligence import valuation_intelligence_report
@@ -305,9 +305,9 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
             provider_table = _details_table("Price sources and coverage", ("Provider", "Category", "Status", "Records", "Coverage", "Exact identity matches", "Reliability", "Weight", "Explanation"), provider_rows,
                                             "Coverage shows how many assets have records from each source. Identity shows how often those records match an exact asset. Sources that share data count as one family.")
             category_table = _details_table("Category comparisons", ("Category", "Audited", "Comparable", "Median difference", "Confidence", "Status", "Impact"), category_rows,
-                                            "Comparable assets have both values needed for the check. Confidence averages the evidence scores for those assets.")
+                                            f"Comparable assets have both prices. With fewer than {MINIMUM_CATEGORY_SAMPLE} comparisons, a category stays under review. Confidence averages the evidence scores for those assets.")
             diagnostics = _details_table("Valuation diagnostics", ("Diagnostic", "Assets"), diagnostic_rows)
-            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
+            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league. This measures price agreement. It cannot tell you how well a player will score.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
             return page("Market Calibration Dashboard", body)
 
     @router.get("/assets")
@@ -365,6 +365,10 @@ def _metric_card(label, value, explanation):
 
 
 def _valuation_evidence(count, prepared, generated_at, coverage, confidence, agreement):
+    if not prepared and count:
+        date = " · " + escape(readable_time(generated_at)) if generated_at else ""
+        return (f'<p>{count} saved asset record{"s" if count != 1 else ""}{date}. '
+                'DTOS could not confirm a current league-wide assessment. You can still check individual prices.</p>')
     if not prepared:
         return '<p>DTOS has not prepared a valuation evidence snapshot for this league.</p>'
     date = escape(readable_time(generated_at))
@@ -388,7 +392,7 @@ def _calibration_freshness(freshness, status):
         reasons = " ".join(freshness.get("reasons") or ()) or "DTOS could not verify every source."
         if sleeper_sync:
             reasons += f" Last successful Sleeper update · {date}."
-        return "Some sources are delayed or failed", reasons
+        return "Some sources are delayed or failed", reasons + " This describes the latest update. Saved prices can still support individual comparisons."
     if status == "Provider Delayed":
         return ("Uses an older Sleeper update", f"Last successful Sleeper update · {date}") if freshness.get("sleeper_data_age_hours") is not None else (
             "Sleeper update time could not be verified", "DTOS could not confirm how recent the league data is.")

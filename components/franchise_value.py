@@ -36,7 +36,8 @@ def delta(new, old):
 
 
 def stamp(at):
-    return instant(at).strftime("%b %d, %Y · %H:%M UTC")
+    when = instant(at)
+    return when.strftime("%b %d, %Y · %H:%M:%S UTC" if when.second else "%b %d, %Y · %H:%M UTC")
 
 
 def box(label, value):
@@ -393,10 +394,14 @@ def chart(rows, rid, q):
                     continue
                 y = 128 - 110 * (v - lo) / (hi - lo) if hi != lo else 73
                 svg += f'<circle data-dot="{i}" cx="{x:.2f}" cy="{y:.2f}" r="{5 if j else 3.4}" fill="{"none" if j else "#bcf961"}" stroke="{"#78cef7" if j else "#bcf961"}"/>'
-        body += (
-            svg
-            + f'<text y="157">{start.date()}</text><text y="157" x="298" text-anchor="end">{instant(end["at"]).date()}</text></svg>'
-        )
+        finish = instant(end["at"])
+        same_day = start.date() == finish.date()
+        pattern = ("%H:%M:%S" if duration < 60 else "%H:%M") if same_day else "%Y-%m-%d"
+        body += (svg + f'<text y="157">{start.strftime(pattern)}</text>'
+                 + (f'<text y="157" x="298" text-anchor="end">{finish.strftime(pattern)}</text>' if duration else "")
+                 + "</svg>")
+        if same_day:
+            body += f"<p>{start:%b %d, %Y} · Times in UTC</p>"
     suffix = "%" if key == "share" else ""
     body += (
         f"<p>● {e(names[rid])}"
@@ -523,20 +528,46 @@ def movement(data, rid, old, s, q):
     dates = f"{stamp(old['at'])} → {stamp(s['at'])}"
     body = f"<p>{dates}</p>"
     if report["total"] is None:
-        body += "<p>Only assets with matching prices at both dates are compared. Portfolio change is withheld because coverage is incomplete.</p>"
+        body += "<p>Only assets with matching prices at both dates are compared. The full change needs every asset priced on a matching basis.</p>"
+        restored = sum(before[k]["value"] is None and after[k]["value"] is not None for k in before.keys() & after.keys())
+        lost = sum(before[k]["value"] is not None and after[k]["value"] is None for k in before.keys() & after.keys())
+        if restored or lost:
+            body += f"<p>Prices added · {restored}. Prices lost · {lost}. Neither counts as a gain or loss.</p>"
     else:
         body += (
             "<p>Net change · <strong>"
             + delta(measure(s, rid), measure(old, rid))
             + "</strong></p>"
         )
-    body += f"<p>{report['common']} assets priced at both dates with no recorded transfer. The transaction record can be incomplete.</p>"
+    if report["total"] is not None:
+        body += grid([("Player prices", fmt(report["held_players"], True)),
+                      ("Pick prices", fmt(report["held_picks"], True)),
+                      ("Roster and draft moves", fmt(report["ownership"], True))])
+        if report["uncertain"]:
+            body += f"<p>Ownership changed or was uncertain · {fmt(report['uncertain'],True)} points.</p>"
+        capital = measure(s, rid, "Picks") - measure(old, rid, "Picks")
+        body += f"<p>Draft capital including moves · {fmt(capital, True)}. Already included in the total.</p>"
+        left_rank, right_rank = cohort(old).get(rid), cohort(s).get(rid)
+        if (left_rank and right_rank and old["teams"].keys() == s["teams"].keys()
+                and all(comparable(old,s,k) for k in s["teams"])):
+            body += f"<p>League value rank · #{left_rank['rank']} → #{right_rank['rank']}</p>"
+    body += f"<p>{report['common']} {'asset' if report['common']==1 else 'assets'} priced at both dates with no recorded transfer. The transaction record can be incomplete.</p>"
     if report["excluded"]:
-        body += f"<p>{len(report['excluded'])} shared assets lack matching source or price evidence.</p>"
-    body += grid([(k, fmt(v, True)) for k, v in report["components"].items()])
+        body += f"<p>{len(report['excluded'])} shared {'asset lacks' if len(report['excluded']) == 1 else 'assets lack'} matching source or price evidence.</p>"
+    if report["components"]:
+        body += fold("See the numbers by move", grid([
+            (k.replace("Free agents · out", "Free-agent drops").replace("Waivers · out", "Waiver drops"), fmt(v, True))
+            for k,v in report["components"].items()]))
     if report["residual"] is not None:
         body += f"<p>Unreconciled difference · {fmt(report['residual'], True)}</p>"
     body += "<p>Incoming assets use closing prices and outgoing assets use opening prices. These amounts include price movement and are not a grade or a trade-time gain.</p>"
+    if report["total"] is not None:
+        legs = sorted(((after[k]["value"] if k in after else -before[k]["value"], k)
+                      for k in before.keys() ^ after.keys()), key=lambda pair:(-abs(pair[0]),pair[1]))
+        if legs:
+            body += fold("Roster changes by asset", "".join(
+                f"<p>{'Added' if k in after else 'Moved out'} · {asset_link(after.get(k) or before[k])} · {fmt(v,True)}</p>"
+                for v,k in legs))
 
     def mover(m):
         a = before[m["key"]]
@@ -571,7 +602,7 @@ def movement(data, rid, old, s, q):
             "".join(map(mover, picks)),
         )
     if report["turnover"]:
-        body += f"<p>{len(report['turnover'])} assets have intermediate or uncertain ownership. They are excluded from held-asset gains and losses.</p>"
+        body += f"<p>{len(report['turnover'])} {'asset has' if len(report['turnover']) == 1 else 'assets have'} intermediate or uncertain ownership. They are excluded from held-asset gains and losses.</p>"
 
     def name(key):
         if key in after or key in before:

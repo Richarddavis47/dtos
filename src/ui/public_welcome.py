@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from html import escape
 import json
+from src.ui.intelligence_presentation import lineup_slot_label
 import math
 from pathlib import Path
 from typing import Any
@@ -35,7 +36,7 @@ body.public-welcome{margin:0;font-size:16px;color:var(--text-primary);line-heigh
 .public-welcome .pw-demo-group{min-width:0;scroll-margin-top:16px}.public-welcome .pw-demo-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
 .public-welcome .pw-demo-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px;border-bottom:1px solid var(--border);font-size:13px;font-weight:650;color:var(--text-secondary);text-align:center}
 .public-welcome .pw-demo-nav a:hover{color:var(--accent)}
-.public-welcome .pw-demo{border-top:1px solid var(--border);padding:0 0 10px;scroll-margin-top:16px}
+.public-welcome .pw-anchor{display:block;scroll-margin-top:100px}.public-welcome .pw-demo{border-top:1px solid var(--border);padding:0 0 10px;scroll-margin-top:16px}
 .public-welcome .pw-demo>summary{min-height:58px;padding:12px 0;list-style:disclosure-closed inside;cursor:pointer}
 .public-welcome .pw-demo[open]>summary{list-style-type:disclosure-open;margin-bottom:8px}
 .public-welcome .pw-demo>summary h2{display:inline;font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0}
@@ -87,7 +88,7 @@ def _number(value: Any, *, signed: bool = False) -> str:
 def _asset(row: Mapping[str, Any], *, slot: bool = False) -> str:
     position = _text(row.get("position") or "PICK")
     label = _text(row.get("name") or row["label"])
-    detail = f'<small>Starting slot: {_text(row["slot"])}</small>' if slot and row.get("slot") else ""
+    detail = f'<small>Starting slot: {_text(lineup_slot_label(row["slot"]))}</small>' if slot and row.get("slot") else ""
     return (f'<span class="pw-asset"><span class="pw-position">{position}</span>'
             f'<span class="pw-asset-copy">{label}{detail}</span></span>')
 
@@ -148,7 +149,7 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
         + "".join(f'<li>{_asset(row)}</li>' for row in rows) + '</ul></section>'
         for title, rows in (("You Send", trade["send"]), ("You Receive", trade["receive"]))
     )
-    eligibility = "Eligible in this fictional evaluation" if trade.get("eligible") is True else "Not eligible as a generated recommendation"
+    eligibility = "This example offer passes both teams’ checks" if trade.get("eligible") is True else "Not eligible as a generated recommendation"
     rank = team.get("comparison_rank")
     population = team.get("comparison_population")
     qualified_rank = (isinstance(rank, int) and not isinstance(rank, bool) and isinstance(population, int)
@@ -166,7 +167,7 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
         for title, sent, received in (("Neutral DTOS · Market units", "neutral_sent", "neutral_received"),
                                       ("Custom DTOS · personal units", "personal_sent", "personal_received"))
     )
-    scoring = "".join(f'<li>{_text(_SCORING_LABELS.get(key, key.replace("_", " ")))}: {_number(value)} points</li>'
+    scoring = "".join(f'<li>{_text(_SCORING_LABELS.get(key, key.replace("_", " ")))}: {_number(value)} {"point" if value in (1, -1) else "points"}</li>'
                       for key, value in league["scoring"].items())
     limitations = "".join(f'<li>{_text(item)}</li>' for item in data["limitations"])
     unchanged = "".join(f'<li>{_text(item)}</li>' for item in personal["unchanged"])
@@ -182,25 +183,25 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
 <a class="pw-action pw-primary" href="#demo">Explore the Demo</a>
 <p class="pw-access"><a class="pw-action" href="/account/create">Create an account</a></p>
 </section><section class="pw-demo-group" id="demo" tabindex="-1" aria-label="Read-only product demonstrations">
-<nav class="pw-demo-nav" aria-label="Explore the demonstrations"><a href="#demo-team">Team</a><a href="#demo-trade">Trade</a><a href="#demo-values">Your values</a></nav>
-<details class="pw-demo" id="demo-team" open><summary><h2><span class="pw-index">01</span>Understand Your Team</h2></summary>
+<nav class="pw-demo-nav" aria-label="Explore the demonstrations"><a href="#open-team">Team</a><a href="#open-trade">Trade</a><a href="#open-values">Your values</a></nav>
+<details class="pw-demo" id="demo-team" open><summary><h2><span class="pw-index">01</span>Understand Your Team</h2></summary><span id="open-team" class="pw-anchor" tabindex="-1"></span>
 {demo_note}<article class="pw-conclusion"><p class="pw-team-name">{_text(team["name"])} · {_text(league["name"])}</p>
 <h3>{_text(team["strength"])}</h3><div class="pw-metrics"><div><b class="pw-number">{_number(team.get("lineup_points"))}</b><span class="pw-metric-label">Highest projected starting lineup</span></div><div><b>{_text(team["strategy"])}</b><span class="pw-metric-label">Selected goal in this example</span></div></div>
 <p>{rank_context}</p><p><b>Eligible backups:</b> {reserve_text or "No supported replacement observations in this example."}</p><p class="pw-cost"><b>Keep in mind:</b> {_text(team["limitation"])}</p><p><b>Consider next:</b> {_text(team["next_step"])}</p></article>
 <details class="pw-detail" id="demo-roster"><summary>Starting lineup and useful replacements</summary><p>Fictional week {_text(data["week"])} projections under this example's rules. Bench players are not counted in the starting total.</p><h3>Starting lineup</h3>{_roster(team["lineup"], starters=True)}<h3>Available replacements</h3>{_roster(team["reserve"])}</details>
 <details class="pw-detail" id="demo-capital"><summary>Exact draft capital</summary>{_capital(team.get("capital"))}<p>Original franchise and current ownership remain separate. A pick is not guaranteed to be early or to produce a particular player.</p></details>
 </details>
-<details class="pw-demo" id="demo-trade"><summary><h2><span class="pw-index">02</span>Make Better Trades</h2></summary>
+<details class="pw-demo" id="demo-trade"><summary><h2><span class="pw-index">02</span>Make Better Trades</h2></summary><span id="open-trade" class="pw-anchor" tabindex="-1"></span>
 {demo_note}<p class="pw-team-name">Hypothetical offer · {_text(trade["active"]["name"])} and {_text(trade["partner"]["name"])}</p>
 {packages}{market_totals}<p class="pw-assessment"><b>{_text(trade.get("recommendation") or "Overall assessment unavailable")}</b><small>{eligibility}. {_text(trade["qualification"])}</small></p>
 {_side(trade["active"])}{_side(trade["partner"])}<p class="pw-demo-note">A plausible offer is not a prediction that the other manager will accept. Projected gains are not guaranteed results.</p>
 </details>
-<details class="pw-demo" id="demo-values"><summary><h2><span class="pw-index">03</span>Build Your Own DTOS</h2></summary>
-{demo_note}<p class="pw-team-name">The same hypothetical offer · {_text(trade["active"]["name"])}</p><p>Your ranking changes your view of this offer. Personal values can differ while neutral Market prices and the other manager's valuations stay unchanged.</p><p class="pw-demo-note">A read-only excerpt from the full example ranking, not an editor. Unpriced future picks remain capital facts; they are not assigned invented personal prices.</p>
+<details class="pw-demo" id="demo-values"><summary><h2><span class="pw-index">03</span>Build Your Own DTOS</h2></summary><span id="open-values" class="pw-anchor" tabindex="-1"></span>
+{demo_note}<p class="pw-team-name">The same hypothetical offer · {_text(trade["active"]["name"])}</p><p>Your ranking changes your view of this offer. Personal values can differ while neutral Market prices and the other manager's valuations stay unchanged.</p><p class="pw-demo-note">This example is read-only. You still own picks without a price. They do not count toward your personal total.</p>
 <div class="pw-comparison">{comparison}</div><p class="pw-cost">{_text(personal["limitation"])}</p>
 <details class="pw-detail"><summary>See the ranking move and what stays unchanged</summary><p>{_text(personal["explanation"])}</p><p>{_text(personal["cohort_label"])}</p><h3>Before the personal move</h3>{_ranking(personal["before_order"])}<h3>After the personal move</h3>{_ranking(personal["after_order"])}<ul>{unchanged}</ul><p>In your own DTOS, you can save optional tiers, targets, players you prefer not to acquire, and specific assets to protect. Those opinions stay separate from temporary Trade choices. Custom values require compatible Market evidence; missing prices do not become zero.</p></details>
 </details>
-<details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(league["starter_slots"]))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>The demo uses made-up teams and example values. Opening it runs no live analysis.</p></details>
+<details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(map(lineup_slot_label, league["starter_slots"])))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>The demo uses made-up teams and example values. Opening it runs no live analysis.</p></details>
 </section></div>
 <section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. In Sleeper, open your profile and copy your account username. Enter it in DTOS, then choose a league and confirm your team. Your team name can be different from your Sleeper username. Your DTOS account is separate. The username helps DTOS find your Sleeper profile. Account ownership would need separate verification.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
 </main><footer class="pw-footer">DTOS · Dynasty front office intelligence. Real names are used only to identify players in fictional examples. No affiliation, sponsorship or endorsement by the players, their teams or the NFL is implied. These examples are not your league, saved rankings or current player advice.</footer></div></body></html>'''

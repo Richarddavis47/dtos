@@ -355,7 +355,7 @@ class LeagueGMObservations:
         acquired = sum(len(r['acquired']) for r in coverage)
         complete_coverage = bool(coverage) and all(r['complete_acquisition'] for r in coverage) and not limitations
         state = ('observed' if events else 'observed_zero') if complete_coverage else 'partial' if events or acquired else 'unavailable'
-        note = ('All expected transaction buckets in the listed observed seasons are acquired.' if complete_coverage
+        note = ('DTOS has transaction records for every expected period in these seasons.' if complete_coverage
                 else 'History is partial or unavailable; low counts do not prove low trading activity.')
         unavailable_seasons = sum(row.get('source_state') == 'unavailable' for row in coverage)
         if unavailable_seasons:

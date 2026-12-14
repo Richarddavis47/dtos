@@ -1,3 +1,9 @@
+## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
+
+- Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
+- See what changed in Franchise Value, including held players, draft picks and roster moves. Compare hypothetical plans with keeping your team and check trade timing before acting.
+- Clarify personal and Market prices, group Commissioner activity by transaction, open the chosen Welcome example and simplify league, roster and scoring explanations.
+
 ## v1.22.120 / build 2335 — Scenario Planner and clearer franchise decisions
 
 - Try trades, draft plans, free agents and reserve moves in a private preview. Save alternatives and compare up to three against the same starting team.

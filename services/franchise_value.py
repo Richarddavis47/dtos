@@ -340,7 +340,19 @@ def comparable(a, b, rid, key="Total"):
         compatible(a, b)
         and measure(a, rid, key) is not None
         and measure(b, rid, key) is not None
+        and matching_quotes(a, b, str(rid), key)
     )
+
+
+def matching_quotes(a, b, rid, group="Total"):
+    # Equal league-level source sets can hide a switch on a single asset.
+    # Compact chart headers carry the common methodology only. Inspect
+    # individual quotes when both full endpoint records have been loaded.
+    if any("assets" not in s["teams"][rid] for s in (a, b)):
+        return True
+    left, right = [s["teams"][rid]["assets"] for s in (a, b)]
+    return all(unchanged_basis(left[k], right[k]) for k in left.keys() & right.keys()
+               if group == "Total" or group in groups(left[k]) or group in groups(right[k]))
 
 
 def unchanged_basis(left, right):

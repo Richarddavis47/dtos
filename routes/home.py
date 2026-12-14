@@ -292,6 +292,7 @@ def create_home_router(
                     + '<details class="ds-home-detail" id="home-more-tools"><summary>More team and league tools</summary>'
                     + '<!--home-secondary-chrome-->' + secondary
                     + deeper
+                    + '<a class="ds-action" href="/front-offices/planning?view=coaching">Weekly Coaching Report</a>'
                     + '<a class="ds-action" href="/fois">Manager grades</a></details>')
 
 

@@ -94,6 +94,24 @@ def create_settings_router(
                                    runtime=context.runtime if context else None)
             prices = None
         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
+        scoring_labels.update({
+            "def_st_ff": "Forced fumble by team special teams",
+            "def_st_fum_rec": "Fumble recovery by team special teams",
+            "def_st_td": "Team special teams touchdown",
+            "st_ff": "Special teams forced fumble by a player",
+            "st_fum_rec": "Special teams fumble recovery by a player",
+            "st_td": "Special teams touchdown by a player",
+            "def_td": "Defensive touchdown", "fum_rec": "Fumble recovery",
+            "ff": "Forced fumble", "int": "Defensive interception",
+            "blk_kick": "Blocked kick", "xpm": "Extra point made", "xpmiss": "Extra point missed",
+            "fgm": "Field goal made", "fgmiss": "Field goal missed",
+            "pass_2pt": "Two-point pass", "rec_2pt": "Two-point reception",
+            "rush_2pt": "Two-point rush", "sack": "Sack", "def_pass_def": "Pass defended",
+        })
+        for distance, label in (("0_19","0–19"), ("20_29","20–29"), ("30_39","30–39"),
+                                ("40_49","40–49"), ("50p","50+")):
+            scoring_labels["fgm_" + distance] = "Field goal made · " + label + " yards"
+            scoring_labels["fgmiss_" + distance] = "Field goal missed · " + label + " yards"
         scoring_rows = "".join(
             f"<tr><td>{escape(scoring_labels.get(key, str(key).replace("_", " ").title()))}</td><td>{escape(str(value))}</td></tr>"
             for key, value in sorted((data.get("scoring_settings") or {}).items())
@@ -102,10 +120,14 @@ def create_settings_router(
             f"<tr><td>{escape(human_status(key))}</td><td>{escape(_setting_value(value))}</td></tr>"
             for key, value in sorted((data.get("league_settings") or {}).items())
         )
+        from collections import Counter
+        ordered = [escape(lineup_slot_label(slot)) for slot in data.get("roster_positions") or ()]
         positions = " ".join(
-            f'<span class="pill">{escape(lineup_slot_label(position))}</span>'
-            for position in data.get("roster_positions") or ()
-        )
+            f'<span class="pill">{name if count == 1 else f"{count} {name} spots"}</span>'
+            for name, count in Counter(ordered).items()
+        ) or "Sleeper lineup rules haven’t been loaded for this league."
+        order = ("<details><summary>See every slot in order</summary><p>"
+                 + " · ".join(ordered) + "</p></details>") if ordered else ""
         provider_status = (data.get('market_data') or {}).get('provider_status') or {}
         prepared_status = [('Sleeper transactions', _transaction_source_status(data))]
         prepared_status.extend((name, _price_source_status(provider_status.get(name) or {}))
@@ -116,7 +138,7 @@ def create_settings_router(
         )
         league_rules = f"""
 <h2>Your league rules</h2>
-<section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p><p class="muted">Rules below belong to the active league.</p></section>
+<section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p>{order}<p class="muted">Rules below belong to the active league.</p></section>
 <div class="grid">
   <div class="card ds-table-wrap"><h3>Scoring Settings</h3><table><tbody>{scoring_rows}</tbody></table></div>
   <details class="card ds-table-wrap"><summary>Additional league settings</summary><h3>League Settings</h3><table><tbody>{setting_rows}</tbody></table></details>

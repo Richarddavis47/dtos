@@ -213,7 +213,7 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
                                 self.assertNotIn('Do not display the raw response', text)
                             elif state == 'empty':
-                                self.assertIn('No actionable insight qualifies', text)
+                                self.assertIn('No clear move stands out in the team information available', text)
                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
                                 self.assertEqual(page.locator('#home-priority h3').inner_text(), 'No clear priority right now')
                             elif state == 'insufficient':

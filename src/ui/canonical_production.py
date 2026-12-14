@@ -33,7 +33,7 @@ def production_summary(production: dict | None) -> str | None:
     if not count:
         return 'No compatible completed-week Sleeper scores are retained for this player. Live weeks and absent matchup records do not supply completed results.'
     if value is not None:
-        return f'{row.get("season")}: {actual_display(value)} fantasy points per score observation. {coverage} Observed total: {actual_display(row["observed_total"])}. This is not a games-played average or a full-season total.'
+        return f'{row.get("season")}: {actual_display(value)} fantasy points per recorded score. {coverage} Observed total: {actual_display(row["observed_total"])}. This is not a games-played average or a full-season total.'
     return coverage + ' The dependent fantasy-point average and total are withheld because Sleeper score evidence is missing or contradictory.'
 
 
@@ -49,7 +49,7 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False,
         season = previous.get('season')
         count, scored = previous.get('observation_count', 0), previous.get('scored_observation_count', 0)
         value = previous.get('points_per_observation')
-        text = (f'{actual_display(value)} fantasy points per score observation.'
+        text = (f'{actual_display(value)} fantasy points per recorded score.'
                 if value is not None else previous['reason'])
         coverage = f' {scored} of {count} retained observations with scores.' if count else ''
         qualification = (' The average describes this retained sample; missing weeks are not zero.'

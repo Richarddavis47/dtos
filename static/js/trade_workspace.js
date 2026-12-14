@@ -454,7 +454,7 @@
   }
   function assetRow(a, which, review = false) {
     const row = node('div', null, 'tw-asset'), button = node('button'); button.type = 'button'; button.append(identity(a, true));
-    button.append(node('strong', displayMarket(a.trade_value)));
+    button.append(node('strong', playerPrice(a.asset_id, a)));
     button.dataset.assetId = a.asset_id; button.setAttribute('aria-label', (selected[which].includes(a.asset_id) ? 'Remove ' : 'Add ') + label(a) + (which === 'sent' ? ' — you send' : ' — you receive'));
     button.disabled = busy; button.setAttribute('aria-pressed', String(selected[which].includes(a.asset_id))); button.onclick = () => toggle(which, a.asset_id); row.append(button);
     let dossier = null;
@@ -543,9 +543,7 @@
     }
     for (const which of ['sent', 'received']) { const box = el('trade-' + which + '-chips'); box.replaceChildren(); for (const id of selected[which]) { const a = asset(id); if (a) box.append(assetRow(a, which, true)); else box.append(node('p', 'An asset is no longer available. Refresh this workspace.')); } }
     const count = selected.sent.length + selected.received.length;
-    el('trade-tray').hidden = !count; el('trade-tray-text').textContent = `Trade proposal · ${count} assets · Send ${selected.sent.length} / Receive ${selected.received.length}`;
-    const totals = which => { const rows = selected[which].map(asset); return rows.length && rows.every(a => a && a.trade_value != null) ? rows.reduce((sum, a) => sum + a.trade_value, 0) : null; };
-    const sent = totals('sent'), received = totals('received'), balance = el('trade-balance'); balance.replaceChildren(node('h3', 'Market Balance'), node('p', `You send: ${sent ?? 'Unavailable'} · You receive: ${received ?? 'Unavailable'}`), node('small', 'Neutral market relationship only — not the Trade Intelligence recommendation.'));
+    el('trade-tray').hidden = !count; el('trade-tray-text').textContent = `Trade proposal · ${count} ${count === 1 ? 'asset' : 'assets'} · Send ${selected.sent.length} / Receive ${selected.received.length}`;
     paintCalculator();
     const leagueLabel = workspace.league_name || 'Selected league';
     const contextPartner = flow === 'trade_for' ? targetOwner(cardTarget) : team(partner());
@@ -801,6 +799,12 @@
     header.append(disclosure('Projected lineup points', detail, 'tw-projected-points'));
     return header;
   }
+  function playerPrice(id, a) {
+    const neutral = a?.trade_value == null ? 'Market price missing' : 'Market ' + displayMarket(a.trade_value);
+    if (valuationMode !== 'custom') return neutral;
+    const personal = workspace.personalization?.values?.[id];
+    return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'Custom price missing') + ' · ' + neutral;
+  }
   function paintCalculator() {
     // Exact decimal arithmetic over the prepared canonical numbers, never
     // provider normalization, a fairness probability or strategic repricing.
@@ -823,6 +827,7 @@
       if (hasBothPackages && board.nextElementSibling === draft) board.before(draft);
       if (!hasBothPackages && draft.nextElementSibling === board) board.after(draft);
     }
+    const both = rows.every(r => r.length);
     const amounts = rows.map((r, i) => r.length && r.every(a => known.includes(a)) ? shown(totals[i])
       : r.some(a => known.includes(a)) ? 'Partial · known subtotal ' + shown(totals[i]) : 'Unavailable');
     const difference = totals[1] - totals[0];
@@ -837,11 +842,11 @@
       comparison: known && !ownershipInvalid ? {difference: totals[1] - totals[0], totals, scale} : null,
       missing: ownershipInvalid ? 'Confirm current ownership for both packages.' : undefined});
     const neutralGauge = gauge('Neutral Market', amounts, totals, scale, complete);
-    box.prepend(neutralGauge);
+    if (both) box.prepend(neutralGauge);
     if (ownershipInvalid) box.append(node('p', 'Ownership invalid or unavailable: this retained hypothetical offer is not executable. Remove moved assets or select their current owner before balancing.', 'tw-error'));
     const pending = el('trade-draft-decision');
     if (pending) {
-      pending.hidden = !rows.every(row => row.length);
+      pending.hidden = !both || busy || Boolean(session.currentAssessment) || el('trade-result').dataset.assessmentState === 'failed';
       const goal = el('trade-strategy').value;
       pending.textContent = 'Evaluate to see the first week this offer could affect and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
     }
@@ -859,7 +864,7 @@
       const personalShown = n => displayMarketUnits(n, personalScale);
       const personalDisplay = personalTotals.map(n => n == null ? 'Unavailable' : personalShown(n));
       const neutral = node('div');
-      neutral.append(neutralGauge, verdict);
+      if (both) neutral.append(neutralGauge, verdict);
       if (marketGap) neutral.append(marketGap);
       const priorNeutral = disclosure('Neutral Market values', neutral, 'tw-neutral-values');
       const customGauge = gauge('Custom DTOS · ' + (workspace.personalization?.method_label || 'saved rankings'),
@@ -877,7 +882,11 @@
         if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
         else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
       }
-      box.prepend(customGauge, priorNeutral);
+      if (both) box.prepend(customGauge, priorNeutral);
+    }
+    if (!both) {
+      verdict.textContent = !rows[0].length && !rows[1].length ? 'Add players or picks to both sides to compare.'
+        : rows[0].length ? 'Choose assets to receive.' : 'Choose assets to send.';
     }
     const locks = [...new Set([...session.protectedAssets, ...session.excludedAssets, session.requiredOutgoingAsset, session.requiredIncomingAsset].filter(Boolean))];
     if (locks.length) {
@@ -896,7 +905,7 @@
         const a = asset(id), row = node('div', null, 'tw-calculator-asset');
         const owner = workspace.teams.find(t => t.assets.some(item => item.asset_id === id));
         const identity = node('span', null, 'tw-calculator-identity');
-        identity.append(node('b', assetName(id)), node('small', [a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
+        identity.append(node('b', assetName(id)), node('small', [a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', playerPrice(id, a)].filter(value => value != null && value !== '').join(' · ')));
         if (a?.kind === 'pick') identity.append(node('small',
           [a.exact_slot, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
         row.append(identity);
@@ -1364,6 +1373,8 @@
         document.body.append(form); form.submit();
       };
       target.append(plan);
+      if (workspace.trade_timing || workspace.closed_trade_window)
+        target.append(node('small', workspace.trade_timing || 'Future window only. ' + workspace.closed_trade_window, 'tw-drawback'));
     }
   }
   function assessmentContext(row) {
@@ -1605,7 +1616,11 @@
       reevaluateAction(out);
     }
     if (e.personalization?.mode === 'custom') {
-      out.append(node('h3', 'Custom DTOS · your personal assessment'), node('p', 'Neutral DTOS: ' + (e.neutral_assessment?.recommendation || 'Unavailable') + '. Market prices and your counterparty’s supported evidence remain neutral.', 'tw-verdict-qualification'));
+      const neutral = e.neutral_assessment;
+      const explanation = neutral?.assessment_state?.limitation || neutral?.decision_context?.blocker || neutral?.decision_context?.limitation;
+      const separate = neutral?.recommendation && neutral.recommendation.toLowerCase() !== 'unavailable'
+        ? 'Neutral DTOS: ' + neutral.recommendation : (explanation || 'This review has no separate Neutral strategy verdict.');
+      out.append(node('h3', 'Custom DTOS · your personal assessment'), node('p', separate + ' Market prices and your counterparty’s supported evidence remain neutral.', 'tw-verdict-qualification'));
       const value = e.personal_value_evidence;
       if (value) {
         if (retained) out.append(node('small', valuationSummary(e).split(':', 1)[0]));

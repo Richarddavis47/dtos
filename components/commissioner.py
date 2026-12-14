@@ -72,12 +72,22 @@ def since_last_visit(view: dict[str, Any]) -> str:
     briefing = view["briefing"]
     labels = ("Trade", "Waiver Claim", "Add", "Drop", "Draft Pick Movement", "League Event")
     counts = "".join(f'<div class="cd-count"><b>{briefing.counts.get(label, 0)}</b><span>{escape(label)}s</span></div>' for label in labels)
-    events = "".join(
-        f'<article class="cd-event"><time>{escape(readable_time(event.occurred_at))}</time><b>{escape(event.event_type.value)}</b><p><strong>{escape(event.title)}</strong> · {escape(event.detail)}</p>{f"<a href=\"/transactions?q={quote(event.source_id)}\">Open</a>" if event.source_id else ""}</article>'
-        for event in briefing.events[:12]
-    ) or '<div class="cd-empty"><b>No changes observed in the available activity.</b><br>Unretrieved periods remain unknown. New activity appears after the league data updates.</div>'
+    grouped = {}
+    for index, event in enumerate(briefing.events):
+        grouped.setdefault(event.source_id or index, []).append(event)
+    events = ""
+    for items in list(grouped.values())[:12]:
+        event = items[0]
+        parts = "".join(f"<li>{escape(piece.title)}</li>" for piece in items[1:])
+        label = event.title if event.title else event.event_type.value
+        source = f'<a href="/transactions?q={quote(event.source_id, safe="")}">Open transaction</a>' if event.source_id else ""
+        details = f"<details><summary>Transaction details</summary><ul>{parts}</ul>{source}</details>" if parts else source
+        events += (f'<article class="cd-event"><time>{escape(readable_time(event.occurred_at))}</time>'
+                   f'<b>{escape(label)} · Completed</b><p>{escape(event.detail)}</p>{details}</article>')
+    if not events:
+        events = '<div class="cd-empty"><b>No changes observed in the available activity.</b><br>Some periods may still be missing. Check again after the next update.</div>'
     unavailable = "".join(f"<li>{escape(item)}</li>" for item in briefing.unavailable)
-    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {escape(briefing.since_label)}</p></div><span class="cd-chip">Observed league activity</span></div><div class="cd-counts">{counts}</div><div class="cd-events">{events}</div><details class="cd-card"><summary>Data not yet available</summary><ul class="cd-unavailable">{unavailable}</ul></details></section>'
+    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {escape(briefing.since_label)}</p></div><span class="cd-chip">Completed moves and their components</span></div><div class="cd-counts">{counts}</div><div class="cd-events">{events}</div><details class="cd-card"><summary>What this update covers</summary><ul class="cd-unavailable">{unavailable}</ul></details></section>'
 
 
 def league_headlines(view: dict[str, Any]) -> str:

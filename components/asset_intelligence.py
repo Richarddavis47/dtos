@@ -92,10 +92,10 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
 
 def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *,
                    weekly_projection_html: str | None = None, ownership: dict | None = None,
-                   market_position: dict | None = None, global_market_rank: dict | None = None, previous=None) -> str:
+                   market_position: dict | None = None, global_market_rank: dict | None = None, previous=None, has_outlook=False) -> str:
     profile = report.profile
     options = "".join(
-        f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
+        f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("verified_franchise_name") or team.get("team_name") or team.get("owner")))}</option>'
         for team in teams
     )
     values = "".join(
@@ -109,7 +109,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
     # Reuse the existing qualified recommendation and concern; no new evaluation.
     takeaway = recommendation_text(report.recommendation)
     if report.recommendation.summary == "No supported aggregate justifies a Buy/Sell posture.":
-        takeaway = "No supported buy or sell recommendation yet. Review the current projection, results and Market value."
+        takeaway = ("See Player outlook for the Market signal and what it means for your team." if has_outlook else "Review the current projection, results and price before deciding whether to trade.")
     concern = weaknesses_text(report)[0]
     nfl_team_label = "NFL team not listed" if profile.nfl_team in {"Free Agent", "Unknown"} else profile.nfl_team
     market_availability = 'unavailable' if report.core_values.market.score is None else 'available'
@@ -135,7 +135,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
     impact_text = ("Review the available evidence before deciding whether to acquire or move this player."
                    if report.core_values.team_fit.score is None else
                    "Compare this player's assessed team fit with the price and any lineup or depth tradeoff.")
-    primary_recommendation = recommendation_panel(title=report.recommendation.action, recommendation=recommendation_text(report.recommendation), confidence=report.recommendation.confidence, primary_reason=recommendation_evidence[0] if recommendation_evidence else report.executive_summary, evidence=recommendation_evidence, expected_impact=impact_text, action_label=trade_action, action_href=trade_href, limitations=tuple(report.risk.limitations))
+    primary_recommendation = recommendation_panel(title=report.recommendation.action, recommendation=takeaway if has_outlook else recommendation_text(report.recommendation), confidence=report.recommendation.confidence, primary_reason=recommendation_evidence[0] if recommendation_evidence else report.executive_summary, evidence=recommendation_evidence, expected_impact=impact_text, action_label=trade_action, action_href=trade_href, limitations=tuple(report.risk.limitations))
     value = report.value_profile
     integrated = _scoped_rank_summary({'global_market': global_market_rank}) if value is None and global_market_rank else ""
     if value is not None:

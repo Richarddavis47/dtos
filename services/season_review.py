@@ -430,6 +430,10 @@ def production(data, rid, result):
                 opponent=other.get("roster_id"),
                 against=_score(other),
                 adjusted=row.get("custom_points") is not None,
+                by_slot={},
+                league_average=(mean(_score(x) for x in rows)
+                    if w in result["peer_record"]["weeks"] and len(rows) == len(cohort)
+                    and len({x["roster_id"] for x in rows}) == len(rows) else None),
             )
         )
         result["observations"][w] = (rows, row)
@@ -448,6 +452,10 @@ def production(data, rid, result):
                 comparable = [
                     sum(p[index][pos].values()) for p in peers if pos in p[index]
                 ]
+                if kind == "slots":
+                    result["weekly"][-1]["by_slot"][pos] = (
+                        sum(players.values()), mean(comparable) if comparable else None, len(comparable)
+                    )
                 stats[kind, pos].append(
                     (
                         sum(players.values()),
@@ -492,7 +500,7 @@ def summarize(weeks):
     )
 
 
-def review(data, rid):
+def review(data, rid, *, only_week=None):
     result = season_performance(data, rid)
     weeks = result["weeks"]
     result.update(summarize(weeks))
@@ -507,6 +515,8 @@ def review(data, rid):
     production(data, rid, result)
     for line in weeks:
         w = line["week"]
+        if only_week is not None and w != only_week:
+            continue
         if w not in result["observations"]:
             result["gaps_by_reason"]["The weekly roster is ambiguous."].append(w)
             continue

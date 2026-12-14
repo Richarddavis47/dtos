@@ -513,7 +513,7 @@ def create_fois_router(
                 'Those grades have not been revalidated.</p>'
                 if history is None else
                 f'<details class="card" data-fois-history-count="{len(history)}">'
-                f'<summary>GM History · {len(history)} earlier snapshot(s)</summary><ul>{historical_rows}</ul></details>'
+                f'<summary>GM History · {len(history)} earlier {"snapshot" if len(history) == 1 else "snapshots"}</summary><ul>{historical_rows}</ul></details>'
             )
             from src.core.gm_behavioral_intelligence.models import GM_BEHAVIOR_METHOD_VERSION
             roster_id = score.franchise_id.rsplit(":", 1)[-1]

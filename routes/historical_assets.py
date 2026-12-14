@@ -387,7 +387,7 @@ def create_historical_assets_router(
 
     @router.get("/search", response_class=HTMLResponse)
     async def search_page(q: str = "") -> HTMLResponse:
-        rows = graph().search(q)
+        rows = graph().search(q) if q.strip() else []
         selected = selected_league()
         needle = q.casefold().strip()
         if needle:
@@ -402,7 +402,7 @@ def create_historical_assets_router(
         results = "".join(
             f'<li><a href="{escape(str(row["canonical_url"]))}">{escape(str(row["display_label"]))}</a> <span class="pill">{escape(str(row["result_type"]).replace("_", " ").title())}</span><br><small>{escape(human_status(row.get("historical_availability") or row.get("resolution_status")))}</small></li>'
             for row in rows
-        ) or "<li>No matching current or historical assets were found.</li>"
+        ) or ("<li>No matching current or historical assets were found.</li>" if needle else "<li>Enter a name, pick or transaction to search.</li>")
         body = f'''<h2>DTOS Search</h2><form method="get"><label for="q">Players, picks, franchises, trades, or transaction IDs</label><input id="q" name="q" value="{escape(q)}"><button class="btn" type="submit">Search</button></form><div class="card"><ul>{results}</ul></div>'''
         return page("Search", body)
 

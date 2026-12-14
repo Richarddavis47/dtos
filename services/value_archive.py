@@ -57,7 +57,7 @@ def put(db, ns, k, value):
 
 
 def restore_lineups(data, store=None):
-    from services.weekly_lineups import binding
+    from services.weekly_lineups import binding, digest
 
     league = data["league"]
     ns = scope(league["league_id"], league["season"])
@@ -70,11 +70,27 @@ def restore_lineups(data, store=None):
             (ns,),
         ):
             w = key[5:]
-            if w in (archive.get("lineup_evidence") or {}):
+            if not w.isdecimal() or not 1 <= int(w) <= 18:
                 continue
             record = unpack(raw)
-            if record.get("context") and record["context"] == binding(data, int(w)):
-                archive.setdefault("lineup_evidence", {})[w] = record
+            context = record.get("context")
+            if not context or context != binding(data, int(w)):
+                continue
+            # A partial restore can contain just one franchise for this week.
+            # Fill missing franchises only. Never concatenate roster histories.
+            current = (archive.get("lineup_evidence") or {}).get(w)
+            if current is not None and current.get("context") != context:
+                continue
+            records = dict((current or {}).get("records", {}))
+            for rid, history in record.get("records", {}).items():
+                if rid in records or len(records) >= 32:
+                    continue
+                if (isinstance(history, list) and 1 <= len(history) <= 3 and
+                        all(isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], dict)
+                            and digest(context, rid, pair[1]) == pair[0] for pair in history)):
+                    records[rid] = history
+            if records:
+                archive.setdefault("lineup_evidence", {})[w] = dict(context=context, records=records)
 
 
 def save_lineups(data, at, store=None):

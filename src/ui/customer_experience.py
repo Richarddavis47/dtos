@@ -38,6 +38,8 @@ def plain_reason(value: object) -> str:
     for before, after in (
         ('Review the acquisition-price relationship and available evidence; long-term intrinsic improvement is unavailable.',
          'Compare the Market cost and available lineup evidence. A long-term value forecast is not available.'),
+        ('No supporting factor crossed the unified evidence boundary.',
+         'No single finding provides enough support for a move.'),
         ('No measured counterargument crossed the unified evidence boundary.',
          'The evidence does not establish an additional drawback.'),
         ('Supported dimensions are published separately; no ambiguous overall grade is manufactured.',

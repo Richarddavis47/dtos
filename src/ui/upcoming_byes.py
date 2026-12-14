@@ -46,7 +46,7 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
         return ''
     if not weeks:
         return ('<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
-                '<p>Future-week roster coverage is unavailable for this lineup snapshot.</p></section>')
+                '<p>There are no future weeks to check here. This does not confirm that all upcoming byes are covered.</p></section>')
     order = {'shortfall': 0, 'unknown': 1, 'conditional': 2, 'covered': 3, 'no_gap': 4}
     priority = sorted(weeks, key=lambda row: (order[row['state']], row['week']))
     names = {str(player['id']): escape(player.get('name') or 'Unnamed player') for player in players}

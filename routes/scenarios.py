@@ -7,6 +7,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from components import scenarios as ui
 from routes.trade_shortlist import _account, _binding, _check_binding
 from services.scenario_planner import Preview, market_key, now
+from src.core.intelligence.trade_window import planning_window
+from src.core.team_identity import canonical_team_name
 from services.strategy_session import COOKIE, selected_strategy
 from services.personal_rankings import (
     personal_values,
@@ -116,7 +118,8 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
                 goal=selected_strategy(request.cookies.get(COOKIE), m.league_id, rid)
                 or "BALANCED",
                 league=league.get("name") or "Active league",
-                name=rows[0].get("team_name") or "Your franchise",
+                name=canonical_team_name(rows[0]),
+                window=planning_window(league, data.get("week")),
             )
 
             def view(body):

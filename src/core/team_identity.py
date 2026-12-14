@@ -72,14 +72,25 @@ def prepared_membership_name(membership, data, *, manager_names=()):
     return saved if saved and saved.casefold() not in aliases else None
 
 
+def membership_state(membership, runtime_manager):
+    """Only reuse an already resident snapshot for this league and season."""
+    resident = getattr(runtime_manager, "resident", None)
+    runtime = resident(membership.league_id) if membership and resident else None
+    state = runtime.state if runtime else {}
+    league = ((state.get("data") or {}).get("league") or {})
+    season = getattr(membership, "season", None)
+    if (not membership or str(league.get("league_id")) != str(membership.league_id)
+            or (season and league.get("season") and str(league["season"]) != str(season))):
+        return {}
+    return state
+
+
 def account_franchise_name(account, membership, runtime_manager, *, prepared=None):
     """Use only the account's membership and already prepared league data."""
     if not membership or membership.account_id != account.account_id:
         return None
-    if not prepared or str((prepared.get('league') or {}).get('league_id')) != str(membership.league_id):
-        resident = getattr(runtime_manager, 'resident', None)
-        runtime = resident(membership.league_id) if resident else None
-        prepared = runtime.state.get('data') if runtime else None
+    if not (prepared or {}).get("teams") or str((prepared.get('league') or {}).get('league_id')) != str(membership.league_id):
+        prepared = membership_state(membership, runtime_manager).get("data")
     return prepared_membership_name(membership, prepared or {}, manager_names=(
         account.sleeper_username, account.display_name,
     ))
