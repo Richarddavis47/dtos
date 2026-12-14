@@ -16,7 +16,7 @@ from src.core.intelligence.serialization import recommendation_contract
 from src.core.request_execution import run_manager_read
 
 
-def create_front_offices_router(*, store=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
+def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
     router = APIRouter(tags=["front-office-intelligence"])
 
     @router.get("/static/css/franchise-planning.css", include_in_schema=False)
@@ -54,7 +54,7 @@ def create_front_offices_router(*, store=None, ensure_fresh: Callable[[], Awaita
         key = query.get("view", "plan")
         account = current_account()
         membership = account.membership if account else None
-        if key not in VIEWS or not membership:
+        if (key not in VIEWS and key != "dynasty") or not membership:
             raise HTTPException(404, "Choose a connected franchise to open a plan.")
 
         def build():
@@ -65,10 +65,13 @@ def create_front_offices_router(*, store=None, ensure_fresh: Callable[[], Awaita
                     or query.get("league", lid) != lid or query.get("front_office", str(rid)) != str(rid)
                     or sum(t.get("roster_id") == rid for t in data.get("teams") or []) != 1):
                 raise HTTPException(409, "Open My Team for your active league and choose a plan again.")
-            personal = load_personal(store(), account.account_id, lid, rid) if store and key in ("draft", "plan") else None
+            personal = load_personal(store(), account.account_id, lid, rid) if store and key in ("draft", "plan", "value") else None
+            if key in ("value", "dynasty"):
+                from components.franchise_value import render_value
+                return render_value(data, rid, query, personal, market_reader)
             return render(data, rid, selected_strategy(request.cookies.get(COOKIE), lid, rid), personal, query)
 
-        response = page(VIEWS[key], await run_manager_read(build))
+        response = page(VIEWS.get(key, "Dynasty Value"), await run_manager_read(build))
         response.headers["Cache-Control"] = "private, no-store"
         return response
 

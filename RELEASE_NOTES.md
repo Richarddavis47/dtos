@@ -1,3 +1,9 @@
+## v1.22.118 / build 2333 — Franchise Value
+
+- Open Franchise Value from My Team or Front Office. Review priced holdings, concentration, dated changes and links to supporting trades.
+- Compare complete Neutral portfolios under League → Dynasty Value. Missing prices stay visible. Custom prices remain private to the current board.
+- Save compact value observations during ordinary league preparation and retain original week-specific lineup records beyond the runtime cache.
+
 ## v1.22.117 / build 2332 — Season evidence and franchise planning
 
 - Compare official Sleeper points and Max PF independently from weekly lineup reconstruction.

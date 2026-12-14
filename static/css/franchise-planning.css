@@ -15,3 +15,18 @@
 .fp li {padding-bottom:10px}
 .fp ol {padding-left:1.2rem}
 @media(max-width:480px){.fp .fp-metric {flex-direction:row;justify-content:space-between;align-items:baseline;flex-wrap:wrap}.fp .fp-grid{grid-template-columns:minmax(0,1fr)}}
+.fv .fv-total {font-size:clamp(2rem,6vw,3rem);font-weight:750;color:#bcf961;font-variant-numeric:tabular-nums}
+.fv .fv-teams {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+.fv .fv-mine {border-color:#bcf961}
+.fv label,.fv input,.fv select {min-width:0;max-width:100%}
+.fv label {display:block;flex:1 1 140px;color:#d5e2eb}
+.fv select,.fv input {width:100%;min-height:44px;accent-color:#bcf961}
+.fv .fv-chart {display:block;width:100%;max-width:620px;margin:auto;fill:#dce5ea;font:12px system-ui;cursor:pointer}
+.fv .fv-selected {stroke-width:2.5;stroke:white}
+.fv output {display:block;background:#243039;border-radius:8px;padding:10px;font-variant-numeric:tabular-nums}
+.fv .ds-action {overflow-wrap:anywhere;text-align:left;min-width:0}
+.fv .fp-asset {line-height:1.6;padding:10px 0}
+.fv .fp-asset p {margin:.25rem 0;color:#d6e1e8}
+.fp.fv select {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.fp.fv select[name=since] {min-width:0}
+.fp.fv label:has(select[name=since]) {flex-basis:240px}

@@ -279,9 +279,12 @@ def create_home_router(
                 <a href="/teams/{roster_id}#season-so-far">Review season results</a> · <a href="/front-offices/planning?view=plan">Check roster priorities</a></div>
               </details>
             </section>'''
+            from services.value_archive import home_change
+            change = home_change(data, roster_id)
+            movement = (f'<a class="ds-action" href="/front-offices/planning?view=value">Franchise Value · {change:+,} Neutral points since last update</a>' if change else '')
             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
                     + '<!--home-league-update-->'
-                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-pick-movement--><!--home-trade-news-->'
+                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-pick-movement--><!--home-trade-news-->' + movement
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'
                     + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion))
@@ -321,6 +324,8 @@ def create_home_router(
         playoff_href = f'/teams/{viewer}#season-so-far' if viewer else (
             f'/matchups?week={start}' if type(start) is int and 1 <= start <= 18 else None)
         visual_standings = render_standings(data, league_hub=True, playoff_href=playoff_href)
+        if viewer:
+            visual_standings += '<a class="ds-action" href="/front-offices/planning?view=dynasty">Dynasty Value standings</a>'
         view = {}
         if viewer:
             from src.core.projection_intelligence import projection_service

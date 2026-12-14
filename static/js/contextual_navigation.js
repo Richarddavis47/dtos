@@ -86,6 +86,7 @@
         entries:x.entries.map(e=>({id:e.id,pos:e.pos,url:e.url,
           scroll:Number.isFinite(e.scroll)?Math.max(0,Math.min(1000000,e.scroll)):0,
           focusId:typeof e.focusId==='string'?e.focusId.slice(0,80):'',focusHref:safeUrl(e.focusHref),
+          valueFolds:Array.isArray(e.valueFolds) ? e.valueFolds.filter(Number.isSafeInteger).slice(0,64) : [],
           openByeWeeks:Array.isArray(e.openByeWeeks) ? e.openByeWeeks.filter(byeWeekId).slice(0, 2) : []})),
         pending:x.pending && typeof x.pending.from==='string' && safeUrl(x.pending.to) && x.pending.until>=now() && x.pending.until<=now()+30000 ? {from:x.pending.from,to:safeUrl(x.pending.to),until:x.pending.until,replace:x.pending.replace===true}:null,
         left:x.left && typeof x.left.id==='string' && x.left.until>=now() && x.left.until<=now()+30000 ? {id:x.left.id,until:x.left.until}:null};
@@ -111,6 +112,8 @@
     const active = document.activeElement;
     entry.focusId = active?.id?.slice(0,80) || '';
     entry.focusHref = active?.closest('a[href]') ? safeUrl(active.closest('a[href]').href) : null;
+    const valueFolds = document.querySelectorAll('details[data-value-fold]');
+    if (valueFolds.length) entry.valueFolds = Array.from(valueFolds, (d,i)=>d.open ? i : -1).filter(i=>i>=0).slice(0,64);
     entry.openByeWeeks = Array.from(document.querySelectorAll('details[data-bye-week][open]'), d => d.id)
       .filter(byeWeekId).slice(0, 2);
     save();
@@ -157,6 +160,7 @@
       if (!active || !restoring) return;
       if (restoreByeOnReturn) {
         restoreByeOnReturn = false;
+        if (entry.valueFolds) document.querySelectorAll('details[data-value-fold]').forEach((d,i)=>{ d.open=entry.valueFolds.includes(i); });
         if (entry.openByeWeeks) for (const details of document.querySelectorAll('details[data-bye-week]')) {
           details.open = entry.openByeWeeks.includes(details.id);
         }
@@ -328,4 +332,30 @@
     });
   });
   schedule();
+})();
+
+// The chart inspects only the already-rendered dated samples.
+(() => {
+  const plot = document.querySelector('[data-value-chart]');
+  const slider = plot?.querySelector('input[type=range]');
+  if (!slider) return;
+  const labels = plot.querySelectorAll('[data-observation]');
+  const dots = plot.querySelectorAll('[data-dot]');
+  function inspect() {
+    const label = labels[slider.value].textContent;
+    plot.querySelector('output').textContent = label;
+    slider.setAttribute('aria-valuetext', label);
+    for (const dot of dots) dot.classList.toggle('fv-selected', dot.dataset.dot === slider.value);
+  }
+  slider.addEventListener('input', inspect);
+  plot.querySelector('svg')?.addEventListener('click', event => {
+    let distance = Infinity;
+    for (const dot of dots) {
+      const rect = dot.getBoundingClientRect();
+      const dx = Math.abs(rect.x + rect.width / 2 - event.clientX);
+      if (dx < distance) { distance = dx; slider.value = dot.dataset.dot; }
+    }
+    inspect();
+  });
+  inspect();
 })();
