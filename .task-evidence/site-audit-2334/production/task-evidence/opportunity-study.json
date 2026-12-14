@@ -1,0 +1,613 @@
+{
+  "source": {
+    "candidate": "3df7c667705ca5320248113d649d4141773d26e1",
+    "tree": "ee4ca09be26c8772154c8f3ae077cae769aeb54d",
+    "baseline": "a25a438ebe55dfa1cb73c22bfec7df9b64ebef6b",
+    "baseline_tree": "3fabaac92053d5e2cd91c2fa6230bfb02407b7c6",
+    "expected_test_count": 4872,
+    "version": "1.22.119",
+    "build": 2334,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/market-opportunities-2334",
+    "pr": 423
+  },
+  "memory_limit": 2147483648,
+  "rss_start": 83709952,
+  "network": false,
+  "synthetic": true,
+  "cases": [
+    {
+      "league": "disposable-10-0",
+      "best_ball": false,
+      "rosters": 10,
+      "roster_size": 30,
+      "priced": 290,
+      "missing": 10,
+      "rows": 300,
+      "first_ms": 60.467,
+      "repeat_ms": [
+        50.495,
+        42.585,
+        54.583,
+        44.284,
+        47.817,
+        117.122,
+        49.626,
+        47.883
+      ],
+      "warm_median_ms": 48.755,
+      "max_body_bytes": 16833,
+      "replacement_comparisons": "No projection profile",
+      "updated_owner_verified": true,
+      "removed_quote_verified": true,
+      "rss": 87937024,
+      "rss_after_gc": 87937024
+    },
+    {
+      "league": "disposable-12-0",
+      "best_ball": false,
+      "rosters": 12,
+      "roster_size": 30,
+      "priced": 348,
+      "missing": 12,
+      "rows": 360,
+      "first_ms": 63.132,
+      "repeat_ms": [
+        60.766,
+        54.613,
+        55.145,
+        54.422,
+        60.994,
+        54.23,
+        51.79,
+        54.253
+      ],
+      "warm_median_ms": 54.517,
+      "max_body_bytes": 16954,
+      "replacement_comparisons": "No projection profile",
+      "updated_owner_verified": true,
+      "removed_quote_verified": true,
+      "rss": 88981504,
+      "rss_after_gc": 88981504
+    },
+    {
+      "league": "disposable-10-1",
+      "best_ball": true,
+      "rosters": 10,
+      "roster_size": 30,
+      "priced": 290,
+      "missing": 10,
+      "rows": 300,
+      "first_ms": 54.179,
+      "repeat_ms": [
+        45.333,
+        48.864,
+        45.207,
+        50.268,
+        49.409,
+        45.15,
+        44.878,
+        42.503
+      ],
+      "warm_median_ms": 45.27,
+      "max_body_bytes": 16833,
+      "replacement_comparisons": "No projection profile",
+      "updated_owner_verified": true,
+      "removed_quote_verified": true,
+      "rss": 88989696,
+      "rss_after_gc": 88989696
+    }
+  ],
+  "controls": [
+    {
+      "case": "same veteran, starting gain",
+      "goal": "WIN NOW",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "Buy Low",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_OTHER",
+          "label": "Example",
+          "owner": {
+            "roster_id": 2
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 12,
+          "values": [
+            12,
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "usage": {},
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 12,
+          "count": 6,
+          "average": 12.0
+        },
+        "fit": {
+          "gain": 6,
+          "week": 8,
+          "slot": "SUPER_FLEX"
+        },
+        "shift": {
+          "change": -75,
+          "direction": "falling",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 375
+        },
+        "price": 300,
+        "action": "Buy Low",
+        "why": "Price fell while scoring held up against positional peers. Your projected lineup improves.",
+        "risk": "Sending a starter could erase that gain. The owner may decline.",
+        "recheck": "Confirm usage and evaluate both sides with the full outgoing package."
+      }
+    },
+    {
+      "case": "same veteran, rebuild",
+      "goal": "REBUILD",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "Buy Low",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_OTHER",
+          "label": "Example",
+          "owner": {
+            "roster_id": 2
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 12,
+          "values": [
+            12,
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "usage": {},
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 12,
+          "count": 6,
+          "average": 12.0
+        },
+        "fit": {
+          "gain": 6,
+          "week": 8,
+          "slot": "SUPER_FLEX"
+        },
+        "shift": {
+          "change": -75,
+          "direction": "falling",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 375
+        },
+        "price": 300,
+        "action": "Monitor",
+        "why": "Market price fell while scoring held up.",
+        "risk": "A cheaper price does not establish a fit.",
+        "recheck": "Check longer-term role and capital cost for a rebuild."
+      }
+    },
+    {
+      "case": "costly QB",
+      "goal": "WIN NOW",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "Buy Low",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_ME",
+          "label": "Example",
+          "owner": {
+            "roster_id": 1
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 12,
+          "values": [
+            12,
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "usage": {},
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 12,
+          "count": 6,
+          "average": 12.0
+        },
+        "fit": {
+          "starter": true,
+          "loss": 11,
+          "depth": 0,
+          "week": 8
+        },
+        "shift": {
+          "change": -75,
+          "direction": "falling",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 375
+        },
+        "price": 300,
+        "action": "Core Asset",
+        "why": "Without this player your best Week 8 lineup loses 11 projected points. No further same-position backup remains.",
+        "risk": "Concentration increases injury risk.",
+        "recheck": "Revisit if another starter emerges or a strong package covers the loss."
+      }
+    },
+    {
+      "case": "decline plus role loss",
+      "goal": "WIN NOW",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_OTHER",
+          "label": "Example",
+          "owner": {
+            "roster_id": 2
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 12,
+          "values": [
+            12,
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "usage": {
+            "metrics": {
+              "targets": [
+                8,
+                4
+              ]
+            }
+          },
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 12,
+          "count": 6,
+          "average": 12.0
+        },
+        "fit": {
+          "gain": 6,
+          "week": 8,
+          "slot": "SUPER_FLEX"
+        },
+        "shift": {
+          "change": -75,
+          "direction": "falling",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 375
+        },
+        "price": 300,
+        "action": "Monitor",
+        "why": "Targets or carries declined. Check whether the role holds up.",
+        "risk": "Replacement costs and future usage can change.",
+        "recheck": "Review the next completed games and a comparable price update."
+      }
+    },
+    {
+      "case": "surplus",
+      "goal": "WIN NOW",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_ME",
+          "label": "Example",
+          "owner": {
+            "roster_id": 1
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 12,
+          "values": [
+            12,
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "usage": {},
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 12,
+          "count": 6,
+          "average": 12.0
+        },
+        "fit": {
+          "starter": false,
+          "loss": 0,
+          "depth": 2,
+          "week": 8
+        },
+        "shift": {
+          "change": 0,
+          "direction": "stable",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 300
+        },
+        "price": 300,
+        "action": "Trade Candidate",
+        "why": "Your Week 8 starters can keep the same projected total.",
+        "risk": "You lose a backup who may be needed for injuries or byes.",
+        "recheck": "Explore a starter upgrade. Recheck depth before moving him."
+      }
+    },
+    {
+      "case": "essential despite rising price",
+      "goal": "WIN NOW",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "Sell High",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_ME",
+          "label": "Example",
+          "owner": {
+            "roster_id": 1
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 10,
+          "values": [
+            12,
+            12,
+            14,
+            10,
+            9,
+            10
+          ],
+          "usage": {},
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 10,
+          "count": 6,
+          "average": 11.166666666666666
+        },
+        "fit": {
+          "starter": true,
+          "loss": 9,
+          "depth": 2,
+          "week": 8
+        },
+        "shift": {
+          "change": 75,
+          "direction": "rising",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 225
+        },
+        "price": 300,
+        "action": "Hold",
+        "why": "Without this player your best Week 8 lineup loses 9 projected points.",
+        "risk": "Price strength may fade.",
+        "recheck": "Revisit once you can replace these points."
+      }
+    },
+    {
+      "case": "redundant",
+      "goal": "REBUILD",
+      "row": {
+        "pid": "1",
+        "name": "Fixture veteran",
+        "team": "SEA",
+        "position": "QB",
+        "age": 31,
+        "availability": "active",
+        "signal": "Sell High",
+        "peer": 10,
+        "peers": 8,
+        "projection": 17,
+        "current": true,
+        "source": "FantasyCalc",
+        "basis": "same",
+        "date": "2026-09-08T00:00:00+00:00",
+        "ownership": {
+          "state": "OWNED_BY_ME",
+          "label": "Example",
+          "owner": {
+            "roster_id": 1
+          }
+        },
+        "production": {
+          "prior": 12,
+          "recent": 10,
+          "values": [
+            12,
+            12,
+            14,
+            10,
+            9,
+            10
+          ],
+          "usage": {},
+          "week": 6,
+          "weeks": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "last": 10,
+          "count": 6,
+          "average": 11.166666666666666
+        },
+        "fit": {
+          "starter": false,
+          "loss": 0,
+          "depth": 2,
+          "week": 8
+        },
+        "shift": {
+          "change": 75,
+          "direction": "rising",
+          "start": "2026-09-01T00:00:00+00:00",
+          "end": "2026-09-08T00:00:00+00:00",
+          "prior": 225
+        },
+        "price": 300,
+        "action": "Sell High",
+        "why": "Price rose without a higher scoring median. The projected starters lose no points.",
+        "risk": "You lose a backup who may be needed for injuries or byes.",
+        "recheck": "Compare offers for future picks. Keep him if backup options thin out."
+      }
+    }
+  ],
+  "historical_calibration": {
+    "real_pairs_with_verified_point_in_time_lineup_and_goal": 0,
+    "reason": "No authorized historical joint sample accessible. The controls exercise rules only."
+  },
+  "watch": {
+    "rows": 80,
+    "document_bytes": 168080,
+    "max_document_bytes": 2101,
+    "scope": "One league. Synthetic. Does not include SQLite overhead.",
+    "write_80_ms": 55.04,
+    "reopened": true,
+    "cap_enforced": true
+  },
+  "process_peak_rss": 101941248,
+  "cgroup_peak": 85204992,
+  "events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+}

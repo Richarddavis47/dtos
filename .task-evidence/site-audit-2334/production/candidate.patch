@@ -1,0 +1,2959 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e04b1d43..654c1fcc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,10 @@
++## v1.22.119 / build 2334 — Market opportunities and private watchlists
++
++- Review player leads from Market, My Team, Player Details and Front Office. Compare price movement with completed scoring, workload and projected lineup impact. Check the risk and what would change the assessment.
++- Watch a player across leagues and mark a review when ready. The current league supplies ownership, lineup context and the saved goal. Trade shortcuts wait for Generate and preserve separate Calculator work.
++- Compare fully priced teams in Dynasty Value. See possible league ranks when only prices are missing and review the assets behind each gap.
++- Accept verified DynastyProcess calendar dates for portfolio coverage and keep conflicting provider identities unresolved.
++
+ ## v1.22.118 / build 2333 — Franchise Value
+ 
+ - Open Franchise Value from My Team or Front Office. Review priced holdings, concentration, dated changes and links to supporting trades.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index dd9477cd..6042b082 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,10 @@
++## v1.22.119 / build 2334 — Market opportunities and private watchlists
++
++- Review player leads from Market, My Team, Player Details and Front Office. Compare price movement with completed scoring, workload and projected lineup impact. Check the risk and what would change the assessment.
++- Watch a player across leagues and mark a review when ready. The current league supplies ownership, lineup context and the saved goal. Trade shortcuts wait for Generate and preserve separate Calculator work.
++- Compare fully priced teams in Dynasty Value. See possible league ranks when only prices are missing and review the assets behind each gap.
++- Accept verified DynastyProcess calendar dates for portfolio coverage and keep conflicting provider identities unresolved.
++
+ ## v1.22.118 / build 2333 — Franchise Value
+ 
+ - Open Franchise Value from My Team or Front Office. Review priced holdings, concentration, dated changes and links to supporting trades.
+diff --git a/app_metadata.py b/app_metadata.py
+index c91415da..8a6c62d8 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.118"
+-PRODUCT_VERSION = "1.22.118"
+-BUILD_NUMBER = 2333
+-RELEASE_CODENAME = "Franchise Value and Dynasty Value standings"
++VERSION = "1.22.119"
++PRODUCT_VERSION = "1.22.119"
++BUILD_NUMBER = 2334
++RELEASE_CODENAME = "Market opportunities and private watchlists"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/franchise_value.py b/components/franchise_value.py
+index 558b2a5f..517bae00 100644
+--- a/components/franchise_value.py
++++ b/components/franchise_value.py
+@@ -82,6 +82,40 @@ def subtotal(t, key):
+     return fmt(value) + ("" if valid else " priced")
+ 
+ 
++def comparison_text(s, rid, key="Total"):
++    from services.franchise_value import comparison_bounds
++
++    if not s.get("full"):
++        return "Waiting for the full league roster."
++    info = comparison_bounds(s, rid, key)
++    if not info:
++        target = measure(s, rid, key)
++        complete = [
++            v for identity in s["teams"] if (v := measure(s, identity, key)) is not None
++        ]
++        qualified = (
++            f"#{1 + sum(v > target for v in complete)} among {len(complete)} fully priced teams. "
++            if target is not None and len(complete) > 1
++            else ""
++        )
++        return (
++            qualified
++            + "Check ownership and pick coverage before comparing the whole league."
++        )
++    parts = []
++    if info["rank"] and info["count"] > 1:
++        parts.append(f"#{info['rank']} among {info['count']} fully priced teams")
++    if key == "Total":
++        if info["best"] != info["worst"]:
++            parts.append(f"Possible league rank #{info['best']}–#{info['worst']}")
++        else:
++            parts.append(f"Rank fixed at #{info['best']} even with missing prices")
++        parts.append(
++            f"{info['above']} definitely above · {info['below']} below · {info['tied']} tied · {info['uncertain']} unresolved"
++        )
++    return ". ".join(parts)
++
++
+ def standings(rows, viewer, q):
+     now = rows[-1]
+     teams = now["teams"]
+@@ -121,7 +155,7 @@ def standings(rows, viewer, q):
+         + ". Official standings and playoff spots use game results."
+     )
+     if not order:
+-        intro += " League ranks and shares need complete rosters, picks and prices for every franchise. Partial amounts are priced subtotals."
++        intro += " Shares need all prices. Partial amounts are subtotals. Each missing quote could be anywhere from 0 to 1,000. A range includes those possibilities. Row order is not a league rank."
+     if prior:
+         intro += " Movement since " + stamp(prior["at"]) + "."
+     body = card(
+@@ -152,6 +186,19 @@ def standings(rows, viewer, q):
+             )
+             changed = fmt(rank["value"] - before[rid]["value"], True)
+         _, count, size, _ = t["groups"]["Total"]
++        gaps = [asset_link(a) for a in t["assets"].values() if a["value"] is None]
++        extra = fold(f"Missing prices ({len(gaps)})", " ".join(gaps)) if gaps else ""
++        if not order:
++            line = comparison_text(now, rid)
++            for group in ("Players", "Picks"):
++                part = cohort(now, group).get(rid)
++                note = (
++                    f"#{part['rank']} of {len(teams)}"
++                    if part
++                    else comparison_text(now, rid, group)
++                )
++                if note:
++                    extra += f"<p>{group} · {note}</p>"
+         points = grid(
+             [(key, subtotal(t, key)) for key in ("Total", "Players", "Picks")]
+             + [("Change", changed)]
+@@ -163,6 +210,7 @@ def standings(rows, viewer, q):
+         )
+         tiles += (
+             f'<article class="fp-card{" fv-mine" if rid == viewer else ""}"><h2>{e(title)}</h2><p>{line}{share}</p>{points}<p>{count} of {size} known assets priced</p>'
++            + extra
+             + link(route("value", team=rid, league=now["league"]), "Inspect franchise")
+             + "</article>"
+         )
+@@ -209,9 +257,7 @@ def overview(rows, prior, rid):
+             ]
+         )
+     else:
+-        content += (
+-            "<p>League rank and gaps require a complete price for every franchise.</p>"
+-        )
++        content += f"<p>{comparison_text(s, rid)}. League share needs all prices.</p>"
+     previous = next((r for r in reversed(rows[:-1]) if comparable(r, s, rid)), None)
+     if previous:
+         content += f"<p>Since {stamp(previous['at'])} · <strong>{delta(total, measure(previous, rid))}</strong></p>"
+@@ -417,6 +463,8 @@ def breakdown(s, rid, old, actions=None):
+             text += f" · {value / denominator:.1%} of priced assets"
+         if peer:
+             text += f" · #{peer['rank']} · league average {fmt(peer['average'])}"
++        elif complete and (note := comparison_text(s, rid, k)):
++            text += " · " + note
+         if comparable(old, s, rid, k):
+             text += f" · {delta(value, measure(old, rid, k))} since {stamp(old['at'])}"
+         content += f'<div class="fp-asset"><strong>{e(k)} · {subtotal(t, k)}</strong><br>{text}</div>'
+diff --git a/components/front_office_planning.py b/components/front_office_planning.py
+index 2ad29050..9046acae 100644
+--- a/components/front_office_planning.py
++++ b/components/front_office_planning.py
+@@ -45,6 +45,8 @@ def navigation(active=None):
+     return (
+         '<nav class="fo-links" aria-label="Franchise planning">'
+         + "".join(link(route(k), v) for k, v in VIEWS.items() if k != active)
++        + link("/market/opportunities?owner=mine", "Roster strategy")
++        + link("/market/opportunities?scope=watch", "Watchlist")
+         + "</nav>"
+     )
+ 
+diff --git a/components/player_opportunities.py b/components/player_opportunities.py
+new file mode 100644
+index 00000000..0c91d51d
+--- /dev/null
++++ b/components/player_opportunities.py
+@@ -0,0 +1,410 @@
++"""Market opportunity cards. Forms are ordinary authenticated POSTs."""
++
++from urllib.parse import quote, urlencode
++from components.front_office_planning import e, link, route
++from services.player_opportunities import ACTIONS
++from src.core.accounts import player_watch as watches
++from src.ui.player_actions import player_action
++
++PATH = "/market/opportunities"
++PARAMS = (
++    "scope",
++    "sort",
++    "position",
++    "owner",
++    "q",
++    "signal",
++    "action",
++    "low",
++    "high",
++    "period",
++    "offset",
++    "player",
++    "format",
++    "league",
++)
++
++
++def url(**params):
++    return (
++        PATH
++        + "?"
++        + urlencode({k: str(v) for k, v in params.items() if k in PARAMS and v != ""})
++    )
++
++
++def select(key, title, options, selected):
++    choices = "".join(
++        f'<option value="{e(k)}"{" selected" if k == selected else ""}>{e(v)}</option>'
++        for k, v in options
++    )
++    return f'<label>{title}<select name="{key}">{choices}</select></label>'
++
++
++def field(key, value):
++    return f'<input type="hidden" name="{e(key)}" value="{e(value)}">'
++
++
++def date(value):
++    return e(str(value or "")[:10])
++
++
++def watch_form(row, doc, ctx, q):
++    if not ctx.get("csrf"):
++        return ""
++    common = (
++        field("csrf_token", ctx["csrf"])
++        + field("binding", ctx["binding"])
++        + field("pid", row["pid"])
++    )
++    common += "".join(field(k, v) for k, v in q.items() if k in PARAMS)
++    if doc:
++        controls = '<button class="ds-action" name="op" value="review">Mark reviewed</button><button class="ds-action" name="op" value="remove">Remove</button>'
++    else:
++        controls = (
++            select("intent", "Watch for", [(v, v) for v in watches.INTENT], "Monitor")
++            + '<button class="ds-action" name="op" value="add">Add to watchlist</button>'
++        )
++    return f'<form action="{PATH}/watch" method="post">{common}{controls}</form>'
++
++
++def watch_summary(doc, row, ctx):
++    if not doc:
++        return ""
++    first = doc.get("first")
++    text = f"Watching · {e(doc['intent'])} since {date(doc['added'])}"
++    if doc["original"]["price"] is None:
++        text += " · No price at addition"
++    if first:
++        move = watches.price_change(first, watches.mark(row, ctx))
++        text += f" · {'First verified' if doc['original']['price'] is None else 'Added at'} {first['price']:g} on {date(first['date'])} ({e(first['source'])})"
++        if move is not None:
++            text += f" · {move:+g} since then"
++        elif first["price"] != row["price"] or first["basis"] != row["basis"]:
++            text += " · No compatible later comparison"
++    if ctx["league"] not in doc["checks"]:
++        text += ". Mark reviewed to start tracking this league."
++    news = " ".join(watches.changes(doc, row, ctx))
++    return f"<p>{text}</p>" + (f'<p class="fp-caption">{e(news)}</p>' if news else "")
++
++
++def card(row, ctx, q, doc=None, *, brief=False):
++    pid = row["pid"]
++    p = row["production"]
++    a = row["action"]
++    owner = row["ownership"]
++    f = row["fit"]
++    shift = row["shift"]
++    price = row["price"]
++    target = quote(pid, safe="")
++    name = e(row["name"])
++    position = e(row.get("position") or "Position pending")
++    heading = (
++        "Player outlook"
++        if brief
++        else f'<a href="/players/{target}">{name}</a> · {position}'
++    )
++    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><h2>{heading}</h2><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "Price missing"}</strong></div>'
++    if brief:
++        body += f"<p>{e(ctx['name'])} · {e(ctx['goal'] or 'No saved goal')}</p>"
++    if not brief:
++        body += f'<div class="op-owner">{e(owner["label"])}</div>'
++    if ctx.get("personal_label"):
++        value = ctx["custom"].get("player:" + pid)
++        body += f"<p>Custom · {ctx['personal_label']} · {value if value is not None else 'No supported personal price'}</p>"
++    if shift and not shift["change"]:
++        body += f"<p>Price unchanged · {price:g} points<br><small>{date(shift['start'])} to {date(shift['end'])} · {e(row['source'])}</small></p>"
++    elif shift:
++        body += f"<p>{shift['prior']:g} → {price:g} · {shift['change']:+g} points<br><small>{date(shift['start'])} to {date(shift['end'])} · {e(row['source'])}</small></p>"
++    if row["signal"] and row["signal"] != a:
++        body += f"<p>Market signal · {row['signal']}. For {e(ctx['name'])} · {a}.</p>"
++    body += f"<p>{e(row['why'])}</p>"
++    if "gain" in f:
++        body += f"<p>Week {f['week']} · +{f['gain']:g} projected starting points before outgoing cost.</p>"
++    if "loss" in f:
++        name = ctx.get("replacements", {}).get(f.get("backup"))
++        body += f"<p>Week {f['week']} · {(-f['loss'] if f['loss'] else 0):+g} projected points without him. "
++        if name:
++            body += f"{e(name)} enters the best lineup. "
++        body += f"{f['depth']} other {position} backups projected above zero after the move.</p>"
++    if "recent" in p:
++        body += f"<p>Sleeper scoring median · {p['prior']:g} → {p['recent']:g} points over two groups of three.</p>"
++    body += f'<p class="op-risk">{e(row["risk"])}</p>' + watch_summary(doc, row, ctx)
++    detail = f"<p>{e(ctx['name'])} · {e(ctx['goal'] or 'No saved goal')} · Neutral evidence</p>"
++    if row.get("position") and ctx.get("slots"):
++        slots = ctx["slots"]
++        detail += f"<p>{slots.count(row['position'])} dedicated {position} slots · {slots.count('FLEX')} Flex · {slots.count('SUPER_FLEX')} Superflex. Lineup comparisons include eligible flex slots.</p>"
++    if price is not None:
++        detail += f"<p>{e(row['source'])} · retrieved {date(row['date'])} UTC."
++        if row.get("unknown_update"):
++            detail += " The provider did not date its update."
++        if not shift:
++            detail += " No comparable earlier observation tied to this price."
++        detail += "</p>"
++    if p:
++        detail += f"<p>Last recorded · Week {p['week']} · {p['last']:g} points. Season average {p['average']:g} over {p['count']} completed score records. A score alone cannot verify participation.</p>"
++        if p.get("values"):
++            detail += (
++                "<p>"
++                + " · ".join(f"W{w} {v:g}" for w, v in zip(p["weeks"], p["values"]))
++                + "</p>"
++            )
++        else:
++            detail += "<p>Six comparable results could not be confirmed. Missing results and byes are excluded from the comparison.</p>"
++    else:
++        detail += "<p>No compatible completed Sleeper results for this season.</p>"
++    for metric, (before, after) in (p.get("usage") or {}).get("metrics", {}).items():
++        detail += f"<p>{e(metric.title())} per game · {before:.1f} → {after:.1f} · nflverse</p>"
++    if not p.get("usage"):
++        detail += "<p>No matching six-game workload comparison. A steady role is unconfirmed.</p>"
++    if row.get("peer") is not None:
++        detail += f"<p>Median of {row['peers']} rostered {position} scoring medians over the same recent weeks · {row['peer']:g} points.</p>"
++    if row.get("age") is not None:
++        detail += f"<p>Age {e(row['age'])} · {e(row.get('team') or 'NFL team unconfirmed')}. Age alone does not determine this action.</p>"
++    if row.get("projection") is not None:
++        detail += (
++            f"<p>Week {ctx['week']} · Sleeper projection {row['projection']:g}.</p>"
++        )
++    if not f:
++        detail += f"<p>{e(ctx['closed'] or (ctx['reason'] if owner['state'] == 'OWNED_BY_OTHER' else 'No verified removal or replacement comparison.'))}</p>"
++    if ctx.get("closed"):
++        detail += (
++            "<p>Lineup comparisons are hypothetical. Use the Calculator to plan.</p>"
++        )
++    body += f"<details data-value-fold><summary>Evidence and what could change</summary><p><strong>{e(row['recheck'])}</strong></p>{detail}</details>"
++    links = []
++    if brief:
++        links.append(link(url(player=pid, league=ctx["league"]), "Review and watch"))
++    else:
++        if owner["state"] == "FREE_AGENT":
++            links.append(link(f"/players/{target}", "Check pickup options"))
++            body += "<p>Check waiver rules and room on your roster in Sleeper.</p>"
++        elif owner.get("owner"):
++            label, href = player_action(owner, pid, ctx["rid"])
++            if ctx["closed"]:
++                links.append(
++                    link(
++                        f"/trades/calculator?front_office={ctx['rid']}",
++                        "Open Calculator",
++                    )
++                )
++            elif row.get("blocked"):
++                body += "<p>Your saved preference excludes this player from search.</p>"
++            elif href:
++                links.append(
++                    link(
++                        href + "&investigate=1",
++                        "Shop this player" if label == "Shop Asset" else "Trade For",
++                    )
++                )
++            if owner["state"] == "OWNED_BY_OTHER":
++                links.append(
++                    link("/teams/" + str(owner["owner"]["roster_id"]), "View team")
++                )
++        links.append(
++            link("/market?selected=" + quote("player:" + pid), "Market details")
++        )
++    return (
++        body
++        + '<div class="fo-links">'
++        + "".join(links)
++        + "</div>"
++        + ("" if brief else watch_form(row, doc, ctx, q))
++        + "</article>"
++    )
++
++
++def number(q, k, default):
++    value = q.get(k, "")
++    return int(value) if value.isdecimal() and len(value) <= 6 else default
++
++
++def render(rows, ctx, q, watch):
++    scope = q.get("scope", "")
++    watched = scope == "watch"
++    pid = q.get("player", "")
++    league = ctx["league"]
++
++    def tab(title, **kw):
++        return link(url(league=league, **kw), title)
++
++    body = '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp op" data-franchise-planning>'
++    body += f'<section class="fp-card"><div class="fp-caption">{e(ctx["name"])} · {e(ctx["goal"] or "No saved goal")}</div>'
++    body += (
++        '<div class="fo-links">'
++        + tab("All opportunities")
++        + tab("My roster", owner="mine")
++        + tab(f"Watchlist ({len(watch)})", scope="watch")
++        + link("/market", "Market")
++        + "</div>"
++    )
++    body += (
++        "<p>Neutral prices guide these reviews. Check a full offer before acting.</p>"
++    )
++    if ctx["closed"]:
++        body += f"<p>{e(ctx['closed'])} The Calculator remains open for planning.</p>"
++    if ctx.get("strategy"):
++        body += "<p>" + e(ctx["strategy"]) + "</p>"
++    if ctx.get("custom_error"):
++        body += "<p>Personal prices need a compatible saved board. Neutral prices remain visible.</p>"
++    if watched:
++        body += "<p>Interest follows your account. Ownership and reviews use the active league. Mark reviewed saves today’s comparison here.</p>"
++    if not pid:
++        positions = sorted({r["position"] for r in rows if r["position"]})
++        filters = select(
++            "action",
++            "Assessment",
++            [("", "All actions")] + [(a, a) for a in ACTIONS],
++            q.get("action"),
++        )
++        filters += select(
++            "signal",
++            "Neutral signal",
++            [("", "Any signal"), ("Buy Low", "Buy Low"), ("Sell High", "Sell High")],
++            q.get("signal"),
++        )
++        filters += select(
++            "owner",
++            "Ownership",
++            [
++                ("", "All players"),
++                ("mine", "My team"),
++                ("other", "Other teams"),
++                ("free", "Free agents"),
++            ],
++            q.get("owner"),
++        )
++        filters += select(
++            "position",
++            "Position",
++            [("", "All positions")] + [(k, k) for k in positions],
++            q.get("position"),
++        )
++        filters += select(
++            "sort",
++            "Sort",
++            [
++                ("fit", "Team relevance"),
++                ("rise", "Price gains"),
++                ("fall", "Price drops"),
++                ("price", "Highest price"),
++                ("position", "Position"),
++            ],
++            q.get("sort"),
++        )
++        filters += select(
++            "period",
++            "Price comparison",
++            [
++                ("", "All dates"),
++                ("30", "Within 30 days"),
++                ("90", "Within 90 days"),
++                ("365", "Within one year"),
++            ],
++            q.get("period"),
++        )
++        filters += select(
++            "format",
++            "Show prices",
++            [("", "Neutral"), ("personal", "Also show Custom")],
++            q.get("format"),
++        )
++        filters += "".join(
++            f'<label>{title}<input type="{kind}" name="{key}" maxlength="60" value="{e(q.get(key, ""))}"></label>'
++            for key, title, kind in [
++                ("q", "Player", "search"),
++                ("low", "Min price", "number"),
++                ("high", "Max price", "number"),
++            ]
++        )
++        body += (
++            '<details data-value-fold><summary>Search and filters</summary><form method="get" action="'
++            + PATH
++            + '">'
++            + field("league", league)
++            + field("scope", scope)
++            + filters
++            + '<button class="ds-action">Apply filters</button></form></details>'
++        )
++    body += '<details data-value-fold><summary>How to read these reviews</summary><p>Price movement uses compatible Market observations. A buy lead needs sustained scoring against same-position peers and a projected upgrade. A selling lead needs spare depth. Each reflects the selected team. A change in price does not explain its cause. Projections are estimates, and availability can change.</p><div class="fo-links">'
++    if ctx.get("picks"):
++        body += f"<p>{ctx['picks']} owned future picks tracked · {ctx['pick_prices']} priced. Review capital and roster space before spending.</p>"
++    body += (
++        "".join(
++            link(route(key), text)
++            for key, text in [
++                ("window", "Competitive Window"),
++                ("plan", "Offseason Plan"),
++                ("season", "Season Performance"),
++                ("value", "Franchise Value"),
++                ("draft", "Draft War Room"),
++            ]
++        )
++        + link("/front-offices", "Trade partners")
++        + link("/teams/" + str(ctx["rid"]) + "#team-picks", "Pick Watch")
++        + "</div></details></section>"
++    )
++    if ctx["limited"]:
++        body += "<p>Showing a bounded selection. Search for a specific player to narrow the list.</p>"
++    if watched:
++        rows = [r for r in rows if r["pid"] in watch]
++    owner = {
++        "mine": "OWNED_BY_ME",
++        "other": "OWNED_BY_OTHER",
++        "free": "FREE_AGENT",
++    }.get(q.get("owner"))
++
++    def qualifies(r):
++        if owner and r["ownership"]["state"] != owner:
++            return False
++        if any(q.get(k) and q[k] != r[k] for k in ("position", "action", "signal")):
++            return False
++        if q.get("low") or q.get("high"):
++            if r["price"] is None or not number(q, "low", 0) <= r["price"] <= number(
++                q, "high", 1000
++            ):
++                return False
++        if q.get("period") and r["shift"].get("days", 99999) > number(q, "period", 365):
++            return False
++        return True
++
++    rows = [r for r in rows if qualifies(r)]
++
++    def order(r):
++        direction = q.get("sort")
++        d = r["shift"].get("change")
++        if direction in ("rise", "fall"):
++            return (d is None, (d or 0) * (1 if direction == "fall" else -1))
++        if direction == "position":
++            return (r["position"] or "ZZ",)
++        if direction == "price":
++            return (r["price"] is None, -(r["price"] or 0))
++        return (
++            not bool(r.get("changes")),
++            ACTIONS.index(r["action"]),
++            not bool(r["fit"]),
++            not bool(r["signal"]),
++            r["price"] is None,
++            -(r["price"] or 0),
++        )
++
++    rows.sort(key=lambda r: (order(r), r["name"], r["pid"]))
++    offset = min(number(q, "offset", 0), max(0, len(rows) - 1) // 8 * 8)
++    if not rows:
++        body += (
++            "<p>No watched players yet. Add one from an opportunity or player review.</p>"
++            if watched and not watch
++            else "<p>No players meet these filters and evidence requirements. Try another position or include Monitor.</p>"
++        )
++    else:
++        body += f'<p>{len(rows)} players · {offset + 1}–{min(len(rows), offset + 8)}</p><div class="op-grid">'
++        body += (
++            "".join(
++                card(r, ctx, q, watch.get(r["pid"])) for r in rows[offset : offset + 8]
++            )
++            + "</div>"
++        )
++    for step, title in [(-8, "Previous"), (8, "Next")]:
++        if 0 <= offset + step < len(rows):
++            body += link(url(**dict(q, offset=offset + step)), title)
++    return body + "</div>"
+diff --git a/docs/audits/MARKET_OPPORTUNITIES_2334.md b/docs/audits/MARKET_OPPORTUNITIES_2334.md
+new file mode 100644
+index 00000000..cd19238b
+--- /dev/null
++++ b/docs/audits/MARKET_OPPORTUNITIES_2334.md
+@@ -0,0 +1,31 @@
++# Market opportunities and private watchlists
++
++## Where the evidence comes from
++
++| Question | Existing input and use | Limits |
++| --- | --- | --- |
++| Does a player have a price? | Provider activation, the exact FantasyCalc Sleeper ID or unique DynastyProcess crosswalk, prepared normalization and cached Market facts | Normalize outer whitespace and CSV byte order marks only. Skip conflicting duplicate records. No name, age, position or NFL team matching. An inactive player, taxi asset or defender keeps a valid quote. A provider may omit an ID, an asset type or a compatible quote. |
++| Can that price count in Franchise Value? | Use dated provider and retrieval clocks. A DynastyProcess scrape day is tested at its earliest UTC instant for the 30-day rule. | Preserve calendar precision. The date does not create an intraday observation. Reject future, inconsistent and expired clocks. Existing observations are immutable. A read of a pre-upgrade portfolio checks the live prepared snapshot. |
++| Did that price move? | Read the existing compact Market comparison in groups of at most 200. Confirm a compatible later current quote or an explicit repeat of the saved endpoint. | Never attach an older segment to today's value. A same-instant disagreement, incompatible basis or missing earlier price cannot establish movement. Cached fallback prices can be shown without promoting them to a current lead. When FantasyCalc supplies no update time, a retrieval within its 24-hour refresh cycle supports an observed price with an unknown update time. |
++| Is there a sustained change? | Completed Sleeper player results must match league, season, scoring and matchup publication. Compare medians across two groups of three, using admitted recent workload weeks when present. Preserve the last score and recorded average independently. | One spike cannot establish a higher median on its own. Do not infer participation from a recorded zero. Retain negative and zero results. Missing games interrupt comparisons. Workload uses existing nflverse carries and targets only, with no fantasy scoring or held participation feed. |
++| Whose team improves? | Prepared strength and Win-Now Targets, exact roster ownership and the existing legal optimizer. Up to 12 addition candidates in each of two weeks and up to 14 starter removals from a verified baseline. | A gain precedes outgoing cost. Removal is hypothetical. A missing usable replacement, partial projections or uncertain eligibility limits fit. Verify processing and bilateral consequences through Trade. |
++| Why might personal values differ? | The optional personal overlay calls the current saved Absolute Slot or Relative Priced-Order method. | No reranking, retroactive Custom movement or shared use of one person's board. Saved exclusions take precedence over shortcuts. Pick Watch and exact pick pricing stay separate. |
++
++## Decision rules
++
++These are investigation leads. No composite grade, acceptance probability or expected investment return is calculated.
++
++- The existing trend service tests material movement against the greater of 25 points and 3% of the comparison mean. A volatile series does not qualify as a directional lead. The price period and scoring weeks are shown separately.
++- Buy Low needs a falling quote with positive, stable or improving recent medians at or above the median for at least three rostered players at the same position over matching weeks. A known workload decline or team change blocks the signal. A personalized buy also needs a verified add-one starting gain and a compatible goal. A rebuilding manager can monitor the same discount.
++- A rising price alongside weakening production or workload can warrant review. The owned sell case also requires no projected loss, supported positive production and a remaining same-position reserve. Flat scoring with a rising price and no known role increase can qualify with that redundancy. Automatic best-ball depth is protected. A surplus asset can be a Trade Candidate without a price surge.
++- Removal cost takes precedence over a market sell signal. Core requires strong relative scoring, positive price, no remaining same-position reserve behind the replacement and a compatible goal. A measured loss can warrant Hold independently. Age and a single price observation cannot create these actions. Where facts do not resolve a decision, display Monitor or explain insufficient evidence.
++- The peer sample is independent of the account's watchlist. Bound it at 512 rostered IDs, also include the manager's roster, up to 80 watches and a maximum of 96 more search candidates. Re-read prepared facts on navigation. The page does not retain generated offers.
++- Dynasty Value compares complete teams using strict greater-than rank. For a verified roster, each missing price contributes an interval from zero to 1,000. The best rank counts other lower bounds strictly above the selected upper bound, plus one. The worst counts other upper bounds strictly above the selected lower bound, plus one. Unverified membership precludes safe overall bounds. An incomplete denominator never yields a league share.
++
++## Storage and validation
++
++Interest is keyed by authenticated account and exact player. Existing account storage enforces an 80-player cap, eight recent league checkpoints per player, and 24 KiB per document. Only Add, Mark reviewed and Remove write. Each check retains the date, league, roster, context, assessment version, price basis, observation time, ownership and compact supporting facts. Addition and first priced review remain separate. A returned price cannot imply a gain from missing coverage. No background notification job runs.
++
++The controlled regression uses the existing Market producer and dated checkpoints. The cutoff before the second observation yields no movement. Same-date duplicates cannot create a comparison. Historical Market pairs alone lack a contemporaneous roster, workload, lineup, settings and personal goal. No verified historical cohort joining all of these was available for outcome calibration. Never use today's roster or later results to fill those inputs. For future analysis, compare recorded review checkpoints against later compatible observations, disclose sample size by position and format, and separate selection into a private watchlist from general predictive performance.
++
++Run `python -m unittest tests.test_market_opportunities` in the established 2 GiB validation environment. All account writes in that suite use disposable local storage.
+diff --git a/dtos_app.py b/dtos_app.py
+index bd9ab8bd..9bf9887b 100644
+--- a/dtos_app.py
++++ b/dtos_app.py
+@@ -1310,6 +1310,7 @@ app.include_router(
+ 
+ app.include_router(
+     create_transactions_router(
++        store=lambda: account_store,
+         ensure_fresh=ensure_fresh,
+         refresh_transactions=sync_current_transactions,
+         require_data=require_data,
+diff --git a/routes/front_offices.py b/routes/front_offices.py
+index 6a90d79f..41ef7f9a 100644
+--- a/routes/front_offices.py
++++ b/routes/front_offices.py
+@@ -18,6 +18,9 @@ from src.core.request_execution import run_manager_read
+ 
+ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
+     router = APIRouter(tags=["front-office-intelligence"])
++    if store:
++        from routes.player_opportunities import create_opportunity_router
++        router.include_router(create_opportunity_router(store=store, page=page, require_data=require_data, market_reader=market_reader))
+ 
+     @router.get("/static/css/franchise-planning.css", include_in_schema=False)
+     def planning_styles() -> Response:
+@@ -37,12 +40,17 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
+     @router.get("/front-offices", response_class=HTMLResponse)
+     async def front_offices_page(request: Request, front_office: int | None = None) -> HTMLResponse:
+         await ensure_fresh()
+-        return page(
++        from routes.player_opportunities import highlights
++        notice = await run_manager_read(lambda: highlights(require_data(),store(),front_office)) if store else ""
++        response = page(
+             "Front Office Intelligence",
+             '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
+             + navigation()
++            + notice
+             + front_office_center(await view(request, front_office)),
+         )
++        response.headers["Cache-Control"] = "private, no-store"
++        return response
+ 
+     @router.get("/front-offices/planning", response_class=HTMLResponse)
+     async def planning(request: Request) -> HTMLResponse:
+diff --git a/routes/market.py b/routes/market.py
+index bbf8e405..a2965282 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -843,7 +843,7 @@ def create_market_router(
+                 '<span>Observed change</span><span></span></div>'
+                 + ''.join(market_cards)
+             ) if market_cards else f'<div class="ds-empty">{empty_html}</div>'
+-            body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}
++            body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}<!--market-opportunity-links-->
+                 <section id="market-results" class="market-results" aria-labelledby="market-results-heading">
+                 <div class="market-results-intro"><h2 id="market-results-heading">{"Search results" if q else "Market assets"}</h2>
+                 <span>{total} matching assets</span></div>{ownership_notice}
+@@ -898,6 +898,9 @@ def create_market_router(
+             else:
+                 href = '/market?' + _market_query(**roster_query, movement='roster') + '#owned-market-movement'
+                 roster_html = f'<p><a class="ds-action" href="{escape(href)}">View my roster price history</a></p>'
++        if membership and membership.league_id == selected_league:
++            shortcuts = '<div class="ds-actions"><a class="ds-action" href="/market/opportunities">Opportunities</a><a class="ds-action" href="/market/opportunities?scope=watch">Watchlist</a></div>'
++            body = body.replace('<!--market-opportunity-links-->', shortcuts, 1)
+         body = body.replace('<!--owned-market-movement-slot-->', roster_html, 1)
+         selected_state, selected_league, cache = dependencies()
+         if hasattr(cache, 'preparation_status'):
+diff --git a/routes/player_opportunities.py b/routes/player_opportunities.py
+new file mode 100644
+index 00000000..01d2c086
+--- /dev/null
++++ b/routes/player_opportunities.py
+@@ -0,0 +1,288 @@
++"""Explicit account-bound player investigations. No refresh on entry."""
++
++from urllib.parse import parse_qsl, quote
++from fastapi import APIRouter, HTTPException, Request
++from fastapi.responses import HTMLResponse, RedirectResponse
++from src.core.accounts import player_watch as watch
++from src.core.accounts.personal_store import load_personal
++from src.platform.league_context import current_league_context
++from src.platform.account_context import current_account
++from src.core.request_execution import run_manager_read
++from services.strategy_session import COOKIE, selected_strategy
++from services.player_opportunities import board
++from services.franchise_planning import present_strength
++from services.season_performance import season_performance
++from routes.trade_shortlist import _account, _binding, _check_binding
++from components.player_opportunities import PATH, PARAMS, render, card, url
++from services.personal_rankings import (
++    personal_values,
++    build_universe,
++    PersonalRankingError,
++    RELATIVE_METHOD,
++)
++
++
++def query(fields):
++    return {k: v.strip()[:72] for k, v in fields.items() if k in PARAMS}
++
++
++def review(data, account, raw, **kwargs):
++    m = account.membership
++    lid, rid = m.league_id, m.roster_id
++    league = data.get("league") or {}
++    if (
++        str(league.get("league_id")) != lid
++        or sum(t.get("roster_id") == rid for t in data.get("teams") or []) != 1
++    ):
++        raise HTTPException(409, "Reopen Market in your active league.")
++    runtime = current_league_context()
++    service = runtime.projection if runtime and runtime.league_id == lid else None
++    rows, ctx = board(data, rid, selected_strategy(raw, lid, rid), service, **kwargs)
++    ctx["replacements"] = {
++        str(p["id"]): p.get("name")
++        for t in data["teams"]
++        if t["roster_id"] == rid
++        for p in t.get("players") or []
++        if p.get("id")
++    }
++    return rows, ctx
++
++
++def preferences(rows, personal):
++    for row in rows:
++        pid = row["pid"]
++        flags = ((personal or {}).get("preferences") or {}).get("player:" + pid) or {}
++        row["blocked"] = bool(
++            flags.get(
++                "protect" if row["ownership"]["state"] == "OWNED_BY_ME" else "avoid"
++            )
++        )
++        if row["blocked"] and row["action"] in (
++            "Sell High",
++            "Trade Candidate",
++            "Buy Low",
++        ):
++            row.update(
++                action="Monitor",
++                recheck="Review your saved preference in My DTOS if your plans change.",
++                why="Your saved preference takes priority. This player is excluded from search.",
++            )
++
++
++def player_outlook(data, pid, raw, store=None):
++    account = current_account()
++    if (
++        not account
++        or not account.membership
++        or not account.membership.roster_id
++        or str(data["league"].get("league_id")) != account.membership.league_id
++    ):
++        return ""
++    rows, ctx = review(data, account, raw, player=pid)
++    if store:
++        m = account.membership
++        preferences(
++            rows, load_personal(store(), account.account_id, m.league_id, m.roster_id)
++        )
++    if not rows:
++        return ""
++    return (
++        '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp op">'
++        + card(rows[0], ctx, {}, brief=True)
++        + "</div>"
++    )
++
++
++def create_opportunity_router(*, store, page, require_data, market_reader=None):
++    router = APIRouter()
++
++    async def scoped(fn):
++        try:
++            return await run_manager_read(fn)
++        except PermissionError as exc:
++            raise HTTPException(403, "Select your active league again.") from exc
++        except OverflowError as exc:
++            raise HTTPException(
++                409,
++                "Your watchlist holds 80 players. Remove one before adding another.",
++            ) from exc
++
++    @router.get(PATH, response_class=HTMLResponse)
++    async def opportunities(request: Request):
++        account = _account()
++        m = account.membership
++        q = query(request.query_params)
++        if q.get("league", m.league_id) != m.league_id:
++            raise HTTPException(409, "League changed. Return to Market.")
++        q["league"] = m.league_id
++
++        def build():
++            db = store()
++            saved = watch.read(db, account)
++            data = require_data()
++            rows, ctx = review(
++                data,
++                account,
++                request.cookies.get(COOKIE),
++                watch=saved,
++                watched_only=q.get("scope") == "watch",
++                query=q.get("q", ""),
++                player=q.get("player", ""),
++            )
++            ctx.update(csrf=account.csrf_token, binding=_binding(account))
++            personal = load_personal(db, account.account_id, m.league_id, m.roster_id)
++            preferences(rows, personal)
++            for row in rows:
++                pid = row["pid"]
++                if pid in saved:
++                    row["changes"] = watch.changes(saved[pid], row, ctx)
++            if q.get("format") == "personal":
++                ctx["custom_error"] = True
++                if personal and market_reader:
++                    try:
++                        prices = personal_values(
++                            personal,
++                            build_universe(
++                                data,
++                                market_reader(),
++                                requested_ids=personal.get("order") or [],
++                            ),
++                        )
++                        ctx.update(
++                            custom=prices["values"],
++                            personal_label="Relative Priced-Order"
++                            if prices["method"] == RELATIVE_METHOD
++                            else "Absolute Slot",
++                            custom_error=False,
++                        )
++                    except PersonalRankingError:
++                        pass
++            from services.franchise_planning import capital
++
++            holdings = [p for p in capital(data, m.roster_id) if p["owned"]]
++            ctx["picks"] = len(holdings)
++            ctx["pick_prices"] = sum(p["value"] is not None for p in holdings)
++            ctx["strategy"] = present_strength(season_performance(data, m.roster_id))
++            return render(rows, ctx, q, saved)
++
++        response = page(
++            "My watchlist" if q.get("scope") == "watch" else "Market opportunities",
++            await scoped(build),
++        )
++        response.headers["Cache-Control"] = "private, no-store"
++        return response
++
++    @router.post(PATH + "/watch")
++    async def watch_change(request: Request):
++        account = _account()
++        raw = await request.body()
++        if len(raw) > 4096:
++            raise HTTPException(413, "Reopen the player review.")
++        fields = dict(parse_qsl(raw.decode("utf-8", errors="replace")))
++        _check_binding(account, fields.get("binding"))
++        pid = fields.get("pid", "")
++        op = fields.get("op")
++        q = query(fields)
++        if q.get("league") != account.membership.league_id:
++            raise HTTPException(409, "Reopen the watchlist in this league.")
++
++        def apply():
++            data = require_data()
++            m = account.membership
++            if str(data["league"].get("league_id")) != m.league_id:
++                raise PermissionError
++            ctx = dict(league=m.league_id, rid=m.roster_id)
++            row = None
++            if op != "remove":
++                if pid not in (data.get("players") or {}) and not any(
++                    str(p.get("id")) == pid
++                    for t in data["teams"]
++                    for p in t.get("players") or []
++                ):
++                    raise HTTPException(
++                        404, "Player identity is not verified in this league."
++                    )
++                rows, ctx = review(
++                    data, account, request.cookies.get(COOKIE), player=pid
++                )
++                preferences(
++                    rows,
++                    load_personal(
++                        store(), account.account_id, m.league_id, m.roster_id
++                    ),
++                )
++                row = next((r for r in rows if r["pid"] == pid), None)
++            try:
++                watch.change(store(), account, pid, op, fields.get("intent"), row, ctx)
++            except ValueError as exc:
++                raise HTTPException(
++                    400, "Reopen the player and choose a watchlist action."
++                ) from exc
++
++        await scoped(apply)
++        return RedirectResponse(
++            url(**q) + ("#op-" + quote(pid, safe="") if op != "remove" else ""),
++            status_code=303,
++        )
++
++    return router
++
++
++def highlights(data, store, rid=None):
++    """Read at most one account's watched quotes. No lineup or historical work."""
++    from datetime import datetime, timezone
++    from html import escape
++    from services.player_opportunities import quote_details
++    from src.core.market_trends.current import current_comparison
++    from src.core.player_ownership import PlayerOwnershipIndex
++    from src.core.valuation.calibration import cached_market_facts
++
++    account = current_account()
++    member = account.membership if account else None
++    lid = str((data.get("league") or {}).get("league_id"))
++    if not member or lid != member.league_id or rid not in (None, member.roster_id):
++        return ""
++    try:
++        saved = watch.read(store, account)
++    except PermissionError:
++        return ""
++    previous = {
++        pid: d["checks"][lid]["entry"] for pid, d in saved.items() if lid in d["checks"]
++    }
++    if not previous:
++        return ""
++    index = PlayerOwnershipIndex(data)
++    facts = cached_market_facts(data.get("market_data") or {}, previous)
++    now = datetime.now(timezone.utc)
++    for pid, old in previous.items():
++        info = index.resolve(pid, member.roster_id)
++        fact = facts.get(pid)
++        comparison = (
++            current_comparison(data, "player:" + pid, fact.value)
++            if fact and fact.value is not None
++            else None
++        )
++        new = quote_details(fact, now, comparison)
++        new["observed"] = new.get("observation")
++        move = watch.price_change(old, new)
++        change = ""
++        if "UNKNOWN" not in (info["state"], old["state"]) and old["owner"] != (
++            info["owner"] or {}
++        ).get("roster_id"):
++            change = "Now " + info["label"]
++        elif old["price"] is None and new["price"] is not None and new["current"]:
++            change = "A price is now available. No gain established."
++        elif old["price"] is not None and new["price"] is None:
++            change = "Price missing. No loss established."
++        elif (
++            new["current"]
++            and move
++            and abs(move) >= max(25, (old["price"] + new["price"]) * 0.015)
++        ):
++            change = f"Neutral Market {move:+g} since review"
++        if change:
++            name = (data.get("players", {}).get(pid) or {}).get(
++                "full_name"
++            ) or "Watched player"
++            return f'<p><a class="ds-action" href="{escape(url(scope="watch", league=lid))}">Watchlist · {escape(name)} · {escape(change)}</a></p>'
++    return ""
+diff --git a/routes/transactions.py b/routes/transactions.py
+index 4a57a2ba..64a92afc 100644
+--- a/routes/transactions.py
++++ b/routes/transactions.py
+@@ -262,6 +262,7 @@ def create_transactions_router(
+     require_data: RequireData,
+     state: dict[str, Any],
+     page: PageRenderer,
++    store=None,
+ ) -> APIRouter:
+     """Create the Transactions Center router using shared app dependencies."""
+     router = APIRouter()
+@@ -458,7 +459,7 @@ def create_transactions_router(
+         return HTMLResponse(player_projection_panel(view, front_office))
+ 
+     @router.get("/players/{player_id}", response_class=HTMLResponse)
+-    async def player_page(player_id: str, front_office: int | None = None,
++    async def player_page(request: Request, player_id: str, front_office: int | None = None,
+                           week: int | None = Query(default=None, ge=1, le=18),
+                           matchup: str | None = Query(default=None, max_length=80),
+                           from_team: int | None = Query(default=None, ge=1),
+@@ -534,6 +535,9 @@ def create_transactions_router(
+         from src.ui.recent_workload import workload_panel
+         usage = await asyncio.to_thread(player_usage_evidence, player_id, data, expected_league_id=selected_league)
+         workload_html = workload_panel(usage)
++        from routes.player_opportunities import player_outlook
++        from services.strategy_session import COOKIE
++        opportunity = await asyncio.to_thread(player_outlook, data, player_id, request.cookies.get(COOKIE), store)
+         fantasycalc = live["provider_details"].get("FantasyCalc") or {}
+         trend_value = fantasycalc.get("trend_30_day")
+         trend_label = f"{trend_value:+}" if isinstance(trend_value, (int, float)) else "No historical provider trend is available."
+@@ -600,6 +604,7 @@ def create_transactions_router(
+ {player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous)}
+ <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
+ {shortcuts}
++{opportunity}
+ {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}
+ {workload_html}
+ <details class="cx-evidence"><summary>Player assessment explanation</summary>{profile_explanation}</details>
+diff --git a/services/franchise_value.py b/services/franchise_value.py
+index 0046534c..76a6f325 100644
+--- a/services/franchise_value.py
++++ b/services/franchise_value.py
+@@ -50,9 +50,27 @@ def point(value, source, clocks, end):
+             if clock.get("source_updated_at")
+             else retrieved
+         )
++        # DynastyProcess supplies a UTC calendar day. Test the oldest possible
++        # instant for freshness, never promote the day to a timed observation.
++        day = clock.get("source_updated_at")
++        if (
++            effective is None
++            and clock.get("provider") == "DynastyProcess"
++            and isinstance(day, str)
++            and len(day) == 10
++        ):
++            earliest = instant(day + "T00:00:00+00:00")
++            if (
++                earliest
++                and earliest.date().isoformat() == day
++                and retrieved
++                and earliest <= retrieved
++            ):
++                effective = earliest
+         if (
+             not retrieved
+             or not effective
++            or effective > retrieved
+             or not end - timedelta(days=30)
+             <= min(retrieved, effective)
+             <= max(retrieved, effective)
+@@ -199,6 +217,7 @@ def snapshot(data, at):
+         }
+     )
+     return dict(
++        clock_revision=2,
+         league=lid,
+         season=year,
+         at=end.isoformat(),
+@@ -363,3 +382,46 @@ def signature_of_prices(s):
+             ],
+         ]
+     )
++
++
++def comparison_bounds(s, rid, key="Total"):
++    """Competition rank among complete teams and conservative whole-league bounds."""
++    rid = str(rid)
++    if not s.get("full") or rid not in s["teams"]:
++        return {}
++    ranges, exact = {}, {}
++    for identity, team in s["teams"].items():
++        value = measure(s, identity, key)
++        if value is not None:
++            ranges[identity] = (value, value)
++            exact[identity] = value
++            continue
++        # Only count missing quotes when all applicable identities are settled.
++        assets = team.get("assets")
++        if assets is None or not team["roster"] or not team["picks"]:
++            return {}
++        if key not in {"Total", "Players", "Picks"} and any(
++            a["group"] in {"—", "Position pending"} for a in assets.values()
++        ):
++            return {}
++        if key not in team["groups"]:
++            return {}
++        subtotal, priced, size, _ = team["groups"][key]
++        if priced >= size:
++            return {}
++        ranges[identity] = (subtotal, subtotal + 1000 * (size - priced))
++    low, high = ranges[rid]
++    others = [span for i, span in ranges.items() if i != rid]
++    above = sum(a > high for a, b in others)
++    below = sum(b < low for a, b in others)
++    tied = sum(a == b == low == high for a, b in others)
++    return dict(
++        count=len(exact),
++        rank=1 + sum(v > low for v in exact.values()) if rid in exact else None,
++        best=1 + above,
++        worst=1 + sum(b > low for a, b in others),
++        above=above,
++        below=below,
++        tied=tied,
++        uncertain=len(others) - above - below - tied,
++    )
+diff --git a/services/opportunity_evidence.py b/services/opportunity_evidence.py
+new file mode 100644
+index 00000000..0012da33
+--- /dev/null
++++ b/services/opportunity_evidence.py
+@@ -0,0 +1,251 @@
++"""Read-only, league-scoped football evidence for player investigations."""
++
++from collections import defaultdict
++from statistics import median, mean
++from src.core.player_value_projection.sleeper_actuals import (
++    METHOD,
++    SOURCE,
++    score_number,
++    scoring_identity,
++)
++from src.core.projection_intelligence.service import player_availability
++from services.franchise_value import instant
++
++
++def production(data, ids):
++    """Keep all explicit results. Only compare matched, completed three-week blocks."""
++    league = data["league"]
++    period = (league.get("settings") or {}).get("last_scored_leg")
++    scoring = data.get("scoring_settings") or league.get("scoring_settings")
++    pub = data.get("canonical_player_production") or {}
++    actual = pub.get("sleeper_actuals") or {}
++    archive = data.get("season_matchups") or {}
++    if (
++        not scoring
++        or type(period) is not int
++        or not 1 <= period <= 18
++        or actual.get("method_version") != METHOD
++        or actual.get("source") != SOURCE
++        or not actual.get("source_generation")
++        or actual.get("source_generation") != archive.get("semantic_generation")
++        or actual.get("scoring_fingerprint") != scoring_identity(scoring)
++        or str(actual.get("league_id")) != str(league.get("league_id"))
++        or str(actual.get("season")) != str(league.get("season"))
++    ):
++        return {}
++    compatible_usage = (
++        pub.get("league_id") == actual["league_id"]
++        and str(pub.get("season")) == str(actual["season"])
++        and pub.get("scoring_fingerprint") == actual["scoring_fingerprint"]
++    )
++    result = {}
++    for pid in ids:
++        rows = (actual.get("players") or {}).get(pid) or []
++        observed = {}
++        conflicts = set()
++        for row in rows[:36]:
++            w = row.get("week")
++            if (
++                row.get("state") != "completed"
++                or type(w) is not int
++                or not 1 <= w <= period
++                or str(row.get("season")) != str(league["season"])
++            ):
++                continue
++            score = score_number(row.get("points"))
++            if w in observed and observed[w] != score:
++                conflicts.add(w)
++            observed[w] = score
++        scores = {
++            w: v
++            for w, v in sorted(observed.items())
++            if w not in conflicts and v is not None
++        }
++        if not scores:
++            continue
++        usage = (
++            (((pub.get("players") or {}).get(pid) or {}).get("opportunity_usage") or {})
++            if compatible_usage
++            else {}
++        )
++        matched = usage.get("through") == period and len(usage.get("weeks", [])) == 6
++        weeks = usage["weeks"] if matched else list(range(period - 5, period + 1))
++        values = [scores.get(w) for w in weeks]
++        profile = dict(
++            count=len(scores),
++            average=round(mean(scores.values()), 2),
++            week=max(scores),
++            last=scores[max(scores)],
++            through=period,
++            usage=usage if matched else {},
++            weeks=weeks,
++        )
++        # A retained zero without participation is a score, not proof of a played game.
++        if None not in values and (matched or 0 not in values):
++            profile.update(
++                prior=median(values[:3]), recent=median(values[3:]), values=values
++            )
++        result[pid] = profile
++    return result
++
++
++def football_context(data, rid, service, requested=None):
++    """Reuse verified Win Now targets and check a bounded set of starter removals.
++    A removal is a depth scenario, never a claim about trade processing or locks.
++    """
++    from src.core.intelligence.team_strength import compatible_profile
++    from src.core.intelligence.win_now_targets import targets
++    from src.core.intelligence.roster_diagnostics import _bounded
++    from src.core.intelligence.roster_diagnostics import player_removal_effects
++    from services.player_week_evidence import player_projection, known_byes
++    from src.core.projection_intelligence.sleeper_provider import freshness_state
++    from src.core.intelligence.trade_window import trade_window_reason
++
++    league = data["league"]
++    week = data.get("week")
++    closed = trade_window_reason(league, week)
++    notes = dict(
++        closed=closed,
++        week=week,
++        reason="No matching fresh lineup projections for this league.",
++        fit={},
++        projections={},
++        byes=set(),
++    )
++    snap = service.snapshot() if service and data.get("team_strength") else None
++    profile = compatible_profile(data, snap) if snap else None
++    if not profile or type(week) is not int:
++        return notes
++    slots = league.get("roster_positions") or []
++    pools = {str(t["roster_id"]): t.get("players") or [] for t in data["teams"]}
++    if not _bounded(slots, pools) or str(rid) not in pools:
++        return notes
++    # Restored JSON maps can use string week keys. Do not silently pick
++    # between conflicting week records or mutate the published profile.
++    from src.core.intelligence.team_strength import restore_cached_week_keys
++
++    teams = {k: dict(v) for k, v in profile["teams"].items()}
++    profile = {**profile, "teams": teams}
++    try:
++        restore_cached_week_keys({"team_strength": profile})
++    except ValueError:
++        return notes
++    team = teams.get(str(rid)) or {}
++    weeks = team.get("weekly") or {}
++    baseline = weeks.get(week) or weeks.get(str(week)) or {}
++    reserve = (baseline.get("reserve_capacity") or {}).get("qualification") or {}
++    active_ids = {str(p["id"]) for p in pools[str(rid)]}
++    if (
++        not closed
++        and (requested is None or requested - active_ids)
++        and all(week in (t.get("weekly") or {}) for t in profile["teams"].values())
++    ):
++        found, why = targets(data, rid, profile, service)
++        notes["reason"] = (
++            why or "No verified gain in the bounded target review for this player."
++        )
++        for row in found:
++            notes["fit"][row["pid"]] = dict(
++                gain=row["gain"], week=row["week"], slot=row["slot"]
++            )
++    notes["byes"] = set(known_byes(profile, week))
++    if requested is not None and not requested.intersection(active_ids):
++        return notes
++    current = service.week_snapshot(week, generation_snapshot=snap)
++    if (
++        not current
++        or current.get("week") != week
++        or any(
++            current.get(k) != snap.get(k)
++            for k in ("league_id", "season", "horizon_generation", "scoring_profile_id")
++        )
++    ):
++        return notes
++    pool = []
++    for player in pools[str(rid)]:
++        pid = str(player["id"])
++        if (
++            pid in notes["byes"]
++            or str(player.get("roster_slot")).upper() in ("IR", "TAXI", "RESERVE")
++            or player.get("lineup_eligible") is False
++        ):
++            continue
++        score, row, reason = player_projection(current, pid)
++        if (
++            reason
++            or player_availability(player, row) != "active"
++            or row.get("availability") != "active"
++            or freshness_state(row.get("source_timestamp")) != "Fresh"
++        ):
++            return notes
++        notes["projections"][pid] = score
++        pool.append(
++            dict(
++                id=pid,
++                position=row.get("position"),
++                fantasy_positions=row.get("fantasy_positions"),
++                projected_points=score,
++            )
++        )
++    if (
++        not baseline.get("available")
++        or reserve.get("conclusion_state") != "current"
++        or not reserve.get("calculation_supported")
++    ):
++        return notes
++    notes["fit"].update(player_removal_effects(pool, slots, week, baseline, requested))
++    return notes
++
++
++def peer_medians(records, population=None):
++    groups = defaultdict(list)
++    for row in records:
++        p = row["production"]
++        if (
++            (population is None or row["pid"] in population)
++            and p.get("values")
++            and row["position"]
++            and row["ownership"]["owner"]
++        ):
++            groups[(row["position"], tuple(p["weeks"]))].append(p["recent"])
++    for row in records:
++        p = row["production"]
++        sample = groups[(row["position"], tuple(p.get("weeks", ())))]
++        if len(sample) >= 3:
++            row.update(peer=median(sample), peers=len(sample))
++
++
++def dated_shift(price, trend, pid, evidence):
++    from src.core.market_trends.models import has_comparable_movement
++
++    if price is None or not has_comparable_movement(trend, "player:" + pid):
++        return {}
++    start, end = (
++        instant(trend.get("comparison_start_at")),
++        instant(trend.get("comparison_end_at")),
++    )
++    if (
++        not start
++        or not end
++        or start >= end
++        or instant(evidence.get("observed_at")) != end
++    ):
++        return {}
++    # Identical saved and current endpoints are permitted only if the reader
++    # explicitly confirmed the duplicate, never from a coincidental date.
++    if (
++        trend.get("comparison_scope") != "historical_to_current"
++        and trend.get("current_qualification")
++        != "The current quote repeats the latest saved observation."
++    ):
++        return {}
++    delta = trend["magnitude"]
++    if not 0 <= price - delta <= 1000:
++        return {}
++    return dict(
++        start=start.isoformat(),
++        end=end.isoformat(),
++        change=delta,
++        prior=price - delta,
++        days=((end - start).total_seconds() / 86400),
++    )
+diff --git a/services/player_evidence.py b/services/player_evidence.py
+index bf974e79..a05b642e 100644
+--- a/services/player_evidence.py
++++ b/services/player_evidence.py
+@@ -73,8 +73,11 @@ def prepare_player_production(data: dict[str, Any], *, expected_league_id: str,
+                     periods[season].setdefault('limitations', []).append(
+                         ('Previous season: ' if year != season else '') + 'Latest canonical production source check is ' + receipt['status']
+                         + '; retained admitted observations remain a qualified sample, not newly complete source coverage.')
++            workload_rows = []
+             count = 0
+             for fact in facts:
++                if fact.get("season") == season and fact.get("provider") == "nflverse":
++                    workload_rows.append(fact)
+                 count += 1
+                 if count > 208:
+                     raise ValueError('Player production exceeds the eight-season game bound.')
+@@ -116,6 +119,15 @@ def prepare_player_production(data: dict[str, Any], *, expected_league_id: str,
+                 'reference_seasons': [_reference_summary(year, games)
+                     for year, games in sorted(reference_seasons.items())],
+             }
++            if len(workload_rows) >= 6 and completed_week:
++                from src.core.data_platform.recent_workload import recent_workload
++                comparison = recent_workload(workload_rows, season=season, as_of=boundary, through_week=completed_week)
++                if comparison["status"] in ("supported", "partial"):
++                    result["players"][player_id]["opportunity_usage"] = dict(
++                        through=completed_week, changed_team="teams_changed" in comparison["qualifications"],
++                        weeks=[r["week"] for r in comparison["previous"] + comparison["recent"]],
++                        metrics={key: [v["previous_average"], v["recent_average"]] for key, v in comparison["metrics"].items()
++                                 if v["status"] == "supported"})
+     # Empty players use one immutable-by-contract template in memory. No legacy
+     # player dictionary can silently fill a missing canonical season.
+     empty = context('unavailable')
+diff --git a/services/player_opportunities.py b/services/player_opportunities.py
+new file mode 100644
+index 00000000..d184b8cd
+--- /dev/null
++++ b/services/player_opportunities.py
+@@ -0,0 +1,422 @@
++"""Bounded investigations using the published Market, completed results and lineup.
++No trade generation, new prices, remote requests or account writes.
++"""
++
++from datetime import datetime, timezone, timedelta
++from src.core.market_trends.compatibility import comparison_identity
++from services.franchise_value import instant, point, signature
++from services.opportunity_evidence import (
++    production,
++    peer_medians,
++    football_context,
++    dated_shift,
++)
++from src.core.player_ownership import PlayerOwnershipIndex
++from src.core.projection_intelligence.service import player_availability
++from src.core.valuation.calibration import cached_market_facts
++from src.core.market_trends import MarketTrendService
++from src.core.market_trends.current import current_comparison
++from src.core.intelligence_memory import intelligence_checkpoint_store
++
++METHOD = "player-investigations-1"
++ACTIONS = (
++    "Buy Low",
++    "Sell High",
++    "Core Asset",
++    "Hold",
++    "Trade Candidate",
++    "Monitor",
++    "Insufficient evidence",
++)
++TREND = MarketTrendService(intelligence_checkpoint_store)
++
++
++def assess(row, goal, *, best_ball=False):
++    """Single primary action. Significance comes from the existing Market trend reader."""
++    p = row["production"]
++    change = row["shift"]
++    fit = row["fit"]
++    price = row["price"]
++    owned = row["ownership"]["state"] == "OWNED_BY_ME"
++    eligible = (
++        row["availability"] == "active"
++        and not row.get("bye")
++        and not row.get("restricted")
++    )
++    recent, prior = p.get("recent"), p.get("prior")
++    metrics = (p.get("usage") or {}).get("metrics", {})
++    falling = any(after < before for before, after in metrics.values())
++    changed_team = (p.get("usage") or {}).get("changed_team")
++    sustained = recent is not None and prior is not None and min(recent, prior) > 0
++    peer = row.get("peer")
++    established = sustained and peer is not None and recent >= peer
++    movement = change.get("direction") if row.get("current") else None
++    buy = (
++        eligible
++        and established
++        and recent >= prior
++        and movement == "falling"
++        and not falling
++        and not changed_team
++    )
++    sell = (
++        eligible
++        and sustained
++        and recent <= prior
++        and movement == "rising"
++        and not changed_team
++        and (falling or recent < prior or (peer is not None and recent < peer))
++    )
++    row["signal"] = "Buy Low" if buy else "Sell High" if sell else ""
++
++    def choose(action, why, risk, recheck):
++        row.update(action=action, why=why, risk=risk, recheck=recheck)
++        return row
++
++    if price is None:
++        return choose(
++            "Insufficient evidence",
++            row.get("gap") or "A compatible current Market quote is missing.",
++            "There is no verified price to compare.",
++            "Check again after a compatible Market update.",
++        )
++    if not eligible:
++        reason = (
++            "On bye"
++            if row.get("bye")
++            else "Reserve or taxi restriction"
++            if row.get("restricted")
++            else "Active status unconfirmed"
++            if row["availability"] in ("unknown", "unavailable")
++            else row["availability"].replace("_", " ").title()
++        )
++        return choose(
++            "Monitor",
++            reason + ". A price move alone cannot establish a rebound.",
++            "Playing time may change.",
++            "Confirm availability and a return to regular work.",
++        )
++    if not row.get("current"):
++        return choose(
++            "Monitor",
++            "The last quote needs a fresh check.",
++            "A cached price may no longer be obtainable.",
++            "Review the next dated Market update.",
++        )
++    if owned and fit.get("loss", 0) > 0:
++        cost = f"Without this player your best Week {fit['week']} lineup loses {fit['loss']:g} projected points."
++        if (
++            established
++            and not falling
++            and not sell
++            and not changed_team
++            and not fit.get("depth")
++            and price > 0
++            and goal != "REBUILD"
++        ):
++            return choose(
++                "Core Asset",
++                cost + " No further same-position backup remains.",
++                "Concentration increases injury risk.",
++                "Revisit if another starter emerges or a strong package covers the loss.",
++            )
++        return choose(
++            "Hold",
++            cost,
++            "Price strength may fade." if sell else "Future production can change.",
++            "For a rebuild, compare future capital with this loss."
++            if goal == "REBUILD"
++            else "Revisit once you can replace these points.",
++        )
++    if (
++        owned
++        and fit.get("loss") == 0
++        and fit.get("depth", 0) > 0
++        and sustained
++        and not best_ball
++        and price > 0
++        and not changed_team
++    ):
++        risk = "You lose a backup who may be needed for injuries or byes."
++        desired = (
++            "future picks"
++            if goal == "REBUILD"
++            else "a starter upgrade"
++            if goal == "WIN NOW"
++            else "depth at a thinner position"
++        )
++        if sell or (
++            movement == "rising"
++            and recent == prior
++            and not any(b > a for a, b in metrics.values())
++        ):
++            return choose(
++                "Sell High",
++                "Price rose without a higher scoring median. The projected starters lose no points.",
++                risk,
++                f"Compare offers for {desired}. Keep him if backup options thin out.",
++            )
++        if buy or established and recent > prior:
++            return choose(
++                "Hold",
++                "Production is holding up against same-position peers.",
++                "There is competition for starts.",
++                "Revisit after a role change or a return that covers the lost depth.",
++            )
++        return choose(
++            "Trade Candidate",
++            f"Your Week {fit['week']} starters can keep the same projected total.",
++            risk,
++            f"Explore {desired}. Recheck depth before moving him.",
++        )
++    if (
++        buy
++        and row["ownership"]["state"] == "OWNED_BY_OTHER"
++        and fit.get("gain", 0) > 0
++        and goal != "REBUILD"
++    ):
++        return choose(
++            "Buy Low",
++            "Price fell while scoring held up against positional peers. Your projected lineup improves.",
++            "Sending a starter could erase that gain. The owner may decline.",
++            "Confirm usage and evaluate both sides with the full outgoing package.",
++        )
++    if buy:
++        return choose(
++            "Monitor",
++            "Market price fell while scoring held up.",
++            "A cheaper price does not establish a fit.",
++            "Check longer-term role and capital cost for a rebuild."
++            if goal == "REBUILD"
++            else "Verify an upgrade and a reasonable cost before pursuing.",
++        )
++    if owned and best_ball and fit.get("loss") == 0 and sustained:
++        return choose(
++            "Hold",
++            "This reserve provides scoring options in best ball.",
++            "Weekly peaks may still count even with no projected lineup loss.",
++            "Review depth across multiple weeks before shopping.",
++        )
++    if not sustained and not fit and not change:
++        return choose(
++            "Insufficient evidence",
++            "The current price is known. Recent scoring or lineup evidence is incomplete.",
++            "A single game cannot establish a trend.",
++            "Check for six comparable results and fresh projections.",
++        )
++    why = (
++        "Targets or carries declined. Check whether the role holds up."
++        if falling
++        else "An NFL team change makes the prior role less certain."
++        if changed_team
++        else "Scoring improved alongside the price."
++        if sustained and recent > prior and movement == "rising"
++        else "The price rose, but replacement depth is not verified."
++        if owned and sell
++        else "There is a projected upgrade to investigate."
++        if fit.get("gain")
++        else "The available prices and results do not establish a reason to trade."
++    )
++    return choose(
++        "Monitor",
++        why,
++        "Replacement costs and future usage can change.",
++        "Review the next completed games and a comparable price update.",
++    )
++
++
++def quote_details(f, now, comparison=None):
++    if f is None or f.value is None:
++        why = f.unavailability_reason if f else None
++        return dict(
++            price=None,
++            gap=why or "No compatible Market quote is published.",
++            current=False,
++            source="",
++            date=None,
++            basis=None,
++        )
++    source = " + ".join(sorted(f.evidence_coverage))
++    value = point(f.value, source, f.source_times, now)
++    times = [instant(t.get("retrieved_at")) for t in f.source_times]
++    stamp = max(times).isoformat() if times and all(times) else None
++    unknown = any(not c.get("source_updated_at") for c in f.source_times)
++    # A recent retrieval is an observed price. It cannot date the provider's last update.
++    ready = all(
++        p.freshness in ("fresh", "aging")
++        or (
++            p.freshness == "unknown"
++            and c.get("provider") == "FantasyCalc"
++            and not c.get("source_updated_at")
++            and t
++            and now - timedelta(hours=24) <= t <= now
++        )
++        for p, c, t in zip(f.providers_used, f.source_times, times)
++    )
++    comparison = comparison or {}
++    identity = comparison_identity(comparison)
++    return dict(
++        price=value,
++        gap=None
++        if value is not None
++        else "The quote date could not be verified within 30 days.",
++        current=value is not None and not f.fallback and ready,
++        unknown_update=unknown,
++        source=source,
++        date=stamp,
++        basis=signature(
++            [
++                identity,
++                comparison.get("market_context_id"),
++                comparison.get("normalization_version"),
++            ]
++        )
++        if identity and set(comparison["providers"]) == set(f.evidence_coverage)
++        else None,
++        observation=comparison.get("observed_at"),
++    )
++
++
++def board(
++    data,
++    rid,
++    goal,
++    service,
++    *,
++    watch=(),
++    player="",
++    query="",
++    reader=None,
++    watched_only=False,
++):
++    league = data["league"]
++    lid = str(league["league_id"])
++    players = data.get("players") or {}
++    market = data.get("market_data") or {}
++    index = PlayerOwnershipIndex(data)
++    requested = {player} if player else set(watch) if watched_only else None
++    context = football_context(data, rid, service, requested)
++    now = datetime.now(timezone.utc)
++    members = {
++        str(p["id"]): p
++        for team in data["teams"]
++        for p in team.get("players") or []
++        if p.get("id")
++    }
++    mine = next(t for t in data["teams"] if t["roster_id"] == rid)
++    # A bounded independent peer population, unaffected by search or account interests.
++    base = sorted(members)[:512]
++    ids = dict.fromkeys(base)
++    if not watched_only and not player:
++        ids.update(
++            dict.fromkeys(
++                str(p["id"]) for p in (mine.get("players") or [])[:96] if p.get("id")
++            )
++        )
++    for pid in list(watch)[:80] + ([player] if player else []):
++        ids[pid] = None
++    query = query.casefold().strip()
++    free = {}
++    if not watched_only and not player:
++        providers = market.get("providers") or {}
++        tables = (
++            (players,)
++            if query
++            else (providers.get(k) or {} for k in ("FantasyCalc", "DynastyProcess"))
++        )
++        for table in tables:
++            for pid in table:
++                meta = players.get(pid)
++                if (
++                    pid not in ids
++                    and isinstance(meta, dict)
++                    and (
++                        not query
++                        or query in str(meta.get("full_name") or "").casefold()
++                    )
++                ):
++                    free[pid] = None
++                    if len(free) > 96:
++                        break
++            if len(free) > 96:
++                break
++        ids.update(dict.fromkeys(list(free)[:96]))
++    quoted = [player] if player else list(watch)[:80] if watched_only else ids
++    facts = cached_market_facts(market, quoted) if quoted else {}
++    comparisons = {
++        "player:" + pid: current_comparison(data, "player:" + pid, fact.value)
++        for pid, fact in facts.items()
++        if pid in ids and fact.value is not None
++    }
++    samples = production(data, ids)
++    by_id = {}
++    for pid in ids:
++        meta = players.get(pid) or {}
++        p = members.get(pid) or {}
++        owner = index.resolve(pid, rid)
++        fact = facts.get(pid)
++        details = quote_details(fact, now, comparisons.get("player:" + pid))
++        pos = p.get("position") or meta.get("position")
++        by_id[pid] = dict(
++            pid=pid,
++            name=meta.get("full_name") or p.get("name") or "Player identity pending",
++            position=pos,
++            team=meta.get("team") or p.get("team"),
++            age=meta.get("age") or p.get("age"),
++            ownership=owner,
++            restricted=str(p.get("roster_slot")).upper() in ("IR", "TAXI", "RESERVE")
++            or p.get("lineup_eligible") is False,
++            bye=pid in context["byes"],
++            availability=player_availability({**meta, **p}, None),
++            production=samples.get(pid, {}),
++            fit=context["fit"].get(pid, {}),
++            projection=context["projections"].get(pid),
++            shift={},
++            **details,
++        )
++    peer_medians(list(by_id.values()), set(base))
++    rows = list(by_id.values())
++    wanted = [
++        r
++        for r in rows
++        if (not watched_only or r["pid"] in watch)
++        and (not player or player == r["pid"])
++        and (not query or query in r["name"].casefold())
++    ]
++    priced = [r for r in wanted if r["price"] is not None]
++    for i in range(0, len(priced), 200):
++        batch = priced[i : i + 200]
++        assets = [
++            dict(asset_id="player:" + r["pid"], values=dict(market_value=r["price"]))
++            for r in batch
++        ]
++        selected = {a["asset_id"]: comparisons.get(a["asset_id"], {}) for a in assets}
++        summaries = (reader or TREND).summaries(
++            assets,
++            league_id=lid,
++            as_of=None,
++            generation=str(market.get("generation") or ""),
++            current_comparisons=selected,
++        )
++        for r in batch:
++            aid = "player:" + r["pid"]
++            trend = summaries.get(aid) or {}
++            r["shift"] = dated_shift(r["price"], trend, r["pid"], comparisons[aid])
++            if r["shift"]:
++                r["shift"]["direction"] = trend.get("direction")
++    settings = league.get("settings") or {}
++    for row in wanted:
++        assess(row, goal, best_ball=settings.get("best_ball") == 1)
++    return wanted, dict(
++        context,
++        slots=league.get("roster_positions") or [],
++        season=str(league.get("season")),
++        scoring=signature(
++            data.get("scoring_settings") or league.get("scoring_settings")
++        ),
++        name=mine.get("team_name") or "My team",
++        league=lid,
++        goal=goal,
++        rid=rid,
++        limited=len(members) > len(base) or len(free) > 96,
++    )
+diff --git a/services/value_archive.py b/services/value_archive.py
+index c71dff94..741507ea 100644
+--- a/services/value_archive.py
++++ b/services/value_archive.py
+@@ -205,6 +205,7 @@ def current(data, store=None):
+     latest = rows[-1] if rows else None
+     if (
+         latest
++        and latest.get("clock_revision") == 2
+         and latest["at"] == when
+         and latest["generation"] == (data.get("market_data") or {}).get("generation")
+     ):
+diff --git a/src/core/accounts/player_watch.py b/src/core/accounts/player_watch.py
+new file mode 100644
+index 00000000..54158095
+--- /dev/null
++++ b/src/core/accounts/player_watch.py
+@@ -0,0 +1,179 @@
++"""Account interest with explicit, bounded per-league review checkpoints."""
++
++from contextlib import closing
++from datetime import datetime, timezone
++import json
++import re
++from src.core.accounts.trade_shortlist import _scope
++from services.franchise_value import instant
++from services.player_opportunities import METHOD
++
++INTENT = ("Monitor", "Acquire", "Consider selling", "Rookie target")
++CAP = 80
++
++
++def read(store, account):
++    with closing(store.connect()) as db:
++        db.execute("BEGIN")
++        aid, _, _ = _scope(db, account)
++        rows = db.execute(
++            "SELECT player_id, document_json FROM account_player_watch WHERE account_id=? ORDER BY player_id LIMIT ?",
++            (aid, CAP),
++        )
++        return {pid: json.loads(blob) for pid, blob in rows}
++
++
++def mark(row, context):
++    owner = row["ownership"]
++    p = row["production"]
++    return dict(
++        league=context["league"],
++        rid=context["rid"],
++        owner=(owner.get("owner") or {}).get("roster_id"),
++        state=owner["state"],
++        name=owner["label"][:100],
++        team=row.get("team"),
++        date=row["date"],
++        observed=row.get("observation", row["date"]),
++        price=row["price"],
++        source=row["source"],
++        basis=row["basis"],
++        recent=p.get("recent"),
++        week=p.get("week"),
++        action=row["action"],
++        goal=context["goal"],
++        signal=row["signal"],
++        season=context["season"],
++        scoring=context["scoring"],
++        method=METHOD,
++        shift=row["shift"],
++        position=row.get("position"),
++        fit=row["fit"],
++        scores=p.get("values"),
++        weeks=p.get("weeks"),
++        metrics=p.get("usage", {}).get("metrics"),
++        peer=row.get("peer"),
++        status=row.get("availability"),
++    )
++
++
++def change(store, account, pid, op, intent, row, context):
++    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", pid) or op not in (
++        "add",
++        "remove",
++        "review",
++    ):
++        raise ValueError
++    now = datetime.now(timezone.utc).isoformat()
++    with store.transaction() as db:
++        aid, lid, rid = _scope(db, account)
++        if (lid, rid) != (context["league"], context["rid"]):
++            raise PermissionError
++        key = (aid, pid)
++        if op == "remove":
++            db.execute(
++                "DELETE FROM account_player_watch WHERE account_id=? AND player_id=?",
++                key,
++            )
++            return
++        saved = db.execute(
++            "SELECT document_json FROM account_player_watch WHERE account_id=? AND player_id=?",
++            key,
++        ).fetchone()
++        if not row or pid != row["pid"]:
++            raise ValueError
++        item = mark(row, context)
++        if op == "add":
++            if saved:
++                return
++            if intent not in INTENT:
++                raise ValueError
++            if (
++                db.execute(
++                    "SELECT COUNT(*) FROM account_player_watch WHERE account_id=?",
++                    (aid,),
++                ).fetchone()[0]
++                >= CAP
++            ):
++                raise OverflowError
++            doc = dict(
++                added=now,
++                intent=intent,
++                original=item,
++                first=item if item["price"] is not None else None,
++                checks={},
++            )
++        else:
++            if not saved:
++                raise ValueError
++            doc = json.loads(saved[0])
++            if not doc.get("first") and item["price"] is not None:
++                doc["first"] = item
++        doc["checks"][lid] = dict(at=now, entry=item)
++        if len(doc["checks"]) > 8:
++            del doc["checks"][min(doc["checks"], key=lambda k: doc["checks"][k]["at"])]
++        raw = json.dumps(doc, separators=(",", ":"), allow_nan=False)
++        if len(raw) > 24576:
++            raise ValueError
++        db.execute(
++            "INSERT INTO account_player_watch VALUES(?,?,?) ON CONFLICT(account_id,player_id) DO UPDATE SET document_json=excluded.document_json",
++            (*key, raw),
++        )
++
++
++def price_change(old, new):
++    if (
++        old["price"] is None
++        or new["price"] is None
++        or not new["basis"]
++        or old["basis"] != new["basis"]
++    ):
++        return None
++    before, after = (
++        instant(old.get("observed", old["date"])),
++        instant(new.get("observed", new["date"])),
++    )
++    if before and after and before < after:
++        return new["price"] - old["price"]
++    return None
++
++
++def changes(doc, row, ctx):
++    check = doc["checks"].get(ctx["league"])
++    if not check:
++        return []
++    old = check["entry"]
++    new = mark(row, ctx)
++    result = []
++    if old["price"] is not None and new["price"] is None:
++        result.append("Current price missing. No value loss established.")
++    if old["price"] is None and new["price"] is not None:
++        result.append("A quote is available. No gain established from the gap.")
++    move = price_change(old, new)
++    if move:
++        result.append(f"Market {move:+g} since review")
++    if (
++        new["state"] != "UNKNOWN"
++        and old["state"] != "UNKNOWN"
++        and old["owner"] != new["owner"]
++    ):
++        result.append(f"Ownership changed from {old['name']} to {new['name']}.")
++    if old["team"] and new["team"] and old["team"] != new["team"]:
++        result.append(f"NFL team changed from {old['team']} to {new['team']}.")
++    if all(
++        old.get(k) == new[k] for k in ("rid", "scoring", "season", "position", "method")
++    ):
++        if (
++            old["week"]
++            and new["week"]
++            and old["week"] < new["week"]
++            and old["recent"] is not None
++            and new["recent"] is not None
++            and new["recent"] != old["recent"]
++        ):
++            result.append(
++                f"Three-game median {old['recent']:g} → {new['recent']:g} points."
++            )
++        if old["action"] != new["action"] and old["goal"] == new["goal"]:
++            result.append(f"Review changed from {old['action']} to {new['action']}.")
++    return result
+diff --git a/src/core/accounts/store.py b/src/core/accounts/store.py
+index f488e7a8..0a53cdc4 100644
+--- a/src/core/accounts/store.py
++++ b/src/core/accounts/store.py
+@@ -97,6 +97,11 @@ CREATE TABLE IF NOT EXISTS account_franchise_goals(
+   revision INTEGER NOT NULL CHECK(revision>0), updated_at TEXT NOT NULL,
+   PRIMARY KEY(account_id,league_id,roster_id)
+ );
++CREATE TABLE IF NOT EXISTS account_player_watch(
++  account_id TEXT NOT NULL REFERENCES accounts(account_id) ON DELETE CASCADE,
++  player_id TEXT NOT NULL, document_json TEXT NOT NULL CHECK(length(CAST(document_json AS BLOB))<=24576),
++  PRIMARY KEY(account_id,player_id)
++);
+ CREATE TABLE IF NOT EXISTS account_trade_shortlist(
+   account_id TEXT NOT NULL, league_id TEXT NOT NULL,
+   roster_id INTEGER NOT NULL CHECK(roster_id>0),
+diff --git a/src/core/data_platform/provider_activation.py b/src/core/data_platform/provider_activation.py
+index cfe4c7bd..5e638c73 100644
+--- a/src/core/data_platform/provider_activation.py
++++ b/src/core/data_platform/provider_activation.py
+@@ -17,11 +17,16 @@ def _now() -> datetime:
+     return datetime.now(timezone.utc)
+ 
+ 
++def _source_id(value):
++    cleaned = str(value).strip() if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
++    return cleaned if cleaned and cleaned != "NA" else None
++
++
+ def market_identity_map(rows) -> dict[str, str]:
+     """Exact source IDs only; conflicting crosswalk identities remain unresolved."""
+     candidates: dict[str, set[str]] = {}
+     for row in rows:
+-        provider_id, sleeper_id = row.get('fantasypros_id'), row.get('sleeper_id')
++        provider_id, sleeper_id = _source_id(row.get('fantasypros_id')), _source_id(row.get('sleeper_id'))
+         if provider_id not in {None, '', 'NA'} and sleeper_id not in {None, '', 'NA'}:
+             candidates.setdefault(str(provider_id), set()).add(str(sleeper_id))
+     return {key: next(iter(values)) for key, values in candidates.items() if len(values) == 1}
+@@ -107,10 +112,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
+             rows = decode_json(response)
+             stamp = _now().isoformat()
+             normalized: dict[str, dict[str, Any]] = {}
++            conflicting = set()
+             retained_picks = []
+             for row in rows if isinstance(rows, list) else ():
+                 player = row.get("player") or {}
+-                sleeper_id = player.get("sleeperId")
++                sleeper_id = _source_id(player.get("sleeperId"))
+                 value = row.get("value")
+                 if player.get('position') == 'PICK':
+                     concept = pick_concept('FantasyCalc', str(player.get('name') or ''), sleeper_id)
+@@ -123,7 +129,7 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
+                     continue
+                 if sleeper_id is None or value is None:
+                     continue
+-                normalized[str(sleeper_id)] = {
++                quote = {
+                     "value": value,
+                     "confidence": 85,
+                     "updated_at": stamp,
+@@ -143,6 +149,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
+                     "fantasycalc_id": player.get("id"),
+                     "detail": "FantasyCalc public dynasty market value",
+                 }
++                if sleeper_id in normalized and normalized[sleeper_id] != quote:
++                    conflicting.add(sleeper_id)
++                normalized[sleeper_id] = quote
++            for key in conflicting:
++                normalized.pop(key, None)
+             providers["FantasyCalc"] = normalized
+             pick_quotes['FantasyCalc'] = retained_picks
+             statuses["FantasyCalc"] = _status(enabled=True, state="healthy", result="success", records=len(normalized), refreshed_at=stamp)
+@@ -158,11 +169,12 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
+             value_response.raise_for_status()
+             ids_response.raise_for_status()
+             with span('market_identity_parse'):
+-                identities = market_identity_map(csv.DictReader(io.StringIO(ids_response.text)))
++                identities = market_identity_map(csv.DictReader(io.StringIO(ids_response.text.lstrip("\ufeff"))))
+             stamp = _now().isoformat()
+             normalized = {}
++            conflicting = set()
+             retained_picks = []
+-            for row in csv.DictReader(io.StringIO(value_response.text)):
++            for row in csv.DictReader(io.StringIO(value_response.text.lstrip("\ufeff"))):
+                 if row.get('pos') == 'PICK':
+                     concept = pick_concept('DynastyProcess', row.get('player') or '')
+                     if concept is not None:
+@@ -176,11 +188,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
+                                     'source_updated_at': f"{row['scrape_date']}T00:00:00+00:00" if row.get('scrape_date') else None,
+                                     'source_timestamp_precision': 'day', 'source_id': row.get('player')})
+                     continue
+-                sleeper_id = identities.get(row.get("fp_id"))
++                sleeper_id = identities.get(_source_id(row.get("fp_id")))
+                 value = row.get("value_2qb")
+                 if not sleeper_id or value in {None, "", "NA"}:
+                     continue
+-                normalized[str(sleeper_id)] = {
++                quote = {
+                     "value": value,
+                     "confidence": 75,
+                     "updated_at": stamp,
+@@ -193,6 +205,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
+                     "position_rank": row.get("ecr_pos"),
+                     "detail": "DynastyProcess public 2QB dynasty value",
+                 }
++                if sleeper_id in normalized and normalized[sleeper_id] != quote:
++                    conflicting.add(sleeper_id)
++                normalized[sleeper_id] = quote
++            for key in conflicting:
++                normalized.pop(key, None)
+             providers["DynastyProcess"] = normalized
+             pick_quotes['DynastyProcess'] = retained_picks
+             statuses["DynastyProcess"] = _status(enabled=True, state="healthy", result="success", records=len(normalized), refreshed_at=stamp)
+diff --git a/src/core/intelligence/roster_diagnostics.py b/src/core/intelligence/roster_diagnostics.py
+index 844bff7c..60216544 100644
+--- a/src/core/intelligence/roster_diagnostics.py
++++ b/src/core/intelligence/roster_diagnostics.py
+@@ -1273,3 +1273,53 @@ def package_diagnostics(
+         else "current"
+     )
+     return result
++
++
++def player_removal_effects(pool, slots, week, baseline, requested=None):
++    """Bounded one-team loss and remaining positive depth over an admitted active pool."""
++    from src.core.trade_intelligence.lineup import optimal_legal_lineup
++
++    if (not _bounded(slots, {"active": pool})
++            or len(pool) > 96 or len({p["id"] for p in pool}) != len(pool)
++            or any(not eligible_positions(p) or p.get("position") not in eligible_positions(p)
++                   or p.get("projected_points") is None for p in pool)):
++
++        return {}
++    best = optimal_legal_lineup(pool, slots, week=week)
++    if not best.available or best.projected_points != (
++        baseline.get("optimal") or {}
++    ).get("projected_points"):
++        return {}
++    starters = {e.asset_id: e for e in best.entries}
++    if len(starters) > 14:
++        return {}
++    effects = {}
++    for row in pool:
++        pid = row["id"]
++        if requested is not None and pid not in requested:
++            continue
++        # An unselected player has zero marginal starter impact. Depth still matters.
++        alternative = (
++            optimal_legal_lineup([p for p in pool if p["id"] != pid], slots, week=week)
++            if pid in starters
++            else best
++        )
++        if not alternative.available:
++            continue
++        new = {e.asset_id for e in alternative.entries}
++        changes = [
++            p
++            for p in pool
++            if p["id"] not in new
++            and p["id"] != pid
++            and p["position"] == row["position"]
++            and p["projected_points"] > 0
++        ]
++        effects[pid] = dict(
++            week=week,
++            starter=pid in starters,
++            loss=round(best.projected_points - alternative.projected_points, 2),
++            backup=next(iter(sorted(new - set(starters))), None),
++            depth=len(changes),
++        )
++    return effects
+diff --git a/static/css/franchise-planning.css b/static/css/franchise-planning.css
+index ff784118..0bdda83d 100644
+--- a/static/css/franchise-planning.css
++++ b/static/css/franchise-planning.css
+@@ -30,3 +30,15 @@
+ .fp.fv select {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+ .fp.fv select[name=since] {min-width:0}
+ .fp.fv label:has(select[name=since]) {flex-basis:240px}
++.op .op-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,316px),1fr));align-items:start}
++.op .op-grid .opportunity{margin:0}
++.op .op-line{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
++.op .op-owner,.op small{color:#cbd3d9}
++.op .op-risk{border-left:3px solid #e7bd77;padding-left:10px;color:#f6dfba}
++.op .opportunity p{margin:.6rem 0}
++.op .opportunity h2 a{text-align:left;justify-content:start;display:inline}
++.op form label{display:grid;flex:1 1 136px;min-width:0;gap:4px}
++.op form input,.op form select,.op form button{font-size:16px;min-width:0;min-height:44px;max-width:100%;background:#11171b;color:#f5f8fa;border:1px solid #76848c;border-radius:9px;padding:9px}
++.op form input,.op form select{width:100%;display:block;text-overflow:ellipsis}
++.op :focus-visible{outline:3px solid #c4ff61;outline-offset:2px}
++.op .opportunity{scroll-margin-top:84px;scroll-margin-bottom:100px}
+diff --git a/static/js/contextual_navigation.js b/static/js/contextual_navigation.js
+index bb0e71a8..7dd7dcbf 100644
+--- a/static/js/contextual_navigation.js
++++ b/static/js/contextual_navigation.js
+@@ -11,7 +11,7 @@
+   const tab = window.name.match(/\|dtos-trade-tab=([a-zA-Z0-9-]+)$/)?.[1] || uuid();
+   if (!window.name.endsWith('|dtos-trade-tab=' + tab)) window.name += '|dtos-trade-tab=' + tab;
+   const paths = new Set(['', 'teams', 'league', 'matchups', 'market', 'players', 'trades', 'picks', 'history', 'fois', 'front-offices', 'transactions', 'reports', 'settings', 'brain', 'valuation', 'commissioner', 'account', 'search']);
+-  const queryKeys = new Set(['q','position','availability','sort','direction','front_office','selected','offset','limit','week','season','year','round','from_team','from_section','from_trade','from_market','market_league','matchup','asset_id','owner_roster_id','home_offer','partner_roster_id','shop_preference','league','league_id','view','tab','format','team','scope','owner','type','player','draft_pick','date_from','date_to','status','page','events_page','per_page','from_home','since','team_need','bye_week']);
++  const queryKeys = new Set(['q','position','availability','sort','direction','front_office','selected','offset','limit','week','season','year','round','from_team','from_section','from_trade','from_market','market_league','matchup','asset_id','owner_roster_id','home_offer','partner_roster_id','shop_preference','league','league_id','view','tab','format','team','scope','owner','type','player','draft_pick','date_from','date_to','status','page','events_page','per_page','from_home','since','signal','investigate','action','low','high','period','team_need','bye_week']);
+   const sections = new Set(['#full-roster','#positional-depth','#draft-capital','#my-team-advanced','#upcoming-byes']);
+   for (const section of ['roster', 'lineup', 'byes', 'picks']) sections.add('#team-' + section);
+   for (const fragment of ['#bye-week-details', '#lineup-action', '#lineup-recheck', '#my-team-submitted',
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 8fac2892..77b3e7cb 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -167,7 +167,11 @@
+   const franchiseName = id => team(id)?.team_name || 'Name not recorded';
+   const partner = () => selected.partner;
+   const setPartner = id => { selected.partner = Number(id); el('trade-partner').value = flow === 'shop' ? (session.shopSearchPartner ? String(session.shopSearchPartner) : '') : Number(id) ? String(id) : ''; };
+-  const storageKey = () => 'dtos-trade-workspace:' + workspace.workspace_context.binding;
++  // Investigation shortcuts get one disposable search per binding. Seed it
++  // with existing protections, leaving the Calculator and saved results intact.
++  const investigation = targeted && new URL(location.href).searchParams.get('investigate') === '1';
++  const primaryKey = () => 'dtos-trade-workspace:' + workspace.workspace_context.binding;
++  const storageKey = () => primaryKey() + (investigation ? ':investigate' : '');
+   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+   function appendPartnerHistory(target, context, beforeVisit = null) {
+     // Presentation only. History reauthorizes the active league; a saved
+@@ -259,7 +263,16 @@
+     }}, ''); } catch (_) { /* History-disabled browsing still works. */ }
+   }
+   function retainedDraft() {
+-    try { return JSON.parse(sessionStorage.getItem(storageKey()) || 'null'); }
++    try {
++      const saved = JSON.parse(sessionStorage.getItem(storageKey()) || 'null');
++      if (!investigation) return saved;
++      const primary = JSON.parse(sessionStorage.getItem(primaryKey()) || 'null');
++      if (!primary || saved?.savedAt > primary.savedAt) return saved;
++      if (primary.endedAtHome || primary.tabOwner !== tabOwner) return null;
++      const {protectedAssets, excludedAssets, recommendationProtectedAssets, workflowGoals, draftGoal, valuationMode, ownership} = primary;
++      return {schema:2, tabOwner, protectedAssets, excludedAssets, recommendationProtectedAssets, workflowGoals, draftGoal, valuationMode, ownership,
++        currentProposal: {sent:[], received:[], partner:0}};
++    }
+     catch (_) { return null; }
+   }
+   function restoredDraft() {
+diff --git a/tests/test_market_opportunities.py b/tests/test_market_opportunities.py
+new file mode 100644
+index 00000000..60ed3a1a
+--- /dev/null
++++ b/tests/test_market_opportunities.py
+@@ -0,0 +1,695 @@
++"""Disposable league, provider, account and router controls. No production data or writes."""
++
++import asyncio
++from copy import deepcopy
++from datetime import datetime, timezone, timedelta
++from html.parser import HTMLParser
++import os
++from pathlib import Path
++import unittest
++from unittest.mock import patch
++import httpx
++
++from components import franchise_value as views
++from services import franchise_value as fv
++from services.opportunity_evidence import (
++    dated_shift,
++    production,
++    peer_medians,
++    football_context,
++)
++from services.player_opportunities import assess, board
++from src.core.accounts import player_watch
++from src.core.data_platform import provider_activation
++from tests import test_franchise_value as values
++from tests import test_sleeper_actual_results as actuals
++
++
++def example(
++    *,
++    mine=False,
++    change=-75,
++    scores=(12, 12, 12, 12, 12, 12),
++    loss=0,
++    depth=2,
++    price=300,
++    age=31,
++    role=None,
++):
++    from statistics import median
++
++    return dict(
++        pid="1",
++        name="Fixture veteran",
++        team="SEA",
++        position="QB",
++        age=age,
++        availability="active",
++        signal="",
++        peer=10,
++        peers=8,
++        projection=17,
++        current=True,
++        source="FantasyCalc",
++        basis="same",
++        date=values.at(7),
++        ownership=dict(
++            state="OWNED_BY_ME" if mine else "OWNED_BY_OTHER",
++            label="Example",
++            owner={"roster_id": 1 if mine else 2},
++        ),
++        production=dict(
++            prior=median(scores[:3]),
++            recent=median(scores[3:]),
++            values=scores,
++            usage=role or {},
++            week=6,
++            weeks=list(range(1, 7)),
++            last=scores[-1],
++            count=6,
++            average=sum(scores) / 6,
++        ),
++        fit=dict(starter=loss > 0, loss=loss, depth=depth, week=8)
++        if mine
++        else dict(gain=6, week=8, slot="SUPER_FLEX"),
++        shift=dict(
++            change=change,
++            direction="rising" if change > 0 else "falling" if change < 0 else "stable",
++            start=values.at(),
++            end=values.at(7),
++            prior=300 - change,
++        ),
++        price=price,
++    )
++
++
++class Intelligence(unittest.TestCase):
++    def test_general_discount_needs_both_scoring_and_fit(self):
++        x = example()
++        self.assertEqual(assess(x, "WIN NOW")["action"], "Buy Low")
++        self.assertEqual(assess(x, "REBUILD")["action"], "Monitor")
++        self.assertEqual((x["signal"], x["price"]), ("Buy Low", 300))
++        x["fit"] = {}
++        self.assertEqual(assess(x, "WIN NOW")["action"], "Monitor")
++        for field, value in [
++            ("bye", True),
++            ("restricted", True),
++            ("availability", "out"),
++            ("current", False),
++        ]:
++            row = example()
++            row[field] = value
++            self.assertNotEqual(assess(row, "WIN NOW")["action"], "Buy Low")
++
++    def test_usage_decline_team_change_and_spike(self):
++        for row in [
++            example(role=dict(metrics={"carries": [15, 9]})),
++            example(role=dict(changed_team=True)),
++            example(scores=(12, 12, 12, 2, 3, 45)),
++            example(scores=(2, 3, 4, 8, 7, 24)),
++            example(change=0),
++        ]:
++            self.assertNotEqual(assess(row, "WIN NOW")["action"], "Buy Low")
++        up = example(mine=True, change=75, scores=(10, 11, 12, 15, 17, 19))
++        self.assertEqual(assess(up, "WIN NOW")["action"], "Hold")
++
++    def test_costly_qb_versus_spare_depth_and_best_ball(self):
++        core = example(mine=True, loss=11, depth=0)
++        self.assertEqual(assess(core, "WIN NOW")["action"], "Core Asset")
++        self.assertEqual(assess(core, "REBUILD")["action"], "Hold")
++        x = example(mine=True, change=75, scores=(12, 12, 14, 10, 9, 10), loss=9)
++        self.assertEqual(assess(x, "WIN NOW")["action"], "Hold")
++        self.assertEqual(x["signal"], "Sell High")
++        x["fit"]["loss"] = 0
++        self.assertEqual(assess(x, "REBUILD")["action"], "Sell High")
++        self.assertIn("future picks", x["recheck"])
++        self.assertEqual(assess(x, "WIN NOW", best_ball=True)["action"], "Hold")
++        x["shift"] = {}
++        self.assertEqual(assess(x, "WIN NOW")["action"], "Trade Candidate")
++        x["fit"]["depth"] = 0
++        self.assertNotEqual(assess(x, "WIN NOW")["action"], "Trade Candidate")
++
++    def test_missing_prices_and_true_zero(self):
++        self.assertEqual(
++            assess(example(price=None), "WIN NOW")["action"], "Insufficient evidence"
++        )
++        d = values.fixture()
++        now = datetime.now(timezone.utc).isoformat()
++        d["market_data"] = {
++            "providers": {
++                "FantasyCalc": {"1a": dict(value=0, updated_at=now, confidence=80)}
++            }
++        }
++        rows, ctx = board(d, 1, "", None)
++        prices = {r["pid"]: r["price"] for r in rows}
++        self.assertEqual(prices["1a"], 0)
++        self.assertIsNone(prices["1b"])
++
++    def test_live_clock_and_basis_required(self):
++        t = dict(
++            asset_id="player:1",
++            magnitude=-50,
++            comparison_reasons=[],
++            comparison_units="0-1000",
++            comparison_scope="historical_to_current",
++            comparison_start_at=values.at(),
++            comparison_end_at=values.at(3),
++        )
++        latest = dict(observed_at=values.at(3))
++        self.assertEqual(dated_shift(300, t, "1", latest)["prior"], 350)
++        for bad in [
++            dict(comparison_start_at=values.at(3)),
++            dict(comparison_reasons=["conflict"]),
++            dict(comparison_scope="history_only"),
++            dict(comparison_units="other"),
++            dict(asset_id="player:2"),
++        ]:
++            self.assertFalse(dated_shift(300, {**t, **bad}, "1", latest))
++        self.assertFalse(dated_shift(300, t, "1", dict(observed_at=values.at(4))))
++
++    def test_sleeper_scoring_zero_negative_missing_and_wrong_context(self):
++        d = actuals.actual_data(scores=[1, 1, -2, 10, 11, 12, 0, 15])
++        s = actuals.publish(d)
++        r = production(d, ["4984"])["4984"]
++        self.assertEqual((r["average"], r["last"], r["count"]), (6.0, 15, 8))
++        self.assertNotIn("recent", r)
++        s["players"]["4984"] = dict(
++            opportunity_usage=dict(
++                weeks=[3, 4, 5, 6, 7, 8], through=8, metrics={"carries": [6, 7]}
++            )
++        )
++        self.assertEqual(production(d, ["4984"])["4984"]["recent"], 12)
++        s["sleeper_actuals"]["players"]["4984"][-1]["points"] = None
++        self.assertNotIn("recent", production(d, ["4984"])["4984"])
++        d["league"]["league_id"] = "B"
++        self.assertFalse(production(d, ["4984"]))
++        d["league"]["league_id"] = "A"
++        d["scoring_settings"] = {"rec": 0.5}
++        self.assertFalse(production(d, ["4984"]))
++
++    def test_positional_peers_same_period_only(self):
++        group = [example(scores=(n,) * 6) for n in (3, 4, 10, 35, 80)]
++        group[3]["position"] = "WR"
++        group[4]["production"]["weeks"] = [2, 3, 4, 5, 6, 7]
++        for item in group:
++            item.pop("peer")
++        peer_medians(group)
++        self.assertEqual((group[0]["peer"], group[0]["peers"]), (4, 3))
++        self.assertNotIn("peer", group[3])
++        self.assertNotIn("peer", group[4])
++
++    def test_actual_removal_solver_protects_starters_and_checks_spare_depth(self):
++        from src.core.intelligence.roster_diagnostics import player_removal_effects
++
++        pool = [
++            dict(id=pid, position="QB", projected_points=points)
++            for pid, points in zip("abcd", [23, 18, 12, 0])
++        ]
++        baseline = {"optimal": {"projected_points": 41}}
++        slots = ["QB", "SUPER_FLEX", "BN", "BN"]
++        moves = player_removal_effects(pool, slots, 9, baseline)
++        self.assertEqual(
++            (moves["a"]["loss"], moves["a"]["backup"], moves["a"]["depth"]),
++            (11, "c", 0),
++        )
++        self.assertEqual((moves["c"]["loss"], moves["c"]["depth"]), (0, 0))
++        pool.append(dict(id="e", position="QB", projected_points=7))
++        partial = player_removal_effects(pool, slots, 9, baseline, {"c"})
++        self.assertEqual(list(partial), ["c"])
++        self.assertEqual(partial["c"]["depth"], 1)
++        self.assertFalse(player_removal_effects(pool + [pool[-1]], slots, 9, baseline))
++        self.assertFalse(
++            player_removal_effects(
++                pool, slots, 9, {"optimal": {"projected_points": 999}}
++            )
++        )
++
++    def test_real_target_optimizer_and_closed_deadline(self):
++        from tests import test_trade_actionable_week as replay
++
++        for sf in [True, False]:
++            f = replay.ActionableTradeWeekTests.fixture(
++                self, superflex=sf, played=False
++            )
++            with patch("src.core.intelligence.win_now_targets.datetime") as clock:
++                clock.now.return_value = replay.OBSERVED
++                ctx = football_context(f.data, 1, f.f.reader)
++                # Superflex swaps the 11 point QB for 15. In 1-QB, a 13-point
++                # RB replaces 8 at FLEX and the +3 QB is outside the top three.
++                self.assertEqual(
++                    ctx["fit"][replay.BURROW if sf else "j"]["gain"], 4 if sf else 5
++                )
++                if not sf:
++                    self.assertNotIn(replay.BURROW, ctx["fit"])
++                f.data["league"]["settings"]["trade_deadline"] = 12
++                with patch(
++                    "src.core.intelligence.win_now_targets.targets",
++                    side_effect=AssertionError,
++                ):
++                    blocked = football_context(f.data, 1, f.f.reader)
++                self.assertIn("passed", blocked["closed"])
++                self.assertNotIn(replay.BURROW, blocked["fit"])
++
++    def test_real_checkpoint_current_and_history_cutoff(self):
++        from tests.test_market_history_coverage import MarketHistoryFixture
++        from src.core.market_trends import MarketTrendService
++
++        fixed = datetime(2026, 8, 31, 13, tzinfo=timezone.utc)
++        for sf in (True, False):
++            f = MarketHistoryFixture(
++                self, points=((8268, "2026-08-24"),), current_raw=7800, superflex=sf
++            )
++            d = f.data
++            team = next(
++                t for t in d["teams"] if any(p["id"] == "1" for p in t["players"])
++            )
++            reader = MarketTrendService(f.memory)
++            with patch("services.player_opportunities.datetime") as clock:
++                clock.now.return_value = fixed
++
++                def get():
++                    rows, _ = board(
++                        d, team["roster_id"], "", None, player="1", reader=reader
++                    )
++                    return rows[0]
++
++                row = get()
++                self.assertEqual(row["price"], 650)
++                self.assertTrue(row["current"])
++                self.assertTrue(row["unknown_update"])
++                self.assertTrue(row["basis"])
++                self.assertEqual(row["shift"]["change"], -39)
++                self.assertEqual(row["shift"]["prior"], 689)
++                self.assertEqual(row["shift"]["direction"], "falling")
++                f.add_point("same", 7800, "2026-08-31")
++                self.assertEqual(get()["shift"]["change"], -39)
++                clock.now.return_value = fixed + timedelta(days=2)
++                self.assertFalse(get()["current"])
++                prior = reader.trend_for_asset(
++                    "player:1",
++                    None,
++                    league_id=d["league"]["league_id"],
++                    as_of="2026-08-25T00:00:00Z",
++                )
++                self.assertIsNone(prior["magnitude"])
++
++    def test_prepared_scores_reach_render_and_usage_is_separate(self):
++        from components.player_opportunities import card
++
++        d = values.fixture()
++        data = actuals.actual_data(
++            league_id="league-1",
++            scores=[8, 9, 10, 11, 12, 13, 14, 15],
++            player="1a",
++            scoring=d["league"]["scoring_settings"],
++        )
++        actuals.publish(data)
++        d["league"]["settings"]["last_scored_leg"] = 8
++        d.update(
++            {k: data[k] for k in ["season_matchups", "canonical_player_production"]}
++        )
++        d["players"] = {
++            "1a": dict(full_name="Starting QB", status="Active", team="SEA")
++        }
++        d["market_data"] = dict(
++            providers=dict(
++                FantasyCalc={
++                    "1a": dict(
++                        value=3600,
++                        confidence=85,
++                        updated_at=datetime.now(timezone.utc).isoformat(),
++                    )
++                }
++            )
++        )
++        rows, ctx = board(d, 1, "WIN NOW", None, player="1a")
++        r = rows[0]
++        self.assertIn("11 → 14", card(r, ctx, {}, brief=True))
++        self.assertEqual(r["price"], 300)
++        self.assertNotIn("signal", r["production"])
++        self.assertIn("No matching six-game workload", card(r, ctx, {}))
++
++
++class Recovery(unittest.TestCase):
++    def test_day_precision_reaches_portfolio_and_is_not_a_timed_quote(self):
++        d = values.fixture()
++        now = datetime.now(timezone.utc)
++        row = dict(
++            value=1234,
++            format="dynasty_2qb",
++            source_updated_at=str((now - timedelta(days=1)).date()),
++            source_timestamp_precision="day",
++            updated_at=now.isoformat(),
++            retrieved_at=now.isoformat(),
++            confidence=75,
++        )
++        d["market_data"] = {"providers": {"DynastyProcess": {"1a": row}}}
++
++        def price():
++            asset = fv.snapshot(d, now)["teams"]["1"]["assets"]["player:1a"]
++            self.assertEqual(asset["clocks"][0][1], row["source_updated_at"])
++            return asset["value"]
++
++        self.assertEqual(price(), 123)
++        for age in (31, -1):
++            row["source_updated_at"] = str((now - timedelta(days=age)).date())
++            self.assertIsNone(price())
++
++    def test_preparation_whitespace_bom_and_conflict(self):
++        class Client:
++            async def get(self, url):
++                if url == provider_activation.FANTASYCALC_URL:
++                    return httpx.Response(
++                        200,
++                        json=[
++                            dict(player=dict(sleeperId=" 17 ", name="Test"), value=0),
++                            dict(player=dict(sleeperId=" 18 ", name="A"), value=2),
++                            dict(player=dict(sleeperId="18", name="B"), value=8),
++                            dict(player=dict(sleeperId="18", name="B"), value=8),
++                        ],
++                        request=httpx.Request("GET", url),
++                    )
++                text = (
++                    "\ufefffantasypros_id,sleeper_id\n42, 12 \n 45,13\n45,14\n"
++                    if url == provider_activation.DYNASTYPROCESS_IDS_URL
++                    else "\ufefffp_id,value_2qb,pos\n 42 ,1234,QB\n45,3456,QB\n"
++                )
++                return httpx.Response(200, text=text, request=httpx.Request("GET", url))
++
++        market = asyncio.run(provider_activation.refresh_public_market(Client()))
++        self.assertEqual(market["providers"]["FantasyCalc"]["17"]["value"], 0)
++        self.assertNotIn("18", market["providers"]["FantasyCalc"])
++        self.assertEqual(list(market["providers"]["DynastyProcess"]), ["12"])
++
++    def test_fourth_of_seven_and_bounded_overall_rank(self):
++        d = values.fixture()
++        s = values.capture(d)
++        for i, total in enumerate((900, 800, 700, 600, 500, 400, 300, 650, 150, 0), 1):
++            team = s["teams"][str(i)]
++            for name in ("a", "b", "c"):
++                team["assets"][f"player:{i}{name}"]["value"] = (
++                    total if name == "a" else None if i > 7 and name == "b" else 0
++                )
++            team["groups"] = fv.totals(team)
++        self.assertFalse(fv.cohort(s))
++        result = fv.comparison_bounds(s, 4)
++        self.assertEqual(
++            (result["rank"], result["count"], result["best"], result["worst"]),
++            (4, 7, 5, 7),
++        )
++        self.assertEqual(
++            (result["above"], result["below"], result["uncertain"]), (4, 3, 2)
++        )
++        html = views.standings([s], "4", {})
++        self.assertIn("#4 among 7 fully priced teams", html)
++        self.assertIn("#5–#7", html)
++        self.assertNotIn("% of league", html)
++        self.assertIn("Missing prices", html)
++        self.assertEqual(fv.cohort(s, "Picks")["4"]["rank"], 1)
++        s["teams"]["9"]["roster"] = False
++        self.assertFalse(fv.comparison_bounds(s, 4))
++        self.assertIn("#4 among 7", views.comparison_text(s, "4"))
++        self.assertNotIn("Possible league rank", views.comparison_text(s, "4"))
++
++    def test_ties_zero_and_team_with_complete_prices(self):
++        s = values.capture(values.fixture(12))
++        self.assertEqual(fv.cohort(s)["1"]["rank"], 1)
++        self.assertAlmostEqual(fv.cohort(s)["1"]["share"], 100 / 12)
++        self.assertEqual(fv.comparison_bounds(s, 1)["tied"], 11)
++
++
++class WatchControls(unittest.TestCase):
++    def test_returned_quote_and_changed_owner_and_league(self):
++        ctx = dict(league="A", rid=1, goal="REBUILD", season="2026", scoring="a")
++        row = assess(example(price=None), "REBUILD")
++        row["ownership"].update(owner=None, state="FREE_AGENT", label="Free agent")
++        entry = player_watch.mark(row, ctx)
++        doc = dict(checks={"A": dict(entry=entry)})
++        self.assertEqual(player_watch.changes(doc, row, ctx), [])
++        now = assess(example(), "REBUILD")
++        news = " ".join(player_watch.changes(doc, now, ctx))
++        self.assertIn("No gain", news)
++        self.assertIn("Ownership changed", news)
++        self.assertNotIn("+300", news)
++        self.assertFalse(player_watch.changes(doc, now, {**ctx, "league": "B"}))
++        self.assertIsNone(player_watch.price_change(entry, player_watch.mark(now, ctx)))
++
++    def test_unrostered_to_owned_and_protection_precedence(self):
++        from routes.player_opportunities import preferences
++
++        ctx = dict(league="A", season="2026", scoring="s", goal="WIN NOW", rid=1)
++        row = assess(example(), "WIN NOW")
++        free = {
++            **row,
++            "ownership": dict(owner=None, state="FREE_AGENT", label="Free agent"),
++        }
++        doc = {"checks": {"A": {"entry": player_watch.mark(free, ctx)}}}
++        self.assertIn(
++            "Ownership changed from Free agent",
++            " ".join(player_watch.changes(doc, row, ctx)),
++        )
++        preferences([row], dict(preferences={"player:1": {"avoid": True}}))
++        self.assertEqual((row["action"], row["signal"]), ("Monitor", "Buy Low"))
++
++    def test_price_loss_and_repeated_observations(self):
++        ctx = dict(league="A", rid=1, goal="WIN NOW", season="2026", scoring="a")
++        row = assess(example(), "WIN NOW")
++        mark = player_watch.mark(row, ctx)
++        doc = dict(checks={"A": dict(entry=mark)})
++        row.update(price=250)
++        self.assertFalse(player_watch.changes(doc, row, ctx))
++        row.update(date=values.at(8))
++        self.assertIn("-50", " ".join(player_watch.changes(doc, row, ctx)))
++        row.update(basis="other")
++        self.assertFalse(player_watch.changes(doc, row, ctx))
++        row["price"] = None
++        self.assertIn("missing", " ".join(player_watch.changes(doc, row, ctx)))
++
++
++class Form(HTMLParser):
++    def __init__(self, html):
++        super().__init__()
++        self.fields = {}
++        self.feed(html)
++
++    def handle_starttag(self, tag, attrs):
++        fields = dict(attrs)
++        if tag == "input" and fields.get("type") == "hidden":
++            self.fields.setdefault(fields.get("name"), fields.get("value"))
++
++
++class AccountJourneys(unittest.TestCase):
++    def fixture(self, sf):
++        from tests import test_offer_comparison_browser as comparison
++        import dtos_app
++        from routes.front_offices import create_front_offices_router
++
++        c = comparison.OfferComparisonBrowserTests()
++        self.addCleanup(c.doCleanups)
++        _, helper, f = c.fixture(superflex=sf)
++        ed = f.editor
++        # Resolve the fixture by player ID and current retrieval, across both entry points.
++        for quote in (
++            (ed.data.get("market_data", {}).get("providers") or {})
++            .get("FantasyCalc", {})
++            .values()
++        ):
++            quote.update(
++                retrieved_at=datetime.now(timezone.utc).isoformat(),
++                source_updated_at=None,
++            )
++        ed.data["players"]["d"]["full_name"] = "A Very Long Fixture Quarterback Name"
++
++        async def forbidden():
++            raise AssertionError("No sync")
++
++        ed.app.include_router(
++            create_front_offices_router(
++                page=dtos_app.page,
++                store=lambda: ed.store,
++                require_data=lambda: ed.data,
++                ensure_fresh=forbidden,
++            )
++        )
++        return helper, f
++
++    def test_csrf_session_two_accounts_two_leagues_and_reopen(self):
++        from src.core.accounts.store import AccountStore
++
++        helper, f = self.fixture(False)
++        ed = f.editor
++        before = deepcopy(ed.state())
++        path = "/market/opportunities"
++        url = path + "?player=d"
++        client = ed.client
++        saved = Form(client.get(url).text).fields
++        body = dict(saved, intent="Acquire", op="add")
++        self.assertEqual(body["pid"], "d")
++        self.assertEqual(
++            client.post(
++                path + "/watch", data={**body, "csrf_token": "wrong"}
++            ).status_code,
++            403,
++        )
++        added = client.post(path + "/watch", data=body, follow_redirects=False)
++        self.assertEqual(added.status_code, 303, added.text)
++        self.assertIn("Watching · Acquire", client.get(url).text)
++        fresh = Form(client.get(url).text).fields
++        self.assertEqual(
++            client.post(
++                path + "/watch", data=dict(fresh, op="review"), follow_redirects=False
++            ).status_code,
++            303,
++        )
++        ed.use_account("account-b")
++        self.assertNotIn("Watching · Acquire", client.get(url).text)
++        ed.use_account("account-a")
++        ed.store.upsert_membership(
++            "account-a",
++            {"league_id": "league-2", "season": "2026"},
++            "account-a",
++            1,
++            "Second league",
++            "active",
++        )
++        ed.store.activate("account-a", "league-2")
++        self.assertEqual(client.get(url).status_code, 409)
++        with patch.dict(ed.data["league"], league_id="league-2"):
++            self.assertIn("Watching · Acquire", client.get(url).text)
++            self.assertIn("start tracking this league", client.get(url).text)
++            self.assertEqual(client.post(path + "/watch", data=body).status_code, 409)
++        ed.store.activate("account-a", "league-1")
++        ed.tokens["account-a"] = ed.service.new_session("account-a")
++        ed.use_account("account-a")
++        with AccountStore(ed.store.path).transaction() as db:
++            self.assertEqual(
++                db.execute("SELECT count(*) FROM account_player_watch").fetchone()[0], 1
++            )
++        reopened = client.get(path + "?scope=watch").text
++        self.assertIn("Watching · Acquire", reopened)
++        self.assertEqual(
++            client.post(
++                path + "/watch",
++                data=dict(Form(reopened).fields, op="remove"),
++                follow_redirects=False,
++            ).status_code,
++            303,
++        )
++        self.assertIn("No watched players", client.get(path + "?scope=watch").text)
++        reopened_state = ed.state()
++        self.assertNotEqual(before["csrf_token"], reopened_state["csrf_token"])
++        self.assertNotEqual(
++            before["context"]["binding"], reopened_state["context"]["binding"]
++        )
++        before["csrf_token"] = reopened_state["csrf_token"]
++        before["context"]["binding"] = reopened_state["context"]["binding"]
++        self.assertEqual(before, reopened_state)
++
++    def test_routed_market_watch_trade_and_back(self):
++        from playwright.sync_api import sync_playwright
++        from tools.validation.browser_runtime import launch_chromium
++
++        helper, f = self.fixture(True)
++        ed = f.editor
++        before = deepcopy(ed.state())
++        with sync_playwright() as pw:
++            browser = launch_chromium(pw, headless=True)
++            try:
++                from types import SimpleNamespace
++
++                touch = SimpleNamespace(
++                    new_page=lambda **kw: browser.new_page(has_touch=True, **kw)
++                )
++                page, requests, _, _, errors = helper.page(touch, f)
++                page.set_default_timeout(5000)
++                helper.ready(page)
++                page.locator("[data-side=sent]").click()
++                page.locator("#trade-sent-board button[data-asset-id=a]").click()
++                original = helper.draft(page)["currentProposal"]
++                page.locator("#calculator-protect").click()
++                page.locator("#trade-constraint-asset").select_option("b")
++                page.locator("#calculator-lock").click()
++                self.assertEqual(helper.draft(page)["protectedAssets"], ["b"])
++                path = helper.origin + "/market/opportunities"
++                for width in (320, 390, 430, 1280):
++                    page.set_viewport_size({"width": width, "height": 820})
++                    self.assertEqual(
++                        page.goto(path + "?owner=other&position=QB&sort=price").status,
++                        200,
++                    )
++                    page.locator(".opportunity").first.wait_for()
++                    self.assertEqual(
++                        page.locator(".op").evaluate("n=>getComputedStyle(n).maxWidth"),
++                        "1080px",
++                    )
++                    self.assertTrue(
++                        any(
++                            x[1] == "/static/css/franchise-planning.css" and x[2] == 200
++                            for x in requests
++                        )
++                    )
++                    page.locator("#op-d summary").press("Enter")
++                    for kind in ("board", "watch"):
++                        if kind == "watch":
++                            page.locator("#op-d select[name=intent]").select_option(
++                                "Acquire"
++                            )
++                            page.locator("#op-d button[value=add]").tap()
++                            page.locator("#op-d button[value=remove]").wait_for()
++                            page.get_by_role(
++                                "link", name="Watchlist (1)", exact=True
++                            ).click()
++                            page.locator("#op-d button[value=review]").wait_for()
++                            self.assertIn(
++                                "Watching · Acquire", page.locator("#op-d").inner_text()
++                            )
++                        self.assertLessEqual(
++                            page.evaluate("document.documentElement.scrollWidth"), width
++                        )
++                        if dest := os.environ.get("DTOS_PLANNING_OUTPUT"):
++                            page.screenshot(
++                                path=str(
++                                    Path(dest) / f"opportunity-{kind}-{width}.png"
++                                ),
++                                full_page=True,
++                            )
++                    page.locator("#op-d button[value=remove]").click()
++                    page.get_by_text("No watched players", exact=False).wait_for()
++                    page.goto(path + "?owner=other&position=QB&sort=price")
++                    page.locator("#op-d summary").press("Enter")
++                    page.locator("#op-d").get_by_role(
++                        "link", name="Trade For", exact=True
++                    ).click()
++                    page.wait_for_url("**/trades/trade-for?**")
++                    self.assertIn("asset_id=d", page.url)
++                    page.locator("#trade-context").wait_for()
++                    page.wait_for_function(
++                        "history.state?.dtosTrade?.draft?.requiredIncomingAsset === 'd'"
++                    )
++                    self.assertEqual(helper.draft(page)["currentProposal"], original)
++                    self.assertEqual(helper.draft(page)["protectedAssets"], ["b"])
++                    self.assertEqual(
++                        page.evaluate(
++                            "history.state.dtosTrade.draft.requiredIncomingAsset"
++                        ),
++                        "d",
++                    )
++                    self.assertEqual(
++                        page.evaluate("history.state.dtosTrade.draft.protectedAssets"),
++                        ["b"],
++                    )
++                    page.locator("#dtos-back").click()
++                    page.wait_for_url("**/market/opportunities?**")
++                    self.assertIn("position=QB", page.url)
++                    page.wait_for_selector("#op-d details[open]")
++                self.assertFalse(
++                    [
++                        t
++                        for t in requests
++                        if t[0] == "POST" and t[1] != "/market/opportunities/watch"
++                    ]
++                )
++                self.assertEqual(errors, [])
++                self.assertEqual(before, ed.state())
++            finally:
++                browser.close()

@@ -1,0 +1,10 @@
+## Build 2334 verification notes
+
+The release gates apply to 3df7c667705ca5320248113d649d4141773d26e1. The local and hosted inventories agree across 4,872 tests. Both ran under the existing 2 GiB limit. Original files for earlier attempts remain separate from successful evidence.
+
+- Focused development exposed an incorrect test import, a one-QB fixture expectation, draft replacement when starting an investigation, a stale account binding after sign-in and UI test synchronization. The final checks use real protection controls, stable IDs and a fresh session. Draft and watch state are checked independently.
+- Initial disk preflight stopped before Docker. Duplicate identical immutable inputs were consolidated after verification. Resource limits and preflight thresholds stayed in force.
+- The first candidate failed the architecture check. Roster diagnostics now own removal analysis. Earlier hosted runs caught Market search placement at phone width. The strategy links now follow the controls. The second local attempt was stopped when superseded and its hosted canonical run was cancelled.
+- On the release commit the external runner interrupted the first local run after 4,569 tests at the 12,600-second limit. No pass was inferred. The complete rerun used a longer outer wait and unchanged test assertions and application limits. It finished in 10,019 seconds.
+- Reviewed 76 regression captures against build 2333 including 52 exact pixel matches and 24 changed regions. Also inspected the new board and watchlist in authenticated disposable Chromium at 320, 390, 430 and 1280. The long name wraps and the evidence control has a visible focus outline. A raw price in the undated Player Details fixture cannot qualify a current opportunity.
+- The public price replay measures dated quote eligibility for franchise portfolios. It cannot identify missing assets on any private roster. No joint as-of history was available to estimate predictive accuracy. Signed-in production and physical Safari remain open.
