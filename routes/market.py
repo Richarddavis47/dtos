@@ -843,7 +843,7 @@ def create_market_router(
                 '<span>Observed change</span><span></span></div>'
                 + ''.join(market_cards)
             ) if market_cards else f'<div class="ds-empty">{empty_html}</div>'
-            body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}
+            body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}<!--market-opportunity-links-->
                 <section id="market-results" class="market-results" aria-labelledby="market-results-heading">
                 <div class="market-results-intro"><h2 id="market-results-heading">{"Search results" if q else "Market assets"}</h2>
                 <span>{total} matching assets</span></div>{ownership_notice}
@@ -900,7 +900,7 @@ def create_market_router(
                 roster_html = f'<p><a class="ds-action" href="{escape(href)}">View my roster price history</a></p>'
         if membership and membership.league_id == selected_league:
             shortcuts = '<div class="ds-actions"><a class="ds-action" href="/market/opportunities">Opportunities</a><a class="ds-action" href="/market/opportunities?scope=watch">Watchlist</a></div>'
-            body = body.replace('<form class="market-filters', shortcuts + '<form class="market-filters', 1)
+            body = body.replace('<!--market-opportunity-links-->', shortcuts, 1)
         body = body.replace('<!--owned-market-movement-slot-->', roster_html, 1)
         selected_state, selected_league, cache = dependencies()
         if hasattr(cache, 'preparation_status'):
