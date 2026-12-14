@@ -1,0 +1,23 @@
+# Reading the 2335 evidence
+
+These are controlled tests on disposable accounts. No saved owner lineup, ranking, preference, watchlist, draft or transaction was used as a write target. The examples below describe Chromium and application tests. An owner session and a physical iPhone with standalone Safari still require independent review.
+
+## Compare the same evidence
+
+Use [the screen and control inventory](https://github.com/Richarddavis47/dtos/blob/6aebc924b515e0ff90090101f1d9ca11ca54b40d/docs/audits/SCENARIO_PLANNER_2335.md), routes-before.json and routes-after.json together. The route files inventory declarations, including technical routes. The canonical route gate tests actual registrations. The inventory groups screens by workflow and identifies which warnings must remain visible. It does not certify every possible account, text length or league state.
+
+* Before and after rank images use the same observations. A first snapshot supports a current rank. It cannot show movement yet. The note appears once above the standings. A partial league cannot establish an exact share. Separate controls check ties, bounds, unchanged, rising and falling rank.
+* Compare season, plan, draft and window images at 320 and 390. Matching rows of the main result moved up 52 pixels when secondary shortcuts moved under help. See visual-position-metrics.json. This is a vertical offset of matched content, not a claim that every page got shorter. At desktop width the corresponding result stayed level. My Team kept its roster entry in place. The additional planner link adds 44 pixels farther down. The after-partners images have Trade history expanded on purpose, so the full height there is not a like-for-like comparison.
+* The create, options, connected and choices images cover a new task. Build 2334 had no corresponding planner. In the 10-team fixture, a two-move plan finishes at 250 instead of 150, a gain of 100 or 66.7%. The best alternative by Market alone reaches 350. No supported lineup comparison exists for those sparse rosters. The projection tests use separate, eligible player pools.
+* Full-page mobile captures can show the fixed navigation bar at the capture scroll offset. Inspect actual taps and focus after scrolling. The 320 test is only 480 pixels tall. The other widths include 390, 430, 820 and 1280. Inspect bottom clearance on Safari separately.
+* Compare full local and hosted test identities and logs alongside these screenshots. Repeated calculation controls include trade qualification, both Custom methods, prices, standings, historical grades, player and pick evidence and existing account protections. The release changes presentation and adds isolated previews. Historical results were not recomputed on owner accounts.
+
+## Interpreting resource measurements
+
+See after-scenarios.json and scenario-study.py. In the 10 and 12 team fixtures respectively, median request times in milliseconds were 13.26 and 12.29 for creation, 10.55 and 11.58 for a move, 9.97 and 10.54 to reopen and 11.06 and 11.82 for the three-plan comparison. Account restoration took 17.58 and 11.64 ms in one observation each. These are local, short samples with small rosters, excluding real network latency. They are not service guarantees. The original request samples, memory before and after cleanup, storage and concurrency observations are included. Peak container use including Chromium was 504,356,864 bytes under 2 GiB, with no out-of-memory events. The empty plan used 2,005 bytes of document data. The two-step examples used up to 3,199 bytes plus 2,598 bytes for undo, excluding database overhead. Twelve plans per scope and one reversible revision per plan bound persistence. A concurrent revision got one redirect and one conflict in both formats. Account and league switches denied the old link.
+
+## Limits and controls
+
+* Draft targets require supported identities. A reservation is not a drafted player. Check availability, claims, locks and final reserve eligibility in Sleeper. Nothing is submitted.
+* Value, projected points and strategy are independent. Existing league and scoring evidence controls which figures can be compared. No hypothetical title odds, new contender grade or future scoring forecast is produced. A changed roster requires another explicit check before using the original trade assessment.
+* A first visual pass caught an endpoint percentage and concentration error. Fresh tests cover growth, decline, no change and a zero baseline. Earlier attempts and fixture problems are separate from release evidence. The final canonical job survived a controller disconnect and its original logs and exit were recovered.
