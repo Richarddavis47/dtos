@@ -85,3 +85,11 @@ If any gate fails, stop immediately, do not merge, report exactly what failed, a
 Use this one-line request format:
 
 > Build DTOS vX.Y.Z end to end according to the roadmap and AGENTS.md.
+
+## Standing customer experience rule
+
+**Simple at first glance. Detailed when requested. No intelligence loss.**
+
+Show the page, active league and franchise where applicable. Lead with the answer, primary action, signed changes and essential numbers. Explain whether the action previews or saves a change. Keep material costs, risks and missing evidence beside the decision. Put secondary calculations, source dates and supporting history behind named keyboard and touch controls. Preserve verified zeroes, negative results, exact identities and historical qualifications.
+
+Retain Home, My Team, Trade, League and Market as the five destinations. Keep urgent actions first, roster navigation within 600px, and controls clear of the bottom bar. Preserve contextual Back, focus, filters and expanded state. Test real HTTP delivery at 320px, 390px, larger phone and desktop widths, including short heights. Inspect screenshots and compare results with identical evidence before and after. Never weaken a calculation, test or safeguard to simplify presentation.

@@ -24,10 +24,24 @@ class PagePresentation:
 
 def _presentation(title: str) -> PagePresentation:
     normalized = title.casefold()
+    # Keep global shortcuts available in the guide on pages with their own task.
+    planning = {
+        "scenario planner": "Save private alternatives. Your roster, rankings and Trade drafts stay as they are.",
+        "review your plan": "Check the affected move and reopen your saved plan.",
+        "season performance": "Compare official results with the lineups you could verify each week.",
+        "competitive window": "Compare your team today with the resources you have for future seasons.",
+        "offseason plan": "Choose what to do now and what to prepare for the draft.",
+        "draft war room": "Review your picks, incoming rookies and needs before drafting in Sleeper.",
+        "franchise value": "See where your team holds value and which players or picks changed it.",
+        "dynasty value": "Compare Neutral prices across teams. League standings use game results.",
+        "trade partner intelligence": "Check what each team needs before building an offer.",
+    }
+    if normalized in planning:
+        return PagePresentation(planning[normalized], "Franchise planning", "Front Office", "/front-offices", "My Team", "/teams", variant="search")
     if normalized in ("asset market", "market"):
-        return PagePresentation("Find players and exact draft picks using neutral Market prices and your league's ownership context.", "Asset Market", "View teams", "/teams", variant="search")
+        return PagePresentation("Find a player or pick, check the owner and compare Neutral prices.", "Asset Market", "View teams", "/teams", variant="search")
     if "executive profile" in normalized:
-        return PagePresentation("Review this manager's process, results, confidence, and historical evidence in the active league.", "General Manager profile", "GM Leaderboard", "/fois", "League History", "/history")
+        return PagePresentation("See this manager’s results and which seasons support the grade.", "General Manager profile", "GM Leaderboard", "/fois", "League History", "/history")
     if "front office intelligence system" in normalized:
         return PagePresentation(
             "Evaluate General Manager performance using results, process, context, recovery, and complete league history.",
@@ -46,17 +60,17 @@ def _presentation(title: str) -> PagePresentation:
     if "front office" in normalized:
         return PagePresentation("Understand how this franchise builds, competes, and negotiates.", "Franchise management", "View teams", "/teams")
     if "matchup" in normalized:
-        return PagePresentation("Understand the weekly matchup, lineup leverage, and likely pressure points.", "Weekly competition", "Review Teams", "/teams")
+        return PagePresentation("Check the score, submitted starters and remaining games.", "Weekly competition", "Review Teams", "/teams")
     if "history" in normalized or "historical" in normalized or "season archive" in normalized:
-        return PagePresentation("Review recorded trades and roster changes, with their coverage and limits.", "Historical evidence", "View teams", "/teams")
+        return PagePresentation("Follow players and picks through completed trades and roster changes.", "Historical evidence", "View teams", "/teams")
     if "draft" in normalized or "pick" in normalized:
-        return PagePresentation("Understand the league's draft-capital ownership and strategic flexibility.", "Draft capital", "Open Trade Center", "/trades")
+        return PagePresentation("Check who holds each pick and whether its slot is confirmed.", "Draft capital", "Open Trade Center", "/trades")
     if "transaction" in normalized:
         return PagePresentation("See what changed across the league and which assets moved.", "League activity", "League", "/league", variant="search")
     if "setting" in normalized:
         from src.ui.league_sync_status import SYNC_STATUS_URL
-        return PagePresentation("Review league rules, synchronization state, and application information.", "League configuration", "Review Sync Status", SYNC_STATUS_URL)
-    return PagePresentation("Choose a league page to review your team and its next move.", "League overview", "View teams", "/teams")
+        return PagePresentation("Review league rules and the last successful update.", "League configuration", "Review Sync Status", SYNC_STATUS_URL)
+    return PagePresentation("Use the league switcher to change leagues or open your team below.", "League overview", "View teams", "/teams")
 
 
 def page_header(title: str, *, league_name: str, last_updated: str | None) -> str:

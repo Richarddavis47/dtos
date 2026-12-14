@@ -1,3 +1,9 @@
+## v1.22.120 / build 2335 — Scenario Planner and clearer franchise decisions
+
+- Try trades, draft plans, free agents and reserve moves in a private preview. Save alternatives and compare up to three against the same starting team.
+- See how changes affect both sides, starting points, depth, exact picks, Neutral value and separately supported Custom totals. Review a new copy when actual league data changes.
+- Separate current Dynasty Value rank from movement. Keep decisions first, with details and evidence available on demand.
+
 ## v1.22.119 / build 2334 — Market opportunities and private watchlists
 
 - Review player leads from Market, My Team, Player Details and Front Office. Compare price movement with completed scoring, workload and projected lineup impact. Check the risk and what would change the assessment.

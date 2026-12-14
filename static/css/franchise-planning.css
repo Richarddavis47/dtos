@@ -42,3 +42,23 @@
 .op form input,.op form select{width:100%;display:block;text-overflow:ellipsis}
 .op :focus-visible{outline:3px solid #c4ff61;outline-offset:2px}
 .op .opportunity{scroll-margin-top:84px;scroll-margin-bottom:100px}
+/* The same trade-off cards stack on phones and compare side by side on wider screens. */
+.sp {padding-bottom:calc(7rem + env(safe-area-inset-bottom))}
+.sp .sp-compare {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+.sp .sp-compare>.sp-warn,.sp .sp-compare>.fp-caption {grid-column:1/-1}
+.sp .sp-item,.sp fieldset,.sp label,.sp input,.sp select {min-width:0;max-width:100%;box-sizing:border-box}
+.sp .sp-item {display:flex;flex:1 0 100%;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.sp form {align-items:end}
+.sp fieldset {flex:1 0 min(100%,280px);border:1px solid #58636d;border-radius:12px;padding:8px}
+.sp fieldset legend {max-width:100%}
+.sp label {display:block;font-size:1rem}
+.sp label:has([type=checkbox]) {display:flex;gap:10px;min-height:44px;align-items:center;padding:6px 0}
+.sp input[type=checkbox] {width:20px;height:20px;flex:none;accent-color:#a4db58}
+.sp input:not([type=checkbox]) {display:block;color:inherit;background:#101417;border:1px solid #687580;border-radius:8px;padding:10px;width:100%;min-height:44px;font-size:1rem}
+.sp .sp-step {border-top:1px solid #424c53;padding:16px 0}
+.sp .sp-step form,.sp .fp-card>a+form {display:inline-flex;margin:4px}
+.sp .sp-warn {border-left:3px solid #dfa950;padding-left:10px;color:#ffe6b8}
+.sp .sp-up {color:#bcf961}
+.sp .sp-down {color:#ffb5ad}
+.sp .ds-action {margin:3px;max-width:calc(100% - 6px)}
+.sp :is(button,input,select,summary,a) {scroll-margin-block:6rem}

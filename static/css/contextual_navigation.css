@@ -13,3 +13,12 @@ html.dtos-back-docked #dtos-back{position:fixed;top:calc(6px + env(safe-area-ins
 .dtos-nav-suspended #dtos-back{visibility:hidden}
 html.dtos-back-docked{scroll-padding-top:calc(72px + env(safe-area-inset-top))}
 @media(prefers-reduced-motion:reduce){.dtos-back-dock{scroll-behavior:auto}}
+
+/* Keep keyboard destinations clear of the dock and phone navigation. */
+:where(main, .ds-page-header, .fp) :is(a,button,summary,select,input,textarea):focus-visible {
+  outline: 2px solid var(--accent, #a3e635);
+  outline-offset: 3px;
+  scroll-margin-block: 74px calc(88px + env(safe-area-inset-bottom));
+}
+.ds-page-header .ds-page-guide > summary { min-height: 44px; align-content: center; overflow-wrap: anywhere; }
+.ds-page-guide[open] :is(p,.ds-context,.ds-actions) { overflow-wrap: anywhere; min-width: 0; }

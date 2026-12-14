@@ -1,0 +1,734 @@
+"""Private, phone-first scenario presentation. All changes require an explicit form."""
+
+from urllib.parse import urlencode
+from components.front_office_planning import e, card, details, metric, grid, link, route
+from components.franchise_value import fmt
+from services.scenario_planner import GOALS, diff, label
+from services.franchise_value import percentage
+
+PATH = "/front-offices/scenarios"
+TYPES = {
+    "trade": "Trade players or picks",
+    "swap": "Add and drop",
+    "add": "Add a free agent",
+    "drop": "Drop a player",
+    "draft": "Select a rookie",
+    "reserve": "Reserve a pick by position",
+    "ir": "Move to injured reserve",
+    "activate": "Activate a reserve",
+    "taxi": "Plan a taxi placement",
+}
+
+
+def address(**q):
+    return PATH + "?" + urlencode(q)
+
+
+def hid(k, v):
+    return f'<input type="hidden" name="{e(k)}" value="{e(v)}">'
+
+
+def submit(text):
+    return f'<button class="ds-action" type="submit">{e(text)}</button>'
+
+
+def select(k, title, options, chosen=""):
+    prompt = (
+        '<option value="">Choose an option</option>'
+        if k in ("give", "get", "position") and chosen not in options
+        else ""
+    )
+    return (
+        f'<label>{e(title)}<select name="{e(k)}" required>{prompt}'
+        + "".join(
+            f'<option value="{e(v)}"{" selected" if v == chosen else ""}>{e(t)}</option>'
+            for v, t in options.items()
+        )
+        + "</select></label>"
+    )
+
+
+def form(ctx, action, text, doc=None, body="", **args):
+    fields = {**ctx["hidden"], "op": action, **args}
+    if doc:
+        fields.update(sid=doc["sid"], revision=doc["revision"])
+    return (
+        f'<form method="post" action="{PATH}">'
+        + "".join(hid(k, v) for k, v in fields.items())
+        + body
+        + submit(text)
+        + "</form>"
+    )
+
+
+def shell(ctx, body):
+    return (
+        '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp sp" data-scenario-planner>'
+        f'<p class="fp-caption">Preview only · {e(ctx["name"])} · {e(ctx["league"])} · {ctx["hidden"]["season"]}</p>'
+        + body
+        + "</div>"
+    )
+
+
+def naming(name, goal):
+    return (
+        f'<label>Scenario name<input required maxlength="64" name="name" value="{e(name)}"></label>'
+        + select("goal", "Planning goal", GOALS, goal)
+    )
+
+
+def home(ctx, plans):
+    top = "<p>Try trades, draft picks and roster moves without changing your actual team.</p>"
+    top += form(
+        ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"])
+    )
+    launch = card("Start with your current team", top)
+    if not plans:
+        return launch + card(
+            "Saved scenarios",
+            "<p>Save a second plan to compare alternatives with your current team.</p>",
+        )
+    choices = ""
+    for index, p in enumerate(plans):
+        choices += (
+            f'<div class="sp-item"><label><input type="checkbox" name="plan{index}" value="{e(p["sid"])}">{e(p["name"])}</label>'
+            + link(address(sid=p["sid"]), "Open plan")
+            + "</div>"
+        )
+    return launch + card(
+        "Your plans",
+        f'<form method="get" action="{PATH}"><p>Choose up to three plans.</p>{choices}{submit("Compare scenarios")}</form>',
+    )
+
+
+def num(n, unit=""):
+    return fmt(n) + unit if n is not None else "Needs more data"
+
+
+def signed(v):
+    if v is None:
+        return "No comparison"
+    return f'<span class="sp-{"up" if v > 0 else "down" if v < 0 else "even"}">{fmt(v, True) if v else "0 · even"}</span>'
+
+
+def rank(s):
+    b = s["bounds"]
+    if s["rank"]:
+        return f"#{s['rank']} of {s['teams']}"
+    if b:
+        return (
+            f"#{b['best']}–#{b['worst']} possible"
+            if b["best"] != b["worst"]
+            else f"#{b['best']} fixed"
+        )
+    return "Ownership incomplete"
+
+
+def summary(doc):
+    a, b = doc["first"], doc["last"]
+    gain = diff(a["lineup"], b["lineup"])
+    money = diff(a["total"], b["total"])
+    picks = (
+        diff(a["firsts"], b["firsts"]) if a["inventory"] and b["inventory"] else None
+    )
+    errors = [i + 1 for i, row in enumerate(doc["steps"]) if row.get("error")]
+    risks = []
+    if errors:
+        risks.append(
+            "Fix skipped moves "
+            + ", ".join(map(str, errors))
+            + ". Other valid moves are included."
+        )
+    if b["room"] is not None and b["room"] < 0:
+        risks.append(
+            f"Open {-b['room']} more active roster "
+            + ("spot." if b["room"] == -1 else "spots.")
+        )
+    if b["room"] is None:
+        risks.append("Check roster limits and reserve assignments in Sleeper.")
+    if b.get("blockers"):
+        risks.extend(b["blockers"])
+    if any(item[-1] for item in b["roster"]):
+        risks.append("Reserved picks keep their value until you choose a rookie.")
+    if b["weekly"] and b["weekly"].get("known") is not None:
+        risks.append(
+            "The listed starters cover only players with verified projections."
+        )
+    if picks and picks < 0:
+        risks.append(
+            "You give up your last first-round pick."
+            if b["firsts"] == 0
+            else f"You have {-picks} fewer first-round picks."
+        )
+    if b["positions"].get("QB", 0) < a["positions"].get("QB", 0):
+        risks.append("Fewer active quarterbacks. Check bye coverage before moving one.")
+    if money is None:
+        risks.append(
+            f"{b['priced'][1]} of {b['priced'][2]} known assets priced. A subtotal cannot establish a gain."
+        )
+    elif money < 0:
+        risks.append(f"Neutral value falls by {fmt(-money)} points.")
+    if not b["inventory"]:
+        risks.append("The full pick inventory could not be confirmed.")
+    if gain is None:
+        risks.append(
+            "A complete projected lineup comparison needs fresh eligible starters. Next season is not projected."
+        )
+    elif gain < 0:
+        risks.append(
+            f"Your best Week {b['week']} lineup loses {fmt(-gain)} projected points."
+        )
+    if doc.get("deadline"):
+        risks.append(doc["deadline"] + " Model trades for a future window.")
+    for step in doc["steps"]:
+        if step.get("partner_room") is not None and step["partner_room"] < 0:
+            risks.append(step["partner"] + " needs another roster move at this step.")
+        assessment = step.get("assessment")
+        if assessment and assessment["verdict"] not in (
+            "WORTH PURSUING",
+            "SMASH ACCEPT",
+        ):
+            risks.append("Check the trade review · " + assessment["verdict"])
+    if not doc["moves"]:
+        title = "Your current team is the starting point"
+    elif errors:
+        title = "Review the affected moves"
+    elif gain and gain > 0:
+        title = f"Your Week {b['week']} starters gain {fmt(gain)} projected points"
+    elif picks and picks > 0:
+        title = f"You add {picks} first-round " + ("pick" if picks == 1 else "picks")
+    elif money and money > 0:
+        title = "Your team gains " + fmt(money) + " Neutral points"
+    elif gain is not None and gain < 0:
+        title = "Your starting lineup gets thinner"
+    elif money is not None and money == 0:
+        title = "Neutral value stays even"
+    else:
+        title = "Review the trade-offs before deciding"
+    if errors:
+        action = "Edit the first skipped move or undo the last change."
+    elif not doc["moves"]:
+        action = "Add one move to see what changes."
+    elif b["room"] is not None and b["room"] < 0:
+        action = "Test a drop or an eligible reserve move."
+    elif doc["goal"] == "REBUILD":
+        action = "Compare the firsts left in each year before committing capital."
+    elif doc["goal"] == "WIN NOW" and gain is None:
+        action = "Compare available depth and prices until projections are complete."
+    elif doc["goal"] == "WIN NOW":
+        action = "Check the points gained against the depth and picks you give up."
+    else:
+        action = "Compare an alternative that keeps more of your core roster."
+    pct = percentage(b["total"], a["total"])
+    return (
+        f"<h3>{e(title)}</h3><p>{e(action)}</p>"
+        + grid(
+            [
+                metric(
+                    "Neutral change",
+                    signed(money) + (f" ({pct:+.1f}%)" if pct is not None else ""),
+                ),
+                metric(
+                    "Starting points · Week " + str(b["week"] or "pending"),
+                    signed(gain),
+                ),
+                metric(
+                    "First-round picks",
+                    str(b["firsts"]) if b["inventory"] else "Check holdings",
+                ),
+                metric("Open active spots", num(b["room"])),
+            ]
+        )
+        + "".join(f'<p class="sp-warn">{e(w)}</p>' for w in risks)
+    )
+
+
+def outlook(doc):
+    a, b = doc["first"], doc["last"]
+    before = {k: n for k, n, *_ in a["roster"]}
+    after = {k: n for k, n, *_ in b["roster"]}
+    copy = ""
+    for text, names, other in [("Added", after, before), ("Moved out", before, after)]:
+        diff_names = [n for k, n in names.items() if k not in other]
+        if diff_names:
+            copy += f"<p>{text} · {e(', '.join(diff_names))}</p>"
+    strengths = []
+    for pos in sorted(a["positions"].keys() | b["positions"].keys()):
+        n = diff(a["positions"].get(pos, 0), b["positions"].get(pos, 0))
+        if n:
+            strengths.append(f"{pos} {n:+d}")
+    if strengths:
+        copy += "<p>Active depth · " + e(", ".join(strengths)) + "</p>"
+    if b["inventory"] and a["inventory"]:
+        years = sorted(a["years"].keys() | b["years"].keys())
+        if years:
+            copy += (
+                "<p>Picks kept by year · "
+                + e(
+                    " · ".join(
+                        f"{y} {a['years'].get(y, 0)} → {b['years'].get(y, 0)}"
+                        for y in years
+                    )
+                )
+                + "</p>"
+            )
+        if b["first_years"]:
+            copy += (
+                "<p>Firsts to build with · " + e(", ".join(b["first_years"])) + "</p>"
+            )
+        elif a["firsts"]:
+            copy += "<p>No firsts left to select a rookie or trade up.</p>"
+    if a["top"] is not None and b["top"] is not None:
+        copy += (
+            f"<p>Value in your top three assets · {a['top']:.1f}% → {b['top']:.1f}%</p>"
+        )
+    if b["weekly"] and b["weekly"].get("points") is not None:
+        copy += f"<p>{b['active'] - len(b['weekly']['starters'])} active players outside your projected starters. Check bye and injury cover.</p>"
+    copy += "<p>Use these picks and depth changes to plan the next three years. Longer-term results depend on future drafts, injuries and player roles.</p>"
+    return details("What changed and future flexibility", copy)
+
+
+def numbers(s):
+    change = [
+        (
+            "Neutral Market" if s["total"] is not None else "Priced subtotal",
+            fmt(s["priced"][0]),
+        ),
+        ("Dynasty Value", rank(s)),
+        ("Players", num(s["players"])),
+        ("Draft picks", num(s["capital"])),
+        ("Week " + str(s["week"] or "pending") + " starters", num(s["lineup"])),
+        ("Active spots open", num(s["room"])),
+        ("Firsts held", str(s["firsts"]) if s["inventory"] else "Incomplete"),
+    ]
+    if s.get("method"):
+        change.append(("Custom · " + s["method"], num(s["custom"])))
+    if s["share"] is not None:
+        change.append(("League value", f"{s['share']:.2f}%"))
+    if s.get("remaining") is not None:
+        change.append(
+            (
+                f"Regular season · Weeks {s['weeks'][0]}–{s['weeks'][-1]}",
+                num(s["remaining"]),
+            )
+        )
+    return grid([metric(title, e(v)) for title, v in change])
+
+
+def breakdown(s):
+    weekly = s["weekly"] or {}
+    line = ""
+    if weekly.get("count"):
+        line += f"<p>{weekly['count']} missing projections or uncertain starters including {e(', '.join(weekly['missing']))}. A full total is withheld.</p>"
+    if weekly.get("observed"):
+        line += f"<p>Oldest included projection · {e(weekly['observed'][:16].replace('T', ' '))}</p>"
+    if weekly.get("out"):
+        line += "<p>Bye or absent · " + e(", ".join(weekly["out"])) + "</p>"
+    if weekly.get("starters"):
+        line += (
+            (
+                "<p>Supported starters only</p>"
+                if weekly.get("count")
+                else "<p>Best projected lineup under league rules</p>"
+            )
+            + "<ul>"
+            + "".join(
+                f"<li>{e(slot.replace('_', ' ').title() if '_' in slot else slot)} · {e(name)} · {fmt(pts)}</li>"
+                for slot, name, pts in weekly["starters"]
+            )
+            + "</ul>"
+        )
+    if weekly.get("age"):
+        line += f"<p>Average age in this lineup · {weekly['age']}</p>"
+    if s["best_ball"]:
+        line += "<p>Best ball sets the scoring lineup from actual results. This is a projection.</p>"
+    if s["remaining"] is None:
+        line += "<p>Some remaining weeks lack a full lineup or a verified regular-season schedule.</p>"
+    body = details(
+        "Projected starters and coverage",
+        line
+        + "<p>Current-season Sleeper projections only. This preview ignores execution timing and leaves submitted starters alone.</p>",
+    )
+    mix = f"<p>IR {s['ir']} · Taxi {s['taxi']}"
+    for role, n in s["reserves"].items():
+        if type(n) is int:
+            mix += f" · {role} limit {n}"
+    if s["ages"]:
+        mix += f" · Average age {s['average']} across {s['ages']} known ages"
+    mix += "</p>"
+    if s["top"] is not None:
+        mix += f"<p>Your top three assets hold {s['top']:.1f}% of team value.</p>"
+    for pos, (v, n, total, complete) in sorted(s["distribution"].items()):
+        mix += (
+            f"<p>{e(pos)} · {s['positions'].get(pos, 0)} active · {fmt(v)} points"
+            + ("" if complete else f" from {n} of {total}")
+            + "</p>"
+        )
+    picks = []
+    players = []
+    for key, name, role, v, basis, intent in s["roster"]:
+        row = f"<li>{e(name)} · {fmt(v) if v is not None else 'No current price'}"
+        if key.startswith("pick:"):
+            picks.append(
+                row
+                + (" · " + e(basis) if basis else "")
+                + (" · Reserved for " + e(intent) if intent else "")
+                + "</li>"
+            )
+        else:
+            players.append(
+                row + (" · " + e(role) if role in ("IR", "Taxi") else "") + "</li>"
+            )
+    return (
+        body
+        + details("Position depth and value", mix)
+        + details(
+            f"Picks by season ({s['picks']})",
+            "<p>"
+            + e(" · ".join(f"{y} × {n}" for y, n in sorted(s["years"].items())))
+            + "</p><ul>"
+            + "".join(picks)
+            + "</ul>",
+        )
+        + details(f"Players ({len(players)})", "<ul>" + "".join(players) + "</ul>")
+    )
+
+
+def comparison(ctx, plans, stale):
+    if not plans:
+        return home(ctx, [])
+    first = plans[0]["first"]
+    same = not any(stale) and all(
+        p["basis"] == plans[0]["basis"]
+        and p["first"] == first
+        and not any(x.get("error") for x in p["steps"])
+        for p in plans
+    )
+    body = ""
+    if same:
+        body += card("Current team", numbers(first) + breakdown(first))
+        for key, what in [
+            ("lineup", "projected starting points"),
+            ("capital", "draft value"),
+        ]:
+            values = [p["last"][key] for p in plans]
+            if (
+                len(plans) > 1
+                and None not in values
+                and first[key] is not None
+                and max(values) > first[key]
+                and values.count(max(values)) == 1
+            ):
+                best = plans[values.index(max(values))]
+                body = (
+                    f'<p class="fp-caption">{e(best["name"])} has the most {what} · {fmt(max(values))}. It retains {best["last"]["firsts"]} known first-round picks.</p>'
+                    + body
+                )
+    else:
+        body = '<p class="sp-warn">These plans need matching team, pricing and projection evidence and valid moves. Compare each saved result only with its own starting point.</p>'
+    for p, why in zip(plans, stale):
+        text = f"<p>{e(GOALS[p['goal']])} · {e(p['stamp'][:10])}</p>"
+        if why:
+            text += (
+                '<p class="sp-warn">Changed since saving · '
+                + e(", ".join(why))
+                + "</p>"
+            )
+        if not same:
+            text += details("Starting team at save", numbers(p["first"]))
+        body += card(
+            p["name"],
+            text
+            + summary(p)
+            + outlook(p)
+            + numbers(p["last"])
+            + breakdown(p["last"])
+            + link(address(sid=p["sid"]), "Open plan"),
+        )
+    return link(PATH, "All scenarios") + '<div class="sp-compare">' + body + "</div>"
+
+
+def moves(ctx, doc, stale):
+    body = ""
+    for i, (m, r) in enumerate(zip(doc["moves"], doc["steps"])):
+        text = f"<strong>{i + 1}. {e(TYPES[m['kind']])}</strong><p>{e(r['label'])}</p>"
+        if r.get("error"):
+            text += f'<p class="sp-warn">Skipped · {e(r["error"])}</p>'
+        else:
+            if r.get("note"):
+                text += '<p class="sp-warn">' + e(r["note"]) + "</p>"
+            text += (
+                "<p>Neutral change "
+                + signed(r["change"])
+                + " · Starting points "
+                + signed(r["gain"])
+                + "</p>"
+            )
+            if r.get("partner"):
+                text += f"<p>{e(r['partner'])} · Starting points {signed(r['partner_delta'])} · {num(r['partner_room'])} open spots</p>"
+            text += details("Team after this move", numbers(r["after"]))
+        if m.get("original"):
+            text += "<p>Original review only · " + e(m["original"]) + "</p>"
+        if r.get("assessment"):
+            x = r["assessment"]
+            text += (
+                "<p>Neutral trade review · "
+                + e(x["verdict"])
+                + " · "
+                + e(x["stamp"][:10])
+                + "</p>"
+            )
+            if x.get("qualification"):
+                text += "<p>" + e(x["qualification"]) + "</p>"
+        elif m["kind"] == "trade":
+            text += "<p>Modeled only. No qualified offer is implied.</p>"
+        if not stale:
+            if m["kind"] == "trade" and not r.get("error"):
+                text += form(ctx, "evaluate", "Check both teams", doc, index=i)
+            text += link(
+                address(
+                    sid=doc["sid"], edit=i, kind=m["kind"], other=m.get("other", "")
+                ),
+                "Edit move",
+            ) + form(ctx, "remove", "Remove move", doc, index=i)
+        body += '<div class="sp-step">' + text + "</div>"
+    return card("Move history", body) if body else ""
+
+
+def plan(ctx, p, stale):
+    intro = (
+        link(PATH, "All scenarios")
+        + f"<p>{e(GOALS[p['goal']])} · Assessed {e(p['stamp'][:16].replace('T', ' '))} UTC · Private</p>"
+    )
+    if stale:
+        intro += (
+            '<p class="sp-warn">Saved results only. Changes to '
+            + e(", ".join(stale))
+            + " need review. Your original stays saved.</p>"
+            + form(ctx, "preview", "Review updated copy", p)
+        )
+    else:
+        intro += link(address(sid=p["sid"], kind="trade"), "Add move")
+        if p["undo"]:
+            intro += form(ctx, "undo", "Undo last edit", p)
+    body = card(p["name"], intro + summary(p))
+    if not stale:
+        body += details(
+            "Manage scenario",
+            form(ctx, "rename", "Save name and goal", p, naming(p["name"], p["goal"]))
+            + form(ctx, "reset", "Reset moves (undo available)", p),
+        )
+    body += details(
+        "Duplicate or delete",
+        form(ctx, "duplicate", "Duplicate scenario", p)
+        + form(
+            ctx,
+            "delete",
+            "Delete scenario",
+            p,
+            '<label><input type="checkbox" name="confirm" required value="yes">Delete this plan permanently</label>',
+        ),
+    )
+    body += outlook(p) + moves(ctx, p, stale)
+    body += (
+        '<div class="sp-compare">'
+        + card(
+            "Starting team" if stale else "Current team",
+            numbers(p["first"]) + breakdown(p["first"]),
+        )
+        + card("Your scenario", numbers(p["last"]) + breakdown(p["last"]))
+        + "</div>"
+    )
+    body += (
+        link(route("window"), "Current competitive window")
+        + link(route("plan"), "Offseason Plan")
+        + link(route("draft"), "Draft War Room")
+        + link("/trades/create", "Calculator")
+    )
+    return body
+
+
+def editor(ctx, p, sim, q, index, shortlist):
+    kind = q.get("kind", "trade")
+    m = p["moves"][index] if index < len(p["moves"]) else {}
+    give = m.get("give", [])
+    get = m.get("get", [])
+    mine = sim.teams[sim.rid]["assets"]
+    partners = {r: t["name"] for r, t in sim.teams.items() if r != sim.rid}
+    other = q.get("other") if q.get("other") in partners else next(iter(partners), "")
+    head = link(address(sid=p["sid"]), "Return to plan")
+    menu = (
+        hid("sid", p["sid"])
+        + hid("edit", index)
+        + select("kind", "Move type", TYPES, kind)
+        + select("other", "Trading partner", partners, other)
+    )
+    head += f'<form action="{PATH}" method="get">{menu}{submit("Show options")}</form>'
+    if kind == "trade" and sim.closed:
+        head += '<p class="sp-warn">' + e(sim.closed) + " Plan for a future window.</p>"
+    if kind == "trade" and shortlist:
+        options = {
+            x["offer_id"]: x["snapshot"]["target"]["label"]
+            + " · "
+            + x["evaluated_at"][:10]
+            for x in shortlist
+        }
+        head += details(
+            "Use a saved Trade For offer",
+            form(
+                ctx,
+                "shortlist",
+                "Preview offer",
+                p,
+                select("offer", "Saved offer", options),
+                index=index,
+            ),
+        )
+
+    def choice(k, a):
+        return label(a) + (
+            " · " + fmt(a["value"]) if a["value"] is not None else " · No price"
+        )
+
+    def checks(name, title, items, preset):
+        rows = "".join(
+            f'<label><input type="checkbox" name="{name}" value="{e(k)}"{" checked" if k in preset else ""}>{e(choice(k, a))}</label>'
+            for k, a in sorted(items.items())
+        )
+        return f"<fieldset><legend>{e(title)}</legend>{rows or 'No confirmed assets'}</fieldset>"
+
+    if kind == "trade":
+        body = (
+            "<p>Choose assets on both sides. Save move changes this plan only.</p>"
+            + checks("give", "You send", mine, give)
+            + checks(
+                "get",
+                "You receive from " + partners.get(other, ""),
+                sim.teams.get(other, {}).get("assets", {}),
+                get,
+            )
+        )
+    else:
+        body = ""
+        if kind != "add":
+            pick = kind in ("draft", "reserve")
+            options = {
+                k: choice(k, a)
+                for k, a in mine.items()
+                if k.startswith("pick:") == pick
+            }
+            if not options:
+                return head + "<p>No matching assets held at this step.</p>"
+            body += select(
+                "give",
+                "Your pick" if pick else "Your player",
+                options,
+                next(iter(give), ""),
+            )
+        if kind == "reserve":
+            body += select(
+                "position",
+                "Plan for",
+                {k: k for k in ("QB", "RB", "WR", "TE", "K", "DEF", "DL", "LB", "DB")},
+                m.get("position"),
+            )
+        if kind == "draft":
+            options = {
+                "player:" + pid: r["name"] + " · " + r["pos"]
+                for pid, r in sim.rookies.items()
+                if "player:" + pid not in sim.held and "player:" + pid not in sim.used
+            }
+            if not options:
+                return (
+                    head
+                    + "<p>No unselected rookies are confirmed for this class. Reserve a pick by position instead.</p>"
+                )
+            body += select(
+                "get",
+                f"Assumed rookie · {sim.room['class_year']}",
+                options,
+                next(iter(get), ""),
+            )
+        if kind in ("add", "swap"):
+            term = q.get("q", "").strip().casefold()[:60]
+            head += (
+                f'<form method="get" action="{PATH}">'
+                + hid("sid", p["sid"])
+                + hid("edit", index)
+                + hid("kind", kind)
+                + f'<label>Free agent name<input name="q" minlength="2" required value="{e(term)}"></label>'
+                + submit("Find players")
+                + "</form>"
+            )
+            options = {}
+            if get and get[0] not in sim.held and (chosen := sim.foreign(get[0][7:])):
+                options[get[0]] = choice(get[0], chosen)
+            if len(term) >= 2 and sim.members:
+                for pid, row in sim.catalog.items():
+                    if not isinstance(row, dict) or not isinstance(pid, str):
+                        continue
+                    key = "player:" + pid
+                    if (
+                        key not in sim.held
+                        and pid not in sim.rookies
+                        and term in str(row.get("full_name") or "").casefold()
+                        and row.get("position")
+                    ):
+                        options[key] = (
+                            row["full_name"]
+                            + " · "
+                            + row["position"]
+                            + " · "
+                            + (row.get("team") or "Team pending")
+                        )
+                        if len(options) >= 30:
+                            break
+            if not options:
+                return (
+                    head
+                    + "<p>Search for a confirmed unrostered player. Waiver priority and budget still apply.</p>"
+                )
+            body += select("get", "Player to add", options, next(iter(get), ""))
+    return head + card(
+        TYPES[kind],
+        form(
+            ctx,
+            "move",
+            "Save move",
+            p,
+            body,
+            kind=kind,
+            index=index,
+            other=other if kind == "trade" else "",
+        ),
+    )
+
+
+def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
+    def names(keys):
+        return ", ".join(sim.initial.get(k, "Ownership needs review") for k in keys)
+
+    text = (
+        "<p>Send "
+        + e(names(m["give"]))
+        + "</p><p>Receive "
+        + e(names(m["get"]))
+        + "</p><p>Original review · "
+        + e(m["original"])
+        + "</p><p>Ownership and prices will be checked again. The original verdict applies only to the reviewed offer.</p>"
+    )
+    if not doc:
+        text += form(
+            ctx,
+            "import",
+            "Start new scenario",
+            body=naming("Trade plan", ctx["goal"]),
+            packed=packed,
+        )
+        for p in plans:
+            text += form(ctx, "import", "Add to " + p["name"], p, packed=packed)
+    else:
+        text += form(
+            ctx, "import", "Save to this scenario", doc, packed=packed, index=index
+        )
+    return card("Add to scenario", text)
