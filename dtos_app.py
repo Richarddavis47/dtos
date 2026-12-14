@@ -1310,6 +1310,7 @@ app.include_router(
 
 app.include_router(
     create_transactions_router(
+        store=lambda: account_store,
         ensure_fresh=ensure_fresh,
         refresh_transactions=sync_current_transactions,
         require_data=require_data,

@@ -1,3 +1,10 @@
+## v1.22.119 / build 2334 — Market opportunities and private watchlists
+
+- Review player leads from Market, My Team, Player Details and Front Office. Compare price movement with completed scoring, workload and projected lineup impact. Check the risk and what would change the assessment.
+- Watch a player across leagues and mark a review when ready. The current league supplies ownership, lineup context and the saved goal. Trade shortcuts wait for Generate and preserve separate Calculator work.
+- Compare fully priced teams in Dynasty Value. See possible league ranks when only prices are missing and review the assets behind each gap.
+- Accept verified DynastyProcess calendar dates for portfolio coverage and keep conflicting provider identities unresolved.
+
 ## v1.22.118 / build 2333 — Franchise Value
 
 - Open Franchise Value from My Team or Front Office. Review priced holdings, concentration, dated changes and links to supporting trades.

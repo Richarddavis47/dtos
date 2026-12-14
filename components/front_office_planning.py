@@ -45,6 +45,8 @@ def navigation(active=None):
     return (
         '<nav class="fo-links" aria-label="Franchise planning">'
         + "".join(link(route(k), v) for k, v in VIEWS.items() if k != active)
+        + link("/market/opportunities?owner=mine", "Roster strategy")
+        + link("/market/opportunities?scope=watch", "Watchlist")
         + "</nav>"
     )
 

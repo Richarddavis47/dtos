@@ -50,9 +50,27 @@ def point(value, source, clocks, end):
             if clock.get("source_updated_at")
             else retrieved
         )
+        # DynastyProcess supplies a UTC calendar day. Test the oldest possible
+        # instant for freshness, never promote the day to a timed observation.
+        day = clock.get("source_updated_at")
+        if (
+            effective is None
+            and clock.get("provider") == "DynastyProcess"
+            and isinstance(day, str)
+            and len(day) == 10
+        ):
+            earliest = instant(day + "T00:00:00+00:00")
+            if (
+                earliest
+                and earliest.date().isoformat() == day
+                and retrieved
+                and earliest <= retrieved
+            ):
+                effective = earliest
         if (
             not retrieved
             or not effective
+            or effective > retrieved
             or not end - timedelta(days=30)
             <= min(retrieved, effective)
             <= max(retrieved, effective)
@@ -199,6 +217,7 @@ def snapshot(data, at):
         }
     )
     return dict(
+        clock_revision=2,
         league=lid,
         season=year,
         at=end.isoformat(),
@@ -362,4 +381,47 @@ def signature_of_prices(s):
                 for rid, t in sorted(s["teams"].items())
             ],
         ]
+    )
+
+
+def comparison_bounds(s, rid, key="Total"):
+    """Competition rank among complete teams and conservative whole-league bounds."""
+    rid = str(rid)
+    if not s.get("full") or rid not in s["teams"]:
+        return {}
+    ranges, exact = {}, {}
+    for identity, team in s["teams"].items():
+        value = measure(s, identity, key)
+        if value is not None:
+            ranges[identity] = (value, value)
+            exact[identity] = value
+            continue
+        # Only count missing quotes when all applicable identities are settled.
+        assets = team.get("assets")
+        if assets is None or not team["roster"] or not team["picks"]:
+            return {}
+        if key not in {"Total", "Players", "Picks"} and any(
+            a["group"] in {"—", "Position pending"} for a in assets.values()
+        ):
+            return {}
+        if key not in team["groups"]:
+            return {}
+        subtotal, priced, size, _ = team["groups"][key]
+        if priced >= size:
+            return {}
+        ranges[identity] = (subtotal, subtotal + 1000 * (size - priced))
+    low, high = ranges[rid]
+    others = [span for i, span in ranges.items() if i != rid]
+    above = sum(a > high for a, b in others)
+    below = sum(b < low for a, b in others)
+    tied = sum(a == b == low == high for a, b in others)
+    return dict(
+        count=len(exact),
+        rank=1 + sum(v > low for v in exact.values()) if rid in exact else None,
+        best=1 + above,
+        worst=1 + sum(b > low for a, b in others),
+        above=above,
+        below=below,
+        tied=tied,
+        uncertain=len(others) - above - below - tied,
     )

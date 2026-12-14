@@ -898,6 +898,9 @@ def create_market_router(
             else:
                 href = '/market?' + _market_query(**roster_query, movement='roster') + '#owned-market-movement'
                 roster_html = f'<p><a class="ds-action" href="{escape(href)}">View my roster price history</a></p>'
+        if membership and membership.league_id == selected_league:
+            shortcuts = '<div class="ds-actions"><a class="ds-action" href="/market/opportunities">Opportunities</a><a class="ds-action" href="/market/opportunities?scope=watch">Watchlist</a></div>'
+            body = body.replace('<form class="market-filters', shortcuts + '<form class="market-filters', 1)
         body = body.replace('<!--owned-market-movement-slot-->', roster_html, 1)
         selected_state, selected_league, cache = dependencies()
         if hasattr(cache, 'preparation_status'):
