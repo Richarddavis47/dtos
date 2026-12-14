@@ -1,0 +1,98 @@
+{
+  "disposable": true,
+  "production": false,
+  "scope": "Prepared player quotes plus unpriced future picks. Cost includes SQLite writes, bounded chart reads and component rendering. Growth excludes filesystem and index overhead.",
+  "limit": 2147483648,
+  "runs": [
+    {
+      "league_teams": 10,
+      "players": 30,
+      "picks": 12,
+      "observations": 64,
+      "suppressed_duplicates": 10,
+      "compressed_payload": 549541,
+      "sqlite_bytes": 831488,
+      "avg_per_franchise_point": 859,
+      "three_seasons_payload": 1648623,
+      "ten_seasons_payload": 5495410,
+      "rss_start": 83656704,
+      "rss_after_prepare": 88674304,
+      "rss_after_reads": 90337280,
+      "prepare": {
+        "median_ms": 21.712,
+        "max_ms": 51.556,
+        "n": 65
+      },
+      "restore": {
+        "median_ms": 16.134,
+        "max_ms": 23.024,
+        "n": 5
+      },
+      "render": {
+        "value": {
+          "bytes": 29542,
+          "median_ms": 18.795,
+          "max_ms": 34.39,
+          "n": 12
+        },
+        "dynasty": {
+          "bytes": 6748,
+          "median_ms": 13.536,
+          "max_ms": 23.944,
+          "n": 12
+        }
+      },
+      "after_cleanup": 90337280
+    },
+    {
+      "league_teams": 12,
+      "players": 30,
+      "picks": 12,
+      "observations": 64,
+      "suppressed_duplicates": 10,
+      "compressed_payload": 676575,
+      "sqlite_bytes": 831488,
+      "avg_per_franchise_point": 881,
+      "three_seasons_payload": 2029725,
+      "ten_seasons_payload": 6765750,
+      "rss_start": 90337280,
+      "rss_after_prepare": 90341376,
+      "rss_after_reads": 91914240,
+      "prepare": {
+        "median_ms": 26.014,
+        "max_ms": 85.175,
+        "n": 65
+      },
+      "restore": {
+        "median_ms": 21.015,
+        "max_ms": 34.015,
+        "n": 5
+      },
+      "render": {
+        "value": {
+          "bytes": 30088,
+          "median_ms": 24.47,
+          "max_ms": 51.201,
+          "n": 12
+        },
+        "dynasty": {
+          "bytes": 7906,
+          "median_ms": 17.731,
+          "max_ms": 36.269,
+          "n": 12
+        }
+      },
+      "after_cleanup": 91914240
+    }
+  ],
+  "rss_peak": 91877376,
+  "group_peak": 75276288,
+  "events": {
+    "low": "0",
+    "high": "0",
+    "max": "0",
+    "oom": "0",
+    "oom_kill": "0",
+    "oom_group_kill": "0"
+  }
+}
