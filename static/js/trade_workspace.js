@@ -167,7 +167,11 @@
   const franchiseName = id => team(id)?.team_name || 'Name not recorded';
   const partner = () => selected.partner;
   const setPartner = id => { selected.partner = Number(id); el('trade-partner').value = flow === 'shop' ? (session.shopSearchPartner ? String(session.shopSearchPartner) : '') : Number(id) ? String(id) : ''; };
-  const storageKey = () => 'dtos-trade-workspace:' + workspace.workspace_context.binding;
+  // Investigation shortcuts get one disposable search per binding. Seed it
+  // with existing protections, leaving the Calculator and saved results intact.
+  const investigation = targeted && new URL(location.href).searchParams.get('investigate') === '1';
+  const primaryKey = () => 'dtos-trade-workspace:' + workspace.workspace_context.binding;
+  const storageKey = () => primaryKey() + (investigation ? ':investigate' : '');
   const node = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   function appendPartnerHistory(target, context, beforeVisit = null) {
     // Presentation only. History reauthorizes the active league; a saved
@@ -259,7 +263,16 @@
     }}, ''); } catch (_) { /* History-disabled browsing still works. */ }
   }
   function retainedDraft() {
-    try { return JSON.parse(sessionStorage.getItem(storageKey()) || 'null'); }
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey()) || 'null');
+      if (!investigation) return saved;
+      const primary = JSON.parse(sessionStorage.getItem(primaryKey()) || 'null');
+      if (!primary || saved?.savedAt > primary.savedAt) return saved;
+      if (primary.endedAtHome || primary.tabOwner !== tabOwner) return null;
+      const {protectedAssets, excludedAssets, recommendationProtectedAssets, workflowGoals, draftGoal, valuationMode, ownership} = primary;
+      return {schema:2, tabOwner, protectedAssets, excludedAssets, recommendationProtectedAssets, workflowGoals, draftGoal, valuationMode, ownership,
+        currentProposal: {sent:[], received:[], partner:0}};
+    }
     catch (_) { return null; }
   }
   function restoredDraft() {

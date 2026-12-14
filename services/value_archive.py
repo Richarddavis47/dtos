@@ -205,6 +205,7 @@ def current(data, store=None):
     latest = rows[-1] if rows else None
     if (
         latest
+        and latest.get("clock_revision") == 2
         and latest["at"] == when
         and latest["generation"] == (data.get("market_data") or {}).get("generation")
     ):

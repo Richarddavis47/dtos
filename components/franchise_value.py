@@ -82,6 +82,40 @@ def subtotal(t, key):
     return fmt(value) + ("" if valid else " priced")
 
 
+def comparison_text(s, rid, key="Total"):
+    from services.franchise_value import comparison_bounds
+
+    if not s.get("full"):
+        return "Waiting for the full league roster."
+    info = comparison_bounds(s, rid, key)
+    if not info:
+        target = measure(s, rid, key)
+        complete = [
+            v for identity in s["teams"] if (v := measure(s, identity, key)) is not None
+        ]
+        qualified = (
+            f"#{1 + sum(v > target for v in complete)} among {len(complete)} fully priced teams. "
+            if target is not None and len(complete) > 1
+            else ""
+        )
+        return (
+            qualified
+            + "Check ownership and pick coverage before comparing the whole league."
+        )
+    parts = []
+    if info["rank"] and info["count"] > 1:
+        parts.append(f"#{info['rank']} among {info['count']} fully priced teams")
+    if key == "Total":
+        if info["best"] != info["worst"]:
+            parts.append(f"Possible league rank #{info['best']}–#{info['worst']}")
+        else:
+            parts.append(f"Rank fixed at #{info['best']} even with missing prices")
+        parts.append(
+            f"{info['above']} definitely above · {info['below']} below · {info['tied']} tied · {info['uncertain']} unresolved"
+        )
+    return ". ".join(parts)
+
+
 def standings(rows, viewer, q):
     now = rows[-1]
     teams = now["teams"]
@@ -121,7 +155,7 @@ def standings(rows, viewer, q):
         + ". Official standings and playoff spots use game results."
     )
     if not order:
-        intro += " League ranks and shares need complete rosters, picks and prices for every franchise. Partial amounts are priced subtotals."
+        intro += " Shares need all prices. Partial amounts are subtotals. Each missing quote could be anywhere from 0 to 1,000. A range includes those possibilities. Row order is not a league rank."
     if prior:
         intro += " Movement since " + stamp(prior["at"]) + "."
     body = card(
@@ -152,6 +186,19 @@ def standings(rows, viewer, q):
             )
             changed = fmt(rank["value"] - before[rid]["value"], True)
         _, count, size, _ = t["groups"]["Total"]
+        gaps = [asset_link(a) for a in t["assets"].values() if a["value"] is None]
+        extra = fold(f"Missing prices ({len(gaps)})", " ".join(gaps)) if gaps else ""
+        if not order:
+            line = comparison_text(now, rid)
+            for group in ("Players", "Picks"):
+                part = cohort(now, group).get(rid)
+                note = (
+                    f"#{part['rank']} of {len(teams)}"
+                    if part
+                    else comparison_text(now, rid, group)
+                )
+                if note:
+                    extra += f"<p>{group} · {note}</p>"
         points = grid(
             [(key, subtotal(t, key)) for key in ("Total", "Players", "Picks")]
             + [("Change", changed)]
@@ -163,6 +210,7 @@ def standings(rows, viewer, q):
         )
         tiles += (
             f'<article class="fp-card{" fv-mine" if rid == viewer else ""}"><h2>{e(title)}</h2><p>{line}{share}</p>{points}<p>{count} of {size} known assets priced</p>'
+            + extra
             + link(route("value", team=rid, league=now["league"]), "Inspect franchise")
             + "</article>"
         )
@@ -209,9 +257,7 @@ def overview(rows, prior, rid):
             ]
         )
     else:
-        content += (
-            "<p>League rank and gaps require a complete price for every franchise.</p>"
-        )
+        content += f"<p>{comparison_text(s, rid)}. League share needs all prices.</p>"
     previous = next((r for r in reversed(rows[:-1]) if comparable(r, s, rid)), None)
     if previous:
         content += f"<p>Since {stamp(previous['at'])} · <strong>{delta(total, measure(previous, rid))}</strong></p>"
@@ -417,6 +463,8 @@ def breakdown(s, rid, old, actions=None):
             text += f" · {value / denominator:.1%} of priced assets"
         if peer:
             text += f" · #{peer['rank']} · league average {fmt(peer['average'])}"
+        elif complete and (note := comparison_text(s, rid, k)):
+            text += " · " + note
         if comparable(old, s, rid, k):
             text += f" · {delta(value, measure(old, rid, k))} since {stamp(old['at'])}"
         content += f'<div class="fp-asset"><strong>{e(k)} · {subtotal(t, k)}</strong><br>{text}</div>'

@@ -18,6 +18,9 @@ from src.core.request_execution import run_manager_read
 
 def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
     router = APIRouter(tags=["front-office-intelligence"])
+    if store:
+        from routes.player_opportunities import create_opportunity_router
+        router.include_router(create_opportunity_router(store=store, page=page, require_data=require_data, market_reader=market_reader))
 
     @router.get("/static/css/franchise-planning.css", include_in_schema=False)
     def planning_styles() -> Response:
@@ -37,12 +40,17 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
     @router.get("/front-offices", response_class=HTMLResponse)
     async def front_offices_page(request: Request, front_office: int | None = None) -> HTMLResponse:
         await ensure_fresh()
-        return page(
+        from routes.player_opportunities import highlights
+        notice = await run_manager_read(lambda: highlights(require_data(),store(),front_office)) if store else ""
+        response = page(
             "Front Office Intelligence",
             '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
             + navigation()
+            + notice
             + front_office_center(await view(request, front_office)),
         )
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @router.get("/front-offices/planning", response_class=HTMLResponse)
     async def planning(request: Request) -> HTMLResponse:

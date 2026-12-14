@@ -17,11 +17,16 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _source_id(value):
+    cleaned = str(value).strip() if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
+    return cleaned if cleaned and cleaned != "NA" else None
+
+
 def market_identity_map(rows) -> dict[str, str]:
     """Exact source IDs only; conflicting crosswalk identities remain unresolved."""
     candidates: dict[str, set[str]] = {}
     for row in rows:
-        provider_id, sleeper_id = row.get('fantasypros_id'), row.get('sleeper_id')
+        provider_id, sleeper_id = _source_id(row.get('fantasypros_id')), _source_id(row.get('sleeper_id'))
         if provider_id not in {None, '', 'NA'} and sleeper_id not in {None, '', 'NA'}:
             candidates.setdefault(str(provider_id), set()).add(str(sleeper_id))
     return {key: next(iter(values)) for key, values in candidates.items() if len(values) == 1}
@@ -107,10 +112,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
             rows = decode_json(response)
             stamp = _now().isoformat()
             normalized: dict[str, dict[str, Any]] = {}
+            conflicting = set()
             retained_picks = []
             for row in rows if isinstance(rows, list) else ():
                 player = row.get("player") or {}
-                sleeper_id = player.get("sleeperId")
+                sleeper_id = _source_id(player.get("sleeperId"))
                 value = row.get("value")
                 if player.get('position') == 'PICK':
                     concept = pick_concept('FantasyCalc', str(player.get('name') or ''), sleeper_id)
@@ -123,7 +129,7 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
                     continue
                 if sleeper_id is None or value is None:
                     continue
-                normalized[str(sleeper_id)] = {
+                quote = {
                     "value": value,
                     "confidence": 85,
                     "updated_at": stamp,
@@ -143,6 +149,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
                     "fantasycalc_id": player.get("id"),
                     "detail": "FantasyCalc public dynasty market value",
                 }
+                if sleeper_id in normalized and normalized[sleeper_id] != quote:
+                    conflicting.add(sleeper_id)
+                normalized[sleeper_id] = quote
+            for key in conflicting:
+                normalized.pop(key, None)
             providers["FantasyCalc"] = normalized
             pick_quotes['FantasyCalc'] = retained_picks
             statuses["FantasyCalc"] = _status(enabled=True, state="healthy", result="success", records=len(normalized), refreshed_at=stamp)
@@ -158,11 +169,12 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
             value_response.raise_for_status()
             ids_response.raise_for_status()
             with span('market_identity_parse'):
-                identities = market_identity_map(csv.DictReader(io.StringIO(ids_response.text)))
+                identities = market_identity_map(csv.DictReader(io.StringIO(ids_response.text.lstrip("\ufeff"))))
             stamp = _now().isoformat()
             normalized = {}
+            conflicting = set()
             retained_picks = []
-            for row in csv.DictReader(io.StringIO(value_response.text)):
+            for row in csv.DictReader(io.StringIO(value_response.text.lstrip("\ufeff"))):
                 if row.get('pos') == 'PICK':
                     concept = pick_concept('DynastyProcess', row.get('player') or '')
                     if concept is not None:
@@ -176,11 +188,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
                                     'source_updated_at': f"{row['scrape_date']}T00:00:00+00:00" if row.get('scrape_date') else None,
                                     'source_timestamp_precision': 'day', 'source_id': row.get('player')})
                     continue
-                sleeper_id = identities.get(row.get("fp_id"))
+                sleeper_id = identities.get(_source_id(row.get("fp_id")))
                 value = row.get("value_2qb")
                 if not sleeper_id or value in {None, "", "NA"}:
                     continue
-                normalized[str(sleeper_id)] = {
+                quote = {
                     "value": value,
                     "confidence": 75,
                     "updated_at": stamp,
@@ -193,6 +205,11 @@ async def refresh_public_market(client: Any, cached: dict[str, Any] | None = Non
                     "position_rank": row.get("ecr_pos"),
                     "detail": "DynastyProcess public 2QB dynasty value",
                 }
+                if sleeper_id in normalized and normalized[sleeper_id] != quote:
+                    conflicting.add(sleeper_id)
+                normalized[sleeper_id] = quote
+            for key in conflicting:
+                normalized.pop(key, None)
             providers["DynastyProcess"] = normalized
             pick_quotes['DynastyProcess'] = retained_picks
             statuses["DynastyProcess"] = _status(enabled=True, state="healthy", result="success", records=len(normalized), refreshed_at=stamp)

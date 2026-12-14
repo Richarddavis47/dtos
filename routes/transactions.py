@@ -262,6 +262,7 @@ def create_transactions_router(
     require_data: RequireData,
     state: dict[str, Any],
     page: PageRenderer,
+    store=None,
 ) -> APIRouter:
     """Create the Transactions Center router using shared app dependencies."""
     router = APIRouter()
@@ -458,7 +459,7 @@ def create_transactions_router(
         return HTMLResponse(player_projection_panel(view, front_office))
 
     @router.get("/players/{player_id}", response_class=HTMLResponse)
-    async def player_page(player_id: str, front_office: int | None = None,
+    async def player_page(request: Request, player_id: str, front_office: int | None = None,
                           week: int | None = Query(default=None, ge=1, le=18),
                           matchup: str | None = Query(default=None, max_length=80),
                           from_team: int | None = Query(default=None, ge=1),
@@ -534,6 +535,9 @@ def create_transactions_router(
         from src.ui.recent_workload import workload_panel
         usage = await asyncio.to_thread(player_usage_evidence, player_id, data, expected_league_id=selected_league)
         workload_html = workload_panel(usage)
+        from routes.player_opportunities import player_outlook
+        from services.strategy_session import COOKIE
+        opportunity = await asyncio.to_thread(player_outlook, data, player_id, request.cookies.get(COOKIE), store)
         fantasycalc = live["provider_details"].get("FantasyCalc") or {}
         trend_value = fantasycalc.get("trend_30_day")
         trend_label = f"{trend_value:+}" if isinstance(trend_value, (int, float)) else "No historical provider trend is available."
@@ -600,6 +604,7 @@ def create_transactions_router(
 {player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous)}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
 {shortcuts}
+{opportunity}
 {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}
 {workload_html}
 <details class="cx-evidence"><summary>Player assessment explanation</summary>{profile_explanation}</details>

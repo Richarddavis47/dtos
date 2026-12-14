@@ -73,8 +73,11 @@ def prepare_player_production(data: dict[str, Any], *, expected_league_id: str,
                     periods[season].setdefault('limitations', []).append(
                         ('Previous season: ' if year != season else '') + 'Latest canonical production source check is ' + receipt['status']
                         + '; retained admitted observations remain a qualified sample, not newly complete source coverage.')
+            workload_rows = []
             count = 0
             for fact in facts:
+                if fact.get("season") == season and fact.get("provider") == "nflverse":
+                    workload_rows.append(fact)
                 count += 1
                 if count > 208:
                     raise ValueError('Player production exceeds the eight-season game bound.')
@@ -116,6 +119,15 @@ def prepare_player_production(data: dict[str, Any], *, expected_league_id: str,
                 'reference_seasons': [_reference_summary(year, games)
                     for year, games in sorted(reference_seasons.items())],
             }
+            if len(workload_rows) >= 6 and completed_week:
+                from src.core.data_platform.recent_workload import recent_workload
+                comparison = recent_workload(workload_rows, season=season, as_of=boundary, through_week=completed_week)
+                if comparison["status"] in ("supported", "partial"):
+                    result["players"][player_id]["opportunity_usage"] = dict(
+                        through=completed_week, changed_team="teams_changed" in comparison["qualifications"],
+                        weeks=[r["week"] for r in comparison["previous"] + comparison["recent"]],
+                        metrics={key: [v["previous_average"], v["recent_average"]] for key, v in comparison["metrics"].items()
+                                 if v["status"] == "supported"})
     # Empty players use one immutable-by-contract template in memory. No legacy
     # player dictionary can silently fill a missing canonical season.
     empty = context('unavailable')

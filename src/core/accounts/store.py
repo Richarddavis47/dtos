@@ -97,6 +97,11 @@ CREATE TABLE IF NOT EXISTS account_franchise_goals(
   revision INTEGER NOT NULL CHECK(revision>0), updated_at TEXT NOT NULL,
   PRIMARY KEY(account_id,league_id,roster_id)
 );
+CREATE TABLE IF NOT EXISTS account_player_watch(
+  account_id TEXT NOT NULL REFERENCES accounts(account_id) ON DELETE CASCADE,
+  player_id TEXT NOT NULL, document_json TEXT NOT NULL CHECK(length(CAST(document_json AS BLOB))<=24576),
+  PRIMARY KEY(account_id,player_id)
+);
 CREATE TABLE IF NOT EXISTS account_trade_shortlist(
   account_id TEXT NOT NULL, league_id TEXT NOT NULL,
   roster_id INTEGER NOT NULL CHECK(roster_id>0),
