@@ -325,7 +325,9 @@ class Preview:
                 distribution={
                     k: t["groups"][k] for k in sorted({a["group"] for a in people})
                 },
-                top=value.percentage(sum(a["value"] for a in top), stats["total"]),
+                top=100 * sum(a["value"] for a in top) / stats["total"]
+                if stats["total"] and stats["total"] > 0
+                else None,
                 roster=[
                     [
                         k,

@@ -161,7 +161,7 @@ def standings(rows, viewer, q):
     if prior:
         intro += " Movement since " + stamp(prior["at"]) + "."
     body = card(
-        "Dynasty Value",
+        teams[viewer]["name"] if viewer in teams else "Compare franchises",
         f"<p>{intro}</p>"
         + form(q, dict(sort=("Sort by", options)))
         + (

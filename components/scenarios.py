@@ -213,11 +213,13 @@ def summary(doc):
         action = "Test a drop or an eligible reserve move."
     elif doc["goal"] == "REBUILD":
         action = "Compare the firsts left in each year before committing capital."
+    elif doc["goal"] == "WIN NOW" and gain is None:
+        action = "Compare available depth and prices until projections are complete."
     elif doc["goal"] == "WIN NOW":
         action = "Check the points gained against the depth and picks you give up."
     else:
         action = "Compare an alternative that keeps more of your core roster."
-    pct = percentage(money, a["total"])
+    pct = percentage(b["total"], a["total"])
     return (
         f"<h3>{e(title)}</h3><p>{e(action)}</p>"
         + grid(

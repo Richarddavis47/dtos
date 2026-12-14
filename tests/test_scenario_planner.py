@@ -54,6 +54,27 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(report["last"]["total"], 150)
         self.assertEqual(self.data, self.start)
 
+    def test_percentages_use_endpoints_and_concentration_uses_shares(self):
+        from components.scenarios import summary
+
+        for moves, expected in [
+            ([trade("1a", "2a"), trade("2a", "3a", "3")], "+66.7%"),
+            ([trade("1a", "2b")], "-33.3%"),
+            ([trade("1a", "2a"), trade("2a", "1a")], "+0.0%"),
+        ]:
+            report = self.sim().plan("Alternatives", "BALANCED", moves)
+            self.assertIn(expected, summary(report))
+            self.assertEqual(report["last"]["top"], 100)
+        self.data["teams"][0]["players"].append(
+            dict(id="more", name="Fourth", position="K", roster_slot="Bench")
+        )
+        self.prices.update({"more": 25, "1c": 25})
+        self.assertEqual(self.sim().report(True)["top"], 87.5)
+        self.prices.update({k: 0 for k in ["1a", "1b", "1c", "more"]})
+        report = self.sim().plan("Zero", "BALANCED", [trade("1a", "2a")])
+        self.assertIsNone(report["first"]["top"])
+        self.assertNotIn("%", summary(report))
+
     def test_removed_or_changed_dependency_and_double_spend(self):
         chain = trade("2a", "3a", "3")
         for prefix in ([], [trade("1a", "2b")]):

@@ -807,7 +807,7 @@ def create_market_router(
                 pagination.append(f'<a href="/market?{escape(browse_query)}">Browse all assets</a>')
             pagination_html = " · ".join(pagination)
             empty_html = '<b>End of these results.</b>Use Previous or Browse all assets.' if total and offset >= total else '<b>No matching assets.</b>Adjust the current market filters.'
-            ownership_notice = '<p class="evidence-unavailable">Some rosters are incomplete. Owner and free-agent filters may miss players.</p>' if (availability or re.search(r'\b(?:free[ -]+agents?|taxi)\b', q, re.I)) and not ownership.complete else ''
+            ownership_notice = '<p class="evidence-unavailable">Current roster evidence is incomplete. Owner and free-agent filters may miss players.</p>' if (availability or re.search(r'\b(?:free[ -]+agents?|taxi)\b', q, re.I)) and not ownership.complete else ''
             current_query = _market_query(**{**filters, "selected": selected or None})
             mode = mode_links("/market?" + current_query, "/account/my-dtos?" + urlencode({
                 "from_market": "/market?" + current_query, "market_league": selected_league,
