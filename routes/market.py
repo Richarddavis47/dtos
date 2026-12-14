@@ -722,7 +722,7 @@ def create_market_router(
                     weekly = selected_projection['value']
                     weekly_display = escape(selected_projection['display'])
                     confidence = selected_projection['confidence']
-                    confidence_html = "Unavailable" if confidence is None else f"{confidence}%"
+                    confidence_html = "Confidence not measured" if confidence is None else f"{confidence}%"
                     projection_notes = ''.join('<p class="muted">' + escape(plain_reason(selected_projection[key])) + '</p>' for key in ('participation_note', 'eligibility_note') if selected_projection.get(key))
                     projection_reason = escape(plain_reason(selected_projection.get('reason') or 'No matching Sleeper projection is ready for this player and week.'))
                     forward_html = f'<section class="card"><p class="eyebrow">Sleeper Weekly Projection</p><h3>Week {selected_projection["week"]}</h3>'
@@ -737,7 +737,7 @@ def create_market_router(
                 value_html = (
                     f'<div class="summary-grid"><article class="metric"><b>{escape(_value(asset, "market_value", layers))}</b><span>Market</span></article><article class="metric"><b>{escape(_value(asset, "intrinsic_dtos_value", layers))}</b><span>Intrinsic</span></article><article class="metric"><b>{escape(_value(asset, "contender_value", layers))}</b><span>Contender</span></article><article class="metric"><b>{escape(_value(asset, "rebuilder_value", layers))}</b><span>Rebuilder</span></article></div>'
                     if values_available else
-                    '<div class="evidence-unavailable"><b>Current market values are unavailable.</b><br>DTOS will show them when canonical market evidence supports this asset.</div>'
+                    '<div class="evidence-unavailable"><b>Current market values are unavailable.</b><br>We could not verify a current price for this asset in your league format.</div>'
                 )
                 trade_href = "/trades" if front_office is None else f"/trades?front_office={front_office}"
                 milestone_html = "".join(
@@ -789,7 +789,7 @@ def create_market_router(
                 movers_html = ('<div class="card"><b>Dated price comparisons are available.</b>'
                                '<p>More observations are needed to classify a trend. Open an asset to review its retained evidence.</p></div>')
             else:
-                movers_html = '<div class="evidence-unavailable"><b>Not enough comparable price history yet.</b><br>At least two comparable dated prices are needed to show a change. Missing observations do not mean values stayed the same.</div>'
+                movers_html = '<div class="evidence-unavailable"><b>Not enough comparable price history yet.</b><br>A change needs two prices from different times on the same scale. Missing observations do not mean values stayed the same.</div>'
             front_office_input = (
                 f'<input type="hidden" name="front_office" value="{front_office}">'
                 if front_office is not None else ""
@@ -807,7 +807,7 @@ def create_market_router(
                 pagination.append(f'<a href="/market?{escape(browse_query)}">Browse all assets</a>')
             pagination_html = " · ".join(pagination)
             empty_html = '<b>End of these results.</b>Use Previous or Browse all assets.' if total and offset >= total else '<b>No matching assets.</b>Adjust the current market filters.'
-            ownership_notice = '<p class="evidence-unavailable">Current roster evidence is incomplete; ownership and free-agent filters cannot establish complete results.</p>' if (availability or re.search(r'\b(?:free[ -]+agents?|taxi)\b', q, re.I)) and not ownership.complete else ''
+            ownership_notice = '<p class="evidence-unavailable">Some rosters are incomplete. Owner and free-agent filters may miss players.</p>' if (availability or re.search(r'\b(?:free[ -]+agents?|taxi)\b', q, re.I)) and not ownership.complete else ''
             current_query = _market_query(**{**filters, "selected": selected or None})
             mode = mode_links("/market?" + current_query, "/account/my-dtos?" + urlencode({
                 "from_market": "/market?" + current_query, "market_league": selected_league,
@@ -835,7 +835,7 @@ def create_market_router(
                     <div><label for="market-direction">Direction</label><select id="market-direction" name="direction">
                     {options((("desc","Highest first"),("asc","Lowest first")), direction)}</select></div>
                   </div>
-                  <p class="muted">Sort changes result order. Some measures are unavailable for some assets.</p>
+                  <p class="muted">Sorting only changes this list. Your saved rankings stay the same.</p>
                   <button type="submit" class="btn">Apply filters</button>
                 </details><input type="hidden" name="limit" value="{limit}">{front_office_input}</form>'''
             display_rows = (

@@ -19,6 +19,8 @@ from src.core.request_execution import run_manager_read
 def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
     router = APIRouter(tags=["front-office-intelligence"])
     if store:
+        from routes.scenarios import create_scenario_router
+        router.include_router(create_scenario_router(storage=store, page=page, require_data=require_data, market_reader=market_reader))
         from routes.player_opportunities import create_opportunity_router
         router.include_router(create_opportunity_router(store=store, page=page, require_data=require_data, market_reader=market_reader))
 

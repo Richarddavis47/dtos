@@ -1,3 +1,9 @@
+## v1.22.120 / build 2335 — Scenario Planner and clearer franchise decisions
+
+- Try trades, draft plans, free agents and reserve moves in a private preview. Save alternatives and compare up to three against the same starting team.
+- See how changes affect both sides, starting points, depth, exact picks, Neutral value and separately supported Custom totals. Review a new copy when actual league data changes.
+- Separate current Dynasty Value rank from movement. Keep decisions first, with details and evidence available on demand.
+
 ## v1.21.87 — My DTOS Custom Rankings
 
 Complete account-owned Market-seeded player/pick rankings, optional tiers and exact preferences; explicit Neutral/Custom modes and confirmed Restart. Personal values reuse the current compatible Market slot curve, with neutral fairness and opponent evidence separate. No Home personalization, automatic season rollover, AI or new Market methodology. Independent Scout acceptance follows release.

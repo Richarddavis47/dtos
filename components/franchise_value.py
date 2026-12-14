@@ -155,13 +155,23 @@ def standings(rows, viewer, q):
         + ". Official standings and playoff spots use game results."
     )
     if not order:
-        intro += " Shares need all prices. Partial amounts are subtotals. Each missing quote could be anywhere from 0 to 1,000. A range includes those possibilities. Row order is not a league rank."
+        intro += " Shares need all prices. Partial amounts are subtotals. Row order is not a league rank."
+    if order and not prior:
+        intro += " Rank movement will appear after the next comparable update."
     if prior:
         intro += " Movement since " + stamp(prior["at"]) + "."
     body = card(
         "Dynasty Value",
         f"<p>{intro}</p>"
         + form(q, dict(sort=("Sort by", options)))
+        + (
+            fold(
+                "How rank ranges work",
+                "<p>Each missing quote could be anywhere from 0 to 1,000. A range includes those possibilities.</p>",
+            )
+            if not order
+            else ""
+        )
         + link("/league", "Official standings"),
     )
     tiles = ""
@@ -169,12 +179,12 @@ def standings(rows, viewer, q):
         t = teams[rid]
         rank = order.get(rid, {})
         title = (
-            (f"#{rank['rank']} · " if rank else "")
+            (f"#{rank['rank']} of {len(teams)} · " if rank else "")
             + t["name"]
             + (" · Your team" if rid == viewer else "")
         )
-        line = "No comparable rank yet"
-        changed = "No comparable change"
+        line = ""
+        changed = None
         if prior:
             diff = before[rid]["rank"] - rank["rank"]
             line = (
@@ -201,10 +211,10 @@ def standings(rows, viewer, q):
                     extra += f"<p>{group} · {note}</p>"
         points = grid(
             [(key, subtotal(t, key)) for key in ("Total", "Players", "Picks")]
-            + [("Change", changed)]
+            + ([("Change", changed)] if changed is not None else [])
         )
         share = (
-            f" · {rank['share']:.2f}% of league"
+            (" · " if line else "") + f"{rank['share']:.2f}% of league value"
             if rank.get("share") is not None
             else ""
         )

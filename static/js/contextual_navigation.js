@@ -11,7 +11,8 @@
   const tab = window.name.match(/\|dtos-trade-tab=([a-zA-Z0-9-]+)$/)?.[1] || uuid();
   if (!window.name.endsWith('|dtos-trade-tab=' + tab)) window.name += '|dtos-trade-tab=' + tab;
   const paths = new Set(['', 'teams', 'league', 'matchups', 'market', 'players', 'trades', 'picks', 'history', 'fois', 'front-offices', 'transactions', 'reports', 'settings', 'brain', 'valuation', 'commissioner', 'account', 'search']);
-  const queryKeys = new Set(['q','position','availability','sort','direction','front_office','selected','offset','limit','week','season','year','round','from_team','from_section','from_trade','from_market','market_league','matchup','asset_id','owner_roster_id','home_offer','partner_roster_id','shop_preference','league','league_id','view','tab','format','team','scope','owner','type','player','draft_pick','date_from','date_to','status','page','events_page','per_page','from_home','since','signal','investigate','action','low','high','period','team_need','bye_week']);
+  const queryKeys = new Set(['q','position','availability','sort','direction','front_office','selected','offset','limit','week','season','year','round','from_team','from_section','from_trade','from_market','market_league','matchup','asset_id','owner_roster_id','home_offer','partner_roster_id','shop_preference','league','league_id','view','tab','format','team','scope','owner','type','player','draft_pick','date_from','date_to','status','page','events_page','per_page','from_home','since','signal','sid','plan','edit','kind','other','investigate','action','low','high','period','team_need','bye_week']);
+  for (let i = 0; i < 12; i++) queryKeys.add('plan' + i);
   const sections = new Set(['#full-roster','#positional-depth','#draft-capital','#my-team-advanced','#upcoming-byes']);
   for (const section of ['roster', 'lineup', 'byes', 'picks']) sections.add('#team-' + section);
   for (const fragment of ['#bye-week-details', '#lineup-action', '#lineup-recheck', '#my-team-submitted',
@@ -45,6 +46,7 @@
   }
   function label(url) {
     const u = new URL(url, location.origin), first = u.pathname.split('/')[1];
+    if (u.pathname === '/front-offices/scenarios') return 'Scenario Planner';
     if (u.pathname === '/front-offices/planning') return 'Franchise planning';
     if (u.pathname === '/account/my-dtos') return 'My DTOS';
     if (u.pathname.startsWith('/trades/history/')) return 'Trade history';
@@ -112,7 +114,7 @@
     const active = document.activeElement;
     entry.focusId = active?.id?.slice(0,80) || '';
     entry.focusHref = active?.closest('a[href]') ? safeUrl(active.closest('a[href]').href) : null;
-    const valueFolds = document.querySelectorAll('details[data-value-fold]');
+    const valueFolds = document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details');
     if (valueFolds.length) entry.valueFolds = Array.from(valueFolds, (d,i)=>d.open ? i : -1).filter(i=>i>=0).slice(0,64);
     entry.openByeWeeks = Array.from(document.querySelectorAll('details[data-bye-week][open]'), d => d.id)
       .filter(byeWeekId).slice(0, 2);
@@ -160,7 +162,7 @@
       if (!active || !restoring) return;
       if (restoreByeOnReturn) {
         restoreByeOnReturn = false;
-        if (entry.valueFolds) document.querySelectorAll('details[data-value-fold]').forEach((d,i)=>{ d.open=entry.valueFolds.includes(i); });
+        if (entry.valueFolds) document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details').forEach((d,i)=>{ d.open=entry.valueFolds.includes(i); });
         if (entry.openByeWeeks) for (const details of document.querySelectorAll('details[data-bye-week]')) {
           details.open = entry.openByeWeeks.includes(details.id);
         }
@@ -358,4 +360,26 @@
     inspect();
   });
   inspect();
+})();
+
+// Only unsaved private edits need a leave warning. Filters and disclosure do not.
+(() => {
+  const planner = document.querySelector('[data-scenario-planner]');
+  if (!planner) return;
+  const dirty = new Set();
+  const warn = event => {
+    if (dirty.size) { event.preventDefault(); event.returnValue = true; }
+  };
+  planner.addEventListener('input', event => {
+    const form = event.target.form;
+    if (form?.method === 'post' && ['move', 'rename', 'create', 'import'].includes(form.elements.op?.value)) {
+      dirty.add(form);
+      window.addEventListener('beforeunload', warn);
+    }
+  });
+  planner.addEventListener('submit', event => {
+    if (!event.defaultPrevented && dirty.delete(event.target) && !dirty.size) {
+      window.removeEventListener('beforeunload', warn);
+    }
+  });
 })();

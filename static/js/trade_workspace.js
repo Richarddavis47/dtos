@@ -1342,6 +1342,29 @@
         button.after(node('p', 'The completed evidence cannot fit safely in this scoped comparison. Your offer remains unchanged.'));
     };
     target.append(button);
+    if (!pin && !save && workspace.csrf_token && (target.classList.contains('tw-review-actions') || target.dataset.assessmentState)) {
+      const plan = node('button', 'Add to scenario');
+      plan.type = 'button';
+      plan.onclick = () => {
+        const entry = comparisonEntry(row, context);
+        if (!entry || !entry.baseline.season || !window.DTOSOfferComparison.sameScope(entry, comparisonScope())) {
+          plan.after(node('p','Confirm this offer in the active season before importing.'));
+          return;
+        }
+        const {proposal, baseline, summary} = entry;
+        const {mode, strategy, verdict, neutral, personal, methodLabel} = summary;
+        const form = document.createElement('form');
+        form.method = 'post'; form.action = '/front-offices/scenarios';
+        const fields = {op:'offer', binding:workspace.workspace_context.binding, csrf_token:workspace.csrf_token,
+          season:baseline.season, packed:JSON.stringify({proposal,baseline,summary:{mode,strategy,verdict,neutral,personal,methodLabel},when:context?.identity?.captured_at})};
+        for (const [name,value] of Object.entries(fields)) {
+          const el = document.createElement('input');
+          el.type = 'hidden'; el.name = name; el.value = value; form.append(el);
+        }
+        document.body.append(form); form.submit();
+      };
+      target.append(plan);
+    }
   }
   function assessmentContext(row) {
     if (assessedOfferContexts.has(row)) return assessedOfferContexts.get(row);
