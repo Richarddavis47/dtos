@@ -50,7 +50,7 @@ def _generation_status(service):
 
 def _evidence_state(score):
     context = current_league_context()
-    if score is not None and earlier_assessment(score, current_source=context is None or context.fois_state == "ready"):
+    if score is not None and context is not None and context.fois_state != "ready":
         return 'retained_not_revalidated'
     return getattr(score, 'evidence_state', 'unavailable')
 
@@ -75,11 +75,11 @@ def _availability_notice(service):
 
 
 def _retained(score):
-    return _evidence_state(score) == "retained_not_revalidated"
+    return earlier_assessment(score, current_source=_evidence_state(score) != "retained_not_revalidated")
 
 
 def _grade_status(score):
-    if score.evidence_revalidated and _evidence_state(score) != 'retained_not_revalidated':
+    if not _retained(score):
         return 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
     calculated = readable_time(score.generated_at)
     if calculated == 'Time not recorded':
@@ -122,7 +122,7 @@ def _summary(score: Any) -> dict[str, Any]:
         "supported_weight": score.supported_weight,
         "evaluation_kind": score.evaluation_kind,
         "confidence_model_version": score.confidence_model_version,
-        "evidence_state": _evidence_state(score),
+        "evidence_state": "retained_not_revalidated" if _retained(score) else _evidence_state(score),
         "current_team_score": score.current_team_score,
         "management_momentum": score.management_momentum,
         **current_category_fields(score, current_source=not _retained(score)),
@@ -376,12 +376,12 @@ def create_fois_router(
             f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
             + ('<p class="muted">DTOS has not checked this grade against current evidence.</p>'
-               if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
+               if _retained(score) else '')
             + '</div>'
             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
             + source_details(_grade_evidence_html(score) + (
                 '<p>RETAINED / NOT REVALIDATED</p>'
-                if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else ''),
+                if _retained(score) else ''),
                 summary="Grade evidence")
             + f'<div>{highlights(score, _retained(score))}</div>'
             f'<a class="ds-action" href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}" data-api-profile="/api/fois/leagues/{escape(score.league_id)}/gms/{escape(score.gm_id or "")}">Open Executive Profile</a></article>'

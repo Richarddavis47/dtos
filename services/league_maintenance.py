@@ -39,6 +39,16 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
                 and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}
             )
 
+        def mark_superseded(has_saved_grade: bool) -> None:
+            runtime.lifecycle['fois_generation'] = 'superseded'
+            # A source update can mark the same context pending. This flight
+            # has ended, so the preserved grade is now the earlier result.
+            if (has_saved_grade and context is not None
+                    and runtime.canonical_context is context and context.fois_state == 'pending'
+                    and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}):
+                context.fois_state = 'retained'
+                runtime.fois_publication_revision += 1
+
         try:
             scores = await generate(data)
         except asyncio.CancelledError:
@@ -57,7 +67,7 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
                 if deferred:
                     runtime.lifecycle['fois_retry_after_monotonic'] = perf_counter() + 60
                 if not compatible():
-                    runtime.lifecycle['fois_generation'] = 'superseded'
+                    mark_superseded(retained)
                     return
                 runtime.lifecycle['fois_generation'] = 'deferred' if deferred else 'failed'
                 runtime.lifecycle['fois_error_type'] = type(exc).__name__
@@ -67,7 +77,7 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
         else:
             async with runtime.fois_publication_lock:
                 if not compatible():
-                    runtime.lifecycle['fois_generation'] = 'superseded'
+                    mark_superseded(bool(scores) or retained)
                     return
                 runtime.lifecycle['fois_generation'] = 'complete'
                 runtime.lifecycle.pop('fois_error_type', None)
