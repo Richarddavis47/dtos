@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from components import scenarios, commissioner
 from components.front_office_planning import coaching
-from components.manager_seasons import season_panel
+from components.manager_seasons import acquisition_lines, season_panel
 from services import manager_seasons, season_review, weekly_lineups, planning_activity
 from services.commissioner import _briefing
 from src.core.gm_behavioral_intelligence.diagnostics import (
@@ -162,6 +162,11 @@ class HistoricalIntelligenceTests(TestCase):
         self.assertEqual(result["waiver"]["points"], 3)
         self.assertEqual(result["free_agent"]["points"], -1)
         self.assertEqual(result["free_agent"]["appearances"], 2)
+        lines = acquisition_lines(result)
+        self.assertIn("3.00 points from 1 start.", lines)
+        self.assertIn("-1.00 points from 2 starts.", lines)
+        self.assertIn("1 scoring appearance.", acquisition_lines(result, automatic=True))
+        self.assertNotIn("1 measured additions", lines)
 
     def test_multi_asset_trade_and_subsequent_trade(self):
         data = observed_data()
@@ -226,7 +231,10 @@ class HistoricalIntelligenceTests(TestCase):
         self.assertEqual(
             manager_seasons.owner_scope(data["teams"], 2, "former"), "different"
         )
-        self.assertIn("co-managers", season_panel(data, 2, manager_id=f"{lid}:gm:new"))
+        panel = season_panel(data, 2, manager_id=f"{lid}:gm:new")
+        self.assertIn("co-managers", panel)
+        self.assertIn("1 regular-season score.", panel)
+        self.assertIn("Weekly player lists · 1 week.", panel)
         self.assertEqual(season_panel(data, 2, manager_id=f"{lid}:gm:former"), "")
         self.assertEqual(season_panel(data, 2, manager_id="other:gm:new"), "")
 

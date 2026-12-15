@@ -1,6 +1,7 @@
 """Phone-first historical trade summary and bounded evidence disclosures."""
 
 from html import escape
+from src.ui.customer_experience import counted
 from urllib.parse import quote
 import json
 from src.ui.customer_experience import readable_time
@@ -39,10 +40,10 @@ def render_production(rows, league, generation, transaction_id=''):
         period = row.get("period")
         outcome = ""
         if period:
-            outcome = (f"<p>After this trade · {period['points']:.2f} points across {period['weeks']} "
-                       "recorded regular-season weeks on this roster. Arrival, exit and later return periods are excluded.</p>")
+            outcome = (f"<p>After this trade · {period['points']:.2f} points across {counted(period['weeks'], 'recorded regular-season week')} "
+                       "on this roster. Arrival, exit and later return periods are excluded.</p>")
             if period['tracked'] == period['weeks']:
-                outcome += f"<p>Scoring lineup · {period['starter_points']:.2f} points in {period['starts']} starts.</p>"
+                outcome += f"<p>Scoring lineup · {period['starter_points']:.2f} points in {counted(period['starts'], 'start')}.</p>"
         if row.get("current_price") is not None:
             outcome += f"<p>Neutral Market today · {row['current_price']:g} points. This price is separate from the trade-time comparison.</p>"
         if outcome:

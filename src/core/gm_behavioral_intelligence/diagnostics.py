@@ -442,7 +442,7 @@ def tendencies(row):
                 f"{n} {direction}" for direction,n in firsts.items()) + "."
         styles = facts.get("package_style") or {}
         if styles.get("consolidation") or styles.get("depth expansion"):
-            line += (f" Across {sum(styles.values())} complete two-sided packages, "
+            line += (f" Across {sum(styles.values())} complete two-sided package{'s' if sum(styles.values()) != 1 else ''}, "
                      f"{styles.get('consolidation',0)} brought in fewer assets and "
                      f"{styles.get('depth expansion',0)} brought in more.")
         text.append(line)

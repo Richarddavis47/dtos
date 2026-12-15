@@ -1,6 +1,7 @@
 """Small season summaries shared by franchise history, season review and manager profiles."""
 
 from html import escape
+from src.ui.customer_experience import counted
 from urllib.parse import quote
 
 from services.manager_seasons import owner_scope, season_sample, predecessor_sample
@@ -24,12 +25,12 @@ def acquisition_lines(groups, automatic=False):
             text += ". No complete player scoring period confirmed."
         else:
             text += (
-                f" · {group['points']:.2f} points from {group['appearances']} "
-                + ("scoring appearances" if automatic else "starts")
-                + f". {group['entered']} of {group['covered']} measured additions entered the lineup."
+                f" · {group['points']:.2f} points from "
+                + counted(group['appearances'], "scoring appearance" if automatic else "start")
+                + f". {group['entered']} of {counted(group['covered'], 'measured addition')} entered the lineup."
             )
             if group["covered"] != group["periods"]:
-                text += f" Only {group['covered']} of {group['periods']} player periods could be measured."
+                text += f" Only {group['covered']} of {counted(group['periods'], 'player period')} could be measured."
             if group["leader"]:
                 text += f" Most starting points · {escape(group['leader']['name'])} ({group['leader']['starter_points']:.2f})."
         rows.append("<p>" + text + "</p>")
@@ -68,9 +69,9 @@ def season_panel(data, rid, year=None, *, manager_id=None):
     }[tenure]
     body = (
         f"<p>{note} These are franchise results.</p>"
-        f"<p>{sample['mean']:.2f} points per week across {sample['weeks']} regular-season scores. "
+        f"<p>{sample['mean']:.2f} points per week across {counted(sample['weeks'], 'regular-season score')}. "
         f"High · Week {sample['high'][0]} ({sample['high'][1]:.2f}). Low · Week {sample['low'][0]} ({sample['low'][1]:.2f}).</p>"
-        f"<p>Weekly player lists · {sample['listed']} weeks. "
+        f"<p>Weekly player lists · {counted(sample['listed'], 'week')}. "
     )
     body += (
         "Best ball selected the scoring lineup automatically."
@@ -86,7 +87,7 @@ def season_panel(data, rid, year=None, *, manager_id=None):
         for player in sample["rookies"]:
             body += (
                 f"<p>{escape(player['name'])} · {escape(player['cost'])} · {player['points']:.2f} points over "
-                f"{player['weeks']} weeks. Median for {player['peers']} other selections with those weeks · {player['median']:.2f}.</p>"
+                f"{counted(player['weeks'], 'week')}. Median for {counted(player['peers'], 'other selection')} with those weeks · {player['median']:.2f}.</p>"
             )
     if not year and manager_id and tenure == "matching":
         recorded = [
@@ -96,7 +97,7 @@ def season_panel(data, rid, year=None, *, manager_id=None):
             from services.manager_seasons import outcomes
 
             body += (
-                f"<h4>Recorded under this manager · {len(recorded)} moves</h4>"
+                f"<h4>Recorded under this manager · {counted(len(recorded), 'move')}</h4>"
                 "<p>Only trades this manager initiated, claims they made or selections credited to them are included. "
                 "These are a subset of the franchise results.</p>"
                 + acquisition_lines(outcomes(data, rid, recorded), sample["automatic"])
