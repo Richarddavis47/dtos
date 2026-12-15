@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "repository": "Richarddavis47/dtos",
+  "actor": "Richarddavis47",
+  "publisher_ref": "refs/heads/release/2336-actions-publisher",
+  "baseline": "fef4797cf6c258f432cbbe29e0bc3ba5a015dc35",
+  "source_branch": "feature/customer-intelligence-2336",
+  "version": "1.22.121",
+  "build": 2336,
+  "prior_immutable_tag": "v1.22.120",
+  "canonical_tests": 4895,
+  "canonical_entries": 953,
+  "local_canonical_entries": 949,
+  "product_tests": 1106,
+  "python_version": "3.14.3",
+  "capital_tests": 14,
+  "market_roster_tests": 21,
+  "recovery_file": ".github/release-plans/2336-recovery.zip",
+  "prior_evidence_file": ".github/release-plans/2336-prior.zip",
+  "prior_runs": [],
+  "prior_jobs": [],
+  "finalized": true,
+  "roster_source_scope_tests": 20,
+  "franchise_progress_tests": 16,
+  "acquisition_tests": 20,
+  "fixture_isolation_tests": 10,
+  "customer_experience_test_ids": [
+    "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_backup_points_translation_preserves_qualification",
+    "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_duplicate_player_notes_keep_zero_and_distinct_risks",
+    "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_repeated_brief_explanation_does_not_erase_a_distinct_risk",
+    "test_customer_experience_journeys.CustomerExperienceJourneyTests.test_authenticated_product_navigation_and_league_switching",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_conflicting_playoff_outcomes_do_not_turn_into_supported_winner",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_current_and_historical_pick_rights_are_distinct_without_duplicate_missing_labels",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_existing_season_page_has_readable_draft_and_playoffs_not_primary_json",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_franchise_coverage_keeps_partial_state_and_activity_but_collapses_week_inventory",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_missing_draft_and_bracket_do_not_become_complete_empty_or_reconstructed",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_pick_actions_require_exact_future_native_right_and_matching_owner",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_raw_draft_user_and_legacy_alias_are_not_presented_as_franchise_origin",
+    "test_customer_history_presentation.CustomerHistoryPresentationTests.test_readable_quote_clock_retains_precise_original_in_source_details",
+    "test_customer_home_team.CustomerHomeFailureBrowserTests.test_capacity_deferral_and_failure_preserve_prior_results_without_false_completion",
+    "test_customer_home_team.CustomerHomeTeamHTTPTests.test_directory_omits_unimplemented_forecasts_but_keeps_prepared_weekly_comparison",
+    "test_customer_home_team.CustomerHomeTeamHTTPTests.test_home_manager_grades_stay_secondary_and_retained_status_is_exact",
+    "test_customer_home_team.CustomerHomeTeamHTTPTests.test_normal_my_team_keeps_supported_comparison_without_internal_market_labels",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_depth_claim_and_uncertainty_are_short_with_original_details_retained",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_depth_missing_totals_are_summarized_once_and_zero_and_negative_stay_visible",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_empty_home_does_not_turn_missing_rosters_into_weakness",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_existing_normalized_transaction_clock_is_not_lost",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_owned_exact_picks_zero_missing_and_unknown_origin",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_roster_coverage_consolidates_unknowns_but_keeps_known_risks_and_scores",
+    "test_customer_home_team.CustomerTeamPresentationTests.test_unknown_pick_range_sentinels_do_not_create_forecast_claims",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_exact_source_zero_and_negative_remain_unmodified",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_market_exposes_supported_value_and_actuals_before_model_details",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_missing_model_stays_explicit_in_optional_evidence",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_partial_and_failed_refresh_keep_material_qualification_visible",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_player_leads_with_results_and_actions_not_forecast_placeholders",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_reading_disclosures_changes_no_source_or_state",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_selected_market_explains_the_specific_source_gap_not_generic_missing",
+    "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_selected_market_keeps_source_availability_beside_supported_zero",
+    "test_customer_presentation_standard.CustomerPresentationStandardTests.test_account_and_primary_navigation_keep_existing_boundaries",
+    "test_customer_presentation_standard.CustomerPresentationStandardTests.test_aware_clocks_use_explicit_utc_without_changing_exact_source",
+    "test_customer_presentation_standard.CustomerPresentationStandardTests.test_date_only_naive_unknown_clocks_do_not_gain_precision",
+    "test_customer_presentation_standard.CustomerPresentationStandardTests.test_disclosures_are_closed_and_source_text_is_not_reinterpreted",
+    "test_customer_presentation_standard.CustomerPresentationStandardTests.test_translation_preserves_specific_missing_and_unrelated_facts",
+    "test_customer_presentation_standard.SharedRecommendationCopyTests.test_primary_copy_is_plain_with_original_model_record_on_demand",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_account_routes_use_account_language_without_claiming_control_verification",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_commissioner_keeps_zero_and_moves_unsupported_assessments_out_of_default_cards",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_custom_editor_keeps_exact_method_contract_and_does_not_write_on_open",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_fois_pending_missing_and_retained_remain_distinct_without_regrading",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_missing_outlook_is_not_a_franchise_classification_and_original_is_retained",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_recorded_pick_headline_does_not_claim_inventory_completeness",
+    "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_profile_explains_missing_partner_fit_without_recalculation",
+    "test_customer_trade_experience.CustomerTradeJourneyTests.test_compact_offer_review_compare_and_back_keeps_original_work",
+    "test_customer_trade_experience.CustomerTradeJourneyTests.test_optional_custom_pricing_stays_collapsed_until_selected_or_opened",
+    "test_customer_trade_experience.CustomerTradeJourneyTests.test_retained_pick_label_does_not_follow_today_franchise_rename",
+    "test_customer_trade_experience.CustomerTradePresentationTests.test_current_effects_and_principal_risk_lead_without_mutating_results",
+    "test_customer_trade_experience.CustomerTradePresentationTests.test_missing_def_remains_incomplete_in_rendered_lineups"
+  ],
+  "baseline_tree": "80d32b047c52316c9829263dd29a80b98c54004c",
+  "baseline_snapshot_aliases": [
+    {
+      "commit": "6aebc924b515e0ff90090101f1d9ca11ca54b40d",
+      "tree": "80d32b047c52316c9829263dd29a80b98c54004c",
+      "pr": 424
+    }
+  ],
+  "template_scope": "Final exact-source local/hosted original receipts. GitHub hosted guarded prepare and publish must still pass.",
+  "source_health_test_ids": [
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_concurrent_new_publication_wins_over_old_recovery",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_failed_unavailable_and_malformed_are_not_empty_or_data_loss_and_cool_down",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_foreign_source_identity_is_never_authority_to_recover",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_legacy_missing_week_zero_recovers_only_zero_and_preserves_unknown_old_clocks",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_only_missing_buckets_are_requested_and_valid_zero_empty_is_not_missing",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_ordinary_cache_reads_and_warm_metadata_do_not_call_source_or_decode_again",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_rendered_history_updates_coverage_and_keeps_supporting_events",
+    "test_history_period_recovery.HistoryPeriodRecoveryTests.test_source_bounds_and_refresh_failure_preserve_original_archive",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_aging_and_failed_refresh_preserve_value_and_original_clocks",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_capability_without_context_has_unknown_coverage_and_no_invented_clock",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_default_and_connected_restore_report_same_native_result_coverage",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_foreign_league_season_scoring_and_generation_are_not_admitted",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_one_supported_player_never_marks_another_player_or_catalog_complete",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_partial_native_scores_and_auxiliary_usage_remain_independent",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_prepared_projection_and_actuals_do_not_claim_disabled_or_waiting",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_rendered_api_uses_same_scoped_health_without_refresh_or_mutation",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_rendered_dossier_preserves_supported_actual_results",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence",
+    "test_scoped_source_health.ScopedSourceHealthTests.test_zero_negative_missing_and_placeholder_only_projection_remain_distinct"
+  ],
+  "branch": "feature/customer-intelligence-2336",
+  "expected_test_count": 4895,
+  "candidate": "607f71aaadb0c0d765ceb17c0ad68a3562f27f6c",
+  "tree": "25033e45776c3fb6ece39b3c48f6b37c14735ffa",
+  "pr": 425,
+  "previous_release_build": 2335,
+  "baseline_commit": "fef4797cf6c258f432cbbe29e0bc3ba5a015dc35",
+  "baseline_version": "v1.22.120",
+  "baseline_build": 2335,
+  "recovery_sha256": "82029d0cbf1441c376b43ed00de31f0cb686a8f43c0c43151b0a714f883ccf52",
+  "recovery_parts": [
+    {
+      "path": ".github/release-plans/2336-recovery-001.part",
+      "bytes": 67108864,
+      "sha256": "58e2b464d28803ac220b71b0625745cba8b214d7f51aa01e63b05addb48ec621"
+    },
+    {
+      "path": ".github/release-plans/2336-recovery-002.part",
+      "bytes": 67108864,
+      "sha256": "6f4030c594601aab95384a426265091d00a87034e2577751747905817b04a174"
+    },
+    {
+      "path": ".github/release-plans/2336-recovery-003.part",
+      "bytes": 67108864,
+      "sha256": "b4ab705911542a88b755a62eade24495a9a33f90ef19ad2d699f3a1387df4608"
+    },
+    {
+      "path": ".github/release-plans/2336-recovery-004.part",
+      "bytes": 5243683,
+      "sha256": "64b1f194473707e3dde7f63edc2f4e91e010cd078fcb23f223e5321bcc1bcb6e"
+    }
+  ],
+  "prior_evidence_sha256": "f8ae5ad8d8bf46443de2abbd198b8cb1302eb725c3afa9d480adfa85210da478",
+  "prior_evidence_parts": [
+    {
+      "path": ".github/release-plans/2336-prior-001.part",
+      "bytes": 8704335,
+      "sha256": "f8ae5ad8d8bf46443de2abbd198b8cb1302eb725c3afa9d480adfa85210da478"
+    }
+  ],
+  "draft_id": 482647629,
+  "runs": [
+    {
+      "name": "Canonical release recovery",
+      "path": ".github/workflows/canonical-release-recovery.yml",
+      "jobs": [
+        "canonical-release"
+      ],
+      "id": 49430620809
+    },
+    {
+      "name": "Product browser journeys",
+      "path": ".github/workflows/product-browser.yml",
+      "jobs": [
+        "product-browser",
+        "my-team-browser",
+        "beginner-navigation",
+        "public-welcome-browser",
+        "historical-trade-timeline",
+        "projection-display-cross-version",
+        "resident-refresh-memory"
+      ],
+      "id": 49430624019
+    },
+    {
+      "name": "Validation tooling",
+      "path": ".github/workflows/validation-tooling.yml",
+      "jobs": [
+        "tooling (ubuntu-24.04)",
+        "tooling (windows-latest)"
+      ],
+      "id": 49430620824
+    },
+    {
+      "name": "Linux Asset Market lifecycle",
+      "path": ".github/workflows/linux-market-lifecycle.yml",
+      "jobs": [
+        "cgroup-lifecycle (ordinary)",
+        "cgroup-lifecycle (archive-warmed)",
+        "cgroup-lifecycle (combined-read)"
+      ],
+      "id": 49430620400
+    }
+  ],
+  "prior_attempts": [
+    {
+      "id": 49405583276,
+      "attempt": 1
+    },
+    {
+      "id": 49405583725,
+      "attempt": 1
+    },
+    {
+      "id": 49414350232,
+      "attempt": 1
+    },
+    {
+      "id": 49414350432,
+      "attempt": 1
+    },
+    {
+      "id": 49419467051,
+      "attempt": 1
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16835306324,
+      "name": "canonical-release-2g-python314",
+      "run": 49430620809,
+      "file": "canonical-original.zip",
+      "bytes": 101005620,
+      "sha256": "440940449a323905ec7aaec7d9e4b1b3880726e9cb556a4f24dc69038357c4aa"
+    },
+    {
+      "id": 16830312369,
+      "name": "current-season-history-browser",
+      "run": 49430624019,
+      "file": "current-history-original.zip",
+      "bytes": 876177,
+      "sha256": "f64335039ff7a3a8b0db291329ad9090fb32cb9bbddc04b56117c387fbea13f7"
+    },
+    {
+      "id": 16830576966,
+      "name": "history-followthrough-browser",
+      "run": 49430624019,
+      "file": "history-followthrough-original.zip",
+      "bytes": 1363450,
+      "sha256": "e2e4e1301d4d2a970f84f20c6a6f83457875baeaad731231c5b682b98512ae0f"
+    },
+    {
+      "id": 16829963705,
+      "name": "market-history-coverage-browser",
+      "run": 49430624019,
+      "file": "market-history-coverage-original.zip",
+      "bytes": 1482858,
+      "sha256": "20350eeb5a0aab303890853c8b51613c983a9b48a2b6776ba9e531e2debf0f92"
+    },
+    {
+      "id": 16830377282,
+      "name": "current-production-coverage-browser",
+      "run": 49430624019,
+      "file": "current-production-coverage-original.zip",
+      "bytes": 3047168,
+      "sha256": "927661d7a66c2b3d64fabedd83189a979af029f506344ee8fa4bfc1fc867e60a"
+    },
+    {
+      "id": 16829314932,
+      "name": "trade-resource-2g",
+      "run": 49430624019,
+      "file": "trade-resource-original.zip",
+      "bytes": 51334617,
+      "sha256": "427948a238a562f122807d757807c4bdf3163b1c806df7826075844e026b3528"
+    },
+    {
+      "id": 16830327558,
+      "name": "league-entry-2g",
+      "run": 49430624019,
+      "file": "league-entry-original.zip",
+      "bytes": 12560,
+      "sha256": "44a4d8fe60cc1159314fd5743d2590e604ebfe6538f347135e8e6ad856823b20"
+    },
+    {
+      "id": 16830412341,
+      "name": "restoration-unused-2g",
+      "run": 49430624019,
+      "file": "restoration-unused-original.zip",
+      "bytes": 7341250,
+      "sha256": "ecb1934261cb7641e72d97b46ed246135d1a731ba4d4b21ddb7083f81abfd7ca"
+    },
+    {
+      "id": 16831210455,
+      "name": "actuals-restoration-2g",
+      "run": 49430624019,
+      "file": "actuals-restoration-original.zip",
+      "bytes": 7341559,
+      "sha256": "5323d0fc4ce530875327452e53243be7b69903a9441888339f793ba663929317"
+    },
+    {
+      "id": 16828888383,
+      "name": "restoration-preflight-2g",
+      "run": 49430624019,
+      "file": "preflight-original.zip",
+      "bytes": 3736,
+      "sha256": "306028fe45d3839cc56b4b81e62612dd1b739773634ff2514c6824d861eac62f"
+    },
+    {
+      "id": 16828457212,
+      "name": "resident-refresh-ownership-2g",
+      "run": 49430624019,
+      "file": "resident-refresh-original.zip",
+      "bytes": 5707,
+      "sha256": "12a467d3d52a59c424109f8ec9cce55b3d4a7d874f20ee7efe58b2506dc8b02c"
+    },
+    {
+      "id": 16827979877,
+      "name": "linux-market-lifecycle-ordinary-summary",
+      "run": 49430620400,
+      "file": "lifecycle-ordinary.zip",
+      "bytes": 12954,
+      "sha256": "0e1c9057601e28c6159009338440cb5cebbaac1612eb2455b382702f75aa4785"
+    },
+    {
+      "id": 16829865026,
+      "name": "linux-market-lifecycle-archive-warmed-summary",
+      "run": 49430620400,
+      "file": "lifecycle-archive-warmed.zip",
+      "bytes": 13463,
+      "sha256": "7f57f4f3b8cfb579ddddc8afb5bf3da8b7f760c0731ffaa2bc6378e52be7eccf"
+    },
+    {
+      "id": 16828327366,
+      "name": "linux-market-lifecycle-combined-read-summary",
+      "run": 49430620400,
+      "file": "lifecycle-combined-read.zip",
+      "bytes": 15527,
+      "sha256": "b8fbb156ef2652cbe8cbd74ec3bbd63b753193ff580204fb541bd6b94d9ea737"
+    },
+    {
+      "id": 16829063386,
+      "name": "public-welcome-security-browser",
+      "run": 49430624019,
+      "file": "public-welcome-security.zip",
+      "bytes": 60096685,
+      "sha256": "bf31d80770ceb623e84913f0c3c8c623c634e9acf730aaadf58d06130216119c"
+    }
+  ]
+}
