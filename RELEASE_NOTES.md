@@ -3,6 +3,8 @@
 - Open a manager profile from Manager Grades to review trading, drafting, waivers, lineups, assets and competitive results. Compare recent finishes with the longer record.
 - See matching peer grades and samples. Peer ranks share ties and require comparable seasons and decisions. Earlier assessments keep their original grades.
 - Follow franchise additions and the latest regular-season lineup through a league renewal. Weekly alternatives use confirmed eligibility and remain separate from personal grades.
+- Compare managers by area and recorded period. Review original trade prices separately from later results, player starts and returned assets. See the effect of value changes and completed roster moves.
+- Keep the week shown in Weekly Coaching aligned with the report after Back, Forward and a change of league or season.
 
 ## v1.22.122 / build 2337 — Weekly lineups and franchise track records
 

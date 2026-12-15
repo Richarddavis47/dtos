@@ -44,7 +44,7 @@ def outcomes(data, rid, moves):
     return result
 
 
-def season_sample(data, rid, *, historical=False):
+def season_sample(data, rid, *, historical=False, activity=None):
     """Report observed results without running a projection or lineup search."""
     from services.season_performance import season_performance
     from services.planning_activity import acquisitions
@@ -102,7 +102,7 @@ def season_sample(data, rid, *, historical=False):
             }
     if not weekly:
         return {}
-    moves = acquisitions(data, rid, {"rostered": pool})
+    moves = acquisitions(data, rid, {"rostered": pool}, prepared=activity)
     return dict(
         season=league["season"],
         weeks=len(weekly),
@@ -269,6 +269,8 @@ def rookie_rounds(data, rows, moves):
                 if pid in ids:
                     seen[pid] = None if pid in seen else source_player_actual(side, pid)
         points[week] = seen
+    positions = {str(p["player_id"]): str((p.get("metadata") or {}).get("position") or "").upper()
+                 for p in selections if p.get("player_id")}
     result = []
     for move in rookies:
         player = move["players"][0]
@@ -288,11 +290,17 @@ def rookie_rounds(data, rows, moves):
             if all(points[w].get(pid) is not None for w in weeks)
         ]
         if peers:
+            position = positions.get(player["id"])
+            matched = [sum(points[w][pid] for w in weeks)
+                for pid in peer_ids - {player["id"]} if position and positions.get(pid)==position
+                and all(points[w].get(pid) is not None for w in weeks)]
             result.append(
                 dict(
                     name=player["name"],
                     cost=move["cost"],
                     weeks=len(weeks),
+                    position=position, position_n=len(matched),
+                    position_median=median(matched) if matched else None,
                     peers=len(peers),
                     points=sum(points[w][player["id"]] for w in weeks),
                     median=median(peers),

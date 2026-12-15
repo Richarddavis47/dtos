@@ -10,6 +10,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse
 from starlette.responses import JSONResponse
 
+from urllib.parse import urlencode
+from components.manager_findings import peer_view
 from services import manager_report
 from components.manager_report import card as report_card, highlights
 from app_metadata import BUILD_NUMBER, VERSION, deployment_metadata
@@ -443,7 +445,7 @@ def create_fois_router(
         )
 
     @router.get("/fois", response_class=HTMLResponse)
-    def fois_page(league_id: str = Query(default="")) -> HTMLResponse:
+    def fois_page(league_id: str = Query(default=""), area: str = "", period: str = "history") -> HTMLResponse:
         account = current_account()
         if account is not None and account.membership is not None:
             # Missing/warming data must not activate the single-persisted-league
@@ -459,14 +461,23 @@ def create_fois_router(
         context = current_league_context()
         generation = str((status_value.get("last_run") or "persisted-cold", status_value.get('state'),
                           status_value.get('evidence_state'), context.fois_state if context else None))
+        selected = league_id.strip() or str((data.get("league") or {}).get("league_id") or "")
+        if area and selected:
+            roster = getattr(getattr(account, "membership", None), "roster_id", None)
+            content = _availability_notice(service) + peer_view(
+                data, league_scores(selected), _retained, selected, area, period, roster)
+            return page("Compare managers", content) if page else HTMLResponse(content)
         body = cached_fois_page(league_id, data, generation)
+        if selected:
+            target = escape(urlencode(dict(league_id=selected, area="overall")))
+            body = f'<a class="ds-action" href="/fois?{target}">Compare managers</a>'.encode() + body
         body = _availability_notice(service).encode() + body
         # Only league evidence is shared; account/session chrome is request-local.
         return page("Front Office Intelligence System", body.decode("utf-8")) if page else HTMLResponse(body)
 
     @router.get("/fois/gms/{gm_id}", response_class=HTMLResponse)
     @diagnosed('fois_profile', activate=True, memory=True)
-    async def gm_profile_page(gm_id: str, league_id: str = Query(default="")) -> HTMLResponse:
+    async def gm_profile_page(gm_id: str, league_id: str = Query(default=""), area: str = "", period: str = "history") -> HTMLResponse:
         with span('fois_profile_context'):
             data = require_data()
             selected_league = league_id.strip() or str((data.get("league") or {}).get("league_id") or "")
@@ -539,7 +550,7 @@ def create_fois_router(
             team = manager_report.current_team(data, score)
             current_profile = scoped_evidence(data, "gm_behavioral_intelligence").rows.get(roster_id) if team else None
             profile = current_profile or score.gm_behavioral_profile or {}
-            behavioral_html = '<p>Supported behavioral evidence unavailable. Current holdings do not establish trading preferences.</p>'
+            behavioral_html = '<p>A trading pattern needs completed deals linked to this manager. Current holdings do not establish trading preferences.</p>'
             if profile and not current_profile:
                 behavioral_html = '<p>Retained manager observations · NOT REVALIDATED against current ownership or sources.</p>'
             with span('fois_profile_behavior'):
@@ -556,6 +567,9 @@ def create_fois_router(
                                              for reference in dimension.get("evidence_references") or ())
                         counts = "; ".join(f'{str(key).replace("_", " ")}: {value}'
                                            for key, value in (dimension.get("supporting_counts") or {}).items())
+                        if dimension.get("key") == "bilateral_relationships":
+                            counts = "Trades by partner · " + ", ".join(map(str, sorted(
+                                (dimension.get("supporting_counts") or {}).values(), reverse=True)))
                         assets = "; ".join(f'{str(key).replace("_", " ")}: {value}'
                                            for key, value in (dimension.get("supporting_asset_counts") or {}).items())
                         rows.append(f'<details class="fois-behavior"><summary>{escape(str(dimension.get("key") or "").replace("_", " ").title())} · {escape(str(dimension.get("confidence") or "low"))} evidence confidence</summary>'
@@ -574,14 +588,18 @@ def create_fois_router(
                     summary="About this grade")
             current = manager_report.current_results(data, team)
             report = report_card(data, score, peers, current, retained)
-            body = f'''<a class="back" href="/fois?league_id={escape(selected_league)}">← GM Leaderboard</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
+            query = dict(league_id=selected_league)
+            if area:
+                query.update(area=area, period=period)
+            back = "Compare managers" if area else "GM Leaderboard"
+            body = f'''<a class="back" href="/fois?{escape(urlencode(query))}">← {back}</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
     <p>{escape(_grade_status(score))}</p>{preservation}
     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
     {report}<section class="card"><h3>Executive Summary</h3><p>{escape(plain_reason(score.executive_summary))}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
     {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{evidence_details}'''
             from components.manager_seasons import season_panel
             outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id, sample=current["sample"])
-                             if current else "")
+                             if current.get("sample") else "")
             body = (availability_html + '<style>.manager-report summary{min-height:44px;cursor:pointer;padding-block:10px}.manager-report summary:focus-visible{outline:2px solid var(--accent)}.manager-report{overflow-wrap:anywhere}.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
                     + '<div class="fois-profile">' + body
                     + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'

@@ -61,7 +61,7 @@ def week_navigation(calendar: dict, selected: int, overview: list | None = None)
     return ('<link rel="stylesheet" href="/static/css/matchups.css">'
             '<nav class="season-week-nav" aria-label="Matchup week navigation">'
             + "".join(links) + '<form action="/matchups" method="get">'
-            f'<label for="matchup-week">Week</label><select id="matchup-week" name="week">{options}</select>'
+            f'<label for="matchup-week">Week</label><select id="matchup-week" name="week" data-report-period autocomplete="off">{options}</select>'
             '<button type="submit">Go to week</button></form></nav>'
             f'<details class="season-overview"><summary>Season schedule · browse a week</summary><div>{week_links}</div><ul>{schedule}</ul></details>')
 

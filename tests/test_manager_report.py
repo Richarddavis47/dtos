@@ -172,6 +172,16 @@ class ManagerReportTests(TestCase):
         self.assertIn("Drafting · 1 decision", html)
         self.assertIn("Waivers and free agency · 2 decisions", html)
         self.assertIn("Current direction needs matching", html)
+        from services.manager_comparison import board
+
+        for key, expected in (
+            ("drafting_talent_evaluation", "No matching draft-time slot prices"),
+            ("waivers_transactions", "0 across 1 bid"),
+        ):
+            _, period, _, rows = board({}, [score], lambda _: False, key, "2025")
+            self.assertEqual(period, "2025")
+            self.assertIn(expected, rows[0][1]["note"])
+            self.assertNotIn("rank", rows[0][1])
 
     def test_profile_route_reuses_one_season_and_no_generation(self):
         data, team, score = self.fixture()
@@ -241,3 +251,285 @@ class ManagerReportTests(TestCase):
                 control.press("Enter")
 
         browser.FOISTrustBrowserTests().inspect(pages, check)
+
+    def test_at_trade_price_basis_maturity_and_duplicate_rejection(self):
+        from src.core.fois.manager_history import season_decisions
+
+        t = TradeFact(
+            "t",
+            2024,
+            None,
+            process_score=75,
+            occurred_at="2024-09-15T00:00:00Z",
+            outcome_score=75,
+            outcome_classification="positive_outcome",
+            outcome_maturity="mature",
+            incoming_asset_ids=("PICK-2026-R1-ORIG8",),
+            incoming_asset_types=("pick",),
+            outgoing_asset_types=("player",),
+            market_comparable=True,
+            market_coverage_ratio=1,
+            known_outgoing_value=80,
+            known_incoming_value=100,
+        )
+        unpriced = replace(
+            t, transaction_id="b", market_coverage_ratio=0.9, outcome_maturity="partial"
+        )
+        zero = replace(
+            t, transaction_id="c", known_outgoing_value=0, outcome_maturity=None
+        )
+        other = replace(
+            t,
+            transaction_id="d",
+            known_incoming_value=40,
+            outcome_classification="negative_outcome",
+        )
+        summary = season_decisions([t, unpriced, zero, other])[0]
+        self.assertEqual(summary["counts"]["trades"], 4)
+        self.assertEqual(summary["counts"]["priced"], 3)
+        self.assertEqual(summary["counts"]["first_in"], 4)
+        self.assertEqual(summary["counts"]["favorable"], 1)
+        self.assertEqual(summary["counts"]["unfavorable"], 1)
+        self.assertEqual(summary["n"], 2)
+        self.assertEqual(summary["average"], -12.5)  # (+25 - 50) / 2
+        self.assertFalse(season_decisions([t, t]))
+        from src.core.fois.manager_history import scouting
+        from src.core.gm_behavioral_intelligence import GM_BEHAVIOR_METHOD_VERSION
+
+        profile = dict(
+            method_version=GM_BEHAVIOR_METHOD_VERSION,
+            dimensions=[
+                dict(key="draft_capital", supporting_asset_counts=dict(acquire_pick=4)),
+                dict(key="package_style", supporting_counts=dict(consolidation=2)),
+            ],
+        )
+        self.assertIn("Picks acquired · 4", scouting(profile))
+        self.assertIn("Trades for fewer assets · 2", scouting(profile))
+        self.assertFalse(scouting(dict(profile, method_version="prior")))
+
+    def test_actual_surrendered_starts_follow_the_other_team_until_next_exit(self):
+        from services import manager_outcomes as outcomes, planning_activity
+        from components.manager_findings import packages
+
+        data = history.observed_data()
+        data["season_transactions"] = {
+            "1": [history.completed()],
+            "3": [
+                history.completed(
+                    "later", adds={"p": 1, "q": 2}, drops={"p": 2, "q": 1}
+                )
+            ],
+        }
+        data["season_matchups"] = dict(
+            weeks={
+                str(w): dict(
+                    availability="available",
+                    rows=[
+                        dict(
+                            roster_id=2,
+                            players=["p"],
+                            starters=["p"],
+                            players_points={"p": v},
+                        ),
+                        dict(
+                            roster_id=1,
+                            players=["q"],
+                            starters=["q"],
+                            players_points={"q": 12},
+                        ),
+                    ],
+                )
+                for w, v in [(1, 999), (2, -3), (3, 88), (4, 100)]
+            }
+        )
+        activity = planning_activity.events(data)
+        moves = planning_activity.acquisitions(
+            data, 1, dict(rostered={2: {"q": (12, True)}}), prepared=activity
+        )
+        weekly = dict(
+            weekly=[],
+            weeks=[dict(week=w) for w in range(1, 5)],
+            slots={},
+            expected_weeks=[1, 2, 3, 4],
+        )
+        result = outcomes.movement_study(
+            data, dict(roster_id=1), dict(moves=moves), activity, weekly, {}
+        )
+        trade = next(r for r in result["decisions"] if r["move"]["source"] == "one")
+        self.assertEqual(
+            trade["sent"][0][1], dict(points=-3, starts=1, lineup=-3, weeks=1)
+        )
+        html = packages(result, ("trade",))
+        self.assertIn("12.00 starting points", html)
+        self.assertIn("-3.00 starting points for the recipient", html)
+        self.assertIn("whole package", html)
+
+    def test_draft_receipt_owner_slot_and_co_manager(self):
+        from services.manager_outcomes import receipt
+
+        data = history.observed_data()
+        data["teams"][1].update(team_name="Original")
+        data["drafts"] = [
+            dict(
+                draft_id="d",
+                type="linear",
+                league_id="league-a",
+                season="2026",
+                slot_to_roster_id={"1": 2},
+            )
+        ]
+        pick = dict(pick_no=1, draft_slot=1, draft_id="d", roster_id=1, round=1)
+        move = dict(selection=pick, draft="d", actor="A")
+        team = dict(owner_id="A")
+        self.assertEqual(
+            receipt(data, team, move),
+            dict(original="Original", credited=True, number=1),
+        )
+        for other in [dict(owner_id="B"), dict(owner_id="A", co_owners=["B"])]:
+            self.assertFalse(receipt(data, other, move)["credited"])
+        data["drafts"][0]["season"] = "2025"
+        self.assertIsNone(receipt(data, team, move))
+
+    def test_market_coverage_recovery_and_same_owner_reconciliation(self):
+        from tests import test_franchise_value as value
+        from services.manager_outcomes import market_pair, wealth
+        from components.manager_findings import assets
+
+        f = value.ValueEvidence()
+        f.setUp()
+        self.addCleanup(f.doCleanups)
+        data = value.fixture()
+        team = data["teams"][0]
+        for i, price in enumerate((None, 100, 121)):
+            s = value.capture(data, i, {"1a": price})
+            value.store.record(s, f.db)
+            data["value_observed_at"] = s["at"]
+            pair = market_pair(data, f.db)
+            result = wealth(data, team, pair)
+            if i == 1:
+                self.assertNotIn("movement", result)
+        self.assertEqual(len(pair), 2)
+        self.assertEqual(result["total"], 171)
+        self.assertAlmostEqual(result["standing"]["share"], 17100 / 1521)
+        self.assertIn("Held players +21", assets(dict(portfolio=result)))
+        team["owner_id"] = "new owner"
+        self.assertNotIn("total", wealth(data, team, pair))
+        data["market_data"] = {"generation": "different"}
+        self.assertFalse(market_pair(data, f.db))
+
+    def test_requested_history_period_comparison_and_back(self):
+        data, team, score = self.fixture()
+        f = profiles.FOISPresentationTests()
+        f.setUp()
+        self.addCleanup(f.tearDown)
+        f.data = data
+        for i, s in enumerate((score, grade("B", league=score.league_id, rid=10))):
+            f.repository.save(s, str(i))
+        with f._client() as client:
+            area = "area=results&period=recent"
+            html = client.get("/fois?" + area).text
+            self.assertIn("Average finish · 4.00", html)
+            self.assertEqual(html.count("#1 of 2"), 2)
+            self.assertIn("area=results&amp;period=recent", html)
+            self.assertIn(
+                "← Compare managers", client.get("/fois/gms/root:gm:A?" + area).text
+            )
+            current = client.get("/fois?area=lineup&period=current").text
+            self.assertIn("12.00 recorded points", current)
+            self.assertIn("1 of 11", current)
+            self.assertNotIn("#1 of 2", current)
+            self.assertIn(
+                "3 recorded",
+                client.get("/fois?area=trading_asset_management&period=2025").text,
+            )
+
+    def test_coaching_week_back_forward_explicit_and_changed_calendar(self):
+        from playwright.sync_api import sync_playwright
+        from tools.validation.browser_runtime import launch_chromium
+        from tests.test_season_performance import fixture, season_calendar
+        from components.front_office_planning import coaching
+        from urllib.parse import urlsplit, parse_qsl
+
+        d = fixture()
+        league = d["league"]
+        league["status"] = "complete"
+        league["settings"].update(leg=14, last_scored_leg=14, playoff_week_start=14)
+        archive = d["season_matchups"]
+        archive["calendar_reference"] = season_calendar(league)["reference"]
+        archive["brackets"] = {"winners_bracket": [dict(m=1, r=1, t1=1, t2=2)]}
+        for w in [13, 14]:
+            archive["weeks"][str(w)] = dict(
+                availability="available",
+                rows=[
+                    dict(roster_id=r, points=p, matchup_id=1)
+                    for r, p in enumerate((19, -8) if w == 14 else (10, 3), 1)
+                ],
+            )
+        ctx = dict(rid=1, teams={1: dict(team_name="A"), 2: dict(team_name="B")})
+        script = Path("static/js/contextual_navigation.js").read_text()
+        active = [d]
+
+        def serve(route):
+            url = urlsplit(route.request.url)
+            if url.path == "/ui.js":
+                return route.fulfill(content_type="text/javascript", body=script)
+            report = coaching(active[0], ctx, dict(parse_qsl(url.query)))
+            route.fulfill(
+                content_type="text/html",
+                body='<script src="/ui.js" defer></script>'
+                + report
+                + '<a href="/away">Leave</a>',
+            )
+
+        with sync_playwright() as pw:
+            browser = launch_chromium(pw, headless=True)
+            try:
+                p = browser.new_page()
+                p.route("**/*", serve)
+                sel = p.locator('select[name="week"]')
+
+                def check(n):
+                    p.wait_for_function(
+                        'v=>document.querySelector("select[name=week]")?.value===v',
+                        arg=n,
+                        timeout=3000,
+                    )
+                    self.assertEqual(
+                        sel.evaluate("e=>e.selectedOptions[0].defaultSelected"), True
+                    )
+
+                p.goto("http://fixture/weekly")
+                check("14")
+                sel.select_option("13")
+                self.assertEqual(sel.input_value(), "13")
+                p.get_by_text("Leave", exact=True).click()
+                p.go_back()
+                check("14")
+                self.assertIn("19.00", p.inner_text("body"))
+                p.go_forward()
+                check("14")
+                sel.select_option("13")
+                p.get_by_role("button", name="Show report").click()
+                check("13")
+                p.reload()
+                check("13")
+                active[0] = fixture()
+                active[0]["league"]["league_id"] = active[0]["season_matchups"][
+                    "league_id"
+                ] = "B"
+                active[0]["league"]["season"] = active[0]["season_matchups"][
+                    "season"
+                ] = "2025"
+                active[0]["season_matchups"]["calendar_reference"] = season_calendar(
+                    active[0]["league"]
+                )["reference"]
+                p.reload()
+                check("")
+                p.goto("http://fixture/other")
+                check("4")
+                p.go_back()
+                check("")
+                p.go_forward()
+                check("4")
+            finally:
+                browser.close()

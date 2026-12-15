@@ -1781,7 +1781,9 @@
         detail.querySelector('summary').append(document.createTextNode(' · About this trade partner'));
         detail.append(node('p', partnerHistory.track_record));
       }
-      if (partnerHistory.manager_observations) detail.append(node('p', partnerHistory.manager_observations));
+      if (partnerHistory.manager_observations) {
+        detail.append(node('h4', 'About this manager'), node('p', partnerHistory.manager_observations));
+      }
       if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
       detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));
       if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));

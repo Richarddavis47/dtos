@@ -54,7 +54,7 @@ def _completed_trade_observations(view):
         options += ''.join('<option value="' + str(year) + '"' + (' selected' if year == view.get('selected_season') else '') + '>' + str(year) + '</option>' for year in view['available_seasons'])
         if view.get('selected_season') and view['selected_season'] not in view['available_seasons']:
             options += '<option selected value="' + str(view['selected_season']) + '">' + str(view['selected_season']) + ' · not retained</option>'
-        heading += '<form method="get" action="/history/team/' + quote(view['franchise_id'], safe=':') + '"><label for="fh-season">Source season</label><select id="fh-season" name="season">' + options + '</select><button type="submit">Show period</button></form>'
+        heading += '<form method="get" action="/history/team/' + quote(view['franchise_id'], safe=':') + '"><label for="fh-season">Source season</label><select id="fh-season" name="season" data-report-period autocomplete="off">' + options + '</select><button type="submit">Show period</button></form>'
     if count is None:
         excluded = ('<p>' + str(row['unattributed_source_trades']) + ' source-season trades are excluded because franchise continuity or identity is unconfirmed.</p>') if row.get('unattributed_source_trades') else ''
         return heading + '<p>Completed trade counts and asset transfer totals are unknown from the available compatible history.</p><p>' + escape(row.get('reason') or 'Review the source-season coverage below; missing history is not no activity.') + '</p>' + excluded + '</section>'

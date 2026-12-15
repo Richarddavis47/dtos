@@ -1,6 +1,7 @@
 """Compact manager findings. All grade arithmetic stays in the existing evaluator."""
 
 from html import escape
+from components.manager_findings import assets, lineup_record, packages, trade_record
 from components.manager_seasons import acquisition_lines
 from services.manager_report import SECTIONS, recent_finish, timeline
 from src.ui.customer_experience import counted, readable_time
@@ -92,6 +93,8 @@ def latest_lineup(data, current):
     opportunity = current["opportunity"]
     if opportunity:
         html += f"<p>Best legal lineup · {opportunity['maximum']:.2f} ({opportunity['gain']:+.2f}).</p>"
+        if opportunity["maximum"] > 0 and detail.get("submitted") is not None:
+            html += f"<p>Submitted starters earned {100 * detail['submitted'] / opportunity['maximum']:.2f}% of this verified maximum.</p>"
         if opportunity.get("flip"):
             html += "<p>That total would have beaten the opponent in this matchup.</p>"
         for slot, old, new in opportunity["moves"]:
@@ -130,7 +133,15 @@ def grade_details(score, category, peer):
             "<p>No other grade has a verified matching sample for this comparison.</p>"
         )
     if key == "results":
-        for row in reversed(timeline(score)):
+        seasons = timeline(score)
+        if seasons and all(
+            None not in (r.get("wins"), r.get("losses")) for r in seasons
+        ):
+            wins = sum(r["wins"] for r in seasons)
+            decisions = wins + sum(r["losses"] for r in seasons)
+            if decisions:
+                text += f"<p>Won {wins} of {decisions} recorded decisions ({100 * wins / decisions:.1f}%). Excludes ties. League records may include median games.</p>"
+        for row in reversed(seasons):
             record = (
                 f"{row['wins']}–{row['losses']}"
                 if None not in (row.get("wins"), row.get("losses"))
@@ -141,6 +152,10 @@ def grade_details(score, category, peer):
                 text += f" · Finished #{row['finish']}"
             if row.get("championship"):
                 text += " · Champion"
+            elif row.get("championship_game"):
+                text += " · Championship game"
+            elif row.get("final_four"):
+                text += " · Final four"
             elif row.get("playoff"):
                 text += " · Playoffs"
             text += "</p>"
@@ -177,7 +192,7 @@ def grade_details(score, category, peer):
 
 
 def card(data, score, comparisons, current, retained):
-    sample = current.get("sample") or {}
+    sample = current.get("sample") or current.get("activity") or {}
     year = escape(str(sample.get("season") or ""))
     span = (
         f"{score.evaluation_start_season}–{score.evaluation_end_season}"
@@ -197,7 +212,7 @@ def card(data, score, comparisons, current, retained):
             f"<p>Recent finishes · #{old['finish']} in {old['season']} → #{new['finish']} in {new['season']} "
             f"among {new['league_size']} teams.</p>"
         )
-    if sample:
+    if current.get("sample"):
         peer = current["peer"]
         body += f"<p><b>{year} franchise</b> · {escape(current['strength'])}."
         if peer["weeks"]:
@@ -219,6 +234,7 @@ def card(data, score, comparisons, current, retained):
         }
         if key == "lineup":
             value, content = latest_lineup(data, current)
+            content += lineup_record(current)
         else:
             value = "No grade yet"
             if c and c.normalized_score is not None:
@@ -232,24 +248,42 @@ def card(data, score, comparisons, current, retained):
                 if c
                 else f"<p>{GAPS[key]}</p>"
             )
+            if key == "trading_asset_management":
+                content += trade_record(score, current)
+            if key == "roster_construction":
+                content += assets(current)
             if groups:
                 content += f"<h4>{year} franchise additions</h4>" + acquisition_lines(
                     groups, sample["automatic"]
                 )
-                example = next(m for m in sample["moves"] if m["kind"] in groups)
-                incoming = example["received"] or ", ".join(
-                    p["name"] for p in example["players"]
-                )
-                content += (
-                    f"<p>Example · {escape(incoming)} · {escape(example['cost'])}</p>"
-                )
+                content += packages(current.get("study", {}), GROUPS[key])
             if key == "drafting_talent_evaluation" and sample.get("rookies"):
-                rookie = sample["rookies"][0]
-                content += (
-                    f"<p>{escape(rookie['name'])} scored {rookie['points']:.2f} over {counted(rookie['weeks'], 'week')}. "
-                    f"Same round median · {rookie['median']:.2f} across {counted(rookie['peers'], 'other selection')}.</p>"
-                )
-        body += f'<details class="cx-evidence"><summary>{title} · {value}</summary>{content}</details>'
+                content += "<p>Class results follow the player across teams over the same weeks. Same-round picks can differ in slot and opportunity.</p>"
+                for rookie in sample["rookies"][:6]:
+                    content += (
+                        f"<p>{escape(rookie['name'])} scored {rookie['points']:.2f} over {counted(rookie['weeks'], 'week')}. "
+                        f"Same round median · {rookie['median']:.2f} across {counted(rookie['peers'], 'other selection')}."
+                    )
+                    if rookie.get("position_n"):
+                        content += f" Same position median · {rookie['position_median']:.2f} across {counted(rookie['position_n'], 'other selection')}."
+                    content += "</p>"
+        note = ""
+        covered = [v for v in groups.values() if v["points"] is not None]
+        if covered:
+            note = f"{year} franchise · {sum(v['points'] for v in covered):.2f} points from {counted(sum(v['appearances'] for v in covered), 'scoring appearance' if sample['automatic'] else 'start')}."
+        elif key == "results" and recent:
+            note = f"Most recent finish · #{recent[1]['finish']}."
+        elif (
+            key == "roster_construction"
+            and current.get("portfolio", {}).get("total") is not None
+        ):
+            note = f"Team value · {current['portfolio']['total']:,} Market points."
+        elif key == "lineup" and current.get("detail", {}).get("submitted") is not None:
+            note = f"{current['detail']['submitted']:.2f} points from starters."
+        line = (
+            f'<span style="display:block;font-weight:400">{note}</span>' if note else ""
+        )
+        body += f'<details class="cx-evidence"><summary>{title} · {value}{line}</summary>{content}</details>'
     return body + (
         "<p>Lineup results are shown separately. The five graded areas keep their original weights. "
         "Missing grades are left out. Ranks require matching seasons and measurements.</p></section>"

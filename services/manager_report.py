@@ -190,9 +190,28 @@ def current_results(data, team):
     if not team or type(team.get("roster_id")) is not int:
         return {}
     rid = team["roster_id"]
-    sample = season_sample(data, rid)
-    if not sample:
+    from services.planning_activity import events, acquisitions
+    from services.manager_outcomes import market_pair, wealth, movement_study
+
+    league = data.get("league") or {}
+    if not league.get("season") or not 1 <= len(data.get("teams") or ()) <= 32:
         return {}
+    activity = events(data)
+    portfolio = wealth(data, team, market_pair(data))
+    sample = season_sample(data, rid, activity=activity)
+    if not sample:
+        from services.manager_seasons import outcomes
+
+        moves = acquisitions(data, rid, {"rostered": {}}, prepared=activity)
+        return dict(
+            portfolio=portfolio,
+            activity=dict(
+                season=league["season"],
+                moves=moves,
+                groups=outcomes(data, rid, moves),
+                automatic=(league.get("settings") or {}).get("best_ball") == 1,
+            ),
+        )
     from services.franchise_planning import present_strength
 
     latest = sample["last_week"]
@@ -200,6 +219,8 @@ def current_results(data, team):
     totals = official_comparison(team, report["weeks"], not report["missing"])
     return dict(
         sample=sample,
+        portfolio=portfolio,
+        study=movement_study(data, team, sample, activity, report, portfolio),
         strength=present_strength(report),
         peer=report["peer_record"],
         retained=report["retained"],
