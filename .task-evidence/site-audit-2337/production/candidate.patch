@@ -1,0 +1,1903 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 6d0ac08c..50f27616 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,6 +1,7 @@
+ # DTOS Repository Instructions
+ 
+ ## Application architecture
++n- Follow [Sleeper history and manager reporting](docs/SLEEPER_HISTORY.md) for historical evidence, attribution and retention. Keep material uncertainty visible and separate recorded decisions from hindsight.
+ 
+ - DTOS is a FastAPI application.
+ - Preserve all existing functionality unless the release request explicitly changes it.
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 489f7356..fa795ba6 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,10 @@
++## v1.22.122 / build 2337 — Weekly lineups and franchise track records
++
++- Review each recorded starter and other listed players in Weekly Coaching. See verified individual switches even when the full maximum is unknown. Keep playoff weeks separate from regular-season results.
++- Compare what trades, rookie selections, waivers and free agents contributed during recorded weeks. Review season ownership separately from moves credited to a manager.
++- See trade activity by season, first-round pick transfers and package patterns. Keep Market prices today separate from historical prices and later production.
++- Clarify My DTOS update times, saved plan instructions, scoring rules and missing transaction periods.
++
+ ## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
+ 
+ - Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 1d9c4f61..ee1ede72 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,10 @@
++## v1.22.122 / build 2337 — Weekly lineups and franchise track records
++
++- Review each recorded starter and other listed players in Weekly Coaching. See verified individual switches even when the full maximum is unknown. Keep playoff weeks separate from regular-season results.
++- Compare what trades, rookie selections, waivers and free agents contributed during recorded weeks. Review season ownership separately from moves credited to a manager.
++- See trade activity by season, first-round pick transfers and package patterns. Keep Market prices today separate from historical prices and later production.
++- Clarify My DTOS update times, saved plan instructions, scoring rules and missing transaction periods.
++
+ ## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
+ 
+ - Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index 5801c946..d65f945c 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,10 @@
++## v1.22.122 / build 2337 — Weekly lineups and franchise track records
++
++- Review each recorded starter and other listed players in Weekly Coaching. See verified individual switches even when the full maximum is unknown. Keep playoff weeks separate from regular-season results.
++- Compare what trades, rookie selections, waivers and free agents contributed during recorded weeks. Review season ownership separately from moves credited to a manager.
++- See trade activity by season, first-round pick transfers and package patterns. Keep Market prices today separate from historical prices and later production.
++- Clarify My DTOS update times, saved plan instructions, scoring rules and missing transaction periods.
++
+ ## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
+ 
+ - Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
+diff --git a/app_metadata.py b/app_metadata.py
+index b01b239d..0b38d436 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.121"
+-PRODUCT_VERSION = "1.22.121"
+-BUILD_NUMBER = 2336
+-RELEASE_CODENAME = "Weekly Coaching Report and clearer franchise decisions"
++VERSION = "1.22.122"
++PRODUCT_VERSION = "1.22.122"
++BUILD_NUMBER = 2337
++RELEASE_CODENAME = "Weekly lineups and franchise track records"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/commissioner.py b/components/commissioner.py
+index 8eab3d3e..9a6e9753 100644
+--- a/components/commissioner.py
++++ b/components/commissioner.py
+@@ -238,7 +238,7 @@ def league_opportunity_dashboard(view: dict[str, Any]) -> str:
+ def league_snapshot(view: dict[str, Any]) -> str:
+     snapshot = view["snapshot"]
+     standings = "".join(f'<div class="cd-mini-row"><b>#{rank} {escape(team["team_name"])}</b><span>{escape(snapshot["season_label"])} · {team["wins"]}-{team["losses"]}-{team["ties"]}</span></div>' for rank, team in enumerate(snapshot["standings"], 1))
+-    transactions = "".join(f'<div class="cd-mini-row"><b>{escape(item["type_label"])}</b><span>{escape(readable_time(item["timestamp"]))}</span></div>' for item in snapshot["transactions"]) or '<p class="muted">No cached transactions.</p>'
++    transactions = "".join(f'<div class="cd-mini-row"><b>{escape(item["type_label"])}</b><span>{escape(readable_time(item["timestamp"]))}</span></div>' for item in snapshot["transactions"]) or '<p class="muted">No recent transactions to show. Check the dates covered in Transactions.</p>'
+     matchups = []
+     for matchup_id, sides in sorted(snapshot["matchups"].items(), key=lambda item: str(item[0])):
+         names = " vs ".join(escape(str(side.get("team") or "TBD")) for side in sides)
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index be484d6f..6e1db2c3 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -203,7 +203,7 @@ def front_office_center(view: dict) -> str:
+             '<a class="secondary" href="/fois">Manager grades</a></section>' + weekly + primary
+             + f'<section class="foi-grid"><article class="foi-card"><h3>{escape(window_label)}</h3>'
+             + outlook_limit + source_details(f'<ul>{reasons}</ul>', summary="Outlook evidence") + '</article>'
+-            + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p></article>'
++            + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p>{partner_history(view, active.roster_id)}</article>'
+             + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p>'
+             + _lineup_evidence(view.get('lineup_coverage')) + '</article></section>'
+             + source_details(profile_details, summary="Profile calculations and sources")
+diff --git a/components/front_office_planning.py b/components/front_office_planning.py
+index a7efde28..cb7dc3f0 100644
+--- a/components/front_office_planning.py
++++ b/components/front_office_planning.py
+@@ -2,6 +2,7 @@
+ 
+ from collections import Counter
+ from html import escape
++from src.ui.customer_experience import counted
+ from urllib.parse import quote, urlencode
+ 
+ from services import franchise_planning as planning, season_review
+@@ -187,7 +188,7 @@ def peer_line(report):
+     peer = report["peer_record"]
+     if not peer["weeks"]:
+         return "All-play needs at least one week with every franchise score."
+-    return f"All-play {peer['wins']}–{peer['losses']}–{peer['ties']} over {len(peer['weeks'])} weeks against every other team."
++    return f"All-play {peer['wins']}–{peer['losses']}–{peer['ties']} over {counted(len(peer['weeks']), 'week')} against every other team."
+ 
+ 
+ def efficiency(actual, maximum):
+@@ -205,7 +206,7 @@ def efficiency_panel(ctx, report):
+             "<p>Scoring starters are selected automatically. Use the weekly scoring and all-play results to review roster strength. Bench points are not manual lineup decisions.</p>",
+         )
+     rows = report["opportunities"]
+-    body = f"<p>{len(rows)} of {len(report['expected_weeks'])} completed weeks support a lineup comparison.</p>"
++    body = f"<p>Lineup comparison · {len(rows)} of {counted(len(report['expected_weeks']), 'completed week')}.</p>"
+     if not report["expected_weeks"]:
+         body = "<p>Weekly comparisons need verified completed regular-season weeks.</p>"
+     elif report["missing"]:
+@@ -276,21 +277,22 @@ def coaching(data, ctx, query):
+ 
+     rid = ctx["rid"]
+     scores = season_review.season_performance(data, rid)
+-    weeks = scores["expected_weeks"]
++    playoffs = dict(scores.get("postseason", []))
++    weeks = scores["expected_weeks"] + list(playoffs)
+     if not weeks:
+         return card("No completed regular-season report yet",
+                     "<p>" + e(scores["reason"] or "Waiting for Sleeper to confirm a week.") + "</p>"
+                     + link("/matchups", "Check current matchup"))
+     selected = query.get("week", str(max(weeks)))
+     week = next((w for w in weeks if str(w) == selected), None)
+-    options = "".join(f'<option value="{w}" {"selected" if w == week else ""}>Week {w}</option>'
++    options = "".join(f'<option value="{w}" {"selected" if w == week else ""}>{("Playoff " if w in playoffs else "")}Week {w}</option>'
+                       for w in reversed(weeks))
+     choose = (f'<form class="fp-filter" method="get" action="{PATH}">'
+               '<input type="hidden" name="view" value="coaching">'
+               f'<label>Completed week<select name="week">{options}</select></label>'
+               '<button class="ds-action" type="submit">Show report</button></form>')
+     if week is None:
+-        return choose + card("Choose a completed week", "Only this season’s completed regular-season weeks are listed.")
++        return choose + card("Choose a completed week", "Select a completed regular-season week or a confirmed playoff matchup.")
+     report = season_review.review(data, rid, only_week=week)
+     row = next((r for r in report["weekly"] if r["week"] == week), None)
+     if not row:
+@@ -304,6 +306,11 @@ def coaching(data, ctx, query):
+         title += " · " + ("Win" if actual > against else "Loss" if actual < against else "Tie")
+         title += f" vs {team_name(ctx, row['opponent'])} ({against:.2f})"
+     body = ""
++    if report.get("playoff_week"):
++        title = f"Playoff Week {week} · {actual:.2f} points"
++        if against is not None:
++            title += f" vs {team_name(ctx, row['opponent'])} ({against:.2f})"
++        body += "<p>Weekly score only. Check the bracket for the round result.</p>"
+     if row["retained"]:
+         body += "<p>Last saved Sleeper result. The latest update was incomplete.</p>"
+     if row["adjusted"]:
+@@ -322,6 +329,8 @@ def coaching(data, ctx, query):
+         body += f"<p><b>Hindsight only</b> · Best verified lineup {o['maximum']:.2f} · {o['gain']:+.2f} points.</p>"
+         if o["flip"]:
+             body += "<p>This lineup would have scored more than the opponent’s recorded total. The official result stands.</p>"
++        elif against is not None and actual < against == o["maximum"] and not row["adjusted"] and abs(actual - o["actual"]) <= 0.011:
++            body += "<p>The alternative would have tied the weekly score. The official result stands.</p>"
+         if o["moves"]:
+             body += "<ul>" + "".join(f"<li>{e(lineup_slot_label(slot))} · {e(old)} → {e(new)}</li>"
+                                       for slot,old,new in o["moves"]) + "</ul>"
+@@ -340,6 +349,27 @@ def coaching(data, ctx, query):
+         body += "".join(f"<p>{e(reason)}</p>" for reason,missing in report["gaps_by_reason"].items() if week in missing)
+         body += details("Why the bench comparison needs more",
+                         "DTOS needs the eligible roster and reserve assignments from before kickoff. A later lineup cannot establish who was available then.")
++    if row.get("partial"):
++        gain, slot, old, new = row["partial"]
++        body += (f"<p><b>Hindsight only</b> · {e(lineup_slot_label(slot))} · {e(season_review.label(data, new))} "
++                 f"in place of {e(season_review.label(data, old))} adds {gain:.2f} starter points. "
++                 "This one verified switch does not establish the maximum.</p>")
++        if (against is not None and actual <= against and not row["adjusted"] and row["submitted"] is not None
++                and abs(actual - row["submitted"]) <= 0.011 and round(actual + gain, 2) >= against):
++            body += "<p>This would have " + ("tied" if round(actual + gain, 2) == against else "beaten") + " the other weekly score.</p>"
++    listed = row.get("listed")
++    if listed:
++        def lines(group):
++            return "<ul>" + "".join(
++                "<li>Empty slot</li>" if pid is None else
++                f"<li>{e(season_review.label(data, pid))} · {n(points, 'Score missing')}"
++                + (" · conflicting rosters" if pid in listed["conflicts"] else "") + "</li>"
++                for pid, points in group) + "</ul>"
++        bench = listed["reserves"]
++        body += details(f"Weekly players · {len(bench)} outside the starting lineup",
++                        "<b>Scoring lineup</b>" + lines(listed["starters"])
++                        + "<p>Other players listed by Sleeper can include reserves or taxi players. A score alone cannot establish a legal swap.</p>"
++                        + lines(bench))
+     peers = []
+     for slot,(score,avg,count) in row["by_slot"].items():
+         gap = f" · {score-avg:+.2f} vs the average of {count} other " + ("team" if count==1 else "teams") if avg is not None else ""
+@@ -385,7 +415,7 @@ def season(data, ctx, query):
+         return links + card(
+             f"{season} · {team.get('team_name') or 'Franchise history'}",
+             summary(team, team.get("rank"), old)
+-            + f"<p>{len(old['weeks'])} regular-season scores. This franchise may have changed managers. Bench eligibility verified for {len(old['alternatives'])} weeks. Other weeks need a matching roster saved before kickoff.</p>"
++            + f"<p>{counted(len(old['weeks']), 'regular-season score')}. This franchise may have changed managers. Bench eligibility verified for {counted(len(old['alternatives']), 'week')}. Other weeks need a matching roster saved before kickoff.</p>"
+             + "".join(f"<p>Week {a['week']} · {n(a['actual'])} submitted · {n(a['maximum'])} possible in hindsight</p>" for a in old["alternatives"])
+             + (
+                 f"<p>Playoff finish · {e(team['postseason_finish'])}</p>"
+@@ -393,16 +423,29 @@ def season(data, ctx, query):
+                 else ""
+             )
+             + "".join(
+-                f"<p>{e(slot.replace('SUPER_FLEX', 'Superflex'))} · {n(avg)} per week over {count} weeks.</p>"
++                f"<p>{e(slot.replace('SUPER_FLEX', 'Superflex'))} · {n(avg)} per week over {counted(count, 'week')}.</p>"
+                 for slot, (avg, count) in old["slots"].items()
+             )
+-            + link(f"/history/{season}", "See season results"),
++            + link(f"/history/{season}", "See season results")
++            + link("/history/team/" + quote(f"{ctx['league']['league_id']}:franchise:{rid}", safe="") + f"?season={season}", "Review roster moves that season"),
+         )
+     report = season_review.review(data, rid)
+     report["official"] = season_review.season_totals(ctx, rid)
+     points = summary(ctx["team"], ctx["ranks"].get(rid), report)
++    listed = [r for r in report["weekly"] if r.get("listed") and not r["listed"]["conflicts"]]
++    partial = [r for r in listed if r.get("partial")]
++    if listed:
++        points += f"<p>Weekly player lists · {len(listed)} of {counted(len(report['expected_weeks']), 'week')}. "
++        if partial:
++            points += f"Verified individual switches without a full maximum · {len(partial)}. "
++        points += "Open a week to review each player’s points.</p>"
++    if (report["opportunities"] and len(report["opportunities"]) == len(report["expected_weeks"])
++            and report["official"].get("checked")):
++        total = sum(o["maximum"] for o in report["opportunities"])
++        points += (f"<p>Verified weekly maximums total {total:.2f} · {total-report['official']['maximum']:+.2f} vs Sleeper Max PF. "
++                   "Reserve rules and scoring adjustments may differ. This gap cannot establish a coaching mistake.</p>")
+     scoring = ctx["scoring"].get(rid)
+-    points += f"<p>{len(report['weeks'])} of {len(report['expected_weeks'])} regular-season weeks · {peer_line(report)}</p>"
++    points += f"<p>{len(report['weeks'])} of {counted(len(report['expected_weeks']), 'regular-season week')} · {peer_line(report)}</p>"
+     points += (
+         f"<p>Scoring rank #{scoring} of {len(ctx['teams'])} by weekly average.</p>"
+         if scoring
+@@ -460,9 +503,9 @@ def season(data, ctx, query):
+             report[kind].items(), key=lambda x: x[1]["matched"] - (x[1]["peer"] or 0)
+         ):
+             lead = row["leader"]
+-            content = f"<p>{n(row['points'])} points over {row['weeks']} weeks. Weekly spread · {n(row['deviation'], 'needs two weeks')}.</p>"
++            content = f"<p>{n(row['points'])} points over {counted(row['weeks'], 'week')}. Weekly spread · {n(row['deviation'], 'needs two weeks')}.</p>"
+             if row["compared"]:
+-                content += f"<p>{n(row['matched'])} vs {n(row['peer'])} across {row['compared']} comparable weeks. Ahead in {row['above']}, behind in {row['below']}. Other teams per week · {positions(row['sizes'])}.</p>"
++                content += f"<p>{n(row['matched'])} vs {n(row['peer'])} across {counted(row['compared'], 'comparable week')}. Ahead in {row['above']}, behind in {row['below']}. Other teams per week · {positions(row['sizes'])}.</p>"
+             else:
+                 content += "<p>No other team has matching scores for these slots.</p>"
+             share = f" ({row['share']:.0f}%)" if row["share"] is not None else ""
+@@ -479,7 +522,7 @@ def season(data, ctx, query):
+                 and len(lessons) < 2
+             ):
+                 lessons.append(
+-                    f"{pos.replace('SUPER_FLEX', 'Superflex')} trailed the other teams’ average by {row['peer'] - row['matched']:.2f} total points across {row['compared']} weeks. Check absences and backups before spending a pick."
++                    f"{pos.replace('SUPER_FLEX', 'Superflex')} trailed the other teams’ average by {row['peer'] - row['matched']:.2f} total points across {counted(row['compared'], 'week')}. Check absences and backups before spending a pick."
+                 )
+         if block:
+             groups += f"<h4>{title}</h4>" + block
+@@ -511,17 +554,19 @@ def season(data, ctx, query):
+         else ""
+     )
+     moves = acquisitions(data, rid, report)
+-    actions = ""
++    from components.manager_seasons import acquisition_lines
++    from services.manager_seasons import outcomes
++    actions = acquisition_lines(outcomes(data, rid, moves), report["automatic"])
+     for move in moves or []:
+         lines = ""
+         for p in move["players"]:
+             text = (
+-                f"{p['points']:.2f} points in {p['weeks']} recorded roster weeks · {p['starter_points']:.2f} in {p['starts']} starts"
++                f"{p['points']:.2f} points in {counted(p['weeks'], 'recorded roster week')} · {p['starter_points']:.2f} in {counted(p['starts'], 'start')}"
+                 if p["weeks"]
+-                else "No verified post-acquisition scoring interval"
++                else "No confirmed scoring weeks after this move"
+             )
+             if p["tracked"] < p["weeks"]:
+-                text = f"{p['points']:.2f} points in {p['weeks']} recorded weeks. Starter records cover {p['tracked']} of those weeks."
++                text = f"{p['points']:.2f} points in {counted(p['weeks'], 'recorded week')}. Starter records cover {p['tracked']} of those weeks."
+             if p["exit"]:
+                 text += f" · {p['exit_reason']} in Week {p['exit']}"
+             lines += f"<p>{e(p['name'])} · {text}</p>"
+@@ -553,7 +598,7 @@ def season(data, ctx, query):
+         if measured:
+             top = max(measured, key=lambda p: p["starter_points"])
+             actions = (
+-                f"<p>Most recorded starter points from a {kind} addition · {e(top['name'])}, {n(top['starter_points'])} in {top['starts']} starts. Samples can differ.</p>"
++                f"<p>Most recorded starter points from a {kind} addition · {e(top['name'])}, {n(top['starter_points'])} in {counted(top['starts'], 'start')}. Samples can differ.</p>"
+                 + actions
+             )
+     actions += link(
+@@ -703,6 +748,14 @@ def window(data, ctx, own, picks, portfolio):
+         )["standings"]
+         old = next((t for t in prior if str(t["roster_id"]) == str(rid)), None)
+         if old and old.get("rank"):
++            rank = ctx["ranks"].get(rid)
++            if (rank and len(prior) == len(ctx["teams"]) and type(old["rank"]) is int
++                    and len([t for t in prior if str(t["roster_id"]) == str(rid)]) == 1):
++                places = old["rank"] - rank
++                movement = "up" if places > 0 else "down"
++                comparison += (f"<p>Standings · #{old['rank']} last time and #{rank} now in a {len(prior)}-team league. "
++                               + (f"Currently {movement} {abs(places)}." if places else "Same position so far.")
++                               + " The current order can still change.</p>")
+             comparison += f"<p>This franchise finished #{e(old['rank'])} in {years_past[0]}. Ownership and league rules may have changed.</p>"
+     comparison += link(route("season"), "Compare seasons")
+     for i, row in sorted(
+@@ -719,6 +772,10 @@ def window(data, ctx, own, picks, portfolio):
+                 + (positions(row["depth"]) or "None confirmed")
+                 + "</p>"
+             )
++        ratio = season_review.season_totals(ctx, i) if report["expected_weeks"] else {}
++        if ratio.get("checked") and ratio.get("percent") is not None:
++            evidence += (f"<p>{ratio['percent']:.2f}% of Sleeper Max PF across {counted(len(report['weeks']), 'week')}. "
++                         "This comparison can include reserve scoring and does not measure coaching skill.</p>")
+         comparison += details(f"{team_name(ctx, i)} · {window_title(row)}", evidence)
+     return (
+         card(window_title(own), body)
+@@ -803,7 +860,7 @@ def asset_row(row):
+         + f" · {e(row['pos'])} · {e(row['owner'] or 'Owner pending')} · Neutral Market {n(row['value'], 'price missing')}"
+     )
+     if sample := row.get("production"):
+-        body += f"<p>{n(sample['total'])} actual points across {sample['weeks']} scored roster weeks.</p>"
++        body += f"<p>{n(sample['total'])} actual points across {counted(sample['weeks'], 'scored roster week')}.</p>"
+     if row.get("outproduced"):
+         body += f"<p>Outscored the higher-priced {e(row['outproduced'])} at this position in total over the same weeks. Current price is separate from past results.</p>"
+     if row.get("action"):
+@@ -833,7 +890,7 @@ def slot_priority(ctx):
+             if gap < 0
+             else "Protect this advantage before spending on another starter."
+         )
+-        result += f"<p>{e(label)} · {gap:+.2f} points per week versus other measured teams over {row['compared']} weeks. {note}</p>"
++        result += f"<p>{e(label)} · {gap:+.2f} points per week versus other measured teams over {counted(row['compared'], 'week')}. {note}</p>"
+     return result
+ 
+ 
+@@ -1160,7 +1217,9 @@ def partner_history(view, rid):
+     history = (report.get("teams") or {}).get(str(rid)) or {}
+     row = history.get("franchise") or {}
+     recent = (view.get("patterns") or {}).get(rid) or {}
+-    parts = []
++    from src.core.gm_behavioral_intelligence.diagnostics import tendencies
++    track = tendencies(history)
++    parts = [track] if track else []
+     if recent:
+         dates = recent["dates"]
+         period = (
+@@ -1168,12 +1227,12 @@ def partner_history(view, rid):
+             if dates
+             else " · completion dates missing"
+         )
+-        parts.append(f"This season · {recent['count']} recorded trades{period}.")
++        parts.append(f"This season · {counted(recent['count'], 'recorded trade')}{period}.")
+         if recent["recent"] is not None:
+             parts.append(f"{recent['recent']} in the last four completed weeks.")
+         if recent["median"] is not None:
+             parts.append(
+-                f"Median package size across {recent['complete']} complete deals · {recent['median']:g} players and picks sent plus received."
++                f"Median package size across {counted(recent['complete'], 'complete deal')} · {recent['median']:g} players and picks sent plus received."
+             )
+         if recent["firsts"]:
+             parts.append(
+@@ -1181,7 +1240,7 @@ def partner_history(view, rid):
+             )
+         if recent["sample"]:
+             parts.append(
+-                f"Latest {recent['sample']} dated complete deals · {recent['recent_firsts']} first-round picks acquired."
++                f"Latest {counted(recent['sample'], 'dated complete deal')} · {counted(recent['recent_firsts'], 'first-round pick')} acquired."
+             )
+         for key, verb in [("in", "Received"), ("out", "Sent")]:
+             values = recent["directions"][key]
+diff --git a/components/manager_seasons.py b/components/manager_seasons.py
+new file mode 100644
+index 00000000..80b3c854
+--- /dev/null
++++ b/components/manager_seasons.py
+@@ -0,0 +1,123 @@
++"""Small season summaries shared by franchise history, season review and manager profiles."""
++
++from html import escape
++from src.ui.customer_experience import counted
++from urllib.parse import quote
++
++from services.manager_seasons import owner_scope, season_sample, predecessor_sample
++
++
++def acquisition_lines(groups, automatic=False):
++    labels = {
++        "trade": "Trades",
++        "rookie": "Rookie draft",
++        "waiver": "Waivers",
++        "free_agent": "Free agents",
++    }
++    rows = []
++    for key, group in groups.items():
++        title = labels[key]
++        count = group["deals"]
++        text = f"<b>{title}</b> · {count} recorded " + (
++            "move" if count == 1 else "moves"
++        )
++        if group["points"] is None:
++            text += ". No complete player scoring period confirmed."
++        else:
++            text += (
++                f" · {group['points']:.2f} points from "
++                + counted(group['appearances'], "scoring appearance" if automatic else "start")
++                + f". {group['entered']} of {counted(group['covered'], 'measured addition')} entered the lineup."
++            )
++            if group["covered"] != group["periods"]:
++                text += f" Only {group['covered']} of {counted(group['periods'], 'player period')} could be measured."
++            if group["leader"]:
++                text += f" Most starting points · {escape(group['leader']['name'])} ({group['leader']['starter_points']:.2f})."
++        rows.append("<p>" + text + "</p>")
++    if rows:
++        rows.append(
++            "<p>Only recorded weeks after arrival and before departure count. Repeat additions count separately. "
++            "These totals measure production received. They cannot establish profit or trade quality.</p>"
++        )
++    return "".join(rows)
++
++
++def season_panel(data, rid, year=None, *, manager_id=None):
++    from src.core.fois.identity import identity_from_team
++
++    league = str((data.get("league") or {}).get("league_id") or "")
++    teams = data.get("teams") or []
++    matches = [t for t in teams if str(t.get("roster_id")) == str(rid)]
++    if not league or len(matches) != 1 or not str(rid).isdigit():
++        return ""
++    identity = identity_from_team(league, matches[0])
++    if manager_id and (not identity.owner_id or identity.gm_id != manager_id):
++        return ""
++    sample = (
++        predecessor_sample(data, int(rid), year)
++        if year
++        else season_sample(data, int(rid))
++    )
++    if not sample:
++        return ""
++    tenure = sample.get("owner", owner_scope(teams, rid, identity.owner_id))
++    note = {
++        "different": "A different owner was recorded that season.",
++        "matching": "Ownership records alone cannot identify who set each lineup.",
++        "shared": "This franchise had co-managers. Individual decisions are unconfirmed.",
++        "unknown": "This season’s manager could not be confirmed.",
++    }[tenure]
++    body = (
++        f"<p>{note} These are franchise results.</p>"
++        f"<p>{sample['mean']:.2f} points per week across {counted(sample['weeks'], 'regular-season score')}. "
++        f"High · Week {sample['high'][0]} ({sample['high'][1]:.2f}). Low · Week {sample['low'][0]} ({sample['low'][1]:.2f}).</p>"
++        f"<p>Weekly player lists · {counted(sample['listed'], 'week')}. "
++    )
++    body += (
++        "Best ball selected the scoring lineup automatically."
++        if sample["automatic"]
++        else "A weekly list can include taxi or injured players. It cannot establish lineup mistakes."
++    ) + "</p>"
++    body += (
++        acquisition_lines(sample["groups"], sample["automatic"])
++        or "<p>There are no verified additions to measure in the available periods.</p>"
++    )
++    if sample["rookies"]:
++        body += "<h4>Same rookie draft and round</h4><p>Player scoring over matching weeks, including points for later teams. These comparisons do not add to the franchise totals.</p>"
++        for player in sample["rookies"]:
++            body += (
++                f"<p>{escape(player['name'])} · {escape(player['cost'])} · {player['points']:.2f} points over "
++                f"{counted(player['weeks'], 'week')}. Median for {counted(player['peers'], 'other selection')} with those weeks · {player['median']:.2f}.</p>"
++            )
++    if not year and manager_id and tenure == "matching":
++        recorded = [
++            m for m in sample["moves"] or [] if m["actor"] == str(identity.owner_id)
++        ]
++        if recorded:
++            from services.manager_seasons import outcomes
++
++            body += (
++                f"<h4>Recorded under this manager · {counted(len(recorded), 'move')}</h4>"
++                "<p>Only trades this manager initiated, claims they made or selections credited to them are included. "
++                "These are a subset of the franchise results.</p>"
++                + acquisition_lines(outcomes(data, rid, recorded), sample["automatic"])
++            )
++    if sample["moves"]:
++        body += "<h4>Recorded packages and costs</h4><ul>"
++        for move in sample["moves"]:
++            when = move["date"][:10] if move["date"] else str(sample["season"])
++            incoming = move["received"] or ", ".join(p["name"] for p in move["players"])
++            body += f"<li>{escape(when)} · {escape(incoming)} · {escape(move['cost'])}"
++            if move["tid"]:
++                body += f' <a class="ds-action" href="/trades/history/{quote(move["tid"], safe="")}">Trade details</a>'
++            body += "</li>"
++        body += "</ul>"
++    if manager_id:
++        body += f'<a class="ds-action" href="/history/team/{quote(identity.franchise_id, safe="")}">Review franchise history</a>'
++    elif year:
++        body += f'<a class="ds-action" href="/history/{year}">Review the season</a>'
++    return (
++        f'<details class="cx-evidence"><summary>{escape(str(sample["season"]))} · Results from roster moves</summary>'
++        + body
++        + "</details>"
++    )
+diff --git a/components/scenarios.py b/components/scenarios.py
+index d2b157b7..e68aad6e 100644
+--- a/components/scenarios.py
++++ b/components/scenarios.py
+@@ -95,7 +95,7 @@ def home(ctx, plans):
+     if not plans:
+         return launch + card(
+             "Saved scenarios",
+-            "<p>Save a second plan to compare alternatives with your current team.</p>",
++            "<p>No plans saved yet. Create your first plan to compare it with your current team.</p>",
+         )
+     choices = ""
+     for index, p in enumerate(plans):
+@@ -105,9 +105,11 @@ def home(ctx, plans):
+             + link(address(sid=p["sid"]), "Open plan")
+             + "</div>"
+         )
++    prompt = ("Select your saved plan to compare it with your current team."
++              if len(plans) == 1 else "Choose up to three plans to compare with your current team.")
+     return launch + card(
+         "Your plans",
+-        f'<form method="get" action="{PATH}"><p>Choose up to three plans.</p>{choices}{submit("Compare scenarios")}</form>',
++        f'<form method="get" action="{PATH}"><p>{prompt}</p>{choices}{submit("Compare scenarios")}</form>',
+     )
+ 
+ 
+diff --git a/docs/CUSTOMER_PRESENTATION_STANDARD.md b/docs/CUSTOMER_PRESENTATION_STANDARD.md
+index a1b6be99..016e4b49 100644
+--- a/docs/CUSTOMER_PRESENTATION_STANDARD.md
++++ b/docs/CUSTOMER_PRESENTATION_STANDARD.md
+@@ -37,3 +37,7 @@ Simple on the surface. Detailed when requested. Zero intelligence loss.
+ - Use the current league membership for navigation and retain historical identity for past events. A manager name alone cannot establish a franchise name. Group transaction components only by verified transaction ID.
+ - Count repeated slots and show their original order on request. Use familiar football labels and confirmed Sleeper meanings. Keep numbers, signs and units together. Spell out what a coverage score measures.
+ - Compare the same facts before and after a copy change. Exercise customer HTML through the router, inspect rendered pixels, and check focus, expansion and return navigation. Include a short 320px screen, 390px, a larger phone and desktop. Keep internal keys in APIs, logs and test fixtures.
++
++### Historical reports
++
++Lead with what happened, the effect on this franchise and one useful next step. Show period, sample size, current trade restrictions and material gaps beside the conclusion. Separate recorded results from legal alternatives, pregame expectations and hindsight. A season owner can differ from the person who made a decision. Keep transaction links and calculations available in details. See [Sleeper history](SLEEPER_HISTORY.md).
+diff --git a/docs/SLEEPER_HISTORY.md b/docs/SLEEPER_HISTORY.md
+new file mode 100644
+index 00000000..c966c2e8
+--- /dev/null
++++ b/docs/SLEEPER_HISTORY.md
+@@ -0,0 +1,35 @@
++# Sleeper history and manager reporting
++
++Use the [official Sleeper API](https://docs.sleeper.com/) first. Check an existing compatible record before fetching it again. The documented routes describe what a response can contain. They give no guarantee of permanent availability. Availability can differ between weeks of one season. Preserve recoverable archives. Never delete an earlier record on the assumption that a fresh fetch can replace it.
++
++## Source and retention inventory
++
++A identifies first-choice retrievable facts. B is a bounded working set. C is a derived result. D requires small durable records when available. E means the fact cannot be established from the listed sources. A and B can apply to the same resource. D describes what must survive when only current facts are returned by a refresh.
++
++| Fact | Route or approved integration | Policy and limits |
++| --- | --- | --- |
++| League identity, previous league, season, format and scoring | league/{id} | A/B. Follow unique previous_league_id links only. D for the historical settings fingerprint and ordered starting requirements when they can change. |
++| League users, team names, roster owner, co-owners, current starters, IR, taxi and roster | league/{id}/users and rosters | A/B. D for observed names, owner changes and reserve state with time. E for exact intra-season tenure from season owners alone. |
++| Weekly player list, ordered starters and official totals | league/{id}/matchups/{week} | A/B. The documented bench operation is set difference. Per-player scores, starter scores and overrides are checked independently when present. C for all-play, slot and membership results. D for corrections and original decision context. |
++| Legal substitutions, position changes, game locks and absences | Weekly receipts, retained eligible pools, approved schedules and Sleeper player evidence | D. E if no compatible time-specific proof exists. A positive bench score cannot prove availability. |
++| Trades, waiver claims, free agents, drops and FAAB | league/{id}/transactions/{week} | A/B by period including the supported offseason bucket. C per completed transaction, franchise and holding interval. D for exact dates, picks, creator and ownership references in retained decisions. Missing bids differ from zero. E for an unrecorded rejection or private intention. |
++| Draft identity and type, selections, original picks and transfers | league/{id}/drafts, draft/{id}/picks, league/{id}/traded_picks | A/B. C for exact conversions and matched class scoring. D for historical slot, tier and price observations. E for individual selection times without a source clock. |
++| Standings, Max PF, finish and playoff rounds | rosters, matchups, winners_bracket and losers_bracket | A/B for source rows. C for standings through verified periods. D for authoritative corrections. Require bracket confirmation for advancement. |
++| NFL state and player directory | state/nfl and players/nfl | A/B shared across leagues, using existing refresh cadence. D for historical eligibility and lock context. Today's directory cannot date a position change. |
++| Fantasy scores and projections | Sleeper results and existing approved Sleeper projections | A/B for results when present. D for projections observed before lock. E for missing forecasts. |
++| Trade-time Market comparisons | Existing Neutral Market observations and price-scale checks | D for compatible dated observations, original basis, source and retrieval clocks. E when the earliest compatible quote came later. |
++| Account-specific data | Existing authenticated storage | D for Custom boards, pricing methods, drafts, plans, goals and watchlists. Keep this separate from shared league observations. D for historical assessment inputs and grade qualifications. |
++
++## Processing contract
++
++Use existing bounded sync, shared provider calls, retry and cooldown controls, season cache and admission protections. Fetch league-week data once during preparation. A report may reduce prepared rows or read one selected prior season. Never fetch per manager, player or chart on navigation. The season cache already retains source sections. No new archive, poller, provider, prediction store or duplicate catalog is needed. Keep historical grades marked RETAINED / NOT REVALIDATED until revalidated.
++
++Weekly receipts bind league, week, scoring rules, starter order, membership, designations, eligible positions and compatible game clocks. An ordinary sync must observe the roster in time. Later refreshes, missing schedules, changed rules, rescheduled games and midweek moves can leave only part of a week verifiable. Preserve earlier valid observations across failed refreshes via the existing weekly and value archives. Never combine different rosters to fill gaps.
++
++Report official results independently. A commissioner override takes precedence, including zero. Reject conflicting player scores. Full hindsight optimization requires the complete compatible pool and scores. Use the existing legal lineup solver. A proved one-slot change fixes everyone else in place and requires both players to have been eligible together before lock. Show it as a lower bound only. The absence of a swap does not establish an efficient lineup. Forecast comparisons require independent pregame projections. Automated scoring receives no manual coaching grade.
++
++For current and prior seasons use the league, season and franchise seat within the verified chain. A season owner is an association. An exact recorded actor may support a narrower finding. Co-managers and unresolved takeovers prevent individual credit. Never infer identity from a team name or transfer the current owner's record to a prior owner.
++
++Count each completed move once. The quick view limits input to 2,000 transactions and 1,024 selections and shows up to 60 additions. Count only measured membership weeks strictly after entry and before departure or reacquisition. Exclude ambiguous boundaries. A completed rookie draft's last pick can establish an upper bound via an independently dated season start, later transaction leg or matching pregame observation. No exact selection date follows from that bound. Compare rookies only within one draft and round using the same measured weeks. That comparison follows the player, including later teams. Keep it separate from production received by the drafting franchise.
++
++Package totals, current prices, performance received and later asset movement answer different questions. Do not sum overlapping samples. Trade Trees retain whole packages. Never divide a later package return among its component players. Counts, consolidation patterns and sample sizes are context only. Never use them to reverse an offer rejection, infer a manager's intent, or grade skill.
+diff --git a/dtos_app.py b/dtos_app.py
+index e94b6390..aaea14e3 100644
+--- a/dtos_app.py
++++ b/dtos_app.py
+@@ -1001,6 +1001,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+         member = account.membership
+         state = membership_state(member, league_runtime_manager) if member and member.account_id == account.account_id else {}
+         header_update = league_update(state, str(member.league_id)).updated_at if state else None
++        # The compact account page omits its normal header. The footer must
++        # use the same successful clock, never the synthetic account state.
++        sync = header_update
+     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
+                                   last_updated=header_update), '' if own_heading else back)
+     sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
+@@ -1029,7 +1032,7 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+     standard_chrome = f"""<div class="ds-shell">{top}{account_html}
+ {manager_navigation("Market" if 'id="my-dtos"' in body else title, roster_id=navigation_roster_id, include_tools=False)}</div>{header}"""
+     footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: <code>{escape(str(sync))}</code>. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
+-    if shared_status or title == "League Settings":
++    if shared_status or title == "League Settings" or not sync:
+         footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
+                   f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '
+                   'Projections, results and Market prices each have their own source dates.</p></details></footer>')
+diff --git a/routes/fois.py b/routes/fois.py
+index b3be0cb0..3ec88381 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -558,9 +558,12 @@ def create_fois_router(
+     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, sum(row.overall_score is not None for row in rankings)) if rank is not None else "Not ranked"}</b><span>Manager grade rank</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
+     <section class="card"><h3>Executive Summary</h3><p>{escape(plain_reason(score.executive_summary))}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
+     {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{evidence_details}'''
++            from components.manager_seasons import season_panel
++            outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id)
++                             if str((data.get("league") or {}).get("league_id")) == selected_league else "")
+             body = (availability_html + '<style>.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
+                     + '<div class="fois-profile">' + body
+-                    + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
++                    + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
+                     + source_details(behavioral_html, summary="Observed management activity and limits") + '</div>')
+         with span('fois_profile_render'):
+             return page(f"{score.gm_name or 'GM'} — Executive Profile", body) if page else HTMLResponse(body)
+diff --git a/routes/historical_assets.py b/routes/historical_assets.py
+index 4a9673e7..8dc45f2b 100644
+--- a/routes/historical_assets.py
++++ b/routes/historical_assets.py
+@@ -300,6 +300,9 @@ def create_historical_assets_router(
+         if timeline is None:
+             raise HTTPException(404, 'Completed trade evidence unavailable')
+         def prepare():
++            from services.manager_seasons import trade_periods, current_quotes
++            data = model.current_data or {}
++            periods = trade_periods(data, timeline, transaction_id)
+             rows = []
+             seen = set()
+             for branch in timeline['branches']:
+@@ -311,7 +314,11 @@ def create_historical_assets_router(
+                     continue
+                 seen.add((player, recipient['id']))
+                 rows.append({'name': model.player_identity(player)['display_label'], 'recipient': recipient['name'],
++                             'period': periods.get((player, recipient['id'])) if player == branch['asset_id'] else None,
+                              **model.recipient_production(player, recipient['id'], minimum_season=timeline['season'])})
++            quotes = current_quotes(data, timeline['league_id'], [row["player_id"] for row in rows])
++            for row in rows:
++                row["current_price"] = quotes.get(row["player_id"])
+             return rows
+         rows = await asyncio.to_thread(prepare)
+         if historical_store.dataset_version(selected_league()) != current_generation:
+diff --git a/routes/history.py b/routes/history.py
+index 7fe6b51b..ea4394b0 100644
+--- a/routes/history.py
++++ b/routes/history.py
+@@ -360,7 +360,11 @@ def create_history_router(
+         ) or '<p class="muted">Season roster snapshot unavailable; no weekly holdings are inferred.</p>'
+         roster_id = franchise_id.rsplit(':', 1)[-1]
+         trades_link = f'<a class="ds-action" href="/transactions?scope=all_history&type=trade&status=complete&team={roster_id}">Explore this franchise’s completed trades</a>' if roster_id.isdigit() else ''
++        from components.manager_seasons import season_panel
++        prior = season if season and str(season) != str((facts.get("league") or {}).get("season")) else None
++        outcomes = (season_panel(facts, roster_id, prior)
++                    if str((facts.get("league") or {}).get("league_id")) == str(selected) and events_page == 1 else "")
+         timeline = render_franchise_timeline(timeline_view)
+-        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
++        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
+ 
+     return router
+diff --git a/routes/settings.py b/routes/settings.py
+index 5898bc06..4f360a3d 100644
+--- a/routes/settings.py
++++ b/routes/settings.py
+@@ -95,6 +95,11 @@ def create_settings_router(
+             prices = None
+         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
+         scoring_labels.update({
++            "pass_td_40p": "Passing touchdown of 40+ yards",
++            "rush_td_40p": "Rushing touchdown of 40+ yards",
++            "rec_td_40p": "Receiving touchdown of 40+ yards",
++            "pts_allow_35p": "Defense allows 35+ points",
++            "safe": "Safety",
+             "def_st_ff": "Forced fumble by team special teams",
+             "def_st_fum_rec": "Fumble recovery by team special teams",
+             "def_st_td": "Team special teams touchdown",
+diff --git a/routes/transactions.py b/routes/transactions.py
+index 5daf3055..a77eeb87 100644
+--- a/routes/transactions.py
++++ b/routes/transactions.py
+@@ -562,7 +562,7 @@ def create_transactions_router(
+             f'<div class="tx-assets">{"".join(_asset_html(asset) for asset in transaction["assets"] if asset.get("player_id") == player_id)}</div>'
+             "</div>"
+             for transaction in view["transactions"]
+-        ) or '<div class="card muted">No cached transactions found for this player.</div>'
++        ) or '<div class="card muted">No moves for this player in the weeks available here. Other weeks may be missing.</div>'
+         season_history = "".join(
+             f'<tr><td>{row["season"]}</td><td>{escape(human_status(row["status"]))}</td><td>{escape(str(row["games_observed"]))}</td><td>{escape(str(row["starts"]))}</td><td>{escape(str(row["bench_appearances"]))}</td><td>{row.get("unknown_role_appearances", 0)}</td><td>{escape(available(row["fantasy_points"], reason="No verified production"))}</td><td>{escape(available(row["overall_rank"], reason="Not ranked"))}</td><td>{escape(available(row["positional_rank"], reason="Not ranked"))}</td><td>{escape(str(row["completeness_percentage"]))}%</td></tr>'
+             for row in history["season_summaries"]
+diff --git a/services/manager_seasons.py b/services/manager_seasons.py
+new file mode 100644
+index 00000000..eb2b19cf
+--- /dev/null
++++ b/services/manager_seasons.py
+@@ -0,0 +1,300 @@
++"""One verified season at a time. Read-only reductions over admitted Sleeper facts."""
++
++from statistics import mean
++
++from services.season_review import weekly_members, _score
++
++
++def owner_scope(teams, rid, owner):
++    """An owner observation establishes an association, never exact tenure."""
++    matches = [row for row in teams if str(row.get("roster_id")) == str(rid)]
++    if len(matches) != 1 or not owner or not matches[0].get("owner_id"):
++        return "unknown"
++    if str(matches[0]["owner_id"]) != str(owner):
++        return "different"
++    if matches[0].get("co_owners"):
++        return "shared"
++    return "matching"
++
++
++def outcomes(data, rid, moves):
++    """Each measured period belongs to one acquisition and one franchise only."""
++    if moves is None:
++        return {}
++    result = {}
++    for group in ("trade", "rookie", "waiver", "free_agent"):
++        group_moves = [m for m in moves if m["kind"] == group]
++        if not group_moves:
++            continue
++        players = [p for m in group_moves for p in m["players"]]
++        scored = [p for p in players if p["weeks"] and p["tracked"] == p["weeks"]]
++        result[group] = dict(
++            deals=len(group_moves),
++            periods=len(players),
++            covered=len(scored),
++            appearances=sum(p["starts"] for p in scored),
++            entered=sum(p["starts"] > 0 for p in scored),
++            points=sum(p["starter_points"] for p in scored) if scored else None,
++            leader=max(
++                (p for p in scored if p["starts"]),
++                key=lambda p: p["starter_points"],
++                default=None,
++            ),
++        )
++    return result
++
++
++def season_sample(data, rid, *, historical=False):
++    """Report observed results without running a projection or lineup search."""
++    from services.season_performance import season_performance
++    from services.planning_activity import acquisitions
++    from src.core.history_context.coverage import readable_buckets
++
++    league = data.get("league") or {}
++    if not league.get("league_id") or not league.get("season"):
++        return {}
++    teams = data.get("teams") or []
++    ids = [t.get("roster_id") for t in teams]
++    if not 1 <= len(ids) <= 32 or ids.count(rid) != 1:
++        return {}
++    if historical:
++        settings = league.get("settings") or {}
++        end = settings.get("playoff_week_start")
++        start = settings.get("start_week", 1)
++        if not (
++            league.get("status") == "complete"
++            and league.get("scoring_settings")
++            and type(start) is type(end) is int
++            and 1 <= start < end <= 19
++        ):
++            return {}
++        buckets = readable_buckets(data, "matchups")
++        rows = [(week, buckets.get(str(week), [])) for week in range(start, end)]
++    else:
++        report = season_performance(data, rid)
++        rows = []
++        for line in report["weeks"]:
++            entry = data["season_matchups"]["weeks"][str(line["week"])]
++            rows.append(
++                (
++                    line["week"],
++                    entry.get("retained_rows" if line["retained"] else "rows") or [],
++                )
++            )
++    pool = {}
++    weekly = []
++    for week, group in rows:
++        if not 1 <= len(group) <= 32:
++            continue
++        matches = [r for r in group if r.get("roster_id") == rid]
++        if len(matches) != 1:
++            continue
++        row = matches[0]
++        if _score(row) is not None:
++            weekly.append((week, _score(row)))
++        listed = weekly_members(row, group)
++        if listed:
++            pool[week] = {
++                pid: (value, started)
++                for key, started in (("starters", True), ("reserves", False))
++                for pid, value in listed[key]
++                if pid and pid not in listed["conflicts"]
++            }
++    if not weekly:
++        return {}
++    moves = acquisitions(data, rid, {"rostered": pool})
++    return dict(
++        season=league["season"],
++        weeks=len(weekly),
++        listed=len(pool),
++        high=max(weekly, key=lambda p: p[1]),
++        low=min(weekly, key=lambda p: p[1]),
++        mean=mean(p for _, p in weekly),
++        moves=moves,
++        groups=outcomes(data, rid, moves),
++        rookies=rookie_rounds(data, rows, moves),
++        automatic=(league.get("settings") or {}).get("best_ball") == 1,
++    )
++
++
++def predecessor_sample(data, rid, year):
++    """Resolve an explicit season through the existing archive lineage, never a name."""
++    from services.season_review import archives
++    from services.history import history_records, sleeper_season_cache
++    from src.core.history_context.coverage import readable_buckets
++
++    if not year or year not in archives(data):
++        return {}
++    root = str(data["league"]["league_id"])
++    sources = history_records(
++        root, "league_season", season=year, limit=2, allow_partial=True
++    )["records"]
++    if len(sources) != 1:
++        return {}
++    facts = (
++        sleeper_season_cache.sections(
++            root,
++            year,
++            ("league", "rosters", "matchups", "transactions", "drafts", "draft_picks"),
++        )
++        or {}
++    )
++    league = facts.get("league") or {}
++    saved = sources[0]["payload"]
++    if (
++        not league.get("league_id")
++        or str(league["league_id"]) != str(saved.get("sleeper_season_league_id"))
++        or str(league.get("season")) != str(year)
++        or league.get("roster_positions") != saved.get("roster_positions")
++        or league.get("scoring_settings") != saved.get("scoring_settings")
++    ):
++        return {}
++    prior = dict(
++        facts,
++        teams=facts.get("rosters") or [],
++        players=data.get("players") or {},
++        season_transactions=readable_buckets(facts, "transactions"),
++        transactions=[],
++    )
++    result = season_sample(prior, rid, historical=True)
++    if not result:
++        return {}
++    owners = [t.get("owner_id") for t in data["teams"] if t.get("roster_id") == rid]
++    result["owner"] = owner_scope(
++        prior["teams"], rid, owners[0] if len(owners) == 1 else None
++    )
++    return result
++
++
++def trade_periods(data, timeline, transaction):
++    """Bounded explicit trade review. No forwarding package credit to later assets."""
++    from src.core.historical_memory.graph import canonical_trade_id
++
++    league = data.get("league") or {}
++    lid = str(league.get("league_id") or "")
++    if (
++        not lid
++        or str(timeline.get("league_id")) != lid
++        or str(timeline.get("season")) != str(league.get("season"))
++        or timeline.get("trade_id") != canonical_trade_id(lid, str(transaction))
++    ):
++        return {}
++    recipients = {
++        side["id"]
++        for branch in timeline["branches"]
++        for side in branch["received_by"]
++        if branch["asset_id"].startswith("DTOS-P-")
++    }
++    periods = {}
++    if len(recipients) > 4:
++        return periods
++    for recipient in recipients:
++        rid = recipient.removeprefix(lid + ":franchise:")
++        if not rid.isdecimal() or rid == recipient:
++            continue
++        sample = season_sample(data, int(rid))
++        for move in sample.get("moves") or []:
++            if move["tid"] != str(transaction):
++                continue
++            for player in move["players"]:
++                if player["weeks"]:
++                    periods[("DTOS-P-" + player["id"], recipient)] = player
++    return periods
++
++
++def current_quotes(data, league_id, players):
++    """As of now, independently from any historical package or ownership period."""
++    from datetime import datetime, timezone
++    from services.franchise_value import point
++    from src.core.valuation.calibration import cached_market_facts
++
++    market = data.get("market_data") or {}
++    if not market or str((data.get("league") or {}).get("league_id")) != str(league_id):
++        return {}
++    now = datetime.now(timezone.utc)
++    ids = {
++        player.removeprefix("DTOS-P-")
++        for player in players
++        if player.startswith("DTOS-P-")
++    }
++    if not ids or len(ids) > 64:
++        return {}
++    facts = cached_market_facts(market, ids)
++    return {
++        "DTOS-P-" + pid: point(f.value, f.evidence_coverage, f.source_times, now)
++        for pid, f in facts.items()
++        if pid in ids and f
++    }
++
++
++def rookie_rounds(data, rows, moves):
++    """Compare observed fantasy scoring for the same draft and weeks, independent of owner."""
++    from statistics import median
++    from collections import Counter, defaultdict
++    from services.matchup_season import source_player_actual
++
++    selections = data.get("draft_picks") or []
++    if not selections or len(selections) > 1024:
++        return []
++    classes = defaultdict(set)
++    ids = Counter(str(p.get("player_id")) for p in selections)
++    slots = Counter((str(p.get("draft_id")), p.get("pick_no")) for p in selections)
++    for pick in selections:
++        pid = str(pick.get("player_id") or "")
++        key = str(pick.get("draft_id") or "")
++        if (
++            pid
++            and key
++            and ids[pid] == 1
++            and type(pick.get("round")) is int
++            and pick["round"] > 0
++            and type(pick.get("pick_no")) is int
++            and pick["pick_no"] > 0
++            and slots[key, pick["pick_no"]] == 1
++        ):
++            classes[key, pick["round"]].add(pid)
++    rookies = [
++        m for m in moves or () if m["kind"] == "rookie" and m["week"] is not None
++    ]
++    if not rookies:
++        return []
++    points = {}
++    for week, group in rows:
++        if not 1 <= len(group) <= 32:
++            continue
++        seen = {}
++        for side in group:
++            for pid in map(str, (side.get("players") or [])[:64]):
++                if pid in ids:
++                    seen[pid] = None if pid in seen else source_player_actual(side, pid)
++        points[week] = seen
++    result = []
++    for move in rookies:
++        player = move["players"][0]
++        peer_ids = classes[move["draft"], move["round"]]
++        if player["id"] not in peer_ids:
++            continue
++        weeks = [
++            w
++            for w, values in points.items()
++            if w > move["week"] and values.get(player["id"]) is not None
++        ]
++        if not weeks:
++            continue
++        peers = [
++            sum(points[w][pid] for w in weeks)
++            for pid in peer_ids - {player["id"]}
++            if all(points[w].get(pid) is not None for w in weeks)
++        ]
++        if peers:
++            result.append(
++                dict(
++                    name=player["name"],
++                    cost=move["cost"],
++                    weeks=len(weeks),
++                    peers=len(peers),
++                    points=sum(points[w][player["id"]] for w in weeks),
++                    median=median(peers),
++                )
++            )
++    return result
+diff --git a/services/planning_activity.py b/services/planning_activity.py
+index da999ab4..c04f7d99 100644
+--- a/services/planning_activity.py
++++ b/services/planning_activity.py
+@@ -17,6 +17,7 @@ def events(data):
+     season = str(league["season"])
+     buckets = dict(data.get("season_transactions") or {})
+     seen = {}
++    conflicts = set()
+     periods = defaultdict(set)
+     batch = []
+     for period, rows in [
+@@ -39,6 +40,9 @@ def events(data):
+             ):
+                 continue
+             tid = str(row.get("transaction_id"))
++            if tid in seen and any(seen[tid].get(key) != row.get(key) for key in
++                                   ("adds","drops","settings","status","draft_picks","creator","type","leg")):
++                conflicts.add(tid)
+             batch.append((season, lid, row))
+             periods[tid].add(int(period))
+             seen[tid] = row
+@@ -48,10 +52,12 @@ def events(data):
+     )
+     now = datetime.now(timezone.utc)
+     result = []
+-    for tid in sorted(accepted):
++    for tid in sorted(accepted - conflicts):
+         row = seen[tid]
+         ids, legs, complete, _ = _movement_evidence(row)
+         when = _clock(row, now)
++        if row.get("leg") is not None and str(row["leg"]) not in {str(w) for w in periods[tid]}:
++            periods[tid].clear()
+         result.append(
+             dict(
+                 tid=tid,
+@@ -205,18 +211,40 @@ def acquisitions(data, rid, report):
+         and str(d.get("season")) == str(league["season"])
+         and (d.get("settings") or {}).get("player_type") == 1
+     }
+-    for pick in (data.get("draft_picks") or [])[:1024]:
++    picks = (data.get("draft_picks") or [])[:1024]
++    identities = Counter((str(p.get("draft_id")), p.get("pick_no")) for p in picks)
++    drafted = Counter(str(p.get("player_id")) for p in picks)
++    # A completed, dated transaction in a known Sleeper leg after the last
++    # draft pick proves later weeks occurred after that selection. Never
++    # include the boundary week or call this the time the pick was made.
++    anchors = [(event["date"], event["week"]) for event in activity
++               if event["date"] and event["week"] and event["raw"].get("leg") == event["week"]]
++    for pick in picks:
+         if (
+             str(pick.get("draft_id")) in drafts
+             and str(pick.get("roster_id")) == str(rid)
+             and pick.get("player_id")
++            and identities[str(pick.get("draft_id")), pick.get("pick_no")] == 1
++            and drafted[str(pick["player_id"])] == 1
+         ):
+             # A draft completion time is only an upper bound. Count a week
+             # if its verified pregame capture was after the draft ended.
+             end_clock = drafts[str(pick["draft_id"])]
+             verified = []
+             if end_clock:
++                end = datetime.fromisoformat(end_clock)
++                nfl = data.get("nfl_state") or {}
++                if str(nfl.get("season")) == str(league["season"]):
++                    try:
++                        start_day = date.fromisoformat(nfl.get("season_start_date") or "")
++                        if str(start_day.year) == str(league["season"]) and end.date() < start_day:
++                            verified.append(1)
++                    except (TypeError, ValueError):
++                        pass
++                verified.extend(w+1 for clock, w in anchors if datetime.fromisoformat(clock) > end)
+                 for w in report["rostered"]:
++                    if verified and min(verified) <= w or not data.get("season_matchups"):
++                        continue
+                     prepared = data["season_matchups"]
+                     bucket = prepared["weeks"][str(w)]
+                     sides = bucket.get("rows") or bucket.get("retained_rows") or []
+@@ -273,7 +301,10 @@ def acquisitions(data, rid, report):
+         if kind == "trade":
+             cost = _consideration(data, event, rid)
+         elif kind == "rookie":
+-            cost = f"Selection {event['pick'].get('pick_no') or 'number not recorded'}"
++            pick = event["pick"]
++            cost = f"Selection {pick.get('pick_no') or 'number not recorded'}"
++            if pick.get("round"):
++                cost += f" · Round {pick['round']}"
+         elif kind == "waiver":
+             bid = (row.get("settings") or {}).get("waiver_bid")
+             cost = f"{bid} waiver dollars" if type(bid) is int else "Bid not recorded"
+@@ -296,6 +327,9 @@ def acquisitions(data, rid, report):
+                 for w in arrivals[pid]
+                 if start is not None and w is not None and w > start
+             ]
++            if (start is not None and (arrivals[pid].count(start) > 1 or
++                    kind == "rookie" and any(w is not None and w <= start for w in exits + arrivals[pid]))):
++                start = None
+             scores = [
+                 pool[pid]
+                 for w, pool in report["rostered"].items()
+@@ -309,6 +343,7 @@ def acquisitions(data, rid, report):
+             starts = [points for points, started in scores if started]
+             results.append(
+                 dict(
++                    id=pid,
+                     name=label(data, pid),
+                     weeks=len(scores),
+                     points=sum(p for p, _ in scores),
+@@ -321,6 +356,9 @@ def acquisitions(data, rid, report):
+             )
+         rows.append(
+             dict(
++                draft=str((event.get("pick") or {}).get("draft_id") or ""),
++                round=(event.get("pick") or {}).get("round"),
++                actor=str((event.get("pick") or {}).get("picked_by") or row.get("creator") or ""),
+                 date=event["date"],
+                 week=event["week"],
+                 cost=cost,
+diff --git a/services/season_performance.py b/services/season_performance.py
+index 2268bbe0..11fad505 100644
+--- a/services/season_performance.py
++++ b/services/season_performance.py
+@@ -106,16 +106,21 @@ def _recent_postseason(prepared, calendar, completed, roster_id, result):
+ 
+     weeks = [w for group in calendar['playoff_rounds'] for w in group if w <= completed]
+     observations = []
++    result["postseason"] = []
++    incomplete = False
+     for week in weeks:
+         context = _postseason(prepared, calendar, week, completed)
+         matches = [pair for pair in context['pairs'] if roster_id in pair]
+         bye = roster_id in context['byes']
++        if len(matches) == 1 and not bye:
++            result["postseason"].append((week, next((i for i in matches[0] if i != roster_id), None)))
+         if not matches and bye:
+             continue
+         if len(matches) != 1 or bye:
+             result['recent'] = []
+             result['recent_reason'] = 'Recent postseason participation is not established by the prepared bracket.'
+-            return
++            incomplete = True
++            continue
+         evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
+         retained = evidence.get('availability') != 'available'
+         rows = evidence.get('retained_rows') if retained else evidence.get('rows')
+@@ -124,6 +129,6 @@ def _recent_postseason(prepared, calendar, completed, roster_id, result):
+         score = next(iter(values)) if len(values) == 1 and None not in values else None
+         observations.append(dict(week=week, points=score, retained=retained,
+                                  observed_at=evidence.get('observed_at'), postseason=True))
+-    if observations:
++    if observations and not incomplete:
+         result['recent'] = (result['recent'] + observations)[-3:]
+         result['retained'] |= any(r['retained'] for r in observations)
+diff --git a/services/season_review.py b/services/season_review.py
+index 6bd5c93e..5bd3cbaf 100644
+--- a/services/season_review.py
++++ b/services/season_review.py
+@@ -410,9 +410,10 @@ def production(data, rid, result):
+             continue
+         row = selected[0]
+         starters = set(map(str, row.get("starters") or []))
++        contested = {str(pid) for other in rows if other is not row for pid in (other.get("players") or [])[:64]}
+         result["rostered"][w] = {
+             pid: (source_player_actual(row, pid), pid in starters if starters else None)
+-            for pid in map(str, (row.get("players") or [])[:64])
++            for pid in map(str, (row.get("players") or [])[:64]) if pid not in contested
+         }
+         opponents = [
+             x
+@@ -500,8 +501,64 @@ def summarize(weeks):
+     )
+ 
+ 
++def weekly_members(row, rows):
++    """Membership is distinct from permission to start. Never consult today's reserves."""
++    members, starters = row.get("players"), row.get("starters")
++    if not isinstance(members, list) or not isinstance(starters, list) or not 0 < len(members) <= 64 or not 0 < len(starters) <= 32:
++        return None
++    people = list(map(str, members))
++    active = [str(pid) for pid in starters if str(pid) != "0"]
++    if (len(set(people)) != len(people) or len(set(active)) != len(active)
++            or set(people) & {"", "0", "None"} or not set(active) <= set(people)):
++        return None
++    others = {str(pid) for other in rows if other is not row for pid in (other.get("players") or [])[:64]}
++    return dict(starters=[(str(pid), source_player_actual(row, str(pid), i)) if str(pid) != "0"
++                          else (None, None) for i, pid in enumerate(starters)],
++                reserves=[(pid, source_player_actual(row, pid)) for pid in people if pid not in active],
++                conflicts=set(people) & others)
++
++
++def partial_change(data, row, week, listed):
++    """Single open same-slot swap. Every other submitted starter stays fixed."""
++    from services.weekly_lineups import timestamp, manual_substitutions_supported
++    if not listed or not manual_substitutions_supported(data["league"]):
++        return
++    record, _ = read_week(data, row, week)
++    if not record or record["members"] != sorted(map(str, row["players"])):
++        return
++    slots = starting_slots(data["league"], data)
++    if len(slots) != len(listed["starters"]) or any(not pid for pid, _ in listed["starters"]):
++        return
++    people = record["people"]
++    observed = timestamp(record["observed"])
++    def possible(pid, role, slot):
++        if pid not in people or pid in listed["conflicts"]:
++            return False
++        assigned, _, positions, kickoff, ref, absence, _ = people[pid]
++        return (role == assigned and not absence and ref and observed and timestamp(kickoff)
++                and observed < timestamp(kickoff)
++                and any(lineup_slot_eligible(pos, slot) for pos in positions))
++    changes = [(round(new-old, 2), slot, before, after)
++               for slot, (before, old) in zip(slots, listed["starters"])
++               if old is not None and possible(before, "Starter", slot)
++               for after, new in listed["reserves"]
++               if new is not None and new > old and possible(after, "Bench", slot)]
++    if changes:
++        return max(changes)
++
++
+ def review(data, rid, *, only_week=None):
+     result = season_performance(data, rid)
++    postseason = dict(result.get("postseason", []))
++    if only_week in postseason:
++        # A completed playoff leg is not necessarily a complete playoff round.
++        entry = data["season_matchups"]["weeks"].get(str(only_week)) or {}
++        retained = entry.get("availability") != "available"
++        sides = entry.get("retained_rows" if retained else "rows") or []
++        result["weeks"] = [dict(week=only_week, points=_score(row), retained=retained)
++                           for row in sides if row.get("roster_id") == rid and _score(row) is not None]
++        result["peer_record"]["weeks"] = []
++        result["playoff_week"] = True
+     weeks = result["weeks"]
+     result.update(summarize(weeks))
+     best_ball = (data["league"].get("settings") or {}).get("best_ball") == 1
+@@ -520,17 +577,26 @@ def review(data, rid, *, only_week=None):
+         if w not in result["observations"]:
+             result["gaps_by_reason"]["The weekly roster is ambiguous."].append(w)
+             continue
++        rows, row = result["observations"][w]
++        detail = next(x for x in result["weekly"] if x["week"] == w)
++        if w in postseason and detail["opponent"] != postseason[w]:
++            detail.update(opponent=None, against=None)
++        listed = detail["listed"] = weekly_members(row, rows)
+         if best_ball:
+             continue
+-        rows, row = result["observations"][w]
+         frozen, reason = _pool(data, rows, row, w)
++        if listed and listed["conflicts"]:
++            frozen, reason = None, "A player appears on two weekly rosters. Only independent results are shown."
+         if frozen:
+             opportunity, reason = _opportunity(
+                 data, rows, row, w, frozen, line["points"]
+             )
+             if opportunity:
++                if detail["against"] is None:
++                    opportunity.update(flip=False, score=None)
+                 result["opportunities"].append(opportunity)
+         if reason:
++            detail["partial"] = partial_change(data, row, w, listed)
+             result["gaps_by_reason"][reason].append(w)
+     del result["observations"]
+     result["opportunities"].sort(key=lambda o: -o["gain"])
+diff --git a/src/core/gm_behavioral_intelligence/diagnostics.py b/src/core/gm_behavioral_intelligence/diagnostics.py
+index b9f21d66..260c4898 100644
+--- a/src/core/gm_behavioral_intelligence/diagnostics.py
++++ b/src/core/gm_behavioral_intelligence/diagnostics.py
+@@ -144,11 +144,13 @@ def _counts():
+             'composition_unavailable_trades': 0, 'category_supported_trades': Counter(),
+             'acquired_positions': Counter(), 'moved_positions': Counter(),
+             'acquired_kinds': Counter(), 'moved_kinds': Counter(),
+-            'package_style': Counter(), 'counterparties': Counter(), 'references': []}
++            'package_style': Counter(), 'seasons': Counter(), 'firsts': Counter(), 'counterparties': Counter(), 'references': []}
+ 
+ 
+ def _add_side(counts, rid, participants, movements, positions, reference, complete, categories):
+     counts['trades'] += 1
++    if reference.get("season") and str(reference["season"]).isdigit():
++        counts["seasons"][str(reference["season"])] += 1
+     counts['incomplete_composition'] += int(not complete)
+     state = 'supported' if complete else 'partial' if movements else 'unavailable'
+     counts[f'composition_{state}_trades'] += 1
+@@ -157,6 +159,8 @@ def _add_side(counts, rid, participants, movements, positions, reference, comple
+     received, sent = [], []
+     acquired, moved = set(), set()
+     for kind, identity, sender, receiver, _amount in movements:
++        if kind == 'pick' and '-R1-' in identity and rid in (sender, receiver):
++            counts["firsts"]["received" if receiver == rid else "sent"] += 1
+         if receiver == rid:
+             counts['incoming'][kind] += 1
+             if kind != 'faab':
+@@ -421,6 +425,32 @@ def describe_team(row):
+                if row['manager']['trades'] else 'Available history does not attribute these decisions to the current manager.'))
+ 
+ 
++def tendencies(row):
++    """A description only. Never feed this back into search or FOIS scores."""
++    text = []
++    for which, subject in (("franchise", "This franchise"), ("manager", "Seasons linked to this manager")):
++        facts = row.get(which) or {}
++        years = sorted((facts.get("seasons") or {}).items())
++        count = facts.get("trades")
++        if not years or not count or sum(n for _, n in years) != count:
++            continue
++        period = " · ".join(f"{year} ({n})" for year, n in years)
++        line = f"{subject} · {count} completed " + ("trade" if count == 1 else "trades") + f" · {period}."
++        firsts = facts.get("firsts") or {}
++        if firsts:
++            line += " First-round picks observed · " + ", ".join(
++                f"{n} {direction}" for direction,n in firsts.items()) + "."
++        styles = facts.get("package_style") or {}
++        if styles.get("consolidation") or styles.get("depth expansion"):
++            line += (f" Across {sum(styles.values())} complete two-sided package{'s' if sum(styles.values()) != 1 else ''}, "
++                     f"{styles.get('consolidation',0)} brought in fewer assets and "
++                     f"{styles.get('depth expansion',0)} brought in more.")
++        text.append(line)
++    if text:
++        text.append("Season owners may share or change duties. Activity alone cannot establish skill or interest in an offer.")
++    return " ".join(text)
++
++
+ def partner_context(report, roster_id, diagnostic=None, received_positions=()):
+     row = (report or {}).get('teams', {}).get(str(roster_id))
+     if not row:
+@@ -455,7 +485,7 @@ def partner_context(report, roster_id, diagnostic=None, received_positions=()):
+     if facts['incomplete_composition']:
+         short += 'Consideration unavailable. ' if facts.get('composition_unavailable_trades') == facts['trades'] else 'Consideration incomplete. '
+     short += 'History ' + (report or {}).get('coverage', {}).get('state', 'unavailable').replace('_', ' ') + '.'
+-    return {'summary': text, 'short_summary': short, 'soft_tie_break': int(bool(matches)), 'references': facts['references'],
++    return {'track_record': tendencies(row), 'summary': text, 'short_summary': short, 'soft_tie_break': int(bool(matches)), 'references': facts['references'],
+             'coverage': (report or {}).get('coverage', {}).get('state', 'unavailable'),
+             'coverage_explanation': (report or {}).get('coverage', {}).get('explanation', ''),
+             'franchise_sample': facts['trades'], 'manager_sample': row['manager']['trades'],
+diff --git a/src/core/team_intelligence/engine.py b/src/core/team_intelligence/engine.py
+index 62ce59a4..cced3e61 100644
+--- a/src/core/team_intelligence/engine.py
++++ b/src/core/team_intelligence/engine.py
+@@ -121,5 +121,5 @@ def _from_grading_evidence(decisions, grading, market_data=None, strength_profil
+     ages = [age for decision in decisions.values() for age in decision.profile.known_ages]
+     summary = LeagueTeamSummary(None, mean(ages) if ages else None, None, 0, 0,
+         'Unavailable', 'Unavailable', None, None, 'Unavailable', 'Unavailable',
+-        None, None, None, None, None, 'Evidence dimensions')
++        None, None, None, None, None, 'Roster strengths and gaps')
+     return cards, summary
+diff --git a/src/core/valuation/universe.py b/src/core/valuation/universe.py
+index dd9163e3..e1892e85 100644
+--- a/src/core/valuation/universe.py
++++ b/src/core/valuation/universe.py
+@@ -323,7 +323,7 @@ class ValuationUniverse:
+                 "seasons": quality.seasons, "effective_games": quality.effective_games,
+                 "generation": prepared.get("generation"), "as_of": prepared.get("as_of"),
+                 "method_version": quality.method_version,
+-                "reason": "Evidence dimensions are not a validated long-term price.",
++                "reason": "The available player information cannot establish a long-term price.",
+                 "limitations": quality.limitations,
+             })
+             season_window = next((window for window in production.windows if window.label == "Season Average"), None)
+diff --git a/src/ui/customer_experience.py b/src/ui/customer_experience.py
+index cd4bfb1c..7b2f3549 100644
+--- a/src/ui/customer_experience.py
++++ b/src/ui/customer_experience.py
+@@ -67,3 +67,8 @@ def plain_reason(value: object) -> str:
+     ):
+         text = text.replace(before, after)
+     return text
++
++
++def counted(number: int, singular: str) -> str:
++    """Format a count for a regular noun supplied by the view."""
++    return f"{number} {singular}" + ("" if number == 1 else "s")
+diff --git a/src/ui/league_gm_diagnostics.py b/src/ui/league_gm_diagnostics.py
+index 3b56b211..bf1284a7 100644
+--- a/src/ui/league_gm_diagnostics.py
++++ b/src/ui/league_gm_diagnostics.py
+@@ -35,6 +35,9 @@ def _evidence(report, row=None):
+         partners = ', '.join(f"{report['teams'].get(rid, {}).get('name', 'Franchise ' + rid)}: {count}" for rid, count in facts['counterparties'].items())
+         content += '<p>Observed counterparties: ' + _text(partners or 'None observed') + '.</p>'
+         refs = facts['references']
++        from src.core.gm_behavioral_intelligence.diagnostics import tendencies
++        if text := tendencies(row):
++            content += '<p>' + _text(text) + '</p>'
+         content += '<p>Sample original trades (up to 12; full retained history remains in Trade Tracker):</p><ul>' + ''.join(
+             f'<li><a href="{_text(ref["url"])}">{_text(ref["season"])} · {_text(ref["transaction_id"])}</a></li>' for ref in refs) + '</ul>'
+     else:
+@@ -90,6 +93,11 @@ def league_observations(intelligence, data, active_id):
+     if count:
+         ranked = sorted(report['teams'].values(), key=lambda row: (-row['franchise']['trades'], row['roster_id']))
+         body += '<p>Most observed franchise participation: ' + _text(', '.join(f"{r['name']} ({r['franchise']['trades']} deals)" for r in ranked[:3] if r['franchise']['trades'])) + '. Multi-party participation is counted once per franchise and deal.</p>'
++    from src.core.gm_behavioral_intelligence.diagnostics import tendencies
++    comparison = ''.join('<li><b>' + _text(team['name']) + '</b> · ' + _text(line) + '</li>'
++                         for team in report['teams'].values() if (line := tendencies(team)))
++    if comparison:
++        body += '<details><summary>Compare franchise and manager activity</summary><ul>' + comparison + '</ul></details>'
+     body += _activity(report)
+     body += _evidence(report)
+     body += '<details><summary>Current roster environment · separate from trading history</summary>' + ''.join('<p><b>' + _text(position) + ':</b> ' + _text(row.explanation) + '</p>' for position, row in intelligence.league.economy.items()) + '</details>'
+diff --git a/src/ui/market_roster_relevance.py b/src/ui/market_roster_relevance.py
+index 6c0a3680..818f7530 100644
+--- a/src/ui/market_roster_relevance.py
++++ b/src/ui/market_roster_relevance.py
+@@ -24,7 +24,7 @@ def movement_panel(view, market_query):
+         '<h2 id="market-roster-title">Market movement and your roster</h2>',
+         "<p>" + text(relevance_reason(view["reason"])) + "</p>",
+         "<details><summary>Roster relevance sources</summary><p>" + text(view["reason"]) + "</p></details>",
+-        f'<p class="muted">Showing up to three from {view["sampled"]} assets on this page. No trade has been evaluated.</p>',
++        f'<p class="muted">Reviewed {view["sampled"]} {"asset" if view["sampled"] == 1 else "assets"} on this page. Showing up to three. No trade has been evaluated.</p>',
+     ]
+     if view["need"] and not view["has_related"]:
+         html.append(
+@@ -66,7 +66,7 @@ def movement_panel(view, market_query):
+                 + (
+                     f"Position matches your supported {text(view['need']['position'])} {text(view['need']['kind'])} need. This match does not establish this player’s legal-lineup improvement."
+                     if card["related"]
+-                    else "Neutral observation; no personalized match is established."
++                    else "Market change only. A fit for your roster is unconfirmed."
+                 )
+                 + "</p>",
+                 f"<p>Current neutral Market: {text(price)}.</p>",
+diff --git a/src/ui/trade_timeline.py b/src/ui/trade_timeline.py
+index 57f7821d..c8aeb10b 100644
+--- a/src/ui/trade_timeline.py
++++ b/src/ui/trade_timeline.py
+@@ -1,6 +1,7 @@
+ """Phone-first historical trade summary and bounded evidence disclosures."""
+ 
+ from html import escape
++from src.ui.customer_experience import counted
+ from urllib.parse import quote
+ import json
+ from src.ui.customer_experience import readable_time
+@@ -36,11 +37,22 @@ def render_production(rows, league, generation, transaction_id=''):
+         return 'No verified score' if value is None else f'{value:.2f}'
+     cards = []
+     for row in rows:
++        period = row.get("period")
++        outcome = ""
++        if period:
++            outcome = (f"<p>After this trade · {period['points']:.2f} points across {counted(period['weeks'], 'recorded regular-season week')} "
++                       "on this roster. Arrival, exit and later return periods are excluded.</p>")
++            if period['tracked'] == period['weeks']:
++                outcome += f"<p>Scoring lineup · {period['starter_points']:.2f} points in {counted(period['starts'], 'start')}.</p>"
++        if row.get("current_price") is not None:
++            outcome += f"<p>Neutral Market today · {row['current_price']:g} points. This price is separate from the trade-time comparison.</p>"
++        if outcome:
++            outcome += "<p>Broader franchise record below. These samples overlap. Do not add them together.</p>"
+         observations = ''.join(f"<li>{r['season']} Week {r['week']} · {escape(r['role'])} · {points(r['points'])}{' · score conflict' if r['conflict'] else ''}</li>" for r in row['observed_weeks'])
+         intervals = ''.join('<li>' + escape(str(i.get('acquired_at') or 'Acquisition time unavailable')) + ' → '
+                             + escape(str(i.get('disposed_at') or 'No verified exit time')) + ' · '
+                             + escape(i['reconciliation_status'].replace('_', ' ')) + '</li>' for i in row['ownership_intervals'])
+-        cards.append(f'''<article class="card"><h4>{escape(row['name'])} · {escape(row['recipient'])}</h4>
++        cards.append(f'''<article class="card"><h4>{escape(row['name'])} · {escape(row['recipient'])}</h4>{outcome}
+ <p><b>Known observed roster subtotal: {points(row['observed_roster_points'])}</b></p><p>Started: {points(row['started_points'])} · Explicit bench: {points(row['bench_points'])} · Unknown role: {points(row['unknown_role_points'])}</p>
+ <p>{row['scored_observations']} scored / {row['membership_observations']} observed franchise-week memberships · {row['supported_starts']} supported starts · {row['unknown_role_observations']} unknown roles · {row['missing_score_observations']} missing/conflicted scores.</p>
+ <p>{escape(row['scope'])}</p><p><b>Full holding-period benefit could not be calculated.</b> {escape(row['limitation'])}</p>
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index f061d063..fa6fcb32 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -1777,6 +1777,10 @@
+       detail.append(node('summary', (retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?')),
+         node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
+       if (decision.partner_cost || partnerHistory.current_cost) detail.append(node('p', 'Their principal cost: ' + (decision.partner_cost || partnerHistory.current_cost)));
++      if (partnerHistory.track_record) {
++        detail.querySelector('summary').append(document.createTextNode(' · About this trade partner'));
++        detail.append(node('p', partnerHistory.track_record));
++      }
+       if (partnerHistory.manager_observations) detail.append(node('p', partnerHistory.manager_observations));
+       if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
+       detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));
+diff --git a/tests/test_customer_intelligence.py b/tests/test_customer_intelligence.py
+index d7230d15..f5239b68 100644
+--- a/tests/test_customer_intelligence.py
++++ b/tests/test_customer_intelligence.py
+@@ -170,7 +170,7 @@ class CustomerIntelligence(TestCase):
+         from routes.settings import create_settings_router
+ 
+         app = FastAPI()
+-        data = dict(league={"league_id":"x"},scoring_settings=dict(def_st_ff=0,fgm_0_19=3),
++        data = dict(league={"league_id":"x"},scoring_settings=dict(def_st_ff=0,fgm_0_19=3,pass_td_40p=1,rush_td_40p=2,rec_td_40p=3,pts_allow_35p=-3,safe=2),
+                     roster_positions=["SUPER_FLEX"]+["BN"]*15)
+         app.include_router(create_settings_router(ensure_fresh=AsyncMock(), require_data=lambda:data,
+                                                  page=lambda name,html:HTMLResponse(html)))
+@@ -181,3 +181,5 @@ class CustomerIntelligence(TestCase):
+         self.assertIn("Forced fumble by team special teams</td><td>0", text)
+         self.assertIn("Field goal made · 0–19 yards</td><td>3", text)
+         self.assertIn("See every slot in order", text)
++        for rule in ("Passing touchdown of 40+ yards","Rushing touchdown of 40+ yards","Receiving touchdown of 40+ yards","Defense allows 35+ points</td><td>-3","Safety</td><td>2"):
++            self.assertIn(rule, text)
+diff --git a/tests/test_history_intelligence.py b/tests/test_history_intelligence.py
+new file mode 100644
+index 00000000..9125726d
+--- /dev/null
++++ b/tests/test_history_intelligence.py
+@@ -0,0 +1,388 @@
++"""Hand-calculated controls for Sleeper history and customer-facing qualifications."""
++
++from datetime import datetime, timezone
++from tempfile import TemporaryDirectory
++from unittest import TestCase
++from unittest.mock import patch
++
++from components import scenarios, commissioner
++from components.front_office_planning import coaching
++from components.manager_seasons import acquisition_lines, season_panel
++from services import manager_seasons, season_review, weekly_lineups, planning_activity
++from services.commissioner import _briefing
++from src.core.gm_behavioral_intelligence.diagnostics import (
++    LeagueGMObservations,
++    tendencies,
++)
++from tests import test_front_office_completion as fixture
++from tests.test_league_gm_diagnostics import completed, observed_data
++from tests.test_manager_activity_integrity import waiver
++
++
++class HistoricalIntelligenceTests(TestCase):
++    def sample(self, single=False, save=False):
++        folder = TemporaryDirectory()
++        self.addCleanup(folder.cleanup)
++        data, rows = fixture.sample(folder.name, single)
++        if save:
++            with patch("services.global_evidence._current_schedule", {}):
++                weekly_lineups.capture_week(data, fixture.historical.PROJECTION_CLOCK)
++        return fixture.finish(data, rows)
++
++    def test_weekly_lists_are_independent_of_permission_to_start(self):
++        for single in (False, True):
++            data = self.sample(single)
++            row = season_review.review(data, 6 if single else 2)
++            self.assertFalse(row["opportunities"])
++            week = row["weekly"][0]
++            self.assertEqual(week["submitted"], 12)
++            self.assertEqual([p[1] for p in week["listed"]["reserves"]], [15, 90, 80])
++            self.assertFalse(week["partial"])
++            self.assertIn(
++                "outside the starting lineup",
++                coaching(
++                    data,
++                    {
++                        "rid": 6 if single else 2,
++                        "teams": {t["roster_id"]: t for t in data["teams"]},
++                    },
++                    {"week": "11"},
++                ),
++            )
++
++    def test_a_missing_unrelated_starter_score_preserves_a_known_open_switch(self):
++        for single in (True, False):
++            data = self.sample(single, True)
++            row = data["season_matchups"]["weeks"]["11"]["rows"][0]
++            row["starters_points"][-1] = None
++            row["players_points"].pop(row["starters"][-1])
++            report = season_review.review(data, 6 if single else 2)
++            self.assertFalse(report["opportunities"])
++            move = report["weekly"][0]["partial"]
++            self.assertEqual(move[:2], (17, "K") if single else (15, "SUPER_FLEX"))
++            rid = "6" if single else "2"
++            self.assertEqual(move[-1], rid + "Bench")
++            # Neither 90 on IR nor 80 on taxi contributes. Protect a locked incoming player.
++            box = data["season_matchups"]["lineup_evidence"]["11"]
++            receipt = box["records"][rid][-1][1]
++            receipt["people"][rid + "Bench"][3] = receipt["observed"]
++            box["records"][rid][-1][0] = weekly_lineups.digest(
++                box["context"], rid, receipt
++            )
++            self.assertFalse(
++                season_review.review(data, 6 if single else 2)["weekly"][0]["partial"]
++            )
++
++    def test_conflicting_roster_and_automatic_lineups(self):
++        data = self.sample(save=True)
++        sides = data["season_matchups"]["weeks"]["11"]["rows"]
++        sides[1]["players"].append("2Bench")
++        report = season_review.review(data, 2)
++        self.assertFalse(report["opportunities"])
++        self.assertFalse(report["weekly"][0]["partial"])
++        self.assertEqual(report["weekly"][0]["listed"]["conflicts"], {"2Bench"})
++        data["league"]["settings"]["best_ball"] = 1
++        automatic = season_review.review(data, 2)
++        self.assertTrue(automatic["automatic"])
++        self.assertNotIn("partial", automatic["weekly"][0])
++
++    def test_empty_slot_does_not_manufacture_zero_or_hide_bench(self):
++        row = dict(
++            players=["p", "q"], starters=["p", "0"], players_points={"p": 0, "q": -2}
++        )
++        self.assertEqual(
++            season_review.weekly_members(row, [row])["starters"],
++            [("p", 0), (None, None)],
++        )
++        self.assertEqual(
++            season_review.weekly_members(row, [row])["reserves"], [("q", -2)]
++        )
++        row["players"].append("p")
++        self.assertIsNone(season_review.weekly_members(row, [row]))
++
++    def test_completed_trade_picks_and_composition_are_descriptive(self):
++        from pathlib import Path
++        from src.core.history_context.season_cache import SleeperSeasonCache
++
++        data = observed_data()
++        data["season_transactions"]["1"] = [
++            completed(
++                draft_picks=[
++                    dict(
++                        season="2028",
++                        round=1,
++                        roster_id=3,
++                        previous_owner_id=1,
++                        owner_id=2,
++                    )
++                ]
++            )
++        ]
++        with TemporaryDirectory() as directory:
++            rows = LeagueGMObservations(SleeperSeasonCache(Path(directory))).report(
++                data
++            )["teams"]
++        self.assertIn("1 received", tendencies(rows["2"]))
++        self.assertIn("1 sent", tendencies(rows["1"]))
++        self.assertEqual(rows["1"]["manager"]["trades"], 0)
++        self.assertEqual(rows["1"]["franchise"]["seasons"], {"2026": 1})
++
++    def test_historical_waiver_periods_do_not_overlap(self):
++        data = observed_data()
++        data["season_transactions"] = {
++            "1": [waiver("claim", "complete"), waiver("failed", "failed")],
++            "3": [
++                dict(
++                    transaction_id="drop",
++                    type="drop",
++                    status="complete",
++                    roster_ids=[1],
++                    drops={"p": 1},
++                )
++            ],
++            "4": [
++                dict(
++                    transaction_id="return",
++                    type="free_agent",
++                    status="complete",
++                    roster_ids=[1],
++                    adds={"p": 1},
++                )
++            ],
++        }
++        sample = dict(
++            rostered={
++                i: {"p": (v, True)} for i, v in enumerate([99, 3, 78, 99, -1, 0], 1)
++            }
++        )
++        moves = planning_activity.acquisitions(data, 1, sample)
++        self.assertEqual(len(moves), 2)
++        self.assertIn("0 waiver dollars", [m["cost"] for m in moves])
++        result = manager_seasons.outcomes(data, 1, moves)
++        self.assertEqual(result["waiver"]["points"], 3)
++        self.assertEqual(result["free_agent"]["points"], -1)
++        self.assertEqual(result["free_agent"]["appearances"], 2)
++        lines = acquisition_lines(result)
++        self.assertIn("3.00 points from 1 start.", lines)
++        self.assertIn("-1.00 points from 2 starts.", lines)
++        self.assertIn("1 scoring appearance.", acquisition_lines(result, automatic=True))
++        self.assertNotIn("1 measured additions", lines)
++
++    def test_multi_asset_trade_and_subsequent_trade(self):
++        data = observed_data()
++        trade = completed(adds={"p": 1, "q": 2, "r": 1}, drops={"p": 2, "q": 1, "r": 2})
++        data["season_transactions"] = {"1": [trade, trade], "3": [completed("later")]}
++        sample = dict(
++            rostered={
++                2: {"p": (4, True), "r": (-1, True)},
++                4: {"r": (3, True), "p": (90, True), "q": (3, False)},
++            }
++        )
++        moves = planning_activity.acquisitions(data, 1, sample)
++        group = manager_seasons.outcomes(data, 1, moves)["trade"]
++        self.assertEqual((group["deals"], group["periods"], group["points"]), (2, 3, 6))
++
++    def test_rookie_preseason_and_same_leg_conflict(self):
++        data = observed_data()
++        data.update(
++            nfl_state=dict(season="2026", season_start_date="2026-09-09"),
++            drafts=[
++                dict(
++                    draft_id="d",
++                    season="2026",
++                    league_id="league-a",
++                    status="complete",
++                    last_picked=1778444063684,
++                    settings=dict(player_type=1),
++                )
++            ],
++            draft_picks=[
++                dict(draft_id="d", pick_no=12, round=2, player_id="p", roster_id=1)
++            ],
++        )
++        sample = dict(rostered={1: {"p": (0, False)}, 2: {"p": (17, True)}})
++        move = planning_activity.acquisitions(data, 1, sample)[0]
++        self.assertEqual(move["cost"], "Selection 12 · Round 2")
++        self.assertEqual(move["players"][0]["starter_points"], 17)
++        data["season_transactions"]["1"] = [
++            waiver("new", "complete"),
++            waiver("other", "complete"),
++        ]
++        self.assertFalse(
++            any(
++                p["weeks"]
++                for m in planning_activity.acquisitions(data, 1, sample)
++                for p in m["players"]
++            )
++        )
++        data["drafts"][0]["settings"]["player_type"] = 0
++        self.assertFalse(
++            any(
++                m["kind"] == "rookie"
++                for m in planning_activity.acquisitions(data, 1, sample)
++            )
++        )
++
++    def test_manager_identity_and_season_observation(self):
++        data = self.sample()
++        team = next(t for t in data["teams"] if t["roster_id"] == 2)
++        team.update(owner_id="new", co_owners=["assistant"])
++        lid = data["league"]["league_id"]
++        self.assertEqual(
++            manager_seasons.owner_scope(data["teams"], 2, "former"), "different"
++        )
++        panel = season_panel(data, 2, manager_id=f"{lid}:gm:new")
++        self.assertIn("co-managers", panel)
++        self.assertIn("1 regular-season score.", panel)
++        self.assertIn("Weekly player lists · 1 week.", panel)
++        self.assertEqual(season_panel(data, 2, manager_id=f"{lid}:gm:former"), "")
++        self.assertEqual(season_panel(data, 2, manager_id="other:gm:new"), "")
++
++    def test_saved_plan_instructions_and_window(self):
++        ctx = dict(
++            hidden={}, goal="WIN NOW", window=("closed", "Future trading window")
++        )
++        plan = dict(sid="1", name="Preview", has_trade=True)
++        self.assertIn("first plan", scenarios.home(ctx, []))
++        self.assertIn("Select your saved plan", scenarios.home(ctx, [plan]))
++        self.assertIn(
++            "Choose up to three", scenarios.home(ctx, [plan, dict(plan, sid="2")])
++        )
++        self.assertIn("Future trading window", scenarios.home(ctx, [plan]))
++
++    def test_mixed_completed_activity(self):
++        event = dict(
++            created_ms=1000,
++            add_count=1,
++            drop_count=1,
++            assets=[{"label": "Receiver"}],
++            teams=[dict(roster_id=1, team_name="East")],
++        )
++        moves = [
++            dict(event, type=kind, type_label=kind.title(), id=kind)
++            for kind in ("free_agent", "trade", "waiver")
++        ]
++        with patch("services.commissioner._completed_transactions", return_value=moves):
++            report = _briefing({}, datetime.fromtimestamp(0, timezone.utc))
++        html = commissioner.since_last_visit({"briefing": report})
++        self.assertEqual(html.count('<article class="cd-event">'), 3)
++        self.assertEqual(html.count("Transaction details"), 3)
++
++    def test_account_footer_only_uses_selected_successful_clock(self):
++        import dtos_app as app
++        from types import SimpleNamespace
++
++        item = SimpleNamespace(
++            league_id="100", league_name="Blue", account_id="a", roster_id=1
++        )
++        account = SimpleNamespace(
++            account_id="a", membership=item, csrf_token="test", display_name="A"
++        )
++        state = dict(
++            last_sync="2026-11-11T11:10:00+00:00",
++            data=dict(league=dict(league_id="100"), teams=[{}]),
++        )
++        with (
++            patch.object(app, "current_account", return_value=account),
++            patch.object(app, "current_league_context", return_value=None),
++            patch.object(app.account_store, "memberships", return_value=[]),
++            patch("src.core.team_identity.account_franchise_name", return_value="City"),
++            patch("src.core.team_identity.membership_state", return_value=state),
++        ):
++
++            def footer():
++                return (
++                    app.page("My DTOS", '<section id="my-dtos"></section>')
++                    .body.decode()
++                    .split("<footer")[-1]
++                )
++
++            self.assertIn("2026-11-11", footer())
++            self.assertNotIn("Time not recorded", footer())
++            state["data"]["league"]["league_id"] = "200"
++            self.assertNotIn("2026-11-11", footer())
++            self.assertIn("Update schedule", footer())
++
++    def test_only_matching_draft_class_round_and_weeks(self):
++        picks = [
++            dict(draft_id="d", round=1 if i < 4 else 2, pick_no=i, player_id=str(i))
++            for i in range(1, 5)
++        ]
++        move = dict(
++            kind="rookie",
++            week=1,
++            draft="d",
++            round=1,
++            cost="Selection 1",
++            players=[dict(id="1", name="One")],
++        )
++        rows = [
++            (w, [dict(players=list(pp), players_points=pp)])
++            for w, pp in enumerate(
++                [
++                    {"1": 90},
++                    {"1": 0, "2": -1, "3": 0, "4": 100},
++                    {"1": 6, "2": 4, "4": 100},
++                ],
++                1,
++            )
++        ]
++        report = manager_seasons.rookie_rounds(dict(draft_picks=picks), rows, [move])
++        self.assertEqual(
++            (report[0]["points"], report[0]["peers"], report[0]["median"]), (6, 1, 3)
++        )
++        picks[1]["draft_id"] = "other"
++        self.assertFalse(
++            manager_seasons.rookie_rounds(dict(draft_picks=picks), rows, [move])
++        )
++
++    def test_completed_playoff_leg_stays_separate_from_the_season(self):
++        from tests.test_season_performance import fixture as scores, season_calendar
++
++        data = scores()
++        league = data["league"]
++        league["status"] = "complete"
++        league["settings"].update(leg=16, last_scored_leg=16)
++        archive = data["season_matchups"]
++        archive["calendar_reference"] = season_calendar(league)["reference"]
++        archive["brackets"] = {
++            "winners_bracket": [
++                dict(m=1, r=1, t1=1, t2=2, w=1, l=2),
++                dict(m=2, r=2, t1=1, t2=2),
++            ]
++        }
++        archive["weeks"]["16"] = dict(
++            availability="available",
++            rows=[
++                dict(roster_id=1, points=4, custom_points=-2, matchup_id=1),
++                dict(roster_id=2, points=0, matchup_id=1),
++            ],
++        )
++        report = season_review.review(data, 1, only_week=16)
++        self.assertTrue(report["playoff_week"])
++        self.assertEqual(
++            (report["weekly"][0]["points"], report["weekly"][0]["against"]), (-2, 0)
++        )
++        self.assertNotIn(16, report["expected_weeks"])
++
++    def test_trade_review_matches_only_original_recipient_and_season(self):
++        data = dict(league=dict(league_id="abc", season=2026))
++        timeline = dict(
++            league_id="abc",
++            season=2026,
++            trade_id="TRADE-abc-7",
++            branches=[
++                dict(asset_id="DTOS-P-3", received_by=[dict(id="abc:franchise:1")])
++            ],
++        )
++        sample = dict(
++            moves=[
++                dict(tid="7", players=[dict(id="3", weeks=2, points=-1)]),
++                dict(tid="8", players=[dict(id="3", weeks=1, points=99)]),
++            ]
++        )
++        with patch("services.manager_seasons.season_sample", return_value=sample):
++            rows = manager_seasons.trade_periods(data, timeline, "7")
++            self.assertEqual(rows["DTOS-P-3", "abc:franchise:1"]["points"], -1)
++            timeline["season"] = 2025
++            self.assertFalse(manager_seasons.trade_periods(data, timeline, "7"))
+diff --git a/tests/test_market_roster_relevance.py b/tests/test_market_roster_relevance.py
+index cc93c4d6..16a716c3 100644
+--- a/tests/test_market_roster_relevance.py
++++ b/tests/test_market_roster_relevance.py
+@@ -271,7 +271,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
+         self.assertNotIn("Position matches your supported", html)
+         # Keep only comparisons admitted by the existing canonical reader.
+         # A format boundary may leave neutral history or withhold the change.
+-        self.assertTrue("Neutral observation" in html or "Movement is unknown" in html)
++        self.assertTrue("Market change only. A fit for your roster is unconfirmed." in html or "Movement is unknown" in html)
+ 
+     def test_zero_movement_is_supported_not_missing(self):
+         f = MarketNeedFixture(self, old_raw=3600)
