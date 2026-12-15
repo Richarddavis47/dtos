@@ -176,8 +176,8 @@ def _consideration(data, event, rid, incoming=False):
     )
 
 
-def acquisitions(data, rid, report):
-    activity = events(data)
+def acquisitions(data, rid, report, *, prepared=None):
+    activity = events(data) if prepared is None else list(prepared)
     if activity is None:
         return None
     rows = []
@@ -330,8 +330,8 @@ def acquisitions(data, rid, report):
             if (start is not None and (arrivals[pid].count(start) > 1 or
                     kind == "rookie" and any(w is not None and w <= start for w in exits + arrivals[pid]))):
                 start = None
-            scores = [
-                pool[pid]
+            observations = {
+                w: pool[pid]
                 for w, pool in report["rostered"].items()
                 if start is not None
                 and None not in exits
@@ -339,13 +339,15 @@ def acquisitions(data, rid, report):
                 and start < w < min([end, *returns])
                 and pid in pool
                 and pool[pid][0] is not None
-            ]
+            }
+            scores = list(observations.values())
             starts = [points for points, started in scores if started]
             results.append(
                 dict(
                     id=pid,
                     name=label(data, pid),
                     weeks=len(scores),
+                    observed_weeks=tuple(observations),
                     points=sum(p for p, _ in scores),
                     starts=len(starts),
                     tracked=sum(started is not None for _, started in scores),
@@ -356,6 +358,10 @@ def acquisitions(data, rid, report):
             )
         rows.append(
             dict(
+                source=event.get("tid"),
+                bid=(bid if kind=="waiver" and type(bid) is int and bid>=0 else None),
+                priority=(row.get("settings") or {}).get("waiver_priority") if kind=="waiver" else None,
+                selection=event.get("pick"),
                 draft=str((event.get("pick") or {}).get("draft_id") or ""),
                 round=(event.get("pick") or {}).get("round"),
                 actor=str((event.get("pick") or {}).get("picked_by") or row.get("creator") or ""),

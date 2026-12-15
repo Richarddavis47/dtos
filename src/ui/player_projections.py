@@ -42,7 +42,7 @@ def player_projection_panel(view: dict, front_office: int | None = None) -> str:
         f'data-projection-availability="{view["availability"]}">{escape(display)}</strong>{status}</p>'
         f'{reason}<nav class="season-week-nav" aria-label="Player projection week navigation">'
         + ''.join(links) + f'<form method="get" action="{path}">{office}'
-        f'<label for="player-projection-week">Week</label><select id="player-projection-week" name="week">{options}</select>'
+        f'<label for="player-projection-week">Week</label><select id="player-projection-week" name="week" data-report-period autocomplete="off">{options}</select>'
         '<button type="submit">Show projection</button></form></nav>'
         '<p class="muted">Sleeper’s projection uses this league’s scoring. Browsing does not change your active league week.</p>'
         '<p class="projection-navigation-status" role="status" aria-live="polite"></p>' + explanation + '</section>'

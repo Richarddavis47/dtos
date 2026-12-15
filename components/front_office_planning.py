@@ -287,9 +287,11 @@ def coaching(data, ctx, query):
     week = next((w for w in weeks if str(w) == selected), None)
     options = "".join(f'<option value="{w}" {"selected" if w == week else ""}>{("Playoff " if w in playoffs else "")}Week {w}</option>'
                       for w in reversed(weeks))
+    if week is None:
+        options = '<option selected disabled value="">Choose a week</option>' + options
     choose = (f'<form class="fp-filter" method="get" action="{PATH}">'
               '<input type="hidden" name="view" value="coaching">'
-              f'<label>Completed week<select name="week">{options}</select></label>'
+              f'<label>Completed week<select name="week" data-report-period autocomplete="off">{options}</select></label>'
               '<button class="ds-action" type="submit">Show report</button></form>')
     if week is None:
         return choose + card("Choose a completed week", "Select a completed regular-season week or a confirmed playoff matchup.")

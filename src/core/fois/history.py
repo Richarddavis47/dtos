@@ -290,7 +290,7 @@ def _load_results_history(
                     if marker in text:
                         window = text.split(marker, 1)[1].rstrip(".")
             week = int(row.get("week") or 0)
-            phase = "offseason" if week == 0 else "early_season" if week <= 6 else "midseason" if week <= 12 else "late_season"
+            phase = None if row.get("week") in (None, "") else "offseason" if week == 0 else "early_season" if week <= 6 else "midseason" if week <= 12 else "late_season"
             histories[str(roster_id)]["trades"].append({
                 "transaction_id": transaction_id,
                 "season": season,

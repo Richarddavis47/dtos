@@ -92,6 +92,12 @@ class FOISEngine:
                 ('waivers_transactions', 'waivers', facts.waivers),
             )
         }
+        from src.core.fois.manager_history import acquisition_years, season_decisions
+        for key, records in (("drafting_talent_evaluation",facts.drafts),("waivers_transactions",facts.waivers)):
+            if records:
+                decision_summaries[key]["seasons"]=acquisition_years(records, key == "drafting_talent_evaluation")
+        if facts.trades:
+            decision_summaries["trading_asset_management"]["seasons"] = season_decisions(facts.trades)
         decision_summaries['waivers_transactions']['faab'] = {
             'known': sum(row.faab_bid is not None for row in facts.waivers),
             'genuine_zero': sum(row.faab_bid == 0 for row in facts.waivers),

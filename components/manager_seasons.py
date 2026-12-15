@@ -42,18 +42,18 @@ def acquisition_lines(groups, automatic=False):
     return "".join(rows)
 
 
-def season_panel(data, rid, year=None, *, manager_id=None):
-    from src.core.fois.identity import identity_from_team
+def season_panel(data, rid, year=None, *, manager_id=None, sample=None):
+    from src.core.fois.identity import canonical_league_identity, identity_from_team
 
     league = str((data.get("league") or {}).get("league_id") or "")
     teams = data.get("teams") or []
     matches = [t for t in teams if str(t.get("roster_id")) == str(rid)]
     if not league or len(matches) != 1 or not str(rid).isdigit():
         return ""
-    identity = identity_from_team(league, matches[0])
+    identity = identity_from_team(canonical_league_identity(data["league"]), matches[0])
     if manager_id and (not identity.owner_id or identity.gm_id != manager_id):
         return ""
-    sample = (
+    sample = sample if sample is not None else (
         predecessor_sample(data, int(rid), year)
         if year
         else season_sample(data, int(rid))

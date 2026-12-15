@@ -287,7 +287,8 @@ def qualify_partner_explanation(evaluation, observations, profile):
         period = f'{first[:10]} to {last[:10]}' if first and last else 'observation dates unavailable'
         history = (f'{count} supported current-manager trade observations; {period}. '
             'Historical actions do not establish willingness to move these assets or an acceptance probability.')
-        qualification = 'Prepared current-manager identity and source publication are compatible; historical observations are not a forecast.'
+        from src.core.fois.manager_history import scouting
+        qualification = scouting(profile) or 'Manager activity alone cannot predict an offer response.'
     else:
         count, period = 0, 'observation dates unavailable'
         history = 'Compatible current-manager history is unavailable or insufficient; no manager tendency is established.'

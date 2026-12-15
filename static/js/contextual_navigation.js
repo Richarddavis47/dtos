@@ -11,7 +11,7 @@
   const tab = window.name.match(/\|dtos-trade-tab=([a-zA-Z0-9-]+)$/)?.[1] || uuid();
   if (!window.name.endsWith('|dtos-trade-tab=' + tab)) window.name += '|dtos-trade-tab=' + tab;
   const paths = new Set(['', 'teams', 'league', 'matchups', 'market', 'players', 'trades', 'picks', 'history', 'fois', 'front-offices', 'transactions', 'reports', 'settings', 'brain', 'valuation', 'commissioner', 'account', 'search']);
-  const queryKeys = new Set(['q','position','availability','sort','direction','front_office','selected','offset','limit','week','season','year','round','from_team','from_section','from_trade','from_market','market_league','matchup','asset_id','owner_roster_id','home_offer','partner_roster_id','shop_preference','league','league_id','view','tab','format','team','scope','owner','type','player','draft_pick','date_from','date_to','status','page','events_page','per_page','from_home','since','signal','sid','plan','edit','kind','other','investigate','action','low','high','period','team_need','bye_week']);
+  const queryKeys = new Set(['q','position','availability','sort','direction','front_office','selected','offset','limit','week','season','year','round','from_team','from_section','from_trade','from_market','market_league','matchup','asset_id','owner_roster_id','home_offer','partner_roster_id','shop_preference','league','league_id','view','tab','format','team','scope','owner','type','player','draft_pick','date_from','date_to','status','page','events_page','per_page','from_home','since','signal','sid','plan','edit','kind','other','investigate','action','low','high','area','period','team_need','bye_week']);
   for (let i = 0; i < 12; i++) queryKeys.add('plan' + i);
   const sections = new Set(['#full-roster','#positional-depth','#draft-capital','#my-team-advanced','#upcoming-byes']);
   for (const section of ['roster', 'lineup', 'byes', 'picks']) sections.add('#team-' + section);
@@ -381,5 +381,33 @@
     if (!event.defaultPrevented && dirty.delete(event.target) && !dirty.size) {
       window.removeEventListener('beforeunload', warn);
     }
+  });
+})();
+
+// A history traversal can restore an unsubmitted choice after pageshow.
+// The report belongs to the server-selected period until the form is submitted.
+(() => {
+  const periods = [...document.querySelectorAll('[data-report-period]')];
+  if (!periods.length) return;
+  let changed = new WeakSet();
+  for (const field of periods) {
+    field.addEventListener('input', () => changed.add(field));
+    field.addEventListener('change', () => changed.add(field));
+  }
+  function align() {
+    for (const field of periods) {
+      if (changed.has(field)) continue;
+      if (field.tagName === 'SELECT') {
+        const index = Array.from(field.options).findIndex(option => option.defaultSelected);
+        if (field.options.length) field.selectedIndex = Math.max(0, index);
+      } else {
+        field.value = field.defaultValue;
+      }
+    }
+  }
+  addEventListener('pagehide', () => { changed = new WeakSet(); });
+  addEventListener('pageshow', () => {
+    align();
+    setTimeout(align, 0);
   });
 })();

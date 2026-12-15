@@ -9,8 +9,8 @@ def render_report(report, league_name, season, week):
     header = f'''<section class="weekly-report" aria-label="Weekly league report">
 <header><h2>{escape(str(league_name))} · {season} · Week {week}</h2><p>{label}</p></header>
 <form action="/reports/weekly" method="get" aria-label="Choose report period">
-<label>Season <input name="season" type="number" min="2000" max="2100" value="{season}" required></label>
-<label>Week <input name="week" type="number" min="1" max="18" value="{week}" required></label>
+<label>Season <input name="season" data-report-period autocomplete="off" type="number" min="2000" max="2100" value="{season}" required></label>
+<label>Week <input name="week" data-report-period autocomplete="off" type="number" min="1" max="18" value="{week}" required></label>
 <button type="submit">Open report</button></form>'''
     style = '''<style>.weekly-report{max-width:72rem;margin:auto;overflow-wrap:anywhere}
 .weekly-report form{display:flex;flex-wrap:wrap;gap:1rem;margin:1rem 0}
