@@ -106,6 +106,7 @@ def season_sample(data, rid, *, historical=False):
     return dict(
         season=league["season"],
         weeks=len(weekly),
+        last_week=max(w for w, _ in weekly),
         listed=len(pool),
         high=max(weekly, key=lambda p: p[1]),
         low=min(weekly, key=lambda p: p[1]),

@@ -37,14 +37,9 @@ def letter_grade(
     return "F"
 
 
-def aggregate_metrics(
-    category_key: str,
-    category_name: str,
-    category_weight: float,
-    metrics: tuple[FrontOfficeMetricScore, ...],
-    configuration: FrontOfficeScoringConfiguration,
-) -> FrontOfficeCategoryScore:
-    included = tuple(
+def contributing_metrics(metrics: tuple[FrontOfficeMetricScore, ...]) -> tuple[FrontOfficeMetricScore, ...]:
+    """The same decision inputs for calculation and report comparisons."""
+    return tuple(
         metric for metric in metrics
         if metric.status in {MetricStatus.ACTIVE, MetricStatus.PROVISIONAL}
         and metric.normalized_score is not None
@@ -55,6 +50,16 @@ def aggregate_metrics(
             'productive_trade_activity',
         }
     )
+
+
+def aggregate_metrics(
+    category_key: str,
+    category_name: str,
+    category_weight: float,
+    metrics: tuple[FrontOfficeMetricScore, ...],
+    configuration: FrontOfficeScoringConfiguration,
+) -> FrontOfficeCategoryScore:
+    included = contributing_metrics(metrics)
     if not included:
         return FrontOfficeCategoryScore(
             category_key, category_name, None, None, category_weight, None, None,
