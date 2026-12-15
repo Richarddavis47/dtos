@@ -77,8 +77,17 @@ def naming(name, goal):
     )
 
 
+def timing(window):
+    return '<p class="sp-warn">' + e(window[1]) + '</p>' if window else ""
+
+
+def applies(plan):
+    return any(m["kind"] == "trade" for m in plan["moves"])
+
+
 def home(ctx, plans):
     top = "<p>Try trades, draft picks and roster moves without changing your actual team.</p>"
+    top += timing(ctx.get("window"))
     top += form(
         ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"])
     )
@@ -92,6 +101,7 @@ def home(ctx, plans):
     for index, p in enumerate(plans):
         choices += (
             f'<div class="sp-item"><label><input type="checkbox" name="plan{index}" value="{e(p["sid"])}">{e(p["name"])}</label>'
+            + (timing(ctx.get("window")) if p.get("has_trade") else "")
             + link(address(sid=p["sid"]), "Open plan")
             + "</div>"
         )
@@ -124,7 +134,7 @@ def rank(s):
     return "Ownership incomplete"
 
 
-def summary(doc):
+def summary(doc, window=None):
     a, b = doc["first"], doc["last"]
     gain = diff(a["lineup"], b["lineup"])
     money = diff(a["total"], b["total"])
@@ -178,8 +188,14 @@ def summary(doc):
         risks.append(
             f"Your best Week {b['week']} lineup loses {fmt(-gain)} projected points."
         )
-    if doc.get("deadline"):
-        risks.append(doc["deadline"] + " Model trades for a future window.")
+    restriction = ""
+    if applies(doc):
+        saved = doc.get("window")
+        if not saved and doc.get("deadline"):
+            saved = ("future", doc["deadline"])
+        restriction = timing(window or saved)
+        if saved and window and saved[0] != window[0]:
+            risks.append("When saved · " + saved[1])
     for step in doc["steps"]:
         if step.get("partner_room") is not None and step["partner_room"] < 0:
             risks.append(step["partner"] + " needs another roster move at this step.")
@@ -221,7 +237,7 @@ def summary(doc):
         action = "Compare an alternative that keeps more of your core roster."
     pct = percentage(b["total"], a["total"])
     return (
-        f"<h3>{e(title)}</h3><p>{e(action)}</p>"
+        restriction + f"<h3>{e(title)}</h3><p>{e(action)}</p>"
         + grid(
             [
                 metric(
@@ -394,6 +410,59 @@ def breakdown(s):
     )
 
 
+def decision(first, plans, window):
+    """Report metric leaders. Prefer a plan only for a strict gain without measured sacrifices."""
+    teams = [first] + [p["last"] for p in plans]
+    goals = {p["goal"] for p in plans}
+    same_week = bool(first["week"]) and all(t["week"] == first["week"] for t in teams)
+    same_span = bool(first["weeks"]) and all(t["weeks"] == first["weeks"] for t in teams)
+    keys = {"total": "Neutral value", "capital": "draft value", "firsts": "first-round picks",
+            "room": "open active spots"}
+    if same_week:
+        keys["lineup"] = f"Week {first['week']} projected points"
+    if same_span:
+        keys["remaining"] = "remaining regular-season points"
+    names = ["Keep your team"] + [p["name"] for p in plans]
+    def label(i):
+        text = e(names[i])
+        if i and applies(plans[i-1]) and window and window[0] != "open":
+            text += " · " + e(window[1])
+        return text
+    results, leaders = [], {}
+    for key, title in keys.items():
+        values = [t[key] for t in teams]
+        if None in values or (key == "firsts" and not all(t["inventory"] for t in teams)):
+            continue
+        top = max(values)
+        leaders[key] = [i for i,v in enumerate(values) if v == top]
+        if len(leaders[key]) == 1 and key != "room":
+            results.append(f"<li>{title} · {fmt(top)} · {label(leaders[key][0])}</li>")
+    goal = next(iter(goals)) if len(goals) == 1 else None
+    priority = {"WIN NOW":"lineup", "REBUILD":"firsts", "RETOOL":"capital", "BALANCED":"total"}.get(goal)
+    finding = "No clear winner. Compare the benefits and costs below." if goal else "Different goals. Compare individual results instead."
+    if (priority and same_week and same_span and set(leaders) == set(keys)
+            and len(leaders[priority]) == 1):
+        i = leaders[priority][0]
+        best = teams[i]
+        plan = plans[i-1] if i else None
+        blocked = (best["room"] < 0 or best["blockers"] or
+            any(best["positions"].get(k, 0) < n for k,n in first["positions"].items()) or
+            (plan and any(
+                m["kind"] not in ("trade", "drop", "activate")
+                or (m["kind"] == "trade" and (
+                    not window or window[0] != "open"
+                    or not (step.get("assessment") or {}).get("qualified")
+                    or step.get("partner_room") is None or step["partner_room"] < 0
+                ))
+                for m, step in zip(plan["moves"], plan["steps"])
+            )))
+        if not blocked and all(i in rows for rows in leaders.values()):
+            finding = ("Keeping your team leads" if not i else label(i) + " leads") + " for " + e(GOALS[goal]) + " on these measures."
+    if not same_week or "lineup" not in leaders:
+        finding += " We need matching weekly projections to compare starters."
+    return '<div class="fp-card"><h3>' + finding + '</h3>' + ("<ul>" + "".join(results) + "</ul>" if results else "") + "</div>"
+
+
 def comparison(ctx, plans, stale):
     if not plans:
         return home(ctx, [])
@@ -407,23 +476,7 @@ def comparison(ctx, plans, stale):
     body = ""
     if same:
         body += card("Current team", numbers(first) + breakdown(first))
-        for key, what in [
-            ("lineup", "projected starting points"),
-            ("capital", "draft value"),
-        ]:
-            values = [p["last"][key] for p in plans]
-            if (
-                len(plans) > 1
-                and None not in values
-                and first[key] is not None
-                and max(values) > first[key]
-                and values.count(max(values)) == 1
-            ):
-                best = plans[values.index(max(values))]
-                body = (
-                    f'<p class="fp-caption">{e(best["name"])} has the most {what} · {fmt(max(values))}. It retains {best["last"]["firsts"]} known first-round picks.</p>'
-                    + body
-                )
+        finding = decision(first, plans, ctx.get("window"))
     else:
         body = '<p class="sp-warn">These plans need matching team, pricing and projection evidence and valid moves. Compare each saved result only with its own starting point.</p>'
     for p, why in zip(plans, stale):
@@ -439,24 +492,28 @@ def comparison(ctx, plans, stale):
         body += card(
             p["name"],
             text
-            + summary(p)
+            + summary(p, ctx.get("window"))
             + outlook(p)
             + numbers(p["last"])
             + breakdown(p["last"])
+            + (timing(ctx.get("window")) if p.get("has_trade") else "")
             + link(address(sid=p["sid"]), "Open plan"),
         )
-    return link(PATH, "All scenarios") + '<div class="sp-compare">' + body + "</div>"
+    return link(PATH, "All scenarios") + (finding if same else "") + '<div class="sp-compare">' + body + "</div>"
 
 
 def moves(ctx, doc, stale):
     body = ""
     for i, (m, r) in enumerate(zip(doc["moves"], doc["steps"])):
         text = f"<strong>{i + 1}. {e(TYPES[m['kind']])}</strong><p>{e(r['label'])}</p>"
+        if stale and m["kind"] == "trade":
+            text += timing(ctx.get("window"))
         if r.get("error"):
             text += f'<p class="sp-warn">Skipped · {e(r["error"])}</p>'
         else:
             if r.get("note"):
-                text += '<p class="sp-warn">' + e(r["note"]) + "</p>"
+                prior = "At save · " if stale and m["kind"] == "trade" else ""
+                text += '<p class="sp-warn">' + prior + e(r["note"]) + "</p>"
             text += (
                 "<p>Neutral change "
                 + signed(r["change"])
@@ -511,7 +568,7 @@ def plan(ctx, p, stale):
         intro += link(address(sid=p["sid"], kind="trade"), "Add move")
         if p["undo"]:
             intro += form(ctx, "undo", "Undo last edit", p)
-    body = card(p["name"], intro + summary(p))
+    body = card(p["name"], intro + summary(p, ctx.get("window")))
     if not stale:
         body += details(
             "Manage scenario",
@@ -564,8 +621,8 @@ def editor(ctx, p, sim, q, index, shortlist):
         + select("other", "Trading partner", partners, other)
     )
     head += f'<form action="{PATH}" method="get">{menu}{submit("Show options")}</form>'
-    if kind == "trade" and sim.closed:
-        head += '<p class="sp-warn">' + e(sim.closed) + " Plan for a future window.</p>"
+    if kind == "trade":
+        head += timing(sim.window)
     if kind == "trade" and shortlist:
         options = {
             x["offer_id"]: x["snapshot"]["target"]["label"]
@@ -731,4 +788,4 @@ def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
         text += form(
             ctx, "import", "Save to this scenario", doc, packed=packed, index=index
         )
-    return card("Add to scenario", text)
+    return card("Add to scenario", timing(sim.window) + text)

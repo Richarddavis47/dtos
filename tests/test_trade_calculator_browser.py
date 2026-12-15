@@ -130,6 +130,10 @@ class CalculatorBrowserTests(unittest.TestCase):
                 self.fixture.ready(page, '/trades/calculator?front_office=1')
                 page.select_option('#trade-partner', '2')
                 self.assertEqual(page.locator('#trade-board + .tw-calculator').count(), 1)
+                empty = page.locator('#trade-balance').inner_text()
+                self.assertIn('Add players or picks to both sides to compare.', empty)
+                self.assertNotIn('Unavailable', empty)
+                self.assertNotIn('missing', empty.lower())
                 picker = page.locator('#trade-sent-board')
                 self.assertEqual(picker.locator('[data-picker-group]').all_text_contents(), ['WR', 'Draft picks'])
                 self.assertEqual(picker.locator('button[data-asset-id]').evaluate_all(
@@ -139,7 +143,17 @@ class CalculatorBrowserTests(unittest.TestCase):
                     page.locator(f'[data-add-side="{side}"]').click()
                     self.assertEqual(page.locator(f'#trade-{side}-board input').evaluate('e=>e===document.activeElement'), True)
                     page.locator(f'#trade-{side}-board button[data-asset-id="{asset}"]').click()
+                    if side == 'sent':
+                        one_side = page.locator('#trade-balance').inner_text()
+                        self.assertIn('You send: ' + ('Custom 800 · ' if mode == 'custom' else '') + 'Market 400', one_side)
+                        self.assertNotIn('missing', one_side.lower())
+                        self.assertNotIn('Unavailable', one_side)
+                        self.assertIn('Choose assets to receive', page.locator('#calculator-verdict').inner_text())
+                        self.assertEqual(page.locator('#trade-balance .tw-valuation-gauge').count(), 0)
                 self.assertEqual(page.locator('.tw-calculator + #trade-board').count(), 1)
+                if mode == 'custom':
+                    self.assertIn('Custom 800 · Market 400', page.locator('#calculator-sent').inner_text())
+                    self.assertIn('Custom 200 · Market 600', page.locator('#calculator-received').inner_text())
                 gauge = page.locator('#trade-balance > .tw-valuation-gauge')
                 difference = '−600 Custom points' if mode == 'custom' else '+200 Market points'
                 self.assertEqual(gauge.get_attribute('data-balance'), expected)
@@ -155,6 +169,7 @@ class CalculatorBrowserTests(unittest.TestCase):
                 result = page.locator('#trade-result')
                 result.locator('.tw-projected-points > summary').wait_for()
                 self.assertIn('REJECT', result.inner_text())
+                self.assertTrue(page.locator('#trade-draft-decision').evaluate('e=>e.hidden'))
                 if width == 320:
                     packages = result.locator('.tw-review-packages > section')
                     sent, received = (packages.nth(index).bounding_box() for index in range(2))

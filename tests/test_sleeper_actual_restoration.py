@@ -73,7 +73,7 @@ class ActualRestorationTests(unittest.TestCase):
                 for response in (dossier, market, api):
                     self.assertEqual(response.status_code, 200, response.text[:800])
                 for response in (dossier, market):
-                    self.assertIn('18.00 fantasy points per score observation', response.text)
+                    self.assertIn('18.00 fantasy points per recorded score', response.text)
                     self.assertNotIn('Compatible Sleeper actual results are not prepared', response.text)
                 actual = api.json()['valuation']['canonical_production']
                 self.assertEqual(actual['observations'][0]['points'], expected)
@@ -97,8 +97,8 @@ class ActualRestorationTests(unittest.TestCase):
                     dossier, market, api = self.render(f, restored)
                     self.assertEqual(api.status_code, 200)
                     self.assertEqual(api.json()['valuation']['canonical_production']['windows'][3]['fantasy_points'], 18)
-                    self.assertIn('18.00 fantasy points per score observation', dossier.text)
-                    self.assertIn('18.00 fantasy points per score observation', market.text)
+                    self.assertIn('18.00 fantasy points per recorded score', dossier.text)
+                    self.assertIn('18.00 fantasy points per recorded score', market.text)
                     if legacy is True:
                         self.assertIn('same retained league cache', ' '.join(profile.limitations))
 
@@ -134,7 +134,7 @@ class ActualRestorationTests(unittest.TestCase):
                     self.assertFalse(profile.observations)
                     self.assertTrue(all(w.fantasy_points is None for w in profile.windows))
                     for response in self.render(f, restored)[:2]:
-                        self.assertNotIn('18.00 fantasy points per score observation', response.text)
+                        self.assertNotIn('18.00 fantasy points per recorded score', response.text)
 
     def test_foreign_prepared_analysis_is_not_relabelled_or_overwritten(self):
         from services.player_evidence import bind_retained_actuals
@@ -173,7 +173,7 @@ class ActualRestorationTests(unittest.TestCase):
                     self.assertEqual(actual['windows'][3]['fantasy_points'], value)
                     text = '0.00' if value == 0 else '-2.13'
                     for response in (dossier, market):
-                        self.assertIn(text+' fantasy points per score observation', response.text)
+                        self.assertIn(text+' fantasy points per recorded score', response.text)
                 elif kind == 'conflict':
                     self.assertIsNone(actual['windows'][3]['fantasy_points'])
                     self.assertEqual(actual['windows'][3]['scored_count'], 7)

@@ -151,7 +151,7 @@ class ScopedSourceHealthTests(unittest.TestCase):
         response = f.f.client.get('/players/1?front_office=4')
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('this legacy context does not attach a production window', response.text)
-        self.assertIn('18.00 fantasy points per score observation', response.text)
+        self.assertIn('18.00 fantasy points per recorded score', response.text)
         self.assertIn('8 of 8 completed-week score observations', response.text)
 
     def test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence(self):

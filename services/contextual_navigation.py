@@ -26,9 +26,12 @@ def navigation_markup():
     context = navigation_context()
     if context is None:
         return "", ""
+    # Until paint() resolves the scoped destination, a tap on a Home placeholder
+    # would bypass the return path and lose the selected view.
     back = (
-        '<a id="dtos-back" class="dtos-back" href="/" aria-label="Go back to Home">'
+        '<a id="dtos-back" class="dtos-back" hidden>'
         '<span aria-hidden="true">←</span> Back</a>'
+        '<noscript><a class="dtos-back" href="/">Home</a></noscript>'
     )
     head = (
         f'<meta name="dtos-navigation-scope" content="{escape(context["scope"], quote=True)}">'

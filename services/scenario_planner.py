@@ -8,7 +8,7 @@ from services.franchise_planning import draft_room
 from services.player_week_evidence import known_byes
 from src.core.intelligence import scenario_impact as impact
 from src.core.intelligence.season_calendar import season_calendar
-from src.core.intelligence.trade_window import trade_window_reason
+from src.core.intelligence.trade_window import planning_window, trade_window_reason
 from src.core.intelligence.team_strength import compatible_profile
 from src.core.accounts.scenarios import Conflict
 from src.core.valuation.calibration import cached_market_facts
@@ -66,6 +66,7 @@ class Preview:
             raise Conflict(
                 "A complete roster is needed to start a plan. Check Sync Status."
             )
+        self.window = planning_window(self.league, data.get("week"))
         self.closed = trade_window_reason(self.league, data.get("week"))
         self.custom = custom
         self.method = method
@@ -376,14 +377,7 @@ class Preview:
         note = []
         if action == "trade":
             incoming = [self.teams[other]["assets"][k] for k in get]
-            if self.closed:
-                note.append("Future window only. " + self.closed)
-            elif (
-                self.league.get("status") != "in_season"
-                or self.rules.get("disable_trades") != 0
-                or type(self.rules.get("trade_deadline")) is not int
-            ):
-                note.append("Check the trading window in Sleeper before acting.")
+            note.append(self.window[1])
             if any(a["role"] in ("IR", "Taxi") for a in outgoing + incoming):
                 note.append(
                     "Check reserve restrictions. All incoming players use active spots."
@@ -592,6 +586,11 @@ class Preview:
 
     def changes(self, doc):
         reasons = [k for k, v in self.stamp.items() if doc["basis"].get(k) != v]
+        if any(m["kind"] == "trade" for m in doc["moves"]) and (
+            doc.get("deadline") != self.closed
+            or (doc.get("window") and doc["window"][0] != self.window[0])
+        ):
+            reasons.append("trade timing")
         if self.external_stamp(doc["moves"]) != doc.get("external"):
             reasons.append("player coverage")
         # Opening saved plans checks timestamps without replaying optimizations.
@@ -642,6 +641,7 @@ class Preview:
             moves=[dict(m, description=row["label"]) for m, row in zip(moves, steps)],
             external=self.external_stamp(moves),
             deadline=self.closed,
+            window=list(self.window),
             projection_dates=sorted(
                 {r["observed"] for r in self.cache.values() if r and r.get("observed")}
             ),
@@ -705,6 +705,7 @@ class Preview:
             verdict = "Recheck against actual rosters before pursuing"
         return dict(
             verdict=verdict,
+            qualified=bool(decision["qualified"] and not altered and not self.closed),
             qualification=decision.get("qualification") or result.get("major_drawback"),
             stamp=self.at,
         )

@@ -30,7 +30,7 @@ def resolve_recommendation(*, decision, trade, front_office, market, evidence: t
     low_acceptance = trade_rec is not None and trade_rec.acceptance_likelihood is not None and trade_rec.acceptance_likelihood < 45
     negative_value = trade_rec is not None and trade_rec.expected_value is not None and trade_rec.expected_value < 0
     if trade_rec is None:
-        action, title, priority = "Monitor the market.", "Preserve optionality", "Low"
+        action, title, priority = "Monitor the market.", "Keep your options open", "Low"
     elif trade_rec.expected_value is None:
         action, title, priority = (
             "Review the acquisition-price relationship and available evidence; long-term intrinsic improvement is unavailable.",

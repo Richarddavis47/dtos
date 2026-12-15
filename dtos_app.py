@@ -996,6 +996,11 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
     elif own_heading:
         body = with_back(body, back)
     header_update = None if shared_status or title == "League Settings" else str(sync)
+    if context is None and account is not None:
+        from src.core.team_identity import membership_state
+        member = account.membership
+        state = membership_state(member, league_runtime_manager) if member and member.account_id == account.account_id else {}
+        header_update = league_update(state, str(member.league_id)).updated_at if state else None
     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
                                   last_updated=header_update), '' if own_heading else back)
     sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'

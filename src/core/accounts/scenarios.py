@@ -22,7 +22,8 @@ def read(store, account, season, ids=()):
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT sid,name,revision,updated"
+                    "SELECT sid,name,revision,updated, EXISTS (SELECT 1 FROM json_each(document,'$.moves') "
+                    "WHERE json_extract(value,'$.kind')='trade') AS has_trade"
                     + base
                     + " ORDER BY updated DESC,sid LIMIT ?",
                     (*scope, CAP),

@@ -59,7 +59,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
         html = self.page(f, '/players/1?front_office=4')
         text = default_text(html)
         self.assertIn('Sleeper actual fantasy results', text)
-        self.assertIn('18.00 fantasy points per score observation', text)
+        self.assertIn('18.00 fantasy points per recorded score', text)
         self.assertNotIn('A reliable multi-season outlook is not available', text)
         self.assertNotIn('A full-season forecast is not available', text)
         self.assertNotIn('Current Season', text)
@@ -84,7 +84,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
         html = self.page(f, '/market?selected=player%3A1&front_office=4')
         text = default_text(html)
         self.assertIn('Market value:', text)
-        self.assertIn('18.00 fantasy points per score observation', text)
+        self.assertIn('18.00 fantasy points per recorded score', text)
         self.assertIn('Open player', text)
         self.assertNotIn('Intrinsic', text)
         self.assertNotIn('Rebuilder', text)
@@ -105,7 +105,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
                 f.republish_actuals()
                 for path in ('/players/1', '/market?selected=player%3A1'):
                     text = default_text(self.page(f, path))
-                    self.assertIn(display + ' fantasy points per score observation', text)
+                    self.assertIn(display + ' fantasy points per recorded score', text)
                 api = f.api()
                 self.assertEqual(api['observations'][0]['points'], value)
                 self.assertEqual(api['windows'][3]['fantasy_points'], value)
@@ -156,7 +156,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
             html = self.page(f, '/market?selected=player%3A1')
         self.assertIn('a player-week record exists, but contains no usable scoring statistics', default_text(html))
         self.assertNotIn('0.00 projected points', default_text(html))
-        self.assertIn('18.00 fantasy points per score observation', default_text(html))
+        self.assertIn('18.00 fantasy points per recorded score', default_text(html))
         self.assertIsNone(reader.snapshot()['players']['1']['canonical_projection'])
 
     def test_reading_disclosures_changes_no_source_or_state(self):

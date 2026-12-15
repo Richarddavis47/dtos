@@ -44,7 +44,7 @@ def _player_season_card(season: str, summary: dict) -> str:
             value = summary.get(name)
             return escape(str(value)) if value is not None else 'Not established from this sample'
         value = summary.get('points_per_observation')
-        average = (f'{actual_display(value)} fantasy points per score observation' if value is not None
+        average = (f'{actual_display(value)} fantasy points per recorded score' if value is not None
                    else 'Average withheld because some observations have no verified score')
         production = (
             f'<p><b>{actual_display(summary["season_total"])}</b> observed points · {average}</p>'

@@ -234,7 +234,16 @@ def reconcile(a, b, rid, ledger=(), uncertain=()):
                 bucket = "Unexplained ownership changes"
             components[bucket + (" · in" if new else " · out")] += sign * value
     total = measure(b, rid) - measure(a, rid) if complete else None
+    # Endpoint attribution: a new holding contributes its closing value once.
+    # Only comparable holdings with no recorded transfer contribute price moves.
+    stars = [m for m in movers if m["key"].startswith("player:")]
+    held_players = sum(m["delta"] for m in stars)
+    held_picks = sum(m["delta"] for m in movers) - held_players
+    activity = sum(v for k,v in components.items() if k.endswith((" · in", " · out")))
+    uncertain_change = components.get("Reacquired or uncertain ownership", 0)
     return dict(
+        held_players=held_players, held_picks=held_picks,
+        ownership=activity if complete else None, uncertain=uncertain_change,
         total=total,
         components=dict(components),
         residual=total - sum(components.values()) if complete else None,

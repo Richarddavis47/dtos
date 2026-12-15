@@ -335,6 +335,8 @@ def playoff_starter_watch(data, side, schedule, week, *, now):
             else:
                 gaps.append(row | {'reason': 'Kickoff has passed. The source has no live or final status'})
     return {'upcoming': sorted(upcoming, key=lambda row: (row['kickoff'], row['name'])),
+            'all_final': (expected > 0 and len(starters) == len(completed) == expected
+                          and len({str(s["player_id"]) for s in starters}) == expected),
             'completed': completed, 'gaps': gaps, 'missing_slots': missing_slots,
             'verified_kickoffs': verified_kickoffs, 'unverified': missing_slots + len(gaps)}
 
@@ -547,12 +549,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 data, side, snapshot, strength, week=week, observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
                 retained_projection=bool(refresh.get('retained_publication')),
             )
-        if component and week == current and not historical:
+        if week == current and not historical:
             from datetime import datetime, timezone
             from services.global_evidence import current_game_schedule
             schedule = current_game_schedule(data, calendar)
-            side['playoff_watch'] = playoff_starter_watch(data, side, schedule, week,
-                                                         now=now or datetime.now(timezone.utc))
+            watch = playoff_starter_watch(data, side, schedule, week, now=now or datetime.now(timezone.utc))
+            side["games_finished"] = watch["all_final"]
+            if component:
+                side["playoff_watch"] = watch
         if component:
             round_scores = []
             for component_week in component:

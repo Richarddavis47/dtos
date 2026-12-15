@@ -67,8 +67,8 @@ def league_observations(intelligence, data, active_id):
     if not report or report.get('trade_count') is None:
         return '<section id="league-observations"><h2>Completed trade activity</h2><p>Completed trade history is not available. Missing history does not mean no trades occurred.</p></section>'
     count = report['trade_count']
-    observed = report['coverage']['state'].replace('_', ' ')
-    body = CSS + f'<section id="league-observations" class="gm-observations"><h2>Completed trade activity</h2><p><b>Observed facts · {_text(observed)}</b></p>'
+    observed = {'observed':'All periods checked', 'observed_zero':'No completed deals in the periods checked', 'partial':'Some periods are missing'}.get(report['coverage']['state'], 'Check available seasons')
+    body = CSS + f'<section id="league-observations" class="gm-observations"><h2>Completed trade activity</h2><p><b>{_text(observed)}</b></p>'
     composition = []
     for kind, key, label in (('pick', 'pick_trades', 'exact-pick'), ('faab', 'faab_trades', 'FAAB')):
         number = report[key]

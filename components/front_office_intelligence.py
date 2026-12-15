@@ -94,7 +94,7 @@ def front_office_center(view: dict) -> str:
     window = active.competitive_window
     window_label = window.classification.value if window.classification.value != "Unavailable" else "Outlook not established"
     reasons = "".join(f"<li>{escape(plain_reason(item))}</li>" for item in dict.fromkeys(window.reasons))
-    outlook_limit = ('<p>Current evidence does not establish a competitive outlook.</p>'
+    outlook_limit = ('<p>Current evidence does not establish a competitive outlook. Profile confidence describes how well your records are covered. It measures neither team strength nor your chances of winning.</p>'
                      if window.classification.value == "Unavailable" else '')
     strengths = ", ".join(escape(plain_reason(item)) for item in active.strengths)
     constraints = ", ".join(escape(plain_reason(item)) for item in active.constraints)
@@ -170,7 +170,8 @@ def front_office_center(view: dict) -> str:
         summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
                          if any(not item.roster_coverage_complete for item in partners)
                          else ' No complementary lineup need and verified depth were found.')
-    primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not)
+    primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not,
+                                   confidence_details="Based on source coverage, agreement, Market data and sample size. A missing input can still prevent a team outlook.")
     weekly = ''
     if action := view.get('weekly_action'):
         link = (f'<a class="ds-action" href="{escape(action["href"], quote=True)}">'

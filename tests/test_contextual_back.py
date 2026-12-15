@@ -653,7 +653,19 @@ class ContextualBackTests(unittest.TestCase):
             b = launch_chromium(pw, headless=True)
             try:
                 p, _, _, _, errors = self.page(b, f)
-                p.goto(self.origin + "/players/c")
+                # A fast tap must never follow an interim Home link while the
+                # deferred script is still determining the safe return route.
+                pending = []
+                p.route("**/static/js/contextual_navigation.js", lambda route: pending.append(route), times=1)
+                p.goto(self.origin + "/players/c", wait_until="commit")
+                back = p.locator("#dtos-back")
+                back.wait_for(state="attached")
+                self.assertTrue(pending)
+                self.assertIsNone(back.get_attribute("href"))
+                self.assertFalse(back.is_visible())
+                pending[0].continue_()
+                back.wait_for(state="visible")
+                p.wait_for_load_state("load")
                 self.assertEqual(
                     p.locator("#dtos-back").get_attribute("href"), "/market"
                 )

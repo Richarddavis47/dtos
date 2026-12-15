@@ -426,7 +426,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         membership = account.membership if account else None
         if not league_name and membership and str(membership.league_id) == str(workspace['manager_context'].league_id):
             league_name = str(membership.league_name or '').strip()
+        from src.core.intelligence.trade_window import planning_window
         payload = {
+            "trade_timing": planning_window(data.get("league") or {}, data.get("week"))[1],
             "active_front_office": workspace["active_roster_id"],
             "league_name": league_name,
             "closed_trade_window": _closed_window(data),

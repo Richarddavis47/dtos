@@ -202,6 +202,12 @@ def render_playoff_watch(sides, state):
             + ''.join(cards) + '</section><script src="/static/js/local-kickoff.js" defer></script>') if cards else ''
 
 
+def games_waiting_for_result(sides, state):
+    return (state == "in-game" and len(sides) == 2
+            and all(s.get("roster_id") and s.get("games_finished") for s in sides)
+            and sides[0]["roster_id"] != sides[1]["roster_id"])
+
+
 def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
     week = view['week']
     nav = week_navigation(view['calendar'], week, view.get('overview'))
@@ -255,6 +261,8 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         coverage = ' · '.join(f'{s["team"]}: {s["supported_slots"]}/{s["expected_slots"]} projected slots' for s in sides)
         if any(s.get('empty_slots') for s in sides):
             coverage += ' · Explicit empty submitted slots contribute no points; no player projection was replaced with zero.'
+        if games_waiting_for_result(sides, state):
+            status = "All submitted starters’ games have finished. Waiting for Sleeper to confirm the final result"
         unassigned = '<p>Opponent unassigned. This alone does not establish a playoff bye or elimination.</p>' if len(sides) < 2 else ''
         bracket = (view.get('bracket_labels') or {}).get(identity, '')
         bracket_label = f'<small>{escape(bracket)}</small>' if bracket else ''

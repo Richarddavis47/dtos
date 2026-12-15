@@ -89,7 +89,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
         points = ['Not started' if preseason else 'Unavailable' if v is None else f'{v:.2f}' for v in values]
         qualified = ''
         if position['kind'] in {'divisions', 'bracket'} and rid in position['qualifiers']:
-            qualified = '<span class="standing-position">' + ('Published bracket participant' if position['kind'] == 'bracket' else 'Current playoff position') + '</span>'
+            qualified = '<span class="standing-position">' + ('In the playoff bracket' if position['kind'] == 'bracket' else 'Current playoff position') + '</span>'
         streak_results, streak_period, streak_gap = head_to_head_streak(*completed, rid)
         streak = streak_badge(streak_results, streak_period)
         change = movement_badge(ranks.get(rid), movement['ranks'].get(rid), movement['period'], derived=True)

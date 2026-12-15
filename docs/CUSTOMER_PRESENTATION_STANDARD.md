@@ -25,3 +25,15 @@ Collapsed offer: original decision; partner/exact sent/received; decisive reason
 ## Evidence and validation
 
 Before/after rendered fixtures are separate from live owner observations. Use the same source fixture and viewport; measure default card height/text and visually inspect screenshots. Source-to-screen findings must record trace, classification, matched control and resolution; do not claim a data-path fix from rewording. Every material changed state gets regression coverage; tests whose presentation contract changes must preserve their original numerical, authorization, resource and workflow assertions.
+
+## Decisions across screens
+
+Simple on the surface. Detailed when requested. Zero intelligence loss.
+
+- Show what happened, what it means for the selected franchise, the next action and when it applies. Keep limitations that change the decision in view. Put full records, methodology and secondary numbers under one named disclosure.
+- Keep the time of a saved assessment separate from current rules. Place future trading restrictions beside a hypothetical benefit. Leave the Calculator open. Avoid guessing when trades reopen.
+- Name the selected pricing method and direction of the exchange. Label Market signals and team actions separately. A missing strategy verdict says nothing about whether a price exists.
+- An untouched search or calculator needs instructions. Explain missing evidence only for selected items. After completion, show the result until the user changes the draft.
+- Use the current league membership for navigation and retain historical identity for past events. A manager name alone cannot establish a franchise name. Group transaction components only by verified transaction ID.
+- Count repeated slots and show their original order on request. Use familiar football labels and confirmed Sleeper meanings. Keep numbers, signs and units together. Spell out what a coverage score measures.
+- Compare the same facts before and after a copy change. Exercise customer HTML through the router, inspect rendered pixels, and check focus, expansion and return navigation. Include a short 320px screen, 390px, a larger phone and desktop. Keep internal keys in APIs, logs and test fixtures.

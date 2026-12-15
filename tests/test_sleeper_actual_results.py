@@ -478,7 +478,7 @@ class ActualRenderedContractTests(unittest.TestCase):
             for path in ("/market?selected=player%3A1", "/players/1?front_office=4"):
                 text = f.f.client.get(path).text
                 self.assertIn(
-                    f"{({0: '0.00', -2.125: '-2.13'})[value]} fantasy points per score observation",
+                    f"{({0: '0.00', -2.125: '-2.13'})[value]} fantasy points per recorded score",
                     text,
                 )
                 self.assertIn("not a games-played average", text)
@@ -506,7 +506,7 @@ class ActualRenderedContractTests(unittest.TestCase):
         )
         self.assertEqual(f.api()["windows"][3]["fantasy_points"], 18)
         self.assertIn(
-            "18.00 fantasy points per score observation",
+            "18.00 fantasy points per recorded score",
             f.f.client.get("/players/1?front_office=4").text,
         )
 
@@ -539,7 +539,7 @@ class ActualRenderedContractTests(unittest.TestCase):
         self.assertIn(
             "Compatible Sleeper actual results are not prepared", response.text
         )
-        self.assertNotIn("18.00 fantasy points per score observation", response.text)
+        self.assertNotIn("18.00 fantasy points per recorded score", response.text)
 
 
 class RetainedScopeControls(unittest.TestCase):
@@ -642,7 +642,7 @@ class LegacyConsumerRestorationTests(unittest.TestCase):
         )
         self.assertEqual(f.api()["windows"][3]["fantasy_points"], 18)
         self.assertIn(
-            "18.00 fantasy points per score observation",
+            "18.00 fantasy points per recorded score",
             f.f.client.get("/players/1?front_office=4").text,
         )
 

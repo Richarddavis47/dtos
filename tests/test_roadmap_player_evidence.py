@@ -183,7 +183,7 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
                 self.assertEqual(page.goto(f'http://fixture/players/{DANIELS}').status, 200)
                 self.assertIn(name, page.locator('.account-context').inner_text())
                 prior = page.locator('.previous-season-actuals')
-                self.assertIn(f'{average} fantasy points per score observation', prior.inner_text())
+                self.assertIn(f'{average} fantasy points per recorded score', prior.inner_text())
                 self.assertIn('18 of 18 retained observations with scores', prior.inner_text())
                 body = page.locator('main').text_content()
                 self.assertNotRegex(body, r'Previous Season Average:\s*Unavailable')
@@ -193,7 +193,7 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
                 if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):
                     page.screenshot(path=str(Path(folder)/f'dossier-{league}-{width}.png'), full_page=True)
                 self.assertEqual(page.goto(f'http://fixture/history/player/{DANIELS}').status, 200)
-                self.assertIn(f'{average} fantasy points per score observation', page.locator('main').inner_text())
+                self.assertIn(f'{average} fantasy points per recorded score', page.locator('main').inner_text())
                 page.close()
         editor.use_account('account-b')
         f.set_editor_data(DAY)
@@ -201,7 +201,7 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
         self.assertEqual(f.asset()['positional_rank'], 'QB8')
         page = f.page(browser, 390, 844)
         self.assertEqual(page.goto(f'http://fixture/players/{DANIELS}').status, 200)
-        self.assertIn('6.35 fantasy points per score observation', page.locator('.previous-season-actuals').inner_text())
+        self.assertIn('6.35 fantasy points per recorded score', page.locator('.previous-season-actuals').inner_text())
         self.assertIn('QB8', page.locator('.ai-market-position').inner_text())
         if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):
             page.screenshot(path=str(Path(folder)/'dossier-second-account-390.png'), full_page=True)
@@ -214,14 +214,14 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
         history = f'/history/player/{DANIELS}'
         get = f.editor.client.get
         f.archive(DAY, (0,))
-        self.assertIn('0.00 fantasy points per score observation', get(path).text)
-        self.assertIn('0.00 fantasy points per score observation', get(history).text)
+        self.assertIn('0.00 fantasy points per recorded score', get(path).text)
+        self.assertIn('0.00 fantasy points per recorded score', get(history).text)
         f.archive(DAY, (0, None))
         self.assertIn('Some 2025 observations have no verified score', get(path).text)
         self.assertIn('1 of 2 retained observations with scores', get(history).text)
         f.archive(DAY, DAY_SCORES, scoring={'pass_td': 6})
         self.assertIn('2025 scoring rules differ from this season', get(path).text)
-        self.assertIn('6.35 fantasy points per score observation', get(history).text)
+        self.assertIn('6.35 fantasy points per recorded score', get(history).text)
         f.archive(DAY, ())
         self.assertIn('No 2025 scores retained for this player in this league', get(path).text)
 
