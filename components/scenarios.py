@@ -95,7 +95,7 @@ def home(ctx, plans):
     if not plans:
         return launch + card(
             "Saved scenarios",
-            "<p>Save a second plan to compare alternatives with your current team.</p>",
+            "<p>No plans saved yet. Create your first plan to compare it with your current team.</p>",
         )
     choices = ""
     for index, p in enumerate(plans):
@@ -105,9 +105,11 @@ def home(ctx, plans):
             + link(address(sid=p["sid"]), "Open plan")
             + "</div>"
         )
+    prompt = ("Select your saved plan to compare it with your current team."
+              if len(plans) == 1 else "Choose up to three plans to compare with your current team.")
     return launch + card(
         "Your plans",
-        f'<form method="get" action="{PATH}"><p>Choose up to three plans.</p>{choices}{submit("Compare scenarios")}</form>',
+        f'<form method="get" action="{PATH}"><p>{prompt}</p>{choices}{submit("Compare scenarios")}</form>',
     )
 
 

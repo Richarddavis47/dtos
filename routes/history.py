@@ -360,7 +360,11 @@ def create_history_router(
         ) or '<p class="muted">Season roster snapshot unavailable; no weekly holdings are inferred.</p>'
         roster_id = franchise_id.rsplit(':', 1)[-1]
         trades_link = f'<a class="ds-action" href="/transactions?scope=all_history&type=trade&status=complete&team={roster_id}">Explore this franchise’s completed trades</a>' if roster_id.isdigit() else ''
+        from components.manager_seasons import season_panel
+        prior = season if season and str(season) != str((facts.get("league") or {}).get("season")) else None
+        outcomes = (season_panel(facts, roster_id, prior)
+                    if str((facts.get("league") or {}).get("league_id")) == str(selected) and events_page == 1 else "")
         timeline = render_franchise_timeline(timeline_view)
-        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
+        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
 
     return router

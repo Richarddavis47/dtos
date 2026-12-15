@@ -1,3 +1,10 @@
+## v1.22.122 / build 2337 — Weekly lineups and franchise track records
+
+- Review each recorded starter and other listed players in Weekly Coaching. See verified individual switches even when the full maximum is unknown. Keep playoff weeks separate from regular-season results.
+- Compare what trades, rookie selections, waivers and free agents contributed during recorded weeks. Review season ownership separately from moves credited to a manager.
+- See trade activity by season, first-round pick transfers and package patterns. Keep Market prices today separate from historical prices and later production.
+- Clarify My DTOS update times, saved plan instructions, scoring rules and missing transaction periods.
+
 ## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
 
 - Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.

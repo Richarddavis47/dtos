@@ -238,7 +238,7 @@ def league_opportunity_dashboard(view: dict[str, Any]) -> str:
 def league_snapshot(view: dict[str, Any]) -> str:
     snapshot = view["snapshot"]
     standings = "".join(f'<div class="cd-mini-row"><b>#{rank} {escape(team["team_name"])}</b><span>{escape(snapshot["season_label"])} · {team["wins"]}-{team["losses"]}-{team["ties"]}</span></div>' for rank, team in enumerate(snapshot["standings"], 1))
-    transactions = "".join(f'<div class="cd-mini-row"><b>{escape(item["type_label"])}</b><span>{escape(readable_time(item["timestamp"]))}</span></div>' for item in snapshot["transactions"]) or '<p class="muted">No cached transactions.</p>'
+    transactions = "".join(f'<div class="cd-mini-row"><b>{escape(item["type_label"])}</b><span>{escape(readable_time(item["timestamp"]))}</span></div>' for item in snapshot["transactions"]) or '<p class="muted">No recent transactions to show. Check the dates covered in Transactions.</p>'
     matchups = []
     for matchup_id, sides in sorted(snapshot["matchups"].items(), key=lambda item: str(item[0])):
         names = " vs ".join(escape(str(side.get("team") or "TBD")) for side in sides)

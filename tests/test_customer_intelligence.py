@@ -170,7 +170,7 @@ class CustomerIntelligence(TestCase):
         from routes.settings import create_settings_router
 
         app = FastAPI()
-        data = dict(league={"league_id":"x"},scoring_settings=dict(def_st_ff=0,fgm_0_19=3),
+        data = dict(league={"league_id":"x"},scoring_settings=dict(def_st_ff=0,fgm_0_19=3,pass_td_40p=1,rush_td_40p=2,rec_td_40p=3,pts_allow_35p=-3,safe=2),
                     roster_positions=["SUPER_FLEX"]+["BN"]*15)
         app.include_router(create_settings_router(ensure_fresh=AsyncMock(), require_data=lambda:data,
                                                  page=lambda name,html:HTMLResponse(html)))
@@ -181,3 +181,5 @@ class CustomerIntelligence(TestCase):
         self.assertIn("Forced fumble by team special teams</td><td>0", text)
         self.assertIn("Field goal made · 0–19 yards</td><td>3", text)
         self.assertIn("See every slot in order", text)
+        for rule in ("Passing touchdown of 40+ yards","Rushing touchdown of 40+ yards","Receiving touchdown of 40+ yards","Defense allows 35+ points</td><td>-3","Safety</td><td>2"):
+            self.assertIn(rule, text)

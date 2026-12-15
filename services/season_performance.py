@@ -106,16 +106,21 @@ def _recent_postseason(prepared, calendar, completed, roster_id, result):
 
     weeks = [w for group in calendar['playoff_rounds'] for w in group if w <= completed]
     observations = []
+    result["postseason"] = []
+    incomplete = False
     for week in weeks:
         context = _postseason(prepared, calendar, week, completed)
         matches = [pair for pair in context['pairs'] if roster_id in pair]
         bye = roster_id in context['byes']
+        if len(matches) == 1 and not bye:
+            result["postseason"].append((week, next((i for i in matches[0] if i != roster_id), None)))
         if not matches and bye:
             continue
         if len(matches) != 1 or bye:
             result['recent'] = []
             result['recent_reason'] = 'Recent postseason participation is not established by the prepared bracket.'
-            return
+            incomplete = True
+            continue
         evidence = (prepared.get('weeks') or {}).get(str(week)) or {}
         retained = evidence.get('availability') != 'available'
         rows = evidence.get('retained_rows') if retained else evidence.get('rows')
@@ -124,6 +129,6 @@ def _recent_postseason(prepared, calendar, completed, roster_id, result):
         score = next(iter(values)) if len(values) == 1 and None not in values else None
         observations.append(dict(week=week, points=score, retained=retained,
                                  observed_at=evidence.get('observed_at'), postseason=True))
-    if observations:
+    if observations and not incomplete:
         result['recent'] = (result['recent'] + observations)[-3:]
         result['retained'] |= any(r['retained'] for r in observations)

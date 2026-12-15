@@ -36,11 +36,22 @@ def render_production(rows, league, generation, transaction_id=''):
         return 'No verified score' if value is None else f'{value:.2f}'
     cards = []
     for row in rows:
+        period = row.get("period")
+        outcome = ""
+        if period:
+            outcome = (f"<p>After this trade · {period['points']:.2f} points across {period['weeks']} "
+                       "recorded regular-season weeks on this roster. Arrival, exit and later return periods are excluded.</p>")
+            if period['tracked'] == period['weeks']:
+                outcome += f"<p>Scoring lineup · {period['starter_points']:.2f} points in {period['starts']} starts.</p>"
+        if row.get("current_price") is not None:
+            outcome += f"<p>Neutral Market today · {row['current_price']:g} points. This price is separate from the trade-time comparison.</p>"
+        if outcome:
+            outcome += "<p>Broader franchise record below. These samples overlap. Do not add them together.</p>"
         observations = ''.join(f"<li>{r['season']} Week {r['week']} · {escape(r['role'])} · {points(r['points'])}{' · score conflict' if r['conflict'] else ''}</li>" for r in row['observed_weeks'])
         intervals = ''.join('<li>' + escape(str(i.get('acquired_at') or 'Acquisition time unavailable')) + ' → '
                             + escape(str(i.get('disposed_at') or 'No verified exit time')) + ' · '
                             + escape(i['reconciliation_status'].replace('_', ' ')) + '</li>' for i in row['ownership_intervals'])
-        cards.append(f'''<article class="card"><h4>{escape(row['name'])} · {escape(row['recipient'])}</h4>
+        cards.append(f'''<article class="card"><h4>{escape(row['name'])} · {escape(row['recipient'])}</h4>{outcome}
 <p><b>Known observed roster subtotal: {points(row['observed_roster_points'])}</b></p><p>Started: {points(row['started_points'])} · Explicit bench: {points(row['bench_points'])} · Unknown role: {points(row['unknown_role_points'])}</p>
 <p>{row['scored_observations']} scored / {row['membership_observations']} observed franchise-week memberships · {row['supported_starts']} supported starts · {row['unknown_role_observations']} unknown roles · {row['missing_score_observations']} missing/conflicted scores.</p>
 <p>{escape(row['scope'])}</p><p><b>Full holding-period benefit could not be calculated.</b> {escape(row['limitation'])}</p>

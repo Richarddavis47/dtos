@@ -144,11 +144,13 @@ def _counts():
             'composition_unavailable_trades': 0, 'category_supported_trades': Counter(),
             'acquired_positions': Counter(), 'moved_positions': Counter(),
             'acquired_kinds': Counter(), 'moved_kinds': Counter(),
-            'package_style': Counter(), 'counterparties': Counter(), 'references': []}
+            'package_style': Counter(), 'seasons': Counter(), 'firsts': Counter(), 'counterparties': Counter(), 'references': []}
 
 
 def _add_side(counts, rid, participants, movements, positions, reference, complete, categories):
     counts['trades'] += 1
+    if reference.get("season") and str(reference["season"]).isdigit():
+        counts["seasons"][str(reference["season"])] += 1
     counts['incomplete_composition'] += int(not complete)
     state = 'supported' if complete else 'partial' if movements else 'unavailable'
     counts[f'composition_{state}_trades'] += 1
@@ -157,6 +159,8 @@ def _add_side(counts, rid, participants, movements, positions, reference, comple
     received, sent = [], []
     acquired, moved = set(), set()
     for kind, identity, sender, receiver, _amount in movements:
+        if kind == 'pick' and '-R1-' in identity and rid in (sender, receiver):
+            counts["firsts"]["received" if receiver == rid else "sent"] += 1
         if receiver == rid:
             counts['incoming'][kind] += 1
             if kind != 'faab':
@@ -421,6 +425,32 @@ def describe_team(row):
                if row['manager']['trades'] else 'Available history does not attribute these decisions to the current manager.'))
 
 
+def tendencies(row):
+    """A description only. Never feed this back into search or FOIS scores."""
+    text = []
+    for which, subject in (("franchise", "This franchise"), ("manager", "Seasons linked to this manager")):
+        facts = row.get(which) or {}
+        years = sorted((facts.get("seasons") or {}).items())
+        count = facts.get("trades")
+        if not years or not count or sum(n for _, n in years) != count:
+            continue
+        period = " · ".join(f"{year} ({n})" for year, n in years)
+        line = f"{subject} · {count} completed " + ("trade" if count == 1 else "trades") + f" · {period}."
+        firsts = facts.get("firsts") or {}
+        if firsts:
+            line += " First-round picks observed · " + ", ".join(
+                f"{n} {direction}" for direction,n in firsts.items()) + "."
+        styles = facts.get("package_style") or {}
+        if styles.get("consolidation") or styles.get("depth expansion"):
+            line += (f" Across {sum(styles.values())} complete two-sided packages, "
+                     f"{styles.get('consolidation',0)} brought in fewer assets and "
+                     f"{styles.get('depth expansion',0)} brought in more.")
+        text.append(line)
+    if text:
+        text.append("Season owners may share or change duties. Activity alone cannot establish skill or interest in an offer.")
+    return " ".join(text)
+
+
 def partner_context(report, roster_id, diagnostic=None, received_positions=()):
     row = (report or {}).get('teams', {}).get(str(roster_id))
     if not row:
@@ -455,7 +485,7 @@ def partner_context(report, roster_id, diagnostic=None, received_positions=()):
     if facts['incomplete_composition']:
         short += 'Consideration unavailable. ' if facts.get('composition_unavailable_trades') == facts['trades'] else 'Consideration incomplete. '
     short += 'History ' + (report or {}).get('coverage', {}).get('state', 'unavailable').replace('_', ' ') + '.'
-    return {'summary': text, 'short_summary': short, 'soft_tie_break': int(bool(matches)), 'references': facts['references'],
+    return {'track_record': tendencies(row), 'summary': text, 'short_summary': short, 'soft_tie_break': int(bool(matches)), 'references': facts['references'],
             'coverage': (report or {}).get('coverage', {}).get('state', 'unavailable'),
             'coverage_explanation': (report or {}).get('coverage', {}).get('explanation', ''),
             'franchise_sample': facts['trades'], 'manager_sample': row['manager']['trades'],

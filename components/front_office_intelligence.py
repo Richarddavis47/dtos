@@ -203,7 +203,7 @@ def front_office_center(view: dict) -> str:
             '<a class="secondary" href="/fois">Manager grades</a></section>' + weekly + primary
             + f'<section class="foi-grid"><article class="foi-card"><h3>{escape(window_label)}</h3>'
             + outlook_limit + source_details(f'<ul>{reasons}</ul>', summary="Outlook evidence") + '</article>'
-            + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p></article>'
+            + f'<article class="foi-card"><h3>Observed franchise activity</h3><p>{escape(activity)}</p>{partner_history(view, active.roster_id)}</article>'
             + f'<article class="foi-card"><h3>Roster strengths and needs</h3><p><b>Strengths:</b> {strengths}</p><p><b>Needs:</b> {constraints}</p>'
             + _lineup_evidence(view.get('lineup_coverage')) + '</article></section>'
             + source_details(profile_details, summary="Profile calculations and sources")

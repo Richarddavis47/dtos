@@ -323,7 +323,7 @@ class ValuationUniverse:
                 "seasons": quality.seasons, "effective_games": quality.effective_games,
                 "generation": prepared.get("generation"), "as_of": prepared.get("as_of"),
                 "method_version": quality.method_version,
-                "reason": "Evidence dimensions are not a validated long-term price.",
+                "reason": "The available player information cannot establish a long-term price.",
                 "limitations": quality.limitations,
             })
             season_window = next((window for window in production.windows if window.label == "Season Average"), None)

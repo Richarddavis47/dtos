@@ -1,6 +1,7 @@
 # DTOS Repository Instructions
 
 ## Application architecture
+n- Follow [Sleeper history and manager reporting](docs/SLEEPER_HISTORY.md) for historical evidence, attribution and retention. Keep material uncertainty visible and separate recorded decisions from hindsight.
 
 - DTOS is a FastAPI application.
 - Preserve all existing functionality unless the release request explicitly changes it.

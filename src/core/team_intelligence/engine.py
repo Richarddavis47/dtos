@@ -121,5 +121,5 @@ def _from_grading_evidence(decisions, grading, market_data=None, strength_profil
     ages = [age for decision in decisions.values() for age in decision.profile.known_ages]
     summary = LeagueTeamSummary(None, mean(ages) if ages else None, None, 0, 0,
         'Unavailable', 'Unavailable', None, None, 'Unavailable', 'Unavailable',
-        None, None, None, None, None, 'Evidence dimensions')
+        None, None, None, None, None, 'Roster strengths and gaps')
     return cards, summary

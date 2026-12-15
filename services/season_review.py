@@ -410,9 +410,10 @@ def production(data, rid, result):
             continue
         row = selected[0]
         starters = set(map(str, row.get("starters") or []))
+        contested = {str(pid) for other in rows if other is not row for pid in (other.get("players") or [])[:64]}
         result["rostered"][w] = {
             pid: (source_player_actual(row, pid), pid in starters if starters else None)
-            for pid in map(str, (row.get("players") or [])[:64])
+            for pid in map(str, (row.get("players") or [])[:64]) if pid not in contested
         }
         opponents = [
             x
@@ -500,8 +501,64 @@ def summarize(weeks):
     )
 
 
+def weekly_members(row, rows):
+    """Membership is distinct from permission to start. Never consult today's reserves."""
+    members, starters = row.get("players"), row.get("starters")
+    if not isinstance(members, list) or not isinstance(starters, list) or not 0 < len(members) <= 64 or not 0 < len(starters) <= 32:
+        return None
+    people = list(map(str, members))
+    active = [str(pid) for pid in starters if str(pid) != "0"]
+    if (len(set(people)) != len(people) or len(set(active)) != len(active)
+            or set(people) & {"", "0", "None"} or not set(active) <= set(people)):
+        return None
+    others = {str(pid) for other in rows if other is not row for pid in (other.get("players") or [])[:64]}
+    return dict(starters=[(str(pid), source_player_actual(row, str(pid), i)) if str(pid) != "0"
+                          else (None, None) for i, pid in enumerate(starters)],
+                reserves=[(pid, source_player_actual(row, pid)) for pid in people if pid not in active],
+                conflicts=set(people) & others)
+
+
+def partial_change(data, row, week, listed):
+    """Single open same-slot swap. Every other submitted starter stays fixed."""
+    from services.weekly_lineups import timestamp, manual_substitutions_supported
+    if not listed or not manual_substitutions_supported(data["league"]):
+        return
+    record, _ = read_week(data, row, week)
+    if not record or record["members"] != sorted(map(str, row["players"])):
+        return
+    slots = starting_slots(data["league"], data)
+    if len(slots) != len(listed["starters"]) or any(not pid for pid, _ in listed["starters"]):
+        return
+    people = record["people"]
+    observed = timestamp(record["observed"])
+    def possible(pid, role, slot):
+        if pid not in people or pid in listed["conflicts"]:
+            return False
+        assigned, _, positions, kickoff, ref, absence, _ = people[pid]
+        return (role == assigned and not absence and ref and observed and timestamp(kickoff)
+                and observed < timestamp(kickoff)
+                and any(lineup_slot_eligible(pos, slot) for pos in positions))
+    changes = [(round(new-old, 2), slot, before, after)
+               for slot, (before, old) in zip(slots, listed["starters"])
+               if old is not None and possible(before, "Starter", slot)
+               for after, new in listed["reserves"]
+               if new is not None and new > old and possible(after, "Bench", slot)]
+    if changes:
+        return max(changes)
+
+
 def review(data, rid, *, only_week=None):
     result = season_performance(data, rid)
+    postseason = dict(result.get("postseason", []))
+    if only_week in postseason:
+        # A completed playoff leg is not necessarily a complete playoff round.
+        entry = data["season_matchups"]["weeks"].get(str(only_week)) or {}
+        retained = entry.get("availability") != "available"
+        sides = entry.get("retained_rows" if retained else "rows") or []
+        result["weeks"] = [dict(week=only_week, points=_score(row), retained=retained)
+                           for row in sides if row.get("roster_id") == rid and _score(row) is not None]
+        result["peer_record"]["weeks"] = []
+        result["playoff_week"] = True
     weeks = result["weeks"]
     result.update(summarize(weeks))
     best_ball = (data["league"].get("settings") or {}).get("best_ball") == 1
@@ -520,17 +577,26 @@ def review(data, rid, *, only_week=None):
         if w not in result["observations"]:
             result["gaps_by_reason"]["The weekly roster is ambiguous."].append(w)
             continue
+        rows, row = result["observations"][w]
+        detail = next(x for x in result["weekly"] if x["week"] == w)
+        if w in postseason and detail["opponent"] != postseason[w]:
+            detail.update(opponent=None, against=None)
+        listed = detail["listed"] = weekly_members(row, rows)
         if best_ball:
             continue
-        rows, row = result["observations"][w]
         frozen, reason = _pool(data, rows, row, w)
+        if listed and listed["conflicts"]:
+            frozen, reason = None, "A player appears on two weekly rosters. Only independent results are shown."
         if frozen:
             opportunity, reason = _opportunity(
                 data, rows, row, w, frozen, line["points"]
             )
             if opportunity:
+                if detail["against"] is None:
+                    opportunity.update(flip=False, score=None)
                 result["opportunities"].append(opportunity)
         if reason:
+            detail["partial"] = partial_change(data, row, w, listed)
             result["gaps_by_reason"][reason].append(w)
     del result["observations"]
     result["opportunities"].sort(key=lambda o: -o["gain"])
