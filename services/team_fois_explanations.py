@@ -4,6 +4,7 @@ from src.core.explanations import (
     Explanation, Statement,
 )
 from services.trade_explanation import HORIZONS
+from src.core.fois.category_findings import category_extremes, category_label
 
 
 def strengths_context(score) -> str:
@@ -13,9 +14,14 @@ def strengths_context(score) -> str:
         return "Category accomplishments are unavailable: there is not enough supported evidence to identify an overall strongest area."
     if len(supported) == 1:
         return f"{supported[0].category_name} findings are supported, but more comparable category evidence is needed to identify an overall strongest area."
-    if score.strongest_category:
-        label = next((item.category_name for item in supported if item.category_key == score.strongest_category), score.strongest_category)
-        return f"This assessment identifies {label} as its strongest area. Supported category findings remain separate from the overall comparison."
+    high, _ = category_extremes(score.category_scores)
+    if len(high) == 1:
+        row = high[0]
+        # Old snapshots used a name; some readers used a stable key. Never
+        # render a saved string that does not agree with the graded category.
+        if score.strongest_category in (row.category_key, row.category_name, category_label(row)):
+            label = "Results" if row.category_key == "results" else category_label(row)
+            return f"This assessment identifies {label} as its highest graded area."
     if len({item.normalized_score for item in supported}) == 1:
         return "Supported categories have equal scores in this assessment; no single overall strongest area is established."
     return "Category-specific findings are supported, but an overall strongest-area comparison is not established in this assessment."
@@ -56,7 +62,7 @@ def team_strength_explanation(profile: dict, *, league_id: str, roster_id: int) 
             'Playoff-window strength is opponent-independent and does not establish qualification or a locked opponent.', ('playoff_window',)),))
 
 
-def fois_explanation(score, *, league_id: str) -> Explanation:
+def fois_explanation(score, *, league_id: str, retained=False) -> Explanation:
     if score.league_id != league_id:
         raise ValueError('FOIS explanation league mismatch')
     ctx = EvidenceContext('fois', f'franchise:{score.franchise_id}/tenure:{score.tenure_id or score.owner_id}',
@@ -66,12 +72,12 @@ def fois_explanation(score, *, league_id: str) -> Explanation:
                 _item(ctx, 'coverage', 'Evidence coverage', score.completeness, 'coverage'),
                 _item(ctx, 'tenure', 'Assessed manager tenure', score.tenure_id or score.owner_id, 'tenure identity')]
     limits = []
-    if not score.evidence_revalidated:
+    if retained or not score.evidence_revalidated:
         limits.append(Statement('RETAINED_ASSESSMENT_NOT_REVALIDATED',
-            'These stored grades predate the evidence-integrity correction. They have been preserved, not recalculated or newly validated. Historical regeneration needs separate authorization.', ('overall',)))
+            'These are earlier grades. DTOS has not checked them against current evidence.', ('overall',)))
     for category in score.category_scores:
         key = category.category_key
-        evidence.append(_item(ctx, key, category.category_name, category.normalized_score, 'category score'))
+        evidence.append(_item(ctx, key, category_label(category), category.normalized_score, 'category score'))
         if category.normalized_score is None:
             limits.append(Statement('CATEGORY_EVIDENCE_INSUFFICIENT',
                 f'{category.category_name}: insufficient evidence for a grade, not poor performance.', (key,)))

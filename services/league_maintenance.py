@@ -30,37 +30,51 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
                 context.fois_state = 'pending'
             runtime.fois_publication_revision += 1
             publication_revision = runtime.fois_publication_revision
+        def compatible() -> bool:
+            return (
+                runtime.canonical_context is context
+                and runtime.state.get('data') is data
+                and runtime.source_generations == generations
+                and runtime.fois_publication_revision == publication_revision
+                and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}
+            )
+
         try:
             scores = await generate(data)
         except asyncio.CancelledError:
             runtime.lifecycle['fois_generation'] = 'cancelled'
+            async with runtime.fois_publication_lock:
+                if context is not None and compatible():
+                    context.fois_state = 'retained' if retained else 'unavailable'
+                    runtime.fois_publication_revision += 1
             raise
         except Exception as exc:
-            # The generator records its failure. Never turn an optional failure
-            # into loss of canonical league/history facts or a fabricated grade.
             from src.platform.fois_admission import FOISMemoryDeferred
-            runtime.lifecycle['fois_generation'] = 'deferred' if isinstance(exc, FOISMemoryDeferred) else 'failed'
-            if isinstance(exc, FOISMemoryDeferred):
-                runtime.lifecycle['fois_retry_after_monotonic'] = perf_counter() + 60
-            runtime.lifecycle['fois_error_type'] = type(exc).__name__
-            state = 'retained' if retained else 'unavailable'
             async with runtime.fois_publication_lock:
-                current = runtime.canonical_context
-                if current is not None and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}:
-                    current.fois_state = state
+                deferred = isinstance(exc, FOISMemoryDeferred)
+                # A memory deferral still throttles this runtime when a newer
+                # publication arrived. It must not re-label that publication.
+                if deferred:
+                    runtime.lifecycle['fois_retry_after_monotonic'] = perf_counter() + 60
+                if not compatible():
+                    runtime.lifecycle['fois_generation'] = 'superseded'
+                    return
+                runtime.lifecycle['fois_generation'] = 'deferred' if deferred else 'failed'
+                runtime.lifecycle['fois_error_type'] = type(exc).__name__
+                if context is not None:
+                    context.fois_state = 'retained' if retained else 'unavailable'
                 runtime.fois_publication_revision += 1
         else:
             async with runtime.fois_publication_lock:
-                compatible = (runtime.state.get('data') is data and runtime.source_generations == generations
-                              and runtime.fois_publication_revision == publication_revision)
-                state = 'ready' if scores and compatible else 'retained' if scores or retained else 'unavailable'
-                runtime.lifecycle['fois_generation'] = 'complete' if compatible else 'superseded'
+                if not compatible():
+                    runtime.lifecycle['fois_generation'] = 'superseded'
+                    return
+                runtime.lifecycle['fois_generation'] = 'complete'
                 runtime.lifecycle.pop('fois_error_type', None)
                 runtime.lifecycle['fois_last_run'] = getattr(scores[0], 'generated_at', None) if scores else None
                 runtime.lifecycle['fois_records'] = len(scores or ())
-                current = runtime.canonical_context
-                if current is not None and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}:
-                    current.fois_state = state
+                if context is not None:
+                    context.fois_state = 'ready' if scores else 'retained' if retained else 'unavailable'
                 runtime.fois_publication_revision += 1
         runtime.lifecycle['fois_duration_ms'] = round((perf_counter() - started) * 1000, 3)
 

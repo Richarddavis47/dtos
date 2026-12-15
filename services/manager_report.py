@@ -10,16 +10,6 @@ from src.core.fois.identity import canonical_league_identity, identity_from_team
 from src.core.fois.scoring import contributing_metrics
 
 
-SECTIONS = {
-    "trading_asset_management": "Trading",
-    "drafting_talent_evaluation": "Drafting",
-    "waivers_transactions": "Waivers and free agency",
-    "lineup": "Lineup management",
-    "roster_construction": "Asset management",
-    "results": "Competitive results",
-}
-
-
 def timeline(score):
     results = next(
         (c for c in score.category_scores if c.category_key == "results"), None
