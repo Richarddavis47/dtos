@@ -1,0 +1,2248 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 3b786eed..6d0ac08c 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -93,3 +93,7 @@ Use this one-line request format:
+ Show the page, active league and franchise where applicable. Lead with the answer, primary action, signed changes and essential numbers. Explain whether the action previews or saves a change. Keep material costs, risks and missing evidence beside the decision. Put secondary calculations, source dates and supporting history behind named keyboard and touch controls. Preserve verified zeroes, negative results, exact identities and historical qualifications.
+ 
+ Retain Home, My Team, Trade, League and Market as the five destinations. Keep urgent actions first, roster navigation within 600px, and controls clear of the bottom bar. Preserve contextual Back, focus, filters and expanded state. Test real HTTP delivery at 320px, 390px, larger phone and desktop widths, including short heights. Inspect screenshots and compare results with identical evidence before and after. Never weaken a calculation, test or safeguard to simplify presentation.
++
++### Customer copy and data checks
++
++Apply [the customer presentation standard](docs/CUSTOMER_PRESENTATION_STANDARD.md) to public demos, forms, expanded panels and scripted states. Pair each conclusion with the applicable franchise, week, timing and principal risk. Test untouched, partial, stale, failed and completed states using identical evidence. An empty field, a missing price and a verified zero have different meanings. Keep the current transaction window beside any modeled benefit, including saved comparisons. Verify disclosure controls and Back on phones with a keyboard and touch.
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 70807f80..489f7356 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
++
++- Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
++- See what changed in Franchise Value, including held players, draft picks and roster moves. Compare hypothetical plans with keeping your team and check trade timing before acting.
++- Clarify personal and Market prices, group Commissioner activity by transaction, open the chosen Welcome example and simplify league, roster and scoring explanations.
++
+ ## v1.22.120 / build 2335 — Scenario Planner and clearer franchise decisions
+ 
+ - Try trades, draft plans, free agents and reserve moves in a private preview. Save alternatives and compare up to three against the same starting team.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index a3b1eea4..1d9c4f61 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
++
++- Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
++- See what changed in Franchise Value, including held players, draft picks and roster moves. Compare hypothetical plans with keeping your team and check trade timing before acting.
++- Clarify personal and Market prices, group Commissioner activity by transaction, open the chosen Welcome example and simplify league, roster and scoring explanations.
++
+ ## v1.22.120 / build 2335 — Scenario Planner and clearer franchise decisions
+ 
+ - Try trades, draft plans, free agents and reserve moves in a private preview. Save alternatives and compare up to three against the same starting team.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index 9eaba46e..5801c946 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.121 / build 2336 — Weekly Coaching Report and clearer franchise decisions
++
++- Review a completed week from My Team or Season Performance. Separate official results, hindsight alternatives and saved pregame estimates. Recover missing franchise records from compatible weekly archives.
++- See what changed in Franchise Value, including held players, draft picks and roster moves. Compare hypothetical plans with keeping your team and check trade timing before acting.
++- Clarify personal and Market prices, group Commissioner activity by transaction, open the chosen Welcome example and simplify league, roster and scoring explanations.
++
+ ## v1.22.120 / build 2335 — Scenario Planner and clearer franchise decisions
+ 
+ - Try trades, draft plans, free agents and reserve moves in a private preview. Save alternatives and compare up to three against the same starting team.
+diff --git a/app_metadata.py b/app_metadata.py
+index 84396bdc..b01b239d 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.120"
+-PRODUCT_VERSION = "1.22.120"
+-BUILD_NUMBER = 2335
+-RELEASE_CODENAME = "Scenario Planner and clearer franchise decisions"
++VERSION = "1.22.121"
++PRODUCT_VERSION = "1.22.121"
++BUILD_NUMBER = 2336
++RELEASE_CODENAME = "Weekly Coaching Report and clearer franchise decisions"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/asset_intelligence.py b/components/asset_intelligence.py
+index b3ea0a43..d29124ef 100644
+--- a/components/asset_intelligence.py
++++ b/components/asset_intelligence.py
+@@ -92,10 +92,10 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
+ 
+ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *,
+                    weekly_projection_html: str | None = None, ownership: dict | None = None,
+-                   market_position: dict | None = None, global_market_rank: dict | None = None, previous=None) -> str:
++                   market_position: dict | None = None, global_market_rank: dict | None = None, previous=None, has_outlook=False) -> str:
+     profile = report.profile
+     options = "".join(
+-        f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
++        f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("verified_franchise_name") or team.get("team_name") or team.get("owner")))}</option>'
+         for team in teams
+     )
+     values = "".join(
+@@ -109,7 +109,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+     # Reuse the existing qualified recommendation and concern; no new evaluation.
+     takeaway = recommendation_text(report.recommendation)
+     if report.recommendation.summary == "No supported aggregate justifies a Buy/Sell posture.":
+-        takeaway = "No supported buy or sell recommendation yet. Review the current projection, results and Market value."
++        takeaway = ("See Player outlook for the Market signal and what it means for your team." if has_outlook else "Review the current projection, results and price before deciding whether to trade.")
+     concern = weaknesses_text(report)[0]
+     nfl_team_label = "NFL team not listed" if profile.nfl_team in {"Free Agent", "Unknown"} else profile.nfl_team
+     market_availability = 'unavailable' if report.core_values.market.score is None else 'available'
+@@ -135,7 +135,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+     impact_text = ("Review the available evidence before deciding whether to acquire or move this player."
+                    if report.core_values.team_fit.score is None else
+                    "Compare this player's assessed team fit with the price and any lineup or depth tradeoff.")
+-    primary_recommendation = recommendation_panel(title=report.recommendation.action, recommendation=recommendation_text(report.recommendation), confidence=report.recommendation.confidence, primary_reason=recommendation_evidence[0] if recommendation_evidence else report.executive_summary, evidence=recommendation_evidence, expected_impact=impact_text, action_label=trade_action, action_href=trade_href, limitations=tuple(report.risk.limitations))
++    primary_recommendation = recommendation_panel(title=report.recommendation.action, recommendation=takeaway if has_outlook else recommendation_text(report.recommendation), confidence=report.recommendation.confidence, primary_reason=recommendation_evidence[0] if recommendation_evidence else report.executive_summary, evidence=recommendation_evidence, expected_impact=impact_text, action_label=trade_action, action_href=trade_href, limitations=tuple(report.risk.limitations))
+     value = report.value_profile
+     integrated = _scoped_rank_summary({'global_market': global_market_rank}) if value is None and global_market_rank else ""
+     if value is not None:
+diff --git a/components/commissioner.py b/components/commissioner.py
+index bfd056e8..8eab3d3e 100644
+--- a/components/commissioner.py
++++ b/components/commissioner.py
+@@ -72,12 +72,22 @@ def since_last_visit(view: dict[str, Any]) -> str:
+     briefing = view["briefing"]
+     labels = ("Trade", "Waiver Claim", "Add", "Drop", "Draft Pick Movement", "League Event")
+     counts = "".join(f'<div class="cd-count"><b>{briefing.counts.get(label, 0)}</b><span>{escape(label)}s</span></div>' for label in labels)
+-    events = "".join(
+-        f'<article class="cd-event"><time>{escape(readable_time(event.occurred_at))}</time><b>{escape(event.event_type.value)}</b><p><strong>{escape(event.title)}</strong> · {escape(event.detail)}</p>{f"<a href=\"/transactions?q={quote(event.source_id)}\">Open</a>" if event.source_id else ""}</article>'
+-        for event in briefing.events[:12]
+-    ) or '<div class="cd-empty"><b>No changes observed in the available activity.</b><br>Unretrieved periods remain unknown. New activity appears after the league data updates.</div>'
++    grouped = {}
++    for index, event in enumerate(briefing.events):
++        grouped.setdefault(event.source_id or index, []).append(event)
++    events = ""
++    for items in list(grouped.values())[:12]:
++        event = items[0]
++        parts = "".join(f"<li>{escape(piece.title)}</li>" for piece in items[1:])
++        label = event.title if event.title else event.event_type.value
++        source = f'<a href="/transactions?q={quote(event.source_id, safe="")}">Open transaction</a>' if event.source_id else ""
++        details = f"<details><summary>Transaction details</summary><ul>{parts}</ul>{source}</details>" if parts else source
++        events += (f'<article class="cd-event"><time>{escape(readable_time(event.occurred_at))}</time>'
++                   f'<b>{escape(label)} · Completed</b><p>{escape(event.detail)}</p>{details}</article>')
++    if not events:
++        events = '<div class="cd-empty"><b>No changes observed in the available activity.</b><br>Some periods may still be missing. Check again after the next update.</div>'
+     unavailable = "".join(f"<li>{escape(item)}</li>" for item in briefing.unavailable)
+-    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {escape(briefing.since_label)}</p></div><span class="cd-chip">Observed league activity</span></div><div class="cd-counts">{counts}</div><div class="cd-events">{events}</div><details class="cd-card"><summary>Data not yet available</summary><ul class="cd-unavailable">{unavailable}</ul></details></section>'
++    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {escape(briefing.since_label)}</p></div><span class="cd-chip">Completed moves and their components</span></div><div class="cd-counts">{counts}</div><div class="cd-events">{events}</div><details class="cd-card"><summary>What this update covers</summary><ul class="cd-unavailable">{unavailable}</ul></details></section>'
+ 
+ 
+ def league_headlines(view: dict[str, Any]) -> str:
+diff --git a/components/franchise_value.py b/components/franchise_value.py
+index 3085f22c..48659e57 100644
+--- a/components/franchise_value.py
++++ b/components/franchise_value.py
+@@ -36,7 +36,8 @@ def delta(new, old):
+ 
+ 
+ def stamp(at):
+-    return instant(at).strftime("%b %d, %Y · %H:%M UTC")
++    when = instant(at)
++    return when.strftime("%b %d, %Y · %H:%M:%S UTC" if when.second else "%b %d, %Y · %H:%M UTC")
+ 
+ 
+ def box(label, value):
+@@ -393,10 +394,14 @@ def chart(rows, rid, q):
+                     continue
+                 y = 128 - 110 * (v - lo) / (hi - lo) if hi != lo else 73
+                 svg += f'<circle data-dot="{i}" cx="{x:.2f}" cy="{y:.2f}" r="{5 if j else 3.4}" fill="{"none" if j else "#bcf961"}" stroke="{"#78cef7" if j else "#bcf961"}"/>'
+-        body += (
+-            svg
+-            + f'<text y="157">{start.date()}</text><text y="157" x="298" text-anchor="end">{instant(end["at"]).date()}</text></svg>'
+-        )
++        finish = instant(end["at"])
++        same_day = start.date() == finish.date()
++        pattern = ("%H:%M:%S" if duration < 60 else "%H:%M") if same_day else "%Y-%m-%d"
++        body += (svg + f'<text y="157">{start.strftime(pattern)}</text>'
++                 + (f'<text y="157" x="298" text-anchor="end">{finish.strftime(pattern)}</text>' if duration else "")
++                 + "</svg>")
++        if same_day:
++            body += f"<p>{start:%b %d, %Y} · Times in UTC</p>"
+     suffix = "%" if key == "share" else ""
+     body += (
+         f"<p>● {e(names[rid])}"
+@@ -523,20 +528,46 @@ def movement(data, rid, old, s, q):
+     dates = f"{stamp(old['at'])} → {stamp(s['at'])}"
+     body = f"<p>{dates}</p>"
+     if report["total"] is None:
+-        body += "<p>Only assets with matching prices at both dates are compared. Portfolio change is withheld because coverage is incomplete.</p>"
++        body += "<p>Only assets with matching prices at both dates are compared. The full change needs every asset priced on a matching basis.</p>"
++        restored = sum(before[k]["value"] is None and after[k]["value"] is not None for k in before.keys() & after.keys())
++        lost = sum(before[k]["value"] is not None and after[k]["value"] is None for k in before.keys() & after.keys())
++        if restored or lost:
++            body += f"<p>Prices added · {restored}. Prices lost · {lost}. Neither counts as a gain or loss.</p>"
+     else:
+         body += (
+             "<p>Net change · <strong>"
+             + delta(measure(s, rid), measure(old, rid))
+             + "</strong></p>"
+         )
+-    body += f"<p>{report['common']} assets priced at both dates with no recorded transfer. The transaction record can be incomplete.</p>"
++    if report["total"] is not None:
++        body += grid([("Player prices", fmt(report["held_players"], True)),
++                      ("Pick prices", fmt(report["held_picks"], True)),
++                      ("Roster and draft moves", fmt(report["ownership"], True))])
++        if report["uncertain"]:
++            body += f"<p>Ownership changed or was uncertain · {fmt(report['uncertain'],True)} points.</p>"
++        capital = measure(s, rid, "Picks") - measure(old, rid, "Picks")
++        body += f"<p>Draft capital including moves · {fmt(capital, True)}. Already included in the total.</p>"
++        left_rank, right_rank = cohort(old).get(rid), cohort(s).get(rid)
++        if (left_rank and right_rank and old["teams"].keys() == s["teams"].keys()
++                and all(comparable(old,s,k) for k in s["teams"])):
++            body += f"<p>League value rank · #{left_rank['rank']} → #{right_rank['rank']}</p>"
++    body += f"<p>{report['common']} {'asset' if report['common']==1 else 'assets'} priced at both dates with no recorded transfer. The transaction record can be incomplete.</p>"
+     if report["excluded"]:
+-        body += f"<p>{len(report['excluded'])} shared assets lack matching source or price evidence.</p>"
+-    body += grid([(k, fmt(v, True)) for k, v in report["components"].items()])
++        body += f"<p>{len(report['excluded'])} shared {'asset lacks' if len(report['excluded']) == 1 else 'assets lack'} matching source or price evidence.</p>"
++    if report["components"]:
++        body += fold("See the numbers by move", grid([
++            (k.replace("Free agents · out", "Free-agent drops").replace("Waivers · out", "Waiver drops"), fmt(v, True))
++            for k,v in report["components"].items()]))
+     if report["residual"] is not None:
+         body += f"<p>Unreconciled difference · {fmt(report['residual'], True)}</p>"
+     body += "<p>Incoming assets use closing prices and outgoing assets use opening prices. These amounts include price movement and are not a grade or a trade-time gain.</p>"
++    if report["total"] is not None:
++        legs = sorted(((after[k]["value"] if k in after else -before[k]["value"], k)
++                      for k in before.keys() ^ after.keys()), key=lambda pair:(-abs(pair[0]),pair[1]))
++        if legs:
++            body += fold("Roster changes by asset", "".join(
++                f"<p>{'Added' if k in after else 'Moved out'} · {asset_link(after.get(k) or before[k])} · {fmt(v,True)}</p>"
++                for v,k in legs))
+ 
+     def mover(m):
+         a = before[m["key"]]
+@@ -571,7 +602,7 @@ def movement(data, rid, old, s, q):
+             "".join(map(mover, picks)),
+         )
+     if report["turnover"]:
+-        body += f"<p>{len(report['turnover'])} assets have intermediate or uncertain ownership. They are excluded from held-asset gains and losses.</p>"
++        body += f"<p>{len(report['turnover'])} {'asset has' if len(report['turnover']) == 1 else 'assets have'} intermediate or uncertain ownership. They are excluded from held-asset gains and losses.</p>"
+ 
+     def name(key):
+         if key in after or key in before:
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index 5e1f225e..be484d6f 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -94,7 +94,7 @@ def front_office_center(view: dict) -> str:
+     window = active.competitive_window
+     window_label = window.classification.value if window.classification.value != "Unavailable" else "Outlook not established"
+     reasons = "".join(f"<li>{escape(plain_reason(item))}</li>" for item in dict.fromkeys(window.reasons))
+-    outlook_limit = ('<p>Current evidence does not establish a competitive outlook.</p>'
++    outlook_limit = ('<p>Current evidence does not establish a competitive outlook. Profile confidence describes how well your records are covered. It measures neither team strength nor your chances of winning.</p>'
+                      if window.classification.value == "Unavailable" else '')
+     strengths = ", ".join(escape(plain_reason(item)) for item in active.strengths)
+     constraints = ", ".join(escape(plain_reason(item)) for item in active.constraints)
+@@ -170,7 +170,8 @@ def front_office_center(view: dict) -> str:
+         summary_note += (' Current lineup or depth evidence is incomplete, so DTOS cannot distinguish partners by roster fit.'
+                          if any(not item.roster_coverage_complete for item in partners)
+                          else ' No complementary lineup need and verified depth were found.')
+-    primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not)
++    primary = recommendation_panel(title=unified.title, recommendation=unified.recommendation, confidence=unified.confidence.score, primary_reason=plain_reason(unified.why[0]) if unified.why else summary, evidence=unified.why, expected_impact=f"Current: {unified.current_outlook} Future: {unified.future_outlook}", action_label="Open My Team", action_href=f"/teams/{active.roster_id}", limitations=unified.why_not,
++                                   confidence_details="Based on source coverage, agreement, Market data and sample size. A missing input can still prevent a team outlook.")
+     weekly = ''
+     if action := view.get('weekly_action'):
+         link = (f'<a class="ds-action" href="{escape(action["href"], quote=True)}">'
+diff --git a/components/front_office_planning.py b/components/front_office_planning.py
+index 4bc88389..a7efde28 100644
+--- a/components/front_office_planning.py
++++ b/components/front_office_planning.py
+@@ -11,6 +11,7 @@ from src.core.history_context.playoffs import playoff_facts
+ 
+ VIEWS = {
+     "season": "Season Performance",
++    "coaching": "Weekly Coaching Report",
+     "window": "Competitive Window",
+     "plan": "Offseason Plan",
+     "draft": "Draft War Room",
+@@ -270,6 +271,95 @@ def efficiency_panel(ctx, report):
+     return card("Lineup efficiency & possible swings", body)
+ 
+ 
++def coaching(data, ctx, query):
++    from src.ui.intelligence_presentation import lineup_slot_label
++
++    rid = ctx["rid"]
++    scores = season_review.season_performance(data, rid)
++    weeks = scores["expected_weeks"]
++    if not weeks:
++        return card("No completed regular-season report yet",
++                    "<p>" + e(scores["reason"] or "Waiting for Sleeper to confirm a week.") + "</p>"
++                    + link("/matchups", "Check current matchup"))
++    selected = query.get("week", str(max(weeks)))
++    week = next((w for w in weeks if str(w) == selected), None)
++    options = "".join(f'<option value="{w}" {"selected" if w == week else ""}>Week {w}</option>'
++                      for w in reversed(weeks))
++    choose = (f'<form class="fp-filter" method="get" action="{PATH}">'
++              '<input type="hidden" name="view" value="coaching">'
++              f'<label>Completed week<select name="week">{options}</select></label>'
++              '<button class="ds-action" type="submit">Show report</button></form>')
++    if week is None:
++        return choose + card("Choose a completed week", "Only this season’s completed regular-season weeks are listed.")
++    report = season_review.review(data, rid, only_week=week)
++    row = next((r for r in report["weekly"] if r["week"] == week), None)
++    if not row:
++        score = next((r["points"] for r in scores["weeks"] if r["week"] == week), None)
++        reason = next((g["reason"] for g in scores["gaps"] if g["week"] == week), "The lineup could not be matched to one franchise.")
++        result = f"{score:.2f} official points. " if score is not None else ""
++        return choose + card(f"Week {week}", f"<p>{result}{e(reason)}</p>" + link(route("season"), "View available season results"))
++    against, actual = row["against"], row["points"]
++    title = f"Week {week} · {actual:.2f} points"
++    if against is not None:
++        title += " · " + ("Win" if actual > against else "Loss" if actual < against else "Tie")
++        title += f" vs {team_name(ctx, row['opponent'])} ({against:.2f})"
++    body = ""
++    if row["retained"]:
++        body += "<p>Last saved Sleeper result. The latest update was incomplete.</p>"
++    if row["adjusted"]:
++        body += "<p>The official score includes a commissioner adjustment.</p>"
++    if against is None:
++        body += "<p>Opponent score unconfirmed.</p>"
++    values = [metric("Scoring starters" if report["automatic"] else "Submitted starters",
++                     n(row["submitted"], "Some starter scores are missing"))]
++    if row["league_average"] is not None:
++        values.append(metric("League average", n(row["league_average"])))
++    body += grid(values)
++    if report["automatic"]:
++        body += "<p>Best ball selected your scoring lineup automatically. Review roster depth for next week.</p>"
++    elif report["opportunities"]:
++        o = report["opportunities"][0]
++        body += f"<p><b>Hindsight only</b> · Best verified lineup {o['maximum']:.2f} · {o['gain']:+.2f} points.</p>"
++        if o["flip"]:
++            body += "<p>This lineup would have scored more than the opponent’s recorded total. The official result stands.</p>"
++        if o["moves"]:
++            body += "<ul>" + "".join(f"<li>{e(lineup_slot_label(slot))} · {e(old)} → {e(new)}</li>"
++                                      for slot,old,new in o["moves"]) + "</ul>"
++        else:
++            body += "<p>Your starters matched the best verified total.</p>"
++        if o["forecast_gain"] is None:
++            body += "<p>Pregame projections were incomplete. The result alone cannot tell us which choice looked better before kickoff.</p>"
++        elif o["forecast_gain"] > 0:
++            body += f"<p>Before kickoff, another lineup projected {o['forecast_gain']:.2f} points higher. That was an estimate.</p>"
++            body += "".join(f"<p>{e(lineup_slot_label(slot))} · {e(name)}</p>" for slot,name in o["forecast_additions"])
++        else:
++            body += "<p>The saved pregame projections showed no better lineup.</p>"
++        if o["excluded"]:
++            body += details("Who was excluded", positions([f"{k} × {v}" for k,v in o["excluded"].items()]))
++    else:
++        body += "".join(f"<p>{e(reason)}</p>" for reason,missing in report["gaps_by_reason"].items() if week in missing)
++        body += details("Why the bench comparison needs more",
++                        "DTOS needs the eligible roster and reserve assignments from before kickoff. A later lineup cannot establish who was available then.")
++    peers = []
++    for slot,(score,avg,count) in row["by_slot"].items():
++        gap = f" · {score-avg:+.2f} vs the average of {count} other " + ("team" if count==1 else "teams") if avg is not None else ""
++        peers.append(f"<li>{e(lineup_slot_label(slot))} · {score:.2f}{gap}</li>")
++    if peers:
++        body += details("Starting points by slot", "<ul>" + "".join(peers) + "</ul>")
++    trend = slot_priority(report)
++    if trend:
++        body += details("Patterns across the season so far", trend)
++    if peers and not report["automatic"]:
++        paired = [(points - avg, slot) for slot,(points,avg,count) in row["by_slot"].items() if avg is not None]
++        if paired and min(paired)[0] < 0:
++            gap, slot = min(paired)
++            body += (f"<p>Before the next game, check your {e(lineup_slot_label(slot))} options. "
++                     f"That slot finished {abs(gap):.2f} points below the other teams compared this week. "
++                     "One week alone cannot establish a roster weakness.</p>")
++    body += link("/teams/" + str(rid), "Review roster depth" if report["automatic"] else "Check upcoming byes and availability")
++    return choose + card(title, body)
++
++
+ def season(data, ctx, query):
+     rid = ctx["rid"]
+     years = season_review.archives(data)
+@@ -358,6 +448,7 @@ def season(data, ctx, query):
+             desc += "<p>The official result includes a commissioner adjustment.</p>"
+         games += details(title, desc)
+     if games:
++        points += link(route("coaching"), "Review your latest completed week")
+         points += details("Weekly scores and starters", games)
+     groups = ""
+     for kind, title in [
+@@ -535,8 +626,10 @@ def window(data, ctx, own, picks, portfolio):
+     ]
+     if own["points"] is not None and comparable:
+         body += f"<p>{own['points'] - sum(comparable) / len(comparable):+.2f} points versus the average of {len(comparable)} other projected lineups for that week.</p>"
+-    if own["needs"] or own["depth"]:
+-        body += f"<p>First checks · {positions(list(dict.fromkeys(own['needs'] + own['depth'])))}. Reinforcements could improve your starter or backup options.</p>"
++    if own["needs"]:
++        body += f"<p>Starter upgrades to check · {positions(own['needs'])}. A different starter could improve the projection.</p>"
++    if own["depth"]:
++        body += f"<p>Check backup coverage at {positions(own['depth'])} before trading depth.</p>"
+     body += slot_priority(ctx)
+     body += link(route("plan"), "Choose a priority")
+     factors = own["window"]
+@@ -762,7 +855,7 @@ def capital_plan(ctx):
+             message = (
+                 "Moving the first would leave you without another first in this class."
+             )
+-        body += f"<p>{year} · {count} picks vs {len(group)} per team on average in verified rounds {positions(r for r, c in group)}. {message}</p>"
++        body += f"<p>{year} · {count} {"pick" if count == 1 else "picks"} vs {len(group)} per team on average in verified rounds {positions(r for r, c in group)}. {message}</p>"
+     return (
+         body
+         or "<p>A league comparison needs verified ownership for every pick in a round.</p>"
+@@ -943,9 +1036,10 @@ def draft(ctx, own, picks, portfolio, room, query, data):
+         body += "<p>Recheck the needs above after roster updates. Selections reflect the last league update. Check Sleeper for the latest pick.</p>"
+     owned = [p for p in picks if p["owned"] and str(p["key"][0]) == room["class_year"]]
+     if owned:
++        rounds = Counter(p["key"][1] for p in owned)
+         body += (
+-            f"<p>Owned rounds for {e(room['class_year'])} · "
+-            + positions([p["key"][1] for p in owned])
++            f"<p>Your picks for {e(room['class_year'])} · "
++            + positions([f"Round {r}" + (f" × {count}" if count > 1 else "") for r, count in sorted(rounds.items())])
+             + "</p>"
+         )
+     compare = [row for row in portfolio["assets"] if row["role"] == "Monitor"][:3]
+@@ -1157,7 +1251,9 @@ def render(data, rid, goal, personal, query):
+     key = query.get("view", "plan")
+     ctx = planning.league_context(data, rid)
+     ctx["goal"] = goal
+-    if key == "season":
++    if key == "coaching":
++        body = coaching(data, ctx, query)
++    elif key == "season":
+         body = season(data, ctx, query)
+     else:
+         own = planning.current_strength(data, ctx)
+diff --git a/components/scenarios.py b/components/scenarios.py
+index 44c90747..d2b157b7 100644
+--- a/components/scenarios.py
++++ b/components/scenarios.py
+@@ -77,8 +77,17 @@ def naming(name, goal):
+     )
+ 
+ 
++def timing(window):
++    return '<p class="sp-warn">' + e(window[1]) + '</p>' if window else ""
++
++
++def applies(plan):
++    return any(m["kind"] == "trade" for m in plan["moves"])
++
++
+ def home(ctx, plans):
+     top = "<p>Try trades, draft picks and roster moves without changing your actual team.</p>"
++    top += timing(ctx.get("window"))
+     top += form(
+         ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"])
+     )
+@@ -92,6 +101,7 @@ def home(ctx, plans):
+     for index, p in enumerate(plans):
+         choices += (
+             f'<div class="sp-item"><label><input type="checkbox" name="plan{index}" value="{e(p["sid"])}">{e(p["name"])}</label>'
++            + (timing(ctx.get("window")) if p.get("has_trade") else "")
+             + link(address(sid=p["sid"]), "Open plan")
+             + "</div>"
+         )
+@@ -124,7 +134,7 @@ def rank(s):
+     return "Ownership incomplete"
+ 
+ 
+-def summary(doc):
++def summary(doc, window=None):
+     a, b = doc["first"], doc["last"]
+     gain = diff(a["lineup"], b["lineup"])
+     money = diff(a["total"], b["total"])
+@@ -178,8 +188,14 @@ def summary(doc):
+         risks.append(
+             f"Your best Week {b['week']} lineup loses {fmt(-gain)} projected points."
+         )
+-    if doc.get("deadline"):
+-        risks.append(doc["deadline"] + " Model trades for a future window.")
++    restriction = ""
++    if applies(doc):
++        saved = doc.get("window")
++        if not saved and doc.get("deadline"):
++            saved = ("future", doc["deadline"])
++        restriction = timing(window or saved)
++        if saved and window and saved[0] != window[0]:
++            risks.append("When saved · " + saved[1])
+     for step in doc["steps"]:
+         if step.get("partner_room") is not None and step["partner_room"] < 0:
+             risks.append(step["partner"] + " needs another roster move at this step.")
+@@ -221,7 +237,7 @@ def summary(doc):
+         action = "Compare an alternative that keeps more of your core roster."
+     pct = percentage(b["total"], a["total"])
+     return (
+-        f"<h3>{e(title)}</h3><p>{e(action)}</p>"
++        restriction + f"<h3>{e(title)}</h3><p>{e(action)}</p>"
+         + grid(
+             [
+                 metric(
+@@ -394,6 +410,59 @@ def breakdown(s):
+     )
+ 
+ 
++def decision(first, plans, window):
++    """Report metric leaders. Prefer a plan only for a strict gain without measured sacrifices."""
++    teams = [first] + [p["last"] for p in plans]
++    goals = {p["goal"] for p in plans}
++    same_week = bool(first["week"]) and all(t["week"] == first["week"] for t in teams)
++    same_span = bool(first["weeks"]) and all(t["weeks"] == first["weeks"] for t in teams)
++    keys = {"total": "Neutral value", "capital": "draft value", "firsts": "first-round picks",
++            "room": "open active spots"}
++    if same_week:
++        keys["lineup"] = f"Week {first['week']} projected points"
++    if same_span:
++        keys["remaining"] = "remaining regular-season points"
++    names = ["Keep your team"] + [p["name"] for p in plans]
++    def label(i):
++        text = e(names[i])
++        if i and applies(plans[i-1]) and window and window[0] != "open":
++            text += " · " + e(window[1])
++        return text
++    results, leaders = [], {}
++    for key, title in keys.items():
++        values = [t[key] for t in teams]
++        if None in values or (key == "firsts" and not all(t["inventory"] for t in teams)):
++            continue
++        top = max(values)
++        leaders[key] = [i for i,v in enumerate(values) if v == top]
++        if len(leaders[key]) == 1 and key != "room":
++            results.append(f"<li>{title} · {fmt(top)} · {label(leaders[key][0])}</li>")
++    goal = next(iter(goals)) if len(goals) == 1 else None
++    priority = {"WIN NOW":"lineup", "REBUILD":"firsts", "RETOOL":"capital", "BALANCED":"total"}.get(goal)
++    finding = "No clear winner. Compare the benefits and costs below." if goal else "Different goals. Compare individual results instead."
++    if (priority and same_week and same_span and set(leaders) == set(keys)
++            and len(leaders[priority]) == 1):
++        i = leaders[priority][0]
++        best = teams[i]
++        plan = plans[i-1] if i else None
++        blocked = (best["room"] < 0 or best["blockers"] or
++            any(best["positions"].get(k, 0) < n for k,n in first["positions"].items()) or
++            (plan and any(
++                m["kind"] not in ("trade", "drop", "activate")
++                or (m["kind"] == "trade" and (
++                    not window or window[0] != "open"
++                    or not (step.get("assessment") or {}).get("qualified")
++                    or step.get("partner_room") is None or step["partner_room"] < 0
++                ))
++                for m, step in zip(plan["moves"], plan["steps"])
++            )))
++        if not blocked and all(i in rows for rows in leaders.values()):
++            finding = ("Keeping your team leads" if not i else label(i) + " leads") + " for " + e(GOALS[goal]) + " on these measures."
++    if not same_week or "lineup" not in leaders:
++        finding += " We need matching weekly projections to compare starters."
++    return '<div class="fp-card"><h3>' + finding + '</h3>' + ("<ul>" + "".join(results) + "</ul>" if results else "") + "</div>"
++
++
+ def comparison(ctx, plans, stale):
+     if not plans:
+         return home(ctx, [])
+@@ -407,23 +476,7 @@ def comparison(ctx, plans, stale):
+     body = ""
+     if same:
+         body += card("Current team", numbers(first) + breakdown(first))
+-        for key, what in [
+-            ("lineup", "projected starting points"),
+-            ("capital", "draft value"),
+-        ]:
+-            values = [p["last"][key] for p in plans]
+-            if (
+-                len(plans) > 1
+-                and None not in values
+-                and first[key] is not None
+-                and max(values) > first[key]
+-                and values.count(max(values)) == 1
+-            ):
+-                best = plans[values.index(max(values))]
+-                body = (
+-                    f'<p class="fp-caption">{e(best["name"])} has the most {what} · {fmt(max(values))}. It retains {best["last"]["firsts"]} known first-round picks.</p>'
+-                    + body
+-                )
++        finding = decision(first, plans, ctx.get("window"))
+     else:
+         body = '<p class="sp-warn">These plans need matching team, pricing and projection evidence and valid moves. Compare each saved result only with its own starting point.</p>'
+     for p, why in zip(plans, stale):
+@@ -439,24 +492,28 @@ def comparison(ctx, plans, stale):
+         body += card(
+             p["name"],
+             text
+-            + summary(p)
++            + summary(p, ctx.get("window"))
+             + outlook(p)
+             + numbers(p["last"])
+             + breakdown(p["last"])
++            + (timing(ctx.get("window")) if p.get("has_trade") else "")
+             + link(address(sid=p["sid"]), "Open plan"),
+         )
+-    return link(PATH, "All scenarios") + '<div class="sp-compare">' + body + "</div>"
++    return link(PATH, "All scenarios") + (finding if same else "") + '<div class="sp-compare">' + body + "</div>"
+ 
+ 
+ def moves(ctx, doc, stale):
+     body = ""
+     for i, (m, r) in enumerate(zip(doc["moves"], doc["steps"])):
+         text = f"<strong>{i + 1}. {e(TYPES[m['kind']])}</strong><p>{e(r['label'])}</p>"
++        if stale and m["kind"] == "trade":
++            text += timing(ctx.get("window"))
+         if r.get("error"):
+             text += f'<p class="sp-warn">Skipped · {e(r["error"])}</p>'
+         else:
+             if r.get("note"):
+-                text += '<p class="sp-warn">' + e(r["note"]) + "</p>"
++                prior = "At save · " if stale and m["kind"] == "trade" else ""
++                text += '<p class="sp-warn">' + prior + e(r["note"]) + "</p>"
+             text += (
+                 "<p>Neutral change "
+                 + signed(r["change"])
+@@ -511,7 +568,7 @@ def plan(ctx, p, stale):
+         intro += link(address(sid=p["sid"], kind="trade"), "Add move")
+         if p["undo"]:
+             intro += form(ctx, "undo", "Undo last edit", p)
+-    body = card(p["name"], intro + summary(p))
++    body = card(p["name"], intro + summary(p, ctx.get("window")))
+     if not stale:
+         body += details(
+             "Manage scenario",
+@@ -564,8 +621,8 @@ def editor(ctx, p, sim, q, index, shortlist):
+         + select("other", "Trading partner", partners, other)
+     )
+     head += f'<form action="{PATH}" method="get">{menu}{submit("Show options")}</form>'
+-    if kind == "trade" and sim.closed:
+-        head += '<p class="sp-warn">' + e(sim.closed) + " Plan for a future window.</p>"
++    if kind == "trade":
++        head += timing(sim.window)
+     if kind == "trade" and shortlist:
+         options = {
+             x["offer_id"]: x["snapshot"]["target"]["label"]
+@@ -731,4 +788,4 @@ def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
+         text += form(
+             ctx, "import", "Save to this scenario", doc, packed=packed, index=index
+         )
+-    return card("Add to scenario", text)
++    return card("Add to scenario", timing(sim.window) + text)
+diff --git a/docs/CUSTOMER_PRESENTATION_STANDARD.md b/docs/CUSTOMER_PRESENTATION_STANDARD.md
+index ed7afc00..a1b6be99 100644
+--- a/docs/CUSTOMER_PRESENTATION_STANDARD.md
++++ b/docs/CUSTOMER_PRESENTATION_STANDARD.md
+@@ -25,3 +25,15 @@ Collapsed offer: original decision; partner/exact sent/received; decisive reason
+ ## Evidence and validation
+ 
+ Before/after rendered fixtures are separate from live owner observations. Use the same source fixture and viewport; measure default card height/text and visually inspect screenshots. Source-to-screen findings must record trace, classification, matched control and resolution; do not claim a data-path fix from rewording. Every material changed state gets regression coverage; tests whose presentation contract changes must preserve their original numerical, authorization, resource and workflow assertions.
++
++## Decisions across screens
++
++Simple on the surface. Detailed when requested. Zero intelligence loss.
++
++- Show what happened, what it means for the selected franchise, the next action and when it applies. Keep limitations that change the decision in view. Put full records, methodology and secondary numbers under one named disclosure.
++- Keep the time of a saved assessment separate from current rules. Place future trading restrictions beside a hypothetical benefit. Leave the Calculator open. Avoid guessing when trades reopen.
++- Name the selected pricing method and direction of the exchange. Label Market signals and team actions separately. A missing strategy verdict says nothing about whether a price exists.
++- An untouched search or calculator needs instructions. Explain missing evidence only for selected items. After completion, show the result until the user changes the draft.
++- Use the current league membership for navigation and retain historical identity for past events. A manager name alone cannot establish a franchise name. Group transaction components only by verified transaction ID.
++- Count repeated slots and show their original order on request. Use familiar football labels and confirmed Sleeper meanings. Keep numbers, signs and units together. Spell out what a coverage score measures.
++- Compare the same facts before and after a copy change. Exercise customer HTML through the router, inspect rendered pixels, and check focus, expansion and return navigation. Include a short 320px screen, 390px, a larger phone and desktop. Keep internal keys in APIs, logs and test fixtures.
+diff --git a/docs/audits/CUSTOMER_INTELLIGENCE_2336.md b/docs/audits/CUSTOMER_INTELLIGENCE_2336.md
+new file mode 100644
+index 00000000..1b12fc07
+--- /dev/null
++++ b/docs/audits/CUSTOMER_INTELLIGENCE_2336.md
+@@ -0,0 +1,25 @@
++# Customer decisions and weekly review
++
++The build 2335 inventory and the candidate inventory cover routes, renderers, forms, navigation, disclosure controls, dialogs and alternate states. The release evidence includes machine-readable inventories and a separate acceptance ledger. A located control does not establish a successful live interaction.
++
++## Evidence and recovery
++
++| View | Existing input and gap | Behavior |
++| --- | --- | --- |
++| Public access and three examples | A link to the outside of a closed disclosure could leave its content hidden | Target the inside of the selected example. Keep the other disclosures under user control and support native navigation. |
++| Account, league picker, saved rankings and page headings | A membership-only placeholder hid a resident franchise and its successful update | Accept matching resident league, season and membership only. Avoid preparing a league for a heading. Keep past names and owner records intact. |
++| Home, roster, lineup, byes and Matchups | A source can publish game results before Sleeper closes a matchup | Require two distinct sides, every submitted slot and final NFL game evidence. Preserve official scoring and matchup state. |
++| League, draft, picks and Commissioner | One completed transaction could yield several activity cards | Use the transaction ID, retain source components, show grouped rounds, preserve original franchise and pick identity. |
++| Trade and Scenario Planner | Empty sides triggered price warnings. A saved result could hide the current restriction | Identify both prices on selected assets. Check the current league rules on read. Keep original review evidence and require an explicit updated copy after changes. |
++| Market, Player Details, Front Office and strategy | A market opportunity and a player grade can use different inputs | Use the shared player outlook. Distinguish starter upgrades from backup needs. Separate confidence in records from the outlook and saved goal. |
++| History, manager grades, Analysis and Calibration | A delayed update may coexist with individual observations | Display available results independently. Use the existing category sample minimum and keep historical grade qualifications. |
++| Season Performance and weekly coaching | Partial cache restoration could skip an entire archived week | Restore missing franchises from the matching league, season, week, rules and scoring context. Verify each saved record digest. Never merge different player lists. |
++| Value and standings | Gross acquisitions and price changes can overlap | Reuse Neutral snapshot measures and exact asset IDs. Show compatible dated changes and a separate activity breakdown. |
++
++## Interpretation
++
++A weekly report uses completed regular-season Sleeper matchup results including commissioner adjustments. League averages require a complete comparison. Each slot comparison counts only franchises with that slot verified. A repeated slot is summed once. The existing historical optimizer runs for the selected week only. A frozen eligible roster, verified positions, starter identities and actual scores are required. Pregame projections support a separate comparison. Best ball has no manual substitution finding. A missing pre-lock roster generally cannot be recovered from a transaction list. Ordinary approved preparation can save a complete roster before kickoff. The durable store accepts up to three observations per franchise for up to 32 franchises and 18 weeks per season. No new polling or user activity is required to read these records.
++
++For a comparable interval, use closing less opening price on retained players and picks. Count entrants at closing price and exits at negative opening price. A pick conversion removes the pick and adds the player. A transferred and returned asset stays separate from continuously held assets. A round trip entirely between endpoints contributes zero net holdings. Show any unresolved amount separately. Draft capital change is a cross-check already included in the total. Independent trade-time quotes keep their own dates. Missing quotes, incompatible prices and unmatched ownership cannot establish an investment gain.
++
++Scenario comparisons start with keeping the roster. A leader for one metric does not establish a preferred move. Compare only matching baselines, goals and projection periods for an overall conclusion. Keep mixed or incomplete trade-offs undecided. Unverified trading rules and a confirmed closed window carry distinct messages. A modeled trade carries no automatic endorsement.
+diff --git a/dtos_app.py b/dtos_app.py
+index 9bf9887b..e94b6390 100644
+--- a/dtos_app.py
++++ b/dtos_app.py
+@@ -996,6 +996,11 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
+     elif own_heading:
+         body = with_back(body, back)
+     header_update = None if shared_status or title == "League Settings" else str(sync)
++    if context is None and account is not None:
++        from src.core.team_identity import membership_state
++        member = account.membership
++        state = membership_state(member, league_runtime_manager) if member and member.account_id == account.account_id else {}
++        header_update = league_update(state, str(member.league_id)).updated_at if state else None
+     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
+                                   last_updated=header_update), '' if own_heading else back)
+     sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
+diff --git a/routes/fois.py b/routes/fois.py
+index 8d797418..b3be0cb0 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -513,7 +513,7 @@ def create_fois_router(
+                 'Those grades have not been revalidated.</p>'
+                 if history is None else
+                 f'<details class="card" data-fois-history-count="{len(history)}">'
+-                f'<summary>GM History · {len(history)} earlier snapshot(s)</summary><ul>{historical_rows}</ul></details>'
++                f'<summary>GM History · {len(history)} earlier {"snapshot" if len(history) == 1 else "snapshots"}</summary><ul>{historical_rows}</ul></details>'
+             )
+             from src.core.gm_behavioral_intelligence.models import GM_BEHAVIOR_METHOD_VERSION
+             roster_id = score.franchise_id.rsplit(":", 1)[-1]
+diff --git a/routes/historical_assets.py b/routes/historical_assets.py
+index f20bdd27..4a9673e7 100644
+--- a/routes/historical_assets.py
++++ b/routes/historical_assets.py
+@@ -387,7 +387,7 @@ def create_historical_assets_router(
+ 
+     @router.get("/search", response_class=HTMLResponse)
+     async def search_page(q: str = "") -> HTMLResponse:
+-        rows = graph().search(q)
++        rows = graph().search(q) if q.strip() else []
+         selected = selected_league()
+         needle = q.casefold().strip()
+         if needle:
+@@ -402,7 +402,7 @@ def create_historical_assets_router(
+         results = "".join(
+             f'<li><a href="{escape(str(row["canonical_url"]))}">{escape(str(row["display_label"]))}</a> <span class="pill">{escape(str(row["result_type"]).replace("_", " ").title())}</span><br><small>{escape(human_status(row.get("historical_availability") or row.get("resolution_status")))}</small></li>'
+             for row in rows
+-        ) or "<li>No matching current or historical assets were found.</li>"
++        ) or ("<li>No matching current or historical assets were found.</li>" if needle else "<li>Enter a name, pick or transaction to search.</li>")
+         body = f'''<h2>DTOS Search</h2><form method="get"><label for="q">Players, picks, franchises, trades, or transaction IDs</label><input id="q" name="q" value="{escape(q)}"><button class="btn" type="submit">Search</button></form><div class="card"><ul>{results}</ul></div>'''
+         return page("Search", body)
+ 
+diff --git a/routes/history.py b/routes/history.py
+index 303678b3..7fe6b51b 100644
+--- a/routes/history.py
++++ b/routes/history.py
+@@ -44,7 +44,7 @@ def _player_season_card(season: str, summary: dict) -> str:
+             value = summary.get(name)
+             return escape(str(value)) if value is not None else 'Not established from this sample'
+         value = summary.get('points_per_observation')
+-        average = (f'{actual_display(value)} fantasy points per score observation' if value is not None
++        average = (f'{actual_display(value)} fantasy points per recorded score' if value is not None
+                    else 'Average withheld because some observations have no verified score')
+         production = (
+             f'<p><b>{actual_display(summary["season_total"])}</b> observed points · {average}</p>'
+diff --git a/routes/home.py b/routes/home.py
+index 82b25a51..623ddfb1 100644
+--- a/routes/home.py
++++ b/routes/home.py
+@@ -292,6 +292,7 @@ def create_home_router(
+                     + '<details class="ds-home-detail" id="home-more-tools"><summary>More team and league tools</summary>'
+                     + '<!--home-secondary-chrome-->' + secondary
+                     + deeper
++                    + '<a class="ds-action" href="/front-offices/planning?view=coaching">Weekly Coaching Report</a>'
+                     + '<a class="ds-action" href="/fois">Manager grades</a></details>')
+ 
+ 
+diff --git a/routes/market.py b/routes/market.py
+index bd7c525f..e88c76ca 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -846,7 +846,7 @@ def create_market_router(
+             body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}<!--market-opportunity-links-->
+                 <section id="market-results" class="market-results" aria-labelledby="market-results-heading">
+                 <div class="market-results-intro"><h2 id="market-results-heading">{"Search results" if q else "Market assets"}</h2>
+-                <span>{total} matching assets</span></div>{ownership_notice}
++                <span>{total} matching {"asset" if total == 1 else "assets"}</span></div>{ownership_notice}
+                 <div class="market-list">{display_rows}</div><p class="muted market-movement-key">A dash means no comparable change data. Zero means the compared price stayed the same.</p><nav aria-label="Market pagination">{pagination_html}</nav>
+                 <details class="technical-details"><summary>Full market evidence table</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Full Market evidence"><table><caption>Filtered asset results · order is not a dynasty rank</caption><thead><tr><th>Result</th><th>Asset</th><th>Owner</th><th>Market</th><th>Intrinsic</th><th>Contender</th><th>Rebuilder</th><th>Confidence</th><th>Agreement</th><th>Evidence</th></tr></thead><tbody>{''.join(table_rows) or '<tr><td colspan="10">No assets match these filters.</td></tr>'}</tbody></table></div></details>
+                 </section><section class="ux-section" id="market-movers"><div class="ux-section-head">
+diff --git a/routes/scenarios.py b/routes/scenarios.py
+index e98e63e6..42836a49 100644
+--- a/routes/scenarios.py
++++ b/routes/scenarios.py
+@@ -7,6 +7,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
+ from components import scenarios as ui
+ from routes.trade_shortlist import _account, _binding, _check_binding
+ from services.scenario_planner import Preview, market_key, now
++from src.core.intelligence.trade_window import planning_window
++from src.core.team_identity import canonical_team_name
+ from services.strategy_session import COOKIE, selected_strategy
+ from services.personal_rankings import (
+     personal_values,
+@@ -116,7 +118,8 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
+                 goal=selected_strategy(request.cookies.get(COOKIE), m.league_id, rid)
+                 or "BALANCED",
+                 league=league.get("name") or "Active league",
+-                name=rows[0].get("team_name") or "Your franchise",
++                name=canonical_team_name(rows[0]),
++                window=planning_window(league, data.get("week")),
+             )
+ 
+             def view(body):
+diff --git a/routes/settings.py b/routes/settings.py
+index 2e38e61a..5898bc06 100644
+--- a/routes/settings.py
++++ b/routes/settings.py
+@@ -94,6 +94,24 @@ def create_settings_router(
+                                    runtime=context.runtime if context else None)
+             prices = None
+         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
++        scoring_labels.update({
++            "def_st_ff": "Forced fumble by team special teams",
++            "def_st_fum_rec": "Fumble recovery by team special teams",
++            "def_st_td": "Team special teams touchdown",
++            "st_ff": "Special teams forced fumble by a player",
++            "st_fum_rec": "Special teams fumble recovery by a player",
++            "st_td": "Special teams touchdown by a player",
++            "def_td": "Defensive touchdown", "fum_rec": "Fumble recovery",
++            "ff": "Forced fumble", "int": "Defensive interception",
++            "blk_kick": "Blocked kick", "xpm": "Extra point made", "xpmiss": "Extra point missed",
++            "fgm": "Field goal made", "fgmiss": "Field goal missed",
++            "pass_2pt": "Two-point pass", "rec_2pt": "Two-point reception",
++            "rush_2pt": "Two-point rush", "sack": "Sack", "def_pass_def": "Pass defended",
++        })
++        for distance, label in (("0_19","0–19"), ("20_29","20–29"), ("30_39","30–39"),
++                                ("40_49","40–49"), ("50p","50+")):
++            scoring_labels["fgm_" + distance] = "Field goal made · " + label + " yards"
++            scoring_labels["fgmiss_" + distance] = "Field goal missed · " + label + " yards"
+         scoring_rows = "".join(
+             f"<tr><td>{escape(scoring_labels.get(key, str(key).replace("_", " ").title()))}</td><td>{escape(str(value))}</td></tr>"
+             for key, value in sorted((data.get("scoring_settings") or {}).items())
+@@ -102,10 +120,14 @@ def create_settings_router(
+             f"<tr><td>{escape(human_status(key))}</td><td>{escape(_setting_value(value))}</td></tr>"
+             for key, value in sorted((data.get("league_settings") or {}).items())
+         )
++        from collections import Counter
++        ordered = [escape(lineup_slot_label(slot)) for slot in data.get("roster_positions") or ()]
+         positions = " ".join(
+-            f'<span class="pill">{escape(lineup_slot_label(position))}</span>'
+-            for position in data.get("roster_positions") or ()
+-        )
++            f'<span class="pill">{name if count == 1 else f"{count} {name} spots"}</span>'
++            for name, count in Counter(ordered).items()
++        ) or "Sleeper lineup rules haven’t been loaded for this league."
++        order = ("<details><summary>See every slot in order</summary><p>"
++                 + " · ".join(ordered) + "</p></details>") if ordered else ""
+         provider_status = (data.get('market_data') or {}).get('provider_status') or {}
+         prepared_status = [('Sleeper transactions', _transaction_source_status(data))]
+         prepared_status.extend((name, _price_source_status(provider_status.get(name) or {}))
+@@ -116,7 +138,7 @@ def create_settings_router(
+         )
+         league_rules = f"""
+ <h2>Your league rules</h2>
+-<section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p><p class="muted">Rules below belong to the active league.</p></section>
++<section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p>{order}<p class="muted">Rules below belong to the active league.</p></section>
+ <div class="grid">
+   <div class="card ds-table-wrap"><h3>Scoring Settings</h3><table><tbody>{scoring_rows}</tbody></table></div>
+   <details class="card ds-table-wrap"><summary>Additional league settings</summary><h3>League Settings</h3><table><tbody>{setting_rows}</tbody></table></details>
+diff --git a/routes/trades.py b/routes/trades.py
+index f7a2cb04..8be1982a 100644
+--- a/routes/trades.py
++++ b/routes/trades.py
+@@ -426,7 +426,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+         membership = account.membership if account else None
+         if not league_name and membership and str(membership.league_id) == str(workspace['manager_context'].league_id):
+             league_name = str(membership.league_name or '').strip()
++        from src.core.intelligence.trade_window import planning_window
+         payload = {
++            "trade_timing": planning_window(data.get("league") or {}, data.get("week"))[1],
+             "active_front_office": workspace["active_roster_id"],
+             "league_name": league_name,
+             "closed_trade_window": _closed_window(data),
+diff --git a/routes/transactions.py b/routes/transactions.py
+index 64a92afc..5daf3055 100644
+--- a/routes/transactions.py
++++ b/routes/transactions.py
+@@ -601,7 +601,7 @@ def create_transactions_router(
+         body = f"""
+ {TRANSACTIONS_CSS}
+ {market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
+-{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous)}
++{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity))}
+ <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
+ {shortcuts}
+ {opportunity}
+diff --git a/routes/valuation.py b/routes/valuation.py
+index ff145167..a01376db 100644
+--- a/routes/valuation.py
++++ b/routes/valuation.py
+@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
+ 
+ from src.core.brain import brain_service
+ from src.core.provider_network import provider_network_report
+-from src.core.valuation.automation import calibration_report
++from src.core.valuation.automation import MINIMUM_CATEGORY_SAMPLE, calibration_report
+ from src.core.valuation.config import DEFAULT_CONFIG, NORMALIZATION_VERSION
+ from src.core.valuation.universe import ValuationUniverse
+ from src.core.valuation_intelligence import valuation_intelligence_report
+@@ -305,9 +305,9 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
+             provider_table = _details_table("Price sources and coverage", ("Provider", "Category", "Status", "Records", "Coverage", "Exact identity matches", "Reliability", "Weight", "Explanation"), provider_rows,
+                                             "Coverage shows how many assets have records from each source. Identity shows how often those records match an exact asset. Sources that share data count as one family.")
+             category_table = _details_table("Category comparisons", ("Category", "Audited", "Comparable", "Median difference", "Confidence", "Status", "Impact"), category_rows,
+-                                            "Comparable assets have both values needed for the check. Confidence averages the evidence scores for those assets.")
++                                            f"Comparable assets have both prices. With fewer than {MINIMUM_CATEGORY_SAMPLE} comparisons, a category stays under review. Confidence averages the evidence scores for those assets.")
+             diagnostics = _details_table("Valuation diagnostics", ("Diagnostic", "Assets"), diagnostic_rows)
+-            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
++            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league. This measures price agreement. It cannot tell you how well a player will score.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
+             return page("Market Calibration Dashboard", body)
+ 
+     @router.get("/assets")
+@@ -365,6 +365,10 @@ def _metric_card(label, value, explanation):
+ 
+ 
+ def _valuation_evidence(count, prepared, generated_at, coverage, confidence, agreement):
++    if not prepared and count:
++        date = " · " + escape(readable_time(generated_at)) if generated_at else ""
++        return (f'<p>{count} saved asset record{"s" if count != 1 else ""}{date}. '
++                'DTOS could not confirm a current league-wide assessment. You can still check individual prices.</p>')
+     if not prepared:
+         return '<p>DTOS has not prepared a valuation evidence snapshot for this league.</p>'
+     date = escape(readable_time(generated_at))
+@@ -388,7 +392,7 @@ def _calibration_freshness(freshness, status):
+         reasons = " ".join(freshness.get("reasons") or ()) or "DTOS could not verify every source."
+         if sleeper_sync:
+             reasons += f" Last successful Sleeper update · {date}."
+-        return "Some sources are delayed or failed", reasons
++        return "Some sources are delayed or failed", reasons + " This describes the latest update. Saved prices can still support individual comparisons."
+     if status == "Provider Delayed":
+         return ("Uses an older Sleeper update", f"Last successful Sleeper update · {date}") if freshness.get("sleeper_data_age_hours") is not None else (
+             "Sleeper update time could not be verified", "DTOS could not confirm how recent the league data is.")
+diff --git a/services/commissioner.py b/services/commissioner.py
+index f4b2f37d..74bed71a 100644
+--- a/services/commissioner.py
++++ b/services/commissioner.py
+@@ -146,9 +146,11 @@ def _briefing(data: dict[str, Any], since: datetime) -> DailyBriefing:
+             )
+     events.sort(key=lambda event: event.occurred_ms, reverse=True)
+     counts = Counter(event.event_type.value for event in events)
++    # Apply the display limit to whole transactions, never part of a package.
++    visible = set(list(dict.fromkeys(e.source_id for e in events))[:30])
+     return DailyBriefing(
+         since_label=since.strftime("%Y-%m-%d %H:%M UTC"),
+-        events=tuple(events[:30]),
++        events=tuple(event for event in events if event.source_id in visible),
+         counts=dict(counts),
+         unavailable=(
+             "Standings movement requires a prior standings snapshot.",
+diff --git a/services/contextual_navigation.py b/services/contextual_navigation.py
+index 7d6d0c21..88893aa8 100644
+--- a/services/contextual_navigation.py
++++ b/services/contextual_navigation.py
+@@ -26,9 +26,12 @@ def navigation_markup():
+     context = navigation_context()
+     if context is None:
+         return "", ""
++    # Until paint() resolves the scoped destination, a tap on a Home placeholder
++    # would bypass the return path and lose the selected view.
+     back = (
+-        '<a id="dtos-back" class="dtos-back" href="/" aria-label="Go back to Home">'
++        '<a id="dtos-back" class="dtos-back" hidden>'
+         '<span aria-hidden="true">←</span> Back</a>'
++        '<noscript><a class="dtos-back" href="/">Home</a></noscript>'
+     )
+     head = (
+         f'<meta name="dtos-navigation-scope" content="{escape(context["scope"], quote=True)}">'
+diff --git a/services/franchise_value.py b/services/franchise_value.py
+index 76a6f325..2c75cef0 100644
+--- a/services/franchise_value.py
++++ b/services/franchise_value.py
+@@ -340,9 +340,21 @@ def comparable(a, b, rid, key="Total"):
+         compatible(a, b)
+         and measure(a, rid, key) is not None
+         and measure(b, rid, key) is not None
++        and matching_quotes(a, b, str(rid), key)
+     )
+ 
+ 
++def matching_quotes(a, b, rid, group="Total"):
++    # Equal league-level source sets can hide a switch on a single asset.
++    # Compact chart headers carry the common methodology only. Inspect
++    # individual quotes when both full endpoint records have been loaded.
++    if any("assets" not in s["teams"][rid] for s in (a, b)):
++        return True
++    left, right = [s["teams"][rid]["assets"] for s in (a, b)]
++    return all(unchanged_basis(left[k], right[k]) for k in left.keys() & right.keys()
++               if group == "Total" or group in groups(left[k]) or group in groups(right[k]))
++
++
+ def unchanged_basis(left, right):
+     return (left["source"], left.get("reference")) == (
+         right["source"],
+diff --git a/services/matchup_season.py b/services/matchup_season.py
+index 3292c7de..cc664b4c 100644
+--- a/services/matchup_season.py
++++ b/services/matchup_season.py
+@@ -335,6 +335,8 @@ def playoff_starter_watch(data, side, schedule, week, *, now):
+             else:
+                 gaps.append(row | {'reason': 'Kickoff has passed. The source has no live or final status'})
+     return {'upcoming': sorted(upcoming, key=lambda row: (row['kickoff'], row['name'])),
++            'all_final': (expected > 0 and len(starters) == len(completed) == expected
++                          and len({str(s["player_id"]) for s in starters}) == expected),
+             'completed': completed, 'gaps': gaps, 'missing_slots': missing_slots,
+             'verified_kickoffs': verified_kickoffs, 'unverified': missing_slots + len(gaps)}
+ 
+@@ -547,12 +549,14 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
+                 data, side, snapshot, strength, week=week, observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
+                 retained_projection=bool(refresh.get('retained_publication')),
+             )
+-        if component and week == current and not historical:
++        if week == current and not historical:
+             from datetime import datetime, timezone
+             from services.global_evidence import current_game_schedule
+             schedule = current_game_schedule(data, calendar)
+-            side['playoff_watch'] = playoff_starter_watch(data, side, schedule, week,
+-                                                         now=now or datetime.now(timezone.utc))
++            watch = playoff_starter_watch(data, side, schedule, week, now=now or datetime.now(timezone.utc))
++            side["games_finished"] = watch["all_final"]
++            if component:
++                side["playoff_watch"] = watch
+         if component:
+             round_scores = []
+             for component_week in component:
+diff --git a/services/scenario_planner.py b/services/scenario_planner.py
+index e65f0417..66186fdb 100644
+--- a/services/scenario_planner.py
++++ b/services/scenario_planner.py
+@@ -8,7 +8,7 @@ from services.franchise_planning import draft_room
+ from services.player_week_evidence import known_byes
+ from src.core.intelligence import scenario_impact as impact
+ from src.core.intelligence.season_calendar import season_calendar
+-from src.core.intelligence.trade_window import trade_window_reason
++from src.core.intelligence.trade_window import planning_window, trade_window_reason
+ from src.core.intelligence.team_strength import compatible_profile
+ from src.core.accounts.scenarios import Conflict
+ from src.core.valuation.calibration import cached_market_facts
+@@ -66,6 +66,7 @@ class Preview:
+             raise Conflict(
+                 "A complete roster is needed to start a plan. Check Sync Status."
+             )
++        self.window = planning_window(self.league, data.get("week"))
+         self.closed = trade_window_reason(self.league, data.get("week"))
+         self.custom = custom
+         self.method = method
+@@ -376,14 +377,7 @@ class Preview:
+         note = []
+         if action == "trade":
+             incoming = [self.teams[other]["assets"][k] for k in get]
+-            if self.closed:
+-                note.append("Future window only. " + self.closed)
+-            elif (
+-                self.league.get("status") != "in_season"
+-                or self.rules.get("disable_trades") != 0
+-                or type(self.rules.get("trade_deadline")) is not int
+-            ):
+-                note.append("Check the trading window in Sleeper before acting.")
++            note.append(self.window[1])
+             if any(a["role"] in ("IR", "Taxi") for a in outgoing + incoming):
+                 note.append(
+                     "Check reserve restrictions. All incoming players use active spots."
+@@ -592,6 +586,11 @@ class Preview:
+ 
+     def changes(self, doc):
+         reasons = [k for k, v in self.stamp.items() if doc["basis"].get(k) != v]
++        if any(m["kind"] == "trade" for m in doc["moves"]) and (
++            doc.get("deadline") != self.closed
++            or (doc.get("window") and doc["window"][0] != self.window[0])
++        ):
++            reasons.append("trade timing")
+         if self.external_stamp(doc["moves"]) != doc.get("external"):
+             reasons.append("player coverage")
+         # Opening saved plans checks timestamps without replaying optimizations.
+@@ -642,6 +641,7 @@ class Preview:
+             moves=[dict(m, description=row["label"]) for m, row in zip(moves, steps)],
+             external=self.external_stamp(moves),
+             deadline=self.closed,
++            window=list(self.window),
+             projection_dates=sorted(
+                 {r["observed"] for r in self.cache.values() if r and r.get("observed")}
+             ),
+@@ -705,6 +705,7 @@ class Preview:
+             verdict = "Recheck against actual rosters before pursuing"
+         return dict(
+             verdict=verdict,
++            qualified=bool(decision["qualified"] and not altered and not self.closed),
+             qualification=decision.get("qualification") or result.get("major_drawback"),
+             stamp=self.at,
+         )
+diff --git a/services/season_review.py b/services/season_review.py
+index de34beec..6bd5c93e 100644
+--- a/services/season_review.py
++++ b/services/season_review.py
+@@ -430,6 +430,10 @@ def production(data, rid, result):
+                 opponent=other.get("roster_id"),
+                 against=_score(other),
+                 adjusted=row.get("custom_points") is not None,
++                by_slot={},
++                league_average=(mean(_score(x) for x in rows)
++                    if w in result["peer_record"]["weeks"] and len(rows) == len(cohort)
++                    and len({x["roster_id"] for x in rows}) == len(rows) else None),
+             )
+         )
+         result["observations"][w] = (rows, row)
+@@ -448,6 +452,10 @@ def production(data, rid, result):
+                 comparable = [
+                     sum(p[index][pos].values()) for p in peers if pos in p[index]
+                 ]
++                if kind == "slots":
++                    result["weekly"][-1]["by_slot"][pos] = (
++                        sum(players.values()), mean(comparable) if comparable else None, len(comparable)
++                    )
+                 stats[kind, pos].append(
+                     (
+                         sum(players.values()),
+@@ -492,7 +500,7 @@ def summarize(weeks):
+     )
+ 
+ 
+-def review(data, rid):
++def review(data, rid, *, only_week=None):
+     result = season_performance(data, rid)
+     weeks = result["weeks"]
+     result.update(summarize(weeks))
+@@ -507,6 +515,8 @@ def review(data, rid):
+     production(data, rid, result)
+     for line in weeks:
+         w = line["week"]
++        if only_week is not None and w != only_week:
++            continue
+         if w not in result["observations"]:
+             result["gaps_by_reason"]["The weekly roster is ambiguous."].append(w)
+             continue
+diff --git a/services/value_archive.py b/services/value_archive.py
+index 741507ea..f17bf46f 100644
+--- a/services/value_archive.py
++++ b/services/value_archive.py
+@@ -57,7 +57,7 @@ def put(db, ns, k, value):
+ 
+ 
+ def restore_lineups(data, store=None):
+-    from services.weekly_lineups import binding
++    from services.weekly_lineups import binding, digest
+ 
+     league = data["league"]
+     ns = scope(league["league_id"], league["season"])
+@@ -70,11 +70,27 @@ def restore_lineups(data, store=None):
+             (ns,),
+         ):
+             w = key[5:]
+-            if w in (archive.get("lineup_evidence") or {}):
++            if not w.isdecimal() or not 1 <= int(w) <= 18:
+                 continue
+             record = unpack(raw)
+-            if record.get("context") and record["context"] == binding(data, int(w)):
+-                archive.setdefault("lineup_evidence", {})[w] = record
++            context = record.get("context")
++            if not context or context != binding(data, int(w)):
++                continue
++            # A partial restore can contain just one franchise for this week.
++            # Fill missing franchises only. Never concatenate roster histories.
++            current = (archive.get("lineup_evidence") or {}).get(w)
++            if current is not None and current.get("context") != context:
++                continue
++            records = dict((current or {}).get("records", {}))
++            for rid, history in record.get("records", {}).items():
++                if rid in records or len(records) >= 32:
++                    continue
++                if (isinstance(history, list) and 1 <= len(history) <= 3 and
++                        all(isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], dict)
++                            and digest(context, rid, pair[1]) == pair[0] for pair in history)):
++                    records[rid] = history
++            if records:
++                archive.setdefault("lineup_evidence", {})[w] = dict(context=context, records=records)
+ 
+ 
+ def save_lineups(data, at, store=None):
+diff --git a/services/value_movement.py b/services/value_movement.py
+index ecb848a4..e07fca47 100644
+--- a/services/value_movement.py
++++ b/services/value_movement.py
+@@ -234,7 +234,16 @@ def reconcile(a, b, rid, ledger=(), uncertain=()):
+                 bucket = "Unexplained ownership changes"
+             components[bucket + (" · in" if new else " · out")] += sign * value
+     total = measure(b, rid) - measure(a, rid) if complete else None
++    # Endpoint attribution: a new holding contributes its closing value once.
++    # Only comparable holdings with no recorded transfer contribute price moves.
++    stars = [m for m in movers if m["key"].startswith("player:")]
++    held_players = sum(m["delta"] for m in stars)
++    held_picks = sum(m["delta"] for m in movers) - held_players
++    activity = sum(v for k,v in components.items() if k.endswith((" · in", " · out")))
++    uncertain_change = components.get("Reacquired or uncertain ownership", 0)
+     return dict(
++        held_players=held_players, held_picks=held_picks,
++        ownership=activity if complete else None, uncertain=uncertain_change,
+         total=total,
+         components=dict(components),
+         residual=total - sum(components.values()) if complete else None,
+diff --git a/src/core/accounts/scenarios.py b/src/core/accounts/scenarios.py
+index 60be585d..e303f61a 100644
+--- a/src/core/accounts/scenarios.py
++++ b/src/core/accounts/scenarios.py
+@@ -22,7 +22,8 @@ def read(store, account, season, ids=()):
+             return [
+                 dict(row)
+                 for row in db.execute(
+-                    "SELECT sid,name,revision,updated"
++                    "SELECT sid,name,revision,updated, EXISTS (SELECT 1 FROM json_each(document,'$.moves') "
++                    "WHERE json_extract(value,'$.kind')='trade') AS has_trade"
+                     + base
+                     + " ORDER BY updated DESC,sid LIMIT ?",
+                     (*scope, CAP),
+diff --git a/src/core/gm_behavioral_intelligence/diagnostics.py b/src/core/gm_behavioral_intelligence/diagnostics.py
+index b9eba92e..b9f21d66 100644
+--- a/src/core/gm_behavioral_intelligence/diagnostics.py
++++ b/src/core/gm_behavioral_intelligence/diagnostics.py
+@@ -355,7 +355,7 @@ class LeagueGMObservations:
+         acquired = sum(len(r['acquired']) for r in coverage)
+         complete_coverage = bool(coverage) and all(r['complete_acquisition'] for r in coverage) and not limitations
+         state = ('observed' if events else 'observed_zero') if complete_coverage else 'partial' if events or acquired else 'unavailable'
+-        note = ('All expected transaction buckets in the listed observed seasons are acquired.' if complete_coverage
++        note = ('DTOS has transaction records for every expected period in these seasons.' if complete_coverage
+                 else 'History is partial or unavailable; low counts do not prove low trading activity.')
+         unavailable_seasons = sum(row.get('source_state') == 'unavailable' for row in coverage)
+         if unavailable_seasons:
+diff --git a/src/core/intelligence/recommendations.py b/src/core/intelligence/recommendations.py
+index e6fc4eb9..9eb24eba 100644
+--- a/src/core/intelligence/recommendations.py
++++ b/src/core/intelligence/recommendations.py
+@@ -30,7 +30,7 @@ def resolve_recommendation(*, decision, trade, front_office, market, evidence: t
+     low_acceptance = trade_rec is not None and trade_rec.acceptance_likelihood is not None and trade_rec.acceptance_likelihood < 45
+     negative_value = trade_rec is not None and trade_rec.expected_value is not None and trade_rec.expected_value < 0
+     if trade_rec is None:
+-        action, title, priority = "Monitor the market.", "Preserve optionality", "Low"
++        action, title, priority = "Monitor the market.", "Keep your options open", "Low"
+     elif trade_rec.expected_value is None:
+         action, title, priority = (
+             "Review the acquisition-price relationship and available evidence; long-term intrinsic improvement is unavailable.",
+diff --git a/src/core/intelligence/trade_window.py b/src/core/intelligence/trade_window.py
+index 8fc1ea12..ad02fcff 100644
+--- a/src/core/intelligence/trade_window.py
++++ b/src/core/intelligence/trade_window.py
+@@ -18,3 +18,17 @@ def trade_window_reason(league, week):
+     if (league.get('settings') or {}).get('disable_trades') == 1:
+         return 'Trading is disabled in this league.'
+     return DEADLINE_PASSED if trade_deadline_passed(league, week) else None
++
++
++def planning_window(league, week):
++    """Qualify a hypothetical deal without granting clearance to submit it."""
++    if reason := trade_window_reason(league, week):
++        return "future", f"Future window only. {reason}"
++    rules = league.get("settings") or {}
++    deadline, review, last = map(rules.get, ("trade_deadline", "trade_review_days", "last_scored_leg"))
++    if (league.get("status") == "in_season" and league.get("sport") == "nfl"
++            and type(week) is int and type(deadline) is int and 1 <= week <= deadline <= 18
++            and type(last) is int and 0 <= last < week and type(review) is int and 0 <= review <= 14
++            and rules.get("disable_trades") == 0):
++        return "open", "Trade window open now. Check processing and player locks in Sleeper."
++    return "unknown", "Trade timing unconfirmed. Check the deadline and processing rules in Sleeper."
+diff --git a/src/core/team_identity.py b/src/core/team_identity.py
+index 25ddcb0b..fc08a306 100644
+--- a/src/core/team_identity.py
++++ b/src/core/team_identity.py
+@@ -72,14 +72,25 @@ def prepared_membership_name(membership, data, *, manager_names=()):
+     return saved if saved and saved.casefold() not in aliases else None
+ 
+ 
++def membership_state(membership, runtime_manager):
++    """Only reuse an already resident snapshot for this league and season."""
++    resident = getattr(runtime_manager, "resident", None)
++    runtime = resident(membership.league_id) if membership and resident else None
++    state = runtime.state if runtime else {}
++    league = ((state.get("data") or {}).get("league") or {})
++    season = getattr(membership, "season", None)
++    if (not membership or str(league.get("league_id")) != str(membership.league_id)
++            or (season and league.get("season") and str(league["season"]) != str(season))):
++        return {}
++    return state
++
++
+ def account_franchise_name(account, membership, runtime_manager, *, prepared=None):
+     """Use only the account's membership and already prepared league data."""
+     if not membership or membership.account_id != account.account_id:
+         return None
+-    if not prepared or str((prepared.get('league') or {}).get('league_id')) != str(membership.league_id):
+-        resident = getattr(runtime_manager, 'resident', None)
+-        runtime = resident(membership.league_id) if resident else None
+-        prepared = runtime.state.get('data') if runtime else None
++    if not (prepared or {}).get("teams") or str((prepared.get('league') or {}).get('league_id')) != str(membership.league_id):
++        prepared = membership_state(membership, runtime_manager).get("data")
+     return prepared_membership_name(membership, prepared or {}, manager_names=(
+         account.sleeper_username, account.display_name,
+     ))
+diff --git a/src/ui/canonical_production.py b/src/ui/canonical_production.py
+index c711c811..e005eade 100644
+--- a/src/ui/canonical_production.py
++++ b/src/ui/canonical_production.py
+@@ -33,7 +33,7 @@ def production_summary(production: dict | None) -> str | None:
+     if not count:
+         return 'No compatible completed-week Sleeper scores are retained for this player. Live weeks and absent matchup records do not supply completed results.'
+     if value is not None:
+-        return f'{row.get("season")}: {actual_display(value)} fantasy points per score observation. {coverage} Observed total: {actual_display(row["observed_total"])}. This is not a games-played average or a full-season total.'
++        return f'{row.get("season")}: {actual_display(value)} fantasy points per recorded score. {coverage} Observed total: {actual_display(row["observed_total"])}. This is not a games-played average or a full-season total.'
+     return coverage + ' The dependent fantasy-point average and total are withheld because Sleeper score evidence is missing or contradictory.'
+ 
+ 
+@@ -49,7 +49,7 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False,
+         season = previous.get('season')
+         count, scored = previous.get('observation_count', 0), previous.get('scored_observation_count', 0)
+         value = previous.get('points_per_observation')
+-        text = (f'{actual_display(value)} fantasy points per score observation.'
++        text = (f'{actual_display(value)} fantasy points per recorded score.'
+                 if value is not None else previous['reason'])
+         coverage = f' {scored} of {count} retained observations with scores.' if count else ''
+         qualification = (' The average describes this retained sample; missing weeks are not zero.'
+diff --git a/src/ui/customer_experience.py b/src/ui/customer_experience.py
+index ecb4f9ae..cd4bfb1c 100644
+--- a/src/ui/customer_experience.py
++++ b/src/ui/customer_experience.py
+@@ -38,6 +38,8 @@ def plain_reason(value: object) -> str:
+     for before, after in (
+         ('Review the acquisition-price relationship and available evidence; long-term intrinsic improvement is unavailable.',
+          'Compare the Market cost and available lineup evidence. A long-term value forecast is not available.'),
++        ('No supporting factor crossed the unified evidence boundary.',
++         'No single finding provides enough support for a move.'),
+         ('No measured counterargument crossed the unified evidence boundary.',
+          'The evidence does not establish an additional drawback.'),
+         ('Supported dimensions are published separately; no ambiguous overall grade is manufactured.',
+diff --git a/src/ui/design_system.py b/src/ui/design_system.py
+index 8fea624a..a910d08d 100644
+--- a/src/ui/design_system.py
++++ b/src/ui/design_system.py
+@@ -28,6 +28,7 @@ def _presentation(title: str) -> PagePresentation:
+     planning = {
+         "scenario planner": "Save private alternatives. Your roster, rankings and Trade drafts stay as they are.",
+         "review your plan": "Check the affected move and reopen your saved plan.",
++        "weekly coaching report": "Review a completed week, your scoring starters and any verified alternatives.",
+         "season performance": "Compare official results with the lineups you could verify each week.",
+         "competitive window": "Compare your team today with the resources you have for future seasons.",
+         "offseason plan": "Choose what to do now and what to prepare for the draft.",
+@@ -175,8 +176,8 @@ def recommendation_panel(*, title: str, recommendation: str, confidence: int, pr
+     original_record = ("<h3>Original assessment record</h3>" + "".join(
+         "<p>" + escape(value) + "</p>" for value in originals
+     )) if originals != (title, recommendation, primary_reason, expected_impact) else ""
+-    evidence_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(evidence)) or "<li>No additional supporting evidence crossed the current confidence boundary.</li>"
+-    limitations_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(limitations)) or "<li>No material limitation was identified in the current cached evidence.</li>"
++    evidence_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(evidence)) or "<li>No other reason could be confirmed.</li>"
++    limitations_html = "".join(f"<li>{escape(item)}</li>" for item in dict.fromkeys(limitations)) or "<li>The latest checks found no additional concerns.</li>"
+     action_html = f'<a class="ds-action primary" href="{escape(action_href)}">{escape(action_label)}</a>' if action_href else ""
+     reason_html = (f'<p><b>Primary reason:</b> {escape(primary_reason)}</p>'
+                    if primary_reason not in {title, recommendation} else '')
+diff --git a/src/ui/league_gm_diagnostics.py b/src/ui/league_gm_diagnostics.py
+index 7831ca0b..3b56b211 100644
+--- a/src/ui/league_gm_diagnostics.py
++++ b/src/ui/league_gm_diagnostics.py
+@@ -67,8 +67,8 @@ def league_observations(intelligence, data, active_id):
+     if not report or report.get('trade_count') is None:
+         return '<section id="league-observations"><h2>Completed trade activity</h2><p>Completed trade history is not available. Missing history does not mean no trades occurred.</p></section>'
+     count = report['trade_count']
+-    observed = report['coverage']['state'].replace('_', ' ')
+-    body = CSS + f'<section id="league-observations" class="gm-observations"><h2>Completed trade activity</h2><p><b>Observed facts · {_text(observed)}</b></p>'
++    observed = {'observed':'All periods checked', 'observed_zero':'No completed deals in the periods checked', 'partial':'Some periods are missing'}.get(report['coverage']['state'], 'Check available seasons')
++    body = CSS + f'<section id="league-observations" class="gm-observations"><h2>Completed trade activity</h2><p><b>{_text(observed)}</b></p>'
+     composition = []
+     for kind, key, label in (('pick', 'pick_trades', 'exact-pick'), ('faab', 'faab_trades', 'FAAB')):
+         number = report[key]
+diff --git a/src/ui/matchup_season.py b/src/ui/matchup_season.py
+index a22ab2cc..1a65f2e2 100644
+--- a/src/ui/matchup_season.py
++++ b/src/ui/matchup_season.py
+@@ -202,6 +202,12 @@ def render_playoff_watch(sides, state):
+             + ''.join(cards) + '</section><script src="/static/js/local-kickoff.js" defer></script>') if cards else ''
+ 
+ 
++def games_waiting_for_result(sides, state):
++    return (state == "in-game" and len(sides) == 2
++            and all(s.get("roster_id") and s.get("games_finished") for s in sides)
++            and sides[0]["roster_id"] != sides[1]["roster_id"])
++
++
+ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
+     week = view['week']
+     nav = week_navigation(view['calendar'], week, view.get('overview'))
+@@ -255,6 +261,8 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
+         coverage = ' · '.join(f'{s["team"]}: {s["supported_slots"]}/{s["expected_slots"]} projected slots' for s in sides)
+         if any(s.get('empty_slots') for s in sides):
+             coverage += ' · Explicit empty submitted slots contribute no points; no player projection was replaced with zero.'
++        if games_waiting_for_result(sides, state):
++            status = "All submitted starters’ games have finished. Waiting for Sleeper to confirm the final result"
+         unassigned = '<p>Opponent unassigned. This alone does not establish a playoff bye or elimination.</p>' if len(sides) < 2 else ''
+         bracket = (view.get('bracket_labels') or {}).get(identity, '')
+         bracket_label = f'<small>{escape(bracket)}</small>' if bracket else ''
+diff --git a/src/ui/public_welcome.py b/src/ui/public_welcome.py
+index a6715767..d7f194f9 100644
+--- a/src/ui/public_welcome.py
++++ b/src/ui/public_welcome.py
+@@ -8,6 +8,7 @@ from __future__ import annotations
+ from collections.abc import Mapping
+ from html import escape
+ import json
++from src.ui.intelligence_presentation import lineup_slot_label
+ import math
+ from pathlib import Path
+ from typing import Any
+@@ -35,7 +36,7 @@ body.public-welcome{margin:0;font-size:16px;color:var(--text-primary);line-heigh
+ .public-welcome .pw-demo-group{min-width:0;scroll-margin-top:16px}.public-welcome .pw-demo-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+ .public-welcome .pw-demo-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px;border-bottom:1px solid var(--border);font-size:13px;font-weight:650;color:var(--text-secondary);text-align:center}
+ .public-welcome .pw-demo-nav a:hover{color:var(--accent)}
+-.public-welcome .pw-demo{border-top:1px solid var(--border);padding:0 0 10px;scroll-margin-top:16px}
++.public-welcome .pw-anchor{display:block;scroll-margin-top:100px}.public-welcome .pw-demo{border-top:1px solid var(--border);padding:0 0 10px;scroll-margin-top:16px}
+ .public-welcome .pw-demo>summary{min-height:58px;padding:12px 0;list-style:disclosure-closed inside;cursor:pointer}
+ .public-welcome .pw-demo[open]>summary{list-style-type:disclosure-open;margin-bottom:8px}
+ .public-welcome .pw-demo>summary h2{display:inline;font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0}
+@@ -87,7 +88,7 @@ def _number(value: Any, *, signed: bool = False) -> str:
+ def _asset(row: Mapping[str, Any], *, slot: bool = False) -> str:
+     position = _text(row.get("position") or "PICK")
+     label = _text(row.get("name") or row["label"])
+-    detail = f'<small>Starting slot: {_text(row["slot"])}</small>' if slot and row.get("slot") else ""
++    detail = f'<small>Starting slot: {_text(lineup_slot_label(row["slot"]))}</small>' if slot and row.get("slot") else ""
+     return (f'<span class="pw-asset"><span class="pw-position">{position}</span>'
+             f'<span class="pw-asset-copy">{label}{detail}</span></span>')
+ 
+@@ -148,7 +149,7 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
+         + "".join(f'<li>{_asset(row)}</li>' for row in rows) + '</ul></section>'
+         for title, rows in (("You Send", trade["send"]), ("You Receive", trade["receive"]))
+     )
+-    eligibility = "Eligible in this fictional evaluation" if trade.get("eligible") is True else "Not eligible as a generated recommendation"
++    eligibility = "This example offer passes both teams’ checks" if trade.get("eligible") is True else "Not eligible as a generated recommendation"
+     rank = team.get("comparison_rank")
+     population = team.get("comparison_population")
+     qualified_rank = (isinstance(rank, int) and not isinstance(rank, bool) and isinstance(population, int)
+@@ -166,7 +167,7 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
+         for title, sent, received in (("Neutral DTOS · Market units", "neutral_sent", "neutral_received"),
+                                       ("Custom DTOS · personal units", "personal_sent", "personal_received"))
+     )
+-    scoring = "".join(f'<li>{_text(_SCORING_LABELS.get(key, key.replace("_", " ")))}: {_number(value)} points</li>'
++    scoring = "".join(f'<li>{_text(_SCORING_LABELS.get(key, key.replace("_", " ")))}: {_number(value)} {"point" if value in (1, -1) else "points"}</li>'
+                       for key, value in league["scoring"].items())
+     limitations = "".join(f'<li>{_text(item)}</li>' for item in data["limitations"])
+     unchanged = "".join(f'<li>{_text(item)}</li>' for item in personal["unchanged"])
+@@ -182,25 +183,25 @@ def render_welcome(data: Mapping[str, Any] | None = None) -> str:
+ <a class="pw-action pw-primary" href="#demo">Explore the Demo</a>
+ <p class="pw-access"><a class="pw-action" href="/account/create">Create an account</a></p>
+ </section><section class="pw-demo-group" id="demo" tabindex="-1" aria-label="Read-only product demonstrations">
+-<nav class="pw-demo-nav" aria-label="Explore the demonstrations"><a href="#demo-team">Team</a><a href="#demo-trade">Trade</a><a href="#demo-values">Your values</a></nav>
+-<details class="pw-demo" id="demo-team" open><summary><h2><span class="pw-index">01</span>Understand Your Team</h2></summary>
++<nav class="pw-demo-nav" aria-label="Explore the demonstrations"><a href="#open-team">Team</a><a href="#open-trade">Trade</a><a href="#open-values">Your values</a></nav>
++<details class="pw-demo" id="demo-team" open><summary><h2><span class="pw-index">01</span>Understand Your Team</h2></summary><span id="open-team" class="pw-anchor" tabindex="-1"></span>
+ {demo_note}<article class="pw-conclusion"><p class="pw-team-name">{_text(team["name"])} · {_text(league["name"])}</p>
+ <h3>{_text(team["strength"])}</h3><div class="pw-metrics"><div><b class="pw-number">{_number(team.get("lineup_points"))}</b><span class="pw-metric-label">Highest projected starting lineup</span></div><div><b>{_text(team["strategy"])}</b><span class="pw-metric-label">Selected goal in this example</span></div></div>
+ <p>{rank_context}</p><p><b>Eligible backups:</b> {reserve_text or "No supported replacement observations in this example."}</p><p class="pw-cost"><b>Keep in mind:</b> {_text(team["limitation"])}</p><p><b>Consider next:</b> {_text(team["next_step"])}</p></article>
+ <details class="pw-detail" id="demo-roster"><summary>Starting lineup and useful replacements</summary><p>Fictional week {_text(data["week"])} projections under this example's rules. Bench players are not counted in the starting total.</p><h3>Starting lineup</h3>{_roster(team["lineup"], starters=True)}<h3>Available replacements</h3>{_roster(team["reserve"])}</details>
+ <details class="pw-detail" id="demo-capital"><summary>Exact draft capital</summary>{_capital(team.get("capital"))}<p>Original franchise and current ownership remain separate. A pick is not guaranteed to be early or to produce a particular player.</p></details>
+ </details>
+-<details class="pw-demo" id="demo-trade"><summary><h2><span class="pw-index">02</span>Make Better Trades</h2></summary>
++<details class="pw-demo" id="demo-trade"><summary><h2><span class="pw-index">02</span>Make Better Trades</h2></summary><span id="open-trade" class="pw-anchor" tabindex="-1"></span>
+ {demo_note}<p class="pw-team-name">Hypothetical offer · {_text(trade["active"]["name"])} and {_text(trade["partner"]["name"])}</p>
+ {packages}{market_totals}<p class="pw-assessment"><b>{_text(trade.get("recommendation") or "Overall assessment unavailable")}</b><small>{eligibility}. {_text(trade["qualification"])}</small></p>
+ {_side(trade["active"])}{_side(trade["partner"])}<p class="pw-demo-note">A plausible offer is not a prediction that the other manager will accept. Projected gains are not guaranteed results.</p>
+ </details>
+-<details class="pw-demo" id="demo-values"><summary><h2><span class="pw-index">03</span>Build Your Own DTOS</h2></summary>
+-{demo_note}<p class="pw-team-name">The same hypothetical offer · {_text(trade["active"]["name"])}</p><p>Your ranking changes your view of this offer. Personal values can differ while neutral Market prices and the other manager's valuations stay unchanged.</p><p class="pw-demo-note">A read-only excerpt from the full example ranking, not an editor. Unpriced future picks remain capital facts; they are not assigned invented personal prices.</p>
++<details class="pw-demo" id="demo-values"><summary><h2><span class="pw-index">03</span>Build Your Own DTOS</h2></summary><span id="open-values" class="pw-anchor" tabindex="-1"></span>
++{demo_note}<p class="pw-team-name">The same hypothetical offer · {_text(trade["active"]["name"])}</p><p>Your ranking changes your view of this offer. Personal values can differ while neutral Market prices and the other manager's valuations stay unchanged.</p><p class="pw-demo-note">This example is read-only. You still own picks without a price. They do not count toward your personal total.</p>
+ <div class="pw-comparison">{comparison}</div><p class="pw-cost">{_text(personal["limitation"])}</p>
+ <details class="pw-detail"><summary>See the ranking move and what stays unchanged</summary><p>{_text(personal["explanation"])}</p><p>{_text(personal["cohort_label"])}</p><h3>Before the personal move</h3>{_ranking(personal["before_order"])}<h3>After the personal move</h3>{_ranking(personal["after_order"])}<ul>{unchanged}</ul><p>In your own DTOS, you can save optional tiers, targets, players you prefer not to acquire, and specific assets to protect. Those opinions stay separate from temporary Trade choices. Custom values require compatible Market evidence; missing prices do not become zero.</p></details>
+ </details>
+-<details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(league["starter_slots"]))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>The demo uses made-up teams and example values. Opening it runs no live analysis.</p></details>
++<details class="pw-detail" id="demo-evidence"><summary>Example scoring, source and limitations</summary><p>{_text(data["label"])} · {_text(data["season"])} · Week {_text(data["week"])}. {_text(league["scoring_label"])}</p><p>Required starting slots: {_text(", ".join(map(lineup_slot_label, league["starter_slots"])))}.</p><ul class="pw-scoring">{scoring}</ul><ul>{limitations}</ul><p>The demo uses made-up teams and example values. Opening it runs no live analysis.</p></details>
+ </section></div>
+ <section class="pw-setup" aria-labelledby="setup-title"><h2 id="setup-title">Use DTOS with your Sleeper league</h2><p>Create a DTOS account. In Sleeper, open your profile and copy your account username. Enter it in DTOS, then choose a league and confirm your team. Your team name can be different from your Sleeper username. Your DTOS account is separate. The username helps DTOS find your Sleeper profile. Account ownership would need separate verification.</p><nav class="pw-account-actions" aria-label="Account destinations"><a class="pw-action" href="/account/sign-in">Sign In</a><a class="pw-action" href="/account/create">Create Account</a><a class="pw-action" href="/account/recover">Account Recovery</a></nav><p class="pw-access-note">Account creation is available. Recommendations depend on supported league and Market evidence; service availability can vary.</p></section>
+ </main><footer class="pw-footer">DTOS · Dynasty front office intelligence. Real names are used only to identify players in fictional examples. No affiliation, sponsorship or endorsement by the players, their teams or the NFL is implied. These examples are not your league, saved rankings or current player advice.</footer></div></body></html>'''
+diff --git a/src/ui/standings.py b/src/ui/standings.py
+index 7f5d6fee..f3e86720 100644
+--- a/src/ui/standings.py
++++ b/src/ui/standings.py
+@@ -89,7 +89,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
+         points = ['Not started' if preseason else 'Unavailable' if v is None else f'{v:.2f}' for v in values]
+         qualified = ''
+         if position['kind'] in {'divisions', 'bracket'} and rid in position['qualifiers']:
+-            qualified = '<span class="standing-position">' + ('Published bracket participant' if position['kind'] == 'bracket' else 'Current playoff position') + '</span>'
++            qualified = '<span class="standing-position">' + ('In the playoff bracket' if position['kind'] == 'bracket' else 'Current playoff position') + '</span>'
+         streak_results, streak_period, streak_gap = head_to_head_streak(*completed, rid)
+         streak = streak_badge(streak_results, streak_period)
+         change = movement_badge(ranks.get(rid), movement['ranks'].get(rid), movement['period'], derived=True)
+diff --git a/src/ui/upcoming_byes.py b/src/ui/upcoming_byes.py
+index 68bd1085..df9b3d20 100644
+--- a/src/ui/upcoming_byes.py
++++ b/src/ui/upcoming_byes.py
+@@ -44,9 +44,13 @@ def _status_dependency(name, status):
+ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, roster_id=None):
+     if not active:
+         return ''
++    if weeks is None:
++        return ('<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
++                '<p>Bye coverage is unavailable for this lineup. DTOS needs an upcoming week and a '
++                'bye plan that matches your current starters and player statuses.</p></section>')
+     if not weeks:
+         return ('<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
+-                '<p>Future-week roster coverage is unavailable for this lineup snapshot.</p></section>')
++                '<p>No upcoming weeks were included in the bye plan. Check the league schedule before ruling out a conflict.</p></section>')
+     order = {'shortfall': 0, 'unknown': 1, 'conditional': 2, 'covered': 3, 'no_gap': 4}
+     priority = sorted(weeks, key=lambda row: (order[row['state']], row['week']))
+     names = {str(player['id']): escape(player.get('name') or 'Unnamed player') for player in players}
+diff --git a/static/css/trade_workspace.css b/static/css/trade_workspace.css
+index c909baef..87223803 100644
+--- a/static/css/trade_workspace.css
++++ b/static/css/trade_workspace.css
+@@ -1,6 +1,9 @@
+ .tw-workspace{padding-bottom:24px}.tw-workspace button,.tw-workspace select,.tw-workspace input{min-height:44px}.tw-workspace button{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface);color:var(--text);cursor:pointer}.tw-workspace button:focus-visible,.tw-workspace a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.tw-boards,.tw-packages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.tw-asset{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;margin:7px 0}.tw-asset>button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-width:0}.tw-asset img{width:44px;height:44px;object-fit:cover;border-radius:8px}.tw-asset b,.tw-asset small{display:block}.tw-asset small{color:var(--muted)}.tw-asset button[aria-pressed=true]{border-color:var(--accent);background:#123323}.tw-asset a{display:grid;align-content:center;padding:8px;min-height:44px}.tw-filters,.tw-side-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.tw-filters button[aria-pressed=true],.tw-side-tabs button[aria-pressed=true]{color:#07111f;background:var(--accent)}.tw-side-tabs{display:none}.tw-tray{position:static;box-sizing:border-box;width:100%;margin:12px 0;background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}.tw-workspace [hidden]{display:none!important}.tw-tray button,#trade-run,#trade-view{background:var(--accent);color:#07111f;font-weight:700}.tw-workspace .ti-actions{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.tw-packages .tw-asset{border-bottom:1px solid var(--line);padding-bottom:8px}.tw-error{color:#ffb4a8}.tw-boards>section{min-width:0}.tw-boards input{width:100%}
+ @media(max-width:760px){.tw-side-tabs{display:flex}.tw-boards,.tw-packages{grid-template-columns:1fr}.tw-boards>section[aria-hidden=true]{display:none}.tw-tray{align-items:flex-start}.tw-tray>span{min-width:0;overflow-wrap:anywhere}.tw-tray>button{flex-shrink:0}.tw-asset a{font-size:12px}.tw-asset b{overflow-wrap:anywhere}}
+-.tw-workspace select{width:100%;margin:8px 0 16px}.tw-asset>button>span{flex:1;min-width:0}.tw-asset>button>span:has(img){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;align-items:center}.tw-asset img{grid-row:1/3}.tw-asset strong{color:var(--value-color);font-variant-numeric:tabular-nums}.tw-workspace #trade-result{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.tw-workspace #trade-result h3{font-size:22px}.tw-workspace #trade-result details{padding:10px 0}.tw-workspace #trade-result summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.tw-workspace #trade-result>button{display:block;width:100%;margin:10px 0;text-align:left}.tw-workspace #trade-balance{padding:14px 0;border-top:1px solid var(--line);margin-top:16px}
++.tw-workspace select{width:100%;margin:8px 0 16px}/* Let the price wrap onto its own line before it crowds the identity. */
++.tw-asset>button{flex-wrap:wrap}
++.tw-asset>button>span{flex:1 1 150px;min-width:0}
++.tw-asset>button>strong{max-width:100%;white-space:normal;overflow-wrap:normal}.tw-asset>button>span:has(img){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;align-items:center}.tw-asset img{grid-row:1/3}.tw-asset strong{color:var(--value-color);font-variant-numeric:tabular-nums}.tw-workspace #trade-result{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.tw-workspace #trade-result h3{font-size:22px}.tw-workspace #trade-result details{padding:10px 0}.tw-workspace #trade-result summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.tw-workspace #trade-result>button{display:block;width:100%;margin:10px 0;text-align:left}.tw-workspace #trade-balance{padding:14px 0;border-top:1px solid var(--line);margin-top:16px}
+ .tw-target{padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface-elevated)}.tw-target>span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.tw-target img{width:64px;height:64px;object-fit:cover;border-radius:10px}.tw-target b{font-size:20px}.tw-target a{display:inline-flex;align-items:center;min-height:44px}.tw-target small{color:var(--muted)}
+ .tw-offer{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}.tw-offer>button{display:block;width:100%;text-align:left}.tw-workspace .tw-market-detail>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.tw-workspace summary:focus-visible,.tw-workspace #trade-result:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+ 
+diff --git a/static/js/home-opportunities.js b/static/js/home-opportunities.js
+index 24b9dcdf..f1945e4c 100644
+--- a/static/js/home-opportunities.js
++++ b/static/js/home-opportunities.js
+@@ -99,7 +99,7 @@
+       displayedIdentity = identity(); // Escaped same-origin canonical presentation, no scoring here.
+       status.textContent = body.count ? 'Recently completed search · matches the current team and data. These offers have not been submitted.' : body.retained ? (body.reason || 'No supported opportunities in this bounded search.') : 'No current matching search has been completed. Find Trade Ideas when ready.';
+       if (!body.source_identity) status.textContent = 'Trade prices are unavailable or changing. Your roster facts are still shown separately. Review My Team or try again shortly.';
+-      else if (!body.brief_count && 'brief_count' in body) status.textContent = 'No actionable insight qualifies from the available team data. Review My Team or choose Find Trade Ideas; this does not mean no useful trades exist.';
++      else if (!body.brief_count && 'brief_count' in body) status.textContent = 'No clear move stands out in the team information available. Review My Team or choose Find Trade Ideas. Other trades may still help.';
+       root.dataset.state = body.state;
+       root.dataset.presentation = body.brief_count ? 'prepared' : 'empty';
+     } catch (error) { if (run === revision && !departed && error.name !== 'AbortError') {
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index e639bfe2..f061d063 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -454,7 +454,7 @@
+   }
+   function assetRow(a, which, review = false) {
+     const row = node('div', null, 'tw-asset'), button = node('button'); button.type = 'button'; button.append(identity(a, true));
+-    button.append(node('strong', displayMarket(a.trade_value)));
++    button.append(node('strong', playerPrice(a.asset_id, a)));
+     button.dataset.assetId = a.asset_id; button.setAttribute('aria-label', (selected[which].includes(a.asset_id) ? 'Remove ' : 'Add ') + label(a) + (which === 'sent' ? ' — you send' : ' — you receive'));
+     button.disabled = busy; button.setAttribute('aria-pressed', String(selected[which].includes(a.asset_id))); button.onclick = () => toggle(which, a.asset_id); row.append(button);
+     let dossier = null;
+@@ -543,9 +543,7 @@
+     }
+     for (const which of ['sent', 'received']) { const box = el('trade-' + which + '-chips'); box.replaceChildren(); for (const id of selected[which]) { const a = asset(id); if (a) box.append(assetRow(a, which, true)); else box.append(node('p', 'An asset is no longer available. Refresh this workspace.')); } }
+     const count = selected.sent.length + selected.received.length;
+-    el('trade-tray').hidden = !count; el('trade-tray-text').textContent = `Trade proposal · ${count} assets · Send ${selected.sent.length} / Receive ${selected.received.length}`;
+-    const totals = which => { const rows = selected[which].map(asset); return rows.length && rows.every(a => a && a.trade_value != null) ? rows.reduce((sum, a) => sum + a.trade_value, 0) : null; };
+-    const sent = totals('sent'), received = totals('received'), balance = el('trade-balance'); balance.replaceChildren(node('h3', 'Market Balance'), node('p', `You send: ${sent ?? 'Unavailable'} · You receive: ${received ?? 'Unavailable'}`), node('small', 'Neutral market relationship only — not the Trade Intelligence recommendation.'));
++    el('trade-tray').hidden = !count; el('trade-tray-text').textContent = `Trade proposal · ${count} ${count === 1 ? 'asset' : 'assets'} · Send ${selected.sent.length} / Receive ${selected.received.length}`;
+     paintCalculator();
+     const leagueLabel = workspace.league_name || 'Selected league';
+     const contextPartner = flow === 'trade_for' ? targetOwner(cardTarget) : team(partner());
+@@ -801,6 +799,12 @@
+     header.append(disclosure('Projected lineup points', detail, 'tw-projected-points'));
+     return header;
+   }
++  function playerPrice(id, a) {
++    const neutral = a?.trade_value == null ? 'Market price missing' : 'Market ' + displayMarket(a.trade_value);
++    if (valuationMode !== 'custom') return neutral;
++    const personal = workspace.personalization?.values?.[id];
++    return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'Custom price missing') + ' · ' + neutral;
++  }
+   function paintCalculator() {
+     // Exact decimal arithmetic over the prepared canonical numbers, never
+     // provider normalization, a fairness probability or strategic repricing.
+@@ -823,6 +827,7 @@
+       if (hasBothPackages && board.nextElementSibling === draft) board.before(draft);
+       if (!hasBothPackages && draft.nextElementSibling === board) board.after(draft);
+     }
++    const both = rows.every(r => r.length);
+     const amounts = rows.map((r, i) => r.length && r.every(a => known.includes(a)) ? shown(totals[i])
+       : r.some(a => known.includes(a)) ? 'Partial · known subtotal ' + shown(totals[i]) : 'Unavailable');
+     const difference = totals[1] - totals[0];
+@@ -837,14 +842,18 @@
+       comparison: known && !ownershipInvalid ? {difference: totals[1] - totals[0], totals, scale} : null,
+       missing: ownershipInvalid ? 'Confirm current ownership for both packages.' : undefined});
+     const neutralGauge = gauge('Neutral Market', amounts, totals, scale, complete);
+-    box.prepend(neutralGauge);
++    if (both) box.prepend(neutralGauge);
+     if (ownershipInvalid) box.append(node('p', 'Ownership invalid or unavailable: this retained hypothetical offer is not executable. Remove moved assets or select their current owner before balancing.', 'tw-error'));
+     const pending = el('trade-draft-decision');
+     if (pending) {
+-      pending.hidden = !rows.every(row => row.length);
++      pending.hidden = !both || busy || Boolean(session.currentAssessment) || el('trade-result').dataset.assessmentState === 'failed';
+       const goal = el('trade-strategy').value;
+       pending.textContent = 'Evaluate to see the first week this offer could affect and ' + (goal ? (goalLabels[goal] || goal) + ' fit.' : 'goal fit.');
+     }
++    const oneSide = !both && rows.some(r => r.length);
++    const side = rows[0].length ? 0 : 1;
++    const subtotal = amounts[side] === 'Unavailable' ? 'Market price missing' : 'Market ' + amounts[side];
++    let oneSidePrice = subtotal;
+     let selectedValueComplete = complete, selectedValueDifference = difference;
+     if (valuationMode === 'custom') {
+       const values = workspace.personalization?.values || {};
+@@ -859,7 +868,7 @@
+       const personalShown = n => displayMarketUnits(n, personalScale);
+       const personalDisplay = personalTotals.map(n => n == null ? 'Unavailable' : personalShown(n));
+       const neutral = node('div');
+-      neutral.append(neutralGauge, verdict);
++      if (both) neutral.append(neutralGauge, verdict);
+       if (marketGap) neutral.append(marketGap);
+       const priorNeutral = disclosure('Neutral Market values', neutral, 'tw-neutral-values');
+       const customGauge = gauge('Custom DTOS · ' + (workspace.personalization?.method_label || 'saved rankings'),
+@@ -877,7 +886,16 @@
+         if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
+         else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
+       }
+-      box.prepend(customGauge, priorNeutral);
++      if (both) box.prepend(customGauge, priorNeutral);
++      if (oneSide) {
++        const personal = personalTotals[side] == null ? 'Custom price missing' : 'Custom ' + personalDisplay[side];
++        oneSidePrice = personal + ' · ' + subtotal;
++      }
++    }
++    if (!both) {
++      if (oneSide) box.prepend(node('p', (side === 0 ? 'You send: ' : 'You receive: ') + oneSidePrice));
++      verdict.textContent = !rows[0].length && !rows[1].length ? 'Add players or picks to both sides to compare.'
++        : rows[0].length ? 'Choose assets to receive.' : 'Choose assets to send.';
+     }
+     const locks = [...new Set([...session.protectedAssets, ...session.excludedAssets, session.requiredOutgoingAsset, session.requiredIncomingAsset].filter(Boolean))];
+     if (locks.length) {
+@@ -896,7 +914,7 @@
+         const a = asset(id), row = node('div', null, 'tw-calculator-asset');
+         const owner = workspace.teams.find(t => t.assets.some(item => item.asset_id === id));
+         const identity = node('span', null, 'tw-calculator-identity');
+-        identity.append(node('b', assetName(id)), node('small', [a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', a?.trade_value != null ? displayMarket(a.trade_value) : 'Market unavailable'].filter(value => value != null && value !== '').join(' · ')));
++        identity.append(node('b', assetName(id)), node('small', [a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id) : a?.position || 'Position unavailable', a?.nfl_team, owner?.team_name || 'Owner unavailable', playerPrice(id, a)].filter(value => value != null && value !== '').join(' · ')));
+         if (a?.kind === 'pick') identity.append(node('small',
+           [a.exact_slot, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
+         row.append(identity);
+@@ -1364,6 +1382,8 @@
+         document.body.append(form); form.submit();
+       };
+       target.append(plan);
++      if (workspace.trade_timing || workspace.closed_trade_window)
++        target.append(node('small', workspace.trade_timing || 'Future window only. ' + workspace.closed_trade_window, 'tw-drawback'));
+     }
+   }
+   function assessmentContext(row) {
+@@ -1605,7 +1625,11 @@
+       reevaluateAction(out);
+     }
+     if (e.personalization?.mode === 'custom') {
+-      out.append(node('h3', 'Custom DTOS · your personal assessment'), node('p', 'Neutral DTOS: ' + (e.neutral_assessment?.recommendation || 'Unavailable') + '. Market prices and your counterparty’s supported evidence remain neutral.', 'tw-verdict-qualification'));
++      const neutral = e.neutral_assessment;
++      const explanation = neutral?.assessment_state?.limitation || neutral?.decision_context?.blocker || neutral?.decision_context?.limitation;
++      const separate = neutral?.recommendation && neutral.recommendation.toLowerCase() !== 'unavailable'
++        ? 'Neutral DTOS: ' + neutral.recommendation : (explanation || 'This review has no separate Neutral strategy verdict.');
++      out.append(node('h3', 'Custom DTOS · your personal assessment'), node('p', separate + ' Market prices and your counterparty’s supported evidence remain neutral.', 'tw-verdict-qualification'));
+       const value = e.personal_value_evidence;
+       if (value) {
+         if (retained) out.append(node('small', valuationSummary(e).split(':', 1)[0]));
+diff --git a/tests/test_contextual_back.py b/tests/test_contextual_back.py
+index 710a993d..ed9a24f2 100644
+--- a/tests/test_contextual_back.py
++++ b/tests/test_contextual_back.py
+@@ -653,7 +653,19 @@ class ContextualBackTests(unittest.TestCase):
+             b = launch_chromium(pw, headless=True)
+             try:
+                 p, _, _, _, errors = self.page(b, f)
+-                p.goto(self.origin + "/players/c")
++                # A fast tap must never follow an interim Home link while the
++                # deferred script is still determining the safe return route.
++                pending = []
++                p.route("**/static/js/contextual_navigation.js", lambda route: pending.append(route), times=1)
++                p.goto(self.origin + "/players/c", wait_until="commit")
++                back = p.locator("#dtos-back")
++                back.wait_for(state="attached")
++                self.assertTrue(pending)
++                self.assertIsNone(back.get_attribute("href"))
++                self.assertFalse(back.is_visible())
++                pending[0].continue_()
++                back.wait_for(state="visible")
++                p.wait_for_load_state("load")
+                 self.assertEqual(
+                     p.locator("#dtos-back").get_attribute("href"), "/market"
+                 )
+diff --git a/tests/test_current_production_coverage.py b/tests/test_current_production_coverage.py
+index dadc0116..b64b5303 100644
+--- a/tests/test_current_production_coverage.py
++++ b/tests/test_current_production_coverage.py
+@@ -239,7 +239,7 @@ class ProductionRenderedCoverageTests(unittest.TestCase):
+             response=f.f.client.get(path)
+             self.assertEqual(response.status_code,200)
+             self.assertIn('8 of 8 completed-week score observations',response.text)
+-            self.assertIn('18.00 fantasy points per score observation',response.text)
++            self.assertIn('18.00 fantasy points per recorded score',response.text)
+             self.assertNotIn('This player context does not include a season production summary',response.text)
+         self.assertEqual(f.api()['windows'][3]['fantasy_points'],18)
+         f.set_scoring({'pass_yd':.04,'st_ff':1,'sack':1})
+@@ -248,7 +248,7 @@ class ProductionRenderedCoverageTests(unittest.TestCase):
+             response=f.f.client.get(path)
+             self.assertEqual(response.status_code,200)
+             self.assertIn('8 of 8 completed-week score observations',response.text)
+-            self.assertIn('18.00 fantasy points per score observation',response.text)
++            self.assertIn('18.00 fantasy points per recorded score',response.text)
+             self.assertIn('Sleeper actual fantasy results',response.text)
+ 
+     def test_failed_refresh_preserves_the_same_facts_and_changes_both_cached_explanations(self):
+diff --git a/tests/test_customer_intelligence.py b/tests/test_customer_intelligence.py
+new file mode 100644
+index 00000000..d7230d15
+--- /dev/null
++++ b/tests/test_customer_intelligence.py
+@@ -0,0 +1,183 @@
++"""Customer outcomes from isolated, manually priced and scored observations."""
++
++from copy import deepcopy
++from datetime import datetime, timedelta, timezone
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest import TestCase
++from unittest.mock import patch
++
++from components import front_office_planning as planning, scenarios
++from components.commissioner import since_last_visit
++from routes.valuation import _calibration_freshness, _valuation_evidence
++from services import commissioner, matchup_season, value_archive, value_movement
++from src.core.history_context.metadata import MinimalMetadataStore
++from src.core.intelligence.lineup_review import METHOD
++from src.core.intelligence.trade_window import planning_window
++from src.ui.matchup_season import games_waiting_for_result
++from tests import test_franchise_value as values
++from tests import test_front_office_completion as weekly
++from tests import test_scenario_planner as planner
++
++
++class CustomerIntelligence(TestCase):
++    def test_price_movement_and_net_ownership_do_not_double_count(self):
++        data = values.fixture()
++        start = values.capture(data)
++        data["teams"][0]["players"][1] = dict(id="new", position="WR")
++        end = values.capture(data, 2, {"1a": 90, "new": 80})
++        trade = values.transfer("trade", ["new"], ["1b"])
++        report = value_movement.reconcile(start, end, 1, [trade])
++        # 100 + 50 + 0 becomes 90 + 80 + 0. Only the QB was held and repriced.
++        self.assertEqual((-10, 0, 30, 20, 0), tuple(report[k] for k in (
++            "held_players", "held_picks", "ownership", "total", "residual")))
++        end["teams"]["1"]["assets"]["player:1a"]["source"] = "other"
++        self.assertIsNone(value_movement.reconcile(start, end, 1)["total"])
++        no_price = values.capture(data, 2, {"1a": None, "new": 80})
++        self.assertIsNone(value_movement.reconcile(start, no_price, 1)["total"])
++
++    def test_partial_cache_restore_recovers_single_franchise_not_mixed_players(self):
++        for single in (False, True):
++            with TemporaryDirectory() as folder:
++                d, rows = weekly.sample(folder, single)
++                with patch("services.global_evidence._current_schedule", {}):
++                    weekly.capture_week(d, weekly.historical.PROJECTION_CLOCK)
++                db = MinimalMetadataStore(Path(folder) / "history")
++                value_archive.save_lineups(d, values.at(), db)
++                data = weekly.finish(d, rows)
++                rid = rows[0]["roster_id"]
++                records = data["season_matchups"]["lineup_evidence"]["11"]["records"]
++                original = deepcopy(records)
++                records.pop(str(rid))
++                self.assertTrue(records)
++                value_archive.restore_lineups(data, MinimalMetadataStore(db.path))
++                self.assertEqual(data["season_matchups"]["lineup_evidence"]["11"]["records"], original)
++                html = planning.render(data, rid, "WIN NOW", None, {"view":"coaching","week":"11"})
++                for term in ("Week 11 · 12.00 points", "Loss", "Hindsight only", "Pregame projections were incomplete",
++                             "29.00 · +17.00" if single else "27.00 · +15.00", "Starting points by slot"):
++                    self.assertIn(term, html)
++
++    def test_weekly_missing_bench_keeps_corrected_zero_and_negative(self):
++        with TemporaryDirectory() as folder:
++            data, rows = weekly.sample(folder)
++            data = weekly.finish(data, rows)
++            rid = rows[0]["roster_id"]
++            for points in (-3, 0, 16):
++                data["season_matchups"]["weeks"]["11"]["rows"][0]["custom_points"] = points
++                html = planning.render(data, rid, "", None, {"view":"coaching","week":"11"})
++                self.assertIn(f"{points:.2f} points", html)
++                self.assertIn("Tie" if points == 16 else "Loss", html)
++                self.assertIn("commissioner adjustment", html)
++                self.assertNotIn("Best verified lineup", html)
++            data["league"]["settings"]["best_ball"] = 1
++            self.assertIn("Best ball selected", planning.render(data, rid, "", None, {"view":"coaching","week":"11"}))
++
++    def test_only_verified_games_can_finish_before_sleeper_final(self):
++        clock = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)
++        data = dict(league=dict(season="2026", roster_positions=["QB"]), players={"x":{"team":"BUF"}})
++        player = dict(player_id="x", actual=0, identity_available=True, name="Quarterback")
++        side = dict(lineup=[player], roster_id=1)
++        game = dict(kickoff=(clock-timedelta(hours=4)).isoformat(), reference="prepared")
++        schedule = dict(method=METHOD, season=2026, games={"14:BUF":game})
++        def finished():
++            return matchup_season.playoff_starter_watch(data, side, schedule, 14, now=clock)["all_final"]
++        self.assertFalse(finished())
++        game.update(status="final")
++        self.assertTrue(finished())
++        side["lineup"].append(player)
++        self.assertFalse(finished())
++        sides = [dict(roster_id=i, games_finished=True) for i in (1,2)]
++        self.assertTrue(games_waiting_for_result(sides, "in-game"))
++        self.assertFalse(games_waiting_for_result(sides, "final"))
++        sides[0]["games_finished"] = False
++        self.assertFalse(games_waiting_for_result(sides, "in-game"))
++
++    def test_closed_plan_reopening_unknown_timing_and_invalid_dependencies(self):
++        f = planner.PlanTests()
++        f.setUp()
++        league = f.data["league"]
++        league.update(sport="nfl")
++        self.assertEqual(planning_window(league, 1)[0], "open")
++        league.update(status="post_season")
++        league["settings"].update(last_scored_leg=13, playoff_week_start=14)
++        f.data.update(week=14)
++        sim = f.sim()
++        plan = dict(sim.plan("Future offer", "WIN NOW", [planner.trade("1a","2a")]), sid="example")
++        self.assertIn("Future window only", plan["steps"][0]["note"])
++        self.assertIn("Future window only", scenarios.summary(plan))
++        html = scenarios.comparison({"window":sim.window}, [plan], [[]])
++        self.assertIn("Neutral value · 350 · Future offer · Future window only", html)
++        self.assertIn("No clear winner", html)
++        league["settings"].pop("trade_deadline")
++        new = f.sim()
++        self.assertEqual(new.window[0], "unknown")
++        self.assertIn("trade timing", new.changes(plan))
++        stale = scenarios.comparison({"window":new.window}, [plan], [new.changes(plan)])
++        self.assertIn("Trade timing unconfirmed", stale)
++        self.assertNotIn("Neutral value · 350 ·", stale)
++        league["settings"].update(disable_trades=1)
++        self.assertIn("disabled", f.sim().window[1])
++
++    def test_compare_keep_and_reject_unmatched_weeks(self):
++        start = dict(total=110, firsts=2, inventory=True, room=1, capital=30,
++                     week=2, weeks=[2,3], lineup=101, remaining=190, positions={"QB":2}, blockers=[])
++        plan = dict(name="Fewer picks", goal="WIN NOW", moves=[], steps=[],
++                    last=dict(start, total=90, firsts=1, lineup=97))
++        self.assertIn("Keeping your team leads", scenarios.decision(start,[plan],None))
++        plan["last"]["week"] = 3
++        text = scenarios.decision(start,[plan],None)
++        self.assertNotIn("Keeping your team leads", text)
++        self.assertIn("matching weekly projections", text)
++
++    def test_components_group_by_exact_completed_transaction_only(self):
++        event = dict(created_ms=1000, type="free_agent", type_label="Free agent", add_count=1,
++                     drop_count=1, assets=[{"label":"Same player"}], teams=[{"roster_id":2,"team_name":"East"}])
++        with patch.object(commissioner, "_completed_transactions", return_value=[dict(event,id=k) for k in ("x","y")]):
++            briefing = commissioner._briefing({}, datetime.fromtimestamp(0, timezone.utc))
++        self.assertEqual(len(briefing.events), 6)
++        html = since_last_visit({"briefing":briefing})
++        self.assertEqual(html.count('<article class="cd-event">'), 2)
++        for part in ("1 player add", "1 player drop", "Transaction details"):
++            self.assertEqual(html.count(part), 2)
++
++    def test_saved_observations_and_connection_are_independent(self):
++        self.assertIn("3 saved asset records", _valuation_evidence(3,False,None,None,None,None))
++        self.assertIn("Saved prices", _calibration_freshness({}, "Partial")[1])
++        self.assertIn("0/100", _valuation_evidence(3,True,None,0,0,0))
++
++    def test_saved_membership_placeholder_uses_only_matching_resident(self):
++        from types import SimpleNamespace
++        from src.core.team_identity import account_franchise_name, membership_state
++
++        member = SimpleNamespace(league_id="unique", account_id="a", roster_id=2, season=2026,
++                                 franchise_name=None, sleeper_user_id="mgr")
++        account = SimpleNamespace(account_id="a", sleeper_username="handle", display_name="Manager")
++        league = dict(league_id="unique", season="2026")
++        state = dict(last_sync="2026-12-10T12:30:00Z", data=dict(league=league,teams=[
++            dict(roster_id=2,owner_id="mgr",co_owners=[],verified_franchise_name="Home team")]))
++        resident = SimpleNamespace(resident=lambda key: SimpleNamespace(state=state))
++        self.assertEqual(account_franchise_name(account,member,resident,prepared=dict(league=league)), "Home team")
++        account.account_id="b"
++        self.assertIsNone(account_franchise_name(account,member,resident))
++        league.update(season="2025")
++        self.assertEqual(membership_state(member,resident), {})
++
++    def test_customer_scoring_rules_are_counted_and_zero_preserved(self):
++        from fastapi import FastAPI
++        from fastapi.responses import HTMLResponse
++        from fastapi.testclient import TestClient
++        from unittest.mock import AsyncMock
++        from routes.settings import create_settings_router
++
++        app = FastAPI()
++        data = dict(league={"league_id":"x"},scoring_settings=dict(def_st_ff=0,fgm_0_19=3),
++                    roster_positions=["SUPER_FLEX"]+["BN"]*15)
++        app.include_router(create_settings_router(ensure_fresh=AsyncMock(), require_data=lambda:data,
++                                                 page=lambda name,html:HTMLResponse(html)))
++        with TestClient(app) as client:
++            text = client.get("/settings").text
++        self.assertIn("15 Bench spots", text)
++        self.assertIn("Superflex", text)
++        self.assertIn("Forced fumble by team special teams</td><td>0", text)
++        self.assertIn("Field goal made · 0–19 yards</td><td>3", text)
++        self.assertIn("See every slot in order", text)
+diff --git a/tests/test_customer_market_player_experience.py b/tests/test_customer_market_player_experience.py
+index 3ccfd024..a3377467 100644
+--- a/tests/test_customer_market_player_experience.py
++++ b/tests/test_customer_market_player_experience.py
+@@ -59,7 +59,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
+         html = self.page(f, '/players/1?front_office=4')
+         text = default_text(html)
+         self.assertIn('Sleeper actual fantasy results', text)
+-        self.assertIn('18.00 fantasy points per score observation', text)
++        self.assertIn('18.00 fantasy points per recorded score', text)
+         self.assertNotIn('A reliable multi-season outlook is not available', text)
+         self.assertNotIn('A full-season forecast is not available', text)
+         self.assertNotIn('Current Season', text)
+@@ -84,7 +84,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
+         html = self.page(f, '/market?selected=player%3A1&front_office=4')
+         text = default_text(html)
+         self.assertIn('Market value:', text)
+-        self.assertIn('18.00 fantasy points per score observation', text)
++        self.assertIn('18.00 fantasy points per recorded score', text)
+         self.assertIn('Open player', text)
+         self.assertNotIn('Intrinsic', text)
+         self.assertNotIn('Rebuilder', text)
+@@ -105,7 +105,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
+                 f.republish_actuals()
+                 for path in ('/players/1', '/market?selected=player%3A1'):
+                     text = default_text(self.page(f, path))
+-                    self.assertIn(display + ' fantasy points per score observation', text)
++                    self.assertIn(display + ' fantasy points per recorded score', text)
+                 api = f.api()
+                 self.assertEqual(api['observations'][0]['points'], value)
+                 self.assertEqual(api['windows'][3]['fantasy_points'], value)
+@@ -156,7 +156,7 @@ class CustomerMarketPlayerExperienceTests(unittest.TestCase):
+             html = self.page(f, '/market?selected=player%3A1')
+         self.assertIn('a player-week record exists, but contains no usable scoring statistics', default_text(html))
+         self.assertNotIn('0.00 projected points', default_text(html))
+-        self.assertIn('18.00 fantasy points per score observation', default_text(html))
++        self.assertIn('18.00 fantasy points per recorded score', default_text(html))
+         self.assertIsNone(reader.snapshot()['players']['1']['canonical_projection'])
+ 
+     def test_reading_disclosures_changes_no_source_or_state(self):
+diff --git a/tests/test_front_office_brief_browser.py b/tests/test_front_office_brief_browser.py
+index af147a3a..a23c91f3 100644
+--- a/tests/test_front_office_brief_browser.py
++++ b/tests/test_front_office_brief_browser.py
+@@ -213,7 +213,7 @@ class FrontOfficeBriefBrowserTests(unittest.TestCase):
+                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
+                                 self.assertNotIn('Do not display the raw response', text)
+                             elif state == 'empty':
+-                                self.assertIn('No actionable insight qualifies', text)
++                                self.assertIn('No clear move stands out in the team information available', text)
+                                 self.assertEqual(page.locator('#home-opportunity-cards article').count(), 0)
+                                 self.assertEqual(page.locator('#home-priority h3').inner_text(), 'No clear priority right now')
+                             elif state == 'insufficient':
+diff --git a/tests/test_historical_player_evidence_browser.py b/tests/test_historical_player_evidence_browser.py
+index 9f46ebcc..3980ff8f 100644
+--- a/tests/test_historical_player_evidence_browser.py
++++ b/tests/test_historical_player_evidence_browser.py
+@@ -54,7 +54,7 @@ class HistoricalPlayerEvidenceBrowserTests(unittest.TestCase):
+                         self.assertEqual(response.status, 200)
+                         main = page.locator('main')
+                         self.assertIn('Bo Nix', main.inner_text())
+-                        self.assertIn(f'{expected:.2f} fantasy points per score observation', main.inner_text())
++                        self.assertIn(f'{expected:.2f} fantasy points per recorded score', main.inner_text())
+                         self.assertIn('Weekly gaps are not connected or converted to zero', main.inner_text())
+                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                         action = main.get_by_role('link', name='Back to connected Player Dossier')
+diff --git a/tests/test_historical_retained_admission_browser.py b/tests/test_historical_retained_admission_browser.py
+index 84b1f751..8a02216e 100644
+--- a/tests/test_historical_retained_admission_browser.py
++++ b/tests/test_historical_retained_admission_browser.py
+@@ -75,12 +75,12 @@ class HistoricalRetainedAdmissionBrowserTests(unittest.TestCase):
+                             self.assertNotIn('999', text)
+                             self.assertNotIn('None', text)
+                             if case == 'supported':
+-                                self.assertIn(f'{expected:.2f} fantasy points per score observation', text)
++                                self.assertIn(f'{expected:.2f} fantasy points per recorded score', text)
+                             elif case == 'zero_scoring':
+-                                self.assertIn('0.00 observed points · 0.00 fantasy points per score observation', text)
++                                self.assertIn('0.00 observed points · 0.00 fantasy points per recorded score', text)
+                                 self.assertIn('Consistency Not established from this sample', text)
+                             else:
+-                                self.assertNotIn(f'{expected:.2f} fantasy points per score observation', text)
++                                self.assertNotIn(f'{expected:.2f} fantasy points per recorded score', text)
+                             if case == 'missing_scoring':
+                                 self.assertIn('The retained scoring rules could not be verified', text)
+                             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+diff --git a/tests/test_proposal_tray_browser.py b/tests/test_proposal_tray_browser.py
+index 6b6cd692..0696e03e 100644
+--- a/tests/test_proposal_tray_browser.py
++++ b/tests/test_proposal_tray_browser.py
+@@ -192,7 +192,7 @@ class ProposalTrayBrowserTests(unittest.TestCase):
+                         self.assertTrue(page.locator('#trade-tray').is_hidden())
+                         page.select_option('#trade-partner', '2')
+                         self.click(page, '#trade-sent-board button[data-asset-id="1-QB-0"]')
+-                        self.assertIn('1 assets', page.locator('#trade-tray-text').inner_text())
++                        self.assertEqual('Trade proposal · 1 asset · Send 1 / Receive 0', page.locator('#trade-tray-text').inner_text())
+                         if width < 760:
+                             self.click(page, '[data-side=received]')
+                         self.click(page, '#trade-received-board button[data-asset-id="2-QB-0"]')
+diff --git a/tests/test_public_welcome_browser.py b/tests/test_public_welcome_browser.py
+index 6fa423f6..5bc0a682 100644
+--- a/tests/test_public_welcome_browser.py
++++ b/tests/test_public_welcome_browser.py
+@@ -241,10 +241,17 @@ class PublicWelcomeBrowserTests(unittest.TestCase):
+             with self.subTest(width=width), self.browser(width, height, touch=width<760) as page:
+                 page.goto(self.origin+'/welcome?league=foreign&front_office=999&mode=custom')
+                 for fragment in ('demo-team', 'demo-trade', 'demo-values'):
+-                    page.locator('.pw-demo-nav a[href="#'+fragment+'"]').click()
+-                    self.assertEqual(urlsplit(page.url).fragment, fragment)
++                    target = fragment.replace('demo-', 'open-')
++                    page.locator('.pw-demo-nav a[href="#'+target+'"]').click()
++                    self.assertEqual(urlsplit(page.url).fragment, target)
++                    self.assertTrue(page.locator('#'+fragment).evaluate('e=>e.open'))
++                    self.assertTrue(page.locator('#'+fragment+' .pw-demo-note').first.is_visible())
++                    self.assertLess(page.locator('#'+fragment+'>summary').bounding_box()['y'], height)
+                     self.assertTrue(page.locator('#'+fragment+'>summary').is_visible())
+                 for selector in ('#demo-roster', '#demo-capital', '#demo-trade', '#demo-values', '#demo-evidence'):
++                    if page.locator(selector).evaluate('e=>e.open'):
++                        page.locator(selector+'>summary').click()
++                        self.assertFalse(page.locator(selector).evaluate('e=>e.open'))
+                     page.locator(selector+'>summary').click()
+                     self.assertTrue(page.locator(selector).evaluate('e=>e.open'))
+                 ranking = page.locator('#demo-values .pw-detail')
+diff --git a/tests/test_public_welcome_presentation.py b/tests/test_public_welcome_presentation.py
+index eace5b97..0bc1b461 100644
+--- a/tests/test_public_welcome_presentation.py
++++ b/tests/test_public_welcome_presentation.py
+@@ -45,7 +45,7 @@ class PublicWelcomePresentationTests(unittest.TestCase):
+         self.assertFalse(any(tag in {'script', 'form', 'input', 'iframe', 'img', 'video'} for tag, attrs in doc.elements))
+         self.assertFalse(any(key.startswith('on') for tag, attrs in doc.elements for key in attrs))
+         destinations = {attrs['href'] for tag, attrs in doc.elements if tag == 'a'}
+-        self.assertEqual(destinations, {'#main', '#demo', '#demo-team', '#demo-trade', '#demo-values',
++        self.assertEqual(destinations, {'#main', '#demo', '#open-team', '#open-trade', '#open-values',
+                                         '/welcome', '/account/sign-in', '/account/create', '/account/recover'})
+         self.assertNotIn('/api/', source)
+         self.assertNotIn('dtos_session', source)
+@@ -71,7 +71,7 @@ class PublicWelcomePresentationTests(unittest.TestCase):
+             self.assertIn(self.fixture['trade'][side]['cost'], text)
+         self.assertIn(self.fixture['trade']['qualification'], text)
+         self.assertIn(self.fixture['personal']['cohort_label'], text)
+-        self.assertIn('Unpriced future picks remain capital facts', text)
++        self.assertIn('You still own picks without a price. They do not count toward your personal total.', text)
+         self.assertIn(f"Week {self.fixture['week']}: projected lineup #{self.fixture['team']['comparison_rank']}", text)
+         self.assertIn('This compares projections, not league standings.', text)
+         for pick in self.fixture['team']['capital']:
+diff --git a/tests/test_roadmap_player_evidence.py b/tests/test_roadmap_player_evidence.py
+index 7680ed1d..15eebcfe 100644
+--- a/tests/test_roadmap_player_evidence.py
++++ b/tests/test_roadmap_player_evidence.py
+@@ -183,7 +183,7 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
+                 self.assertEqual(page.goto(f'http://fixture/players/{DANIELS}').status, 200)
+                 self.assertIn(name, page.locator('.account-context').inner_text())
+                 prior = page.locator('.previous-season-actuals')
+-                self.assertIn(f'{average} fantasy points per score observation', prior.inner_text())
++                self.assertIn(f'{average} fantasy points per recorded score', prior.inner_text())
+                 self.assertIn('18 of 18 retained observations with scores', prior.inner_text())
+                 body = page.locator('main').text_content()
+                 self.assertNotRegex(body, r'Previous Season Average:\s*Unavailable')
+@@ -193,7 +193,7 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
+                 if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):
+                     page.screenshot(path=str(Path(folder)/f'dossier-{league}-{width}.png'), full_page=True)
+                 self.assertEqual(page.goto(f'http://fixture/history/player/{DANIELS}').status, 200)
+-                self.assertIn(f'{average} fantasy points per score observation', page.locator('main').inner_text())
++                self.assertIn(f'{average} fantasy points per recorded score', page.locator('main').inner_text())
+                 page.close()
+         editor.use_account('account-b')
+         f.set_editor_data(DAY)
+@@ -201,7 +201,7 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
+         self.assertEqual(f.asset()['positional_rank'], 'QB8')
+         page = f.page(browser, 390, 844)
+         self.assertEqual(page.goto(f'http://fixture/players/{DANIELS}').status, 200)
+-        self.assertIn('6.35 fantasy points per score observation', page.locator('.previous-season-actuals').inner_text())
++        self.assertIn('6.35 fantasy points per recorded score', page.locator('.previous-season-actuals').inner_text())
+         self.assertIn('QB8', page.locator('.ai-market-position').inner_text())
+         if folder := os.environ.get('DTOS_PLAYER_EVIDENCE'):
+             page.screenshot(path=str(Path(folder)/'dossier-second-account-390.png'), full_page=True)
+@@ -214,14 +214,14 @@ class RoadmapPlayerEvidenceTests(unittest.TestCase):
+         history = f'/history/player/{DANIELS}'
+         get = f.editor.client.get
+         f.archive(DAY, (0,))
+-        self.assertIn('0.00 fantasy points per score observation', get(path).text)
+-        self.assertIn('0.00 fantasy points per score observation', get(history).text)
++        self.assertIn('0.00 fantasy points per recorded score', get(path).text)
++        self.assertIn('0.00 fantasy points per recorded score', get(history).text)
+         f.archive(DAY, (0, None))
+         self.assertIn('Some 2025 observations have no verified score', get(path).text)
+         self.assertIn('1 of 2 retained observations with scores', get(history).text)
+         f.archive(DAY, DAY_SCORES, scoring={'pass_td': 6})
+         self.assertIn('2025 scoring rules differ from this season', get(path).text)
+-        self.assertIn('6.35 fantasy points per score observation', get(history).text)
++        self.assertIn('6.35 fantasy points per recorded score', get(history).text)
+         f.archive(DAY, ())
+         self.assertIn('No 2025 scores retained for this player in this league', get(path).text)
+ 
+diff --git a/tests/test_scoped_source_health.py b/tests/test_scoped_source_health.py
+index 948b9dcb..ce9029eb 100644
+--- a/tests/test_scoped_source_health.py
++++ b/tests/test_scoped_source_health.py
+@@ -151,7 +151,7 @@ class ScopedSourceHealthTests(unittest.TestCase):
+         response = f.f.client.get('/players/1?front_office=4')
+         self.assertEqual(response.status_code, 200)
+         self.assertNotIn('this legacy context does not attach a production window', response.text)
+-        self.assertIn('18.00 fantasy points per score observation', response.text)
++        self.assertIn('18.00 fantasy points per recorded score', response.text)
+         self.assertIn('8 of 8 completed-week score observations', response.text)
+ 
+     def test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence(self):
+diff --git a/tests/test_sleeper_actual_restoration.py b/tests/test_sleeper_actual_restoration.py
+index 9027f274..b3da242f 100644
+--- a/tests/test_sleeper_actual_restoration.py
++++ b/tests/test_sleeper_actual_restoration.py
+@@ -73,7 +73,7 @@ class ActualRestorationTests(unittest.TestCase):
+                 for response in (dossier, market, api):
+                     self.assertEqual(response.status_code, 200, response.text[:800])
+                 for response in (dossier, market):
+-                    self.assertIn('18.00 fantasy points per score observation', response.text)
++                    self.assertIn('18.00 fantasy points per recorded score', response.text)
+                     self.assertNotIn('Compatible Sleeper actual results are not prepared', response.text)
+                 actual = api.json()['valuation']['canonical_production']
+                 self.assertEqual(actual['observations'][0]['points'], expected)
+@@ -97,8 +97,8 @@ class ActualRestorationTests(unittest.TestCase):
+                     dossier, market, api = self.render(f, restored)
+                     self.assertEqual(api.status_code, 200)
+                     self.assertEqual(api.json()['valuation']['canonical_production']['windows'][3]['fantasy_points'], 18)
+-                    self.assertIn('18.00 fantasy points per score observation', dossier.text)
+-                    self.assertIn('18.00 fantasy points per score observation', market.text)
++                    self.assertIn('18.00 fantasy points per recorded score', dossier.text)
++                    self.assertIn('18.00 fantasy points per recorded score', market.text)
+                     if legacy is True:
+                         self.assertIn('same retained league cache', ' '.join(profile.limitations))
+ 
+@@ -134,7 +134,7 @@ class ActualRestorationTests(unittest.TestCase):
+                     self.assertFalse(profile.observations)
+                     self.assertTrue(all(w.fantasy_points is None for w in profile.windows))
+                     for response in self.render(f, restored)[:2]:
+-                        self.assertNotIn('18.00 fantasy points per score observation', response.text)
++                        self.assertNotIn('18.00 fantasy points per recorded score', response.text)
+ 
+     def test_foreign_prepared_analysis_is_not_relabelled_or_overwritten(self):
+         from services.player_evidence import bind_retained_actuals
+@@ -173,7 +173,7 @@ class ActualRestorationTests(unittest.TestCase):
+                     self.assertEqual(actual['windows'][3]['fantasy_points'], value)
+                     text = '0.00' if value == 0 else '-2.13'
+                     for response in (dossier, market):
+-                        self.assertIn(text+' fantasy points per score observation', response.text)
++                        self.assertIn(text+' fantasy points per recorded score', response.text)
+                 elif kind == 'conflict':
+                     self.assertIsNone(actual['windows'][3]['fantasy_points'])
+                     self.assertEqual(actual['windows'][3]['scored_count'], 7)
+diff --git a/tests/test_sleeper_actual_results.py b/tests/test_sleeper_actual_results.py
+index d90a75a7..bac5c349 100644
+--- a/tests/test_sleeper_actual_results.py
++++ b/tests/test_sleeper_actual_results.py
+@@ -478,7 +478,7 @@ class ActualRenderedContractTests(unittest.TestCase):
+             for path in ("/market?selected=player%3A1", "/players/1?front_office=4"):
+                 text = f.f.client.get(path).text
+                 self.assertIn(
+-                    f"{({0: '0.00', -2.125: '-2.13'})[value]} fantasy points per score observation",
++                    f"{({0: '0.00', -2.125: '-2.13'})[value]} fantasy points per recorded score",
+                     text,
+                 )
+                 self.assertIn("not a games-played average", text)
+@@ -506,7 +506,7 @@ class ActualRenderedContractTests(unittest.TestCase):
+         )
+         self.assertEqual(f.api()["windows"][3]["fantasy_points"], 18)
+         self.assertIn(
+-            "18.00 fantasy points per score observation",
++            "18.00 fantasy points per recorded score",
+             f.f.client.get("/players/1?front_office=4").text,
+         )
+ 
+@@ -539,7 +539,7 @@ class ActualRenderedContractTests(unittest.TestCase):
+         self.assertIn(
+             "Compatible Sleeper actual results are not prepared", response.text
+         )
+-        self.assertNotIn("18.00 fantasy points per score observation", response.text)
++        self.assertNotIn("18.00 fantasy points per recorded score", response.text)
+ 
+ 
+ class RetainedScopeControls(unittest.TestCase):
+@@ -642,7 +642,7 @@ class LegacyConsumerRestorationTests(unittest.TestCase):
+         )
+         self.assertEqual(f.api()["windows"][3]["fantasy_points"], 18)
+         self.assertIn(
+-            "18.00 fantasy points per score observation",
++            "18.00 fantasy points per recorded score",
+             f.f.client.get("/players/1?front_office=4").text,
+         )
+ 
+diff --git a/tests/test_trade_calculator_browser.py b/tests/test_trade_calculator_browser.py
+index f1b1395f..b372f926 100644
+--- a/tests/test_trade_calculator_browser.py
++++ b/tests/test_trade_calculator_browser.py
+@@ -130,6 +130,10 @@ class CalculatorBrowserTests(unittest.TestCase):
+                 self.fixture.ready(page, '/trades/calculator?front_office=1')
+                 page.select_option('#trade-partner', '2')
+                 self.assertEqual(page.locator('#trade-board + .tw-calculator').count(), 1)
++                empty = page.locator('#trade-balance').inner_text()
++                self.assertIn('Add players or picks to both sides to compare.', empty)
++                self.assertNotIn('Unavailable', empty)
++                self.assertNotIn('missing', empty.lower())
+                 picker = page.locator('#trade-sent-board')
+                 self.assertEqual(picker.locator('[data-picker-group]').all_text_contents(), ['WR', 'Draft picks'])
+                 self.assertEqual(picker.locator('button[data-asset-id]').evaluate_all(
+@@ -139,7 +143,17 @@ class CalculatorBrowserTests(unittest.TestCase):
+                     page.locator(f'[data-add-side="{side}"]').click()
+                     self.assertEqual(page.locator(f'#trade-{side}-board input').evaluate('e=>e===document.activeElement'), True)
+                     page.locator(f'#trade-{side}-board button[data-asset-id="{asset}"]').click()
++                    if side == 'sent':
++                        one_side = page.locator('#trade-balance').inner_text()
++                        self.assertIn('You send: ' + ('Custom 800 · ' if mode == 'custom' else '') + 'Market 400', one_side)
++                        self.assertNotIn('missing', one_side.lower())
++                        self.assertNotIn('Unavailable', one_side)
++                        self.assertIn('Choose assets to receive', page.locator('#calculator-verdict').inner_text())
++                        self.assertEqual(page.locator('#trade-balance .tw-valuation-gauge').count(), 0)
+                 self.assertEqual(page.locator('.tw-calculator + #trade-board').count(), 1)
++                if mode == 'custom':
++                    self.assertIn('Custom 800 · Market 400', page.locator('#calculator-sent').inner_text())
++                    self.assertIn('Custom 200 · Market 600', page.locator('#calculator-received').inner_text())
+                 gauge = page.locator('#trade-balance > .tw-valuation-gauge')
+                 difference = '−600 Custom points' if mode == 'custom' else '+200 Market points'
+                 self.assertEqual(gauge.get_attribute('data-balance'), expected)
+@@ -155,6 +169,7 @@ class CalculatorBrowserTests(unittest.TestCase):
+                 result = page.locator('#trade-result')
+                 result.locator('.tw-projected-points > summary').wait_for()
+                 self.assertIn('REJECT', result.inner_text())
++                self.assertTrue(page.locator('#trade-draft-decision').evaluate('e=>e.hidden'))
+                 if width == 320:
+                     packages = result.locator('.tw-review-packages > section')
+                     sent, received = (packages.nth(index).bounding_box() for index in range(2))
+diff --git a/tests/test_trade_p2_browser.py b/tests/test_trade_p2_browser.py
+index 5790e9dc..39a48ba9 100644
+--- a/tests/test_trade_p2_browser.py
++++ b/tests/test_trade_p2_browser.py
+@@ -290,7 +290,8 @@ class TradeP2BrowserTests(unittest.TestCase):
+             player = page.locator('#trade-sent-chips button[data-asset-id="a"]')
+             pick = page.locator('#trade-sent-chips button[data-asset-id="2028-R1-3"]')
+             self.assertGreaterEqual(player.locator("b").bounding_box()["width"], 100)
+-            self.assertIn("Unavailable", player.inner_text())
++            self.assertIn("Market price missing", player.inner_text())
++            self.assertNotIn("Market 0", player.inner_text())
+             self.assertIn("2028", pick.inner_text())
+             self.assertIn("Round 1", pick.inner_text())
+             self.assertIn("Original", pick.inner_text())
+diff --git a/tests/test_upcoming_bye_moves.py b/tests/test_upcoming_bye_moves.py
+index e97818c8..9c6c994f 100644
+--- a/tests/test_upcoming_bye_moves.py
++++ b/tests/test_upcoming_bye_moves.py
+@@ -175,14 +175,21 @@ class UpcomingByeMovesTests(unittest.TestCase):
+             row = self._render_week(page)
+             self.assertIn('Example W 1\nOn bye', row.inner_text())
+             current = profile['upcoming_byes']['1']
++            profile['upcoming_byes']['1'] = dict(current, weeks=[])
++            page.reload()
++            self.assertIn('No upcoming weeks were included', page.locator('#upcoming-byes').inner_text())
+             profile['upcoming_byes']['1'] = current['weeks']
+             page.reload()
+             self.assertIn('coverage is unavailable', page.locator('#upcoming-byes').inner_text())
++            self.assertIn('matches your current starters', page.locator('#upcoming-byes').inner_text())
++            self.assertNotIn('No upcoming weeks', page.locator('#upcoming-byes').inner_text())
+             profile['upcoming_byes']['1'] = current
+             by_id = {p['id']: p for p in data['teams'][0]['players']}
+             by_id['1-w']['starter_index'], by_id['1-s']['starter_index'] = 3, 2
+             page.reload()
+             self.assertIn('coverage is unavailable', page.locator('#upcoming-byes').inner_text())
++            self.assertIn('matches your current starters', page.locator('#upcoming-byes').inner_text())
++            self.assertNotIn('No upcoming weeks', page.locator('#upcoming-byes').inner_text())
+             install_schedule(service, data, now, byes={'1-w'})
+             row = self._render_week(page)
+             self.assertIn('Example W 1\nOn bye', row.inner_text())

@@ -1,0 +1,1652 @@
+{
+  "POST /account/franchise-goal": {
+    "file": "routes/accounts.py",
+    "handler": "save_franchise_goal",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /account": {
+    "file": "routes/accounts.py",
+    "handler": "account_home",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /account/sign-in": {
+    "file": "routes/accounts.py",
+    "handler": "sign_in_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "POST /account/sign-in": {
+    "file": "routes/accounts.py",
+    "handler": "sign_in",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /account/create": {
+    "file": "routes/accounts.py",
+    "handler": "create_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "POST /account/create": {
+    "file": "routes/accounts.py",
+    "handler": "create_account",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /account/recover": {
+    "file": "routes/accounts.py",
+    "handler": "recover_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "POST /account/recover": {
+    "file": "routes/accounts.py",
+    "handler": "recover_account",
+    "response": "Response",
+    "screen": true
+  },
+  "POST /account/logout": {
+    "file": "routes/accounts.py",
+    "handler": "logout",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /account/sleeper": {
+    "file": "routes/accounts.py",
+    "handler": "sleeper_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "POST /account/sleeper": {
+    "file": "routes/accounts.py",
+    "handler": "link_sleeper",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /account/leagues": {
+    "file": "routes/accounts.py",
+    "handler": "leagues_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "POST /account/leagues/import": {
+    "file": "routes/accounts.py",
+    "handler": "import_league",
+    "response": "Response",
+    "screen": true
+  },
+  "POST /account/leagues/{league_id}": {
+    "file": "routes/accounts.py",
+    "handler": "add_league",
+    "response": "Response",
+    "screen": true
+  },
+  "POST /account/leagues/{league_id}/activate": {
+    "file": "routes/accounts.py",
+    "handler": "activate_league",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /api/account": {
+    "file": "routes/accounts.py",
+    "handler": "account_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/account/health": {
+    "file": "routes/accounts.py",
+    "handler": "account_health_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/account/leagues": {
+    "file": "routes/accounts.py",
+    "handler": "account_leagues_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/account/active-league": {
+    "file": "routes/accounts.py",
+    "handler": "active_league_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/account/active-league": {
+    "file": "routes/accounts.py",
+    "handler": "set_active_league_api",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /health": {
+    "file": "routes/projections.py",
+    "handler": "health",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /health/live": {
+    "file": "routes/api.py",
+    "handler": "health_live",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /health/ready": {
+    "file": "routes/api.py",
+    "handler": "health_ready",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/status": {
+    "file": "routes/api.py",
+    "handler": "api_status",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/platform/health": {
+    "file": "routes/api.py",
+    "handler": "platform_health",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/data/providers": {
+    "file": "routes/api.py",
+    "handler": "data_providers",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/data/health": {
+    "file": "routes/api.py",
+    "handler": "data_health",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/data/history/{category}/{key}": {
+    "file": "routes/api.py",
+    "handler": "data_history",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/data/trend/{category}/{key}": {
+    "file": "routes/api.py",
+    "handler": "data_trend",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/data/consensus/{category}/{key}": {
+    "file": "routes/api.py",
+    "handler": "data_consensus",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/data/{category}/{key}": {
+    "file": "routes/api.py",
+    "handler": "unified_data",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/data/refresh/{category}": {
+    "file": "routes/api.py",
+    "handler": "refresh_data",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/intelligence": {
+    "file": "routes/api.py",
+    "handler": "unified_intelligence",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/league": {
+    "file": "routes/api.py",
+    "handler": "api_league",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/players": {
+    "file": "routes/api.py",
+    "handler": "api_players",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/players/{player_id}/intelligence": {
+    "file": "routes/api.py",
+    "handler": "api_player_intelligence",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /sync": {
+    "file": "routes/api.py",
+    "handler": "manual_sync",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /projections/current": {
+    "file": "routes/audit.py",
+    "handler": "projections_current",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /projections/current.csv": {
+    "file": "routes/audit.py",
+    "handler": "projections_current_csv",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /api/crawl": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_index",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/snapshot": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_snapshot",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/teams": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_teams",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/front-offices": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_front_offices",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/trades": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_trades",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/transactions": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_transactions",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/matchups": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_matchups",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/picks": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_picks",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/standings": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_standings",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/seasons": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_seasons",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/matchups": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_matchups",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/standings": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_standings",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/playoffs": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_playoffs",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/transactions": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_transactions",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/trades": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_trades",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/drafts": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_drafts",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/players": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_players",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_history",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/weekly": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_weekly",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/usage": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_usage",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/values": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_values",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/teams": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_team_history",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/import-status": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_import_status",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/completeness": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_import_completeness",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/providers": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_history_providers",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/stats": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_stats",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/fantasy": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_fantasy",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/availability": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_availability",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/aggregates": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_aggregates",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/signals": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_signals",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/player/{player_id}/data-quality": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_player_data_quality",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/crawl/history/data-quality": {
+    "file": "routes/crawl.py",
+    "handler": "crawl_data_quality",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /robots.txt": {
+    "file": "routes/crawl.py",
+    "handler": "robots",
+    "response": "PlainTextResponse",
+    "screen": true
+  },
+  "GET /sitemap.xml": {
+    "file": "routes/crawl.py",
+    "handler": "sitemap",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /picks": {
+    "file": "routes/draft.py",
+    "handler": "picks_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /api/fois": {
+    "file": "routes/fois.py",
+    "handler": "root",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/status": {
+    "file": "routes/fois.py",
+    "handler": "status",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/model": {
+    "file": "routes/fois.py",
+    "handler": "model",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "POST /api/fois/leagues/{league_id}/calculate": {
+    "file": "routes/fois.py",
+    "handler": "calculate",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}": {
+    "file": "routes/fois.py",
+    "handler": "league",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/rankings": {
+    "file": "routes/fois.py",
+    "handler": "rankings",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms": {
+    "file": "routes/fois.py",
+    "handler": "gms",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}": {
+    "file": "routes/fois.py",
+    "handler": "gm",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/timeline": {
+    "file": "routes/fois.py",
+    "handler": "timeline",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/health": {
+    "file": "routes/fois.py",
+    "handler": "league_health",
+    "response": "dict[str, Any]",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/results": {
+    "file": "routes/fois.py",
+    "handler": "results",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/trading": {
+    "file": "routes/fois.py",
+    "handler": "trading",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/roster-construction": {
+    "file": "routes/fois.py",
+    "handler": "roster",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/drafting": {
+    "file": "routes/fois.py",
+    "handler": "drafting",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/evidence": {
+    "file": "routes/fois.py",
+    "handler": "evidence",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/gms/{gm_id}/resume": {
+    "file": "routes/fois.py",
+    "handler": "resume",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/franchises/{franchise_id}/history": {
+    "file": "routes/fois.py",
+    "handler": "franchise_history",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/compare": {
+    "file": "routes/fois.py",
+    "handler": "compare",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/franchises/{franchise_id}": {
+    "file": "routes/fois.py",
+    "handler": "franchise",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/franchises/{franchise_id}/categories": {
+    "file": "routes/fois.py",
+    "handler": "categories",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/franchises/{franchise_id}/metrics": {
+    "file": "routes/fois.py",
+    "handler": "metrics",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/franchises/{franchise_id}/results": {
+    "file": "routes/fois.py",
+    "handler": "legacy_results",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/fois/leagues/{league_id}/completeness": {
+    "file": "routes/fois.py",
+    "handler": "completeness",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /fois": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_fois",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /fois/gms/{gm_id}": {
+    "file": "routes/fois.py",
+    "handler": "gm_profile_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /static/css/franchise-planning.css": {
+    "file": "routes/front_offices.py",
+    "handler": "planning_styles",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /front-offices": {
+    "file": "routes/front_offices.py",
+    "handler": "front_offices_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /front-offices/planning": {
+    "file": "routes/front_offices.py",
+    "handler": "planning",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /api/front-offices": {
+    "file": "routes/front_offices.py",
+    "handler": "front_offices_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /static/js/history-production.js": {
+    "file": "routes/historical_assets.py",
+    "handler": "production_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /api/history/assets": {
+    "file": "routes/historical_assets.py",
+    "handler": "asset_directory",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/assets/{asset_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "asset_identity",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/assets/{asset_id}/events": {
+    "file": "routes/historical_assets.py",
+    "handler": "asset_events",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/assets/{asset_id}/ownership": {
+    "file": "routes/historical_assets.py",
+    "handler": "ownership_intervals",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/players/{player_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "player_history",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/players/{player_id}/seasons": {
+    "file": "routes/historical_assets.py",
+    "handler": "player_seasons",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/players/{player_id}/transactions": {
+    "file": "routes/historical_assets.py",
+    "handler": "player_transactions",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/players/{player_id}/trades": {
+    "file": "routes/historical_assets.py",
+    "handler": "player_trades",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/picks/{pick_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "pick_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/picks/{pick_id}/history": {
+    "file": "routes/historical_assets.py",
+    "handler": "pick_history_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /picks/{pick_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "pick_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /api/trades/history/{transaction_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "historical_trade_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/trades/coverage": {
+    "file": "routes/historical_assets.py",
+    "handler": "historical_trade_coverage",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /trades/history/{transaction_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "historical_trade_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /trades/history/{transaction_id}/production": {
+    "file": "routes/historical_assets.py",
+    "handler": "historical_trade_production",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /api/history/transactions": {
+    "file": "routes/historical_assets.py",
+    "handler": "historical_transactions",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/franchises/{roster_id}": {
+    "file": "routes/historical_assets.py",
+    "handler": "franchise_history",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/history/coverage": {
+    "file": "routes/historical_assets.py",
+    "handler": "historical_coverage",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/search": {
+    "file": "routes/historical_assets.py",
+    "handler": "unified_search",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /search": {
+    "file": "routes/historical_assets.py",
+    "handler": "search_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /history": {
+    "file": "routes/history.py",
+    "handler": "league_history_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /api/history/seasons": {
+    "file": "routes/history.py",
+    "handler": "history_season_index",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}": {
+    "file": "routes/history.py",
+    "handler": "history_season_api",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}/standings": {
+    "file": "routes/history.py",
+    "handler": "history_season_standings",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}/playoffs": {
+    "file": "routes/history.py",
+    "handler": "history_season_playoffs",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}/weeks": {
+    "file": "routes/history.py",
+    "handler": "history_season_weeks",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}/transactions": {
+    "file": "routes/history.py",
+    "handler": "history_season_transactions",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}/draft": {
+    "file": "routes/history.py",
+    "handler": "history_season_draft",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /api/history/seasons/{season}/leaders": {
+    "file": "routes/history.py",
+    "handler": "history_season_leaders",
+    "response": "dict",
+    "screen": false
+  },
+  "GET /history/{season:int}": {
+    "file": "routes/history.py",
+    "handler": "history_season_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /history/player/{player_id}": {
+    "file": "routes/history.py",
+    "handler": "player_history_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /history/team/{franchise_id:path}": {
+    "file": "routes/history.py",
+    "handler": "team_history_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /static/css/league_hub.css": {
+    "file": "routes/home.py",
+    "handler": "league_styles",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /": {
+    "file": "routes/home.py",
+    "handler": "home",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /league": {
+    "file": "routes/home.py",
+    "handler": "league",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /commissioner": {
+    "file": "routes/hq.py",
+    "handler": "commissioner_home",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET ": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_index",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /pages": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_pages",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live": {
+    "file": "routes/inspect.py",
+    "handler": "live_root",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/health": {
+    "file": "routes/inspect.py",
+    "handler": "live_health",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/surfaces": {
+    "file": "routes/inspect.py",
+    "handler": "live_surfaces",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/surfaces/{surface_id}": {
+    "file": "routes/inspect.py",
+    "handler": "live_surface",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/teams": {
+    "file": "routes/inspect.py",
+    "handler": "live_teams",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/matchups": {
+    "file": "routes/inspect.py",
+    "handler": "live_matchups",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/matchups/{matchup_id}": {
+    "file": "routes/inspect.py",
+    "handler": "live_matchup",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/players": {
+    "file": "routes/inspect.py",
+    "handler": "live_players",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/picks": {
+    "file": "routes/inspect.py",
+    "handler": "live_picks",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/seasons": {
+    "file": "routes/inspect.py",
+    "handler": "live_seasons",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/apis": {
+    "file": "routes/inspect.py",
+    "handler": "live_apis",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /live/search": {
+    "file": "routes/inspect.py",
+    "handler": "live_search",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /pages/{page_id}": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_page",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /team/{roster_id}": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_team",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /player/{player_id}": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_player",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /front-office/{roster_id}": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_front_office",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /trades": {
+    "file": "routes/trades.py",
+    "handler": "trades_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /valuation": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_valuation",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /market": {
+    "file": "routes/inspect.py",
+    "handler": "inspect_market",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /brain": {
+    "file": "routes/valuation.py",
+    "handler": "brain_dashboard",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /site-map": {
+    "file": "routes/inspect.py",
+    "handler": "inspection_site_map",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /schema": {
+    "file": "routes/inspect.py",
+    "handler": "inspection_schema",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /market/health": {
+    "file": "routes/intelligence_memory.py",
+    "handler": "market_health",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "GET /market/observations": {
+    "file": "routes/intelligence_memory.py",
+    "handler": "market_observations",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "GET /market/assets/{asset_id:path}/timeline": {
+    "file": "routes/intelligence_memory.py",
+    "handler": "market_timeline",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "POST /leagues/{league_id}/discover": {
+    "file": "routes/intelligence_memory.py",
+    "handler": "discover",
+    "response": "JSONResponse",
+    "screen": true
+  },
+  "POST /leagues/{league_id}/seasons/{season}/cache": {
+    "file": "routes/intelligence_memory.py",
+    "handler": "cache_season",
+    "response": "JSONResponse",
+    "screen": true
+  },
+  "GET /runtime": {
+    "file": "routes/league_runtime.py",
+    "handler": "runtime_health",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "GET /resources": {
+    "file": "routes/league_runtime.py",
+    "handler": "resources",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "POST /resources/measure": {
+    "file": "routes/league_runtime.py",
+    "handler": "measure_resources",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "GET /{league_id}/runtime": {
+    "file": "routes/league_runtime.py",
+    "handler": "league_health",
+    "response": "JSONResponse",
+    "screen": true
+  },
+  "POST /{league_id}/runtime": {
+    "file": "routes/league_runtime.py",
+    "handler": "hydrate_league",
+    "response": "JSONResponse",
+    "screen": true
+  },
+  "GET /static/css/market_directory.css": {
+    "file": "routes/market.py",
+    "handler": "directory_stylesheet",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/market": {
+    "file": "routes/market.py",
+    "handler": "market_index",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/market/health": {
+    "file": "routes/market.py",
+    "handler": "market_health",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/market/assets": {
+    "file": "routes/market.py",
+    "handler": "market_assets",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/market/assets/{asset_id:path}": {
+    "file": "routes/market.py",
+    "handler": "market_asset",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/market/search": {
+    "file": "routes/market.py",
+    "handler": "market_search",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/market/trending": {
+    "file": "routes/market.py",
+    "handler": "market_trending",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /static/js/market_preparation.js": {
+    "file": "routes/market_preparation.py",
+    "handler": "script",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/account/market-preparation": {
+    "file": "routes/market_preparation.py",
+    "handler": "status",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /static/lineup-review.js": {
+    "file": "routes/matchups.py",
+    "handler": "lineup_review_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /static/css/matchups.css": {
+    "file": "routes/matchups.py",
+    "handler": "matchup_styles",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /matchups": {
+    "file": "routes/matchups.py",
+    "handler": "matchups_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /matchups/{matchup_id}": {
+    "file": "routes/matchups.py",
+    "handler": "matchup_detail_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /static/js/contextual_navigation.js": {
+    "file": "routes/navigation.py",
+    "handler": "script",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /static/css/contextual_navigation.css": {
+    "file": "routes/navigation.py",
+    "handler": "stylesheet",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/account/navigation-context": {
+    "file": "routes/navigation.py",
+    "handler": "context",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /{operation}": {
+    "file": "routes/operations_inspect.py",
+    "handler": "inspect",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /static/js/personal_rankings.js": {
+    "file": "routes/personal_rankings.py",
+    "handler": "script",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /static/css/personal_rankings.css": {
+    "file": "routes/personal_rankings.py",
+    "handler": "stylesheet",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /account/my-dtos": {
+    "file": "routes/personal_rankings.py",
+    "handler": "editor",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /api/my-dtos": {
+    "file": "routes/personal_rankings.py",
+    "handler": "state",
+    "response": "see router",
+    "screen": false
+  },
+  "POST /api/my-dtos": {
+    "file": "routes/personal_rankings.py",
+    "handler": "command",
+    "response": "see router",
+    "screen": false
+  },
+  "GET PATH": {
+    "file": "routes/player_opportunities.py",
+    "handler": "opportunities",
+    "response": "see router",
+    "screen": true
+  },
+  "POST PATH + '/watch": {
+    "file": "routes/player_opportunities.py",
+    "handler": "watch_change",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /providers": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_providers",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /accuracy": {
+    "file": "routes/projections.py",
+    "handler": "accuracy",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "GET /players/{player_id}": {
+    "file": "routes/transactions.py",
+    "handler": "player_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /weeks/{week}": {
+    "file": "routes/projections.py",
+    "handler": "week",
+    "response": "dict[str, Any]",
+    "screen": true
+  },
+  "GET /welcome": {
+    "file": "routes/public_entry.py",
+    "handler": "welcome",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET ui.PATH": {
+    "file": "routes/scenarios.py",
+    "handler": "open_planner",
+    "response": "see router",
+    "screen": true
+  },
+  "POST ui.PATH": {
+    "file": "routes/scenarios.py",
+    "handler": "change_plan",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /settings": {
+    "file": "routes/settings.py",
+    "handler": "settings_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /static/js/my-team-sections.js": {
+    "file": "routes/teams.py",
+    "handler": "my_team_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /static/css/my-team.css": {
+    "file": "routes/teams.py",
+    "handler": "my_team_styles",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /teams": {
+    "file": "routes/teams.py",
+    "handler": "teams_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /teams/{roster_id}/playoff-lineup": {
+    "file": "routes/teams.py",
+    "handler": "team_playoff_lineup",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /teams/{roster_id}": {
+    "file": "routes/teams.py",
+    "handler": "team_detail_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /front-offices/shortlist": {
+    "file": "routes/trade_shortlist.py",
+    "handler": "shortlist_page",
+    "response": "see router",
+    "screen": true
+  },
+  "POST /api/trade-shortlist": {
+    "file": "routes/trade_shortlist.py",
+    "handler": "save_offer",
+    "response": "see router",
+    "screen": false
+  },
+  "GET /api/trade-shortlist/{offer_id}": {
+    "file": "routes/trade_shortlist.py",
+    "handler": "read_offer",
+    "response": "see router",
+    "screen": false
+  },
+  "POST /front-offices/shortlist/remove": {
+    "file": "routes/trade_shortlist.py",
+    "handler": "remove_offer",
+    "response": "see router",
+    "screen": true
+  },
+  "GET /static/js/strategy_session.js": {
+    "file": "routes/trades.py",
+    "handler": "strategy_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /static/js/trade_workspace.js": {
+    "file": "routes/trades.py",
+    "handler": "workspace_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /static/js/trade_comparison.js": {
+    "file": "routes/trades.py",
+    "handler": "comparison_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /static/css/trade_workspace.css": {
+    "file": "routes/trades.py",
+    "handler": "workspace_styles",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /static/js/home-opportunities.js": {
+    "file": "routes/trades.py",
+    "handler": "opportunity_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /api/trades/home-opportunities": {
+    "file": "routes/trades.py",
+    "handler": "home_opportunities",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /trades/create": {
+    "file": "routes/trades.py",
+    "handler": "create_trade_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /trades/calculator": {
+    "file": "routes/trades.py",
+    "handler": "calculator_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /trades/trade-for": {
+    "file": "routes/trades.py",
+    "handler": "trade_for_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /trades/shop": {
+    "file": "routes/trades.py",
+    "handler": "shop_asset_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /trades/recommended": {
+    "file": "routes/trades.py",
+    "handler": "recommended_trades_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /api/trades": {
+    "file": "routes/trades.py",
+    "handler": "trades_api",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/trades/workspace": {
+    "file": "routes/trades.py",
+    "handler": "trade_workspace",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/calculate": {
+    "file": "routes/trades.py",
+    "handler": "calculate_trade",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/balance": {
+    "file": "routes/trades.py",
+    "handler": "balance_trade",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/evaluate": {
+    "file": "routes/trades.py",
+    "handler": "evaluate_trade",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/generate": {
+    "file": "routes/trades.py",
+    "handler": "generate_trades",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/assist": {
+    "file": "routes/trades.py",
+    "handler": "assist_trade",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/alternatives": {
+    "file": "routes/trades.py",
+    "handler": "trade_alternatives",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /api/trades/assets": {
+    "file": "routes/trades.py",
+    "handler": "trade_assets",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "POST /api/trades/compare": {
+    "file": "routes/trades.py",
+    "handler": "compare_trades",
+    "response": "JSONResponse",
+    "screen": false
+  },
+  "GET /static/js/player-projections.js": {
+    "file": "routes/transactions.py",
+    "handler": "player_projection_script",
+    "response": "Response",
+    "screen": false
+  },
+  "GET /transactions": {
+    "file": "routes/transactions.py",
+    "handler": "transactions_page",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "POST /transactions/refresh": {
+    "file": "routes/transactions.py",
+    "handler": "transactions_refresh",
+    "response": "RedirectResponse",
+    "screen": true
+  },
+  "GET /players/{player_id}/projections": {
+    "file": "routes/transactions.py",
+    "handler": "player_week_projection",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /status": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_status",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /normalization-inputs": {
+    "file": "routes/valuation.py",
+    "handler": "normalization_inputs",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /api/brain": {
+    "file": "routes/valuation.py",
+    "handler": "brain_index",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/brain/health": {
+    "file": "routes/valuation.py",
+    "handler": "brain_health",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/brain/migration": {
+    "file": "routes/valuation.py",
+    "handler": "brain_migration",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/brain/assets/{asset_id:path}": {
+    "file": "routes/valuation.py",
+    "handler": "brain_asset",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /api/brain/timeline/{asset_id:path}": {
+    "file": "routes/valuation.py",
+    "handler": "brain_timeline",
+    "response": "Any",
+    "screen": false
+  },
+  "GET /evidence": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_evidence",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /evidence/{asset_id:path}": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_asset_evidence",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /confidence": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_confidence",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /coverage": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_coverage",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /agreement": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_agreement",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /explanation": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_explanation",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /timeline": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_timeline",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /diagnostics": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_diagnostics",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /providers/{provider_id}/status": {
+    "file": "routes/valuation.py",
+    "handler": "provider_status",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /providers/{provider_id}/coverage": {
+    "file": "routes/valuation.py",
+    "handler": "provider_coverage",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /providers/{provider_id}/reliability": {
+    "file": "routes/valuation.py",
+    "handler": "provider_reliability",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /providers/{provider_id}/history": {
+    "file": "routes/valuation.py",
+    "handler": "provider_history",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /providers/{provider_id}": {
+    "file": "routes/valuation.py",
+    "handler": "provider_detail",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /provider-consensus": {
+    "file": "routes/valuation.py",
+    "handler": "provider_consensus",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /provider-agreement": {
+    "file": "routes/valuation.py",
+    "handler": "provider_agreement",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /observed-market": {
+    "file": "routes/valuation.py",
+    "handler": "observed_market",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /league-market": {
+    "file": "routes/valuation.py",
+    "handler": "league_market",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /calibration": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_calibration",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /calibration/categories": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_calibration_categories",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /calibration/recommendations": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_calibration_recommendations",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /calibration/history": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_calibration_history",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /assets": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_assets",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /export.json": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_json_export",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /export.csv": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_csv_export",
+    "response": "Response",
+    "screen": true
+  },
+  "GET /assets/{asset_id:path}": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_asset",
+    "response": "Any",
+    "screen": true
+  },
+  "GET /valuation/calibration": {
+    "file": "routes/valuation.py",
+    "handler": "valuation_calibration_dashboard",
+    "response": "HTMLResponse",
+    "screen": true
+  },
+  "GET /reports/weekly": {
+    "file": "routes/weekly_report.py",
+    "handler": "report_page",
+    "response": "see router",
+    "screen": true
+  }
+}
