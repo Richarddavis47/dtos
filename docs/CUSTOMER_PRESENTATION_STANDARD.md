@@ -37,3 +37,7 @@ Simple on the surface. Detailed when requested. Zero intelligence loss.
 - Use the current league membership for navigation and retain historical identity for past events. A manager name alone cannot establish a franchise name. Group transaction components only by verified transaction ID.
 - Count repeated slots and show their original order on request. Use familiar football labels and confirmed Sleeper meanings. Keep numbers, signs and units together. Spell out what a coverage score measures.
 - Compare the same facts before and after a copy change. Exercise customer HTML through the router, inspect rendered pixels, and check focus, expansion and return navigation. Include a short 320px screen, 390px, a larger phone and desktop. Keep internal keys in APIs, logs and test fixtures.
+
+### Historical reports
+
+Lead with what happened, the effect on this franchise and one useful next step. Show period, sample size, current trade restrictions and material gaps beside the conclusion. Separate recorded results from legal alternatives, pregame expectations and hindsight. A season owner can differ from the person who made a decision. Keep transaction links and calculations available in details. See [Sleeper history](SLEEPER_HISTORY.md).

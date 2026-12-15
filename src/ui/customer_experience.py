@@ -67,3 +67,8 @@ def plain_reason(value: object) -> str:
     ):
         text = text.replace(before, after)
     return text
+
+
+def counted(number: int, singular: str) -> str:
+    """Format a count for a regular noun supplied by the view."""
+    return f"{number} {singular}" + ("" if number == 1 else "s")

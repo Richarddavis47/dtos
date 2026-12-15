@@ -2,6 +2,7 @@
 
 from collections import Counter
 from html import escape
+from src.ui.customer_experience import counted
 from urllib.parse import quote, urlencode
 
 from services import franchise_planning as planning, season_review
@@ -187,7 +188,7 @@ def peer_line(report):
     peer = report["peer_record"]
     if not peer["weeks"]:
         return "All-play needs at least one week with every franchise score."
-    return f"All-play {peer['wins']}–{peer['losses']}–{peer['ties']} over {len(peer['weeks'])} weeks against every other team."
+    return f"All-play {peer['wins']}–{peer['losses']}–{peer['ties']} over {counted(len(peer['weeks']), 'week')} against every other team."
 
 
 def efficiency(actual, maximum):
@@ -205,7 +206,7 @@ def efficiency_panel(ctx, report):
             "<p>Scoring starters are selected automatically. Use the weekly scoring and all-play results to review roster strength. Bench points are not manual lineup decisions.</p>",
         )
     rows = report["opportunities"]
-    body = f"<p>{len(rows)} of {len(report['expected_weeks'])} completed weeks support a lineup comparison.</p>"
+    body = f"<p>Lineup comparison · {len(rows)} of {counted(len(report['expected_weeks']), 'completed week')}.</p>"
     if not report["expected_weeks"]:
         body = "<p>Weekly comparisons need verified completed regular-season weeks.</p>"
     elif report["missing"]:
@@ -276,21 +277,22 @@ def coaching(data, ctx, query):
 
     rid = ctx["rid"]
     scores = season_review.season_performance(data, rid)
-    weeks = scores["expected_weeks"]
+    playoffs = dict(scores.get("postseason", []))
+    weeks = scores["expected_weeks"] + list(playoffs)
     if not weeks:
         return card("No completed regular-season report yet",
                     "<p>" + e(scores["reason"] or "Waiting for Sleeper to confirm a week.") + "</p>"
                     + link("/matchups", "Check current matchup"))
     selected = query.get("week", str(max(weeks)))
     week = next((w for w in weeks if str(w) == selected), None)
-    options = "".join(f'<option value="{w}" {"selected" if w == week else ""}>Week {w}</option>'
+    options = "".join(f'<option value="{w}" {"selected" if w == week else ""}>{("Playoff " if w in playoffs else "")}Week {w}</option>'
                       for w in reversed(weeks))
     choose = (f'<form class="fp-filter" method="get" action="{PATH}">'
               '<input type="hidden" name="view" value="coaching">'
               f'<label>Completed week<select name="week">{options}</select></label>'
               '<button class="ds-action" type="submit">Show report</button></form>')
     if week is None:
-        return choose + card("Choose a completed week", "Only this season’s completed regular-season weeks are listed.")
+        return choose + card("Choose a completed week", "Select a completed regular-season week or a confirmed playoff matchup.")
     report = season_review.review(data, rid, only_week=week)
     row = next((r for r in report["weekly"] if r["week"] == week), None)
     if not row:
@@ -304,6 +306,11 @@ def coaching(data, ctx, query):
         title += " · " + ("Win" if actual > against else "Loss" if actual < against else "Tie")
         title += f" vs {team_name(ctx, row['opponent'])} ({against:.2f})"
     body = ""
+    if report.get("playoff_week"):
+        title = f"Playoff Week {week} · {actual:.2f} points"
+        if against is not None:
+            title += f" vs {team_name(ctx, row['opponent'])} ({against:.2f})"
+        body += "<p>Weekly score only. Check the bracket for the round result.</p>"
     if row["retained"]:
         body += "<p>Last saved Sleeper result. The latest update was incomplete.</p>"
     if row["adjusted"]:
@@ -322,6 +329,8 @@ def coaching(data, ctx, query):
         body += f"<p><b>Hindsight only</b> · Best verified lineup {o['maximum']:.2f} · {o['gain']:+.2f} points.</p>"
         if o["flip"]:
             body += "<p>This lineup would have scored more than the opponent’s recorded total. The official result stands.</p>"
+        elif against is not None and actual < against == o["maximum"] and not row["adjusted"] and abs(actual - o["actual"]) <= 0.011:
+            body += "<p>The alternative would have tied the weekly score. The official result stands.</p>"
         if o["moves"]:
             body += "<ul>" + "".join(f"<li>{e(lineup_slot_label(slot))} · {e(old)} → {e(new)}</li>"
                                       for slot,old,new in o["moves"]) + "</ul>"
@@ -340,6 +349,27 @@ def coaching(data, ctx, query):
         body += "".join(f"<p>{e(reason)}</p>" for reason,missing in report["gaps_by_reason"].items() if week in missing)
         body += details("Why the bench comparison needs more",
                         "DTOS needs the eligible roster and reserve assignments from before kickoff. A later lineup cannot establish who was available then.")
+    if row.get("partial"):
+        gain, slot, old, new = row["partial"]
+        body += (f"<p><b>Hindsight only</b> · {e(lineup_slot_label(slot))} · {e(season_review.label(data, new))} "
+                 f"in place of {e(season_review.label(data, old))} adds {gain:.2f} starter points. "
+                 "This one verified switch does not establish the maximum.</p>")
+        if (against is not None and actual <= against and not row["adjusted"] and row["submitted"] is not None
+                and abs(actual - row["submitted"]) <= 0.011 and round(actual + gain, 2) >= against):
+            body += "<p>This would have " + ("tied" if round(actual + gain, 2) == against else "beaten") + " the other weekly score.</p>"
+    listed = row.get("listed")
+    if listed:
+        def lines(group):
+            return "<ul>" + "".join(
+                "<li>Empty slot</li>" if pid is None else
+                f"<li>{e(season_review.label(data, pid))} · {n(points, 'Score missing')}"
+                + (" · conflicting rosters" if pid in listed["conflicts"] else "") + "</li>"
+                for pid, points in group) + "</ul>"
+        bench = listed["reserves"]
+        body += details(f"Weekly players · {len(bench)} outside the starting lineup",
+                        "<b>Scoring lineup</b>" + lines(listed["starters"])
+                        + "<p>Other players listed by Sleeper can include reserves or taxi players. A score alone cannot establish a legal swap.</p>"
+                        + lines(bench))
     peers = []
     for slot,(score,avg,count) in row["by_slot"].items():
         gap = f" · {score-avg:+.2f} vs the average of {count} other " + ("team" if count==1 else "teams") if avg is not None else ""
@@ -385,7 +415,7 @@ def season(data, ctx, query):
         return links + card(
             f"{season} · {team.get('team_name') or 'Franchise history'}",
             summary(team, team.get("rank"), old)
-            + f"<p>{len(old['weeks'])} regular-season scores. This franchise may have changed managers. Bench eligibility verified for {len(old['alternatives'])} weeks. Other weeks need a matching roster saved before kickoff.</p>"
+            + f"<p>{counted(len(old['weeks']), 'regular-season score')}. This franchise may have changed managers. Bench eligibility verified for {counted(len(old['alternatives']), 'week')}. Other weeks need a matching roster saved before kickoff.</p>"
             + "".join(f"<p>Week {a['week']} · {n(a['actual'])} submitted · {n(a['maximum'])} possible in hindsight</p>" for a in old["alternatives"])
             + (
                 f"<p>Playoff finish · {e(team['postseason_finish'])}</p>"
@@ -393,16 +423,29 @@ def season(data, ctx, query):
                 else ""
             )
             + "".join(
-                f"<p>{e(slot.replace('SUPER_FLEX', 'Superflex'))} · {n(avg)} per week over {count} weeks.</p>"
+                f"<p>{e(slot.replace('SUPER_FLEX', 'Superflex'))} · {n(avg)} per week over {counted(count, 'week')}.</p>"
                 for slot, (avg, count) in old["slots"].items()
             )
-            + link(f"/history/{season}", "See season results"),
+            + link(f"/history/{season}", "See season results")
+            + link("/history/team/" + quote(f"{ctx['league']['league_id']}:franchise:{rid}", safe="") + f"?season={season}", "Review roster moves that season"),
         )
     report = season_review.review(data, rid)
     report["official"] = season_review.season_totals(ctx, rid)
     points = summary(ctx["team"], ctx["ranks"].get(rid), report)
+    listed = [r for r in report["weekly"] if r.get("listed") and not r["listed"]["conflicts"]]
+    partial = [r for r in listed if r.get("partial")]
+    if listed:
+        points += f"<p>Weekly player lists · {len(listed)} of {counted(len(report['expected_weeks']), 'week')}. "
+        if partial:
+            points += f"Verified individual switches without a full maximum · {len(partial)}. "
+        points += "Open a week to review each player’s points.</p>"
+    if (report["opportunities"] and len(report["opportunities"]) == len(report["expected_weeks"])
+            and report["official"].get("checked")):
+        total = sum(o["maximum"] for o in report["opportunities"])
+        points += (f"<p>Verified weekly maximums total {total:.2f} · {total-report['official']['maximum']:+.2f} vs Sleeper Max PF. "
+                   "Reserve rules and scoring adjustments may differ. This gap cannot establish a coaching mistake.</p>")
     scoring = ctx["scoring"].get(rid)
-    points += f"<p>{len(report['weeks'])} of {len(report['expected_weeks'])} regular-season weeks · {peer_line(report)}</p>"
+    points += f"<p>{len(report['weeks'])} of {counted(len(report['expected_weeks']), 'regular-season week')} · {peer_line(report)}</p>"
     points += (
         f"<p>Scoring rank #{scoring} of {len(ctx['teams'])} by weekly average.</p>"
         if scoring
@@ -460,9 +503,9 @@ def season(data, ctx, query):
             report[kind].items(), key=lambda x: x[1]["matched"] - (x[1]["peer"] or 0)
         ):
             lead = row["leader"]
-            content = f"<p>{n(row['points'])} points over {row['weeks']} weeks. Weekly spread · {n(row['deviation'], 'needs two weeks')}.</p>"
+            content = f"<p>{n(row['points'])} points over {counted(row['weeks'], 'week')}. Weekly spread · {n(row['deviation'], 'needs two weeks')}.</p>"
             if row["compared"]:
-                content += f"<p>{n(row['matched'])} vs {n(row['peer'])} across {row['compared']} comparable weeks. Ahead in {row['above']}, behind in {row['below']}. Other teams per week · {positions(row['sizes'])}.</p>"
+                content += f"<p>{n(row['matched'])} vs {n(row['peer'])} across {counted(row['compared'], 'comparable week')}. Ahead in {row['above']}, behind in {row['below']}. Other teams per week · {positions(row['sizes'])}.</p>"
             else:
                 content += "<p>No other team has matching scores for these slots.</p>"
             share = f" ({row['share']:.0f}%)" if row["share"] is not None else ""
@@ -479,7 +522,7 @@ def season(data, ctx, query):
                 and len(lessons) < 2
             ):
                 lessons.append(
-                    f"{pos.replace('SUPER_FLEX', 'Superflex')} trailed the other teams’ average by {row['peer'] - row['matched']:.2f} total points across {row['compared']} weeks. Check absences and backups before spending a pick."
+                    f"{pos.replace('SUPER_FLEX', 'Superflex')} trailed the other teams’ average by {row['peer'] - row['matched']:.2f} total points across {counted(row['compared'], 'week')}. Check absences and backups before spending a pick."
                 )
         if block:
             groups += f"<h4>{title}</h4>" + block
@@ -511,17 +554,19 @@ def season(data, ctx, query):
         else ""
     )
     moves = acquisitions(data, rid, report)
-    actions = ""
+    from components.manager_seasons import acquisition_lines
+    from services.manager_seasons import outcomes
+    actions = acquisition_lines(outcomes(data, rid, moves), report["automatic"])
     for move in moves or []:
         lines = ""
         for p in move["players"]:
             text = (
-                f"{p['points']:.2f} points in {p['weeks']} recorded roster weeks · {p['starter_points']:.2f} in {p['starts']} starts"
+                f"{p['points']:.2f} points in {counted(p['weeks'], 'recorded roster week')} · {p['starter_points']:.2f} in {counted(p['starts'], 'start')}"
                 if p["weeks"]
-                else "No verified post-acquisition scoring interval"
+                else "No confirmed scoring weeks after this move"
             )
             if p["tracked"] < p["weeks"]:
-                text = f"{p['points']:.2f} points in {p['weeks']} recorded weeks. Starter records cover {p['tracked']} of those weeks."
+                text = f"{p['points']:.2f} points in {counted(p['weeks'], 'recorded week')}. Starter records cover {p['tracked']} of those weeks."
             if p["exit"]:
                 text += f" · {p['exit_reason']} in Week {p['exit']}"
             lines += f"<p>{e(p['name'])} · {text}</p>"
@@ -553,7 +598,7 @@ def season(data, ctx, query):
         if measured:
             top = max(measured, key=lambda p: p["starter_points"])
             actions = (
-                f"<p>Most recorded starter points from a {kind} addition · {e(top['name'])}, {n(top['starter_points'])} in {top['starts']} starts. Samples can differ.</p>"
+                f"<p>Most recorded starter points from a {kind} addition · {e(top['name'])}, {n(top['starter_points'])} in {counted(top['starts'], 'start')}. Samples can differ.</p>"
                 + actions
             )
     actions += link(
@@ -703,6 +748,14 @@ def window(data, ctx, own, picks, portfolio):
         )["standings"]
         old = next((t for t in prior if str(t["roster_id"]) == str(rid)), None)
         if old and old.get("rank"):
+            rank = ctx["ranks"].get(rid)
+            if (rank and len(prior) == len(ctx["teams"]) and type(old["rank"]) is int
+                    and len([t for t in prior if str(t["roster_id"]) == str(rid)]) == 1):
+                places = old["rank"] - rank
+                movement = "up" if places > 0 else "down"
+                comparison += (f"<p>Standings · #{old['rank']} last time and #{rank} now in a {len(prior)}-team league. "
+                               + (f"Currently {movement} {abs(places)}." if places else "Same position so far.")
+                               + " The current order can still change.</p>")
             comparison += f"<p>This franchise finished #{e(old['rank'])} in {years_past[0]}. Ownership and league rules may have changed.</p>"
     comparison += link(route("season"), "Compare seasons")
     for i, row in sorted(
@@ -719,6 +772,10 @@ def window(data, ctx, own, picks, portfolio):
                 + (positions(row["depth"]) or "None confirmed")
                 + "</p>"
             )
+        ratio = season_review.season_totals(ctx, i) if report["expected_weeks"] else {}
+        if ratio.get("checked") and ratio.get("percent") is not None:
+            evidence += (f"<p>{ratio['percent']:.2f}% of Sleeper Max PF across {counted(len(report['weeks']), 'week')}. "
+                         "This comparison can include reserve scoring and does not measure coaching skill.</p>")
         comparison += details(f"{team_name(ctx, i)} · {window_title(row)}", evidence)
     return (
         card(window_title(own), body)
@@ -803,7 +860,7 @@ def asset_row(row):
         + f" · {e(row['pos'])} · {e(row['owner'] or 'Owner pending')} · Neutral Market {n(row['value'], 'price missing')}"
     )
     if sample := row.get("production"):
-        body += f"<p>{n(sample['total'])} actual points across {sample['weeks']} scored roster weeks.</p>"
+        body += f"<p>{n(sample['total'])} actual points across {counted(sample['weeks'], 'scored roster week')}.</p>"
     if row.get("outproduced"):
         body += f"<p>Outscored the higher-priced {e(row['outproduced'])} at this position in total over the same weeks. Current price is separate from past results.</p>"
     if row.get("action"):
@@ -833,7 +890,7 @@ def slot_priority(ctx):
             if gap < 0
             else "Protect this advantage before spending on another starter."
         )
-        result += f"<p>{e(label)} · {gap:+.2f} points per week versus other measured teams over {row['compared']} weeks. {note}</p>"
+        result += f"<p>{e(label)} · {gap:+.2f} points per week versus other measured teams over {counted(row['compared'], 'week')}. {note}</p>"
     return result
 
 
@@ -1160,7 +1217,9 @@ def partner_history(view, rid):
     history = (report.get("teams") or {}).get(str(rid)) or {}
     row = history.get("franchise") or {}
     recent = (view.get("patterns") or {}).get(rid) or {}
-    parts = []
+    from src.core.gm_behavioral_intelligence.diagnostics import tendencies
+    track = tendencies(history)
+    parts = [track] if track else []
     if recent:
         dates = recent["dates"]
         period = (
@@ -1168,12 +1227,12 @@ def partner_history(view, rid):
             if dates
             else " · completion dates missing"
         )
-        parts.append(f"This season · {recent['count']} recorded trades{period}.")
+        parts.append(f"This season · {counted(recent['count'], 'recorded trade')}{period}.")
         if recent["recent"] is not None:
             parts.append(f"{recent['recent']} in the last four completed weeks.")
         if recent["median"] is not None:
             parts.append(
-                f"Median package size across {recent['complete']} complete deals · {recent['median']:g} players and picks sent plus received."
+                f"Median package size across {counted(recent['complete'], 'complete deal')} · {recent['median']:g} players and picks sent plus received."
             )
         if recent["firsts"]:
             parts.append(
@@ -1181,7 +1240,7 @@ def partner_history(view, rid):
             )
         if recent["sample"]:
             parts.append(
-                f"Latest {recent['sample']} dated complete deals · {recent['recent_firsts']} first-round picks acquired."
+                f"Latest {counted(recent['sample'], 'dated complete deal')} · {counted(recent['recent_firsts'], 'first-round pick')} acquired."
             )
         for key, verb in [("in", "Received"), ("out", "Sent")]:
             values = recent["directions"][key]

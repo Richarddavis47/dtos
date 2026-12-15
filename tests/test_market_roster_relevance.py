@@ -271,7 +271,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
         self.assertNotIn("Position matches your supported", html)
         # Keep only comparisons admitted by the existing canonical reader.
         # A format boundary may leave neutral history or withhold the change.
-        self.assertTrue("Neutral observation" in html or "Movement is unknown" in html)
+        self.assertTrue("Market change only. A fit for your roster is unconfirmed." in html or "Movement is unknown" in html)
 
     def test_zero_movement_is_supported_not_missing(self):
         f = MarketNeedFixture(self, old_raw=3600)

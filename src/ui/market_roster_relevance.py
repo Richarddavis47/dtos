@@ -24,7 +24,7 @@ def movement_panel(view, market_query):
         '<h2 id="market-roster-title">Market movement and your roster</h2>',
         "<p>" + text(relevance_reason(view["reason"])) + "</p>",
         "<details><summary>Roster relevance sources</summary><p>" + text(view["reason"]) + "</p></details>",
-        f'<p class="muted">Showing up to three from {view["sampled"]} assets on this page. No trade has been evaluated.</p>',
+        f'<p class="muted">Reviewed {view["sampled"]} {"asset" if view["sampled"] == 1 else "assets"} on this page. Showing up to three. No trade has been evaluated.</p>',
     ]
     if view["need"] and not view["has_related"]:
         html.append(
@@ -66,7 +66,7 @@ def movement_panel(view, market_query):
                 + (
                     f"Position matches your supported {text(view['need']['position'])} {text(view['need']['kind'])} need. This match does not establish this player’s legal-lineup improvement."
                     if card["related"]
-                    else "Neutral observation; no personalized match is established."
+                    else "Market change only. A fit for your roster is unconfirmed."
                 )
                 + "</p>",
                 f"<p>Current neutral Market: {text(price)}.</p>",

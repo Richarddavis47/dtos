@@ -558,9 +558,12 @@ def create_fois_router(
     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, sum(row.overall_score is not None for row in rankings)) if rank is not None else "Not ranked"}</b><span>Manager grade rank</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
     <section class="card"><h3>Executive Summary</h3><p>{escape(plain_reason(score.executive_summary))}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
     {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{evidence_details}'''
+            from components.manager_seasons import season_panel
+            outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id)
+                             if str((data.get("league") or {}).get("league_id")) == selected_league else "")
             body = (availability_html + '<style>.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
                     + '<div class="fois-profile">' + body
-                    + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
+                    + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
                     + source_details(behavioral_html, summary="Observed management activity and limits") + '</div>')
         with span('fois_profile_render'):
             return page(f"{score.gm_name or 'GM'} — Executive Profile", body) if page else HTMLResponse(body)

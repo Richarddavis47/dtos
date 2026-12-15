@@ -95,6 +95,11 @@ def create_settings_router(
             prices = None
         scoring_labels = {"pass_yd": "Passing yard", "pass_td": "Passing touchdown", "pass_int": "Interception thrown", "rush_yd": "Rushing yard", "rush_td": "Rushing touchdown", "rec": "Reception", "rec_yd": "Receiving yard", "rec_td": "Receiving touchdown", "bonus_rec_te": "Additional points per TE reception", "fum_lost": "Fumble lost"}
         scoring_labels.update({
+            "pass_td_40p": "Passing touchdown of 40+ yards",
+            "rush_td_40p": "Rushing touchdown of 40+ yards",
+            "rec_td_40p": "Receiving touchdown of 40+ yards",
+            "pts_allow_35p": "Defense allows 35+ points",
+            "safe": "Safety",
             "def_st_ff": "Forced fumble by team special teams",
             "def_st_fum_rec": "Fumble recovery by team special teams",
             "def_st_td": "Team special teams touchdown",

@@ -562,7 +562,7 @@ def create_transactions_router(
             f'<div class="tx-assets">{"".join(_asset_html(asset) for asset in transaction["assets"] if asset.get("player_id") == player_id)}</div>'
             "</div>"
             for transaction in view["transactions"]
-        ) or '<div class="card muted">No cached transactions found for this player.</div>'
+        ) or '<div class="card muted">No moves for this player in the weeks available here. Other weeks may be missing.</div>'
         season_history = "".join(
             f'<tr><td>{row["season"]}</td><td>{escape(human_status(row["status"]))}</td><td>{escape(str(row["games_observed"]))}</td><td>{escape(str(row["starts"]))}</td><td>{escape(str(row["bench_appearances"]))}</td><td>{row.get("unknown_role_appearances", 0)}</td><td>{escape(available(row["fantasy_points"], reason="No verified production"))}</td><td>{escape(available(row["overall_rank"], reason="Not ranked"))}</td><td>{escape(available(row["positional_rank"], reason="Not ranked"))}</td><td>{escape(str(row["completeness_percentage"]))}%</td></tr>'
             for row in history["season_summaries"]

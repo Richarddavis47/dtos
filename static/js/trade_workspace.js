@@ -1777,6 +1777,10 @@
       detail.append(node('summary', (retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?')),
         node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
       if (decision.partner_cost || partnerHistory.current_cost) detail.append(node('p', 'Their principal cost: ' + (decision.partner_cost || partnerHistory.current_cost)));
+      if (partnerHistory.track_record) {
+        detail.querySelector('summary').append(document.createTextNode(' · About this trade partner'));
+        detail.append(node('p', partnerHistory.track_record));
+      }
       if (partnerHistory.manager_observations) detail.append(node('p', partnerHistory.manager_observations));
       if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
       detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));

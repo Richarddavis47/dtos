@@ -1001,6 +1001,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         member = account.membership
         state = membership_state(member, league_runtime_manager) if member and member.account_id == account.account_id else {}
         header_update = league_update(state, str(member.league_id)).updated_at if state else None
+        # The compact account page omits its normal header. The footer must
+        # use the same successful clock, never the synthetic account state.
+        sync = header_update
     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
                                   last_updated=header_update), '' if own_heading else back)
     sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
@@ -1029,7 +1032,7 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
     standard_chrome = f"""<div class="ds-shell">{top}{account_html}
 {manager_navigation("Market" if 'id="my-dtos"' in body else title, roster_id=navigation_roster_id, include_tools=False)}</div>{header}"""
     footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: <code>{escape(str(sync))}</code>. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
-    if shared_status or title == "League Settings":
+    if shared_status or title == "League Settings" or not sync:
         footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
                   f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '
                   'Projections, results and Market prices each have their own source dates.</p></details></footer>')

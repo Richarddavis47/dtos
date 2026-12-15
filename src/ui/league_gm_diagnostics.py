@@ -35,6 +35,9 @@ def _evidence(report, row=None):
         partners = ', '.join(f"{report['teams'].get(rid, {}).get('name', 'Franchise ' + rid)}: {count}" for rid, count in facts['counterparties'].items())
         content += '<p>Observed counterparties: ' + _text(partners or 'None observed') + '.</p>'
         refs = facts['references']
+        from src.core.gm_behavioral_intelligence.diagnostics import tendencies
+        if text := tendencies(row):
+            content += '<p>' + _text(text) + '</p>'
         content += '<p>Sample original trades (up to 12; full retained history remains in Trade Tracker):</p><ul>' + ''.join(
             f'<li><a href="{_text(ref["url"])}">{_text(ref["season"])} · {_text(ref["transaction_id"])}</a></li>' for ref in refs) + '</ul>'
     else:
@@ -90,6 +93,11 @@ def league_observations(intelligence, data, active_id):
     if count:
         ranked = sorted(report['teams'].values(), key=lambda row: (-row['franchise']['trades'], row['roster_id']))
         body += '<p>Most observed franchise participation: ' + _text(', '.join(f"{r['name']} ({r['franchise']['trades']} deals)" for r in ranked[:3] if r['franchise']['trades'])) + '. Multi-party participation is counted once per franchise and deal.</p>'
+    from src.core.gm_behavioral_intelligence.diagnostics import tendencies
+    comparison = ''.join('<li><b>' + _text(team['name']) + '</b> · ' + _text(line) + '</li>'
+                         for team in report['teams'].values() if (line := tendencies(team)))
+    if comparison:
+        body += '<details><summary>Compare franchise and manager activity</summary><ul>' + comparison + '</ul></details>'
     body += _activity(report)
     body += _evidence(report)
     body += '<details><summary>Current roster environment · separate from trading history</summary>' + ''.join('<p><b>' + _text(position) + ':</b> ' + _text(row.explanation) + '</p>' for position, row in intelligence.league.economy.items()) + '</details>'

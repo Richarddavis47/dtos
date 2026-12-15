@@ -300,6 +300,9 @@ def create_historical_assets_router(
         if timeline is None:
             raise HTTPException(404, 'Completed trade evidence unavailable')
         def prepare():
+            from services.manager_seasons import trade_periods, current_quotes
+            data = model.current_data or {}
+            periods = trade_periods(data, timeline, transaction_id)
             rows = []
             seen = set()
             for branch in timeline['branches']:
@@ -311,7 +314,11 @@ def create_historical_assets_router(
                     continue
                 seen.add((player, recipient['id']))
                 rows.append({'name': model.player_identity(player)['display_label'], 'recipient': recipient['name'],
+                             'period': periods.get((player, recipient['id'])) if player == branch['asset_id'] else None,
                              **model.recipient_production(player, recipient['id'], minimum_season=timeline['season'])})
+            quotes = current_quotes(data, timeline['league_id'], [row["player_id"] for row in rows])
+            for row in rows:
+                row["current_price"] = quotes.get(row["player_id"])
             return rows
         rows = await asyncio.to_thread(prepare)
         if historical_store.dataset_version(selected_league()) != current_generation:

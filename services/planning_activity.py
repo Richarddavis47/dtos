@@ -17,6 +17,7 @@ def events(data):
     season = str(league["season"])
     buckets = dict(data.get("season_transactions") or {})
     seen = {}
+    conflicts = set()
     periods = defaultdict(set)
     batch = []
     for period, rows in [
@@ -39,6 +40,9 @@ def events(data):
             ):
                 continue
             tid = str(row.get("transaction_id"))
+            if tid in seen and any(seen[tid].get(key) != row.get(key) for key in
+                                   ("adds","drops","settings","status","draft_picks","creator","type","leg")):
+                conflicts.add(tid)
             batch.append((season, lid, row))
             periods[tid].add(int(period))
             seen[tid] = row
@@ -48,10 +52,12 @@ def events(data):
     )
     now = datetime.now(timezone.utc)
     result = []
-    for tid in sorted(accepted):
+    for tid in sorted(accepted - conflicts):
         row = seen[tid]
         ids, legs, complete, _ = _movement_evidence(row)
         when = _clock(row, now)
+        if row.get("leg") is not None and str(row["leg"]) not in {str(w) for w in periods[tid]}:
+            periods[tid].clear()
         result.append(
             dict(
                 tid=tid,
@@ -205,18 +211,40 @@ def acquisitions(data, rid, report):
         and str(d.get("season")) == str(league["season"])
         and (d.get("settings") or {}).get("player_type") == 1
     }
-    for pick in (data.get("draft_picks") or [])[:1024]:
+    picks = (data.get("draft_picks") or [])[:1024]
+    identities = Counter((str(p.get("draft_id")), p.get("pick_no")) for p in picks)
+    drafted = Counter(str(p.get("player_id")) for p in picks)
+    # A completed, dated transaction in a known Sleeper leg after the last
+    # draft pick proves later weeks occurred after that selection. Never
+    # include the boundary week or call this the time the pick was made.
+    anchors = [(event["date"], event["week"]) for event in activity
+               if event["date"] and event["week"] and event["raw"].get("leg") == event["week"]]
+    for pick in picks:
         if (
             str(pick.get("draft_id")) in drafts
             and str(pick.get("roster_id")) == str(rid)
             and pick.get("player_id")
+            and identities[str(pick.get("draft_id")), pick.get("pick_no")] == 1
+            and drafted[str(pick["player_id"])] == 1
         ):
             # A draft completion time is only an upper bound. Count a week
             # if its verified pregame capture was after the draft ended.
             end_clock = drafts[str(pick["draft_id"])]
             verified = []
             if end_clock:
+                end = datetime.fromisoformat(end_clock)
+                nfl = data.get("nfl_state") or {}
+                if str(nfl.get("season")) == str(league["season"]):
+                    try:
+                        start_day = date.fromisoformat(nfl.get("season_start_date") or "")
+                        if str(start_day.year) == str(league["season"]) and end.date() < start_day:
+                            verified.append(1)
+                    except (TypeError, ValueError):
+                        pass
+                verified.extend(w+1 for clock, w in anchors if datetime.fromisoformat(clock) > end)
                 for w in report["rostered"]:
+                    if verified and min(verified) <= w or not data.get("season_matchups"):
+                        continue
                     prepared = data["season_matchups"]
                     bucket = prepared["weeks"][str(w)]
                     sides = bucket.get("rows") or bucket.get("retained_rows") or []
@@ -273,7 +301,10 @@ def acquisitions(data, rid, report):
         if kind == "trade":
             cost = _consideration(data, event, rid)
         elif kind == "rookie":
-            cost = f"Selection {event['pick'].get('pick_no') or 'number not recorded'}"
+            pick = event["pick"]
+            cost = f"Selection {pick.get('pick_no') or 'number not recorded'}"
+            if pick.get("round"):
+                cost += f" · Round {pick['round']}"
         elif kind == "waiver":
             bid = (row.get("settings") or {}).get("waiver_bid")
             cost = f"{bid} waiver dollars" if type(bid) is int else "Bid not recorded"
@@ -296,6 +327,9 @@ def acquisitions(data, rid, report):
                 for w in arrivals[pid]
                 if start is not None and w is not None and w > start
             ]
+            if (start is not None and (arrivals[pid].count(start) > 1 or
+                    kind == "rookie" and any(w is not None and w <= start for w in exits + arrivals[pid]))):
+                start = None
             scores = [
                 pool[pid]
                 for w, pool in report["rostered"].items()
@@ -309,6 +343,7 @@ def acquisitions(data, rid, report):
             starts = [points for points, started in scores if started]
             results.append(
                 dict(
+                    id=pid,
                     name=label(data, pid),
                     weeks=len(scores),
                     points=sum(p for p, _ in scores),
@@ -321,6 +356,9 @@ def acquisitions(data, rid, report):
             )
         rows.append(
             dict(
+                draft=str((event.get("pick") or {}).get("draft_id") or ""),
+                round=(event.get("pick") or {}).get("round"),
+                actor=str((event.get("pick") or {}).get("picked_by") or row.get("creator") or ""),
                 date=event["date"],
                 week=event["week"],
                 cost=cost,
