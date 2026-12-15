@@ -175,14 +175,21 @@ class UpcomingByeMovesTests(unittest.TestCase):
             row = self._render_week(page)
             self.assertIn('Example W 1\nOn bye', row.inner_text())
             current = profile['upcoming_byes']['1']
+            profile['upcoming_byes']['1'] = dict(current, weeks=[])
+            page.reload()
+            self.assertIn('No upcoming weeks were included', page.locator('#upcoming-byes').inner_text())
             profile['upcoming_byes']['1'] = current['weeks']
             page.reload()
             self.assertIn('coverage is unavailable', page.locator('#upcoming-byes').inner_text())
+            self.assertIn('matches your current starters', page.locator('#upcoming-byes').inner_text())
+            self.assertNotIn('No upcoming weeks', page.locator('#upcoming-byes').inner_text())
             profile['upcoming_byes']['1'] = current
             by_id = {p['id']: p for p in data['teams'][0]['players']}
             by_id['1-w']['starter_index'], by_id['1-s']['starter_index'] = 3, 2
             page.reload()
             self.assertIn('coverage is unavailable', page.locator('#upcoming-byes').inner_text())
+            self.assertIn('matches your current starters', page.locator('#upcoming-byes').inner_text())
+            self.assertNotIn('No upcoming weeks', page.locator('#upcoming-byes').inner_text())
             install_schedule(service, data, now, byes={'1-w'})
             row = self._render_week(page)
             self.assertIn('Example W 1\nOn bye', row.inner_text())

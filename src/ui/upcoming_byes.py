@@ -44,9 +44,13 @@ def _status_dependency(name, status):
 def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, roster_id=None):
     if not active:
         return ''
+    if weeks is None:
+        return ('<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
+                '<p>Bye coverage is unavailable for this lineup. DTOS needs an upcoming week and a '
+                'bye plan that matches your current starters and player statuses.</p></section>')
     if not weeks:
         return ('<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
-                '<p>There are no future weeks to check here. This does not confirm that all upcoming byes are covered.</p></section>')
+                '<p>No upcoming weeks were included in the bye plan. Check the league schedule before ruling out a conflict.</p></section>')
     order = {'shortfall': 0, 'unknown': 1, 'conditional': 2, 'covered': 3, 'no_gap': 4}
     priority = sorted(weeks, key=lambda row: (order[row['state']], row['week']))
     names = {str(player['id']): escape(player.get('name') or 'Unnamed player') for player in players}
