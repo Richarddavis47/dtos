@@ -805,14 +805,20 @@ class HistoricalAssetGraph:
         cached = self._trade_by_id.get(transaction_id)
         if cached is not None:
             return cached
-        raw_id = transaction_id.removeprefix("TRADE-")
-        if transaction_id.startswith("TRADE-"):
-            raw_id = raw_id.rsplit("-", 1)[-1]
+        prefix = f"TRADE-{self.league_id}-"
+        if transaction_id.startswith(prefix):
+            raw_id = transaction_id[len(prefix):]
+        elif transaction_id.startswith("TRADE-"):
+            _, _, raw_id = transaction_id.removeprefix("TRADE-").partition("-")
+        else:
+            raw_id = transaction_id
         row = self.store.transaction_record(self.league_id, raw_id)
         if row is None or row["entity_type"] != "trade":
             return None
         payload = row["payload"]
         trade_id = canonical_trade_id(self._source_league(row), row["source_record_id"])
+        if transaction_id.startswith("TRADE-") and transaction_id != trade_id:
+            return None
         asset_ids = {
             canonical_player_id(str(player))
             for player in [*(payload.get("adds") or {}), *(payload.get("drops") or {})]

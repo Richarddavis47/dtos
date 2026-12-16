@@ -5,12 +5,13 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from components.front_office_planning import VIEWS, navigation, render
 from components.front_office_intelligence import front_office_center
+from components.decision_history import decision_link
 from services.front_office_intelligence import build_front_office_center
 from src.core.intelligence.serialization import recommendation_contract
 from src.core.request_execution import run_manager_read
@@ -47,10 +48,53 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
         response = page(
             "Front Office Intelligence",
             '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
+            + decision_link()
             + navigation()
             + notice
             + front_office_center(await view(request, front_office)),
         )
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+    @router.get("/front-offices/decisions", response_class=HTMLResponse)
+    async def decisions(
+        league: str = Query(default="", alias="history_league", max_length=40),
+        roster: int | None = Query(default=None, ge=1, le=64),
+        seasons: str = Query(default="", pattern=r"^(?:[0-9]{4}(?:,[0-9]{4}){0,2})?$"),
+        kind: str = Query(default="", max_length=24),
+        asset: str = Query(default="", pattern=r"^[A-Za-z0-9_-]{0,64}$"),
+        week: int | None = Query(default=None, ge=1, le=22),
+        page_number: int = Query(default=1, alias="page", ge=1, le=10000),
+    ) -> HTMLResponse:
+        from components.decision_history import render_decisions
+        from services.decision_history import KINDS, decision_history
+        from src.core.historical_memory.read_model import historical_graph
+        from src.core.history_context import canonical_history_store
+        from src.platform.account_context import current_account
+
+        account = current_account()
+        membership = account.membership if account else None
+        if not membership or league not in ("", membership.league_id):
+            raise HTTPException(404, "Open Decision History in your active league.")
+        if kind and kind not in KINDS:
+            raise HTTPException(400, "Choose a decision type from the list.")
+        lid, rid = membership.league_id, roster or membership.roster_id
+        selected = tuple(sorted({int(year) for year in seasons.split(",") if year}, reverse=True))
+
+        def build():
+            data = require_data()
+            source = data.get("league") or {}
+            teams = data.get("teams") or []
+            if (str(source.get("league_id")) != lid or not str(source.get("season")).isdigit()
+                    or sum(t.get("roster_id") == rid for t in teams) != 1
+                    or sum(t.get("roster_id") == membership.roster_id for t in teams) != 1):
+                raise HTTPException(409, "Your selected league or franchise needs to finish loading.")
+            model = historical_graph(canonical_history_store, lid, data)
+            view = decision_history(model, data, rid, seasons=selected, kind=kind, asset=asset,
+                                    page=page_number, week=week)
+            return render_decisions(view)
+
+        response = page("Decision History", await run_manager_read(build))
         response.headers["Cache-Control"] = "private, no-store"
         return response
 

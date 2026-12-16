@@ -118,8 +118,8 @@ def season_sample(data, rid, *, historical=False, activity=None):
     )
 
 
-def predecessor_sample(data, rid, year):
-    """Resolve an explicit season through the existing archive lineage, never a name."""
+def predecessor_data(data, year):
+    """Read one compatible archive through the existing Sleeper lineage."""
     from services.season_review import archives
     from services.history import history_records, sleeper_season_cache
     from src.core.history_context.coverage import readable_buckets
@@ -136,7 +136,7 @@ def predecessor_sample(data, rid, year):
         sleeper_season_cache.sections(
             root,
             year,
-            ("league", "rosters", "matchups", "transactions", "drafts", "draft_picks"),
+            ("league", "rosters", "matchups", "transactions", "drafts", "draft_picks", "transaction_acquisition"),
         )
         or {}
     )
@@ -150,13 +150,19 @@ def predecessor_sample(data, rid, year):
         or league.get("scoring_settings") != saved.get("scoring_settings")
     ):
         return {}
-    prior = dict(
+    return dict(
         facts,
         teams=facts.get("rosters") or [],
         players=data.get("players") or {},
         season_transactions=readable_buckets(facts, "transactions"),
         transactions=[],
     )
+
+
+def predecessor_sample(data, rid, year):
+    prior = predecessor_data(data, year)
+    if not prior:
+        return {}
     result = season_sample(prior, rid, historical=True)
     if not result:
         return {}
@@ -167,18 +173,21 @@ def predecessor_sample(data, rid, year):
     return result
 
 
-def trade_periods(data, timeline, transaction):
+def trade_periods(data, timeline, transaction, *, prepared=None):
     """Bounded explicit trade review. No forwarding package credit to later assets."""
     from src.core.historical_memory.graph import canonical_trade_id
 
     league = data.get("league") or {}
     lid = str(league.get("league_id") or "")
-    if (
-        not lid
-        or str(timeline.get("league_id")) != lid
-        or str(timeline.get("season")) != str(league.get("season"))
-        or timeline.get("trade_id") != canonical_trade_id(lid, str(transaction))
-    ):
+    if not lid or str(timeline.get("league_id")) != lid:
+        return {}
+    year = timeline.get("season")
+    historical = type(year) is int and str(year) != str(league.get("season"))
+    sample_data = (prepared if prepared is not None else predecessor_data(data, year)) if historical else data
+    source = str((sample_data.get("league") or {}).get("league_id") or "")
+    raw_transaction = str(transaction).removeprefix(f"TRADE-{source}-")
+    if (not source or str(transaction) not in {raw_transaction, canonical_trade_id(source, raw_transaction)}
+            or timeline.get("trade_id") != canonical_trade_id(source, raw_transaction)):
         return {}
     recipients = {
         side["id"]
@@ -193,9 +202,9 @@ def trade_periods(data, timeline, transaction):
         rid = recipient.removeprefix(lid + ":franchise:")
         if not rid.isdecimal() or rid == recipient:
             continue
-        sample = season_sample(data, int(rid))
+        sample = season_sample(sample_data, int(rid), historical=historical)
         for move in sample.get("moves") or []:
-            if move["tid"] != str(transaction):
+            if move["tid"] != raw_transaction:
                 continue
             for player in move["players"]:
                 if player["weeks"]:

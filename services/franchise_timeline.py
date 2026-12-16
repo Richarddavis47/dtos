@@ -130,7 +130,8 @@ class _CompletedTradeObservations:
             'attribution': 'Franchise history. These observations do not establish the current manager’s past decisions, present intent or willingness to trade.'}
 
 
-def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None):
+def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None,
+                       decision_filter=None):
     roster_id = str(roster_id)
     target = f'{graph.league_id}:franchise:{roster_id}'
     version = graph.store.dataset_version(graph.league_id)
@@ -219,9 +220,18 @@ def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None):
                       'Not an admitted completed transaction; no asset movement is inferred.' if not admitted else None,
             'detail_url': r['trade_dossier_url'] if admitted else None}
         if admitted:
+            row['decision_kind'] = ('drop' if r['type'] != 'trade'
+                                    and roster_id not in map(str, r['adds'].values())
+                                    and roster_id in map(str, r['drops'].values())
+                                    else r['type'])
+            settings = r['raw'].get('settings')
+            bid = settings.get('waiver_bid') if isinstance(settings, dict) else None
+            row['waiver_bid'] = bid if r['type'] == 'waiver' and type(bid) is int and bid >= 0 else None
             for pid in sorted(set(r['adds']) | set(r['drops'])):
                 row['assets'].append({'kind': 'player', 'id': pid,
                     'label': graph.player_identity(pid)['display_label'],
+                    'sent_by': str(r['drops'][pid]) if pid in r['drops'] else None,
+                    'received_by': str(r['adds'][pid]) if pid in r['adds'] else None,
                     'from': identity(r['drops'][pid], year) if pid in r['drops'] else 'Free-agent pool / source not recorded',
                     'to': identity(r['adds'][pid], year) if pid in r['adds'] else 'Released / destination not recorded'})
             for pick in r['draft_picks']:
@@ -229,6 +239,8 @@ def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None):
                 # Unlike a draft selection, a missing pick year has no fallback.
                 exact = future_pick_id(pick, pick.get('season'))
                 row['assets'].append({'kind': 'pick', 'id': exact,
+                    'sent_by': str(pick['previous_owner_id']) if pick.get('previous_owner_id') is not None else None,
+                    'received_by': str(pick['owner_id']) if pick.get('owner_id') is not None else None,
                     'label': f"{pick.get('season') or 'Year unknown'} round {pick.get('round') or 'unknown'} · original franchise: "
                              + (identity(pick.get('roster_id'), year) if pick.get('roster_id') is not None else 'not established'),
                     'from': identity(pick.get('previous_owner_id'), year), 'to': identity(pick.get('owner_id'), year)})
@@ -237,6 +249,8 @@ def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None):
                 from math import isfinite
                 if isinstance(amount, (int, float)) and not isinstance(amount, bool) and isfinite(amount) and amount >= 0:
                     row['assets'].append({'kind': 'faab', 'id': None, 'label': f'{amount:g} FAAB',
+                        'sent_by': str(transfer['sender']) if transfer.get('sender') is not None else None,
+                        'received_by': str(transfer['receiver']) if transfer.get('receiver') is not None else None,
                         'from': identity(transfer.get('sender'), year), 'to': identity(transfer.get('receiver'), year)})
             if any(a['kind'] == 'pick' and a['id'] is None for a in row['assets']):
                 row['incomplete_pick_identity'] = True
@@ -264,6 +278,9 @@ def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None):
             'attribution': 'source-linked roster-slot continuity' if str(key[0]) in linked else 'franchise continuity unconfirmed',
             'reason': 'Exact selection time is not recorded.' if not r.get('occurred_at') else None,
             'draft_bounds': [p.get('draft_start_at'), p.get('draft_last_pick_at')],
+            'selection_player_id': str(p['player_id']),
+            'draft_id': str(p.get('draft_id') or ''),
+            'selection_number': p.get('pick_no'),
             'detail_url': None, 'assets': [{'kind': 'selection', 'id': exact,
                 'label': f"{r['season']} round {p.get('round') or 'unknown'} · selection {p.get('pick_no')} · " + graph.player_identity(p['player_id'])['display_label'],
                 'from': 'Original franchise: ' + (identity(p['original_roster_id'], r['season']) if p.get('original_roster_id') else 'not established'),
@@ -299,18 +316,45 @@ def franchise_timeline(graph, roster_id, *, page=1, per_page=25, season=None):
         attempts = [r for r in attempts if r['season'] == season]
         seasons = [s for s in seasons if s['season'] == season]
     events.sort(key=lambda r: (r['season'], r['occurred_at'] or '', str(r['source_league_id']), r['id']), reverse=True)
+    wanted_seasons = (decision_filter or {}).get('seasons') or ()
     for row in events:
-        if row['kind'] == 'trade':
+        if row['kind'] == 'trade' and (not wanted_seasons or row['season'] in wanted_seasons):
             raw = unique[(row['source_league_id'], row['id'])][1]['raw']
             trade_observations.observe(row, raw, identity_observed=any(r['season'] == row['season'] for r in own))
     stable = graph.store.dataset_version(graph.league_id) == version
     if not stable:
         for s in seasons:
             s.update(state='unknown', no_activity_supported=False, reason='Retained source changed while this page was assembled; reload to review coherent coverage.')
+    asset_options = {}
+    if decision_filter:
+        chosen = decision_filter.get('seasons') or ()
+        kind = decision_filter.get('kind')
+        asset = decision_filter.get('asset')
+        decisions = {'trade', 'draft selection', 'waiver', 'free_agent', 'drop'}
+        if stable:
+            for row in events:
+                if len(asset_options) >= 128:
+                    break
+                if chosen and row['season'] not in chosen:
+                    continue
+                for item in row['assets'][:32]:
+                    if item['id'] and item['kind'] in {'pick', 'player', 'selection'}:
+                        asset_options.setdefault(item['id'], item['label'])
+                if row.get('selection_player_id'):
+                    pid = row['selection_player_id']
+                    asset_options.setdefault(pid, graph.player_identity(pid)['display_label'])
+        events = [r for r in events
+                  if (not chosen or r['season'] in chosen)
+                  and r.get('decision_kind', r['kind']) in decisions
+                  and (not kind or r.get('decision_kind', r['kind']) == kind)
+                  and (not asset or r.get('selection_player_id') == asset
+                       or any(a['id'] == asset for a in r['assets']))]
+        seasons = [s for s in seasons if not chosen or s['season'] in chosen]
     per_page = per_page if per_page in (10, 25, 50) else 25
     pages = max(1, (len(events) + per_page - 1) // per_page)
     page = min(max(1, page), pages)
     return {'franchise_id': target, 'seasons': seasons, 'events': events[(page - 1) * per_page:page * per_page],
+        'asset_options': sorted(asset_options.items(), key=lambda pair: (pair[1].casefold(), pair[0]))[:128],
         'selected_season': season, 'available_seasons': available_seasons,
         'completed_trade_observations': trade_observations.result(seasons=seasons, stable=stable, earlier_gap=bool(cursor) if season is None else False),
         'attempts': attempts[:50], 'attempts_total': len(attempts), 'total': len(events), 'page': page,
