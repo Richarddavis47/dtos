@@ -250,7 +250,8 @@ class PersonalizedTradeBehaviorTests(TestCase):
                 page.get_by_role("button", name="Evaluate Trade", exact=True).click()
                 page.get_by_text("Similar past deals:", exact=False).first.wait_for()
                 before = len(harness.responses)
-                summary = page.locator("summary").filter(has_text="Why this partner?").first
+                summary = page.locator("#trade-result summary").filter(has_text="Why this partner?")
+                self.assertEqual(summary.count(), 1)
                 summary.focus()
                 if width < 500:
                     summary.click()

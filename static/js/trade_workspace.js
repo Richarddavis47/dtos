@@ -1659,10 +1659,12 @@
       out.append(detail);
     }
     if (!previousContainer) appendPartnerHistory(out, context);
+    let renderedPartnerDetails = null;
     if (e.explanation_html) {
       // Same-origin server renderer escapes all evidence text. No client-side
       // recommendation/scoring or reason-code interpretation is performed.
       const document = parsedExplanation(e);
+      renderedPartnerDetails = document.querySelector('.tw-partner-evidence');
       document.querySelector('.tw-decision-market .tw-market-bar')?.remove();
       if (incomplete && e.recommendation && e.assessment_state?.recommendation_supported !== true) {
         const conclusion = document.querySelector('.dtos-explanation > p');
@@ -1778,9 +1780,14 @@
     }
     const partnerHistory = e.dimensions?.league_partner_context;
     if (partnerHistory) {
-      const detail = node('details');
-      detail.append(node('summary', (retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?')),
-        node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
+      const detail = renderedPartnerDetails || node('details');
+      const title = retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?';
+      if (renderedPartnerDetails) {
+        detail.querySelector('summary').textContent = title;
+      } else {
+        detail.append(node('summary', title),
+          node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
+      }
       if (decision.partner_cost || partnerHistory.current_cost) detail.append(node('p', 'Their principal cost: ' + (decision.partner_cost || partnerHistory.current_cost)));
       if (partnerHistory.track_record) {
         detail.querySelector('summary').append(document.createTextNode(' · About this trade partner'));
@@ -1789,9 +1796,11 @@
       if (partnerHistory.manager_observations) {
         detail.append(node('h4', 'About this manager'), node('p', partnerHistory.manager_observations));
       }
-      if (partnerHistory.contrasting_history) detail.append(node('p', 'Different from these recent deals: ' + partnerHistory.contrasting_history));
-      if (partnerHistory.recent_manager_history) detail.append(node('p', partnerHistory.recent_manager_history));
-      if (partnerHistory.recent_manager_history && partnerHistory.package_history_basis) detail.append(node('small', partnerHistory.package_history_basis));
+      if (!renderedPartnerDetails) {
+        if (partnerHistory.contrasting_history) detail.append(node('p', 'Different from these recent deals: ' + partnerHistory.contrasting_history));
+        if (partnerHistory.recent_manager_history) detail.append(node('p', partnerHistory.recent_manager_history));
+        if (partnerHistory.recent_manager_history && partnerHistory.package_history_basis) detail.append(node('small', partnerHistory.package_history_basis));
+      }
       if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
       detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));
       if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));
@@ -1801,7 +1810,7 @@
           link.href = ref.url; const item = node('p'); item.append(link); detail.append(item);
         }
       }
-      out.append(detail);
+      if (!renderedPartnerDetails) out.append(detail);
     }
     for (const [which, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
       const diagnostic = e.dimensions?.roster_diagnostics?.sides?.[which];
