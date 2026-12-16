@@ -1,24 +1,33 @@
-# Offseason GM acceptance
+# DTOS Offseason GM acceptance checklist
 
-| Scope | Required evidence | Status |
+This is the working record for the coordinated v1.22.128 candidate, build 2343. `source.json` records the candidate and tree. PASS below applies to the identified implementation and observed controls. Release and independent physical-device checks have their own entries.
+
+| Section | Status | Evidence and remaining coverage |
 | --- | --- | --- |
-| 1 Baseline | Live release, main, source tree and unused version and build | Verified before edits |
-| 2 Reuse | Audit underlying Plan, Outlook, Roster, Trade, history and projection boundaries | In progress |
-| 3 Overview | Active franchise, priority, strength, risk, flexibility, progress and entry points | Pending |
-| 4 Phase | League-specific playoffs, deadline, draft and preseason, with timing qualifications | Pending |
-| 5 Direction | Shared assessment and independent saved goal | Pending |
-| 6 Priorities | Ordered evidence and actions, with hold and limited-evidence controls | Pending |
-| 7 Players | All roster designations, reason, risk, reevaluation and contextual actions | Pending |
-| 8 Preferences | Scoped protect/review/open, exact pick, deliberate search application and reversal | Pending |
-| 9 Targets | Verified needs, peer ownership, cost and concerns without trade claims | Pending |
-| 10 Shop | Qualified surplus, counterparty needs, opportunity cost and explicit Trade Away | Pending |
-| 11 Draft | Exact picks, price, slot/tier, flexibility and verified alternatives | Pending |
-| 12 Capacity | Confirmed current slots, reserve caveats and hypothetical additions | Pending |
-| 13 Checklist | User states, objectively resolved/reopened and dismissal behavior | Pending |
-| 14 History | Dated compatible baseline, no recovered-price gain, movement and ownership | Pending |
-| 15 Scenario | Exact move handoffs without writes, future/stale context and comparisons | Pending |
-| 16 Integrity | Unchanged recommendation and pricing results; legacy replays | Pending |
-| 17 Resources | Bounded work, private isolation, cold and warm resource evidence | Pending |
-| 18 Visual | Matched rendered screenshots and review at four viewports | Pending |
-| 19 Release | Focused, local, hosted, guarded, immutable and production identity | Pending |
-| 20 Scout | Sanitized independently accessible originals, limitations and acceptance prompt | Pending |
+| 1 Baseline | PASS | Public readiness, matching main and baseline application tree, available version and build. The baseline is v1.22.127 build 2342. The release candidate is v1.22.128 build 2343. |
+| 2 Reuse | PASS | `historical-architecture.md` maps the existing route, published roster context, Future Outlook, exact-pick ledger, Franchise Value archive, Market, Trade and Scenario boundaries. The application has no duplicate prediction, valuation or Trade engine. |
+| 3 Overview | PASS | Existing Plan shows direction, one primary action, biggest need, strength, first-round flexibility and progress. Authenticated loopback captures cover Home, My Team, current Outlook, Draft War Room and Scenario entry. |
+| 4 Phase | PASS | Verified playoffs lead, best ball opens matchup review, and league deadlines and draft states control timing. An unknown or closed window stays qualified. The Calculator remains reachable. Decision timing uses the prepared calendar and verified league rules. |
+| 5 Direction | PASS | The existing Competitive Window and structural replacement results determine direction. The saved goal remains separate; the fixture can keep Win Now while the supported plan emphasizes replacement. No preference is rewritten. |
+| 6 Priorities | PASS | Exact status and ordered reasons reconcile the configured roster cap, playoffs, verified draft state, positional need and two-year flexibility. An empty target list leads to roster depth. Partial or unsupported conclusions offer review or holding. |
+| 7 Players | PASS | The roster lists applicable active, bench, IR and taxi players with a recommended action, rationale, concern and what changes the assessment. Tests distinguish a zero quote and an unpriced asset. Age and Market movement alone provide no grounds for a sale or drop. |
+| 8 Preferences | PASS | Disposable accounts exercise private account / league / roster / season scope, ownership revalidation, compatible exact pick identities, restore, stale revision rejection, explicit import and edit in Trade and unchanged rankings. Planning protections and Evaluate locks are independent. |
+| 9 Targets | PASS | A need and supported opposing surplus identify an exact currently held target. The populated fixture shows a +4.50-point starting benefit before any return, a concern and compatible Market evidence. A closed deadline leaves an exact Scenario preview. A target implies neither availability nor an evaluated offer. |
+| 10 Shop | PASS | The plan explains independent coverage, supported need on the other roster and the cost of losing depth. Player protection removes the candidate; moving the player removes the assessment for that owner. Trade Away is editable and user-initiated. |
+| 11 Draft | PASS | Exact picks use original franchise and existing tier, quote and slot. The replay independently checks that the only first across two complete classes is irreplaceable within that inventory after spending it. Unknown class ownership never establishes absence. |
+| 12 Capacity | PASS | Confirmed active requirements, bench, reserve and taxi remain distinct. Confirmed selections awaiting roster assignment can affect a conditional roster count. Owned picks do not occupy slots. Eligibility remains qualified where the source cannot confirm it. |
+| 13 Checklist | PASS | Users retain private choices. A supported active slot shortage is recommended at one over, recognized as resolved at zero and reopened when two over. A subjective goal stays separate from recorded activity. A prior deferral or dismissal remains visible. |
+| 14 History | PASS | Dated comparable endpoints and the prior Franchise Value reconciliation separate price movement, ownership and residual. In the control, 180 → 205 reconciles to +25 passive movement, zero ownership change, zero remainder. No invented offseason baseline. |
+| 15 Scenario | PASS | Exact player and pick handoffs preselect a planning choice without adding a move, starting Trade or writing a prior draft. The fixture shows a restored first and resolved capacity, while preserving future-window warnings. Stale evidence follows the existing stale-plan restriction. |
+| 16 Integrity | PARTIAL | The source preserves the canonical calculators, qualification and valuation paths. Focused fixture controls succeeded during development. Credit the exact canonical and standing integrity replay only from their final source-bound receipts. |
+| 17 Resources | PARTIAL | No provider calls, Trade search or background worker on plan render. Storage control, request and response measurements are available. Full canonical and warm/cold lifecycle measurements are pending. |
+| 18 Visual | PARTIAL | Matched Chromium captures cover 320, 390, 430 and 1280px, long franchise and player names, expanded choices, keyboard interaction and Trade handoff. Physical iPhone Safari and authorized production journeys are independent checks. |
+| 19 Release | HELD | Required checks running on the proposed source tree. No merge, tag or deploy is authorized before every gate succeeds. Original registry failures and retired local runs stay separately preserved. |
+| 20 Scout | PARTIAL | The prompt, captured public evidence, fixture arithmetic and source identities are available. Full immutable attachments and production receipts are pending. |
+
+## Evidence boundaries
+
+- Public source verification establishes the dated Day Traders 8–5, 2,151.44 points, 79–38 all-play and 2,714.10 Max PF, with four owned fourths in 2027–2028 and no firsts in those exact inventories. Previous Week 15 projection and saved strategy remain historical reference observations until an authorized signed-in production journey confirms them.
+- Controlled disposable fixtures demonstrate supported advice, changes and isolation. A populated target screenshot uses deliberately injected supported lineup evidence. That figure does not describe a live player.
+- Sell High and Tier Down are contingent actions. The feature withholds the classification where comparable sale or replacement evidence is insufficient. The existing Market signals and Trade tools remain available independently.
+- The active-period history comparison starts with the earliest retained compatible valuation. A source that cannot establish the offseason starting roster, historical depth by position or exact acquisition timing remains explicitly limited.

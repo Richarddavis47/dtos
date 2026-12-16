@@ -1,0 +1,1187 @@
+canonical-release	Set up job	﻿2026-12-16T20:56:17.5018097Z Current runner version: '2.338.2'
+canonical-release	Set up job	2026-12-16T20:56:17.5053405Z ##[group]Runner Image Provisioner
+canonical-release	Set up job	2026-12-16T20:56:17.5054732Z Hosted Compute Agent
+canonical-release	Set up job	2026-12-16T20:56:17.5055922Z Version: 20261111.635
+canonical-release	Set up job	2026-12-16T20:56:17.5057043Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+canonical-release	Set up job	2026-12-16T20:56:17.5058251Z Build Date: 2026-11-11T01:49:01Z
+canonical-release	Set up job	2026-12-16T20:56:17.5059535Z Worker ID: {8c93fe78-a520-47c5-bc58-397daa6ba070}
+canonical-release	Set up job	2026-12-16T20:56:17.5060699Z Region: eastus
+canonical-release	Set up job	2026-12-16T20:56:17.5061928Z Cloud: Azure
+canonical-release	Set up job	2026-12-16T20:56:17.5062933Z ##[endgroup]
+canonical-release	Set up job	2026-12-16T20:56:17.5065189Z ##[group]Operating System
+canonical-release	Set up job	2026-12-16T20:56:17.5066377Z Ubuntu
+canonical-release	Set up job	2026-12-16T20:56:17.5067212Z 24.04.5
+canonical-release	Set up job	2026-12-16T20:56:17.5068171Z LTS
+canonical-release	Set up job	2026-12-16T20:56:17.5069133Z ##[endgroup]
+canonical-release	Set up job	2026-12-16T20:56:17.5070030Z ##[group]Runner Image
+canonical-release	Set up job	2026-12-16T20:56:17.5071117Z Image: ubuntu-24.04
+canonical-release	Set up job	2026-12-16T20:56:17.5072308Z Version: 20261129.29.1
+canonical-release	Set up job	2026-12-16T20:56:17.5074196Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+canonical-release	Set up job	2026-12-16T20:56:17.5077228Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+canonical-release	Set up job	2026-12-16T20:56:17.5078943Z ##[endgroup]
+canonical-release	Set up job	2026-12-16T20:56:17.5080837Z ##[group]GITHUB_TOKEN Permissions
+canonical-release	Set up job	2026-12-16T20:56:17.5083723Z Contents: read
+canonical-release	Set up job	2026-12-16T20:56:17.5084704Z Metadata: read
+canonical-release	Set up job	2026-12-16T20:56:17.5085658Z ##[endgroup]
+canonical-release	Set up job	2026-12-16T20:56:17.5088547Z Secret source: Actions
+canonical-release	Set up job	2026-12-16T20:56:17.5090288Z Cache mode: write
+canonical-release	Set up job	2026-12-16T20:56:17.5091584Z Prepare workflow directory
+canonical-release	Set up job	2026-12-16T20:56:17.5656122Z Prepare all required actions
+canonical-release	Set up job	2026-12-16T20:56:17.5758792Z Getting action download info
+canonical-release	Set up job	2026-12-16T20:56:17.8600569Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+canonical-release	Set up job	2026-12-16T20:56:18.0017526Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+canonical-release	Set up job	2026-12-16T20:56:18.1934563Z Complete job name: canonical-release
+canonical-release	Run actions/checkout@v4	﻿2026-12-16T20:56:18.2826133Z ##[group]Run actions/checkout@v4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2827052Z with:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2827524Z   ref: 3e55192ef40474a64f2d0ca1b3716e8a7af4cd04
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2828110Z   fetch-depth: 0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2828563Z   persist-credentials: false
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2829091Z   repository: Richarddavis47/dtos
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2833318Z   token: ***
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2833751Z   ssh-strict: true
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2834176Z   ssh-user: git
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2834592Z   clean: true
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2835031Z   sparse-checkout-cone-mode: true
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2835542Z   fetch-tags: false
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2835972Z   show-progress: true
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2836401Z   lfs: false
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2836798Z   submodules: false
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2837237Z   set-safe-directory: true
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2837741Z   allow-unsafe-pr-checkout: false
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2838488Z env:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2838954Z   NODE_OPTIONS: --max-old-space-size=256
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.2839511Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5422510Z Syncing repository: Richarddavis47/dtos
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5425364Z ##[group]Getting Git version info
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5426558Z Working directory is '/home/runner/work/dtos/dtos'
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5428343Z [command]/usr/bin/git version
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5497118Z git version 2.56.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5532880Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5554910Z Temporarily overriding HOME='/home/runner/work/_temp/b4cfa3b0-ff2d-45ff-a78d-adccd667d020' before making global git config changes
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5577158Z Adding repository directory to the temporary git global config as a safe directory
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5592760Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5650124Z Deleting the contents of '/home/runner/work/dtos/dtos'
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5652760Z ##[group]Initializing the repository
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5658162Z [command]/usr/bin/git init /home/runner/work/dtos/dtos
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5793088Z hint: Using 'master' as the name for the initial branch. This default branch name
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5807571Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5822810Z hint: to use in all of your new repositories, which will suppress this warning,
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5824621Z hint: call:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5825577Z hint:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5826767Z hint: 	git config --global init.defaultBranch <name>
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5828096Z hint:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5829356Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5832026Z hint: 'development'. The just-created branch can be renamed via this command:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5834506Z hint:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5835650Z hint: 	git branch -m <name>
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5836945Z hint:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5838918Z hint: Disable this message with "git config set advice.defaultBranchName false"
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5841849Z Initialized empty Git repository in /home/runner/work/dtos/dtos/.git/
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5844875Z [command]/usr/bin/git remote add origin https://github.com/Richarddavis47/dtos
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5890538Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5892659Z ##[group]Disabling automatic garbage collection
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5894917Z [command]/usr/bin/git config --local gc.auto 0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5944080Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5945883Z ##[group]Setting up auth
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.5954079Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.6017696Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.6436912Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.6486526Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.6746978Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.6792803Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.7034037Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.7083697Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.7084573Z ##[group]Fetching the repository
+canonical-release	Run actions/checkout@v4	2026-12-16T20:56:18.7096251Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9058545Z From https://github.com/Richarddavis47/dtos
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9059746Z  * [new branch]          agent/repository-guidance-changelog -> origin/agent/repository-guidance-changelog
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9060634Z  * [new branch]          audit/2225-cache-admission-corrigendum -> origin/audit/2225-cache-admission-corrigendum
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9061812Z  * [new branch]          audit/granite-restoration-study-handoff -> origin/audit/granite-restoration-study-handoff
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9062683Z  * [new branch]          codex/build2201-final-memory -> origin/codex/build2201-final-memory
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9063686Z  * [new branch]          codex/build2201-headroom-audit -> origin/codex/build2201-headroom-audit
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9064890Z  * [new branch]          codex/storage-architecture-correction -> origin/codex/storage-architecture-correction
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9065661Z  * [new branch]          codex/v1.21.96-public-welcome -> origin/codex/v1.21.96-public-welcome
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9066351Z  * [new branch]          codex/v1.22.11-granite-preflight -> origin/codex/v1.22.11-granite-preflight
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9066962Z  * [new branch]          dtos-chatgpt-fetch-probe -> origin/dtos-chatgpt-fetch-probe
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9067502Z  * [new branch]          dtos-release-automation -> origin/dtos-release-automation
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9072514Z  * [new branch]          dtos-v0.8.9-draft-migration -> origin/dtos-v0.8.9-draft-migration
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9073223Z  * [new branch]          dtos-v0.9.0-front-office-foundation -> origin/dtos-v0.9.0-front-office-foundation
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9074061Z  * [new branch]          dtos-v1.10.0-live-projection-forward-production -> origin/dtos-v1.10.0-live-projection-forward-production
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9075018Z  * [new branch]          dtos-v1.10.37-chatgpt-current-visual-mirror -> origin/dtos-v1.10.37-chatgpt-current-visual-mirror
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9075932Z  * [new branch]          dtos-v1.10.56-mobile-trade-filter-visibility -> origin/dtos-v1.10.56-mobile-trade-filter-visibility
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9076771Z  * [new branch]          dtos-v1.10.68-visual-fidelity-correction -> origin/dtos-v1.10.68-visual-fidelity-correction
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9077648Z  * [new branch]          dtos-v1.13.0-multi-league-intelligence-isolation -> origin/dtos-v1.13.0-multi-league-intelligence-isolation
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9078828Z  * [new branch]          dtos-v1.13.1-account-league-context-isolation -> origin/dtos-v1.13.1-account-league-context-isolation
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9079730Z  * [new branch]          dtos-v1.13.2-projection-restore-league-isolation -> origin/dtos-v1.13.2-projection-restore-league-isolation
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9080649Z  * [new branch]          dtos-v1.13.3-semantic-freshness-restart-evidence -> origin/dtos-v1.13.3-semantic-freshness-restart-evidence
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9081760Z  * [new branch]          dtos-v1.13.4-restart-evidence-deduplication -> origin/dtos-v1.13.4-restart-evidence-deduplication
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9082602Z  * [new branch]          dtos-v1.13.5-fois-tenure-continuity -> origin/dtos-v1.13.5-fois-tenure-continuity
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9083329Z  * [new branch]          dtos-v1.13.6-dins-bounded-capture -> origin/dtos-v1.13.6-dins-bounded-capture
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9084100Z  * [new branch]          dtos-v1.8.10-market-health-dataset-scope -> origin/dtos-v1.8.10-market-health-dataset-scope
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9085128Z  * [new branch]          dtos-v1.8.12-market-memory-admission -> origin/dtos-v1.8.12-market-memory-admission
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9086194Z  * [new branch]          dtos-v1.8.9-semantic-market-artifact-identity -> origin/dtos-v1.8.9-semantic-market-artifact-identity
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9087216Z  * [new branch]          dtos-v1.9.4-valuation-fois-history-corrections -> origin/dtos-v1.9.4-valuation-fois-history-corrections
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9088366Z  * [new branch]          evidence/actionable-guidance-2313 -> origin/evidence/actionable-guidance-2313
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9089171Z  * [new branch]          evidence/better-offer-2284 -> origin/evidence/better-offer-2284
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9089900Z  * [new branch]          evidence/bye-availability-2270 -> origin/evidence/bye-availability-2270
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9090626Z  * [new branch]          evidence/bye-pickup-dependencies-2272 -> origin/evidence/bye-pickup-dependencies-2272
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9091528Z  * [new branch]          evidence/bye-pickup-drop-2275 -> origin/evidence/bye-pickup-drop-2275
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9092178Z  * [new branch]          evidence/bye-pickup-ir-2274 -> origin/evidence/bye-pickup-ir-2274
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9092836Z  * [new branch]          evidence/bye-pickup-roster-space-2273 -> origin/evidence/bye-pickup-roster-space-2273
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9093467Z  * [new branch]          evidence/bye-pickups-2271 -> origin/evidence/bye-pickups-2271
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9094076Z  * [new branch]          evidence/cache-string-sharing-2237 -> origin/evidence/cache-string-sharing-2237
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9094805Z  * [new branch]          evidence/counterparty-qualification-2285 -> origin/evidence/counterparty-qualification-2285
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9095476Z  * [new branch]          evidence/cross-target-2287 -> origin/evidence/cross-target-2287
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9096182Z  * [new branch]          evidence/current-production-coverage-2233 -> origin/evidence/current-production-coverage-2233
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9204502Z  * [new branch]          evidence/current-season-history-2230 -> origin/evidence/current-season-history-2230
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9205956Z  * [new branch]          evidence/custom-known-player-2312 -> origin/evidence/custom-known-player-2312
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9207405Z  * [new branch]          evidence/custom-price-recovery-2305 -> origin/evidence/custom-price-recovery-2305
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9208684Z  * [new branch]          evidence/custom-pricing-2300 -> origin/evidence/custom-pricing-2300
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9209980Z  * [new branch]          evidence/customer-launch-cleanup-2321 -> origin/evidence/customer-launch-cleanup-2321
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9211671Z  * [new branch]          evidence/dynamic-pick-tiers-2295 -> origin/evidence/dynamic-pick-tiers-2295
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9212937Z  * [new branch]          evidence/first-use-2306 -> origin/evidence/first-use-2306
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9213617Z  * [new branch]          evidence/franchise-history-2229 -> origin/evidence/franchise-history-2229
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9214615Z  * [new branch]          evidence/franchise-outlook-2260 -> origin/evidence/franchise-outlook-2260
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9215791Z  * [new branch]          evidence/front-office-partners-2301 -> origin/evidence/front-office-partners-2301
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9217115Z  * [new branch]          evidence/future-pick-trade-audit-2297 -> origin/evidence/future-pick-trade-audit-2297
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9218473Z  * [new branch]          evidence/history-clarity-2303 -> origin/evidence/history-clarity-2303
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9219566Z  * [new branch]          evidence/history-evidence-2293 -> origin/evidence/history-evidence-2293
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9220856Z  * [new branch]          evidence/history-trade-followthrough-2231 -> origin/evidence/history-trade-followthrough-2231
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9222359Z  * [new branch]          evidence/home-priority-2277 -> origin/evidence/home-priority-2277
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9223414Z  * [new branch]          evidence/league-redesign-2281 -> origin/evidence/league-redesign-2281
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9224992Z  * [new branch]          evidence/league-sync-status-2309 -> origin/evidence/league-sync-status-2309
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9226154Z  * [new branch]          evidence/lineup-fallback-2266 -> origin/evidence/lineup-fallback-2266
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9227521Z  * [new branch]          evidence/lineup-recheck-2267 -> origin/evidence/lineup-recheck-2267
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9228689Z  * [new branch]          evidence/manager-evidence-2294 -> origin/evidence/manager-evidence-2294
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9229828Z  * [new branch]          evidence/market-evidence-2292 -> origin/evidence/market-evidence-2292
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9231455Z  * [new branch]          evidence/market-history-coverage-2232 -> origin/evidence/market-history-coverage-2232
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9232788Z  * [new branch]          evidence/market-history-evidence-2302 -> origin/evidence/market-history-evidence-2302
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9234558Z  * [new branch]          evidence/market-history-release-boundary-2318 -> origin/evidence/market-history-release-boundary-2318
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9236123Z  * [new branch]          evidence/market-redesign-2280 -> origin/evidence/market-redesign-2280
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9237308Z  * [new branch]          evidence/market-timestamp-2311 -> origin/evidence/market-timestamp-2311
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9238768Z  * [new branch]          evidence/market-trend-compatible-segment-2319 -> origin/evidence/market-trend-compatible-segment-2319
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9240180Z  * [new branch]          evidence/matchup-evidence-2290 -> origin/evidence/matchup-evidence-2290
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9241754Z  * [new branch]          evidence/my-team-redesign-2278 -> origin/evidence/my-team-redesign-2278
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9243028Z  * [new branch]          evidence/next-trade-package-2259 -> origin/evidence/next-trade-package-2259
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9244098Z  * [new branch]          evidence/offseason-2343 -> origin/evidence/offseason-2343
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9245325Z  * [new branch]          evidence/original-revision-comparison-2317 -> origin/evidence/original-revision-comparison-2317
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9246066Z  * [new branch]          evidence/pick-market-2308 -> origin/evidence/pick-market-2308
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9246684Z  * [new branch]          evidence/player-evidence-2289 -> origin/evidence/player-evidence-2289
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9247359Z  * [new branch]          evidence/player-week-reasons-2299 -> origin/evidence/player-week-reasons-2299
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9248267Z  * [new branch]          evidence/playoff-deadline-2327 -> origin/evidence/playoff-deadline-2327
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9249054Z  * [new branch]          evidence/playoff-lineup-checklist-2320 -> origin/evidence/playoff-lineup-checklist-2320
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9249771Z  * [new branch]          evidence/playoff-race-2265 -> origin/evidence/playoff-race-2265
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9250417Z  * [new branch]          evidence/playoff-readiness-2315 -> origin/evidence/playoff-readiness-2315
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9251073Z  * [new branch]          evidence/positional-scope-2261 -> origin/evidence/positional-scope-2261
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9252018Z  * [new branch]          evidence/recent-workload-2258 -> origin/evidence/recent-workload-2258
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9252789Z  * [new branch]          evidence/restoration-recovery-2235 -> origin/evidence/restoration-recovery-2235
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9253455Z  * [new branch]          evidence/roster-trails-2325 -> origin/evidence/roster-trails-2325
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9254165Z  * [new branch]          evidence/season-peer-record-2264 -> origin/evidence/season-peer-record-2264
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9255223Z  * [new branch]          evidence/season-performance-2262 -> origin/evidence/season-performance-2262
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9256499Z  * [new branch]          evidence/season-score-rollover-2263 -> origin/evidence/season-score-rollover-2263
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9257843Z  * [new branch]          evidence/secondary-plain-language-2314 -> origin/evidence/secondary-plain-language-2314
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9259303Z  * [new branch]          evidence/signed-in-home-2276 -> origin/evidence/signed-in-home-2276
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9260273Z  * [new branch]          evidence/site-audit-2328 -> origin/evidence/site-audit-2328
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9261396Z  * [new branch]          evidence/site-audit-2329 -> origin/evidence/site-audit-2329
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9262395Z  * [new branch]          evidence/site-audit-2330 -> origin/evidence/site-audit-2330
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9263314Z  * [new branch]          evidence/site-audit-2331 -> origin/evidence/site-audit-2331
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9264219Z  * [new branch]          evidence/site-audit-2332 -> origin/evidence/site-audit-2332
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9265124Z  * [new branch]          evidence/site-audit-2333 -> origin/evidence/site-audit-2333
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9266031Z  * [new branch]          evidence/site-audit-2334 -> origin/evidence/site-audit-2334
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9266942Z  * [new branch]          evidence/site-audit-2335 -> origin/evidence/site-audit-2335
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9267860Z  * [new branch]          evidence/site-audit-2336 -> origin/evidence/site-audit-2336
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9268936Z  * [new branch]          evidence/site-audit-2337 -> origin/evidence/site-audit-2337
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9269929Z  * [new branch]          evidence/site-audit-2338 -> origin/evidence/site-audit-2338
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9270453Z  * [new branch]          evidence/site-audit-2339 -> origin/evidence/site-audit-2339
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9270967Z  * [new branch]          evidence/site-audit-2340 -> origin/evidence/site-audit-2340
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9271741Z  * [new branch]          evidence/site-audit-2341 -> origin/evidence/site-audit-2341
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9272260Z  * [new branch]          evidence/site-audit-2342 -> origin/evidence/site-audit-2342
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9272935Z  * [new branch]          evidence/sleeper-actuals-restoration-2236 -> origin/evidence/sleeper-actuals-restoration-2236
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9273680Z  * [new branch]          evidence/sleeper-combined-ir-2274 -> origin/evidence/sleeper-combined-ir-2274
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9274625Z  * [new branch]          evidence/sleeper-only-fantasy-results-2234 -> origin/evidence/sleeper-only-fantasy-results-2234
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9275447Z  * [new branch]          evidence/snap-participation-permissions -> origin/evidence/snap-participation-permissions
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9276230Z  * [new branch]          evidence/standings-season-history-2296 -> origin/evidence/standings-season-history-2296
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9276891Z  * [new branch]          evidence/target-status-2326 -> origin/evidence/target-status-2326
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9277516Z  * [new branch]          evidence/team-assessment-cd400cf -> origin/evidence/team-assessment-cd400cf
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9278196Z  * [new branch]          evidence/trade-actionable-week-2310 -> origin/evidence/trade-actionable-week-2310
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9278894Z  * [new branch]          evidence/trade-center-redesign-2279 -> origin/evidence/trade-center-redesign-2279
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9279546Z  * [new branch]          evidence/trade-decision-2304 -> origin/evidence/trade-decision-2304
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9280612Z  * [new branch]          evidence/trade-evidence-2291 -> origin/evidence/trade-evidence-2291
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9281961Z  * [new branch]          evidence/trade-for-walk-away-2286 -> origin/evidence/trade-for-walk-away-2286
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9282983Z  * [new branch]          evidence/trade-package-2282 -> origin/evidence/trade-package-2282
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9283584Z  * [new branch]          evidence/trade-reserve-2228 -> origin/evidence/trade-reserve-2228
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9284222Z  * [new branch]          evidence/trade-search-context-2298 -> origin/evidence/trade-search-context-2298
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9284872Z  * [new branch]          evidence/trade-shortlist-2288 -> origin/evidence/trade-shortlist-2288
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9285574Z  * [new branch]          evidence/trade-verdict-explanation-2316 -> origin/evidence/trade-verdict-explanation-2316
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9286463Z  * [new branch]          evidence/upcoming-byes-2268 -> origin/evidence/upcoming-byes-2268
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9287030Z  * [new branch]          evidence/upcoming-byes-2269 -> origin/evidence/upcoming-byes-2269
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9287642Z  * [new branch]          evidence/visual-consistency-2283 -> origin/evidence/visual-consistency-2283
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9288318Z  * [new branch]          evidence/weekly-actions-2307 -> origin/evidence/weekly-actions-2307
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9288890Z  * [new branch]          evidence/welcome-demo-2322 -> origin/evidence/welcome-demo-2322
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9289441Z  * [new branch]          evidence/welcome-demo-2323 -> origin/evidence/welcome-demo-2323
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9289980Z  * [new branch]          evidence/welcome-demo-2324 -> origin/evidence/welcome-demo-2324
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9290518Z  * [new branch]          feat/league-redesign-2281 -> origin/feat/league-redesign-2281
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9291079Z  * [new branch]          feat/league-sync-status-2309 -> origin/feat/league-sync-status-2309
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9291990Z  * [new branch]          feat/manager-evidence-2294 -> origin/feat/manager-evidence-2294
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9292549Z  * [new branch]          feat/player-evidence-2289 -> origin/feat/player-evidence-2289
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9293167Z  * [new branch]          feat/recommended-protections-2245 -> origin/feat/recommended-protections-2245
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9293802Z  * [new branch]          feat/season-performance-2262 -> origin/feat/season-performance-2262
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9294356Z  * [new branch]          feat/signed-in-home-2276 -> origin/feat/signed-in-home-2276
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9295068Z  * [new branch]          feat/trade-actionable-week-2310 -> origin/feat/trade-actionable-week-2310
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9295693Z  * [new branch]          feat/trade-for-shortlist-2288 -> origin/feat/trade-for-shortlist-2288
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9296301Z  * [new branch]          feat/trade-for-walk-away-2286 -> origin/feat/trade-for-walk-away-2286
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9297069Z  * [new branch]          feat/visual-consistency-2283 -> origin/feat/visual-consistency-2283
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9297910Z  * [new branch]          feature/offseason-general-manager -> origin/feature/offseason-general-manager
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9298715Z  * [new branch]          feature/personalized-trade-2340 -> origin/feature/personalized-trade-2340
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9299556Z  * [new branch]          fix/activation-deferral-2246 -> origin/fix/activation-deferral-2246
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9300616Z  * [new branch]          fix/customer-acceptance-2253 -> origin/fix/customer-acceptance-2253
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9301690Z  * [new branch]          fix/customer-launch-cleanup-2321 -> origin/fix/customer-launch-cleanup-2321
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9302596Z  * [new branch]          fix/resident-refresh-reference-release -> origin/fix/resident-refresh-reference-release
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9303468Z  * [new branch]          fix/restoration-unused-memory -> origin/fix/restoration-unused-memory
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9304168Z  * [new branch]          fix/site-audit-2328     -> origin/fix/site-audit-2328
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9304817Z  * [new branch]          fix/sleeper-actuals-restoration -> origin/fix/sleeper-actuals-restoration
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9305526Z  * [new branch]          fix/source-health-history-2257 -> origin/fix/source-health-history-2257
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9306290Z  * [new branch]          fix/trade-time-market-evidence -> origin/fix/trade-time-market-evidence
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9307137Z  * [new branch]          fix/v1.21.105-history-decision-continuity -> origin/fix/v1.21.105-history-decision-continuity
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9307946Z  * [new branch]          fix/v1.21.72-fois-navigation -> origin/fix/v1.21.72-fois-navigation
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9308760Z  * [new branch]          fix/v1.21.83-fois-flight-source-retention -> origin/fix/v1.21.83-fois-flight-source-retention
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9309483Z  * [new branch]          main                    -> origin/main
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9310589Z  * [new branch]          release/2221-actions-publisher -> origin/release/2221-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9311517Z  * [new branch]          release/2222-actions-publisher -> origin/release/2222-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9312242Z  * [new branch]          release/2223-actions-publisher -> origin/release/2223-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9312863Z  * [new branch]          release/2224-actions-publisher -> origin/release/2224-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9313606Z  * [new branch]          release/2225-actions-publisher -> origin/release/2225-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9314350Z  * [new branch]          release/2226-actions-publisher -> origin/release/2226-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9315078Z  * [new branch]          release/2227-actions-publisher -> origin/release/2227-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9315796Z  * [new branch]          release/2228-actions-publisher -> origin/release/2228-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9316540Z  * [new branch]          release/2229-actions-publisher -> origin/release/2229-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9317270Z  * [new branch]          release/2230-actions-publisher -> origin/release/2230-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9317982Z  * [new branch]          release/2231-actions-publisher -> origin/release/2231-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9318628Z  * [new branch]          release/2232-actions-publisher -> origin/release/2232-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9319365Z  * [new branch]          release/2233-actions-publisher -> origin/release/2233-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9320339Z  * [new branch]          release/2234-actions-publisher -> origin/release/2234-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9321068Z  * [new branch]          release/2235-actions-publisher -> origin/release/2235-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9321932Z  * [new branch]          release/2236-actions-publisher -> origin/release/2236-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9322683Z  * [new branch]          release/2237-actions-publisher -> origin/release/2237-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9323600Z  * [new branch]          release/2238-actions-publisher -> origin/release/2238-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9324334Z  * [new branch]          release/2239-actions-publisher -> origin/release/2239-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9325053Z  * [new branch]          release/2240-actions-publisher -> origin/release/2240-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9325772Z  * [new branch]          release/2241-actions-publisher -> origin/release/2241-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9326499Z  * [new branch]          release/2242-actions-publisher -> origin/release/2242-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9327204Z  * [new branch]          release/2243-actions-publisher -> origin/release/2243-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9327810Z  * [new branch]          release/2244-actions-publisher -> origin/release/2244-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9328545Z  * [new branch]          release/2245-actions-publisher -> origin/release/2245-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9329281Z  * [new branch]          release/2246-actions-publisher -> origin/release/2246-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9330182Z  * [new branch]          release/2247-actions-publisher -> origin/release/2247-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9330967Z  * [new branch]          release/2248-actions-publisher -> origin/release/2248-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9331884Z  * [new branch]          release/2249-actions-publisher -> origin/release/2249-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9332630Z  * [new branch]          release/2250-actions-publisher -> origin/release/2250-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9333357Z  * [new branch]          release/2251-actions-publisher -> origin/release/2251-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9334076Z  * [new branch]          release/2252-actions-publisher -> origin/release/2252-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9334752Z  * [new branch]          release/2253-actions-publisher -> origin/release/2253-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9335728Z  * [new branch]          release/2254-actions-publisher -> origin/release/2254-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9336404Z  * [new branch]          release/2255-actions-publisher -> origin/release/2255-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9337063Z  * [new branch]          release/2256-actions-publisher -> origin/release/2256-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9337788Z  * [new branch]          release/2257-actions-publisher -> origin/release/2257-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9338538Z  * [new branch]          release/2258-actions-publisher -> origin/release/2258-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9339259Z  * [new branch]          release/2259-actions-publisher -> origin/release/2259-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9339932Z  * [new branch]          release/2260-actions-publisher -> origin/release/2260-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9340788Z  * [new branch]          release/2261-actions-publisher -> origin/release/2261-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9341637Z  * [new branch]          release/2262-actions-publisher -> origin/release/2262-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9342247Z  * [new branch]          release/2263-actions-publisher -> origin/release/2263-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9342831Z  * [new branch]          release/2264-actions-publisher -> origin/release/2264-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9343446Z  * [new branch]          release/2265-actions-publisher -> origin/release/2265-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9344200Z  * [new branch]          release/2266-actions-publisher -> origin/release/2266-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9344804Z  * [new branch]          release/2267-actions-publisher -> origin/release/2267-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9345398Z  * [new branch]          release/2268-actions-publisher -> origin/release/2268-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9345987Z  * [new branch]          release/2269-actions-publisher -> origin/release/2269-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9346948Z  * [new branch]          release/2270-actions-publisher -> origin/release/2270-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9347698Z  * [new branch]          release/2271-actions-publisher -> origin/release/2271-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9348298Z  * [new branch]          release/2272-actions-publisher -> origin/release/2272-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9348886Z  * [new branch]          release/2273-actions-publisher -> origin/release/2273-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9349475Z  * [new branch]          release/2274-actions-publisher -> origin/release/2274-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9350060Z  * [new branch]          release/2275-actions-publisher -> origin/release/2275-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9350650Z  * [new branch]          release/2276-actions-publisher -> origin/release/2276-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9351446Z  * [new branch]          release/2277-actions-publisher -> origin/release/2277-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9352058Z  * [new branch]          release/2278-actions-publisher -> origin/release/2278-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9352651Z  * [new branch]          release/2279-actions-publisher -> origin/release/2279-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9353235Z  * [new branch]          release/2280-actions-publisher -> origin/release/2280-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9353854Z  * [new branch]          release/2281-actions-publisher -> origin/release/2281-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9354530Z  * [new branch]          release/2282-actions-publisher -> origin/release/2282-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9355333Z  * [new branch]          release/2283-actions-publisher -> origin/release/2283-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9355944Z  * [new branch]          release/2284-actions-publisher -> origin/release/2284-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9356527Z  * [new branch]          release/2285-actions-publisher -> origin/release/2285-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9357490Z  * [new branch]          release/2286-actions-publisher -> origin/release/2286-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9358231Z  * [new branch]          release/2287-actions-publisher -> origin/release/2287-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9358828Z  * [new branch]          release/2288-actions-publisher -> origin/release/2288-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9359419Z  * [new branch]          release/2289-actions-publisher -> origin/release/2289-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9360006Z  * [new branch]          release/2290-actions-publisher -> origin/release/2290-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9360598Z  * [new branch]          release/2291-actions-publisher -> origin/release/2291-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9361370Z  * [new branch]          release/2292-actions-publisher -> origin/release/2292-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9361971Z  * [new branch]          release/2293-actions-publisher -> origin/release/2293-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9362569Z  * [new branch]          release/2294-actions-publisher -> origin/release/2294-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9363153Z  * [new branch]          release/2295-actions-publisher -> origin/release/2295-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9363737Z  * [new branch]          release/2296-actions-publisher -> origin/release/2296-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9364321Z  * [new branch]          release/2297-actions-publisher -> origin/release/2297-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9364910Z  * [new branch]          release/2298-actions-publisher -> origin/release/2298-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9365494Z  * [new branch]          release/2299-actions-publisher -> origin/release/2299-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9366075Z  * [new branch]          release/2300-actions-publisher -> origin/release/2300-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9366659Z  * [new branch]          release/2301-actions-publisher -> origin/release/2301-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9367242Z  * [new branch]          release/2302-actions-publisher -> origin/release/2302-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9368146Z  * [new branch]          release/2303-actions-publisher -> origin/release/2303-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9368751Z  * [new branch]          release/2304-actions-publisher -> origin/release/2304-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9369346Z  * [new branch]          release/2305-actions-publisher -> origin/release/2305-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9369937Z  * [new branch]          release/2306-actions-publisher -> origin/release/2306-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9370520Z  * [new branch]          release/2307-actions-publisher -> origin/release/2307-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9371107Z  * [new branch]          release/2308-actions-publisher -> origin/release/2308-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9371880Z  * [new branch]          release/2309-actions-publisher -> origin/release/2309-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9372466Z  * [new branch]          release/2310-actions-publisher -> origin/release/2310-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9373064Z  * [new branch]          release/2311-actions-publisher -> origin/release/2311-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9373649Z  * [new branch]          release/2312-actions-publisher -> origin/release/2312-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9374229Z  * [new branch]          release/2313-actions-publisher -> origin/release/2313-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9374812Z  * [new branch]          release/2314-actions-publisher -> origin/release/2314-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9375394Z  * [new branch]          release/2315-actions-publisher -> origin/release/2315-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9375976Z  * [new branch]          release/2316-actions-publisher -> origin/release/2316-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9376558Z  * [new branch]          release/2317-actions-publisher -> origin/release/2317-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9377138Z  * [new branch]          release/2318-actions-publisher -> origin/release/2318-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9377880Z  * [new branch]          release/2319-actions-publisher -> origin/release/2319-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9378465Z  * [new branch]          release/2320-actions-publisher -> origin/release/2320-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9379044Z  * [new branch]          release/2321-actions-publisher -> origin/release/2321-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9379633Z  * [new branch]          release/2322-actions-publisher -> origin/release/2322-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9380239Z  * [new branch]          release/2323-actions-publisher -> origin/release/2323-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9380834Z  * [new branch]          release/2324-actions-publisher -> origin/release/2324-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9381686Z  * [new branch]          release/2325-actions-publisher -> origin/release/2325-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9382291Z  * [new branch]          release/2326-actions-publisher -> origin/release/2326-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9382890Z  * [new branch]          release/2327-actions-publisher -> origin/release/2327-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9383478Z  * [new branch]          release/2328-actions-publisher -> origin/release/2328-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9384060Z  * [new branch]          release/2329-actions-publisher -> origin/release/2329-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9384644Z  * [new branch]          release/2330-actions-publisher -> origin/release/2330-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9385226Z  * [new branch]          release/2331-actions-publisher -> origin/release/2331-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9385810Z  * [new branch]          release/2332-actions-publisher -> origin/release/2332-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9386406Z  * [new branch]          release/2333-actions-publisher -> origin/release/2333-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9386992Z  * [new branch]          release/2334-actions-publisher -> origin/release/2334-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9387724Z  * [new branch]          release/2335-actions-publisher -> origin/release/2335-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9388347Z  * [new branch]          release/2336-actions-publisher -> origin/release/2336-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9388937Z  * [new branch]          release/2337-actions-publisher -> origin/release/2337-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9389525Z  * [new branch]          release/2338-actions-publisher -> origin/release/2338-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9390112Z  * [new branch]          release/2339-actions-publisher -> origin/release/2339-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9390706Z  * [new branch]          release/2340-actions-publisher -> origin/release/2340-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9391505Z  * [new branch]          release/2341-actions-publisher -> origin/release/2341-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9392136Z  * [new branch]          release/2342-actions-publisher -> origin/release/2342-actions-publisher
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9392782Z  * [new branch]          tooling/cloud-validation-polish -> origin/tooling/cloud-validation-polish
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9393445Z  * [new branch]          validation/2221-focused-resources -> origin/validation/2221-focused-resources
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9393952Z  * [new tag]             v0.9.4                  -> v0.9.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9394454Z  * [new tag]             v0.9.5                  -> v0.9.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9394816Z  * [new tag]             v0.9.6                  -> v0.9.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9395152Z  * [new tag]             v0.9.7                  -> v0.9.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9395479Z  * [new tag]             v0.9.8                  -> v0.9.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9395803Z  * [new tag]             v0.9.9                  -> v0.9.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9396135Z  * [new tag]             v1.0.0                  -> v1.0.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9396460Z  * [new tag]             v1.1.0                  -> v1.1.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9396793Z  * [new tag]             v1.10.0                 -> v1.10.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9397303Z  * [new tag]             v1.10.1                 -> v1.10.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9397656Z  * [new tag]             v1.10.10                -> v1.10.10
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9398008Z  * [new tag]             v1.10.11                -> v1.10.11
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9398344Z  * [new tag]             v1.10.12                -> v1.10.12
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9398677Z  * [new tag]             v1.10.13                -> v1.10.13
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9399009Z  * [new tag]             v1.10.14                -> v1.10.14
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9399344Z  * [new tag]             v1.10.15                -> v1.10.15
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9399673Z  * [new tag]             v1.10.16                -> v1.10.16
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9400005Z  * [new tag]             v1.10.17                -> v1.10.17
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9400334Z  * [new tag]             v1.10.18                -> v1.10.18
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9400665Z  * [new tag]             v1.10.19                -> v1.10.19
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9401014Z  * [new tag]             v1.10.2                 -> v1.10.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9401677Z  * [new tag]             v1.10.20                -> v1.10.20
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9402033Z  * [new tag]             v1.10.21                -> v1.10.21
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9402370Z  * [new tag]             v1.10.22                -> v1.10.22
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9402706Z  * [new tag]             v1.10.23                -> v1.10.23
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9403037Z  * [new tag]             v1.10.24                -> v1.10.24
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9403369Z  * [new tag]             v1.10.25                -> v1.10.25
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9403719Z  * [new tag]             v1.10.26                -> v1.10.26
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9404067Z  * [new tag]             v1.10.27                -> v1.10.27
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9404399Z  * [new tag]             v1.10.28                -> v1.10.28
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9404729Z  * [new tag]             v1.10.29                -> v1.10.29
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9405072Z  * [new tag]             v1.10.3                 -> v1.10.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9405577Z  * [new tag]             v1.10.30                -> v1.10.30
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9405916Z  * [new tag]             v1.10.31                -> v1.10.31
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9406248Z  * [new tag]             v1.10.32                -> v1.10.32
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9406585Z  * [new tag]             v1.10.33                -> v1.10.33
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9406921Z  * [new tag]             v1.10.34                -> v1.10.34
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9407259Z  * [new tag]             v1.10.35                -> v1.10.35
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9407591Z  * [new tag]             v1.10.36                -> v1.10.36
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9407929Z  * [new tag]             v1.10.37                -> v1.10.37
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9408261Z  * [new tag]             v1.10.38                -> v1.10.38
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9408594Z  * [new tag]             v1.10.39                -> v1.10.39
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9408928Z  * [new tag]             v1.10.4                 -> v1.10.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9409273Z  * [new tag]             v1.10.40                -> v1.10.40
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9409610Z  * [new tag]             v1.10.41                -> v1.10.41
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9409973Z  * [new tag]             v1.10.42                -> v1.10.42
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9410318Z  * [new tag]             v1.10.43                -> v1.10.43
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9410652Z  * [new tag]             v1.10.44                -> v1.10.44
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9410986Z  * [new tag]             v1.10.45                -> v1.10.45
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9411590Z  * [new tag]             v1.10.46                -> v1.10.46
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9411937Z  * [new tag]             v1.10.47                -> v1.10.47
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9412276Z  * [new tag]             v1.10.48                -> v1.10.48
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9412608Z  * [new tag]             v1.10.49                -> v1.10.49
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9412947Z  * [new tag]             v1.10.5                 -> v1.10.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9413474Z  * [new tag]             v1.10.50                -> v1.10.50
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9413810Z  * [new tag]             v1.10.51                -> v1.10.51
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9414139Z  * [new tag]             v1.10.52                -> v1.10.52
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9414467Z  * [new tag]             v1.10.53                -> v1.10.53
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9414802Z  * [new tag]             v1.10.54                -> v1.10.54
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9415132Z  * [new tag]             v1.10.55                -> v1.10.55
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9415462Z  * [new tag]             v1.10.56                -> v1.10.56
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9415792Z  * [new tag]             v1.10.57                -> v1.10.57
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9416130Z  * [new tag]             v1.10.58                -> v1.10.58
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9416461Z  * [new tag]             v1.10.59                -> v1.10.59
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9416795Z  * [new tag]             v1.10.6                 -> v1.10.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9417125Z  * [new tag]             v1.10.60                -> v1.10.60
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9417463Z  * [new tag]             v1.10.61                -> v1.10.61
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9417795Z  * [new tag]             v1.10.62                -> v1.10.62
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9418121Z  * [new tag]             v1.10.63                -> v1.10.63
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9418448Z  * [new tag]             v1.10.64                -> v1.10.64
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9418776Z  * [new tag]             v1.10.65                -> v1.10.65
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9419106Z  * [new tag]             v1.10.66                -> v1.10.66
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9419434Z  * [new tag]             v1.10.67                -> v1.10.67
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9419767Z  * [new tag]             v1.10.68                -> v1.10.68
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9420096Z  * [new tag]             v1.10.69                -> v1.10.69
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9420426Z  * [new tag]             v1.10.7                 -> v1.10.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9420751Z  * [new tag]             v1.10.70                -> v1.10.70
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9421476Z  * [new tag]             v1.10.71                -> v1.10.71
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9421908Z  * [new tag]             v1.10.8                 -> v1.10.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9422258Z  * [new tag]             v1.10.9                 -> v1.10.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9422599Z  * [new tag]             v1.12.0                 -> v1.12.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9422925Z  * [new tag]             v1.12.1                 -> v1.12.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9423252Z  * [new tag]             v1.12.2                 -> v1.12.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9423589Z  * [new tag]             v1.12.3                 -> v1.12.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9423914Z  * [new tag]             v1.12.4                 -> v1.12.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9424238Z  * [new tag]             v1.12.5                 -> v1.12.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9424563Z  * [new tag]             v1.12.6                 -> v1.12.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9424900Z  * [new tag]             v1.12.7                 -> v1.12.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9425232Z  * [new tag]             v1.12.8                 -> v1.12.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9425565Z  * [new tag]             v1.12.9                 -> v1.12.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9425901Z  * [new tag]             v1.13.0                 -> v1.13.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9426224Z  * [new tag]             v1.13.1                 -> v1.13.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9426549Z  * [new tag]             v1.13.2                 -> v1.13.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9426875Z  * [new tag]             v1.13.3                 -> v1.13.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9427200Z  * [new tag]             v1.13.4                 -> v1.13.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9427524Z  * [new tag]             v1.13.5                 -> v1.13.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9427856Z  * [new tag]             v1.13.6                 -> v1.13.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9428178Z  * [new tag]             v1.13.7                 -> v1.13.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9428501Z  * [new tag]             v1.14.0                 -> v1.14.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9428828Z  * [new tag]             v1.14.1                 -> v1.14.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9429401Z  * [new tag]             v1.15.0                 -> v1.15.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9429729Z  * [new tag]             v1.15.1                 -> v1.15.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9430053Z  * [new tag]             v1.16.0                 -> v1.16.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9430374Z  * [new tag]             v1.16.1                 -> v1.16.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9430693Z  * [new tag]             v1.17.0                 -> v1.17.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9431013Z  * [new tag]             v1.17.1                 -> v1.17.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9431561Z  * [new tag]             v1.17.2                 -> v1.17.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9431908Z  * [new tag]             v1.18.0                 -> v1.18.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9432248Z  * [new tag]             v1.18.1                 -> v1.18.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9432585Z  * [new tag]             v1.19.0                 -> v1.19.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9432915Z  * [new tag]             v1.19.1                 -> v1.19.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9433275Z  * [new tag]             v1.2.0                  -> v1.2.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9433610Z  * [new tag]             v1.20.0                 -> v1.20.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9433935Z  * [new tag]             v1.21.0                 -> v1.21.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9434262Z  * [new tag]             v1.21.1                 -> v1.21.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9434602Z  * [new tag]             v1.21.10                -> v1.21.10
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9434958Z  * [new tag]             v1.21.100               -> v1.21.100
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9435299Z  * [new tag]             v1.21.101               -> v1.21.101
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9435635Z  * [new tag]             v1.21.102               -> v1.21.102
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9435969Z  * [new tag]             v1.21.103               -> v1.21.103
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9436304Z  * [new tag]             v1.21.104               -> v1.21.104
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9436638Z  * [new tag]             v1.21.105               -> v1.21.105
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9436975Z  * [new tag]             v1.21.106               -> v1.21.106
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9437455Z  * [new tag]             v1.21.107               -> v1.21.107
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9437795Z  * [new tag]             v1.21.108               -> v1.21.108
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9438127Z  * [new tag]             v1.21.109               -> v1.21.109
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9438461Z  * [new tag]             v1.21.11                -> v1.21.11
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9438797Z  * [new tag]             v1.21.110               -> v1.21.110
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9439131Z  * [new tag]             v1.21.111               -> v1.21.111
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9439754Z  * [new tag]             v1.21.112               -> v1.21.112
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9440361Z  * [new tag]             v1.21.113               -> v1.21.113
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9440938Z  * [new tag]             v1.21.114               -> v1.21.114
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9441495Z  * [new tag]             v1.21.12                -> v1.21.12
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9441846Z  * [new tag]             v1.21.13                -> v1.21.13
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9442194Z  * [new tag]             v1.21.14                -> v1.21.14
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9442527Z  * [new tag]             v1.21.15                -> v1.21.15
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9442860Z  * [new tag]             v1.21.16                -> v1.21.16
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9443189Z  * [new tag]             v1.21.17                -> v1.21.17
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9443518Z  * [new tag]             v1.21.18                -> v1.21.18
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9443853Z  * [new tag]             v1.21.19                -> v1.21.19
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9444196Z  * [new tag]             v1.21.2                 -> v1.21.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9444543Z  * [new tag]             v1.21.20                -> v1.21.20
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9444894Z  * [new tag]             v1.21.21                -> v1.21.21
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9445225Z  * [new tag]             v1.21.22                -> v1.21.22
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9445554Z  * [new tag]             v1.21.23                -> v1.21.23
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9446114Z  * [new tag]             v1.21.24                -> v1.21.24
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9446733Z  * [new tag]             v1.21.25                -> v1.21.25
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9447087Z  * [new tag]             v1.21.26                -> v1.21.26
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9447417Z  * [new tag]             v1.21.27                -> v1.21.27
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9447746Z  * [new tag]             v1.21.28                -> v1.21.28
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9448084Z  * [new tag]             v1.21.29                -> v1.21.29
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9448416Z  * [new tag]             v1.21.3                 -> v1.21.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9448750Z  * [new tag]             v1.21.30                -> v1.21.30
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9449078Z  * [new tag]             v1.21.31                -> v1.21.31
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9449406Z  * [new tag]             v1.21.32                -> v1.21.32
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9449737Z  * [new tag]             v1.21.33                -> v1.21.33
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9450064Z  * [new tag]             v1.21.34                -> v1.21.34
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9450406Z  * [new tag]             v1.21.35                -> v1.21.35
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9450738Z  * [new tag]             v1.21.36                -> v1.21.36
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9451075Z  * [new tag]             v1.21.37                -> v1.21.37
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9451674Z  * [new tag]             v1.21.38                -> v1.21.38
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9452017Z  * [new tag]             v1.21.39                -> v1.21.39
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9452348Z  * [new tag]             v1.21.4                 -> v1.21.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9452680Z  * [new tag]             v1.21.40                -> v1.21.40
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9453011Z  * [new tag]             v1.21.41                -> v1.21.41
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9453360Z  * [new tag]             v1.21.42                -> v1.21.42
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9453689Z  * [new tag]             v1.21.43                -> v1.21.43
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9454027Z  * [new tag]             v1.21.44                -> v1.21.44
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9454528Z  * [new tag]             v1.21.45                -> v1.21.45
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9454863Z  * [new tag]             v1.21.46                -> v1.21.46
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9455199Z  * [new tag]             v1.21.47                -> v1.21.47
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9455533Z  * [new tag]             v1.21.48                -> v1.21.48
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9456058Z  * [new tag]             v1.21.49                -> v1.21.49
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9456423Z  * [new tag]             v1.21.5                 -> v1.21.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9456767Z  * [new tag]             v1.21.50                -> v1.21.50
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9457105Z  * [new tag]             v1.21.51                -> v1.21.51
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9457444Z  * [new tag]             v1.21.52                -> v1.21.52
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9457778Z  * [new tag]             v1.21.53                -> v1.21.53
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9458113Z  * [new tag]             v1.21.54                -> v1.21.54
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9458447Z  * [new tag]             v1.21.55                -> v1.21.55
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9458793Z  * [new tag]             v1.21.56                -> v1.21.56
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9459131Z  * [new tag]             v1.21.57                -> v1.21.57
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9459459Z  * [new tag]             v1.21.58                -> v1.21.58
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9459787Z  * [new tag]             v1.21.59                -> v1.21.59
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9460122Z  * [new tag]             v1.21.6                 -> v1.21.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9460456Z  * [new tag]             v1.21.60                -> v1.21.60
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9460782Z  * [new tag]             v1.21.61                -> v1.21.61
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9461110Z  * [new tag]             v1.21.62                -> v1.21.62
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9461694Z  * [new tag]             v1.21.63                -> v1.21.63
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9462032Z  * [new tag]             v1.21.64                -> v1.21.64
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9462363Z  * [new tag]             v1.21.65                -> v1.21.65
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9462854Z  * [new tag]             v1.21.66                -> v1.21.66
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9463184Z  * [new tag]             v1.21.67                -> v1.21.67
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9463518Z  * [new tag]             v1.21.68                -> v1.21.68
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9463844Z  * [new tag]             v1.21.69                -> v1.21.69
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9464326Z  * [new tag]             v1.21.7                 -> v1.21.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9464719Z  * [new tag]             v1.21.70                -> v1.21.70
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9465108Z  * [new tag]             v1.21.71                -> v1.21.71
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9465447Z  * [new tag]             v1.21.72                -> v1.21.72
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9465780Z  * [new tag]             v1.21.73                -> v1.21.73
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9466112Z  * [new tag]             v1.21.74                -> v1.21.74
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9466443Z  * [new tag]             v1.21.75                -> v1.21.75
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9466784Z  * [new tag]             v1.21.76                -> v1.21.76
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9467117Z  * [new tag]             v1.21.77                -> v1.21.77
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9467447Z  * [new tag]             v1.21.78                -> v1.21.78
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9467784Z  * [new tag]             v1.21.79                -> v1.21.79
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9468113Z  * [new tag]             v1.21.8                 -> v1.21.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9468443Z  * [new tag]             v1.21.80                -> v1.21.80
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9468774Z  * [new tag]             v1.21.81                -> v1.21.81
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9469103Z  * [new tag]             v1.21.82                -> v1.21.82
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9469444Z  * [new tag]             v1.21.83                -> v1.21.83
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9469777Z  * [new tag]             v1.21.84                -> v1.21.84
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9470109Z  * [new tag]             v1.21.85                -> v1.21.85
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9470439Z  * [new tag]             v1.21.86                -> v1.21.86
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9470902Z  * [new tag]             v1.21.87                -> v1.21.87
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9471352Z  * [new tag]             v1.21.88                -> v1.21.88
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9471689Z  * [new tag]             v1.21.89                -> v1.21.89
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9472074Z  * [new tag]             v1.21.9                 -> v1.21.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9472404Z  * [new tag]             v1.21.90                -> v1.21.90
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9472738Z  * [new tag]             v1.21.91                -> v1.21.91
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9473064Z  * [new tag]             v1.21.92                -> v1.21.92
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9473391Z  * [new tag]             v1.21.93                -> v1.21.93
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9473722Z  * [new tag]             v1.21.94                -> v1.21.94
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9474048Z  * [new tag]             v1.21.95                -> v1.21.95
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9474376Z  * [new tag]             v1.21.96                -> v1.21.96
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9474714Z  * [new tag]             v1.21.97                -> v1.21.97
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9475044Z  * [new tag]             v1.21.98                -> v1.21.98
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9475543Z  * [new tag]             v1.21.99                -> v1.21.99
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9475871Z  * [new tag]             v1.22.0                 -> v1.22.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9476198Z  * [new tag]             v1.22.1                 -> v1.22.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9476525Z  * [new tag]             v1.22.10                -> v1.22.10
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9476881Z  * [new tag]             v1.22.100               -> v1.22.100
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9477227Z  * [new tag]             v1.22.101               -> v1.22.101
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9477560Z  * [new tag]             v1.22.102               -> v1.22.102
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9477895Z  * [new tag]             v1.22.103               -> v1.22.103
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9478226Z  * [new tag]             v1.22.104               -> v1.22.104
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9478557Z  * [new tag]             v1.22.105               -> v1.22.105
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9479023Z  * [new tag]             v1.22.106               -> v1.22.106
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9479359Z  * [new tag]             v1.22.107               -> v1.22.107
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9479690Z  * [new tag]             v1.22.108               -> v1.22.108
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9480027Z  * [new tag]             v1.22.109               -> v1.22.109
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9480365Z  * [new tag]             v1.22.11                -> v1.22.11
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9480698Z  * [new tag]             v1.22.110               -> v1.22.110
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9481032Z  * [new tag]             v1.22.111               -> v1.22.111
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9481484Z  * [new tag]             v1.22.112               -> v1.22.112
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9481825Z  * [new tag]             v1.22.113               -> v1.22.113
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9482159Z  * [new tag]             v1.22.114               -> v1.22.114
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9482494Z  * [new tag]             v1.22.115               -> v1.22.115
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9482840Z  * [new tag]             v1.22.116               -> v1.22.116
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9483172Z  * [new tag]             v1.22.117               -> v1.22.117
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9483518Z  * [new tag]             v1.22.118               -> v1.22.118
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9483861Z  * [new tag]             v1.22.119               -> v1.22.119
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9484202Z  * [new tag]             v1.22.12                -> v1.22.12
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9484541Z  * [new tag]             v1.22.120               -> v1.22.120
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9484879Z  * [new tag]             v1.22.121               -> v1.22.121
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9485217Z  * [new tag]             v1.22.122               -> v1.22.122
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9485555Z  * [new tag]             v1.22.123               -> v1.22.123
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9485898Z  * [new tag]             v1.22.124               -> v1.22.124
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9486232Z  * [new tag]             v1.22.125               -> v1.22.125
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9486702Z  * [new tag]             v1.22.126               -> v1.22.126
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9487037Z  * [new tag]             v1.22.127               -> v1.22.127
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9487366Z  * [new tag]             v1.22.13                -> v1.22.13
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9487703Z  * [new tag]             v1.22.14                -> v1.22.14
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9488076Z  * [new tag]             v1.22.15                -> v1.22.15
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9488409Z  * [new tag]             v1.22.16                -> v1.22.16
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9488748Z  * [new tag]             v1.22.17                -> v1.22.17
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9489077Z  * [new tag]             v1.22.18                -> v1.22.18
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9489409Z  * [new tag]             v1.22.19                -> v1.22.19
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9489738Z  * [new tag]             v1.22.2                 -> v1.22.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9490077Z  * [new tag]             v1.22.20                -> v1.22.20
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9490411Z  * [new tag]             v1.22.21                -> v1.22.21
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9490744Z  * [new tag]             v1.22.22                -> v1.22.22
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9491076Z  * [new tag]             v1.22.23                -> v1.22.23
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9491511Z  * [new tag]             v1.22.24                -> v1.22.24
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9491848Z  * [new tag]             v1.22.25                -> v1.22.25
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9492177Z  * [new tag]             v1.22.26                -> v1.22.26
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9492507Z  * [new tag]             v1.22.27                -> v1.22.27
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9492837Z  * [new tag]             v1.22.28                -> v1.22.28
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9493166Z  * [new tag]             v1.22.29                -> v1.22.29
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9493495Z  * [new tag]             v1.22.3                 -> v1.22.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9493827Z  * [new tag]             v1.22.30                -> v1.22.30
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9494159Z  * [new tag]             v1.22.31                -> v1.22.31
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9494623Z  * [new tag]             v1.22.32                -> v1.22.32
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9494966Z  * [new tag]             v1.22.33                -> v1.22.33
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9495296Z  * [new tag]             v1.22.34                -> v1.22.34
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9495625Z  * [new tag]             v1.22.35                -> v1.22.35
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9495955Z  * [new tag]             v1.22.36                -> v1.22.36
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9496283Z  * [new tag]             v1.22.37                -> v1.22.37
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9496611Z  * [new tag]             v1.22.38                -> v1.22.38
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9496947Z  * [new tag]             v1.22.39                -> v1.22.39
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9497276Z  * [new tag]             v1.22.4                 -> v1.22.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9497613Z  * [new tag]             v1.22.40                -> v1.22.40
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9497947Z  * [new tag]             v1.22.41                -> v1.22.41
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9498285Z  * [new tag]             v1.22.42                -> v1.22.42
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9498617Z  * [new tag]             v1.22.43                -> v1.22.43
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9498947Z  * [new tag]             v1.22.44                -> v1.22.44
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9499279Z  * [new tag]             v1.22.45                -> v1.22.45
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9499608Z  * [new tag]             v1.22.46                -> v1.22.46
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9499938Z  * [new tag]             v1.22.47                -> v1.22.47
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9500267Z  * [new tag]             v1.22.48                -> v1.22.48
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9500606Z  * [new tag]             v1.22.49                -> v1.22.49
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9500932Z  * [new tag]             v1.22.50                -> v1.22.50
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9501510Z  * [new tag]             v1.22.51                -> v1.22.51
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9501864Z  * [new tag]             v1.22.52                -> v1.22.52
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9502196Z  * [new tag]             v1.22.53                -> v1.22.53
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9502673Z  * [new tag]             v1.22.54                -> v1.22.54
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9503001Z  * [new tag]             v1.22.55                -> v1.22.55
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9503331Z  * [new tag]             v1.22.56                -> v1.22.56
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9503665Z  * [new tag]             v1.22.57                -> v1.22.57
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9503995Z  * [new tag]             v1.22.58                -> v1.22.58
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9504323Z  * [new tag]             v1.22.59                -> v1.22.59
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9504656Z  * [new tag]             v1.22.6                 -> v1.22.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9504987Z  * [new tag]             v1.22.60                -> v1.22.60
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9505323Z  * [new tag]             v1.22.61                -> v1.22.61
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9505651Z  * [new tag]             v1.22.62                -> v1.22.62
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9505981Z  * [new tag]             v1.22.63                -> v1.22.63
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9506313Z  * [new tag]             v1.22.64                -> v1.22.64
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9506650Z  * [new tag]             v1.22.65                -> v1.22.65
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9506978Z  * [new tag]             v1.22.66                -> v1.22.66
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9507308Z  * [new tag]             v1.22.67                -> v1.22.67
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9507795Z  * [new tag]             v1.22.68                -> v1.22.68
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9508151Z  * [new tag]             v1.22.69                -> v1.22.69
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9508706Z  * [new tag]             v1.22.7                 -> v1.22.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9509352Z  * [new tag]             v1.22.70                -> v1.22.70
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9509962Z  * [new tag]             v1.22.71                -> v1.22.71
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9510596Z  * [new tag]             v1.22.72                -> v1.22.72
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9511408Z  * [new tag]             v1.22.73                -> v1.22.73
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9512332Z  * [new tag]             v1.22.74                -> v1.22.74
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9512931Z  * [new tag]             v1.22.75                -> v1.22.75
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9513351Z  * [new tag]             v1.22.76                -> v1.22.76
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9513688Z  * [new tag]             v1.22.77                -> v1.22.77
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9514023Z  * [new tag]             v1.22.78                -> v1.22.78
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9514355Z  * [new tag]             v1.22.79                -> v1.22.79
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9514692Z  * [new tag]             v1.22.8                 -> v1.22.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9515038Z  * [new tag]             v1.22.80                -> v1.22.80
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9515375Z  * [new tag]             v1.22.81                -> v1.22.81
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9515710Z  * [new tag]             v1.22.82                -> v1.22.82
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9516047Z  * [new tag]             v1.22.83                -> v1.22.83
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9516382Z  * [new tag]             v1.22.84                -> v1.22.84
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9516731Z  * [new tag]             v1.22.85                -> v1.22.85
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9517065Z  * [new tag]             v1.22.86                -> v1.22.86
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9517400Z  * [new tag]             v1.22.87                -> v1.22.87
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9517733Z  * [new tag]             v1.22.88                -> v1.22.88
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9518074Z  * [new tag]             v1.22.89                -> v1.22.89
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9518403Z  * [new tag]             v1.22.9                 -> v1.22.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9518734Z  * [new tag]             v1.22.90                -> v1.22.90
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9519065Z  * [new tag]             v1.22.91                -> v1.22.91
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9519396Z  * [new tag]             v1.22.92                -> v1.22.92
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9519725Z  * [new tag]             v1.22.93                -> v1.22.93
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9520078Z  * [new tag]             v1.22.94                -> v1.22.94
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9520585Z  * [new tag]             v1.22.95                -> v1.22.95
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9520921Z  * [new tag]             v1.22.96                -> v1.22.96
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9521489Z  * [new tag]             v1.22.97                -> v1.22.97
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9521859Z  * [new tag]             v1.22.98                -> v1.22.98
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9522195Z  * [new tag]             v1.22.99                -> v1.22.99
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9522530Z  * [new tag]             v1.3.0                  -> v1.3.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9522866Z  * [new tag]             v1.4.0                  -> v1.4.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9523192Z  * [new tag]             v1.4.1                  -> v1.4.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9523513Z  * [new tag]             v1.4.2                  -> v1.4.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9523836Z  * [new tag]             v1.4.3                  -> v1.4.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9524163Z  * [new tag]             v1.4.4                  -> v1.4.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9524485Z  * [new tag]             v1.4.5                  -> v1.4.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9524819Z  * [new tag]             v1.5.0                  -> v1.5.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9525140Z  * [new tag]             v1.5.1                  -> v1.5.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9525466Z  * [new tag]             v1.5.10                 -> v1.5.10
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9525801Z  * [new tag]             v1.5.11                 -> v1.5.11
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9526130Z  * [new tag]             v1.5.2                  -> v1.5.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9526456Z  * [new tag]             v1.5.3                  -> v1.5.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9526781Z  * [new tag]             v1.5.4                  -> v1.5.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9527112Z  * [new tag]             v1.5.5                  -> v1.5.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9527434Z  * [new tag]             v1.5.6                  -> v1.5.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9527756Z  * [new tag]             v1.5.7                  -> v1.5.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9528080Z  * [new tag]             v1.5.8                  -> v1.5.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9528552Z  * [new tag]             v1.5.9                  -> v1.5.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9528874Z  * [new tag]             v1.6.0                  -> v1.6.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9529200Z  * [new tag]             v1.6.1                  -> v1.6.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9529524Z  * [new tag]             v1.6.2                  -> v1.6.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9529855Z  * [new tag]             v1.6.3                  -> v1.6.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9530179Z  * [new tag]             v1.6.4                  -> v1.6.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9530502Z  * [new tag]             v1.6.5                  -> v1.6.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9530824Z  * [new tag]             v1.6.6                  -> v1.6.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9531149Z  * [new tag]             v1.6.7                  -> v1.6.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9531709Z  * [new tag]             v1.7.0                  -> v1.7.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9532040Z  * [new tag]             v1.7.1                  -> v1.7.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9532363Z  * [new tag]             v1.7.10                 -> v1.7.10
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9532701Z  * [new tag]             v1.7.11                 -> v1.7.11
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9533035Z  * [new tag]             v1.7.12                 -> v1.7.12
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9533363Z  * [new tag]             v1.7.13                 -> v1.7.13
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9533688Z  * [new tag]             v1.7.14                 -> v1.7.14
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9534011Z  * [new tag]             v1.7.2                  -> v1.7.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9534337Z  * [new tag]             v1.7.3                  -> v1.7.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9534657Z  * [new tag]             v1.7.4                  -> v1.7.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9534977Z  * [new tag]             v1.7.5                  -> v1.7.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9535298Z  * [new tag]             v1.7.6                  -> v1.7.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9535626Z  * [new tag]             v1.7.7                  -> v1.7.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9535945Z  * [new tag]             v1.7.8                  -> v1.7.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9536268Z  * [new tag]             v1.7.9                  -> v1.7.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9536769Z  * [new tag]             v1.8.0                  -> v1.8.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9537092Z  * [new tag]             v1.8.1                  -> v1.8.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9537415Z  * [new tag]             v1.8.10                 -> v1.8.10
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9537740Z  * [new tag]             v1.8.11                 -> v1.8.11
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9538063Z  * [new tag]             v1.8.12                 -> v1.8.12
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9538386Z  * [new tag]             v1.8.13                 -> v1.8.13
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9538716Z  * [new tag]             v1.8.14                 -> v1.8.14
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9539037Z  * [new tag]             v1.8.15                 -> v1.8.15
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9539363Z  * [new tag]             v1.8.2                  -> v1.8.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9539687Z  * [new tag]             v1.8.3                  -> v1.8.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9540008Z  * [new tag]             v1.8.4                  -> v1.8.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9540341Z  * [new tag]             v1.8.5                  -> v1.8.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9540664Z  * [new tag]             v1.8.6                  -> v1.8.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9540988Z  * [new tag]             v1.8.7                  -> v1.8.7
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9541524Z  * [new tag]             v1.8.8                  -> v1.8.8
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9541862Z  * [new tag]             v1.8.9                  -> v1.8.9
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9542187Z  * [new tag]             v1.9.0                  -> v1.9.0
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9559001Z  * [new tag]             v1.9.1                  -> v1.9.1
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9559508Z  * [new tag]             v1.9.2                  -> v1.9.2
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9559873Z  * [new tag]             v1.9.3                  -> v1.9.3
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9560217Z  * [new tag]             v1.9.4                  -> v1.9.4
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9560550Z  * [new tag]             v1.9.5                  -> v1.9.5
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9560898Z  * [new tag]             v1.9.6                  -> v1.9.6
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9562632Z [command]/usr/bin/git rev-parse --verify --quiet 3e55192ef40474a64f2d0ca1b3716e8a7af4cd04^{object}
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9563139Z 3e55192ef40474a64f2d0ca1b3716e8a7af4cd04
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9563928Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9564313Z ##[group]Determining the checkout info
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9564716Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9564961Z [command]/usr/bin/git sparse-checkout disable
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9565690Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9566494Z ##[group]Checking out the ref
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:07.9566925Z [command]/usr/bin/git checkout --progress --force 3e55192ef40474a64f2d0ca1b3716e8a7af4cd04
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6597887Z Note: switching to '3e55192ef40474a64f2d0ca1b3716e8a7af4cd04'.
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6598326Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6598647Z You are in 'detached HEAD' state. You can look around, make experimental
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6599311Z changes and commit them, and you can discard any commits you make in this
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6600402Z state without impacting any branches by switching back to a branch.
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6600972Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6601518Z If you want to create a new branch to retain commits you create, you may
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6602520Z do so (now or later) by using -c with the switch command. Example:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6603113Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6603355Z   git switch -c <new-branch-name>
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6603752Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6603963Z Or undo this operation with:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6604325Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6604507Z   git switch -
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6604716Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6604985Z Turn off this advice by setting config variable advice.detachedHead to false
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6605388Z 
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6605803Z HEAD is now at 3e55192ef Handle Docker Hub authentication failures in the pinned worker build
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6652411Z ##[endgroup]
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6706608Z [command]/usr/bin/git log -1 --format=%H
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6744387Z 3e55192ef40474a64f2d0ca1b3716e8a7af4cd04
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6754583Z ##[group]Removing auth
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6759843Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.6806902Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7076240Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7109811Z http.https://github.com/.extraheader
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7117982Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7160918Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7403654Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7443694Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+canonical-release	Run actions/checkout@v4	2026-12-16T20:59:08.7678369Z ##[endgroup]
+canonical-release	Prepare disposable validation harness	﻿2026-12-16T20:59:08.7929051Z ##[group]Run mkdir -p .validation/canonical-build .validation/canonical-release/observer .validation/canonical-fixture
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7930465Z [36;1mmkdir -p .validation/canonical-build .validation/canonical-release/observer .validation/canonical-fixture[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7931384Z [36;1mcp requirements.txt requirements-validation.txt .validation/canonical-build/[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7931945Z [36;1mcat > .validation/canonical-release/runner.py <<'PY'[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7932429Z [36;1m"""Run the unchanged canonical validator in an enforced disposable cgroup."""[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7932850Z [36;1mimport hashlib[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7933075Z [36;1mimport json[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7933297Z [36;1mimport os[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7933525Z [36;1mfrom pathlib import Path[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7933801Z [36;1mimport shutil[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7934025Z [36;1mimport signal[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7934246Z [36;1mimport subprocess[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7934473Z [36;1mimport sys[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7934758Z [36;1mimport threading[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7934977Z [36;1mimport time[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7935175Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7935361Z [36;1mimport psutil[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7935568Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7935767Z [36;1mROOT = Path("/app")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7936011Z [36;1mOUTPUT = Path("/output")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7936270Z [36;1mFIXTURE = Path("/fixture")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7936546Z [36;1mOUTPUT.mkdir(exist_ok=True)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7936816Z [36;1mFIXTURE.mkdir(exist_ok=True)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7937189Z [36;1mos.environ.setdefault("NODE_OPTIONS", "--max-old-space-size=256")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7937716Z [36;1mfor key, name in {"CACHE":"cache.json", "PROJECTION_DB":"projections.sqlite3",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7938303Z [36;1m                  "METADATA_DB":"metadata.sqlite3", "INTELLIGENCE_CHECKPOINT":"intelligence.sqlite3",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7938839Z [36;1m                  "FOIS_DB":"fois.sqlite3", "HISTORY_DB":"retired.sqlite3",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7939264Z [36;1m                  "ACCOUNT_DB":"accounts.sqlite3"}.items():[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7939660Z [36;1m    os.environ["DTOS_" + key + "_FILE"] = str(FIXTURE / name)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7940002Z [36;1mos.environ.update([0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7940398Z [36;1m    DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7940937Z [36;1m    SLEEPER_LEAGUE_ID="1804000000000000000", DTOS_FIXTURE_ROOT="/fixture",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7941647Z [36;1m    DTOS_SLEEPER_SEASON_CACHE_ROOT="/fixture/sleeper-season-cache",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7942217Z [36;1m    DTOS_HISTORY_STORAGE_ROOT="/fixture", DTOS_ATTRIBUTION_TEST_LOG="/output/tests.jsonl",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7942950Z [36;1m    DTOS_PLAIN_ENGLISH_EVIDENCE="/output/plain-browser",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7943350Z [36;1m    DTOS_PREMIUM_EVIDENCE="/output/premium-browser",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7943727Z [36;1m    DTOS_OUTLOOK_EVIDENCE="/output/outlook-browser",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7944096Z [36;1m    DTOS_BRIEF_EVIDENCE="/output/home-browser",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7944485Z [36;1m    DTOS_TREND_BROWSER_EVIDENCE="/output/market-browser.json",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7944888Z [36;1m    DTOS_MANAGER_EVIDENCE="/output/manager-browser",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7945308Z [36;1m    DTOS_PERSONAL_AVAILABILITY_EVIDENCE="/output/personal-browser",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7945777Z [36;1m    DTOS_PERSONAL_RECOVERY_EVIDENCE="/output/personal-recovery",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7946199Z [36;1m    DTOS_PHASE2_EVIDENCE="/output/source-screen",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7946594Z [36;1m    DTOS_PERSONAL_PARTIAL_EVIDENCE="/output/custom-partial",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7947012Z [36;1m    DTOS_RELATIVE_EVIDENCE="/output/relative-custom",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7947418Z [36;1m    DTOS_DECISION_HISTORY_EVIDENCE="/output/decision-history",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7947885Z [36;1m    DTOS_PROJECTION_COVERAGE_EVIDENCE="/output/projection-coverage",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7948549Z [36;1m    DTOS_LINEUP_REVIEW_EVIDENCE="/output/lineup-review",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7948954Z [36;1m    DTOS_TRADE_WORKFLOW_EVIDENCE="/output/trade-workflow",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7949355Z [36;1m    DTOS_TRADE_PICKER_EVIDENCE="/output/trade-picker",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7949793Z [36;1m    DTOS_MARKET_PREPARATION_EVIDENCE="/output/market-preparation",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7950252Z [36;1m    DTOS_CUSTOMER_CLARITY_EVIDENCE="/output/customer-clarity",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7950710Z [36;1m    DTOS_CUSTOMER_EXPERIENCE_EVIDENCE="/output/customer-experience",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7951160Z [36;1m    DTOS_CUSTOM_READINESS_EVIDENCE="/output/custom-readiness",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7951876Z [36;1m    DTOS_REBUILD_DISCOVERY_EVIDENCE="/output/rebuild-discovery",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7952304Z [36;1m    DTOS_REBUILD_SPACE_EVIDENCE="/output/rebuild-space",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7952706Z [36;1m    DTOS_TRADE_RESPONSE_EVIDENCE="/output/trade-response",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7953132Z [36;1m    DTOS_CONDITIONAL_EVIDENCE="/output/conditional-trades",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7953539Z [36;1m    DTOS_STRATEGY_STATE_EVIDENCE="/output/strategy-state",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7953952Z [36;1m    DTOS_CONTEXTUAL_BACK_EVIDENCE="/output/contextual-back",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7954363Z [36;1m    DTOS_FOIS_BROWSER_EVIDENCE="/output/fois-browser.json",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7954826Z [36;1m    DTOS_PREPARATION_BROWSER_EVIDENCE="/output/preparation-browser.json",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7955274Z [36;1m    DTOS_ACTIVATION_EVIDENCE="/output/activation",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7955702Z [36;1m    DTOS_FRONT_OFFICE_WORKFLOW_EVIDENCE="/output/front-office-workflow",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7956155Z [36;1m    DTOS_MARKET_NEED_EVIDENCE="/output/market-needs",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7956591Z [36;1m    DTOS_ROSTER_SOURCE_SCOPE_EVIDENCE="/output/roster-source-scope",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7957003Z [36;1m    PYTHONPATH="/output/observer:/app")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7957386Z [36;1mgit_n = int(os.environ.get("GIT_CONFIG_COUNT", "0"))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7957764Z [36;1mos.environ["GIT_CONFIG_COUNT"] = str(git_n + 1)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7958158Z [36;1mos.environ["GIT_CONFIG_KEY_" + str(git_n)] = "safe.directory"[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7958573Z [36;1mos.environ["GIT_CONFIG_VALUE_" + str(git_n)] = "/app"[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7958913Z [36;1msys.path.insert(0, str(ROOT))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7959254Z [36;1mfrom src.platform.lifecycle import memory_snapshot[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7959574Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7959905Z [36;1mhead = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7960517Z [36;1massert head == os.environ["DTOS_EXPECTED_HEAD"], "Checkout is not the exact requested candidate."[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7961433Z [36;1massert not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7961965Z [36;1massert memory_snapshot()["cgroup_limit_bytes"] == 2147483648[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7962491Z [36;1massert shutil.disk_usage(FIXTURE).free > 8 * 1024**3, "Need 8 GiB diagnostic scratch space."[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7962950Z [36;1mstarted = time.time()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7963205Z [36;1mstop = threading.Event()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7963468Z [36;1mparent = psutil.Process()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7963713Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7963903Z [36;1mdef watch():[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7964214Z [36;1m    with (OUTPUT / "memory.jsonl").open("a", buffering=1) as sink:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7964583Z [36;1m        for _ in range(10000):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7964844Z [36;1m            if stop.wait(.5):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7965099Z [36;1m                break[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7965371Z [36;1m            sample_start = time.monotonic()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7965728Z [36;1m            row = dict(time=time.time(), monotonic=sample_start,[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7966114Z [36;1m                       memory=memory_snapshot(), processes=[],[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7966646Z [36;1m                       fixture_free_bytes=shutil.disk_usage(FIXTURE).free)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7966990Z [36;1m            try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7967419Z [36;1m                stat = dict(line.split() for line in Path("/sys/fs/cgroup/memory.stat").read_text().splitlines())[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7968143Z [36;1m                row.update({k:int(stat[k]) for k in ("anon", "file", "shmem", "inactive_file", "active_file", "kernel") if k in stat})[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7968791Z [36;1m                row["kernel_peak"] = int(Path("/sys/fs/cgroup/memory.peak").read_text())[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7969276Z [36;1m                processes = [parent, *parent.children(recursive=True)][0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7969714Z [36;1m                row["process_samples_truncated"] = len(processes) > 24[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7970066Z [36;1m                row["zombies"] = 0[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7970363Z [36;1m                for process in processes[:24]:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7970652Z [36;1m                    try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7970955Z [36;1m                        if process.status() == psutil.STATUS_ZOMBIE:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7971608Z [36;1m                            row["zombies"] += 1[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7971968Z [36;1m                            continue[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7972278Z [36;1m                        info = process.memory_full_info()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7972725Z [36;1m                        row["processes"].append(dict(pid=process.pid, ppid=process.ppid(),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7973267Z [36;1m                            name=process.name(), rss=info.rss, pss=getattr(info, "pss", None),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7973716Z [36;1m                            uss=getattr(info, "uss", None)))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7974043Z [36;1m                    except psutil.Error:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7974341Z [36;1m                        pass[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7974646Z [36;1m            except (psutil.Error, OSError, ValueError):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7975000Z [36;1m                row["sampling_incomplete"] = True[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7975414Z [36;1m            row["sampling_window_ms"] = (time.monotonic() - sample_start) * 1000[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7975891Z [36;1m            sink.write(json.dumps(row, separators=(",", ":")) + "\n")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7976236Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7976519Z [36;1mdef run_canonical_process(command, stream, timeout, cleanup):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7976985Z [36;1m    """Reap the timed-out validator tree before hashing its evidence."""[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7977515Z [36;1m    child = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7978132Z [36;1m                             start_new_session=os.name == "posix")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7978566Z [36;1m    cleanup.update(timeout_triggered=False, validator_pid=child.pid)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7978936Z [36;1m    try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7979170Z [36;1m        result = child.wait(timeout=timeout)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7979499Z [36;1m    except subprocess.TimeoutExpired:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7979815Z [36;1m        cleanup["timeout_triggered"] = True[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7980105Z [36;1m        discovery_ok = True[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7980357Z [36;1m        try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7980683Z [36;1m            descendants = psutil.Process(child.pid).children(recursive=True)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7981081Z [36;1m        except psutil.Error:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7981553Z [36;1m            descendants = [][0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7981818Z [36;1m            discovery_ok = False[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7982087Z [36;1m        if os.name == "posix":[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7982343Z [36;1m            try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7982608Z [36;1m                os.killpg(child.pid, signal.SIGTERM)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7982942Z [36;1m            except ProcessLookupError:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7983228Z [36;1m                pass[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7983580Z [36;1m        else:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7983803Z [36;1m            child.terminate()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7984156Z [36;1m        # Detached descendants may not belong to the validator group.[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7984547Z [36;1m        for process in descendants:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7984817Z [36;1m            try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7985051Z [36;1m                process.terminate()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7985349Z [36;1m            except psutil.NoSuchProcess:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7985632Z [36;1m                pass[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7985856Z [36;1m        try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7986077Z [36;1m            child.wait(timeout=3)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7986381Z [36;1m        except subprocess.TimeoutExpired:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7986673Z [36;1m            child.kill()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7986927Z [36;1m            child.wait(timeout=3)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7987259Z [36;1m        _, alive = psutil.wait_procs(descendants, timeout=3)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7987604Z [36;1m        for process in alive:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7987852Z [36;1m            try:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7988082Z [36;1m                process.kill()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7988362Z [36;1m            except psutil.NoSuchProcess:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7988640Z [36;1m                pass[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7988914Z [36;1m        _, alive = psutil.wait_procs(alive, timeout=3)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7989287Z [36;1m        active = [p.pid for p in alive if p.is_running()][0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7989780Z [36;1m        cleanup.update(descendant_count=len(descendants), active_after_count=len(active),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7990331Z [36;1m                       active_after=active[:16], discovery_complete=discovery_ok,[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7990900Z [36;1m                       timeout_cleanup_complete=discovery_ok and not active and child.poll() is not None)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7991460Z [36;1m        raise[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7991705Z [36;1m    cleanup["validator_reaped"] = True[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7992067Z [36;1m    return subprocess.CompletedProcess(command, result)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7992393Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7992651Z [36;1mwatcher = threading.Thread(target=watch, daemon=True)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7992985Z [36;1mwatcher.start()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7993206Z [36;1mcode = 1[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7993400Z [36;1merror = None[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7993615Z [36;1mprocess_cleanup = {}[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7993838Z [36;1mtry:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7994160Z [36;1m    from tools.validation import generate_sanitized_market_fixture as seed[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7994564Z [36;1m    seed.ASSET_COUNT = 250[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7994976Z [36;1m    data = seed._cache(FIXTURE / "cache.json")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7995392Z [36;1m    seed.seed_fixture_projection(data, FIXTURE / "projections.sqlite3")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7995814Z [36;1m    seed._canonical_history_fixture(FIXTURE)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7996181Z [36;1m    with (OUTPUT / "canonical.log").open("w") as stream:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7996592Z [36;1m        # Preserve every gate after the measured80-minute corpus[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7997027Z [36;1m        # timeout; cleanup remains bounded and kills descendants.[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7997474Z [36;1m        # The two-CPU/2GiB/network-none and assertions are unchanged.[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7997859Z [36;1m        result = run_canonical_process([0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7998245Z [36;1m            [sys.executable, "-m", "tools.validation.validate_release"],[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7998670Z [36;1m            stream, timeout=9000, cleanup=process_cleanup)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7999005Z [36;1m    code = result.returncode[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7999275Z [36;1mexcept BaseException as exc:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7999569Z [36;1m    error = type(exc).__name__ + ": " + str(exc)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.7999858Z [36;1m    raise[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8000058Z [36;1mfinally:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8000373Z [36;1m    stop.set()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8000595Z [36;1m    watcher.join(3)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8000894Z [36;1m    trace = ROOT / ".validation" / "validator_trace.jsonl"[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8001334Z [36;1m    if trace.exists():[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8001661Z [36;1m        shutil.copy2(trace, OUTPUT / "canonical-trace.jsonl")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8002243Z [36;1m    report = dict(head=head, tree=subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip(),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8002861Z [36;1m        python=sys.version, started_at=started, finished_at=time.time(),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8003359Z [36;1m        elapsed_seconds=time.time()-started, exit_code=code, passed=code == 0,[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8003812Z [36;1m        error=error, process_cleanup=process_cleanup,[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8004192Z [36;1m        cgroup_limit=2147483648, cpus=2, network="none",[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8004715Z [36;1m        final_memory=memory_snapshot(), kernel_peak=int(Path("/sys/fs/cgroup/memory.peak").read_text()),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8005622Z [36;1m        fixture="250 asset prepared sanitized foundation; disposable authenticated test transports")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8006373Z [36;1m    (OUTPUT / "result.json").write_text(json.dumps(report, indent=2))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8006784Z [36;1m    print(json.dumps(report), flush=True)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8007079Z [36;1m    manifest = [][0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8007343Z [36;1m    for path in sorted(OUTPUT.rglob("*")):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8007748Z [36;1m        if path.is_file() and path.name not in {"manifest.json", "SHA256SUMS"}:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8008319Z [36;1m            manifest.append(dict(name=str(path.relative_to(OUTPUT)), bytes=path.stat().st_size,[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8008870Z [36;1m                                 sha256=hashlib.sha256(path.read_bytes()).hexdigest()))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8009358Z [36;1m    (OUTPUT / "manifest.json").write_text(json.dumps(manifest, indent=2))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8009955Z [36;1m    (OUTPUT / "SHA256SUMS").write_text("".join(item["sha256"] + "  " + item["name"] + "\n" for item in manifest))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8010456Z [36;1m    tail = (OUTPUT / "canonical.log")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8010740Z [36;1m    if tail.exists():[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8011070Z [36;1m        print(tail.read_text(errors="replace")[-12000:], flush=True)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8011622Z [36;1mraise SystemExit(code)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8011861Z [36;1mPY[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8012181Z [36;1mcat > .validation/canonical-release/observer/sitecustomize.py <<'PY'[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8012735Z [36;1m"""Read-only per-test timings and console capture for isolated release validation."""[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8013325Z [36;1mimport json[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8013531Z [36;1mimport os[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8013746Z [36;1mfrom pathlib import Path[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8014001Z [36;1mimport sys[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8014212Z [36;1mimport threading[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8014437Z [36;1mimport time[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8014646Z [36;1mimport unittest[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8014862Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8015174Z [36;1mif os.environ.get("DTOS_ATTRIBUTION_TEST_LOG") and "discover" in sys.argv:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8015681Z [36;1m    _console = open("/output/unittest-console.log", "a", buffering=1)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8016064Z [36;1m    _lock = threading.RLock()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8016317Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8016501Z [36;1m    class _Tee:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8016741Z [36;1m        def __init__(self, original):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8017050Z [36;1m            self.original = original[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8017321Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8017514Z [36;1m        def write(self, value):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8017774Z [36;1m            with _lock:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8018035Z [36;1m                _console.write(value)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8018314Z [36;1m                _console.flush()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8018727Z [36;1m            return self.original.write(value)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8019021Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8019214Z [36;1m        def flush(self):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8019459Z [36;1m            _console.flush()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8019738Z [36;1m            return self.original.flush()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8020010Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8020210Z [36;1m        def __getattr__(self, name):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8020514Z [36;1m            return getattr(self.original, name)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8020806Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8021008Z [36;1m    sys.stdout = _Tee(sys.stdout)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8021397Z [36;1m    sys.stderr = _Tee(sys.stderr)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8021656Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8021866Z [36;1m    def record(event, test, error=None):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8022223Z [36;1m        pages = Path("/proc/self/statm").read_text().split()[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8022695Z [36;1m        row = dict(event=event, test=test.id(), time=time.time(), pid=os.getpid(),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8023162Z [36;1m                   rss=int(pages[1]) * os.sysconf("SC_PAGE_SIZE"),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8023610Z [36;1m                   cgroup=int(Path("/sys/fs/cgroup/memory.current").read_text()))[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8023984Z [36;1m        if error:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8024349Z [36;1m            row["error_type"] = error[0].__name__ if isinstance(error, tuple) else "skip"[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8024905Z [36;1m            row["error_text"] = str(error[1])[:2000] if isinstance(error, tuple) else str(error)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8025429Z [36;1m        with open(os.environ["DTOS_ATTRIBUTION_TEST_LOG"], "a") as stream:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8025841Z [36;1m            stream.write(json.dumps(row) + "\n")[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8026126Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8026413Z [36;1m    for name, event in [("startTest", "start"), ("stopTest", "stop"),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8026838Z [36;1m                        ("addError", "error"), ("addFailure", "failure"),[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8027199Z [36;1m                        ("addSkip", "skip")]:[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8027534Z [36;1m        original = getattr(unittest.TestResult, name)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8027839Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8028127Z [36;1m        def observed(self, test, *args, _original=original, _event=event):[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8028567Z [36;1m            record(_event, test, args[0] if args else None)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8028922Z [36;1m            return _original(self, test, *args)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8029207Z [36;1m[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8029443Z [36;1m        setattr(unittest.TestResult, name, observed)[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8029872Z [36;1mPY[0m
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8094933Z shell: /usr/bin/bash -e {0}
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8095207Z env:
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8095432Z   NODE_OPTIONS: --max-old-space-size=256
+canonical-release	Prepare disposable validation harness	2026-12-16T20:59:08.8095713Z ##[endgroup]
+canonical-release	Build production Python and browser validation image	﻿2026-12-16T20:59:08.8289123Z ##[group]Run set -euo pipefail
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8289455Z [36;1mset -euo pipefail[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8289882Z [36;1mimage_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8290407Z [36;1mimage_ref="docker.io/library/python@$image_digest"[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8290833Z [36;1mpull_log=.validation/canonical-release/base-image-pull.log[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8291552Z [36;1mif ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8292034Z [36;1m  # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8292646Z [36;1m  grep -Eiq '429 Too Many Requests|unauthorized: incorrect username or password' "$pull_log"[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8293204Z [36;1m  image_ref="mirror.gcr.io/library/python@$image_digest"[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8293557Z [36;1m  docker pull "$image_ref"[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8293800Z [36;1mfi[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8294028Z [36;1mecho "Resolved Python image: $image_ref"[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8294475Z [36;1mprintf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8294931Z [36;1mcat >> .validation/canonical-build/Dockerfile <<'DOCKER'[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8295576Z [36;1mENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8296424Z [36;1mRUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8297048Z [36;1mCOPY requirements.txt requirements-validation.txt /build/[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8297554Z [36;1mRUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8297980Z [36;1mWORKDIR /app[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8298200Z [36;1mDOCKER[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8298936Z [36;1mdocker build --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8300214Z [36;1mdocker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt[0m
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8341805Z shell: /usr/bin/bash -e {0}
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8342135Z env:
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8342361Z   NODE_OPTIONS: --max-old-space-size=256
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:08.8342644Z ##[endgroup]
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:09.0380366Z Error response from daemon: Get "https://registry-1.docker.io/v2/library/python/manifests/sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7": toomanyrequests: too many failed login attempts for username or IP address
+canonical-release	Build production Python and browser validation image	2026-12-16T20:59:09.0433715Z ##[error]Process completed with exit code 1.
+canonical-release	Preserve container outcome	﻿2026-12-16T20:59:09.0501837Z ##[group]Run if docker inspect dtos-canonical-release >/dev/null 2>&1; then
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0502423Z [36;1mif docker inspect dtos-canonical-release >/dev/null 2>&1; then[0m
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0503105Z [36;1m  docker inspect --format '{{json .State}}' dtos-canonical-release > .validation/canonical-release/container-state.json[0m
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0503837Z [36;1m  docker logs dtos-canonical-release > .validation/canonical-release/container.log 2>&1[0m
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0504289Z [36;1mfi[0m
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0547693Z shell: /usr/bin/bash -e {0}
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0547967Z env:
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0548336Z   NODE_OPTIONS: --max-old-space-size=256
+canonical-release	Preserve container outcome	2026-12-16T20:59:09.0548635Z ##[endgroup]
+canonical-release	Upload source-pinned raw validation and phone evidence	﻿2026-12-16T20:59:09.1000384Z ##[group]Run actions/upload-artifact@v4
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1000698Z with:
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1000920Z   name: canonical-release-2g-python314
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1001641Z   path: .validation/canonical-release/
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1001931Z   if-no-files-found: error
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1002162Z   retention-days: 14
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1002376Z   compression-level: 6
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1002587Z   overwrite: false
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1002796Z   include-hidden-files: false
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1003019Z env:
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1003226Z   NODE_OPTIONS: --max-old-space-size=256
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.1003495Z ##[endgroup]
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.2812147Z (node:2431) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.2813083Z (Use `node --trace-deprecation ...` to show where the warning was created)
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.2885562Z With the provided path, there will be 3 files uploaded
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.2887631Z Artifact name is valid!
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.2888744Z Root directory input is valid!
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.5238717Z Beginning upload of artifact content to blob storage
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.5570800Z (node:2431) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.5935026Z Uploaded bytes 5152
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.6105080Z Finished uploading artifact content to blob storage!
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.6106434Z SHA256 digest of uploaded artifact zip is 9a4c1086c17f4f0e21297441d4c53d7adadce61fad54dc8527380c3d0b8ae44a
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.6107877Z Finalizing artifact upload
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.9479971Z Artifact canonical-release-2g-python314.zip successfully finalized. Artifact ID 17048830364
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.9482079Z Artifact canonical-release-2g-python314 has been successfully uploaded! Final size is 5152 bytes. Artifact ID is 17048830364
+canonical-release	Upload source-pinned raw validation and phone evidence	2026-12-16T20:59:09.9488971Z Artifact download URL: https://github.com/Richarddavis47/dtos/actions/runs/49902564531/artifacts/17048830364
+canonical-release	Retire owned container	﻿2026-12-16T20:59:09.9653391Z ##[group]Run if docker inspect dtos-canonical-release >/dev/null 2>&1; then docker rm -f dtos-canonical-release; fi
+canonical-release	Retire owned container	2026-12-16T20:59:09.9654239Z [36;1mif docker inspect dtos-canonical-release >/dev/null 2>&1; then docker rm -f dtos-canonical-release; fi[0m
+canonical-release	Retire owned container	2026-12-16T20:59:09.9698347Z shell: /usr/bin/bash -e {0}
+canonical-release	Retire owned container	2026-12-16T20:59:09.9698605Z env:
+canonical-release	Retire owned container	2026-12-16T20:59:09.9698828Z   NODE_OPTIONS: --max-old-space-size=256
+canonical-release	Retire owned container	2026-12-16T20:59:09.9699122Z ##[endgroup]
+canonical-release	Post Run actions/checkout@v4	﻿2026-12-16T20:59:10.0127669Z Post job cleanup.
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1035955Z [command]/usr/bin/git version
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1112647Z git version 2.56.1
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1153488Z Temporarily overriding HOME='/home/runner/work/_temp/eae41da7-776b-44e5-bfab-828435650b96' before making global git config changes
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1155056Z Adding repository directory to the temporary git global config as a safe directory
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1158623Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1204388Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1244921Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1529881Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1584900Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1852880Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+canonical-release	Post Run actions/checkout@v4	2026-12-16T20:59:10.1898530Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+canonical-release	Complete job	﻿2026-12-16T20:59:10.2408701Z Cleaning up orphan processes
+canonical-release	Complete job	2026-12-16T20:59:10.2982769Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
