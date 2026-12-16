@@ -231,6 +231,25 @@ def task_title(key):
     }.get(scope, "Previous priority")
 
 
+def scenario_priority_effect(before, after):
+    """Explain objective checklist changes without touching saved plan choices."""
+    notes = []
+    a, b = before.get("room"), after.get("room")
+    if a is not None and b is not None and a < 0 <= b:
+        notes.append("This preview resolves the configured active-roster shortage.")
+    elif a is not None and b is not None and b < 0 <= a:
+        notes.append("Add a roster-space decision before making these moves.")
+    left, right = ((state.get("structure") or {}).get("capital", {}) for state in (before, after))
+    if left and left.keys() == right.keys() and all(
+            left[year]["complete"] and right[year]["complete"] for year in left):
+        start, end = (sum(group["firsts"] for group in view.values()) for view in (left, right))
+        if start == 0 < end:
+            notes.append("This preview restores a first-round option in the next two drafts.")
+        elif end == 0 < start:
+            notes.append("Plan for replacements without a first in either of the next two drafts.")
+    return notes
+
+
 def asset_choices(choices, personal, owned):
     return {key for key in owned if choices.get(key, {}).get("state") == "protect"
             or (personal or {}).get("preferences", {}).get(key, {}).get("protect")}

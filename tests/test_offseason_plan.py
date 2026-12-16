@@ -164,6 +164,12 @@ class PlanEvidence(TestCase):
         self.assertIn("either of the next two", first["cost"])
         self.assertNotIn("task:first", {row["key"] for row in after["priorities"]})
         self.assertEqual("2027-R1-2", plan.trade_key(first["pref_key"]))
+        comparison = plan.scenario_priority_effect(
+            dict(room=-1, structure=before["structure"]), dict(room=0, structure=after["structure"]))
+        self.assertEqual(2, len(comparison))
+        self.assertIn("first-round option", comparison[1])
+        self.assertIn("without a first", plan.scenario_priority_effect(
+            dict(room=0, structure=after["structure"]), dict(room=0, structure=before["structure"]))[0])
 
     def test_target_eligibility_exact_identity_transfer_and_ownership_conflict(self):
         data = prepared()

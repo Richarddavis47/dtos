@@ -276,6 +276,8 @@ def summary(doc, window=None):
 
 
 def outlook(doc, window=None, stale=False):
+    from services.offseason_plan import scenario_priority_effect
+
     a, b = doc["first"], doc["last"]
     before = {k: n for k, n, *_ in a["roster"]}
     after = {k: n for k, n, *_ in b["roster"]}
@@ -323,7 +325,14 @@ def outlook(doc, window=None, stale=False):
             structure = '<p class="sp-warn">Future roster comparison at assessment. Refresh to compare with today’s team.</p>' + structure
         if applies(doc):
             structure = timing(window or doc.get("window")) + structure
-    return structure + details("What changed and future flexibility", copy)
+    notes = scenario_priority_effect(a, b) if not stale and not any(step.get("error") for step in doc["steps"]) else []
+    offseason = ""
+    if notes:
+        text = "".join(f"<p>{e(note)}</p>" for note in notes)
+        if applies(doc) and window and window[0] != "open":
+            text += timing(window)
+        offseason = card("Offseason priorities in this preview", text + link(route("plan"), "Review Offseason Plan"))
+    return offseason + structure + details("What changed and future flexibility", copy)
 
 
 def numbers(s):
