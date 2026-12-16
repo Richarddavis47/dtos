@@ -1,0 +1,31 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_career_reference_is_same_position_verified_starters_only (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_career_reference_is_same_position_verified_starters_only) ... ok
+test_changing_only_age_changes_the_tested_case_without_changing_coverage (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_changing_only_age_changes_the_tested_case_without_changing_coverage) ... ok
+test_exact_pick_transfer_and_duplicate_league_player_qualifications (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_exact_pick_transfer_and_duplicate_league_player_qualifications) ... FAIL
+test_explicit_scenario_pick_spend_is_advisory_and_never_changes_market (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_explicit_scenario_pick_spend_is_advisory_and_never_changes_market) ... ERROR
+test_old_and_new_years_keep_partial_ownership_distinct_from_zero (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_old_and_new_years_keep_partial_ownership_distinct_from_zero) ... ok
+test_one_qb_kicker_defense_idp_and_unknown_designations (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_one_qb_kicker_defense_idp_and_unknown_designations) ... ok
+test_superflex_two_departures_use_the_dual_eligible_backup_once (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_superflex_two_departures_use_the_dual_eligible_backup_once) ... ok
+
+======================================================================
+ERROR: test_explicit_scenario_pick_spend_is_advisory_and_never_changes_market (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_explicit_scenario_pick_spend_is_advisory_and_never_changes_market)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_franchise_outlook_structure.py", line 146, in test_explicit_scenario_pick_spend_is_advisory_and_never_changes_market
+    self.assertEqual((before["capital"]["2027"]["firsts"], after["capital"]["2027"]["firsts"]), (1, 0))
+                      ~~~~~~^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+======================================================================
+FAIL: test_exact_pick_transfer_and_duplicate_league_player_qualifications (tests.test_franchise_outlook_structure.StructuralOutlookTests.test_exact_pick_transfer_and_duplicate_league_player_qualifications)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_franchise_outlook_structure.py", line 129, in test_exact_pick_transfer_and_duplicate_league_player_qualifications
+    self.assertEqual(before[2]["capital"]["2027"]["firsts"], 2)
+AssertionError: 0 != 2
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.006s
+
+FAILED (failures=1, errors=1)

@@ -1,0 +1,11 @@
+# Recover build 2342 without moving validation
+
+Source and target are in source.json. Candidate is 77d832601e324af616376e2f706a761d9eb3bbb2, validated target tree 6f67810af62c33d8f8dd92d5170f2db7564ab4d9. Draft PR 431 and release stage /workspace/release2342/publisher-stage. Production baseline remains v1.22.126 until the guarded release completes.
+
+The exact capped local runner is the dtos-2342-canonical-local container. View check-status.sh, local-canonical/tests.jsonl and local-canonical/canonical.log. See canonical-invocation.json and launch-local-original.log. Its writable original evidence is on a dedicated /tmp mount linked from this directory. Do not spawn a second Docker VFS layer while it is active. The current hosted IDs are in hosted-run-inventory.json. Restore/reattach original runs via host-controller.js. Do not rerun a completed exact test source merely to change evidence. Native proof follows after the container cleanup marker.
+
+The tested source, public replay outputs, full patch and pixels can be recovered using the evidence branch receipt. The previous immutable release recovered baseline pixels via its hashed manifest; see matched/receipt.json. Candidate and failed test attempts are independently archived. Scope brief, coverage, honest backtest and Scout instructions are in task-evidence.
+
+When exact local and hosted gates and supplemental publisher controls pass, use finalize-evidence.sh with an external DTOS_RELEASE_TRANSPORT directory. Publisher-stage contains the established guarded prepare and publish files plus the eventual exact plan. Use guard-controller.js for recovery and progression. Capture final deployed health, immutable attachments, public files and optional authorized private smoke. Keep all check failures and previous attempts separately. No release exists until the publisher and deployment receipts are verified.
+
+The original candidate called slot matching during ordinary My Team reads. The hosted canonical failure and its independently hashed native ZIP are in prior-attempts/initial-f81d6276. Its superseded local validation was stopped with exit 143 and retained. The two original sources remain separate. The corrected candidate keeps My Team on prepared evidence. The unchanged original browser guard passed in the 77-test focused 2 GiB batch.
