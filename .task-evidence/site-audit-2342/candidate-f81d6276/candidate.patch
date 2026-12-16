@@ -1,0 +1,1213 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b622d6a4..a9dd68f7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.127 / build 2342 — Franchise Outlook
++
++- See your current Competitive Window alongside next-season and following-season roster coverage, supported starter ages, and exact pick flexibility.
++- Compare franchises in League and test the roster effects of an evaluated package in Scenario Planner. Existing Trade qualifications and Market values stay authoritative.
++- Review the dated historical baseline comparison. Future roster exercises show eligible coverage and known draft options rather than predicted points or championships.
++
+ ## v1.22.126 / build 2341 — Decision History
+ 
+ - Open Decision History from Front Office to review completed trades, draft picks and roster moves across seasons.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 39c3860b..7ee6a49b 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.127 / build 2342 — Franchise Outlook
++
++- See your current Competitive Window alongside next-season and following-season roster coverage, supported starter ages, and exact pick flexibility.
++- Compare franchises in League and test the roster effects of an evaluated package in Scenario Planner. Existing Trade qualifications and Market values stay authoritative.
++- Review the dated historical baseline comparison. Future roster exercises show eligible coverage and known draft options rather than predicted points or championships.
++
+ ## v1.22.126 / build 2341 — Decision History
+ 
+ - Open Decision History from Front Office to review completed trades, draft picks and roster moves across seasons.
+diff --git a/app_metadata.py b/app_metadata.py
+index 4e5ef357..6fb9a28f 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.126"
+-PRODUCT_VERSION = "1.22.126"
+-BUILD_NUMBER = 2341
+-RELEASE_CODENAME = "Decision History"
++VERSION = "1.22.127"
++PRODUCT_VERSION = "1.22.127"
++BUILD_NUMBER = 2342
++RELEASE_CODENAME = "Franchise Outlook"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/front_office_planning.py b/components/front_office_planning.py
+index 93557914..1337e130 100644
+--- a/components/front_office_planning.py
++++ b/components/front_office_planning.py
+@@ -2,10 +2,13 @@
+ 
+ from collections import Counter
+ from html import escape
++from statistics import median
+ from src.ui.customer_experience import counted
+ from urllib.parse import quote, urlencode
+ 
+ from services import franchise_planning as planning, season_review
++from services.outlook_structure import league_structures, window_guidance
++from components.outlook_structure import horizons as outlook_horizons, peer_outlook, positions as outlook_positions
+ from services.planning_activity import acquisitions
+ from services.history import prepared_season_sections
+ from src.core.history_context.playoffs import playoff_facts
+@@ -661,7 +664,7 @@ def direction(ctx, own):
+     return f"<p>{note}. Your settings stay unchanged.</p>"
+ 
+ 
+-def window(data, ctx, own, picks, portfolio):
++def window(data, ctx, own, picks, portfolio, query):
+     rid = ctx["rid"]
+     body = direction(ctx, own)
+     if own["window"].classification.value == "Unavailable":
+@@ -676,6 +679,10 @@ def window(data, ctx, own, picks, portfolio):
+     ]
+     if own["points"] is not None and comparable:
+         body += f"<p>{own['points'] - sum(comparable) / len(comparable):+.2f} points versus the average of {len(comparable)} other projected lineups for that week.</p>"
++    concentration = ctx["starting_concentration"]
++    if concentration["share"] is not None:
++        body += (f"<p>Top three contributors · {concentration['share']:.1f}% of recorded starter points "
++                 f"over {counted(concentration['weeks'], 'covered week')}. That measures contribution, not replacement cost.</p>")
+     if own["needs"]:
+         body += f"<p>Starter upgrades to check · {positions(own['needs'])}. A different starter could improve the projection.</p>"
+     if own["depth"]:
+@@ -713,8 +720,8 @@ def window(data, ctx, own, picks, portfolio):
+         for year, count in sorted(years.items())
+         if year <= season + 3
+     )
+-    horizons = card(
+-        "Next season",
++    old_horizons = details(
++        "Starter ages and priced player holdings",
+         (
+             "<p>" + e(" ".join(notes)) + "</p>"
+             if notes
+@@ -726,8 +733,8 @@ def window(data, ctx, own, picks, portfolio):
+             else "<p>Next-year ownership is not confirmed.</p>"
+         ),
+     )
+-    longer = card(
+-        "Three years & beyond",
++    longer = details(
++        "Recorded picks beyond this season",
+         f"<p>{e(by_year or 'Future capital is not established')}</p><p>These are options to add players. Future picks, injuries and roster turnover make long-term starting points uncertain.</p>"
+         + link(route("draft"), "Check draft flexibility"),
+     )
+@@ -762,7 +769,16 @@ def window(data, ctx, own, picks, portfolio):
+                                + (f"Currently {movement} {abs(places)}." if places else "Same position so far.")
+                                + " The current order can still change.</p>")
+             comparison += f"<p>This franchise finished #{e(old['rank'])} in {years_past[0]}. Ownership and league rules may have changed.</p>"
+-    comparison += link(route("season"), "Compare seasons")
++    structures = league_structures(data, ctx["assessment"])
++    model = structures.get(rid)
++    active_horizon = {"next": 1, "later": 2}.get(query.get("horizon"), 0)
++    lid = str(ctx["league"]["league_id"])
++    comparison += '<nav class="fp-nav" aria-label="League outlook season">' + "".join(
++        f'<span aria-current="page">{e(label)}</span>' if key == active_horizon else
++        link(route("window", horizon=("current", "next", "later")[key], league=lid) + "#league-franchise-outlook", label)
++        for key, label in enumerate(("Current season", str(season + 1), str(season + 2)))
++    ) + '</nav><p>Franchises stay in official standings order. Later outlooks describe roster and draft flexibility.</p>'
++    comparison += link(route("season", league=lid), "Compare recorded seasons")
+     for i, row in sorted(
+         ctx["assessment"].items(), key=lambda pair: ctx["ranks"].get(pair[0]) or 100
+     ):
+@@ -781,11 +797,33 @@ def window(data, ctx, own, picks, portfolio):
+         if ratio.get("checked") and ratio.get("percent") is not None:
+             evidence += (f"<p>{ratio['percent']:.2f}% of Sleeper Max PF across {counted(len(report['weeks']), 'week')}. "
+                          "This comparison can include reserve scoring and does not measure coaching skill.</p>")
+-        comparison += details(f"{team_name(ctx, i)} · {window_title(row)}", evidence)
++        title = f"{team_name(ctx, i)}" + (" · Your franchise" if i == rid else "")
++        if not active_horizon:
++            title += " · " + window_title(row)
++        else:
++            evidence = f"<p>{peer_outlook(structures.get(i), active_horizon)}</p>" + evidence
++        comparison += details(title, evidence)
++    current = dict(
++        title=window_title(own),
++        stage=ctx["league"].get("status"),
++        observed=own["present"],
++        weekly=(f"Week {own['week']} · {own['points']:.2f} projected points"
++                + (" · Provisional" if own["state"] != "current" else "") if own["points"] is not None else None),
++        guidance=window_guidance(own["window"].classification.value, model),
++    )
++    peer = ctx["results"][rid]["peer_record"]
++    if (ctx["scoring"] and peer["weeks"] == ctx["results"][rid]["expected_weeks"]
++            and peer["weeks"] and len(comparable) >= 2 and len(comparable) + 1 == len(ctx["teams"])
++            and own["points"] is not None and all(r["state"] == "current" for r in ctx["assessment"].values())):
++        baseline = median([own["points"], *comparable])
++        if (peer["wins"] - peer["losses"]) * (own["points"] - baseline) < 0:
++            current["divergence"] = ("Recorded all-play results run ahead of the assessed lineup for this week."
++                                      if peer["wins"] > peer["losses"] else
++                                      "The assessed lineup for this week is stronger against peers than the recorded all-play results.")
+     return (
+-        card(window_title(own), body)
+-        + grid([horizons, longer])
+-        + card("League comparison", comparison)
++        outlook_horizons(model, current)
++        + card("Competitive window evidence", body + outlook_positions(model) + old_horizons + longer)
++        + '<div id="league-franchise-outlook">' + card("League comparison", comparison) + "</div>"
+     )
+ 
+ 
+@@ -1002,6 +1040,7 @@ def plan(ctx, own, picks, portfolio, room):
+     if ctx["closed"]:
+         text += "<p>" + e(ctx["closed"]) + " Use the Calculator to plan ahead.</p>"
+     text += link(f"/teams/{ctx['rid']}#team-lineup", "Review the lineup")
++    text += link(route("window", league=ctx["league"].get("league_id")), "See your three-season outlook")
+     choices = ""
+     for role, title, note in [
+         (
+@@ -1328,7 +1367,7 @@ def render(data, rid, goal, personal, query):
+         picks = planning.capital(data, rid)
+         portfolio = planning.portfolio(data, ctx, personal)
+         if key == "window":
+-            body = window(data, ctx, own, picks, portfolio)
++            body = window(data, ctx, own, picks, portfolio, query)
+         else:
+             room = planning.draft_room(data, personal)
+             body = (
+diff --git a/components/outlook_structure.py b/components/outlook_structure.py
+new file mode 100644
+index 00000000..1e27d844
+--- /dev/null
++++ b/components/outlook_structure.py
+@@ -0,0 +1,115 @@
++"""Plain-language views of the shared structural franchise outlook."""
++
++from html import escape
++
++from src.ui.customer_experience import counted
++from src.ui.intelligence_presentation import lineup_slot_label
++
++
++def _slots(slots):
++    return ", ".join(lineup_slot_label(slot) for slot in slots)
++
++
++def _draft(row):
++    if not row["complete"]:
++        return (f"{counted(row['firsts'], 'first-round pick')} individually recorded. "
++                "Full ownership for this draft is unconfirmed." if row["firsts"] else
++                "Full ownership for this draft is unconfirmed.")
++    return f"{counted(row['firsts'], 'first-round pick')} among {counted(row['picks'], 'owned pick')}."
++
++
++def _stress(row):
++    if row is None:
++        return "A named replacement exercise needs confirmed starter roles and eligible depth."
++    names = escape(" and ".join(row["names"]))
++    if row["open"]:
++        return f"If {names} left, the eligible roster would have open slots at {escape(_slots(row['open']))}."
++    return f"If {names} left, the eligible roster could still fill every starting slot."
++
++
++def horizons(model, current):
++    if not model:
++        return ""
++    year = model["year"]
++    preseason = current.get("stage")
++    lead = current["title"]
++    if preseason == "complete":
++        lead = "Completed season · " + lead
++    elif preseason == "pre_draft":
++        lead = "Offseason starting point · " + lead
++    now = f"<p><strong>{escape(lead)}</strong></p>"
++    if current.get("observed"):
++        now += f"<p>{escape(current['observed'])}</p>"
++    if current.get("weekly"):
++        now += f"<p>{escape(current['weekly'])}</p>"
++    if current.get("divergence"):
++        now += f"<p>{escape(current['divergence'])}</p>"
++    cards = [(year, "Current season", now)]
++    for offset, key in ((1, "one"), (2, "two")):
++        draft = model["capital"][str(year + offset)]
++        cards.append((year + offset, "Next season" if offset == 1 else "Following season",
++                      f"<p>{_stress(model[key])}</p><p>{escape(_draft(draft))}</p>"))
++    return ('<section class="fp-card fp-horizons" aria-label="Three-season franchise outlook">'
++            f'<h2>Three-season outlook</h2><p><strong>{escape(model["status"])}</strong> · {escape(current["guidance"])}</p>'
++            '<p class="fp-caption">Later seasons show what your current roster could cover under today’s rules. Availability, future rosters and fantasy points are unknown.</p>'
++            '<div class="fp-grid">' + "".join(
++                f'<article class="fp-card"><h3>{y} · {label}</h3>{body}</article>'
++                for y, label, body in cards) + '</div></section>')
++
++
++def positions(model):
++    if not model or not model["positions"]:
++        return ""
++    lines = []
++    for pos, row in model["positions"].items():
++        body = f"{counted(row['eligible'], 'eligible roster option')}"
++        if model["starter_count"]:
++            body += f" · {counted(row['starts'], 'starter')} at this position"
++            if row["backups"]:
++                body += f" · {counted(row['backups'], 'option')} outside the starting group"
++        if row["ages"]:
++            body += " · Starter ages " + ", ".join(map(str, sorted(row["ages"])))
++        if row["compared"] and row["ages"]:
++            midpoint, count = row["compared"]
++            body += f" · League starter median {midpoint:g} across {count} at this position"
++        lines.append(f"<li><strong>{escape(pos)}</strong> · {escape(body)}</li>")
++    caveat = ("Roster eligibility here is separate from current game availability. A versatile player may appear in more "
++              "than one row. The replacement exercise assigns each player once. Ages describe the position group as of August 31.")
++    if not model["complete"]:
++        caveat += " Some roster roles or eligibility are missing."
++    return ('<details class="fp-detail"><summary>Position-by-position outlook</summary>'
++            f'<p>{escape(caveat)}</p><ul>{"".join(lines)}</ul></details>')
++
++
++def scenario_changes(before, after):
++    """Compare saved summaries only when both describe the same season."""
++    if not before or not after or before["year"] != after["year"]:
++        return ""
++    rows = []
++    if before["complete"] and after["complete"]:
++        if before["covered"] != after["covered"]:
++            rows.append(f"Eligible starting slots covered · {before['covered']} → {after['covered']} of {after['slots']}.")
++        for key in ("one", "two"):
++            old, new = before[key], after[key]
++            if old and new and old["removed"] == new["removed"]:
++                changed = len(old["open"]), len(new["open"])
++                if changed[0] != changed[1]:
++                    same = old["names"] == new["names"]
++                    qualifier = "" if same else " The starters tested differ after the roster changes."
++                    rows.append(f"Open slots under the {new['removed']}-starter exercise · {changed[0]} → {changed[1]}." + qualifier)
++    for year, current in after["capital"].items():
++        prior = before["capital"].get(year)
++        if prior and prior["complete"] and current["complete"] and prior["firsts"] != current["firsts"]:
++            rows.append(f"{year} first-round picks · {prior['firsts']} → {current['firsts']}.")
++    if not rows:
++        return ""
++    return ('<section class="fp-card" aria-label="Future roster changes"><h3>Future roster changes</h3>'
++            + "".join(f'<p>{escape(row)}</p>' for row in rows)
++            + '<p>These comparisons use the recorded roster and draft inventory. Future scoring remains unknown.</p></section>')
++
++
++def peer_outlook(model, horizon):
++    if not model:
++        return "Compatible roster and draft evidence is incomplete."
++    row = model["capital"][str(model["year"] + horizon)]
++    return _stress(model["one" if horizon == 1 else "two"]) + " " + escape(_draft(row))
+diff --git a/components/scenarios.py b/components/scenarios.py
+index e68aad6e..48029781 100644
+--- a/components/scenarios.py
++++ b/components/scenarios.py
+@@ -4,6 +4,7 @@ from urllib.parse import urlencode
+ from components.front_office_planning import e, card, details, metric, grid, link, route
+ from components.franchise_value import fmt
+ from services.scenario_planner import GOALS, diff, label
++from components.outlook_structure import scenario_changes
+ from services.franchise_value import percentage
+ 
+ PATH = "/front-offices/scenarios"
+@@ -261,7 +262,7 @@ def summary(doc, window=None):
+     )
+ 
+ 
+-def outlook(doc):
++def outlook(doc, window=None, stale=False):
+     a, b = doc["first"], doc["last"]
+     before = {k: n for k, n, *_ in a["roster"]}
+     after = {k: n for k, n, *_ in b["roster"]}
+@@ -303,7 +304,13 @@ def outlook(doc):
+     if b["weekly"] and b["weekly"].get("points") is not None:
+         copy += f"<p>{b['active'] - len(b['weekly']['starters'])} active players outside your projected starters. Check bye and injury cover.</p>"
+     copy += "<p>Use these picks and depth changes to plan the next three years. Longer-term results depend on future drafts, injuries and player roles.</p>"
+-    return details("What changed and future flexibility", copy)
++    structure = scenario_changes(a.get("structure"), b.get("structure"))
++    if structure:
++        if stale:
++            structure = '<p class="sp-warn">Future roster comparison at assessment. Refresh to compare with today’s team.</p>' + structure
++        if applies(doc):
++            structure = timing(window or doc.get("window")) + structure
++    return structure + details("What changed and future flexibility", copy)
+ 
+ 
+ def numbers(s):
+@@ -495,7 +502,7 @@ def comparison(ctx, plans, stale):
+             p["name"],
+             text
+             + summary(p, ctx.get("window"))
+-            + outlook(p)
++            + outlook(p, ctx.get("window"), bool(why) or not same)
+             + numbers(p["last"])
+             + breakdown(p["last"])
+             + (timing(ctx.get("window")) if p.get("has_trade") else "")
+@@ -588,7 +595,7 @@ def plan(ctx, p, stale):
+             '<label><input type="checkbox" name="confirm" required value="yes">Delete this plan permanently</label>',
+         ),
+     )
+-    body += outlook(p) + moves(ctx, p, stale)
++    body += outlook(p, ctx.get("window"), bool(stale)) + moves(ctx, p, stale)
+     body += (
+         '<div class="sp-compare">'
+         + card(
+@@ -777,6 +784,7 @@ def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
+         + "</p><p>Ownership and prices will be checked again. The original verdict applies only to the reviewed offer.</p>"
+     )
+     if not doc:
++        text += scenario_changes(*sim.offer_structure(m))
+         text += form(
+             ctx,
+             "import",
+diff --git a/docs/FRANCHISE_OUTLOOK.md b/docs/FRANCHISE_OUTLOOK.md
+new file mode 100644
+index 00000000..753f68a4
+--- /dev/null
++++ b/docs/FRANCHISE_OUTLOOK.md
+@@ -0,0 +1,23 @@
++# Franchise Outlook
++
++Competitive Window remains the sole current strategic classification. It already uses prepared scoring, lineup strength, depth, roster construction and capital. The three-season view places that assessment beside recorded all-play results and the selected week's canonical legal lineup. An official record, a single projected week, Neutral Market value and the manager's saved strategy answer different questions. A direction difference is shown only when the whole league has comparable current projections and the selected franchise has matching completed all-play weeks.
++
++The later seasons are structural planning exercises. They use the active league's season and rules, active roster designations, explicit fantasy eligibility and exact owned picks. The next-season view exercises one starter departure. The following-season view exercises two together. The same legal assignment used for bye-week roster coverage matches players to league slots once per exercise. The exercise can tell whether a slot would go unfilled. It cannot estimate replacement points or forecast who will leave. IR and taxi placements stay out of the test. Unknown roster roles prevent a definitive shortfall.
++
++When birth dates support it, compare August 31 ages within each football position among verified league starters. Four known ages allow a descriptive median. Older age relative to the same-position median only selects a candidate for the exercise. When there is no comparable median, the age selects the exercise order without a claim of excess age. There is no career cutoff, age decline curve, estimated retirement year, or assumption that a young reserve can replace an established player's production. Eligibility for FLEX, Superflex, additional positions and several simultaneous vacancies follows the configured slots. Best-ball roster coverage makes no claim about who will start.
++
++Draft flexibility uses the existing reconciled ownership record. Totals are shown only for verified seasons. The view keeps the original franchise attached to a pick and leaves confirmed draft slot, estimated tier and Market quote on the canonical pick surfaces. It neither derives tiers from team outlook nor uses pick prices as future fantasy production. Projected starter age, the top three contributors' share of fully covered historical starter points and the existing priced-player concentration are separate measurements. Negative aggregate player contributions withhold the concentration percentage.
++
++An explicit Scenario Planner request uses the same reducer on the existing request-local ownership overlay. The saved comparison records compact roster coverage and exact first-round counts, with existing season, ownership, price, projection and transaction timing qualifications. Changed birth-date evidence can qualify a later comparison. Previously saved plans stay readable without new fields. Trade Review and compatible saved offers use the existing dated pick ledger alongside current weekly and rest-of-season results. The existing Add to scenario action carries the exact package. Its import preview checks eligibility and picks without searching or scoring a new trade. The original qualification, valuation and rejected-offer controls remain in the original evaluator.
++
++## Historical coverage and chronological comparison
++
++The history audit found completed regular-season Sleeper matchups, official records, same-format predecessor leagues, and dated historical Market observations. They support observations about what happened. The inspected replay cannot reconstruct a complete, contemporaneous pre-season roster with eligible positions, health and projections for all teams. Linked player-season observations also do not prove an absence was zero production or provide an unbiased career cohort. The feature consequently makes no claim of future fantasy points, championships, postseason probability, wins, or a window expiration.
++
++The independent replay uses fixed baseline definitions. It compares the sign of paired teams' prior-season official win percentages and prior all-play percentages with the pair's subsequent complete regular-season all-play order. Matchup ties count as half for percentage calculations. Pair ties in an input or outcome are reported separately. Only equal scoring and lineup rules and the same recorded franchise owner qualify the comparison. In the 2024 to 2025 descriptive period, prior official record agreed on 29 of 41 comparable pairs with four baseline ties. Prior all-play agreed on 32 of 45. In the held-out 2025 to 2026 period, prior official record agreed on 30 of 34 comparable pairs with two baseline ties. Prior all-play agreed on 29 of 36. Each season uses Weeks 1–13. Nine of ten franchises had the same recorded owner through the held-out boundary. Pairs share teams and results. This describes one league, and the record was retrieved retrospectively. It does not establish forecast accuracy or reconstruct later corrections as facts known at the assessment date.
++
++The Day Traders read independently reproduced Chase Bank's 8–5, 79–38 all-play, 2,151.44 regular-season points, and 2,714.10 Max PF. Its original 2027 first was recorded with Week3 is a bigger joke. Those observations are dated source evidence. A current saved strategy or Neutral Market rank requires authorized DTOS inspection and is outside the public Sleeper replay.
++
++## Resource boundary
++
++The roster reducer reads at most 32 franchises and 96 players per team. Each legal assignment uses the bounded existing bye eligibility matcher rather than the projection optimizer. The league comparison is computed from the existing request-scoped planning context and reads one published pick ledger. There is no background preparation, duplicate historical database, new Market feed or additional per-candidate optimizer. No saved account setting is changed by reading an outlook. Scenario forecasts remain advisory and are excluded from Trade grading and ranking.
+diff --git a/routes/home.py b/routes/home.py
+index 623ddfb1..c22a860e 100644
+--- a/routes/home.py
++++ b/routes/home.py
+@@ -327,6 +327,7 @@ def create_home_router(
+         visual_standings = render_standings(data, league_hub=True, playoff_href=playoff_href)
+         if viewer:
+             visual_standings += '<a class="ds-action" href="/front-offices/planning?view=dynasty">Dynasty Value standings</a>'
++            visual_standings += '<a class="ds-action" href="/front-offices/planning?view=window&amp;horizon=next#league-franchise-outlook">Compare franchise outlooks</a>'
+         view = {}
+         if viewer:
+             from src.core.projection_intelligence import projection_service
+diff --git a/services/franchise_outlook.py b/services/franchise_outlook.py
+index 00e672c8..184f4e64 100644
+--- a/services/franchise_outlook.py
++++ b/services/franchise_outlook.py
+@@ -109,6 +109,18 @@ def franchise_outlook(data, result, *, players=(), strategy='', overview=None):
+         if inventory['before']:
+             outlook['future'] += f" {len(inventory['before'])} individually supported owned picks are listed in Draft capital; this is not a complete inventory."
+     outlook['future_summary'] = outlook['future'] if inventory['complete'] else 'Draft-pick totals unknown.'
++    if players:
++        from services.outlook_structure import roster_facts, structural_outlook
++
++        team = next((team for team in data.get('teams', ()) if team['roster_id'] == assessment.roster_id), {})
++        structure = structural_outlook(
++            roster_facts(data.get('league') or {}, team.get('players'), data.get('players') or {},
++                         verified=team.get('value_membership_verified', True),
++                         starter_ids=own.get('optimal_ids') if (own.get('evidence') or {}).get('calculation_supported') else None),
++            picks=inventory['before'], verified_seasons=inventory['seasons'] if inventory['complete'] else (),
++        )
++        if structure and structure['complete']:
++            outlook['details'].append(f"{structure['status']}. {structure['action']}")
+     # Home must not restore an unqualified total through its older capital card.
+     # Reuse this independently reconciled family, not assessment price coverage.
+     recorded = []
+diff --git a/services/franchise_planning.py b/services/franchise_planning.py
+index 0b0304a5..e636528a 100644
+--- a/services/franchise_planning.py
++++ b/services/franchise_planning.py
+@@ -351,9 +351,9 @@ def current_strength(data, ctx):
+         )
+     from services.season_review import production
+ 
+-    ctx["slots"] = production(data, ctx["rid"], dict(ctx["results"][ctx["rid"]]))[
+-        "slots"
+-    ]
++    observed = production(data, ctx["rid"], dict(ctx["results"][ctx["rid"]]))
++    ctx["slots"] = observed["slots"]
++    ctx["starting_concentration"] = observed["starting_concentration"]
+     ctx["rounds"] = pick_comparison(data, ctx["rid"])
+     ctx["assessment"] = assessment
+     return assessment[ctx["rid"]]
+diff --git a/services/outlook_structure.py b/services/outlook_structure.py
+new file mode 100644
+index 00000000..d4cb46ea
+--- /dev/null
++++ b/services/outlook_structure.py
+@@ -0,0 +1,234 @@
++"""Advisory projections of roster *structure* from a single admitted publication.
++
++No scoring, storage, provider calls or changes to the canonical Competitive Window.
++"""
++
++from collections import Counter, defaultdict
++from datetime import date
++from statistics import median
++
++from src.core.intelligence import lineup_bench_slots, lineup_eligible_positions, lineup_slot_eligible
++from src.core.intelligence.upcoming_byes import roster_slot_coverage
++
++
++def _year(league):
++    value = str(league.get("season") or "")
++    return int(value) if len(value) == 4 and value.isdecimal() else None
++
++
++def _age(row, year):
++    try:
++        born = date.fromisoformat(str(row.get("birth_date") or ""))
++    except ValueError:
++        return None
++    age = year - born.year - ((8, 31) < (born.month, born.day))
++    return age if 16 <= age <= 65 else None
++
++
++def roster_facts(league, players, catalog, *, verified=True, starter_ids=None):
++    """Use exact identities and published eligibility. Missing roles stay partial."""
++    year = _year(league)
++    slots = [slot.upper() for slot in league.get("roster_positions") or []
++             if isinstance(slot, str) and slot.upper() not in lineup_bench_slots]
++    if not year or not isinstance(players, list) or len(players) > 96:
++        return dict(year=year, slots=[], players={}, complete=False)
++    facts = {}
++    complete = bool(verified and slots)
++    for row in players:
++        pid = str(row.get("id") or "")
++        native = catalog.get(pid) or {}
++        if not pid or pid in facts or any(
++            native.get(field) is not None and str(native[field]) != pid
++            for field in ("id", "player_id")
++        ):
++            complete = False
++            continue
++        role = row.get("roster_slot")
++        if role in {"IR", "Taxi", "Reserve"}:
++            continue
++        raw = {**native, **row}
++        eligible = lineup_eligible_positions(raw)
++        if role not in {"Starter", "Bench"} or not eligible:
++            complete = False
++            continue
++        pos = str(raw.get("position") or "").upper()
++        facts[pid] = dict(
++            name=row.get("name") or native.get("full_name") or "Player name pending",
++            eligible=eligible,
++            pos=pos if pos in eligible else None,
++            age=_age(raw, year),
++            submitted=role == "Starter",
++        )
++    starters = set(map(str, starter_ids)) if starter_ids is not None else {
++        pid for pid, row in facts.items() if row["submitted"]
++    }
++    selected = {pid: facts[pid]["eligible"] for pid in sorted(starters & facts.keys())}
++    verified_starters = (len(starters) == len(selected) == len(slots)
++                         and len(roster_slot_coverage(slots, selected) or {}) == len(slots))
++    return dict(year=year, slots=slots, players=facts, complete=complete,
++                starters=tuple(sorted(starters)) if verified_starters else ())
++
++
++def starter_age_reference(facts):
++    """A descriptive, within-position comparison of the same prepared league."""
++    ages = defaultdict(list)
++    for team in facts:
++        if not team["complete"]:
++            continue
++        for pid in team["starters"]:
++            row = team["players"][pid]
++            if row["pos"] and row["age"] is not None:
++                ages[row["pos"]].append(row["age"])
++    return {pos: (median(values), len(values)) for pos, values in ages.items()
++            if len(values) >= 4}
++
++
++def draft_flexibility(year, picks, verified_seasons):
++    """Keep canonical exact ownership independent of grade, price and pick tier."""
++    dates = set(verified_seasons)
++    grouped = defaultdict(list)
++    for identity in picks:
++        if len(identity) == 3:
++            grouped[identity[0]].append(tuple(identity))
++    return {
++        str(season): dict(picks=len(grouped[season]), firsts=sum(p[1] == 1 for p in grouped[season]),
++                          complete=season in dates)
++        for season in (year + 1, year + 2)
++    }
++
++
++def _stress(slots, pool, removed, people):
++    if not removed:
++        return None
++    held = {pid: positions for pid, positions in pool.items() if pid not in removed}
++    fit = roster_slot_coverage(slots, held)
++    if fit is None:
++        return None
++    return dict(names=[people[pid]["name"] for pid in removed],
++                removed=len(removed), open=[slot for i, slot in enumerate(slots) if i not in fit])
++
++
++def structural_outlook(facts, *, reference=None, picks=(), verified_seasons=()):
++    year = facts.get("year")
++    if year is None:
++        return None
++    slots, people, starters = facts["slots"], facts["players"], facts.get("starters", ())
++    pool = {pid: row["eligible"] for pid, row in people.items()}
++    fit = roster_slot_coverage(slots, pool)
++    rooms = defaultdict(lambda: dict(eligible=0, starts=0, backups=0, ages=[], compared=None))
++    for pid, row in people.items():
++        for pos in row["eligible"]:
++            if not any(lineup_slot_eligible(pos, slot) for slot in slots):
++                continue
++            room = rooms[pos]
++            room["eligible"] += 1
++            if starters and pid not in starters:
++                room["backups"] += 1
++        if pid in starters and row["pos"]:
++            room = rooms[row["pos"]]
++            room["starts"] += 1
++            if row["age"] is not None:
++                room["ages"].append(row["age"])
++    for pos, row in rooms.items():
++        row["compared"] = (reference or {}).get(pos)
++    complete = facts["complete"] and fit is not None
++    covered = len(fit) if fit is not None else None
++    dated = [pid for pid in starters if people[pid]["age"] is not None]
++
++    def priority(pid):
++        row = people[pid]
++        peer = (reference or {}).get(row["pos"])
++        # Prefer an older player relative to their own position group. This
++        # chooses a test case only and estimates no player's decline or exit.
++        excess = row["age"] - peer[0] if peer else 0
++        return -excess, -row["age"], pid
++
++    review = sorted(dated, key=priority)
++    one = _stress(slots, pool, review[:1], people) if complete else None
++    two = _stress(slots, pool, review[:2], people) if complete and len(review) >= 2 else None
++    capital = draft_flexibility(year, picks, verified_seasons)
++    if complete and covered < len(slots):
++        action = "Find eligible depth for the open starting slots."
++        status = "Starting slots need coverage"
++    elif one and one["open"]:
++        action = "Check replacement options before moving a starter or a first-round pick."
++        status = "Plan for a replacement"
++    elif two and two["open"]:
++        action = "Protect depth where the roster needs the same backups for several slots."
++        status = "Two departures could stretch depth"
++    elif complete and two:
++        action = "Compare the production and price of any replacement before spending a first."
++        status = "Current depth covers the tested changes"
++    else:
++        action = "Confirm the available roster and starter roles before planning a move."
++        status = "Future coverage needs more evidence"
++    return dict(year=year, slots=len(slots), covered=covered, complete=complete,
++                positions=dict(sorted(rooms.items())), starter_count=len(starters), ages_covered=len(dated),
++                current_open=[slot for i, slot in enumerate(slots) if i not in fit] if complete else [],
++                one=one, two=two, capital=capital, action=action, status=status)
++
++
++def window_guidance(classification, outlook):
++    """Explain how verified roster options may support the canonical label."""
++    if not outlook or not outlook["complete"]:
++        return "Future depth needs a complete roster and eligible roles."
++    if classification in {"Contender", "Elite Contender", "Playoff Team"}:
++        if outlook["one"] and outlook["one"]["open"]:
++            return "The current window has a replacement concern. Compare the cost of covering those slots before spending a first."
++        if outlook["two"] and not outlook["two"]["open"]:
++            return "The tested depth supports the current window. Compare replacement quality before trading a productive starter."
++    if classification in {"Rebuilding", "Full Rebuild", "Re-tooling"}:
++        if any(year["complete"] and year["firsts"] for year in outlook["capital"].values()):
++            return "You have first-round flexibility for the next roster changes. Keep those options visible when discussing a veteran."
++    return outlook["action"]
++
++
++def future_pick_inventory(data, rid):
++    """Reconcile the future grid independently of a partly exercised current draft."""
++    from services.trade_capital_inventory import inventory_baseline
++
++    year = _year(data["league"])
++    ledger = data.get("pick_ledger")
++
++    def future(row):
++        season = str(row.get("season", row.get("year")) or "") if isinstance(row, dict) else ""
++        return not season.isdecimal() or int(season) > year
++
++    if year and isinstance(ledger, list) and any(not future(row) for row in ledger):
++        data = {**data, "pick_ledger": [row for row in ledger if future(row)], "teams": [
++            {**team, "picks_owned": [row for row in team["picks_owned"] if future(row)]}
++            if isinstance(team.get("picks_owned"), list) else team for team in data.get("teams") or []
++        ]}
++    return inventory_baseline(data, rid)
++
++
++def league_structures(data, assessments):
++    """One roster and pick pass for the selected league and publication."""
++    league = data["league"]
++    teams = data.get("teams") or []
++    if not 1 <= len(teams) <= 32:
++        return {}
++    counts = Counter(str(p.get("id") or "") for team in teams
++                     for p in (team.get("players") or [])[:96])
++    catalog = data.get("players") or {}
++    facts = {}
++    for team in teams:
++        rid = team["roster_id"]
++        players = team.get("players")
++        current = assessments.get(rid) or {}
++        verified = (team.get("value_membership_verified", True)
++                    and all(counts[str(p.get("id") or "")] == 1 for p in (players or [])[:96]))
++        facts[rid] = roster_facts(league, players, catalog, verified=verified,
++                                  starter_ids=current.get("starters") or None)
++    if len(facts) != len(teams):
++        return {}
++    reference = starter_age_reference(facts.values())
++    inventory = future_pick_inventory(data, next(iter(facts)))
++    owners = defaultdict(list)
++    for key, rid in inventory.get("_owners", {}).items():
++        year, round_number, original = key.replace("-R", "-").split("-")
++        owners[rid].append((int(year), int(round_number), int(original)))
++    verified_seasons = inventory["seasons"] if inventory["complete"] else ()
++    return {rid: structural_outlook(row, reference=reference, picks=owners[rid],
++                                     verified_seasons=verified_seasons)
++            for rid, row in facts.items()}
+diff --git a/services/scenario_planner.py b/services/scenario_planner.py
+index 66186fdb..3dfb0f76 100644
+--- a/services/scenario_planner.py
++++ b/services/scenario_planner.py
+@@ -1,11 +1,13 @@
+ """Request-local ownership overlay. Never publish these portfolios or hypothetical results."""
+ 
+ from collections import Counter
++from copy import copy
+ from datetime import datetime, timezone
+ from statistics import mean
+ from services import franchise_value as value
+ from services.franchise_planning import draft_room
+ from services.player_week_evidence import known_byes
++from services.outlook_structure import future_pick_inventory, roster_facts, starter_age_reference, structural_outlook
+ from src.core.intelligence import scenario_impact as impact
+ from src.core.intelligence.season_calendar import season_calendar
+ from src.core.intelligence.trade_window import planning_window, trade_window_reason
+@@ -96,6 +98,7 @@ class Preview:
+         self.calendar = season_calendar(self.league, nfl_state=data.get("nfl_state"))
+         self.weeks = self.calendar.get("remaining_regular_season_weeks") or []
+         self.cache = {}
++        self.structure_context = None
+         self.quotes = {}
+         self.members = all(t["roster"] for t in self.teams.values()) and self.s["full"]
+         self.stamp = dict(
+@@ -162,6 +165,7 @@ class Preview:
+                 ]
+             ),
+             personal=value.signature([method, custom]),
++            outlook=value.signature(sorted((pid, self.lookup(pid).get("birth_date")) for pid in self.source)),
+         )
+         self.signature = value.signature(self.stamp)
+ 
+@@ -287,6 +291,7 @@ class Preview:
+             **impact.space(assets, self.league),
+         )
+         if full:
++            model = self.structure(t, people, picks, weekly)
+             rest = (
+                 [
+                     (self.projection(self.rid, w) or {}).get("points")
+@@ -303,6 +308,7 @@ class Preview:
+                 key=lambda a: -a["value"],
+             )[:3]
+             stats.update(
++                structure=model,
+                 weekly=weekly,
+                 best_ball=self.rules.get("best_ball") == 1,
+                 blockers=list(self.reserve_issues(assets))[:3],
+@@ -344,6 +350,59 @@ class Preview:
+             )
+         return stats
+ 
++    def structure(self, team, people, picks, weekly):
++        players = [
++            {**self.lookup(a["id"][7:]), "id": a["id"][7:],
++             "name": a["name"], "roster_slot": a["role"]}
++            for a in people
++        ]
++        state = roster_facts(self.league, players, self.catalog, verified=team["roster"],
++                             starter_ids=(weekly or {}).get("starter_ids") if (weekly or {}).get("points") is not None else None)
++        if self.structure_context is None:
++            inventory = future_pick_inventory(self.data, int(self.rid))
++            reference = starter_age_reference(
++                roster_facts(self.league, row.get("players"), self.catalog,
++                             verified=row.get("value_membership_verified", True))
++                for row in self.data["teams"]
++            )
++            self.structure_context = inventory, reference
++        inventory, reference = self.structure_context
++        exact = []
++        known = inventory.get("_owners", {})
++        for item in picks:
++            year, round_number, original = map(int, item["id"].split(":")[1:])
++            if f"{year}-R{round_number}-{original}" in known:
++                exact.append((year, round_number, original))
++        verified_years = inventory["seasons"] if team["picks"] and inventory["complete"] else ()
++        model = structural_outlook(state, reference=reference, picks=exact, verified_seasons=verified_years)
++        return {key: model[key] for key in ("year", "slots", "covered", "complete", "one", "two", "capital")} if model else None
++
++    def offer_structure(self, move):
++        """Explicit import preview in this disposable overlay. No lineup solve."""
++        partner = move.get("other")
++        if move.get("kind") != "trade" or partner not in self.teams or partner == self.rid:
++            return None, None
++        preview = copy(self)
++        preview.teams = {**self.teams, **{
++            rid: {**self.teams[rid], "assets": self.teams[rid]["assets"].copy()}
++            for rid in (self.rid, partner)
++        }}
++        preview.held = self.held.copy()
++        preview.reserved = self.reserved.copy()
++        team = preview.teams[self.rid]
++
++        def read():
++            assets = team["assets"].values()
++            return self.structure(team, [a for a in assets if a["id"].startswith("player:")],
++                                  [a for a in assets if a["id"].startswith("pick:")], None)
++
++        before = read()
++        try:
++            preview.apply(move)
++        except Conflict:
++            return None, None
++        return before, read()
++
+     def apply(self, m):
+         """Check the whole move before mutating the overlay. Invalid rows stay in the plan."""
+         team = self.teams[self.rid]["assets"]
+@@ -585,7 +644,10 @@ class Preview:
+         )
+ 
+     def changes(self, doc):
+-        reasons = [k for k, v in self.stamp.items() if doc["basis"].get(k) != v]
++        reasons = [k for k, v in self.stamp.items() if doc["basis"].get(k) != v
++                   and (k != "outlook" or k in doc["basis"])]
++        if "outlook" in doc["basis"] and doc.get("outlook_external") != self.outlook_external(doc["moves"]):
++            reasons.append("outlook player evidence")
+         if any(m["kind"] == "trade" for m in doc["moves"]) and (
+             doc.get("deadline") != self.closed
+             or (doc.get("window") and doc["window"][0] != self.window[0])
+@@ -601,6 +663,13 @@ class Preview:
+             reasons.append("lineup coverage")
+         return reasons
+ 
++    def outlook_external(self, moves):
++        return value.signature([
++            (k, self.catalog.get(k[7:], {}).get("birth_date"))
++            for m in moves if m["kind"] in ("add", "swap", "draft")
++            for k in m["get"] if k.startswith("player:")
++        ])
++
+     def plan(self, name, goal, moves):
+         if not name.strip() or len(name) > 64 or goal not in GOALS:
+             raise Conflict("Choose a name up to 64 characters and a planning goal.")
+@@ -640,6 +709,7 @@ class Preview:
+             steps=steps,
+             moves=[dict(m, description=row["label"]) for m, row in zip(moves, steps)],
+             external=self.external_stamp(moves),
++            outlook_external=self.outlook_external(moves),
+             deadline=self.closed,
+             window=list(self.window),
+             projection_dates=sorted(
+diff --git a/services/season_review.py b/services/season_review.py
+index 5bd3cbaf..ec3bf8b7 100644
+--- a/services/season_review.py
++++ b/services/season_review.py
+@@ -399,6 +399,8 @@ def production(data, rid, result):
+     result.update(positions={}, slots={}, rostered={}, weekly=[], observations={})
+     stats = defaultdict(list)
+     contributors = Counter()
++    starting_totals = Counter()
++    starting_weeks = 0
+     slots = starting_slots(data["league"], data)
+     cohort = {t.get("roster_id") for t in data["teams"]}
+     for line in result["weeks"]:
+@@ -424,6 +426,11 @@ def production(data, rid, result):
+         ]
+         other = opponents[0] if len(opponents) == 1 else {}
+         role, football, submitted = _starters(data, rows, row, w, slots)
++        if role and submitted is not None and sum(map(len, role.values())) == len(slots):
++            started = {pid: points for group in role.values() for pid, points in group.items() if pid != "0"}
++            if not contested.intersection(started):
++                starting_totals.update(started)
++                starting_weeks += 1
+         result["weekly"].append(
+             dict(
+                 **line,
+@@ -487,6 +494,12 @@ def production(data, rid, result):
+             if sum(own) > 0 and min(leaders)[0] >= 0
+             else None,
+         )
++    starting_points = sum(starting_totals.values())
++    result["starting_concentration"] = dict(
++        weeks=starting_weeks,
++        share=100 * sum(sorted(starting_totals.values(), reverse=True)[:3]) / starting_points
++        if starting_points > 0 and min(starting_totals.values(), default=0) >= 0 else None,
++    )
+     return result
+ 
+ 
+diff --git a/services/trade_capital_inventory.py b/services/trade_capital_inventory.py
+index 1a20df2b..9a4977f9 100644
+--- a/services/trade_capital_inventory.py
++++ b/services/trade_capital_inventory.py
+@@ -41,6 +41,7 @@ def inventory_baseline(data, active):
+         schema=1,
+         league=str(league.get("league_id") or ""),
+         roster=active,
++        assessment_season=int(league["season"]) if str(league.get("season") or "").isdigit() else None,
+         complete=False,
+         before=[],
+         seasons=[],
+diff --git a/src/core/intelligence/scenario_impact.py b/src/core/intelligence/scenario_impact.py
+index 5d7c2a5d..7be9cb21 100644
+--- a/src/core/intelligence/scenario_impact.py
++++ b/src/core/intelligence/scenario_impact.py
+@@ -93,6 +93,7 @@ def optimal(roster, slots, week, snapshot, bye, lookup):
+         return result
+     best = optimal_legal_lineup(pool, slots, week=week)
+     if best.available:
++        result["starter_ids"] = [entry.asset_id for entry in best.entries]
+         result["starters"] = [
+             [p.slot, roster["player:" + p.asset_id]["name"], p.projected_points]
+             for p in best.entries
+diff --git a/src/core/intelligence/upcoming_byes.py b/src/core/intelligence/upcoming_byes.py
+index bca7cdaf..95616cb2 100644
+--- a/src/core/intelligence/upcoming_byes.py
++++ b/src/core/intelligence/upcoming_byes.py
+@@ -40,6 +40,13 @@ def _fit(slots, candidates, preferred=None):
+     return {index: pid for pid, index in occupied.items()}
+ 
+ 
++def roster_slot_coverage(slots, candidates):
++    """Reuse legal slot matching for a position-only, bounded roster exercise."""
++    if not 1 <= len(slots) <= 32 or len(candidates) > 96:
++        return None
++    return _fit(slots, candidates)
++
++
+ def _eligible_roster(team, catalog, league):
+     # Roster rows hold assignments; the native catalog supplies fantasy eligibility.
+     people, statuses = {}, {}
+diff --git a/src/ui/my_team_outlook.py b/src/ui/my_team_outlook.py
+index d4566824..73f302ef 100644
+--- a/src/ui/my_team_outlook.py
++++ b/src/ui/my_team_outlook.py
+@@ -42,7 +42,9 @@ def outlook_panel(outlook, *, editable, roster_id):
+                + (f'<p><b>Your goal:</b> <span id="my-team-outlook-goal">{escape(outlook["guidance"])}</span></p>'
+                   if editable else '<p>Read-only franchise view. Manager intent is not inferred.</p>')
+                + '<ul>' + ''.join(f'<li>{escape(text)}</li>' for text in outlook['details']) + '</ul>'
+-               + ('<nav class="thq-actions" aria-label="Trade shortcuts">' + trade + '</nav>' if trade else '')
++               + ('<nav class="thq-actions" aria-label="Franchise planning shortcuts">'
++                  '<a class="thq-action" href="/front-offices/planning?view=window">Three-season outlook</a>'
++                  + trade + '</nav>' if trade else '')
+                + '</details>')
+     return (f'<section id="my-team-outlook" class="thq-outlook" data-outlook-goals="{choices}" data-dtos-component="recommendation" aria-labelledby="my-team-outlook-title">'
+             + (details if unprepared else heading + lead + details)
+diff --git a/static/css/franchise-planning.css b/static/css/franchise-planning.css
+index 27eedb8b..04a5d429 100644
+--- a/static/css/franchise-planning.css
++++ b/static/css/franchise-planning.css
+@@ -3,6 +3,11 @@
+ .fp .fp-caption {color:#bcf961;font-weight:700}
+ .fp h2 {font-size:1.25rem; margin:0 0 12px}
+ .fp .fp-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px}
++.fp .fp-horizons .fp-card {margin:0;border-width:1px 1px 1px 3px}
++.fp .fp-horizons h3 {font-size:1rem;margin:0}
++.fp .fp-horizons .fp-caption {color:#d5e2eb;font-weight:400}
++.fp .fp-nav {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
++.fp .fp-nav [aria-current] {padding:8px;border-bottom:2px solid #a5de50}
+ .fp .fp-metric {display:flex;flex-direction:column;gap:3px;min-width:0;border-left:3px solid #a5de50;padding:4px 12px;background:#21292f;border-radius:4px}
+ .fp .fp-metric span {font-size:.9rem;color:#ccd3db}
+ .fp .fp-metric strong {font-size:1.1rem}
+diff --git a/static/js/contextual_navigation.js b/static/js/contextual_navigation.js
+index 51948544..bb18c0ca 100644
+--- a/static/js/contextual_navigation.js
++++ b/static/js/contextual_navigation.js
+@@ -37,6 +37,7 @@
+       if (decoded.startsWith('/account') && !['/account','/account/my-dtos','/account/leagues','/account/sleeper'].includes(decoded.replace(/\/$/, ''))) return null;
+       const query = new URLSearchParams();
+       const completedTrade = /^\/trades\/history\/[A-Za-z0-9_-]+$/.test(decoded);
++      const outlook = decoded === '/front-offices/planning' && u.searchParams.get('view') === 'window';
+       const decisionOrigin = completedTrade || /^\/(players|picks)\/[A-Za-z0-9_-]+$/.test(decoded);
+       for (const [k,v] of u.searchParams) {
+         if (v.length > 1600 || query.has(k)) continue;
+@@ -44,6 +45,10 @@
+           query.append(k,v);
+           continue;
+         }
++        if (outlook && k === 'horizon' && ['current','next','later'].includes(v)) {
++          query.append(k,v);
++          continue;
++        }
+         if (completedTrade && (k === 'outcome' || k === 'keep') && (v === '1' || v === 'true')) {
+           query.append(k,v);
+           continue;
+@@ -59,7 +64,8 @@
+       }
+       // Action/refresh/credential parameters are never replayed by Back.
+       const keepHash = teamHash(u.hash) && /^\/teams(?:\/\d+)?\/?$/.test(u.pathname)
+-        || completedTrade && u.hash === '#trade-outcome' && (query.has('outcome') || query.has('keep'));
++        || completedTrade && u.hash === '#trade-outcome' && (query.has('outcome') || query.has('keep'))
++        || outlook && u.hash === '#league-franchise-outlook';
+       return (u.pathname.replace(/\/$/, '') || '/') + (query.size ? '?' + query : '') + (keepHash ? u.hash : '');
+     } catch (_) { return null; }
+   }
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index 5b6f1b32..2c9cda37 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -166,6 +166,23 @@
+     const sent = keep ? [] : r.sent || [], received = keep ? [] : r.received || [];
+     if (r.complete) {
+       const after = r.before.filter(k => !sent.some(s => s.join(':') === k.join(':'))).concat(received);
++      if (!keep && Number.isSafeInteger(r.assessment_season)) {
++        const later = node('section'); later.setAttribute('aria-label', 'Longer-term trade impact');
++        later.append(node('h6', 'Longer-term trade impact'));
++        for (const year of [r.assessment_season + 1, r.assessment_season + 2]) {
++          if (!r.seasons.includes(year)) {
++            later.append(node('p', year + ' · Complete first-round ownership was unconfirmed.'));
++            continue;
++          }
++          const count = rows => rows.filter(k => k[0] === year && k[1] === 1).length;
++          const start = count(r.before), end = count(after);
++          const change = start > 0 && end === 0 ? ' · Gives up the last first-round option for this draft.' :
++            end > start ? ' · Adds draft flexibility.' : end < start ? ' · Reduces draft flexibility.' : '';
++          later.append(node('p', year + ' · First-round picks ' + start + ' → ' + end + change));
++        }
++        later.append(node('small', 'These are draft options. Use Scenario Planner to check how the roster could cover future departures. Future scoring is unknown.'));
++        box.append(later);
++      }
+       for (const year of r.seasons) {
+         const lines = [];
+         for (let round = 1; round <= r.rounds; round++) {
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 93a02424..da567918 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -1363,6 +1363,7 @@
+     if (!pin && !save && workspace.csrf_token && (target.classList.contains('tw-review-actions') || target.dataset.assessmentState)) {
+       const plan = node('button', 'Add to scenario');
+       plan.type = 'button';
++      plan.title = 'Preview this exact package and its future roster effects in Scenario Planner';
+       plan.onclick = () => {
+         const entry = comparisonEntry(row, context);
+         if (!entry || !entry.baseline.season || !window.DTOSOfferComparison.sameScope(entry, comparisonScope())) {
+diff --git a/tests/test_franchise_outlook_structure.py b/tests/test_franchise_outlook_structure.py
+new file mode 100644
+index 00000000..880c6a88
+--- /dev/null
++++ b/tests/test_franchise_outlook_structure.py
+@@ -0,0 +1,170 @@
++"""Independently computed controls for future roster and exact-pick scenarios."""
++
++from copy import deepcopy
++from unittest import TestCase
++from unittest.mock import patch
++
++from components.outlook_structure import horizons, scenario_changes
++from services.outlook_structure import (
++    draft_flexibility,
++    league_structures,
++    roster_facts,
++    starter_age_reference,
++    structural_outlook,
++    window_guidance,
++)
++from services.scenario_planner import Preview
++from services import franchise_value as value
++from tests import test_franchise_value as portfolio
++
++
++def player(pid, pos, born, role="Starter", eligibility=None):
++    return dict(id=pid, position=pos, name=f"Player {pid}", birth_date=born,
++                roster_slot=role, fantasy_positions=eligibility)
++
++
++def roster():
++    return [
++        player("q", "QB", "1988-01-01"),
++        player("r", "RB", "1996-01-01"),
++        player("w", "WR", "2002-01-01"),
++        player("dual", "RB", "2004-01-01", "Bench", ["RB", "WR"]),
++        player("ir", "QB", "1998-01-01", "IR"),
++        player("taxi", "WR", "2003-01-01", "Taxi"),
++    ]
++
++
++def pick_inventory(data):
++    data["league"]["settings"]["draft_rounds"] = 1
++    data["traded_picks"] = []
++    data["pick_ledger"] = [
++        dict(season=year, round=1, original_roster_id=rid, current_owner_id=rid)
++        for year in (2027, 2028, 2029) for rid in range(1, 11)
++    ]
++    for team in data["teams"]:
++        team["picks_owned"] = [dict(row) for row in data["pick_ledger"]
++                               if row["current_owner_id"] == team["roster_id"]]
++    return data
++
++
++class StructuralOutlookTests(TestCase):
++    def setUp(self):
++        self.league = dict(season="2026", league_id="qualified", roster_positions=["QB", "SUPER_FLEX", "FLEX", "BN"])
++        self.reference = {"QB": (35, 6), "RB": (24, 8), "WR": (26, 8)}
++
++    def test_superflex_two_departures_use_the_dual_eligible_backup_once(self):
++        data = roster()
++        view = structural_outlook(roster_facts(self.league, data, {}), reference=self.reference)
++        self.assertEqual(view["covered"], 3)
++        self.assertEqual(view["one"]["names"], ["Player r"])
++        self.assertEqual(view["one"]["open"], [])
++        self.assertEqual(view["two"]["names"], ["Player r", "Player q"])
++        self.assertEqual(view["two"]["open"], ["QB"])
++        self.assertEqual(view["positions"]["QB"]["eligible"], 1)
++        self.assertEqual(view["positions"]["WR"]["eligible"], 2)
++        self.assertEqual(view["positions"]["RB"]["ages"], [30])
++        self.assertEqual(view["positions"]["QB"]["ages"], [38])
++        self.assertNotIn("ir", roster_facts(self.league, data, {})["players"])
++        self.assertEqual(data, roster())
++
++    def test_changing_only_age_changes_the_tested_case_without_changing_coverage(self):
++        before = roster()
++        after = deepcopy(before)
++        after[1]["birth_date"] = "2004-09-01"
++        a, b = [structural_outlook(roster_facts(self.league, rows, {}), reference=self.reference)
++                for rows in (before, after)]
++        self.assertEqual((a["covered"], b["covered"]), (3, 3))
++        self.assertEqual(a["capital"], b["capital"])
++        self.assertEqual((a["one"]["names"], b["one"]["names"]), (["Player r"], ["Player q"]))
++        self.assertEqual(b["one"]["open"], ["QB"])
++        self.assertIn("replacement concern", window_guidance("Contender", b))
++        self.assertIn("depth", window_guidance("Contender", a).lower())
++
++    def test_one_qb_kicker_defense_idp_and_unknown_designations(self):
++        league = {**self.league, "roster_positions": ["QB", "K", "DEF", "LB", "BN"],
++                  "settings": {"best_ball": 1}, "scoring_settings": {"bonus_rec_te": 1.5}}
++        data = [player(str(i), pos, "1997-01-01") for i, pos in enumerate(("QB", "K", "DEF", "LB"))]
++        data += [player("unknown", "K", "", "Unknown")]
++        model = structural_outlook(roster_facts(league, data, {}))
++        self.assertEqual(model["covered"], 4)
++        self.assertFalse(model["complete"])
++        self.assertIsNone(model["one"])
++        self.assertEqual(model["current_open"], [])
++        data[-1]["roster_slot"] = "Bench"
++        data.append(player("irrelevant", "RB", "2000-01-01", "Bench"))
++        verified = structural_outlook(roster_facts(league, data, {}))
++        self.assertTrue(verified["complete"])
++        self.assertNotIn("RB", verified["positions"])
++        self.assertEqual(verified["covered"], 4)
++        self.assertEqual(verified["one"]["names"], ["Player 0"])
++
++    def test_old_and_new_years_keep_partial_ownership_distinct_from_zero(self):
++        keys = [(2027, 1, 4), (2027, 1, 5), (2028, 3, 1)]
++        self.assertEqual(draft_flexibility(2026, keys, [2027, 2028]), {
++            "2027": {"firsts": 2, "picks": 2, "complete": True},
++            "2028": {"firsts": 0, "picks": 1, "complete": True},
++        })
++        newer = draft_flexibility(2027, keys, [2028])
++        self.assertEqual(newer["2028"], {"firsts": 0, "picks": 1, "complete": True})
++        self.assertEqual(newer["2029"], {"firsts": 0, "picks": 0, "complete": False})
++        partial = structural_outlook(roster_facts(self.league, [], {}, verified=False), picks=keys)
++        html = horizons(partial, {"title": "Awaiting a comparison", "guidance": partial["action"]})
++        self.assertIn("2 first-round picks individually recorded", html)
++        self.assertNotIn("0 first-round picks among", html)
++        self.assertIn("fantasy points are unknown", html)
++
++    def test_career_reference_is_same_position_verified_starters_only(self):
++        rows = []
++        for i in range(4):
++            league = {**self.league, "roster_positions": ["QB", "RB", "BN"]}
++            people = [player(f"q{i}", "QB", f"{1987+i}-01-01"),
++                      player(f"r{i}", "RB", f"{1998+i}-01-01"),
++                      player(f"b{i}", "RB", "1985-01-01", "Bench")]
++            rows.append(roster_facts(league, people, {}))
++        self.assertEqual(starter_age_reference(rows), {"QB": (37.5, 4), "RB": (26.5, 4)})
++        rows[0]["complete"] = False
++        self.assertEqual(starter_age_reference(rows), {})
++
++    def test_exact_pick_transfer_and_duplicate_league_player_qualifications(self):
++        data = pick_inventory(portfolio.fixture())
++        teams = data["teams"]
++        data["traded_picks"] = []
++        for team in teams:
++            team["picks_owned"] = []
++        for row in data["pick_ledger"]:
++            year, round_number, original = row["season"], row["round"], row["original_roster_id"]
++            row["current_owner_id"] = owner = 2 if (year, round_number, original) == (2027, 1, 1) else original
++            teams[owner - 1]["picks_owned"].append(row.copy())
++            if owner != original:
++                data["traded_picks"].append(dict(season=year, round=round_number, roster_id=original, owner_id=owner))
++        before = league_structures(data, {})
++        self.assertEqual(before[1]["capital"]["2027"]["firsts"], 0)
++        self.assertEqual(before[2]["capital"]["2027"]["firsts"], 2)
++        unspent_current = dict(season=2026, round=1, original_roster_id=1, current_owner_id=2)
++        data["pick_ledger"].append(unspent_current)
++        data["teams"][1]["picks_owned"].append(unspent_current)
++        self.assertEqual(league_structures(data, {})[2]["capital"], before[2]["capital"])
++        data["teams"][0]["players"].append(deepcopy(data["teams"][1]["players"][0]))
++        duplicate = league_structures(data, {})
++        self.assertFalse(duplicate[1]["complete"])
++        self.assertFalse(duplicate[2]["complete"])
++        self.assertEqual(duplicate[2]["capital"], before[2]["capital"])
++
++    def test_explicit_scenario_pick_spend_is_advisory_and_never_changes_market(self):
++        data = pick_inventory(portfolio.fixture())
++        prices = {"1a": 100, "2a": 300, "3a": 200}
++        quote = {"normalized_market_price": 0, "quote": {
++            "provider": "Fixture Market", "retrieved_at": portfolio.at()}}
++        with patch.object(value, "canonical_pick_market", return_value=quote):
++            verified = portfolio.capture(data, prices=prices)
++        snapshot = deepcopy(data)
++        move = dict(kind="trade", other="2", give=["pick:2027:1:1"], get=["player:2a"])
++        with patch.object(value, "snapshot", return_value=verified):
++            sim = Preview(data, 1)
++            with patch.object(sim, "projection", side_effect=AssertionError("forecast preview solved lineup")):
++                before, after = sim.offer_structure(move)
++            self.assertEqual((before["capital"]["2027"]["firsts"], after["capital"]["2027"]["firsts"]), (1, 0))
++            self.assertIn("2027 first-round picks · 1 → 0", scenario_changes(before, after))
++            self.assertEqual(value.measure(sim.s, 1), 150)
++            self.assertEqual(set(sim.teams["2"]["assets"]), set(verified["teams"]["2"]["assets"]))
++        self.assertEqual(data, snapshot)
+diff --git a/tests/test_franchise_planning.py b/tests/test_franchise_planning.py
+index 47e3a625..3a0e5d40 100644
+--- a/tests/test_franchise_planning.py
++++ b/tests/test_franchise_planning.py
+@@ -506,6 +506,20 @@ class PlanningTests(unittest.TestCase):
+                                 "link", name=title, exact=True
+                             ).first.click(timeout=5000)
+                             check(key)
++                            if key == "window":
++                                page.get_by_role("heading", name="Three-season outlook").wait_for()
++                                outlook = page.get_by_role("navigation", name="League outlook season")
++                                year = int(data["league"]["season"]) + 1
++                                outlook.get_by_role("link", name=str(year), exact=True).tap()
++                                page.wait_for_url("**horizon=next*")
++                                peer = page.locator("#league-franchise-outlook summary").first
++                                peer.press("Enter")
++                                self.assertTrue(peer.evaluate("s=>s.parentElement.open"))
++                                check("window-next")
++                                page.get_by_role("link", name="Offseason Plan", exact=True).first.click()
++                                page.locator("#dtos-back").click()
++                                page.wait_for_url("**horizon=next*")
++                                self.assertTrue(peer.evaluate("s=>s.parentElement.open"))
+                         self.assertIn(
+                             "Rookie B",
+                             " ".join(page.locator(".fp-asset").all_inner_texts()),
