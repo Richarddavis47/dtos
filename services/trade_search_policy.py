@@ -224,6 +224,15 @@ def result_state(funnel, results):
     return 'NO CREDIBLE RESULT WITHIN SEARCH BUDGET'
 
 
+def manager_match_order(history):
+    from src.core.gm_behavioral_intelligence.negotiation import match_priority
+
+    if not history.get("manager_ordering_match"):
+        return 3
+    terms = history.get("matched_history_terms") or ()
+    return match_priority(terms) if terms else 2
+
+
 def rank_key(row):
     """Lexicographic evidence, not one blended score or overlapping horizon sum."""
     e = row['evaluation']
@@ -257,6 +266,7 @@ def rank_key(row):
             not contextual_fit('active'), not contextual_fit('partner'),
             -int((dimensions.get('league_partner_context') or {}).get('soft_tie_break') or 0),
             {'HIGH': 0, 'MEDIUM': 1}.get((dimensions.get('confidence') or {}).get('assessment'), 2),
+            manager_match_order(dimensions.get('league_partner_context') or {}),
             (e.get('provenance') or {}).get('evaluation_id', str(row.get('proposal'))))
 
 

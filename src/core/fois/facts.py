@@ -62,6 +62,10 @@ class TradeFact:
     season_phase: str | None = None
     market_comparable: bool = False
     market_unavailable_reason: str | None = None
+    package_terms_complete: bool | None = None
+    incoming_ages: tuple[float, ...] = ()
+    outgoing_ages: tuple[float, ...] = ()
+    quarterback_format: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(

@@ -596,12 +596,36 @@ def create_fois_router(
     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
     {report}<section class="card"><h3>Executive Summary</h3><p>{escape(_grade_status(score))}. See the category grades above.</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
     {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<section class="card" data-fois-strengths><h3>Comparing category grades</h3><p>{strengths_summary}</p></section>{history_html}{evidence_details}'''
+            negotiation_html = ""
+            if current_profile:
+                from datetime import datetime, timezone
+                from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
+                from src.core.intelligence.trade_window import trade_window_reason
+                from services.trade_workspace_context import workspace_binding
+
+                league = data.get("league") or {}
+                slots = quarterback_format(league.get("roster_positions") or data.get("roster_positions"))
+                recent = repeated_patterns(current_profile, as_of=datetime.now(timezone.utc).date(),
+                                           quarterback_format=slots)
+                pattern = recent.describe()
+                notes = (escape(pattern) + " " if pattern else "")
+                notes += "Past packages show possible structures to discuss. Review the current roster before proposing one."
+                body_link = f'<a class="ds-action" href="/teams/{int(roster_id)}">Review their roster and picks</a>'
+                own = account.membership if account else None
+                if (own and own.league_id == selected_league and own.roster_id != int(roster_id)
+                        and not trade_window_reason(league, data.get("week"))):
+                    params = urlencode(dict(front_office=own.roster_id, partner=roster_id,
+                                            partner_league=selected_league,
+                                            partner_context=workspace_binding(selected_league, own.roster_id)))
+                    body_link += f'<a class="ds-action" href="/trades/recommended?{escape(params)}">Set up trade search</a>'
+                negotiation_html = (f'<section class="card"><h3>Trading with this manager</h3><p>{notes}</p>'
+                                    + body_link + '</section>')
             from components.manager_seasons import season_panel
             outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id, sample=current["sample"])
                              if current.get("sample") else "")
             body = (availability_html + '<style>.manager-report summary{min-height:44px;cursor:pointer;padding-block:10px}.manager-report summary:focus-visible{outline:2px solid var(--accent)}.manager-report{overflow-wrap:anywhere}.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
                     + '<div class="fois-profile">' + body
-                    + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
+                    + negotiation_html + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
                     + source_details(behavioral_html, summary="Observed management activity and limits") + '</div>')
         with span('fois_profile_render'):
             return page(f"{score.gm_name or 'GM'} — Executive Profile", body) if page else HTMLResponse(body)

@@ -1222,6 +1222,8 @@ def partner_history(view, rid):
     from src.core.gm_behavioral_intelligence.diagnostics import tendencies
     track = tendencies(history)
     parts = [track] if track else []
+    if observed := (view.get("manager_trade_tendencies") or {}).get(str(rid)):
+        parts.insert(0, "Current manager’s recorded trades. " + observed)
     if recent:
         dates = recent["dates"]
         period = (

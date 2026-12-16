@@ -43,6 +43,7 @@ class GMBehavioralProfile:
     as_of: str | None
     schema_version: str = GM_BEHAVIOR_SCHEMA_VERSION
     method_version: str = GM_BEHAVIOR_METHOD_VERSION
+    trade_patterns: dict[str, Any] | None = None
 
     def contract(self) -> dict[str, Any]:
         # Normalize tuples exactly as persistence does so in-process and

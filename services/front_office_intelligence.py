@@ -162,9 +162,18 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
         findings = select_insights(facts, (), ())
         weekly_action = prepared_first_action(data, selected, profile, reader, findings)
     from services.planning_activity import events, patterns
+    from src.core.intelligence.league_scope import scoped_evidence
+    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
+
+    slots = quarterback_format(data.get("roster_positions") or (data.get("league") or {}).get("roster_positions"))
+    manager_tendencies = {
+        rid: repeated_patterns(row, as_of=now.date(), quarterback_format=slots).describe()
+        for rid, row in scoped_evidence(data, "gm_behavioral_intelligence").rows.items()
+    }
     activity = events(data) if data.get('league', {}).get('league_id') and data['league'].get('season') else None
     return {
         "observed": getattr(getattr(intelligence, 'league', None), 'observed_behavior', None),
+        "manager_trade_tendencies": manager_tendencies,
         "patterns": {i: patterns(data, activity, i) for i in reports} if activity else {},
         "active": reports[selected],
         "weekly_action": weekly_action,

@@ -499,7 +499,8 @@ def evaluate_trade_request(
             partner_diagnostic, (asset.position for asset in proposal.assets_sent if asset.position))
         from src.core.intelligence import qualify_partner_explanation
         partner_history = qualify_partner_explanation(evaluation, partner_history,
-            prepared_context.behavior_by_roster.get(str(partner_id)))
+            prepared_context.behavior_by_roster.get(str(partner_id)),
+            patterns=prepared_context.repeated_by_roster.get(str(partner_id)), proposal=proposal)
         evaluation['dimensions']['league_partner_context'] = partner_history
         evaluation['why_this_partner'] = partner_history.get('short_summary') or partner_history['summary']
         if same_opening_week['active'] and active_diagnostic['coverage'] == 'supported current week' and active_diagnostic['need_positions_received']:
@@ -613,6 +614,7 @@ def _proposal_payload(proposal: TradeProposal, workflow: str = "adjust") -> dict
 
 def _bounded_adjustment_candidates(
     workspace: dict[str, Any], payload: dict[str, Any], *, allow_target_change: bool = False, search_diagnostics=None,
+    construction_preference=None,
 ) -> tuple[TradeProposal, ...]:
     """Build deterministic nearby and generated alternatives from cached pools only."""
     active_id = int(payload.get("active_roster_id") or 0)
@@ -660,7 +662,8 @@ def _bounded_adjustment_candidates(
             trade_checkpoint()
             diagnostics = {}
             candidates.extend(generate_proposals(active_id, partner_id, allowed_active, allowed_partner,
-                required_received_asset_id=target.asset_id, construction_only=True, search_phase=phase, search_diagnostics=diagnostics))
+                required_received_asset_id=target.asset_id, construction_only=True, search_phase=phase,
+                search_diagnostics=diagnostics, construction_preference=construction_preference))
             cheap_count += diagnostics.get('cheap_package_pairs_inspected', 0)
     base_count = len(candidates)
     if sent and received:
@@ -708,11 +711,13 @@ def _bounded_adjustment_candidates(
         search_diagnostics.update(cheap_package_pairs_inspected=cheap_count + len(candidates) - base_count,
             constructed_candidates=min(len(unique), 160), constraint_filtered=len(candidates) - len(unique),
             unique_package_budget=160, target_asset_ids=sorted(required_targets))
+    from src.core.gm_behavioral_intelligence.negotiation import match_priority
     return tuple(sorted(unique.values(), key=lambda p: (
         (len({a.asset_id for a in p.assets_sent}.symmetric_difference(sent_ids))
          + len({a.asset_id for a in p.assets_received}.symmetric_difference(received_ids))) if revising else 0,
         abs(sum(a.trade_value for a in p.assets_sent) - sum(a.trade_value for a in p.assets_received)),
         sum(a.trade_value for a in p.assets_sent),
+        match_priority(construction_preference(p.assets_sent, p.assets_received) if construction_preference else ()),
         tuple(a.asset_id for a in p.assets_sent), tuple(a.asset_id for a in p.assets_received))))[:REPAIR_EVALUATION_BUDGET]
 
 
@@ -780,7 +785,8 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
 
     candidates = _bounded_adjustment_candidates({**workspace, 'pools': neutral}, {**payload,
         'required_outgoing_assets': required_sent, 'required_incoming_assets': required_received},
-        allow_target_change=True)
+        allow_target_change=True,
+        construction_preference=evidence.construction_preference(original["partner_roster_id"]))
     prior_selected = prior_week.get('delta')
     week_threshold = max(1, (prior_week.get('pre_total') or 0) * .03)
     prior_week_loss = prior_selected is not None and prior_selected <= -week_threshold
@@ -822,6 +828,10 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
             continue
         row['revision_evidence'] = {'partner_mean_before': prior['mean_weekly_delta'],
             'partner_mean_after': production['mean_weekly_delta'], 'partner_comparison_weeks': prior['weeks_counted_once']} if comparable else {}
+        history = (current["dimensions"].get("league_partner_context") or {})
+        old_history = baseline["dimensions"].get("league_partner_context") or {}
+        if history.get("package_history_match") and history["package_history_match"] != old_history.get("package_history_match"):
+            row["revision_evidence"]["new_historical_fit"] = history["package_history_match"]
         difference = len(sent ^ outgoing) + len(received ^ incoming)
         key = (difference, personal_preference_key(row, preferences), rank_key(row))
         family = repair_family(revised, assets)
@@ -1768,6 +1778,7 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
                 construction_only=targeted_search,
                 search_diagnostics=diagnostics,
                 search_phase=phase,
+                construction_preference=evidence_context.construction_preference(partner_id),
                 **({'return_preference': shop_preference} if workflow == 'shop' else {}),
             )
             generation_seconds += perf_counter() - generation_started
@@ -1967,7 +1978,9 @@ def _generate_recommended(data, payload):
             trade_checkpoint()
             stage = perf_counter()
             diagnostics = {}
-            proposals = construct(workspace, thesis, protected, excluded, search_phase=phase, search_diagnostics=diagnostics)
+            proposals = construct(workspace, thesis, protected, excluded, search_phase=phase,
+                                  search_diagnostics=diagnostics,
+                                  construction_preference=evidence_context.construction_preference(thesis["partner_id"]))
             construction_seconds += perf_counter() - stage
             constructed += len(proposals)
             funnel.construction(thesis['partner_id'], proposals, diagnostics)

@@ -15,6 +15,8 @@ from src.core.intelligence.league_scope import league_id_from_data
 from src.core.trade_intelligence.package_shape import package_shape
 from src.core.historical_intelligence.market_comparison import value_ratio
 
+from .negotiation import trade_side_patterns
+
 from .models import (
     GM_BEHAVIOR_METHOD_VERSION, GM_BEHAVIOR_SCHEMA_VERSION,
     BehavioralDimension, GMBehavioralProfile,
@@ -83,13 +85,14 @@ class GMBehavioralIntelligenceService:
     def build_profile(
         self, *, evidence: FrontOfficeEvidenceSummary, trades: Iterable[TradeFact],
     ) -> GMBehavioralProfile:
+        trades = tuple(trades)
         rows = tuple(sorted({(row.season, row.transaction_id): row for row in trades}.values(),
                             key=lambda row: (row.occurred_at or "", row.transaction_id)))
         # The canonical summary identity includes every behavioral dependency,
         # including price admission and references. Avoid serializing history
         # again on a warm bounded-cache read.
         cache_key = _digest((evidence.league_id, evidence.franchise_id, evidence.gm_id,
-                             evidence.semantic_identity, GM_BEHAVIOR_METHOD_VERSION))
+                             evidence.semantic_identity, GM_BEHAVIOR_METHOD_VERSION, "trade-patterns-v1"))
         with self._lock:
             cached = self._cache.get(cache_key)
             if cached is not None:
@@ -184,7 +187,9 @@ class GMBehavioralIntelligenceService:
             self._dimension("timing", counters["timing"], tuple(sorted(refs["timing"]))),
             self._dimension("recency_change", counters["recency"], tuple(sorted(refs["recency"]))),
         )
+        trade_patterns = trade_side_patterns(trades, evidence.franchise_id.rsplit(":", 1)[-1])
         core = {
+            "trade_patterns": trade_patterns,
             "league_id": evidence.league_id, "franchise_id": evidence.franchise_id,
             "gm_id": evidence.gm_id, "source": evidence.semantic_identity,
             "dimensions": [dimension.__dict__ for dimension in dimensions],
@@ -198,6 +203,7 @@ class GMBehavioralIntelligenceService:
             _confidence(evidence.evaluated_transaction_count, evidence.evidence_completeness / 100),
             evidence.evidence_completeness, evidence.evidence_references[:100],
             evidence.semantic_identity, _digest(core), rows[-1].occurred_at if rows else None,
+            trade_patterns=trade_patterns,
         )
         with self._lock:
             self._cache[cache_key] = profile

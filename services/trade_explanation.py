@@ -402,6 +402,22 @@ def _decision_primary(result, decision, admissions=None):
         lines = (decision.get(key) or '').splitlines()
         brief += '<section><h4>' + title + '</h4>' + paragraph(lines[0] if lines else 'The projected lineup effect is not established.') + '</section>'
     brief += '</section>' + paragraph(decision.get('next_action'))
+    partner = (result.get('dimensions') or {}).get('league_partner_context') or {}
+    partner_admission = admissions['partner']
+    partner_supported = partner_admission['identity_state'] == 'compatible' and not partner_admission['invalid_comparison']
+    if partner.get("recent_manager_history"):
+        if partner.get("package_history_match"):
+            brief += paragraph("Similar past deals: " + partner["package_history_match"])
+        if partner_supported and partner.get("current_cost"):
+            brief += paragraph("Their main concern: " + partner["current_cost"], "tw-drawback")
+        brief += '<details class="tw-partner-evidence"><summary>Why this partner?</summary>'
+        brief += paragraph(partner.get("current_benefit") if partner_supported else None)
+        brief += paragraph(partner.get("recent_manager_history"))
+        if partner.get("contrasting_history"):
+            brief += paragraph("Different from these recent deals: " + partner["contrasting_history"])
+        brief += paragraph(partner.get("package_history_basis"))
+        brief += paragraph("Use the lineup and price comparisons to judge what the exchange offers each team.")
+        brief += '</details>'
     brief += '<details class="tw-team-impact-details"><summary>Both teams · depth, costs and conditions</summary>'
     for key, title in [('your_side_summary', 'Your team'), ('their_side_summary', 'Their team')]:
         brief += '<h4>' + title + '</h4>'
@@ -410,10 +426,8 @@ def _decision_primary(result, decision, admissions=None):
     for key in ('decision_conditions', 'evidence_next_action'):
         for line in dict.fromkeys((decision.get(key) or '').splitlines()):
             brief += paragraph(line, 'tw-drawback' if key == 'decision_conditions' else '')
-    partner = (result.get('dimensions') or {}).get('league_partner_context') or {}
-    partner_admission = admissions['partner']
-    partner_supported = partner_admission['identity_state'] == 'compatible' and not partner_admission['invalid_comparison']
-    brief += paragraph('Their principal cost: ' + partner['current_cost'] if partner.get('current_cost') and partner_supported else None)
+    if not partner.get("recent_manager_history"):
+        brief += paragraph('Their principal cost: ' + partner['current_cost'] if partner.get('current_cost') and partner_supported else None)
     if decision.get('conditional'):
         brief += '<h4>Other supported considerations</h4>' + ''.join(paragraph(t) for t in decision['conditional'])
     brief += '</details>'

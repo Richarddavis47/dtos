@@ -70,6 +70,8 @@ def ranking_evidence(row, assets):
 
 def rank_returns(rows, assets, pref):
     """Explicit lexicographic preference ordering; shared assessment unchanged."""
+    from services.trade_search_policy import manager_match_order
+
     decorated = []
     def descending(value):
         return (value is None, -value if value is not None else 0)
@@ -111,7 +113,8 @@ def rank_returns(rows, assets, pref):
         # A tie-break among already evaluated offers, never an uncertainty veto.
         history = (row['evaluation'].get('dimensions') or {}).get('league_partner_context') or {}
         key = (*key, not supported_need, -int(history.get('soft_tie_break') or 0),
-               {'HIGH': 0, 'MEDIUM': 1}.get(evidence['confidence'], 2))
+               {'HIGH': 0, 'MEDIUM': 1}.get(evidence['confidence'], 2),
+               manager_match_order(history))
         decorated.append((key, row['evaluation']['provenance']['evaluation_id'], row, evidence))
     decorated.sort(key=lambda item: (item[0], item[1]))
     return [(row, evidence) for _, _, row, evidence in decorated]
