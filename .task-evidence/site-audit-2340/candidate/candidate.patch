@@ -945,10 +945,23 @@ index a8e4c7c6..58cba9c0 100644
      # do not turn an unavailable observation adapter into a denial of another
      # properly admitted canonical manager sample.
 diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
-index b2c4f91e..78e9f920 100644
+index b2c4f91e..93a02424 100644
 --- a/static/js/trade_workspace.js
 +++ b/static/js/trade_workspace.js
-@@ -1708,6 +1708,11 @@
+@@ -1659,10 +1659,12 @@
+       out.append(detail);
+     }
+     if (!previousContainer) appendPartnerHistory(out, context);
++    let renderedPartnerDetails = null;
+     if (e.explanation_html) {
+       // Same-origin server renderer escapes all evidence text. No client-side
+       // recommendation/scoring or reason-code interpretation is performed.
+       const document = parsedExplanation(e);
++      renderedPartnerDetails = document.querySelector('.tw-partner-evidence');
+       document.querySelector('.tw-decision-market .tw-market-bar')?.remove();
+       if (incomplete && e.recommendation && e.assessment_state?.recommendation_supported !== true) {
+         const conclusion = document.querySelector('.dtos-explanation > p');
+@@ -1708,6 +1710,11 @@
        trace.append(node('small', e.recommendation_trace.scope)); out.append(trace);
      }
      for (const [title, value] of [['Why you may do it', decision.summary || e.why_you_would_do_it], ['Why they may do it', decision.partner_summary || e.why_they_would_do_it]]) if (value) out.append(node('h4', title), node('p', value));
@@ -960,17 +973,46 @@ index b2c4f91e..78e9f920 100644
      if (retained && (decision.partner_summary || e.counterparty_summary)) out.append(node('h4', 'Previous counterparty package explanation · NOT REVALIDATED'), node('p', decision.partner_summary || e.counterparty_summary));
      for (const [key, dim] of Object.entries(e.dimensions || {})) if (dim && dim.assessment) {
        const detail = node('details'); detail.append(node('summary', (dim.label || key.replaceAll('_', ' ')) + ': ' + dim.assessment));
-@@ -1784,6 +1789,9 @@
+@@ -1773,9 +1780,14 @@
+     }
+     const partnerHistory = e.dimensions?.league_partner_context;
+     if (partnerHistory) {
+-      const detail = node('details');
+-      detail.append(node('summary', (retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?')),
+-        node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
++      const detail = renderedPartnerDetails || node('details');
++      const title = retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?';
++      if (renderedPartnerDetails) {
++        detail.querySelector('summary').textContent = title;
++      } else {
++        detail.append(node('summary', title),
++          node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
++      }
+       if (decision.partner_cost || partnerHistory.current_cost) detail.append(node('p', 'Their principal cost: ' + (decision.partner_cost || partnerHistory.current_cost)));
+       if (partnerHistory.track_record) {
+         detail.querySelector('summary').append(document.createTextNode(' · About this trade partner'));
+@@ -1784,6 +1796,11 @@
        if (partnerHistory.manager_observations) {
          detail.append(node('h4', 'About this manager'), node('p', partnerHistory.manager_observations));
        }
-+      if (partnerHistory.contrasting_history) detail.append(node('p', 'Different from these recent deals: ' + partnerHistory.contrasting_history));
-+      if (partnerHistory.recent_manager_history) detail.append(node('p', partnerHistory.recent_manager_history));
-+      if (partnerHistory.recent_manager_history && partnerHistory.package_history_basis) detail.append(node('small', partnerHistory.package_history_basis));
++      if (!renderedPartnerDetails) {
++        if (partnerHistory.contrasting_history) detail.append(node('p', 'Different from these recent deals: ' + partnerHistory.contrasting_history));
++        if (partnerHistory.recent_manager_history) detail.append(node('p', partnerHistory.recent_manager_history));
++        if (partnerHistory.recent_manager_history && partnerHistory.package_history_basis) detail.append(node('small', partnerHistory.package_history_basis));
++      }
        if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
        detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));
        if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));
-@@ -2034,6 +2042,7 @@
+@@ -1793,7 +1810,7 @@
+           link.href = ref.url; const item = node('p'); item.append(link); detail.append(item);
+         }
+       }
+-      out.append(detail);
++      if (!renderedPartnerDetails) out.append(detail);
+     }
+     for (const [which, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
+       const diagnostic = e.dimensions?.roster_diagnostics?.sides?.[which];
+@@ -2034,6 +2051,7 @@
      const reason = e.dimensions?.counterparty_plausibility?.explanation || e.why_they_would_do_it;
      if (reason) card.append(node('p', 'Why it may help them: ' + customerText(reason)));
      const change = row.revision_evidence || {};
@@ -978,7 +1020,7 @@ index b2c4f91e..78e9f920 100644
      const before = change.partner_mean_before, after = change.partner_mean_after;
      if (Number.isFinite(before) && Number.isFinite(after) && before < 0 && after > before
          && Array.isArray(change.partner_comparison_weeks)) {
-@@ -2274,6 +2283,8 @@
+@@ -2274,6 +2292,8 @@
      if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
      const reason = decision.decisive_reason || decision.summary || e.why_you_would_do_it || e.dominant_reason;
      if (reason && !preview) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
@@ -989,10 +1031,10 @@ index b2c4f91e..78e9f920 100644
      if (!preview || !(decision.main_cost || e.major_drawback)) lead.append(node('p', 'Main cost or risk: ' + customerText(mainCost), 'tw-drawback'));
 diff --git a/tests/test_personalized_trade_behavior.py b/tests/test_personalized_trade_behavior.py
 new file mode 100644
-index 00000000..bbd9dd87
+index 00000000..5c22f442
 --- /dev/null
 +++ b/tests/test_personalized_trade_behavior.py
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,265 @@
 +"""Matched packages, identical Market values and scoped manager observations."""
 +from dataclasses import replace
 +from datetime import datetime, timedelta, timezone
@@ -1245,7 +1287,8 @@ index 00000000..bbd9dd87
 +                page.get_by_role("button", name="Evaluate Trade", exact=True).click()
 +                page.get_by_text("Similar past deals:", exact=False).first.wait_for()
 +                before = len(harness.responses)
-+                summary = page.locator("summary").filter(has_text="Why this partner?").first
++                summary = page.locator("#trade-result summary").filter(has_text="Why this partner?")
++                self.assertEqual(summary.count(), 1)
 +                summary.focus()
 +                if width < 500:
 +                    summary.click()

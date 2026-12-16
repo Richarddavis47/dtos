@@ -38,7 +38,7 @@ The normal preparation path can publish qualified dated evidence. A legacy resto
 | 10. Trade Away | PASS | Exact shopped target and correctly directed return evidence. |
 | 11. Calculator and review | PASS | Routed responsive evaluation, expandable dated examples and supported material cost. |
 | 12. Better Offer and walk-away | PASS | Bounded full revision evaluation, new matching structure when supported, explicit affordability preview and original draft preservation. |
-| 13. Profile and Front Office | PARTIAL | Shared prepared summaries and scoped links. Independent signed-in production journey remains separate. |
+| 13. Profile and Front Office | PASS | Matched authenticated HTTP fixtures verify both surfaces, the scoped setup link, no automatic search, and disappearance of the pattern after ownership changes. Independent production remains separately qualified. |
 | 14. Trade integrity | PASS | Exact negative Burrow control with matching history, severe overpay, positive controls and full canonical Trade suites. |
 | 15. Historical data and resources | PASS | No new retrieval within the candidate loop or manager database. 2 GiB validation and matched measurements in the evidence package. |
 | 16. Customer experience | PARTIAL | Routed responsive Chromium and pixel review at requested widths. Physical iPhone Safari remains open. |
@@ -57,3 +57,9 @@ The normal preparation path can publish qualified dated evidence. A legacy resto
 ## Source limits
 
 Saved current-manager evidence depends on compatible dated trades, verified ownership and available player identity. Historical health, production role at the date, unrecorded handovers, actual terms of rejected offers and nonretrievable historic pick estimates remain unknown. A warm restored publication of the previous schema can still show its existing observations and no new preference until the normal preparation path supplies the new facts. No deterministic fixture establishes acceptance probability or a current live quote.
+
+The initial exact candidate completed local and hosted validation. It was kept separate when screenshot inspection identified two partner-history disclosures in Calculator. The corrected tree must complete every source-bound gate. Initial controlled evidence and their original source receipts remain under prior attempts.
+
+The final Calculator correction reuses the server-rendered partner disclosure and preserves the original attributed links and details. The 12-case capped rerun passed on the corrected source, with a one-disclosure assertion at 320px, 390px, 430px and 1280px.
+
+The image named superseded-candidate-disclosure-review-320.png shows why the initial source was replaced. It depicts the baseline, the initial candidate and its first expanded disclosure. The bottom of the baseline shows the existing partner disclosure that the initial candidate had also left in place. The final candidate folds the existing attribution and source links into the first control. This change affects presentation while holding numeric and bilateral evaluations stable.
