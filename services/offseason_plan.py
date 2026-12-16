@@ -528,6 +528,10 @@ def build(data, ctx, own, picks, portfolio, draft, personal, choices):
     tasks, resolved = priorities(ctx, own, structure, cap, timing)
     players = player_plan(data, ctx, own, cap, portfolio, assets, choices, personal, structure, window)
     offers = prepared_target_details(data, targets(data, ctx, own, portfolio, players, window))
+    target_positions = {offer["pos"] for offer in offers}
+    for task in tasks:
+        if task["href"] == "#offseason-targets" and task["key"].rsplit(":", 1)[-1] not in target_positions:
+            task.update(action="Review your lineup and depth", href=f'/teams/{ctx["rid"]}#positional-depth')
     past_assets = [(key, saved["state"]) for key, saved in sorted(choices.items())
                    if not key.startswith("task:") and key not in assets]
     return dict(direction=label, goal=goal, priorities=choices_for_tasks(tasks, resolved, choices),

@@ -181,6 +181,9 @@ class PlanEvidence(TestCase):
         ctx = context(data)
         self.assertEqual(["3a"], [r["pid"] for r in model(data, ctx)["targets"]])
         self.assertIsNone(model(data, ctx)["capacity"]["room"])
+        no_peers = dict(assets=[p for p in portfolio()["assets"] if p["role"] != "Monitor"])
+        fallback = plan.build(data, ctx, ctx["assessment"][1], [], no_peers, {"status": None}, None, {})
+        self.assertEqual("/teams/1#positional-depth", fallback["priorities"][0]["href"])
 
     def test_compatible_history_dated_market_and_no_trade_attribution(self):
         data = prepared()
