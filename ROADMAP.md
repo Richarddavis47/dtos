@@ -1,3 +1,9 @@
+## v1.22.124 / build 2339 — Manager Assessment and Coaching
+
+- Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
+- See a next team review tied to observed results, with links to completed deals, Weekly Coaching and franchise planning where supported.
+- Keep earlier grades dated and qualified while preparation is pending or fails. Superseded calculations cannot relabel a newer league publication.
+
 ## v1.22.123 / build 2338 — Manager Report Cards
 
 - Open a manager profile from Manager Grades to review trading, drafting, waivers, lineups, assets and competitive results. Compare recent finishes with the longer record.

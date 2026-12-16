@@ -4,7 +4,8 @@ from collections import Counter, defaultdict
 from statistics import mean
 
 from src.ui.customer_experience import counted
-from services.manager_report import SECTIONS, comparisons, current_team, timeline
+from services.manager_report import comparisons, current_team, timeline
+from src.core.fois.category_findings import CATEGORY_LABELS as SECTIONS
 from services.manager_outcomes import market_pair
 from services.season_review import official_comparison
 from services.season_performance import season_performance

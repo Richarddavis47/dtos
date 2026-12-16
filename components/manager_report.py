@@ -3,7 +3,11 @@
 from html import escape
 from components.manager_findings import assets, lineup_record, packages, trade_record
 from components.manager_seasons import acquisition_lines
-from services.manager_report import SECTIONS, recent_finish, timeline
+from services.manager_report import comparison_key, recent_finish, timeline
+from services.manager_coaching import coaching_actions
+from src.core.fois.category_findings import (
+    CATEGORY_LABELS as SECTIONS, category_extremes, category_key, category_label, graded_categories,
+)
 from src.ui.customer_experience import counted, readable_time
 from src.core.fois.scoring import contributing_metrics
 
@@ -12,13 +16,6 @@ GROUPS = {
     "trading_asset_management": ("trade",),
     "drafting_talent_evaluation": ("rookie",),
     "waivers_transactions": ("waiver", "free_agent"),
-}
-NEXT = {
-    "trading_asset_management": "Compare the price paid with the starters gained in the trade review.",
-    "drafting_talent_evaluation": "Compare rookie picks with the same round and weeks played.",
-    "waivers_transactions": "Check which additions earned starts before spending more of the waiver budget.",
-    "roster_construction": "Review starter coverage and the cost of replacing key players.",
-    "results": "Compare scoring against the league before changing course based on one finish.",
 }
 GAPS = {
     "trading_asset_management": "A grade needs enough deals with values and context from the time of each trade.",
@@ -29,41 +26,36 @@ GAPS = {
 }
 
 
+def report_extremes(score):
+    # Provisional grades remain visible with their own coverage. A narrow
+    # sample cannot establish the most important area for a manager to review.
+    rated = graded_categories(score.category_scores)
+    if not rated or any(not comparison_key(score, c.category_key) for c in rated):
+        return (), ()
+    return category_extremes(rated)
+
+
 def highlights(score, retained):
     if retained:
         return "Earlier assessment only. This grade has not been checked again."
-    rated = [
-        c
-        for c in score.category_scores
-        if c.normalized_score is not None and c.category_key in NEXT
-    ]
+    rated = graded_categories(score.category_scores)
     if len(rated) < 2:
-        return "There are too few graded areas to separate strengths from weaknesses."
-    ordered = sorted(rated, key=lambda c: c.normalized_score)
-    low, high = ordered[0], ordered[-1]
-    if low.normalized_score == high.normalized_score:
-        return "The measured areas are tied."
-    # A narrow decision sample can support an existing provisional grade but
-    # not a career superlative.
-    from services.manager_report import comparison_key
-
-    if any(not comparison_key(score, c.category_key) for c in rated):
-        return "Treat these grades as a first look. The records are too uneven to name a lasting strength."
-
-    def names(n):
-        return ", ".join(
-            SECTIONS[c.category_key] for c in ordered if c.normalized_score == n
-        )
-
+        return "There are too few graded areas to identify a strength or an area to review."
+    if not category_extremes(rated)[0]:
+        return "The graded areas are tied."
+    high, low = report_extremes(score)
+    if not high:
+        return "The records are too uneven to identify a lasting strength or an area to review."
     return (
-        f"<b>Highest grade</b> · {names(high.normalized_score)}. "
-        f"<b>Review first</b> · {names(low.normalized_score)}. "
-        + (
-            NEXT[low.category_key]
-            if low.normalized_score != ordered[1].normalized_score
-            else "Review these tied areas together."
-        )
+        f"<b>Highest grade</b> · {', '.join(map(category_label, high))}. "
+        f"<b>Review first</b> · {', '.join(map(category_label, low))}."
     )
+
+
+def action_html(action, *, label):
+    link = (f'<a class="ds-action" href="{escape(action.href)}">{escape(action.label)}</a>'
+            if action.href else "")
+    return f"<p><b>{label}</b> · {escape(action.action)} {escape(action.reason)}</p>{link}"
 
 
 def latest_lineup(data, current):
@@ -119,7 +111,7 @@ def latest_lineup(data, current):
 
 
 def grade_details(score, category, peer):
-    key = category.category_key
+    key = category_key(category)
     details = category.details or {}
     text = ""
     if category.normalized_score is None:
@@ -191,7 +183,7 @@ def grade_details(score, category, peer):
     return text
 
 
-def card(data, score, comparisons, current, retained):
+def card(data, score, comparisons, current, retained, *, own_team=False):
     sample = current.get("sample") or current.get("activity") or {}
     year = escape(str(sample.get("season") or ""))
     span = (
@@ -205,6 +197,16 @@ def card(data, score, comparisons, current, retained):
         f"Last calculated · {escape(readable_time(score.generated_at))}.</p>"
         f"<p>{highlights(score, retained)}</p>"
     )
+    actions = coaching_actions(current, own_team=own_team)
+    _, low = report_extremes(score) if not retained else ((), ())
+    priority = next((actions[category_key(row)] for row in low if category_key(row) in actions), None)
+    if priority is None:
+        priority = next((actions[key] for key in (
+            "lineup", "trading_asset_management", "waivers_transactions",
+            "drafting_talent_evaluation", "roster_construction", "results",
+        ) if key in actions), None)
+    if priority:
+        body += action_html(priority, label="Next team review")
     recent = recent_finish(score)
     if recent:
         old, new = recent
@@ -224,7 +226,7 @@ def card(data, score, comparisons, current, retained):
         body += "<p>Current direction needs matching franchise and season results.</p>"
     if retained:
         body += "<p>RETAINED / NOT REVALIDATED · Earlier grades only.</p>"
-    categories = {c.category_key: c for c in score.category_scores}
+    categories = {category_key(c): c for c in score.category_scores}
     for key, title in SECTIONS.items():
         c = categories.get(key)
         groups = {
@@ -267,6 +269,12 @@ def card(data, score, comparisons, current, retained):
                     if rookie.get("position_n"):
                         content += f" Same position median · {rookie['position_median']:.2f} across {counted(rookie['position_n'], 'other selection')}."
                     content += "</p>"
+        if key in actions and actions[key] != priority:
+            content = action_html(actions[key], label="What to review") + content
+        if c:
+            content += "".join(f"<p>{escape(observation)}</p>" for observation in (
+                *c.strengths, *c.weaknesses,
+            ))
         note = ""
         covered = [v for v in groups.values() if v["points"] is not None]
         if covered:

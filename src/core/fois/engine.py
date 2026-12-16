@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from statistics import mean
 
 from app_metadata import VERSION
+from src.core.fois.category_findings import category_extremes, category_label
 from src.core.fois.configuration import DEFAULT_FOIS_CONFIGURATION, validate_configuration
 from src.core.fois.facts import FOISFacts
 from src.core.fois.models import (
@@ -329,13 +330,9 @@ class FOISEngine:
         category_scores = tuple(categories)
         overall = aggregate_categories(category_scores, self.configuration)
         available = tuple(row for row in category_scores if row.normalized_score is not None)
-        # Comparative labels require an actual difference. With one supported
-        # category (or tied categories), the same evidence cannot be presented
-        # simultaneously as a strength and a weakness.
-        ordered = sorted(available, key=lambda row: row.normalized_score, reverse=True)
-        differentiated = len(ordered) > 1 and ordered[0].normalized_score > ordered[-1].normalized_score
-        strongest = ordered[0].category_name if differentiated else None
-        weakest = ordered[-1].category_name if differentiated else None
+        high, low = category_extremes(category_scores)
+        strongest = category_label(high[0]) if len(high) == 1 else None
+        weakest = category_label(low[0]) if len(low) == 1 else None
         completeness = round(sum(row.completeness * row.weight for row in category_scores) / 100, 2)
         supported_weight = round(sum(row.weight for row in available), 2)
         base_confidence = (
@@ -356,8 +353,9 @@ class FOISEngine:
             category.normalized_score is None for category in category_scores
         )
         summary = (
-            f"Provisional FOIS score {overall}/100 ({letter_grade(overall, self.configuration)}) across {len(completed)} completed seasons. "
-            f"Strongest supported category: {strongest or 'unavailable'}; weakest supported category: {weakest or 'unavailable'}. "
+            f"Provisional FOIS score {overall}/100 ({letter_grade(overall, self.configuration)}) across {len(completed)} completed seasons. " +
+            ("Highest graded areas: " + ", ".join(map(category_label, high)) + ". "
+             "Lowest graded areas: " + ", ".join(map(category_label, low)) + ". " if high else "") +
             "Missing categories are disclosed and excluded rather than scored as zero."
             if overall is not None
             else "Overall FOIS is unavailable: supported categories do not establish a multi-category assessment under the configured aggregation policy. Available category assessments remain separate."
@@ -368,11 +366,10 @@ class FOISEngine:
             "insufficient_evidence" if overall is None else
             "provisional" if provisional else "available"
         )
-        strengths = tuple(row.category_name for row in ordered
-                          if differentiated and row.normalized_score > ordered[-1].normalized_score)[:2]
-        strengths = tuple(dict.fromkeys((*strengths, *(strength for row in category_scores
-                                                       for strength in row.strengths))))
-        weaknesses = (weakest,) if weakest is not None else ()
+        strengths = tuple(dict.fromkeys((*(map(category_label, high)), *(
+            strength for row in category_scores for strength in row.strengths
+        ))))
+        weaknesses = tuple(map(category_label, low))
         partners = {row.partner_id for row in facts.trades if row.partner_id}
         tendencies = []
         if facts.trades:

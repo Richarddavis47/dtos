@@ -13,6 +13,8 @@ from src.core.historical_memory.read_model import historical_graph
 from src.core.history_context import canonical_history_store
 from services.fois import fois_service
 from src.core.fois.models import FOIS_MODEL_VERSION
+from src.core.fois.category_findings import current_category_fields, earlier_assessment
+from src.platform.league_context import current_league_context
 from src.core.fois.identity import canonical_league_identity, identity_from_team
 
 
@@ -142,6 +144,8 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
         fois_service.repository.score_for_gm(league_id, gm_id, FOIS_MODEL_VERSION)
         if gm_id else None
     )
+    context = current_league_context()
+    ready = context is None or (context.league_id == league_id and context.fois_state == "ready")
     weekly_action = weekly_gap = None
     if controlled:
         from services.front_office_brief import prepared_first_action, select_insights, weekly_evidence_gap
@@ -190,8 +194,10 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
             "executive_score": fois_score.overall_score,
             "grade": fois_score.overall_letter_grade,
             "confidence": fois_score.confidence,
-            "strongest_category": fois_score.strongest_category,
-            "weakest_category": fois_score.weakest_category,
+            **current_category_fields(fois_score, current_source=ready),
+            "evidence_state": "retained_not_revalidated"
+                if earlier_assessment(fois_score, current_source=ready) else fois_score.evidence_state,
+            "generated_at": fois_score.generated_at,
             "management_momentum": fois_score.management_momentum,
             "snapshot_id": fois_score.score_key,
             "model_version": fois_score.model_version,

@@ -15,6 +15,7 @@ from components.manager_findings import peer_view
 from services import manager_report
 from components.manager_report import card as report_card, highlights
 from app_metadata import BUILD_NUMBER, VERSION, deployment_metadata
+from src.core.fois.category_findings import category_label, current_category_fields, earlier_assessment
 from src.core.fois.configuration import DEFAULT_FOIS_CONFIGURATION
 from src.core.fois.models import FOIS_MODEL_VERSION
 from src.core.fois.registry import DEFAULT_METRIC_REGISTRY
@@ -49,7 +50,7 @@ def _generation_status(service):
 
 def _evidence_state(score):
     context = current_league_context()
-    if score is not None and context is not None and context.fois_state != 'ready':
+    if score is not None and context is not None and context.fois_state != "ready":
         return 'retained_not_revalidated'
     return getattr(score, 'evidence_state', 'unavailable')
 
@@ -74,11 +75,11 @@ def _availability_notice(service):
 
 
 def _retained(score):
-    return not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated"
+    return earlier_assessment(score, current_source=_evidence_state(score) != "retained_not_revalidated")
 
 
 def _grade_status(score):
-    if score.evidence_revalidated and _evidence_state(score) != 'retained_not_revalidated':
+    if not _retained(score):
         return 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
     calculated = readable_time(score.generated_at)
     if calculated == 'Time not recorded':
@@ -121,13 +122,10 @@ def _summary(score: Any) -> dict[str, Any]:
         "supported_weight": score.supported_weight,
         "evaluation_kind": score.evaluation_kind,
         "confidence_model_version": score.confidence_model_version,
-        "evidence_state": _evidence_state(score),
+        "evidence_state": "retained_not_revalidated" if _retained(score) else _evidence_state(score),
         "current_team_score": score.current_team_score,
         "management_momentum": score.management_momentum,
-        "strongest_category": score.strongest_category,
-        "weakest_category": score.weakest_category,
-        "strengths": score.strengths,
-        "improvement_areas": score.weaknesses,
+        **current_category_fields(score, current_source=not _retained(score)),
         "tendencies": score.tendencies,
         "unavailable_tendencies": score.unavailable_tendencies,
         "trade_partner_count": score.trade_partner_count,
@@ -378,12 +376,12 @@ def create_fois_router(
             f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
             + ('<p class="muted">DTOS has not checked this grade against current evidence.</p>'
-               if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
+               if _retained(score) else '')
             + '</div>'
             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
             + source_details(_grade_evidence_html(score) + (
                 '<p>RETAINED / NOT REVALIDATED</p>'
-                if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else ''),
+                if _retained(score) else ''),
                 summary="Grade evidence")
             + f'<div>{highlights(score, _retained(score))}</div>'
             f'<a class="ds-action" href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}" data-api-profile="/api/fois/leagues/{escape(score.league_id)}/gms/{escape(score.gm_id or "")}">Open Executive Profile</a></article>'
@@ -488,7 +486,8 @@ def create_fois_router(
         with span('fois_profile_aggregation'):
             from services.team_fois_explanations import fois_explanation, strengths_context
             from src.ui.explanations import explanation_panel
-            explanation_html = explanation_panel(fois_explanation(score, league_id=selected_league))
+            retained = _retained(score)
+            explanation_html = explanation_panel(fois_explanation(score, league_id=selected_league, retained=retained))
             with span('fois_profile_history'):
                 try:
                     history = tuple(row for row in service.repository.timeline_summary(selected_league, gm_id)
@@ -500,15 +499,13 @@ def create_fois_router(
                     comparison = peers.get(None, {})
                     rank = comparison.get("rank")
             categories = "".join(
-                f'<article class="card"><h3>{escape(item.category_name)}</h3>'
+                f'<article class="card"><h3>{escape(category_label(item))}</h3>'
                 f'<p class="score">{item.normalized_score if item.normalized_score is not None else "Insufficient evidence"} {escape(item.letter_grade or "")}</p>'
                 f'<p>{escape(plain_reason(item.explanation))}</p>'
                 f'<p>{item.completeness:.0f}% coverage of this category’s evidence. {item.confidence:.0f}% confidence in its supported evidence.</p></article>'
                 for item in score.category_scores
             )
-            strengths = "".join(f"<li>{escape(item)}</li>" for item in score.strengths)
             strengths_summary = escape(strengths_context(score))
-            weaknesses = "".join(f"<li>{escape(item)}</li>" for item in score.weaknesses) or "<li>No evidence-supported weakness is established yet.</li>"
             details = technical_details((("Last calculated", readable_time(score.generated_at)),
                                          ("League grade rank", exact_rank(rank, comparison.get("size"))),
                                          ("Evidence coverage", f"{score.completeness:.0f}%"),
@@ -580,14 +577,16 @@ def create_fois_router(
                     behavioral_html = ('<p>Retained manager observations · NOT REVALIDATED against current ownership or sources.</p>' if not current_profile else '') + '<p>League-specific observations describe supported actions, not personality, skill or acceptance probabilities. Historical habits do not override your selected strategy.</p>' + "".join(rows)
             with span('fois_profile_validation'):
                 availability_html = _availability_notice(service)
-                retained = not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated"
                 preservation = ('<p class="notice" role="status">DTOS has not checked this grade against current evidence.</p>'
                                 if retained else '')
                 evidence_details = source_details(
                     _grade_evidence_html(score) + ('<p>RETAINED / NOT REVALIDATED</p>' if retained else '') + details,
                     summary="About this grade")
             current = manager_report.current_results(data, team)
-            report = report_card(data, score, peers, current, retained)
+            own_team = bool(team and account and account.membership
+                            and account.membership.league_id == score.league_id
+                            and str(account.membership.roster_id) == str(team["roster_id"]))
+            report = report_card(data, score, peers, current, retained, own_team=own_team)
             query = dict(league_id=selected_league)
             if area:
                 query.update(area=area, period=period)
@@ -595,8 +594,8 @@ def create_fois_router(
             body = f'''<a class="back" href="/fois?{escape(urlencode(query))}">← {back}</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
     <p>{escape(_grade_status(score))}</p>{preservation}
     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
-    {report}<section class="card"><h3>Executive Summary</h3><p>{escape(plain_reason(score.executive_summary))}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
-    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{evidence_details}'''
+    {report}<section class="card"><h3>Executive Summary</h3><p>{escape(_grade_status(score))}. See the category grades above.</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
+    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<section class="card" data-fois-strengths><h3>Comparing category grades</h3><p>{strengths_summary}</p></section>{history_html}{evidence_details}'''
             from components.manager_seasons import season_panel
             outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id, sample=current["sample"])
                              if current.get("sample") else "")
