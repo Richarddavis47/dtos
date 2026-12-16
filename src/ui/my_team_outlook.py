@@ -27,7 +27,6 @@ def outlook_panel(outlook, *, editable, roster_id):
                    f'href="{escape(need["href"], quote=True)}">Explore {escape(need["position"])} trades</a>')
     trade = (f'<a class="thq-action" href="/trades/calculator?front_office={roster_id}">Evaluate a trade</a>'
              f'<a class="thq-action" href="/trades/recommended?front_office={roster_id}">Recommended Trades</a>') if editable else ''
-    plan = '<a class="thq-action" href="/front-offices/planning?view=plan">Offseason Plan</a>' if editable else ''
     choices = escape(json.dumps(goal_options(roster_id), separators=(',', ':')), quote=True) if editable else '{}'
     heading = '<h2 id="my-team-outlook-title">Your roster at a glance</h2>'
     lead = (f'<p id="my-team-outlook-lead">Comparison pending: lineup and depth. {escape(outlook["future_summary"])}</p>'
@@ -49,4 +48,4 @@ def outlook_panel(outlook, *, editable, roster_id):
                + '</details>')
     return (f'<section id="my-team-outlook" class="thq-outlook" data-outlook-goals="{choices}" data-dtos-component="recommendation" aria-labelledby="my-team-outlook-title">'
             + (details if unprepared else heading + lead + details)
-            + '<div class="thq-outlook-next">' + action + plan + '</div></section>')
+            + '<div class="thq-outlook-next">' + action + '</div></section>')
