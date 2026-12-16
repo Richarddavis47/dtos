@@ -1,0 +1,88 @@
+{
+  "source": {
+    "baseline": "269983616692007f5550986786527c9a13d0795c",
+    "baseline_tree": "7d7526a9cfb43618cf4a7786172167a210f87cd1",
+    "version": "1.22.126",
+    "build": 2341,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/decision-history-2341",
+    "candidate": "93a28faffe71eedff71d91b9311a1b07e16b940e",
+    "tree": "78a4287d57bedaf07407e4a86d4270fb4ad0bdc2",
+    "expected_test_count": 4955,
+    "pr": 430
+  },
+  "origin": "https://dtos.onrender.com",
+  "checked_at": "2026-12-16T12:34:02.788774+00:00",
+  "deployed_commit": "279ac203997289e30cd2d71e4e7710c4c75baaf9",
+  "deployed_tree": "78a4287d57bedaf07407e4a86d4270fb4ad0bdc2",
+  "readiness": {
+    "status": "ready",
+    "version": "1.22.126",
+    "build": 2341,
+    "deployment": {
+      "branch": "main",
+      "commit": "279ac203997289e30cd2d71e4e7710c4c75baaf9",
+      "deployed_at": "2026-12-16T12:31:06.732346+00:00"
+    },
+    "reason": "Application ready."
+  },
+  "checks": {
+    "/health/live": {
+      "status": 200,
+      "location": null,
+      "private_review_present": false
+    },
+    "/welcome": {
+      "status": 200,
+      "location": null,
+      "private_review_present": false
+    },
+    "/account/sign-in": {
+      "status": 200,
+      "location": null,
+      "private_review_present": false
+    },
+    "/": {
+      "status": 303,
+      "location": "/welcome",
+      "private_review_present": false
+    },
+    "/trades/create": {
+      "status": 303,
+      "location": "/account/sign-in?next=/trades/create",
+      "private_review_present": false
+    },
+    "/market": {
+      "status": 303,
+      "location": "/account/sign-in?next=/market",
+      "private_review_present": false
+    },
+    "/players/4984": {
+      "status": 303,
+      "location": "/account/sign-in?next=/players/4984",
+      "private_review_present": false
+    },
+    "/teams/1/playoff-lineup": {
+      "status": 303,
+      "location": "/account/sign-in?next=/teams/1/playoff-lineup",
+      "private_review_present": false
+    },
+    "/matchups": {
+      "status": 303,
+      "location": "/account/sign-in?next=/matchups",
+      "private_review_present": false
+    },
+    "/front-offices/decisions": {
+      "status": 303,
+      "location": "/account/sign-in?next=/front-offices/decisions",
+      "private_review_present": false
+    },
+    "/trades/history/1414718106177122304?outcome=1": {
+      "status": 303,
+      "location": "/account/sign-in?next=/trades/history/1414718106177122304",
+      "private_review_present": false
+    }
+  },
+  "signed_in": false,
+  "physical_safari": false
+}

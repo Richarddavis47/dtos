@@ -1,0 +1,80 @@
+{
+  "source": {
+    "baseline": "269983616692007f5550986786527c9a13d0795c",
+    "baseline_tree": "7d7526a9cfb43618cf4a7786172167a210f87cd1",
+    "version": "1.22.126",
+    "build": 2341,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/decision-history-2341",
+    "candidate": "93a28faffe71eedff71d91b9311a1b07e16b940e",
+    "tree": "78a4287d57bedaf07407e4a86d4270fb4ad0bdc2",
+    "expected_test_count": 4955,
+    "pr": 430
+  },
+  "scope": "prepared disposable routed fixture, capped application and client",
+  "results": {
+    "before": {
+      "trade": {
+        "repeats": 25,
+        "median_ms": 6.11,
+        "p95_ms": 48.65,
+        "body_bytes": [
+          8611
+        ],
+        "memory": {
+          "current_bytes": 63713280,
+          "peak_bytes": 64061440,
+          "limit_bytes": 2147483648
+        }
+      },
+      "provider_calls": 0
+    },
+    "after": {
+      "trade": {
+        "repeats": 25,
+        "median_ms": 6.34,
+        "p95_ms": 30.02,
+        "body_bytes": [
+          8948
+        ],
+        "memory": {
+          "current_bytes": 65744896,
+          "peak_bytes": 65785856,
+          "limit_bytes": 2147483648
+        }
+      },
+      "provider_calls": 0,
+      "decisions": {
+        "repeats": 25,
+        "median_ms": 11.82,
+        "p95_ms": 27.22,
+        "body_bytes": [
+          8336
+        ],
+        "memory": {
+          "current_bytes": 67399680,
+          "peak_bytes": 67543040,
+          "limit_bytes": 2147483648
+        }
+      },
+      "trade_outcome": {
+        "repeats": 25,
+        "median_ms": 7.9,
+        "p95_ms": 12.76,
+        "body_bytes": [
+          10546
+        ],
+        "memory": {
+          "current_bytes": 67911680,
+          "peak_bytes": 68263936,
+          "limit_bytes": 2147483648
+        }
+      }
+    }
+  },
+  "final_memory": {
+    "current_bytes": 67584000,
+    "peak_bytes": 68263936,
+    "limit_bytes": 2147483648
+  }
+}
