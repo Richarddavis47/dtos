@@ -8,8 +8,8 @@ from services.season_review import _score, label
 from services.franchise_value import instant
 from src.core.gm_behavioral_intelligence.diagnostics import _movement_evidence
 from src.core.history_context.timestamps import canonical_utc_timestamp
+from src.core.intelligence import optimal_legal_lineup
 from src.core.intelligence.lineup_review import manual_substitutions_supported
-from src.core.trade_intelligence.lineup import optimal_legal_lineup
 
 REVIEW_ASSETS = 32
 REVIEW_PACKAGES = 6
