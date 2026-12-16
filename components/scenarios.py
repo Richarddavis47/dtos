@@ -96,10 +96,10 @@ def home(ctx, plans):
         handoff = "".join(hid(k, v) for k, v in focus["query"].items())
     elif ctx.get("offseason_unconfirmed"):
         top += '<p class="sp-warn">The selected asset could not be confirmed on that team. Recheck your Offseason Plan.</p>'
-    top += link(route("plan"), "Offseason Plan")
     top += form(
         ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"]) + handoff
     )
+    top += link(route("plan"), "Offseason Plan")
     launch = card("Start with your current team", top)
     if not plans:
         return launch + card(
