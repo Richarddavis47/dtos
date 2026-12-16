@@ -1,0 +1,52 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_compatible_history_dated_market_and_no_trade_attribution (tests.test_offseason_plan.PlanEvidence.test_compatible_history_dated_market_and_no_trade_attribution) ... FAIL
+test_confirmed_capacity_resolution_and_historical_dismissal (tests.test_offseason_plan.PlanEvidence.test_confirmed_capacity_resolution_and_historical_dismissal) ... ok
+test_exact_draft_flexibility_changes_without_using_price_or_tier (tests.test_offseason_plan.PlanEvidence.test_exact_draft_flexibility_changes_without_using_price_or_tier) ... ok
+test_formats_zero_and_missing_prices_and_protection_leave_market_unchanged (tests.test_offseason_plan.PlanEvidence.test_formats_zero_and_missing_prices_and_protection_leave_market_unchanged) ... ok
+test_playoffs_draft_unconfirmed_and_future_trades (tests.test_offseason_plan.PlanEvidence.test_playoffs_draft_unconfirmed_and_future_trades) ... ok
+test_target_eligibility_exact_identity_transfer_and_ownership_conflict (tests.test_offseason_plan.PlanEvidence.test_target_eligibility_exact_identity_transfer_and_ownership_conflict) ... ok
+test_exact_scenario_player_selection_never_writes_on_open (tests.test_offseason_plan.PrivateOffseason.test_exact_scenario_player_selection_never_writes_on_open) ... {"timestamp":"2026-12-16T20:33:27.286069+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.298696+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.324145+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2919870464, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.453048+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?offseason_player=c&offseason_partner=2&offseason_side=receive \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.460778+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.479311+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.486822+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=1c6299d9490909c03470cd32&kind=trade&offseason_player=c&offseason_side=receive&offseason_partner=2&other=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.494003+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=1c6299d9490909c03470cd32 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_saved_choices_require_explicit_write_and_are_private (tests.test_offseason_plan.PrivateOffseason.test_saved_choices_require_explicit_write_and_are_private) ... {"timestamp":"2026-12-16T20:33:27.623645+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.632318+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.653531+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2919870464, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.853244+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.865570+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=196bb2171ffb2ddee79eeecd6b70e9260cac77d55538086ca397d0e9c91d9cef \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.869393+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.875174+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.880225+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.884576+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=196bb2171ffb2ddee79eeecd6b70e9260cac77d55538086ca397d0e9c91d9cef \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.889730+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.893832+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=196bb2171ffb2ddee79eeecd6b70e9260cac77d55538086ca397d0e9c91d9cef \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.897645+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=196bb2171ffb2ddee79eeecd6b70e9260cac77d55538086ca397d0e9c91d9cef \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.902381+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:33:27.907336+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=196bb2171ffb2ddee79eeecd6b70e9260cac77d55538086ca397d0e9c91d9cef \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+
+======================================================================
+FAIL: test_compatible_history_dated_market_and_no_trade_attribution (tests.test_offseason_plan.PlanEvidence.test_compatible_history_dated_market_and_no_trade_attribution)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_offseason_plan.py", line 168, in test_compatible_history_dated_market_and_no_trade_attribution
+    self.assertEqual((150, 175), (found["start_value"], found["end_value"]))
+AssertionError: Tuples differ: (150, 175) != (180, 205)
+
+First differing element 0:
+150
+180
+
+- (150, 175)
++ (180, 205)
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.202s
+
+FAILED (failures=1)

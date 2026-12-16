@@ -1,0 +1,2046 @@
+diff --git a/.github/workflows/validation-tooling.yml b/.github/workflows/validation-tooling.yml
+index 9cb193eb..7d938bab 100644
+--- a/.github/workflows/validation-tooling.yml
++++ b/.github/workflows/validation-tooling.yml
+@@ -11,6 +11,7 @@ permissions:
+ jobs:
+   tooling:
+     strategy:
++      fail-fast: false
+       matrix:
+         os: [ubuntu-24.04, windows-latest]
+     runs-on: ${{ matrix.os }}
+@@ -30,7 +31,19 @@ jobs:
+         run: python -m unittest tests.test_request_attribution tests.test_cloud_tooling tests.test_server_lifecycle tests.test_process_check tests.test_validation_progress tests.test_market_warming_validation
+       - name: Build bounded Linux worker validation image
+         if: runner.os == 'Linux'
+-        run: docker build -f tools/validation/containers/worker.Dockerfile -t dtos-worker-validation .
++        shell: bash
++        run: |
++          image_digest=sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
++          build_log="$RUNNER_TEMP/worker-image-build.log"
++          build_worker() {
++            docker build -f tools/validation/containers/worker.Dockerfile -t dtos-worker-validation --build-arg "WORKER_BASE_IMAGE=$1" .
++          }
++          if build_worker "docker.io/library/python@$image_digest" 2>&1 | tee "$build_log"; then
++            exit 0
++          fi
++          # Docker Hub and this cache publish the same pinned Linux amd64 manifest.
++          grep -Fq 'auth.docker.io/token: 429 Too Many Requests' "$build_log"
++          build_worker "mirror.gcr.io/library/python@$image_digest"
+       - name: Scratch preparation cancellation controls
+         env:
+           DTOS_CACHE_FILE: ${{ runner.temp }}/preparation-cache.json
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a9dd68f7..f2ebd90a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.128 / build 2343 — Offseason GM
++
++- Open Offseason Plan for your first priority, roster decisions, possible acquisition targets, exact draft picks and progress.
++- Protect players or picks in the plan, then choose whether to load those protections into an editable Trade search.
++- Preview a player or pick in Scenario Planner. Compare lineup coverage and draft flexibility before acting, including after the trade deadline.
++
+ ## v1.22.127 / build 2342 — Franchise Outlook
+ 
+ - See your current Competitive Window alongside next-season and following-season roster coverage, supported starter ages, and exact pick flexibility.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 7ee6a49b..959af645 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.128 / build 2343 — Offseason GM
++
++- Open Offseason Plan for your first priority, roster decisions, possible acquisition targets, exact draft picks and progress.
++- Protect players or picks in the plan, then choose whether to load those protections into an editable Trade search.
++- Preview a player or pick in Scenario Planner. Compare lineup coverage and draft flexibility before acting, including after the trade deadline.
++
+ ## v1.22.127 / build 2342 — Franchise Outlook
+ 
+ - See your current Competitive Window alongside next-season and following-season roster coverage, supported starter ages, and exact pick flexibility.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index 1f32305a..f5235e1b 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.128 / build 2343 — Offseason GM
++
++- Open Offseason Plan for your first priority, roster decisions, possible acquisition targets, exact draft picks and progress.
++- Protect players or picks in the plan, then choose whether to load those protections into an editable Trade search.
++- Preview a player or pick in Scenario Planner. Compare lineup coverage and draft flexibility before acting, including after the trade deadline.
++
+ ## v1.22.125 / build 2340 — Personalized Trade Context
+ 
+ - See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.
+diff --git a/app_metadata.py b/app_metadata.py
+index 6fb9a28f..f8a8c622 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.127"
+-PRODUCT_VERSION = "1.22.127"
+-BUILD_NUMBER = 2342
+-RELEASE_CODENAME = "Franchise Outlook"
++VERSION = "1.22.128"
++PRODUCT_VERSION = "1.22.128"
++BUILD_NUMBER = 2343
++RELEASE_CODENAME = "Offseason GM"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/front_office_planning.py b/components/front_office_planning.py
+index 1337e130..b2bde1df 100644
+--- a/components/front_office_planning.py
++++ b/components/front_office_planning.py
+@@ -962,148 +962,17 @@ def capital_plan(ctx):
+     )
+ 
+ 
+-def plan(ctx, own, picks, portfolio, room):
+-    needs = own["needs"]
+-    depth = own["depth"]
+-    surplus = own["surplus"]
+-    priorities = []
+-    if needs:
+-        priorities.append(
+-            f"Compare starters at {positions(needs)}. The projected lineup can improve there under your league rules."
+-        )
+-    if depth:
+-        priorities.append(
+-            f"Check backup options at {positions(depth)} before moving anyone. An absence could reduce scoring or leave a slot open."
+-        )
+-    if surplus:
+-        priorities.append(
+-            f"Price alternatives at {positions(surplus)} before spending there. Existing depth may help another team."
+-        )
+-    if not priorities:
+-        priorities.append(
+-            "No specific upgrade is confirmed. Review the starter and backup projections before committing future picks."
+-        )
+-    for p in dict.fromkeys(needs + depth):
+-        ages = [
+-            a["age"]
+-            for a in portfolio["assets"]
+-            if a["role"] == "Starter" and a["pos"] == p and type(a.get("age")) is int
+-        ]
+-        if ages:
+-            priorities.append(
+-                f"{e(p)} starters with recorded ages · {positions(ages)}. Check succession alongside depth. Age alone does not decide whom to trade."
+-            )
+-            break
+-    text = (
+-        direction(ctx, own)
+-        + f"<p>Week {n(own['week'], 'not confirmed')} · {e(window_title(own))}. Check temporary byes and injuries before treating a weekly gap as permanent.</p>"
+-    )
+-    firsts = [p for p in picks if p["owned"] and p["key"][1] == 1]
+-    if firsts and len(firsts) == 1:
+-        priorities.append(
+-            f"Keep the {firsts[0]['key'][0]} first in view. Spending it would leave no other first in the recorded portfolio."
+-        )
+-    elif picks and not firsts and (needs or depth):
+-        priorities.append(
+-            "No first-round pick appears among your recorded holdings. Consider asking for draft capital when discussing surplus depth."
+-        )
+-    later = (
+-        slot_priority(ctx)
+-        + "<ol>"
+-        + "".join(f"<li>{step}</li>" for step in priorities)
+-        + "</ol>"
+-    )
+-    for role, action in [
+-        ("Starter", "Price the cost of replacing"),
+-        ("Monitor", "Compare the cost of adding"),
+-        ("Consider moving", "Compare returns for"),
+-    ]:
+-        asset = next(
+-            (
+-                a
+-                for a in portfolio["assets"]
+-                if a["role"] == role and a["value"] is not None
+-            ),
+-            None,
+-        )
+-        if asset:
+-            later += f"<p>{action} {player_link(asset['pid'], asset['name'])} · {e(asset['pos'])} · {n(asset['value'])} Neutral Market points.</p>"
+-    long_term = capital_plan(ctx)
+-    if own["depth"]:
+-        long_term += (
+-            "<p>Before committing future picks, price a replacement at "
+-            + positions(own["depth"][:2])
+-            + " and check how an absence changes your starters.</p>"
+-        )
++def plan(data, ctx, own, picks, portfolio, room, personal, choices, controls, query):
++    from components.offseason_plan import render_offseason
++    from services.offseason_plan import build
++
++    model = build(data, ctx, own, picks, portfolio, room, personal, choices)
++    evidence = slot_priority(ctx) + capital_plan(ctx)
+     if portfolio["concentration"] is not None:
+-        long_term += f"<p>Three players hold {portfolio['concentration']}% of the measured Market value. Check which backups could cover a starter before moving depth.</p>"
+-    if ctx["closed"]:
+-        text += "<p>" + e(ctx["closed"]) + " Use the Calculator to plan ahead.</p>"
+-    text += link(f"/teams/{ctx['rid']}#team-lineup", "Review the lineup")
+-    text += link(route("window", league=ctx["league"].get("league_id")), "See your three-season outlook")
+-    choices = ""
+-    for role, title, note in [
+-        (
+-            "Starter",
+-            "Build around your starters",
+-            "Highest-priced projected starters first. Check the cost of replacing their points.",
+-        ),
+-        (
+-            "Consider moving",
+-            "Explore a return",
+-            "Potential spare depth outside the best lineup. Recheck the loss before moving a player.",
+-        ),
+-        (
+-            "Monitor",
+-            "Players to monitor",
+-            "Other teams have depth where you may need help. No deal has been evaluated.",
+-        ),
+-        (
+-            "Depth",
+-            "Other roster options",
+-            "A reserve can still protect a starting slot.",
+-        ),
+-    ]:
+-        rows = [r for r in portfolio["assets"] if r["role"] == role]
+-        if rows:
+-            choices += details(
+-                title, f"<p>{note}</p>" + "".join(asset_row(r) for r in rows[:8])
+-            )
+-    options = card(
+-        "Player decisions", choices + link("/market", "Review Market prices")
+-    )
+-    rid = ctx["rid"]
+-    trade = (
+-        f"<p>{e(ctx['closed'])} Plan hypothetical moves only.</p>"
+-        if ctx["closed"]
+-        else "<p>Review the goal and trade window before generating offers.</p>"
+-        + link(f"/trades/recommended?front_office={rid}", "Recommended Trades")
+-    )
+-    trade += link(f"/trades/calculator?front_office={rid}", "Open Calculator") + link(
+-        "/front-offices#potential-partners", "Explore partners"
+-    )
+-    return (
+-        card(phase(ctx, room), text)
+-        + card("After the season", later)
+-        + grid(
+-            [
+-                card(
+-                    "Before the rookie draft",
+-                    (
+-                        "<p>Compare prospects at "
+-                        + positions(list(dict.fromkeys(needs + depth)))
+-                        + " with veteran options.</p>"
+-                        if needs or depth
+-                        else "<p>Compare the picks you still hold with the cost of a proven starter.</p>"
+-                    )
+-                    + link(route("draft"), "Open Draft War Room"),
+-                ),
+-                card("Longer-term flexibility", long_term),
+-            ]
+-        )
+-        + grid([options, card("Test a package", trade)])
+-        + capital_cards(picks, needs + depth, True)
+-    )
++        evidence += f"<p>Three players hold {portfolio['concentration']}% of the measured Market value. Check how backups cover those slots.</p>"
++    evidence = details("Scoring, price and draft comparisons", evidence
++                       + capital_cards(picks, own["needs"] + own["depth"], True))
++    return render_offseason(ctx, own, model, controls, query, evidence)
+ 
+ 
+ def draft(ctx, own, picks, portfolio, room, query, data):
+@@ -1352,7 +1221,7 @@ def partner_history(view, rid):
+     )
+ 
+ 
+-def render(data, rid, goal, personal, query):
++def render(data, rid, goal, personal, query, *, choices=None, controls=None):
+     from components.decision_history import decision_link
+ 
+     key = query.get("view", "plan")
+@@ -1373,7 +1242,7 @@ def render(data, rid, goal, personal, query):
+             body = (
+                 draft(ctx, own, picks, portfolio, room, query, data)
+                 if key == "draft"
+-                else plan(ctx, own, picks, portfolio, room)
++                else plan(data, ctx, own, picks, portfolio, room, personal, choices or {}, controls, query)
+             )
+     history = ""
+     if key in {"season", "draft"}:
+diff --git a/components/offseason_plan.py b/components/offseason_plan.py
+new file mode 100644
+index 00000000..82c66c97
+--- /dev/null
++++ b/components/offseason_plan.py
+@@ -0,0 +1,261 @@
++"""Offseason Plan presentation over existing DTOS actions and evidence."""
++
++from urllib.parse import urlencode
++
++from components.front_office_planning import card, counted, details, e, link, n, player_link, route
++from services.offseason_plan import SCENARIO, pos_name, scenario_path
++
++ASSET_ACTIONS = {"protect": "Protect in this plan", "open": "Open to moving",
++                 "review": "Keep under review", "restore": "Restore DTOS suggestion"}
++TASK_ACTIONS = {"working": "In progress", "done": "Mark complete", "deferred": "Defer",
++                "dismissed": "Dismiss", "restore": "Restore DTOS suggestion"}
++TASK_LABELS = {"recommended": "Recommended", "working": "In progress", "done": "Marked complete",
++               "resolved": "Resolved in the current plan", "not_current": "No longer on the current plan",
++               "deferred": "Deferred", "dismissed": "Dismissed", "reopened": "Needs attention again"}
++
++
++def choice_form(controls, key, choices, current=None, condition=""):
++    if not controls:
++        return ""
++    options = "".join(f'<option value="{e(state)}">{e(label)}</option>'
++                      for state, label in choices.items() if state != current and (state != "restore" or current))
++    fields = {**controls, "choice": key, "condition": condition}
++    hidden = "".join(f'<input type="hidden" name="{e(k)}" value="{e(v)}">' for k, v in fields.items())
++    return (f'<form class="offseason-choice" method="post" action="/front-offices/planning/preferences">{hidden}'
++            f'<label>Planning choice<select name="state" required><option value="">Choose an action</option>{options}</select></label>'
++            '<button type="submit" class="ds-action">Save choice</button></form>')
++
++
++def fold(title, body, key, focus):
++    return (f'<details id="{e(key)}"{" open" if key == focus else ""}>'
++            f'<summary>{e(title)}</summary>{body}</details>')
++
++
++def tasks_card(tasks, controls, focus):
++    shown, later = [], []
++    for row in tasks:
++        status, key = row["state"], row["key"]
++        status_text = TASK_LABELS[status]
++        action = ""
++        if "href" in row:
++            action = f'<p>{e(row["why"])}</p>' + link(row["href"], row["action"])
++        if status == "reopened":
++            action = "<p>The current roster or schedule makes this worth another look.</p>" + action
++        if status in {"not_current", "resolved"}:
++            action += f'<p>Previous choice: {e(TASK_LABELS[row["previous"]])}.</p>'
++            if status == "not_current":
++                action += "<p>DTOS cannot verify that the original concern was resolved.</p>"
++        options = {"restore": "Clear saved choice"} if "href" not in row else TASK_ACTIONS
++        action += choice_form(controls, key, options, row.get("previous") or status, row["condition"])
++        view = fold(f'{row["title"]} · {status_text}', action, key, focus)
++        (later if status in {"done", "deferred", "dismissed", "not_current", "resolved"} else shown).append(view)
++    if later:
++        past = "".join(later)
++        past_views = fold("Completed, deferred and earlier priorities", past, "offseason-later",
++                          "offseason-later" if any(f'id="{e(focus)}"' in row for row in later) else focus)
++    else:
++        past_views = ""
++    empty = "<p>No specific change is confirmed. Check lineup coverage before committing picks or players.</p>"
++    return card("Your checklist", ("".join(shown) or empty) + past_views)
++
++
++def show_players(model, controls, focus, ctx):
++    sections = []
++    for heading, states in (
++        ("Build around", {"Core", "Protect"}),
++        ("Compare trade returns", {"Shop", "Roster bubble"}),
++        ("Keep for now", {"Hold"}),
++        ("Develop or review", {"Developmental", "Review"}),
++    ):
++        group = [row for row in model["players"] if row["label"] in states]
++        if not group:
++            continue
++        html = ""
++        for row in group:
++            metadata = " · ".join(filter(None, (pos_name(row["position"]), row["role"])))
++            body = f'<p>{e(row["reason"])}</p>'
++            if row["risk"]:
++                body += f'<p class="offseason-risk">{e(row["risk"])}</p>'
++            body += f'<p>{e(metadata)} · Neutral Market {n(row["value"], "price missing")}</p>'
++            if row["preference"]:
++                body += f'<p>Your choice · {e(ASSET_ACTIONS[row["preference"]])}</p>'
++            if row["personal"]:
++                body += "<p>Your existing Custom protection also applies to this plan.</p>"
++            if row["peers"]:
++                body += "<ul>" + "".join(
++                    f'<li>{e(name)} · {e(pos_name(row["position"]))} {e(need)}. '
++                    + (f'Player alone adds {gain:+.2f} projected points before outgoing assets. ' if gain is not None else "")
++                    + link(scenario_path(ctx, row["pid"], peer, give=True), "Preview with this team") + '</li>'
++                    for peer, name, need, gain in row["peers"]
++                ) + "</ul><p>Compare a replacement or draft capital. A roster need alone does not confirm interest.</p>"
++            quote = row["evidence"]
++            support = f'<p>{e(row["change"])}</p>'
++            if sample := quote.get("production"):
++                support += f'<p>{n(sample["total"])} Sleeper points across {counted(sample["weeks"], "recorded roster week")}.</p>'
++            if quote.get("outproduced"):
++                support += f'<p>Outscored {e(quote["outproduced"])} across the same recorded weeks.</p>'
++            action = row["action"]
++            body += player_link(row["pid"], "Player Details")
++            if action and action[0]:
++                body += link(action[1] + ("&offseason=1" if action[1].startswith("/trades/") else ""), action[0])
++            body += details("What would change this?", support)
++            if row["editable"]:
++                body += choice_form(controls, row["key"], ASSET_ACTIONS, row["preference"])
++            title = f'{row["name"]} · {row["label"]}'
++            html += fold(title, body, row["key"], focus)
++        section_id = "offseason-players-" + heading.lower().split()[0]
++        section_focus = section_id if any(row["key"] == focus for row in group) else focus
++        sections.append(fold(f'{heading} · {len(group)}', html, section_id, section_focus))
++    body = "".join(sections) or "<p>Load your current roster to review individual players.</p>"
++    return '<div id="offseason-roster">' + card("My roster", body) + "</div>"
++
++
++def show_targets(model):
++    items = ""
++    for row in model["targets"]:
++        actions = link(row["trade"][1] + "&offseason=1", row["trade"][0]) if row["trade"] and row["trade"][0] else ""
++        actions += link(row["scenario"], "Preview in Scenario Planner")
++        compensation = ("Their lineup may benefit from " + ", ".join(row["counterpart"]) + " depth you can review."
++                        if row["counterpart"] else "Compare what they would lose before choosing a return.")
++        impacts = ""
++        if row["gain"] is not None and row["week"] is not None:
++            qualifier = "Provisional · " if row["provisional"] else ""
++            impacts = (f'<p>{qualifier}Week {row["week"]} · {row["gain"]:+.2f} projected points with this player added, '
++                       'before accounting for what you send.</p>')
++        support = f'<p>{e(compensation)}</p>'
++        if row["manager_history"]:
++            support += f'<p>{e(row["manager_history"])}</p>'
++        if sample := row["production_sample"]:
++            support += f'<p>{sample["average"]:.2f} actual points per game with a recorded score across {counted(sample["count"], "week")}.</p>'
++        if move := row["movement"]:
++            support += f'<p>Neutral Market {move["change"]:+,.2f} since {e(move["start"][:10])}.</p>'
++        items += ('<article class="fp-asset"><h3>' + player_link(row["pid"], row["name"]) + '</h3>'
++                  f'<p>{e(row["owner"] or "Franchise name pending")} · {e(row["fit"])} · Neutral Market {n(row["value"], "price missing")}</p>'
++                  + impacts + f'<p class="offseason-risk">{e(row["risk"])}</p>'
++                  + details("Why this target fits", support) + actions + "</article>")
++    intro = "<p>These players fit a supported need. Confirm availability and evaluate a package before committing.</p>"
++    empty = "<p>No rostered target meets the current position and ownership checks. Review your outlook before opening a search.</p>"
++    return '<div id="offseason-targets">' + card("Acquisition targets", intro + items if items else empty) + "</div>"
++
++
++def show_draft(model, controls, focus):
++    body = ""
++    for row in model["draft"]:
++        year, rnd, _ = row["key"]
++        slot = f'Confirmed slot {row["slot"]}' if row["slot"] else row["tier"]
++        notes = (f'<p>{e(row["cost"])}</p><p>{e(slot)} · Neutral Market {n(row["value"], "price missing")}</p>'
++                 + link(row["path"], "Pick Details"))
++        notes += link(SCENARIO + "?" + urlencode({"offseason_pick": row["pref_key"]}), "Preview use of this pick")
++        notes += choice_form(controls, row["pref_key"], ASSET_ACTIONS, row["preference"])
++        title = f'{year} Round {rnd} · {row["original"]} · {row["label"]}'
++        body += fold(title, notes, row["pref_key"], focus)
++    if not body:
++        body = "<p>No exact owned picks are confirmed in the current league update.</p>"
++    return '<div id="offseason-draft">' + card("Draft plan", body + link(route("draft"), "Open Draft War Room")) + "</div>"
++
++
++def show_capacity(model):
++    row = model["capacity"]
++    room = row["room"]
++    if room is None:
++        body = "<p>Active roster space needs confirmed slot settings and roster assignments.</p>"
++    else:
++        figure = f'{counted(room, "open active spot")}' if room >= 0 else f'{-room} over the configured active limit'
++        body = f'<p><strong>{e(figure)}</strong> · {counted(row["active"], "active player")} · {counted(row["bench"], "configured bench spot")}</p>'
++    for label, (used, slots) in row["reserves"].items():
++        if type(slots) is int:
++            note = f"{used} of {slots} used."
++            if used > slots:
++                note += " Check assignments in Sleeper."
++            body += f'<p>{e(label)} · {e(note)}</p>'
++    if row["draft_pending"]:
++        count = row["draft_pending"]
++        body += f'<p>{counted(count, "confirmed selection")} not yet on the current roster. Recheck capacity after assignments update.</p>'
++        if room is not None and count > room:
++            body += f'<p class="offseason-risk">If all those selections join the active roster, it would be {count-room} over its configured limit.</p>'
++    body += "<p>Future picks alone don't occupy roster spaces. Check eligibility and league exceptions before moving anyone to IR or taxi.</p>"
++    return '<div id="offseason-space">' + card("Roster space and reserves", body) + "</div>"
++
++
++def show_progress(model):
++    row = model["progress"]
++    if not row:
++        body = "<p>Two compatible dated league updates are needed to compare offseason changes.</p>"
++    else:
++        movement = row["movement"] or {}
++        body = f'<p>Measured {e(row["start"][:10])} to {e(row["end"][:10])}. The first date is the earliest comparable retained value update in this view.</p>'
++        if row["comparable"]:
++            body += (f'<p><strong>{n(row["start_value"])} → {n(row["end_value"])} Neutral Market</strong>'
++                     f' · {row["end_value"] - row["start_value"]:+,.2f}</p>')
++        else:
++            body += "<p class=\"offseason-risk\">Price or ownership coverage changed. The two portfolio totals cannot establish a gain or loss.</p>"
++        if None not in row["picks"]:
++            body += f'<p>Exact picks held · {row["picks"][0]} → {row["picks"][1]}</p>'
++        new = ", ".join(row["added"]) or "None identified"
++        gone = ", ".join(row["gone"]) or "None identified"
++        more = f'<p>Added to the recorded roster · {e(new)}</p><p>Removed from the recorded roster · {e(gone)}</p>'
++        if movement:
++            more += f'<p>Comparable held players {movement["held_players"]:+,.2f} · held picks {movement["held_picks"]:+,.2f}</p>'
++            more += "".join(f'<p>{e(group)} · {amount:+,.2f}</p>' for group, amount in movement["components"].items())
++            if movement["excluded"]:
++                more += f'<p>{counted(len(movement["excluded"]), "asset")} excluded from comparable price movement.</p>'
++        body += details("See roster and value changes", more)
++    return '<div id="offseason-progress">' + card("Offseason progress", body + link(route("value"), "Review Franchise Value")) + "</div>"
++
++
++def render_offseason(ctx, own, model, controls, query, evidence):
++    rid = ctx["rid"]
++    timing, title, _ = model["phase"]
++    visible = [t for t in model["priorities"] if t["state"] in {"recommended", "working", "reopened"}]
++    first = visible[0] if visible else None
++    body = f'<p class="fp-caption">{e(title)}</p><h3>{e(model["direction"])}</h3>'
++    if first:
++        body += f'<p><strong>{e(first["title"])}</strong></p>' + link(first["href"], first["action"])
++    else:
++        body += "<p>Keep your options open while you check the roster and remaining picks.</p>"
++        body += link("#offseason-roster", "Review my roster")
++    if controls and query.get("saved") == "yes":
++        body += '<p role="status">Planning choice saved.</p>'
++    if goal := ctx["goal"]:
++        body += f'<p>Your saved goal · <strong>{e(goal.title())}</strong>.</p>'
++        if model["goal"] and model["goal"] != goal:
++            body += "<p>The roster assessment points in a different direction. Compare both paths in Scenario Planner before committing key assets.</p>"
++            body += link(SCENARIO + "?" + urlencode({"offseason_goal": model["goal"]}), "Preview this direction")
++    if model["strength"]:
++        body += f'<p>Current strength · {e(model["strength"])}.</p>'
++    if risk := next((t for t in visible if t["key"].startswith(("task:depth", "task:replace", "task:capacity", "task:first"))), None):
++        if risk is not first:
++            body += f'<p class="offseason-risk">{e(risk["why"])}</p>'
++    if timing == "postseason":
++        body += '<p class="offseason-risk">Check the bracket in Sleeper before committing to offseason changes.</p>'
++    if model["window"][0] != "open":
++        body += f'<p class="offseason-risk">{e(model["window"][1])} The Calculator remains available for planning.</p>'
++    capital = (model["structure"] or {}).get("capital", {})
++    if capital and all(year["complete"] for year in capital.values()):
++        body += "<p>First-round flexibility · " + " · ".join(
++            f'{e(year)}: {row["firsts"]}' for year, row in capital.items()) + ".</p>"
++    else:
++        body += "<p>Future pick totals need complete ownership records.</p>"
++    completed = sum(t["state"] in {"done", "resolved"} for t in model["priorities"])
++    if completed:
++        body += f'<p>{counted(completed, "completed or resolved priority")} saved in your checklist.</p>'
++    body += link(route("window"), "Three-season outlook")
++    body += '<nav class="offseason-nav" aria-label="Offseason plan sections">' + "".join(link(url, label) for url, label in [
++        ("#offseason-roster", "My roster"), ("#offseason-targets", "Targets"), ("#offseason-draft", "Draft plan"),
++        ("#offseason-progress", "Progress"),
++    ]) + "</nav>"
++    search = link(f"/trades/recommended?front_office={rid}&offseason=1", "Set up a trade search") if model["window"][0] != "future" else ""
++    tools = card("Test a move", search + link(f"/trades/calculator?front_office={rid}", "Open Calculator")
++                 + link(SCENARIO, "Scenario Planner") + link("/front-offices#potential-partners", "Explore trade partners")
++                 + link("/market/opportunities", "Market Opportunities"))
++    focus = query.get("choice", "")
++    if model["past_assets"] and controls:
++        inactive = "".join(f'<p>{e(ASSET_ACTIONS[status])} · Former {"player" if key.startswith("player:") else "pick"}</p>'
++                           + choice_form(controls, key, {"restore": "Clear this choice"}, status)
++                           for key, status in model["past_assets"])
++        tools += details("Choices for assets you no longer hold", inactive)
++    return ('<div class="offseason-plan">' + card("Offseason overview", body)
++            + tasks_card(model["priorities"], controls, focus)
++            + show_players(model, controls, focus, ctx) + show_targets(model)
++            + show_draft(model, controls, focus) + show_capacity(model) + show_progress(model)
++            + tools + evidence + "</div>")
+diff --git a/components/scenarios.py b/components/scenarios.py
+index 48029781..29a4c033 100644
+--- a/components/scenarios.py
++++ b/components/scenarios.py
+@@ -89,9 +89,17 @@ def applies(plan):
+ def home(ctx, plans):
+     top = "<p>Try trades, draft picks and roster moves without changing your actual team.</p>"
+     top += timing(ctx.get("window"))
++    focus = ctx.get("offseason_focus")
++    handoff = ""
++    if focus:
++        top += f'<p><strong>From Offseason Plan · {e(focus["name"])}</strong>. Open a scenario to review the move.</p>'
++        handoff = "".join(hid(k, v) for k, v in focus["query"].items())
++    elif ctx.get("offseason_unconfirmed"):
++        top += '<p class="sp-warn">The selected asset could not be confirmed on that team. Recheck your Offseason Plan.</p>'
+     top += form(
+-        ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"])
++        ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"]) + handoff
+     )
++    top += link(route("plan"), "Offseason Plan")
+     launch = card("Start with your current team", top)
+     if not plans:
+         return launch + card(
+@@ -100,10 +108,15 @@ def home(ctx, plans):
+         )
+     choices = ""
+     for index, p in enumerate(plans):
++        target = {}
++        if focus:
++            target = dict(kind=focus["kind"], **focus["query"])
++            if focus.get("other"):
++                target["other"] = focus["other"]
+         choices += (
+             f'<div class="sp-item"><label><input type="checkbox" name="plan{index}" value="{e(p["sid"])}">{e(p["name"])}</label>'
+             + (timing(ctx.get("window")) if p.get("has_trade") else "")
+-            + link(address(sid=p["sid"]), "Open plan")
++            + link(address(sid=p["sid"], **target), "Open plan")
+             + "</div>"
+         )
+     prompt = ("Select your saved plan to compare it with your current team."
+@@ -263,6 +276,8 @@ def summary(doc, window=None):
+ 
+ 
+ def outlook(doc, window=None, stale=False):
++    from services.offseason_plan import scenario_priority_effect
++
+     a, b = doc["first"], doc["last"]
+     before = {k: n for k, n, *_ in a["roster"]}
+     after = {k: n for k, n, *_ in b["roster"]}
+@@ -310,7 +325,14 @@ def outlook(doc, window=None, stale=False):
+             structure = '<p class="sp-warn">Future roster comparison at assessment. Refresh to compare with today’s team.</p>' + structure
+         if applies(doc):
+             structure = timing(window or doc.get("window")) + structure
+-    return structure + details("What changed and future flexibility", copy)
++    notes = scenario_priority_effect(a, b) if not stale and not any(step.get("error") for step in doc["steps"]) else []
++    offseason = ""
++    if notes:
++        text = "".join(f"<p>{e(note)}</p>" for note in notes)
++        if applies(doc) and window and window[0] != "open":
++            text += timing(window)
++        offseason = card("Offseason priorities in this preview", text + link(route("plan"), "Review Offseason Plan"))
++    return offseason + structure + details("What changed and future flexibility", copy)
+ 
+ 
+ def numbers(s):
+@@ -632,6 +654,19 @@ def editor(ctx, p, sim, q, index, shortlist):
+     head += f'<form action="{PATH}" method="get">{menu}{submit("Show options")}</form>'
+     if kind == "trade":
+         head += timing(sim.window)
++    focus = ctx.get("offseason_focus")
++    if focus and not m and kind == focus["kind"]:
++        asset = focus["asset"]
++        eligible = (asset in mine if focus["side"] == "give" else
++                    other == focus.get("other") and asset in sim.teams.get(other, {}).get("assets", {}))
++        if eligible and (kind != "trade" or other == focus.get("other")):
++            if focus["side"] == "give":
++                give = [asset]
++            else:
++                get = [asset]
++            head += f'<p>From Offseason Plan · <strong>{e(focus["name"])}</strong>. Review the move before saving.</p>'
++        else:
++            head += '<p class="sp-warn">The selected asset is no longer held by that team after this plan’s earlier moves.</p>'
+     if kind == "trade" and shortlist:
+         options = {
+             x["offer_id"]: x["snapshot"]["target"]["label"]
+diff --git a/components/trade_workspace.py b/components/trade_workspace.py
+index 0c9d791d..cb8a1aba 100644
+--- a/components/trade_workspace.py
++++ b/components/trade_workspace.py
+@@ -83,6 +83,12 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+         strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')
+     intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>{partner_scope}'
+     primary = discovery
++    offseason_search = (
++        '<section class="tw-search-protections" aria-label="Offseason Plan protections">'
++        '<button id="trade-offseason-protect" type="button" disabled>Load offseason protections for this search</button>'
++        '<p id="trade-offseason-status" role="status"></p><ul id="trade-offseason-list" hidden></ul></section>'
++        if is_discovery and view.get("offseason_search") else ""
++    )
+     next_ideas = '<button id="recommendation-refresh" type="button" disabled hidden aria-describedby="recommendation-status">Show Next 5</button>' if workflow == 'recommended' else ''
+     tray = '<div id="trade-tray" class="tw-tray" hidden><span id="trade-tray-text"></span><button id="trade-tray-view" type="button">View Trade</button></div>'
+     adjustments = "".join(
+@@ -104,6 +110,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
+ {"" if is_discovery else intent_controls}
+ {position_controls}
+ {optional_search}
++{offseason_search}
+ <section id="trade-target" class="tw-target" hidden aria-label="Selected trade target"></section>
+ {f'<section aria-label="Search goal and target">{intent_controls}<div class="tw-primary-actions">{primary}{next_ideas}</div></section>' if is_discovery else ''}
+ <p id="recommendation-status" class="ds-inline-feedback" role="status" aria-live="off" aria-atomic="true">Preparing current league assets…</p>
+diff --git a/docs/OFFSEASON_PLAN.md b/docs/OFFSEASON_PLAN.md
+new file mode 100644
+index 00000000..b8952e1c
+--- /dev/null
++++ b/docs/OFFSEASON_PLAN.md
+@@ -0,0 +1,24 @@
++# Offseason Plan
++
++Offseason Plan uses the selected league publication and the established Competitive Window and Franchise Outlook. Its advice is advisory. Trade Calculator, Trade Review, official records, saved strategy, Custom rankings and historical evaluations remain separate.
++
++## Evidence and ordering
++
++| Decision | Source and interpretation |
++| --- | --- |
++| Timing | Prepared Sleeper calendar, playoff advancement and official outcomes, league settings, verified league rookie draft and NFL season type |
++| Current direction | Existing Competitive Window class and league-legal replacement exercise. A win or loss by itself does not determine direction |
++| Checklist order | Confirmed playoff work and configured active capacity first, then a verified rookie draft in progress, supported starter or backup needs, structural replacement and future first-round flexibility |
++| Players | Prepared starter usage, legal roster assignments, compatible Market prices, confirmed reserve designations, recorded production and established surplus with independent backup coverage |
++| Targets | A verified opposing owner, the published positional need for the active roster, opposing surplus and supported Market price when known. An available player can still be a poor package fit. Historical tendencies qualify context and do not alter Trade rules |
++| Draft | Exact owned pick from the established ledger. Compare loss of a first against a complete class inventory. Estimated tiers, confirmed slots and Neutral quotes use existing rules |
++| Reserve and cuts | Configured active slots, bench, IR and taxi assignments. Confirmed draft selections awaiting publication can affect a hypothetical active count. This does not assert a cut deadline or that all selections will be active |
++| Progress | At most two compatible Franchise Value asset snapshots and the bounded transaction record between them. Endpoint attribution uses the existing Franchise Value reconciliation. Missing prices and method changes cannot establish gains |
++
++Use a hold or review when a more specific recommendation lacks enough support. No fixed number of outputs is required. Age, a single price change or a cheap quote alone cannot establish that a player should be moved. A target gives the manager a player or conversation to investigate. Only Trade can qualify a package through the existing bilateral evaluation.
++
++## Account and operations
++
++Planning choices are scoped to account, league, roster and season. The application keeps compact choices and the current revision, with support for removing a choice. It reads actual ownership separately and revalidates an exact asset or priority on a write. Saved plan protections can be loaded into a search only by an explicit control. They are editable and do not populate Evaluate locks. Scenario entry can preselect an asset after verifying its current and simulated owner. Opening the link does not save a move or run a search.
++
++Offseason Plan joins prepared data. It has no provider or Trade generation calls and writes no roster, draft, strategy, ranking, or historical record. Readiness and publication changes qualify the same inputs used by existing read surfaces.
+diff --git a/routes/front_offices.py b/routes/front_offices.py
+index 3f78af99..07ca380c 100644
+--- a/routes/front_offices.py
++++ b/routes/front_offices.py
+@@ -4,10 +4,11 @@ from __future__ import annotations
+ from dataclasses import asdict
+ from pathlib import Path
+ from typing import Any, Awaitable, Callable
++from urllib.parse import parse_qsl, quote, urlencode
+ 
+ from fastapi import APIRouter, HTTPException, Query, Request
+ from fastapi.encoders import jsonable_encoder
+-from fastapi.responses import HTMLResponse, JSONResponse, Response
++from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+ 
+ from components.front_office_planning import VIEWS, navigation, render
+ from components.front_office_intelligence import front_office_center
+@@ -15,6 +16,27 @@ from components.decision_history import decision_link
+ from services.front_office_intelligence import build_front_office_center
+ from src.core.intelligence.serialization import recommendation_contract
+ from src.core.request_execution import run_manager_read
++from src.platform.account_context import current_account
++
++
++def active_plan(data, account):
++    membership = account.membership if account else None
++    league = data.get("league") or {}
++    season = str(league.get("season") or "")
++    if not membership or not membership.roster_id:
++        raise HTTPException(403, "Choose a connected league to open the offseason plan.")
++    rid = membership.roster_id
++    teams = [team for team in data.get("teams") or () if team.get("roster_id") == rid]
++    if (str(league.get("league_id")) != membership.league_id or len(season) != 4
++            or not season.isascii() or not season.isdecimal()
++            or len(teams) != 1):
++        raise HTTPException(409, "Open My Team for your active league and reopen the plan.")
++    team = teams[0]
++    if team.get("owner_id") and "co_owners" in team:
++        owners = {str(team["owner_id"]), *map(str, team.get("co_owners") or ())}
++        if str(membership.sleeper_user_id) not in owners:
++            raise HTTPException(409, "Sleeper shows a different manager for this franchise. Reopen your league connection.")
++    return rid, int(season)
+ 
+ 
+ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
+@@ -103,7 +125,6 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
+     async def planning(request: Request) -> HTMLResponse:
+         from services.strategy_session import COOKIE, selected_strategy
+         from src.core.accounts.personal_store import load_personal
+-        from src.platform.account_context import current_account
+ 
+         query = dict(request.query_params)
+         key = query.get("view", "plan")
+@@ -124,12 +145,116 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
+             if key in ("value", "dynasty"):
+                 from components.franchise_value import render_value
+                 return render_value(data, rid, query, personal, market_reader)
+-            return render(data, rid, selected_strategy(request.cookies.get(COOKIE), lid, rid), personal, query)
++            choices = controls = None
++            if store and key == "plan":
++                from routes.trade_shortlist import _binding
++                from src.core.accounts import offseason
++
++                _, year = active_plan(data, account)
++                if account.csrf_token:
++                    try:
++                        revision, choices = offseason.read(store(), account, year)
++                    except PermissionError as exc:
++                        raise HTTPException(409, "The active franchise changed. Reopen the plan.") from exc
++                    controls = dict(csrf_token=account.csrf_token, binding=_binding(account), season=year, revision=revision)
++            return render(data, rid, selected_strategy(request.cookies.get(COOKIE), lid, rid), personal, query,
++                          choices=choices, controls=controls)
+ 
+         response = page(VIEWS.get(key, "Dynasty Value"), await run_manager_read(build))
+         response.headers["Cache-Control"] = "private, no-store"
+         return response
+ 
++    if store:
++        @router.post("/front-offices/planning/preferences")
++        async def offseason_preference(request: Request):
++            from services import franchise_planning as planning, offseason_plan
++            from services.strategy_session import COOKIE, selected_strategy
++            from routes.trade_shortlist import _binding
++            from src.core.accounts import offseason
++            from src.core.accounts.personal_store import load_personal
++
++            if not request.headers.get("content-type", "").startswith("application/x-www-form-urlencoded"):
++                raise HTTPException(415, "Use the offseason plan to update a choice.")
++            raw = bytearray()
++            async for chunk in request.stream():
++                if len(raw) + len(chunk) > 4096:
++                    raise HTTPException(413, "This planning choice is too large.")
++                raw.extend(chunk)
++            try:
++                parsed = parse_qsl(raw.decode(), keep_blank_values=True, max_num_fields=8)
++                fields = dict(parsed)
++                key, state, revision = fields["choice"], fields["state"], int(fields["revision"])
++                if len(parsed) != len(fields) or not 1 <= len(key) <= 64 or not 0 <= revision < 2**53:
++                    raise ValueError
++            except (ValueError, KeyError) as exc:
++                raise HTTPException(400, "Choose a planning action from the list.") from exc
++            account = current_account()
++
++            def change():
++                data = require_data()
++                rid, year = active_plan(data, account)
++                if fields.get("binding") != _binding(account) or fields.get("season") != str(year):
++                    raise offseason.StalePlan("The active league or season changed. Reopen the plan.")
++                db = store()
++                picks = planning.capital(data, rid)
++                _, choices = offseason.read(db, account, year)
++                condition = ""
++                if key.startswith("task:") and not (key in choices and state == "restore"):
++                    ctx = planning.league_context(data, rid)
++                    ctx["goal"] = selected_strategy(request.cookies.get(COOKIE), account.membership.league_id, rid)
++                    own = planning.current_strength(data, ctx)
++                    personal = load_personal(db, account.account_id, account.membership.league_id, rid)
++                    draft = planning.draft_room(data, personal)
++                    assets = offseason_plan.control_assets(data, rid, picks)
++                    cap = offseason_plan.capacity(data, ctx, draft, assets)
++                    structure = offseason_plan.structure_for_plan(data, ctx, own, assets)
++                    tasks, _ = offseason_plan.priorities(ctx, own, structure, cap, offseason_plan.phase(data, ctx, draft))
++                    row = next((t for t in tasks if t["key"] == key), None)
++                    if not row or row["condition"] != fields.get("condition"):
++                        raise offseason.StalePlan("That priority changed. Reopen the plan to review it.")
++                    condition = row["condition"]
++                elif not key.startswith("task:") and not (key in choices and state == "restore"):
++                    if key not in offseason_plan.control_assets(data, rid, picks):
++                        raise offseason.StalePlan("Your team no longer holds that exact asset. Reopen the plan.")
++                offseason.change(db, account, year, revision, key, state, condition=condition)
++
++            try:
++                await run_manager_read(change)
++            except offseason.StalePlan as exc:
++                raise HTTPException(409, str(exc)) from exc
++            except PermissionError as exc:
++                raise HTTPException(403, "Sign in again to update this plan.") from exc
++            except ValueError as exc:
++                raise HTTPException(400, str(exc)) from exc
++            return RedirectResponse("/front-offices/planning?" + urlencode(dict(view="plan", saved="yes", choice=key))
++                                    + "#" + quote(key, safe=":"), status_code=303,
++                                    headers={"Cache-Control": "private, no-store"})
++
++        @router.get("/api/offseason-plan/protections")
++        async def offseason_protections(binding: str = Query(max_length=128)):
++            from routes.trade_shortlist import _binding
++            from services.franchise_planning import capital
++            from services.offseason_plan import control_assets, trade_key
++            from src.core.accounts import offseason
++
++            account = current_account()
++
++            def protections():
++                data = require_data()
++                rid, year = active_plan(data, account)
++                if binding != _binding(account):
++                    raise HTTPException(409, "Your league changed. Open a new trade search.")
++                _, choices = offseason.read(store(), account, year)
++                assets = control_assets(data, rid, capital(data, rid))
++                return sorted(trade_key(key) for key, choice in choices.items()
++                              if key in assets and choice["state"] == "protect")
++
++            try:
++                result = await run_manager_read(protections)
++            except PermissionError as exc:
++                raise HTTPException(403, "Sign in again to use your plan protections.") from exc
++            return JSONResponse({"assets": result, "binding": binding}, headers={"Cache-Control": "private, no-store"})
++
+     @router.get("/api/front-offices", response_class=JSONResponse)
+     async def front_offices_api(request: Request, front_office: int | None = None) -> JSONResponse:
+         await ensure_fresh()
+diff --git a/routes/home.py b/routes/home.py
+index c22a860e..c48e3d14 100644
+--- a/routes/home.py
++++ b/routes/home.py
+@@ -272,11 +272,12 @@ def create_home_router(
+               <nav class="home-week-links" aria-label="This week’s lineup and matchup">
+                 <a href="{escape(matchup_href, quote=True)}">Week {report_week} matchup<span aria-hidden="true">›</span></a>
+                 <a href="/teams/{roster_id}#team-byes">Upcoming bye weeks<span aria-hidden="true">›</span></a>
++                <a href="/front-offices/planning?view=plan">Offseason Plan<span aria-hidden="true">›</span></a>
+               </nav>
+               <details class="ds-home-detail"><summary>Week {report_week} report and season results</summary>
+                 <p>{escape(report_state)} · <a href="/reports/weekly?week={report_week}">Open weekly report</a></p>
+                 <div><h3>Season so far</h3><p>{escape(scoring_note)}</p>
+-                <a href="/teams/{roster_id}#season-so-far">Review season results</a> · <a href="/front-offices/planning?view=plan">Check roster priorities</a></div>
++                <a href="/teams/{roster_id}#season-so-far">Review season results</a></div>
+               </details>
+             </section>'''
+             from services.value_archive import home_change
+diff --git a/routes/scenarios.py b/routes/scenarios.py
+index 42836a49..4bd5bf8f 100644
+--- a/routes/scenarios.py
++++ b/routes/scenarios.py
+@@ -121,6 +121,14 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
+                 name=canonical_team_name(rows[0]),
+                 window=planning_window(league, data.get("week")),
+             )
++            from services.offseason_plan import scenario_focus
++
++            handoff = fields if op == "create" else query if not op else {}
++            if handoff.get("offseason_player") or handoff.get("offseason_pick"):
++                ctx["offseason_focus"] = scenario_focus(data, rid, handoff)
++                ctx["offseason_unconfirmed"] = not ctx["offseason_focus"]
++            if not op and query.get("offseason_goal") in ui.GOALS:
++                ctx["goal"] = query["offseason_goal"]
+ 
+             def view(body):
+                 result = page("Scenario Planner", ui.shell(ctx, body))
+@@ -156,8 +164,13 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
+                     stamp=now(),
+                     operation=operation,
+                 )
++                destination = {}
++                if op == "create" and (selected := ctx.get("offseason_focus")):
++                    destination = dict(kind=selected["kind"], **selected["query"])
++                    if selected.get("other"):
++                        destination["other"] = selected["other"]
+                 return RedirectResponse(
+-                    ui.address(sid=key) if key else ui.PATH,
++                    ui.address(sid=key, **destination) if key else ui.PATH,
+                     303,
+                     headers={"Cache-Control": "private, no-store"},
+                 )
+diff --git a/routes/trades.py b/routes/trades.py
+index 8be1982a..31805772 100644
+--- a/routes/trades.py
++++ b/routes/trades.py
+@@ -309,7 +309,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+         notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
+         return page("Trade Intelligence", notice + trade_center(await view(front_office)))
+ 
+-    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
++    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
+         await ensure_fresh()
+         if front_office is None:
+             data = require_data()
+@@ -319,6 +319,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+         try:
+             context = workflow_view(front_office)
+             context["closed_trade_window"] = _closed_window(require_data())
++            context["offseason_search"] = offseason
+             if workflow == 'recommended':
+                 from services.team_trade_need import prepared_need, supported_positions
+                 from services.team_assessment_presentation import prepared_comparison
+@@ -373,18 +374,18 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
+         return await workflow_page("calculator", front_office)
+ 
+     @router.get("/trades/trade-for", response_class=HTMLResponse)
+-    async def trade_for_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None) -> HTMLResponse:
+-        return await workflow_page("trade-for", front_office, asset_id, owner_roster_id, team_need)
++    async def trade_for_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, offseason: bool = False) -> HTMLResponse:
++        return await workflow_page("trade-for", front_office, asset_id, owner_roster_id, team_need, offseason=offseason)
+ 
+     @router.get("/trades/shop", response_class=HTMLResponse)
+-    async def shop_asset_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None) -> HTMLResponse:
+-        return await workflow_page("shop", front_office, asset_id, owner_roster_id)
++    async def shop_asset_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None, offseason: bool = False) -> HTMLResponse:
++        return await workflow_page("shop", front_office, asset_id, owner_roster_id, offseason=offseason)
+ 
+     @router.get("/trades/recommended", response_class=HTMLResponse)
+     async def recommended_trades_page(front_office: int | None = None, team_need: str | None = None,
+-                                      partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
++                                      partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
+         return await workflow_page("recommended", front_office, team_need=team_need,
+-                                   partner=partner, partner_league=partner_league, partner_context=partner_context)
++                                   partner=partner, partner_league=partner_league, partner_context=partner_context, offseason=offseason)
+ 
+     @router.get("/api/trades", response_class=JSONResponse)
+     async def trades_api(front_office: int | None = None) -> JSONResponse:
+diff --git a/services/franchise_planning.py b/services/franchise_planning.py
+index e636528a..f5aaa3ba 100644
+--- a/services/franchise_planning.py
++++ b/services/franchise_planning.py
+@@ -371,11 +371,11 @@ def portfolio(data, ctx, personal):
+         if not team:
+             continue
+         spare = {
+-            str(r["player_id"])
++            str(r["player_id"]): r.get("recipient_opportunities") or []
+             for pos in team["surplus"]
+             for r in team["positions"][pos]["surplus_assets"]
+         }
+-        for p in (t.get("players") or [])[:80]:
++        for p in (t.get("players") or [])[:96]:
+             pid = str(p["id"])
+             pos = p.get("position")
+             flags = (personal or {}).get("preferences", {}).get("player:" + pid, {})
+@@ -398,6 +398,7 @@ def portfolio(data, ctx, personal):
+                     role=role,
+                     owner=t.get("team_name"),
+                     age=p.get("age"),
++                    recipient_opportunities=spare.get(pid, []),
+                 )
+     facts = cached_market_facts(data.get("market_data") or {}, candidates.keys())
+     from services.matchup_season import source_player_actual
+diff --git a/services/offseason_plan.py b/services/offseason_plan.py
+new file mode 100644
+index 00000000..bb388bde
+--- /dev/null
++++ b/services/offseason_plan.py
+@@ -0,0 +1,543 @@
++"""Join published football evidence into an editable, advisory offseason plan."""
++
++from collections import defaultdict
++from datetime import datetime, timezone
++from hashlib import sha256
++from urllib.parse import urlencode
++
++from services import value_archive
++from services.franchise_value import comparable, compatible, instant, measure
++from services.outlook_structure import future_pick_inventory, roster_facts, structural_outlook
++from services.playoff_readiness import playoff_week
++from services.trade_capital_inventory import inventory_baseline
++from services.value_movement import reconcile, recorded_moves
++from src.core.intelligence.scenario_impact import reserve_check, space
++from src.core.intelligence.trade_window import planning_window
++from src.core.player_ownership import PlayerOwnershipIndex
++from src.ui.player_actions import player_action
++
++PLAN = "/front-offices/planning?view=plan"
++SCENARIO = "/front-offices/scenarios"
++PLAN_DRAFT = "/front-offices/planning?view=draft"
++POSITION_LABELS = {"SUPER_FLEX": "Superflex", "REC_FLEX": "Receiver FLEX", "IDP_FLEX": "IDP FLEX"}
++
++
++def pos_name(pos):
++    return POSITION_LABELS.get(pos, pos)
++
++
++def player_key(pid):
++    return "player:" + str(pid)
++
++
++def pick_key(key):
++    return "pick:" + ":".join(map(str, key))
++
++
++def trade_key(key):
++    return key.removeprefix("player:") if key.startswith("player:") else "{}-R{}-{}".format(*key.split(":")[1:])
++
++
++def control_assets(data, rid, picks):
++    """Use conflict-checked ownership, not submitted lineup or Market membership."""
++    index = PlayerOwnershipIndex(data)
++    team = next(t for t in data["teams"] if t["roster_id"] == rid)
++    assets = {}
++    for row in team.get("players") or ():
++        pid = str(row["id"])
++        evidence = index.resolve(pid, rid)
++        if (evidence.get("owner") or {}).get("roster_id") == rid:
++            assets[player_key(pid)] = row.get("name") or "Player name pending"
++    assets.update({pick_key(p["key"]): f'{p["key"][0]} Round {p["key"][1]} · {p["original"]}'
++                   for p in picks if p["owned"]})
++    return assets
++
++
++def phase(data, ctx, draft):
++    league = ctx["league"]
++    key = league.get("status")
++    state = playoff_week(data, ctx["rid"])
++    pending = (key == "post_season" or ctx["playoffs"]["kind"] == "bracket")
++    if state and (pending or state["state"] == "confirmed"):
++        if state["state"] == "confirmed":
++            return "playoffs", f'Playoffs · Week {state["week"]}', state.get("checklist_href") or state["href"]
++        if state["state"] == "bye":
++            return "playoff_bye", "Playoff bye", state["href"]
++        if state["state"] == "eliminated":
++            return "eliminated", "Outside the championship bracket", None
++    if key == "post_season":
++        from services.matchup_season import _prepared_schedule
++        from src.core.history_context.playoffs import playoff_facts
++
++        if type(ctx["week"]) is int:
++            calendar, published = _prepared_schedule(data, ctx["week"])
++            facts = playoff_facts((published.get("brackets") or {}).get("winners_bracket") or [])
++            rounds = calendar.get("playoff_rounds") or []
++            if (rounds and facts["champion_roster_id"] and facts["runner_up_roster_id"]
++                    and not any("conflict" in reason or "malformed" in reason for reason in facts["reason_codes"])
++                    and (calendar.get("source_fields") or {}).get("last_scored_leg", 0) >= max(rounds[-1])):
++                return "championship", "Championship completed", None
++        return "postseason", "Playoff status needs confirmation", None
++    if key == "in_season":
++        if ctx["rid"] in ctx["playoffs"]["qualifiers"]:
++            return "contention", "Regular season · In playoff position", None
++        return "regular", "Regular season", None
++    status = draft["status"]
++    if status in {"drafting", "paused"}:
++        return "draft", "Rookie draft underway" if status == "drafting" else "Rookie draft paused", PLAN_DRAFT
++    if status == "pre_draft":
++        return "pre_draft", "Before the rookie draft", None
++    nfl = data.get("nfl_state") or {}
++    if (nfl.get("season_type") == "pre" and str(nfl.get("season")) == str(league["season"])):
++        return "preseason", "Preseason preparation", None
++    if status == "complete":
++        return "post_draft", "After the rookie draft", None
++    if key == "complete":
++        return "offseason", "Early offseason", None
++    return "planning", "Offseason planning", None
++
++
++def capacity(data, ctx, draft, assets):
++    team, league = ctx["team"], ctx["league"]
++    roster = team.get("players")
++    if (not isinstance(roster, list) or len(roster) > 96 or team.get("value_membership_verified") is False
++            or sum(key.startswith("player:") for key in assets) != len(roster)):
++        return dict(room=None, active=None, bench=None, reserves={}, draft_pending=None)
++    by_id = {player_key(row["id"]): dict(id=player_key(row["id"]), role=row.get("roster_slot"))
++             for row in roster}
++    settings = league.get("settings") or {}
++    result = space(by_id, league)
++    result["active"] = sum(a["role"] in {"Starter", "Bench"} for a in by_id.values()) if result["room"] is not None else None
++    result["bench"] = sum(isinstance(s, str) and s.upper() in {"BN", "BENCH"} for s in league.get("roster_positions") or ())
++    result["reserves"] = {
++        label: (result[label.lower()], settings.get(setting))
++        for label, setting in (("IR", "reserve_slots"), ("Taxi", "taxi_slots"))
++    }
++    result["draft_pending"] = None
++    if draft["status"] in {"drafting", "paused", "complete"} and draft["progress"]:
++        held = set(by_id)
++        result["draft_pending"] = len({player_key(p["player_id"]) for p in draft["picks"]
++                                       if str(p["roster_id"]) == str(ctx["rid"])} - held)
++    return result
++
++
++def direction(own, structure):
++    label = own["window"].classification.value
++    if label in {"Contender", "Elite Contender", "Playoff Team"}:
++        if structure and structure["one"] and structure["one"]["open"]:
++            return "Compete while preparing a replacement", "WIN NOW"
++        if label == "Elite Contender":
++            return "Consider a championship push", "WIN NOW"
++        return "Sustain contention", "WIN NOW"
++    if label in {"Rebuilding", "Full Rebuild"}:
++        return "Build for future seasons", "REBUILD"
++    if label in {"Re-tooling", "Reload candidate"}:
++        return "Consider a short retool", "RETOOL"
++    return "Keep your options open", None
++
++
++def priorities(ctx, own, structure, cap, timing):
++    """Rank confirmed deadlines and consequences first, then roster and draft flexibility."""
++    candidates = []
++    resolved = set()
++
++    def add(kind, pos, title, why, action, href, *, condition=""):
++        code = f"task:{kind}" + (f":{pos}" if pos else "")
++        fingerprint = sha256(f"{code}:{condition}".encode()).hexdigest()[:16]
++        candidates.append(dict(key=code, title=title, why=why, action=action, href=href, condition=fingerprint))
++
++    if timing[0] == "playoffs":
++        if (ctx["league"].get("settings") or {}).get("best_ball") == 1:
++            add("playoff", None, "Review your playoff matchup first",
++                "Your championship-bracket matchup is confirmed. Your league fills the lineup automatically.",
++                "View the matchup", f"/matchups?week={ctx['week']}", condition=str(ctx["week"]))
++        else:
++            add("playoff", None, "Check your playoff starters first",
++                "Your championship-bracket matchup is confirmed. Check kickoff times and find a backup for any uncertain starter.",
++                "Review playoff lineup", timing[2], condition=str(ctx["week"]))
++    if cap["room"] is not None and cap["room"] < 0:
++        count = -cap["room"]
++        add("capacity", None, "Resolve active roster space",
++            f"Your roster is {count} above the configured active limit. Check league exceptions before making a cut.",
++            "Review roster space", "#offseason-space", condition=str(count))
++    elif cap["room"] is not None:
++        resolved.add("task:capacity")
++    for p in own["needs"]:
++        add("starter", p, f"Compare {pos_name(p)} starter upgrades",
++            "The supported lineup comparison found room to improve here. Check the improvement against what you would give up.",
++            "See acquisition targets", "#offseason-targets")
++    for p in own["depth"]:
++        if p not in own["needs"]:
++            add("depth", p, f"Find more {pos_name(p)} coverage",
++                "An absence at this position can leave weaker coverage. Check replacements before moving a player.",
++                "See acquisition targets", "#offseason-targets")
++    for p, row in own["positions"].items():
++        supported = row.get("comparisons_supported", (row.get("evidence") or {}).get("calculation_supported"))
++        if (own["state"] == "current" and row.get("conclusion_state") == "current"
++                and supported and p not in own["needs"] + own["depth"]):
++            resolved.update({f"task:depth:{p}", f"task:starter:{p}"})
++    if structure and not candidates and structure["one"] and structure["one"]["open"]:
++        slots = ", ".join(map(pos_name, structure["one"]["open"]))
++        add("replace", None, "Prepare for starter turnover",
++            f"The roster coverage exercise leaves {slots} open if a tested starter is removed. This measures depth under today's rules.",
++            "Review replacement options", "#offseason-roster", condition=slots)
++    future = structure["capital"] if structure else {}
++    if future and all(item["complete"] for item in future.values()):
++        count = sum(item["firsts"] for item in future.values())
++        if not count and (own["needs"] or own["depth"] or (structure["one"] and structure["one"]["open"])):
++            add("first", None, "Preserve room to acquire a future first",
++                "You have no first-round pick in the next two recorded drafts. Compare preserving later picks with a veteran trade.",
++                "Review exact picks", "#offseason-draft")
++        elif count:
++            resolved.add("task:first")
++    if timing[0] == "draft":
++        add("draft", None, "Review the live rookie board",
++            "Your league has a confirmed rookie draft in progress. Compare the remaining players with each selection's trade value.",
++            "Open Draft War Room", PLAN_DRAFT)
++        candidates.insert(int(timing[0] == "playoffs" or (cap["room"] is not None and cap["room"] < 0)), candidates.pop())
++    elif timing[0] == "post_draft":
++        resolved.add("task:draft")
++    return candidates, resolved
++
++
++def choices_for_tasks(tasks, resolved, choices):
++    visible = []
++    current = {t["key"] for t in tasks}
++    for task in tasks:
++        previous = choices.get(task["key"], {})
++        state = previous.get("state")
++        condition_matches = previous.get("condition") == task["condition"]
++        if state == "done" and not condition_matches:
++            state = "reopened"
++        elif state in {"dismissed", "deferred"} and not condition_matches:
++            state = "recommended"
++        visible.append({**task, "state": state or "recommended"})
++    for key, choice in sorted(choices.items()):
++        if key.startswith("task:") and key not in current:
++            visible.append(dict(key=key, condition=choice["condition"],
++                                state="resolved" if key in resolved else "not_current",
++                                title=task_title(key), previous=choice["state"]))
++    return visible
++
++
++def task_title(key):
++    _, scope, *position = key.split(":")
++    pos = pos_name(position[0]) if position else ""
++    return {
++        "capacity": "Active roster space", "playoff": "Playoff lineup",
++        "starter": f"{pos} starter upgrade", "depth": f"{pos} depth",
++        "replace": "Starter turnover", "first": "Future first-round flexibility",
++        "draft": "Rookie draft preparation",
++    }.get(scope, "Previous priority")
++
++
++def scenario_priority_effect(before, after):
++    """Explain objective checklist changes without touching saved plan choices."""
++    notes = []
++    a, b = before.get("room"), after.get("room")
++    if a is not None and b is not None and a < 0 <= b:
++        notes.append("This preview resolves the configured active-roster shortage.")
++    elif a is not None and b is not None and b < 0 <= a:
++        notes.append("Add a roster-space decision before making these moves.")
++    left, right = ((state.get("structure") or {}).get("capital", {}) for state in (before, after))
++    if left and left.keys() == right.keys() and all(
++            left[year]["complete"] and right[year]["complete"] for year in left):
++        start, end = (sum(group["firsts"] for group in view.values()) for view in (left, right))
++        if start == 0 < end:
++            notes.append("This preview restores a first-round option in the next two drafts.")
++        elif end == 0 < start:
++            notes.append("Plan for replacements without a first in either of the next two drafts.")
++    return notes
++
++
++def asset_choices(choices, personal, owned):
++    return {key for key in owned if choices.get(key, {}).get("state") == "protect"
++            or (personal or {}).get("preferences", {}).get(key, {}).get("protect")}
++
++
++def player_plan(data, ctx, own, cap, portfolio, owned, choices, personal, structure, window):
++    mine = ctx["rid"]
++    market = {row["pid"]: row for row in portfolio["assets"]}
++    personal_protected = asset_choices({}, personal, owned)
++    protected = asset_choices(choices, personal, owned)
++    index = PlayerOwnershipIndex(data)
++    pairs = [(p, capability) for p, row in own["positions"].items()
++             for capability in row.get("surplus_assets", ()) if p in own["surplus"]]
++    eligible_to_shop = {str(r["player_id"]): p for p, r in pairs}
++    storage = data.get("players") or {}
++    depth_alert = (structure or {}).get("one") or {}
++    threatened = set(depth_alert.get("names") or ()) if depth_alert.get("open") else set()
++    rows = []
++    starters = set(map(str, own["starters"]))
++
++    for p in ctx["team"].get("players") or ():
++        pid, role = str(p["id"]), p.get("roster_slot")
++        key = player_key(pid)
++        name = p.get("name") or "Player name pending"
++        quote = market.get(pid, {})
++        value, position = quote.get("value"), p.get("position")
++        if not position:
++            position = (storage.get(pid) or {}).get("position")
++        risk = ""
++        change = "Recheck after the next roster or role change."
++        label, reason = "Review", "There isn't enough current evidence for a stronger recommendation."
++        status = choices.get(key, {}).get("state")
++        if key in protected:
++            label, reason = "Protect", "Your saved protection keeps this player out of offseason shopping suggestions."
++            change = "Change your planning choice if you want to include this player."
++        elif pid in starters and role in {"Starter", "Bench"}:
++            label = "Core" if own["positions"].get(position, {}).get("strength") or name in threatened else "Hold"
++            reason = "This player is in the supported best lineup."
++            risk = "Removing this tested starter leaves a lineup vacancy." if name in threatened else ""
++            change = "Compare the lineup before and after any proposed replacement."
++        elif role == "IR":
++            reason = "Sleeper lists this player on injured reserve."
++            risk = reserve_check(ctx["league"], key, storage.get(pid) or {}, data.get("players_fetched_at")) or ""
++            change = "Check the official designation before planning an activation."
++        elif role == "Taxi":
++            label, reason = "Developmental", "Sleeper lists this player on taxi. Review their role before using an active spot."
++            change = "Confirm taxi rules, eligibility and available space before moving them."
++        elif (pid in eligible_to_shop and role == "Bench" and value is not None and value > 0
++              and key in owned and status != "review" and (ctx["league"].get("settings") or {}).get("best_ball") != 1):
++            label = "Roster bubble" if cap["room"] is not None and cap["room"] < 0 else "Shop"
++            reason = "The supported roster assessment found spare depth here. Check the return before moving this player."
++            risk = "Recheck backup coverage. A good return matters more than freeing space."
++            change = "Rerun the roster check if another eligible player leaves."
++        elif role in {"Bench", "Starter"} and quote.get("production"):
++            label, reason = "Hold", "Sleeper recorded this player's scoring while on your roster."
++            risk = "Recorded points include bench scoring and do not establish a future starting role."
++        peers = []
++        if label in {"Shop", "Roster bubble"}:
++            gains = {str(e["roster_id"]): e["lineup_gain"] for e in quote.get("recipient_opportunities", ())}
++            for other, assessment in ctx["assessment"].items():
++                if other != mine and position in assessment["needs"] + assessment["depth"]:
++                    peers.append((other, ctx["teams"][other].get("team_name") or "Franchise name pending",
++                                  "starter upgrade" if position in assessment["needs"] else "coverage", gains.get(str(other))))
++            peers.sort(key=lambda row: (row[3] is None, -(row[3] or 0), row[1]))
++        editable_market = label in {"Shop", "Roster bubble"} or (status == "open" and key not in protected)
++        action = player_action(index.resolve(pid, mine), pid, mine) if editable_market else None
++        if action and window[0] == "future":
++            action = ("Preview in Scenario Planner", scenario_path(ctx, pid, peers[0][0], give=True)) if peers else None
++        rows.append(dict(key=key, pid=pid, name=name, position=position, role=role, value=value,
++                         label=label, reason=reason, risk=risk, change=change, action=action, peers=peers[:3],
++                         evidence=quote, preference=status, editable=key in owned, personal=key in personal_protected))
++    return rows
++
++
++def scenario_path(ctx, pid, other, *, give=False):
++    return SCENARIO + "?" + urlencode(dict(
++        offseason_player=pid, offseason_side="send" if give else "receive",
++        offseason_partner=other, league=ctx["league"]["league_id"],
++    ))
++
++
++def scenario_focus(data, rid, fields):
++    """Read-only handoff. Revalidate the exact asset against current ownership."""
++    from services.franchise_planning import capital
++
++    if pick := fields.get("offseason_pick"):
++        if len(pick) <= 60:
++            for row in capital(data, rid):
++                if row["owned"] and pick == pick_key(row["key"]):
++                    year, round_no, _ = row["key"]
++                    return dict(kind="reserve", asset=pick, side="give", name=f"{year} Round {round_no} · {row['original']}",
++                                query={"offseason_pick": pick})
++        return None
++    pid, side, other = (fields.get(k, "") for k in ("offseason_player", "offseason_side", "offseason_partner"))
++    if not pid or len(pid) > 48 or side not in {"send", "receive"} or len(other) > 3 or not other.isascii() or not other.isdigit():
++        return None
++    partner = int(other)
++    teams = {t["roster_id"] for t in data.get("teams") or ()}
++    if partner == rid or partner not in teams:
++        return None
++    index = PlayerOwnershipIndex(data)
++    known = index.resolve(pid, rid)
++    expected = rid if side == "send" else partner
++    if (known.get("owner") or {}).get("roster_id") != expected:
++        return None
++    native = index.players[pid]
++    name = native.get("full_name") or " ".join(x for x in (native.get("first_name"), native.get("last_name")) if x)
++    return dict(kind="trade", side="give" if side == "send" else "get", asset=player_key(pid),
++                other=str(partner), name=name or "Player name pending",
++                query=dict(offseason_player=pid, offseason_side=side, offseason_partner=partner))
++
++
++def targets(data, ctx, own, portfolio, players, window):
++    """Candidate fit is separate from price, compensation and Trade qualification."""
++    index = PlayerOwnershipIndex(data)
++    offers = []
++    seen = defaultdict(int)
++    need_order = list(dict.fromkeys(own["needs"] + own["depth"]))
++    bargaining = {row["position"] for row in players if row["label"] in {"Shop", "Roster bubble"}}
++    core = [row for row in players if row["label"] in {"Core", "Protect"}]
++    all_optional = [row["value"] for row in players if row["label"] in {"Shop", "Roster bubble"} and row["value"] is not None]
++    def gain(row):
++        comparable = [op["lineup_gain"] for op in row.get("recipient_opportunities", ())
++                      if str(op["roster_id"]) == str(ctx["rid"])]
++        return comparable[0] if len(comparable) == 1 else None
++
++    for row in sorted(portfolio["assets"], key=lambda a: (
++            a["pos"] not in own["needs"], gain(a) is None, -(gain(a) or 0),
++            a["value"] is None, a["value"] or 0, a["pid"])):
++        pos, pid, value = row["pos"], row["pid"], row["value"]
++        if row["role"] != "Monitor" or pos not in need_order or seen[pos] == 2:
++            continue
++        ownership = index.resolve(pid, ctx["rid"])
++        if ownership["state"] != "OWNED_BY_OTHER":
++            continue
++        partner = ownership["owner"]["roster_id"]
++        if ownership["owner"]["roster_slot"] not in {"Starter", "Bench"}:
++            continue
++        opposing = ctx["assessment"].get(partner) or {}
++        candidate_needs = list(dict.fromkeys(opposing.get("needs", []) + opposing.get("depth", [])))
++        fit = [pos_name(p) for p in candidate_needs if p in bargaining]
++        price_risk = "Compare the package cost with the improvement. This player may provide depth instead of starting."
++        if value is None:
++            price_risk = "A compatible Market price is missing. Check the cost before building an offer."
++        elif core and value > 0 and value > max(all_optional, default=0):
++            price_risk = "Their Market price exceeds each priced player marked to shop. Compare adding assets or keeping your core."
++        falls = "Potential starter upgrade to test" if pos in own["needs"] else "Potential backup coverage"
++        offers.append(dict(**row, partner=partner, fit=falls, risk=price_risk, counterpart=fit,
++                           gain=gain(row), week=own.get("week"), provisional=own["state"] != "current"
++                           or opposing.get("state") != "current",
++                           trade=player_action(ownership, pid, ctx["rid"]) if window[0] != "future" else None,
++                           scenario=scenario_path(ctx, pid, partner)))
++        seen[pos] += 1
++        if len(offers) == 8:
++            break
++    return offers
++
++
++def prepared_target_details(data, offers):
++    """Read only the admitted history and prices for the bounded candidate list."""
++    if not offers:
++        return offers
++    from services.opportunity_evidence import dated_shift, production
++    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
++    from src.core.intelligence.league_scope import scoped_evidence, scoped_market_trends
++    from src.core.market_trends.current import current_comparison
++
++    league = data["league"]
++    profiles = scoped_evidence(data, "gm_behavioral_intelligence").rows
++    slots = quarterback_format(league.get("roster_positions"))
++    trends, _ = scoped_market_trends(data, tuple(player_key(row["pid"]) for row in offers),
++                                     league_id=str(league["league_id"]))
++    samples = production(data, [row["pid"] for row in offers])
++    now = datetime.now(timezone.utc).date()
++    for row in offers:
++        pid = row["pid"]
++        key = player_key(pid)
++        row["production_sample"] = samples.get(pid)
++        row["movement"] = dated_shift(row["value"], trends.get(key) or {}, pid,
++                                      current_comparison(data, key, row["value"]))
++        row["manager_history"] = repeated_patterns(profiles.get(str(row["partner"])),
++                                                    as_of=now, quarterback_format=slots).describe()
++    return offers
++
++
++def draft_plan(data, rid, picks, structure, choices, personal, cap):
++    inventory = inventory_baseline(data, rid)
++    before = {tuple(key) for key in inventory["before"]}
++    years = set(inventory["seasons"]) if inventory["complete"] else set()
++    protected = asset_choices(choices, personal, {pick_key(p["key"]) for p in picks if p["owned"]})
++    plans = []
++    for pick in picks:
++        if not pick["owned"]:
++            continue
++        year, round_no, _ = pick["key"]
++        key = pick_key(pick["key"])
++        label, cost = "Compare uses", "Compare using the selection with the cost of a veteran or moving down."
++        if cap["room"] is not None and cap["room"] <= 0:
++            cost = "Check active roster space before turning this pick into a player."
++        if year in years and pick["key"] in before:
++            same_class_firsts = sum(y == year and r == 1 for y, r, _ in before)
++            if round_no == 1 and same_class_firsts == 1:
++                label = "Preserve flexibility"
++                cost = f"Spending this pick would leave you without a first in {year}."
++                capital = (structure or {}).get("capital") or {}
++                if str(year) in capital and all(g["complete"] for g in capital.values()) and sum(
++                        g["firsts"] for g in capital.values()) == 1:
++                    cost = "Spending this pick would leave you without a first in either of the next two drafts."
++            elif round_no == 1:
++                label = "Compare moving down"
++                cost = f"Moving this pick would leave {same_class_firsts - 1} other first-round choices in {year}."
++        else:
++            cost += " Total remaining picks aren't confirmed."
++        if key in protected:
++            label = "Protect"
++        plans.append(dict(**pick, pref_key=key, label=label, cost=cost,
++                          preference=choices.get(key, {}).get("state")))
++    return plans
++
++
++def progress(data, rid, archive=value_archive):
++    """Use two published endpoints at most. Never revalue a league on navigation."""
++    league = data["league"]
++    cutoff = instant(data.get("value_observed_at"))
++    if cutoff is None:
++        return None
++    recent = [head for head in archive.history(league["league_id"], league["season"])
++              if head and instant(head["at"]) and instant(head["at"]) <= cutoff]
++    newest = recent[-1] if recent else None
++    owner = (newest or {}).get("teams", {}).get(str(rid), {}).get("owner")
++    if not owner:
++        return None
++    matching = [s for s in recent if compatible(s, newest)
++                and (s["teams"].get(str(rid)) or {}).get("owner") == owner]
++    if newest.get("phase") in {"complete", "pre_draft", "drafting"}:
++        matching = [s for s in matching if s.get("phase") in {"complete", "pre_draft", "drafting"}] or matching
++    head = next(iter(matching), None)
++    if not head:
++        return None
++    # Ownership may have changed between endpoints even when the same user returned.
++    if any((s["teams"].get(str(rid)) or {}).get("owner") != owner for s in recent if s["at"] >= head["at"]):
++        return None
++    baseline, current = archive.detail(head), archive.detail(newest)
++    if not baseline or not current:
++        return None
++    ledger, uncertain = recorded_moves(data, str(rid), instant(baseline["at"]), instant(current["at"]))
++    movement = reconcile(baseline, current, str(rid), ledger, uncertain)
++    left, right = (s["teams"][str(rid)]["assets"] for s in (baseline, current))
++    picks = [sum(k.startswith("pick:") for k in holdings) if s["teams"][str(rid)]["picks"] else None
++             for s, holdings in ((baseline, left), (current, right))]
++    ready = comparable(baseline, current, rid)
++    added = [right[k]["name"] for k in sorted(right.keys() - left.keys()) if k.startswith("player:")]
++    gone = [left[k]["name"] for k in sorted(left.keys() - right.keys()) if k.startswith("player:")]
++    return dict(start=head["at"], end=newest["at"], start_value=measure(baseline, rid) if ready else None,
++                end_value=measure(current, rid) if ready else None, movement=movement,
++                added=added, gone=gone, picks=picks, comparable=ready)
++
++
++def structure_for_plan(data, ctx, own, assets):
++    roster = ctx["team"].get("players")
++    facts = roster_facts(ctx["league"], roster, data.get("players") or {},
++                         verified=isinstance(roster, list) and len(roster) == sum(
++                             key.startswith("player:") for key in assets) and ctx["team"].get("value_membership_verified", True),
++                         starter_ids=own["starters"] or None)
++    capital = future_pick_inventory(data, ctx["rid"])
++    return structural_outlook(facts, picks=capital["before"], verified_seasons=capital["seasons"] if capital["complete"] else ())
++
++
++def build(data, ctx, own, picks, portfolio, draft, personal, choices):
++    assets = control_assets(data, ctx["rid"], picks)
++    timing = phase(data, ctx, draft)
++    window = planning_window(ctx["league"], ctx["week"])
++    cap = capacity(data, ctx, draft, assets)
++    structure = structure_for_plan(data, ctx, own, assets)
++    label, goal = direction(own, structure)
++    tasks, resolved = priorities(ctx, own, structure, cap, timing)
++    players = player_plan(data, ctx, own, cap, portfolio, assets, choices, personal, structure, window)
++    offers = prepared_target_details(data, targets(data, ctx, own, portfolio, players, window))
++    target_positions = {offer["pos"] for offer in offers}
++    for task in tasks:
++        if task["href"] == "#offseason-targets" and task["key"].rsplit(":", 1)[-1] not in target_positions:
++            task.update(action="Review your lineup and depth", href=f'/teams/{ctx["rid"]}#positional-depth')
++    past_assets = [(key, saved["state"]) for key, saved in sorted(choices.items())
++                   if not key.startswith("task:") and key not in assets]
++    return dict(direction=label, goal=goal, priorities=choices_for_tasks(tasks, resolved, choices),
++                phase=timing, window=window, capacity=cap, structure=structure,
++                players=players, targets=offers,
++                draft=draft_plan(data, ctx["rid"], picks, structure, choices, personal, cap),
++                past_assets=past_assets, progress=progress(data, ctx["rid"]),
++                strength=next((pos_name(p) for p, row in own["positions"].items()
++                                                                   if row.get("strength")), None))
+diff --git a/src/core/accounts/offseason.py b/src/core/accounts/offseason.py
+new file mode 100644
+index 00000000..67d50bdf
+--- /dev/null
++++ b/src/core/accounts/offseason.py
+@@ -0,0 +1,58 @@
++"""Bounded, private offseason choices. Team evidence is resolved at read time."""
++
++import json
++from contextlib import closing
++
++from .store import _now
++from .trade_shortlist import _scope
++
++MAX_CHOICES = 180
++ASSET_CHOICES = {"protect", "open", "review"}
++TASK_CHOICES = {"working", "done", "deferred", "dismissed"}
++
++
++class StalePlan(ValueError):
++    """A different browser or league publication changed the available choices."""
++
++
++def _read(db, scope):
++    row = db.execute(
++        """SELECT revision,choices FROM account_offseason_choices
++           WHERE account_id=? AND league_id=? AND roster_id=? AND season=?""", scope,
++    ).fetchone()
++    return (row["revision"], json.loads(row["choices"])) if row else (0, {})
++
++
++def read(store, account, year):
++    with closing(store.connect()) as db:
++        db.execute("BEGIN")
++        return _read(db, (*_scope(db, account), year))
++
++
++def change(store, account, year, revision, key, state, *, condition=""):
++    states = TASK_CHOICES if key.startswith("task:") else ASSET_CHOICES
++    if state not in states | {"restore"} or not 1 <= len(key) <= 64 or len(condition) > 32:
++        raise ValueError("Choose a planning action from the list.")
++    with store.transaction() as db:
++        scope = (*_scope(db, account), year)
++        if not db.execute(
++            """SELECT 1 FROM account_sessions WHERE session_id=? AND account_id=?
++               AND revoked_at IS NULL AND expires_at>?""",
++            (account.session_id, account.account_id, _now()),
++        ).fetchone():
++            raise PermissionError
++        current, choices = _read(db, scope)
++        if current != revision:
++            raise StalePlan("This plan changed in another tab. Reopen it before updating.")
++        if state == "restore":
++            choices.pop(key, None)
++        else:
++            choices[key] = {"state": state, "condition": condition}
++        if len(choices) > MAX_CHOICES:
++            raise ValueError("Restore an older planning choice before adding another.")
++        db.execute(
++            """INSERT INTO account_offseason_choices VALUES (?,?,?,?,?,?)
++               ON CONFLICT(account_id,league_id,roster_id,season)
++               DO UPDATE SET revision=excluded.revision, choices=excluded.choices""",
++            (*scope, current + 1, json.dumps(choices, separators=(",", ":"))),
++        )
+diff --git a/src/core/accounts/store.py b/src/core/accounts/store.py
+index 7c383482..751ac7c2 100644
+--- a/src/core/accounts/store.py
++++ b/src/core/accounts/store.py
+@@ -118,6 +118,14 @@ CREATE TABLE IF NOT EXISTS account_trade_shortlist(
+   UNIQUE(account_id,league_id,roster_id,evaluation_id),
+   FOREIGN KEY(account_id,league_id) REFERENCES account_league_memberships(account_id,league_id) ON DELETE CASCADE
+ );
++CREATE TABLE IF NOT EXISTS account_offseason_choices(
++  account_id TEXT NOT NULL, league_id TEXT NOT NULL,
++  roster_id INTEGER NOT NULL CHECK(roster_id>0), season INTEGER NOT NULL,
++  revision INTEGER NOT NULL CHECK(revision>0),
++  choices TEXT NOT NULL CHECK(length(CAST(choices AS BLOB))<=16384),
++  PRIMARY KEY(account_id,league_id,roster_id,season),
++  FOREIGN KEY(account_id,league_id) REFERENCES account_league_memberships(account_id,league_id) ON DELETE CASCADE
++);
+ """
+ 
+ 
+diff --git a/src/ui/my_team_outlook.py b/src/ui/my_team_outlook.py
+index 73f302ef..b539a228 100644
+--- a/src/ui/my_team_outlook.py
++++ b/src/ui/my_team_outlook.py
+@@ -27,6 +27,7 @@ def outlook_panel(outlook, *, editable, roster_id):
+                    f'href="{escape(need["href"], quote=True)}">Explore {escape(need["position"])} trades</a>')
+     trade = (f'<a class="thq-action" href="/trades/calculator?front_office={roster_id}">Evaluate a trade</a>'
+              f'<a class="thq-action" href="/trades/recommended?front_office={roster_id}">Recommended Trades</a>') if editable else ''
++    plan = '<a class="thq-action" href="/front-offices/planning?view=plan">Offseason Plan</a>' if editable else ''
+     choices = escape(json.dumps(goal_options(roster_id), separators=(',', ':')), quote=True) if editable else '{}'
+     heading = '<h2 id="my-team-outlook-title">Your roster at a glance</h2>'
+     lead = (f'<p id="my-team-outlook-lead">Comparison pending: lineup and depth. {escape(outlook["future_summary"])}</p>'
+@@ -48,4 +49,4 @@ def outlook_panel(outlook, *, editable, roster_id):
+                + '</details>')
+     return (f'<section id="my-team-outlook" class="thq-outlook" data-outlook-goals="{choices}" data-dtos-component="recommendation" aria-labelledby="my-team-outlook-title">'
+             + (details if unprepared else heading + lead + details)
+-            + '<div class="thq-outlook-next">' + action + '</div></section>')
++            + '<div class="thq-outlook-next">' + action + plan + '</div></section>')
+diff --git a/static/css/franchise-planning.css b/static/css/franchise-planning.css
+index 04a5d429..d3f822b7 100644
+--- a/static/css/franchise-planning.css
++++ b/static/css/franchise-planning.css
+@@ -80,3 +80,13 @@
+ @media (max-width:480px) {
+   .decision-history .decision-filters label:first-of-type {flex-basis:100%}
+ }
++.offseason-plan {padding-bottom:calc(4rem + env(safe-area-inset-bottom))}
++.offseason-plan :is([id], a, button, summary) {scroll-margin-block:6rem}
++.offseason-plan .fp-card p {margin:.4rem 0 .6rem}
++.offseason-plan h3 {margin:.2rem 0 .6rem;font-size:1.1rem}
++.offseason-plan .offseason-nav {display:flex;flex-wrap:wrap;gap:4px;margin:.6rem 0 0}
++.offseason-plan .ds-action {margin:2px 3px 2px 0;min-width:0;text-align:start}
++.offseason-plan .offseason-risk {border-left:3px solid #dfa950;padding-inline-start:9px;color:#ffe6b8}
++.offseason-plan .offseason-choice label {display:grid;gap:4px;min-width:0;max-width:100%;flex:0 1 230px}
++.offseason-plan .offseason-choice select {width:100%;min-width:0}
++.offseason-plan .offseason-choice button {margin-bottom:0}
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index da567918..05882323 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -290,6 +290,48 @@
+     return retainedDraft();
+   }
+   function syncLocks() { if (el('shop-protected')) for (const option of el('shop-protected').options) option.selected = session.protectedAssets.includes(option.value); }
++  const offseasonProtections = new Set();
++  function loadOffseasonControl() {
++    const control = el('trade-offseason-protect');
++    if (!control) return;
++    const status = el('trade-offseason-status'), list = el('trade-offseason-list');
++    control.disabled = false;
++    control.onclick = async () => {
++      if (busy) return;
++      control.disabled = true;
++      const binding = workspace.workspace_context.binding;
++      try {
++        const response = await fetch('/api/offseason-plan/protections?' + new URLSearchParams({binding}),
++          {credentials: 'same-origin', cache: 'no-store'});
++        if (!response.ok) throw Error('Plan unavailable');
++        const loaded = await response.json();
++        if (loaded.binding !== binding || workspace.workspace_context.binding !== binding) throw Error('League changed');
++        const owned = new Set((team(active)?.assets || []).map(a => a.asset_id));
++        offseasonProtections.clear();
++        for (const id of loaded.assets) if (owned.has(id)) offseasonProtections.add(id);
++        const paintChoices = () => {
++          list.replaceChildren();
++          list.hidden = !offseasonProtections.size;
++          status.textContent = offseasonProtections.size
++            ? 'These assets stay out of generated packages. You can edit the list before searching.'
++            : 'No offseason protections are applied.';
++          for (const row of protectionFacts([...offseasonProtections])) {
++            const item = node('li', row.label + ' '), remove = node('button', 'Remove');
++            remove.type = 'button';
++            remove.setAttribute('aria-label', 'Remove offseason protection for ' + row.label);
++            remove.onclick = () => {
++              if (busy) return;
++              offseasonProtections.delete(row.id); paintChoices(); control.focus();
++            };
++            item.append(remove); list.append(item);
++          }
++        };
++        paintChoices();
++      } catch {
++        status.textContent = 'Could not load protections. Reopen your plan to check your league and saved choices.';
++      } finally { control.disabled = false; }
++    };
++  }
+   function addLock(kind, id) { if (!session[kind].includes(id)) session[kind].push(id); syncLocks(); persist(); }
+   function protectionFacts(ids) {
+     return ids.map(id => {
+@@ -2591,6 +2633,14 @@
+       protected_assets: [...session.recommendationProtectedAssets],
+       recommendation_filter: el('recommendation-filter').value, recommendation_position: el('recommendation-position').value || null,
+       excluded_recommendation_families: [...excludedFamilies]};
++    if (path === 'generate' && offseasonProtections.size) {
++      const target = extra.asset_id || payload().asset_id;
++      if (flow === 'shop' && offseasonProtections.has(target)) {
++        operationStatus('Remove this player from the search protections before shopping them.', 'error');
++        return focusResult();
++      }
++      extra = {...extra, protected_assets: [...new Set([...(extra.protected_assets || session.protectedAssets), ...offseasonProtections])]};
++    }
+     // A display control over the established exact exclusion contract, not a
+     // new search policy or persistent intent. Manual evaluation is unaffected.
+     const temporaryPickExclusions = new Set();
+@@ -2656,7 +2706,8 @@
+       // Recommended search protections belong to that search's retained
+       // settings, not to the independent Evaluate/Shop adjustment locks.
+       if (!(path === 'generate' && flow === 'recommended'))
+-        for (const id of body.constraints?.protected_assets || []) addLock('protectedAssets', id);
++        for (const id of body.constraints?.protected_assets || [])
++          if (path !== 'generate' || !offseasonProtections.has(id)) addLock('protectedAssets', id);
+       for (const id of body.constraints?.excluded_assets || []) if (!temporaryPickExclusions.has(id)) addLock('excludedAssets', id);
+       if (path === 'assist') {
+         const lostTarget = body.results?.some(row => selected.received.some(id => !row.proposal.assets_received.includes(id)));
+@@ -2965,6 +3016,7 @@
+       picker.onchange = () => chooseTarget(picker.value);
+     }
+     pickerOptions(el('trade-constraint-asset'), team(active)?.assets || []);
++    loadOffseasonControl();
+     if (flow === 'recommended') {
+       el('recommendation-protection-asset').onchange = () => { el('recommendation-protection-add').disabled = busy || !el('recommendation-protection-asset').value; };
+       el('recommendation-protection-add').onclick = () => {
+diff --git a/tests/test_offseason_plan.py b/tests/test_offseason_plan.py
+new file mode 100644
+index 00000000..e64168a2
+--- /dev/null
++++ b/tests/test_offseason_plan.py
+@@ -0,0 +1,298 @@
++"""Offseason decisions, matched input controls and disposable account boundaries."""
++
++from copy import deepcopy
++from types import SimpleNamespace
++from unittest import TestCase
++from unittest.mock import patch
++
++from services import offseason_plan as plan
++from services import value_archive
++from tests import test_franchise_value as value
++from tests import test_market_opportunities as opportunities
++from tests import test_scenario_planner as scenario_tests
++
++
++def assessment(window="Contender", needs=(), depth=(), surplus=(), starters=()):
++    positions = {p: {"conclusion_state": "current", "comparisons_supported": True}
++                 for p in ("QB", "WR", "RB", "TE", "K", "DEF")}
++    for p in surplus:
++        positions[p]["surplus_assets"] = [{"player_id": "1d"}]
++    positions["QB"]["strength"] = "QB" not in needs
++    return dict(window=SimpleNamespace(classification=SimpleNamespace(value=window)), needs=list(needs),
++                depth=list(depth), surplus=list(surplus), positions=positions, starters=starters, state="current")
++
++
++def prepared(n=10, *, best=False):
++    data = value.fixture(n, best)
++    native = data["players"]
++    for team in data["teams"]:
++        for p in team["players"]:
++            native[p["id"]] = dict(player_id=p["id"], full_name=p["name"], position=p["position"],
++                                   fantasy_positions=[p["position"]], birth_date="1996-01-10")
++    new = dict(id="1d", name="Reserve Receiver with a long surname across many characters", position="WR", roster_slot="Bench")
++    data["teams"][0]["players"].append(new)
++    native["1d"] = dict(player_id="1d", fantasy_positions=["WR"], position="WR")
++    data["league"]["sport"] = "nfl"
++    data["league"]["settings"].update(taxi_slots=2, reserve_slots=1)
++    data["drafts"] = []
++    return data
++
++
++def context(data, own=None):
++    rid = 1
++    remaining = {team["roster_id"]: team for team in data["teams"]}
++    me = own or assessment(needs=("QB",), surplus=("WR",), starters=("1a",))
++    peer = assessment(depth=("WR",))
++    return dict(rid=rid, team=remaining[rid], teams=remaining, league=data["league"], week=data["week"],
++                goal="WIN NOW", playoffs=dict(qualifiers=set(), kind=None),
++                assessment={rid: me, 2: peer})
++
++
++def portfolio():
++    return dict(assets=[
++        dict(pid="1a", name="Starting QB", pos="QB", role="Starter", value=0, owner="Club 1"),
++        dict(pid="1d", name="Reserve Receiver", pos="WR", role="Consider moving", value=60, owner="Club 1"),
++        dict(pid="2a", name="Peer QB", pos="QB", role="Monitor", value=0, owner="Club 2"),
++        dict(pid="3a", name="Other QB", pos="QB", role="Monitor", value=None, owner="Club 3"),
++    ])
++
++
++def exact(year, round_no, slot, priced=40):
++    return dict(key=(year, round_no, slot), owned=True, original=f"Club {slot}", holder="Club 1", slot=None,
++                tier="Mid estimate", path=f"/picks/PICK-{year}-R{round_no}-ORIG{slot}", value=priced,
++                basis="Market", movement="No recorded change")
++
++
++def model(data, ctx, *, picks=(), choices=None, rookie=None):
++    return plan.build(data, ctx, ctx["assessment"][1], picks, portfolio(),
++                      rookie or dict(status=None), None, choices or {})
++
++
++class PlanEvidence(TestCase):
++    def test_direction_respects_independent_strategy_and_supported_replacement(self):
++        data = prepared()
++        ctx = context(data, assessment(window="Elite Contender", starters=("1a",)))
++        data["league"]["roster_positions"] = ["QB", "BN"]
++        before = model(data, ctx)
++        self.assertEqual("Compete while preparing a replacement", before["direction"])
++        self.assertEqual(["QB"], before["structure"]["one"]["open"])
++        data["teams"][0]["players"][3]["position"] = "QB"
++        data["players"]["1d"]["fantasy_positions"] = ["QB"]
++        next_ = model(data, ctx)
++        self.assertEqual([], next_["structure"]["one"]["open"])
++        self.assertEqual("Consider a championship push", next_["direction"])
++        ctx["goal"] = "REBUILD"
++        self.assertEqual("WIN NOW", model(data, ctx)["goal"])
++        self.assertEqual("REBUILD", ctx["goal"])
++        self.assertEqual("REBUILD", plan.direction(assessment(window="Rebuilding"), None)[1])
++        self.assertEqual("RETOOL", plan.direction(assessment(window="Re-tooling"), None)[1])
++
++    def test_formats_zero_and_missing_prices_and_protection_leave_market_unchanged(self):
++        for n, best in [(10, False), (12, False), (10, True)]:
++            with self.subTest(teams=n, best_ball=best):
++                data = prepared(n, best=best)
++                ctx = context(data)
++                before = deepcopy(data)
++                initial = model(data, ctx)
++                revised = model(data, ctx, choices={"player:1d": {"state": "protect"}})
++                self.assertEqual((0, None), tuple(row["value"] for row in initial["targets"]))
++                self.assertEqual([r["value"] for r in initial["targets"]], [r["value"] for r in revised["targets"]])
++                self.assertEqual({"Starter", "Taxi", "IR", "Bench"}, {p["role"] for p in revised["players"]})
++                first = next(p for p in initial["players"] if p["pid"] == "1d")
++                next_ = next(p for p in revised["players"] if p["pid"] == "1d")
++                self.assertEqual((60, 60), (first["value"], next_["value"]))
++                self.assertEqual("Protect", next_["label"])
++                self.assertEqual("Shop" if not best else "Review", first["label"])
++                self.assertEqual([(2, "Club 2", "coverage", None)] if not best else [], first["peers"])
++                self.assertEqual(data, before)
++
++    def test_playoffs_draft_unconfirmed_and_future_trades(self):
++        data = prepared()
++        ctx = context(data)
++        with patch.object(plan, "playoff_week", return_value={"state": "confirmed", "week": 14, "href": "/matchups?week=14"}):
++            data["league"]["status"] = "post_season"
++            data["league"]["settings"]["last_scored_leg"] = 13
++            ctx["week"] = data["week"] = 14
++            article = model(data, ctx)
++            self.assertEqual("task:playoff", article["priorities"][0]["key"])
++            self.assertEqual("future", article["window"][0])
++            self.assertTrue(all(r["trade"] is None for r in article["targets"]))
++        with patch.object(plan, "playoff_week", return_value={"state": "eliminated", "week": 14}):
++            self.assertEqual("eliminated", model(data, ctx)["phase"][0])
++        with patch.object(plan, "playoff_week", return_value=None):
++            self.assertEqual("postseason", model(data, ctx)["phase"][0])
++        data["league"]["status"] = "pre_draft"
++        draft = dict(status="drafting", progress=True, picks=[dict(roster_id=1, player_id="not-yet-owned")])
++        active = model(data, ctx, rookie=draft)
++        self.assertEqual("draft", active["phase"][0])
++        self.assertEqual("task:draft", active["priorities"][0]["key"])
++        self.assertEqual(1, active["capacity"]["draft_pending"])
++        self.assertEqual("unknown", active["window"][0])
++
++    def test_confirmed_capacity_resolution_and_historical_dismissal(self):
++        data = prepared(12)
++        ctx = context(data)
++        data["league"]["roster_positions"] = ["QB"]
++        first = model(data, ctx)
++        self.assertEqual(-1, first["capacity"]["room"])
++        cap = first["priorities"][0]
++        self.assertEqual("task:capacity", cap["key"])
++        prefs = {cap["key"]: {"state": "dismissed", "condition": cap["condition"]}}
++        self.assertEqual("dismissed", model(data, ctx, choices=prefs)["priorities"][0]["state"])
++        data["league"]["roster_positions"] += ["BN"]
++        resolved = next(p for p in model(data, ctx, choices=prefs)["priorities"] if p["key"] == cap["key"])
++        self.assertEqual(("resolved", "dismissed"), (resolved["state"], resolved["previous"]))
++        data["league"]["roster_positions"] = ["IR"]
++        finished = {cap["key"]: {"state": "done", "condition": cap["condition"]}}
++        self.assertEqual("reopened", model(data, ctx, choices=finished)["priorities"][0]["state"])
++
++    def test_exact_draft_flexibility_changes_without_using_price_or_tier(self):
++        data = prepared()
++        ctx = context(data)
++        picks = [exact(2027, 4, 1, 0), exact(2028, 3, 8)]
++        complete = dict(before=[list(row["key"]) for row in picks], seasons=[2027, 2028], complete=True)
++        with patch.object(plan, "future_pick_inventory", return_value=complete), patch.object(plan, "inventory_baseline", return_value=complete):
++            before = model(data, ctx, picks=picks)
++        self.assertIn("task:first", {row["key"] for row in before["priorities"]})
++        pick = exact(2027, 1, 2, 250)
++        complete["before"].append(list(pick["key"]))
++        picks.append(pick)
++        with patch.object(plan, "future_pick_inventory", return_value=complete), patch.object(plan, "inventory_baseline", return_value=complete):
++            after = model(data, ctx, picks=picks, choices={"pick:2027:1:2": {"state": "protect"}})
++        first = after["draft"][-1]
++        self.assertEqual(("Protect", "pick:2027:1:2", 250), (first["label"], first["pref_key"], first["value"]))
++        self.assertIn("either of the next two", first["cost"])
++        self.assertNotIn("task:first", {row["key"] for row in after["priorities"]})
++        self.assertEqual("2027-R1-2", plan.trade_key(first["pref_key"]))
++        comparison = plan.scenario_priority_effect(
++            dict(room=-1, structure=before["structure"]), dict(room=0, structure=after["structure"]))
++        self.assertEqual(2, len(comparison))
++        self.assertIn("first-round option", comparison[1])
++        self.assertIn("without a first", plan.scenario_priority_effect(
++            dict(room=0, structure=after["structure"]), dict(room=0, structure=before["structure"]))[0])
++
++    def test_target_eligibility_exact_identity_transfer_and_ownership_conflict(self):
++        data = prepared()
++        fields = dict(offseason_player="2a", offseason_side="receive", offseason_partner="2")
++        self.assertEqual("player:2a", plan.scenario_focus(data, 1, fields)["asset"])
++        self.assertIsNone(plan.scenario_focus(data, 1, dict(fields, offseason_partner="3")))
++        data["teams"][0]["players"].append(data["teams"][1]["players"][0])
++        self.assertIsNone(plan.scenario_focus(data, 1, fields))
++        ctx = context(data)
++        self.assertEqual(["3a"], [r["pid"] for r in model(data, ctx)["targets"]])
++        self.assertIsNone(model(data, ctx)["capacity"]["room"])
++        no_peers = dict(assets=[p for p in portfolio()["assets"] if p["role"] != "Monitor"])
++        fallback = plan.build(data, ctx, ctx["assessment"][1], [], no_peers, {"status": None}, None, {})
++        self.assertEqual("/teams/1#positional-depth", fallback["priorities"][0]["href"])
++
++    def test_compatible_history_dated_market_and_no_trade_attribution(self):
++        data = prepared()
++        endpoints = [value.capture(data, i=0), value.capture(data, i=1, prices={"1a": 125})]
++        data["value_observed_at"] = endpoints[-1]["at"]
++        stored = SimpleNamespace(history=lambda *_: list(map(value_archive.header, endpoints)),
++                                 detail=lambda h: next(s for s in endpoints if s["at"] == h["at"]))
++        found = plan.progress(data, 1, stored)
++        self.assertEqual((180, 205), (found["start_value"], found["end_value"]))
++        self.assertEqual((25, 0, 0), tuple(found["movement"][k] for k in ("held_players", "held_picks", "residual")))
++        self.assertEqual([], found["added"])
++        endpoints[-1]["teams"]["1"]["owner"] = "other manager"
++        self.assertIsNone(plan.progress(data, 1, stored))
++
++
++class PrivateOffseason(TestCase):
++    def setUp(self):
++        self.fixture = scenario_tests.PrivatePlans()
++        self.addCleanup(self.fixture.doCleanups)
++        self.fixture.setUp()
++        self.client, self.editor = self.fixture.client, self.fixture.ed
++
++    def test_saved_choices_require_explicit_write_and_are_private(self):
++        url = plan.PLAN
++        page = self.client.get(url)
++        self.assertEqual(page.status_code, 200, page.text[-500:])
++        data = opportunities.Form(page.text).fields
++        data.update(choice="player:a", state="protect", condition="", revision="0")
++        api = "/api/offseason-plan/protections?binding=" + data["binding"]
++        self.assertEqual(self.client.get(api).json()["assets"], [])
++        endpoint = "/front-offices/planning/preferences"
++        self.assertEqual(self.client.post(endpoint, data=dict(data, csrf_token="wrong")).status_code, 403)
++        self.assertEqual(self.client.post(endpoint, data=dict(data, choice="player:c")).status_code, 409)
++        response = self.client.post(endpoint, data=data, follow_redirects=False)
++        self.assertEqual(response.status_code, 303, response.text[-500:])
++        self.assertEqual(self.client.get(api).json()["assets"], ["a"])
++        self.assertEqual(self.client.post(endpoint, data=data).status_code, 409)
++        self.editor.use_account("account-b")
++        self.assertNotIn("a", self.client.get(api).json().get("assets", []))
++        self.editor.use_account("account-a")
++        self.assertEqual(self.client.get(api).json()["assets"], ["a"])
++        restored = self.client.post(endpoint, data=dict(data, revision="1", state="restore"), follow_redirects=False)
++        self.assertEqual(restored.status_code, 303)
++        self.assertEqual(self.client.get(api).json()["assets"], [])
++        self.assertEqual(self.editor.data["teams"], self.fixture.baseline)
++
++    def test_exact_scenario_player_selection_never_writes_on_open(self):
++        path = plan.SCENARIO + "?offseason_player=c&offseason_partner=2&offseason_side=receive"
++        draft = self.client.get(path)
++        self.assertEqual(draft.status_code, 200)
++        self.assertIn("From Offseason Plan", draft.text)
++        self.assertIn("No plans saved yet", self.client.get(plan.SCENARIO).text)
++        fields = opportunities.Form(draft.text).fields
++        fields.update(op="create", goal="BALANCED", name="Target test")
++        created = self.client.post(plan.SCENARIO, data=fields, follow_redirects=False)
++        self.assertEqual(created.status_code, 303, created.text[-500:])
++        self.assertIn("offseason_player=c", created.headers["Location"])
++        open_ = self.client.get(created.headers["Location"])
++        self.assertIn('name="get" value="player:c" checked', open_.text)
++        self.assertNotIn("Move history", self.client.get(created.headers["Location"].split("&")[0]).text)
++        self.assertEqual(self.editor.data["teams"], self.fixture.baseline)
++
++    def test_mobile_plan_choices_and_explicit_protection_handoff(self):
++        from playwright.sync_api import sync_playwright
++        from tools.validation.browser_runtime import launch_chromium
++
++        helper, fixture = self.fixture.helper, self.fixture.f
++        with sync_playwright() as pw:
++            browser = launch_chromium(pw, headless=True)
++            try:
++                page, requests, _, _, errors = helper.page(browser, fixture, 320, 620)
++                page.goto(helper.origin + plan.PLAN)
++                page.get_by_role("heading", name="Offseason overview").wait_for()
++                section = page.locator("details[id^=offseason-players-]").filter(has=page.locator('details[id="player:a"]'))
++                section.locator(":scope > summary").press("Enter")
++                row = page.locator('details[id="player:a"]')
++                row.locator("summary").first.press("Enter")
++                self.assertTrue(row.evaluate("node => node.open"))
++                for w in (320, 390, 430, 1280):
++                    page.set_viewport_size({"width": w, "height": 720})
++                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), w)
++                with page.expect_response(lambda r: r.url.endswith("/front-offices/planning/preferences")) as saved:
++                    row.get_by_role("combobox", name="Planning choice").select_option("protect")
++                    row.get_by_role("button", name="Save choice").click()
++                self.assertIn(saved.value.status, (200, 303))
++                page.get_by_text("Planning choice saved.").wait_for()
++                self.assertTrue(page.locator('details[id="player:a"]').evaluate("node => node.open"))
++                before = len(requests)
++                page.get_by_role("link", name="Set up a trade search").click()
++                control = page.get_by_role("button", name="Load offseason protections for this search")
++                page.wait_for_function("""() => {
++                    const scope = document.querySelector('meta[name=dtos-navigation-scope]')?.content;
++                    return scope && sessionStorage.getItem('dtos-trade-workspace:' + scope)
++                        && !document.querySelector('#trade-offseason-protect')?.disabled;
++                }""")
++                self.assertFalse([r for r in requests[before:] if "/offseason-plan/protections" in r[1] or r[0] == "POST"])
++                before_import = helper.draft(page)
++                control.click()
++                page.get_by_role("button", name="Remove offseason protection", exact=False).first.wait_for()
++                self.assertEqual(before_import, helper.draft(page))
++                self.assertFalse([r for r in requests[before:] if r[0] == "POST"])
++                page.select_option("#trade-strategy", "REBUILD")
++                with page.expect_response(lambda r: r.url.endswith("/api/trades/generate") and r.request.method == "POST") as result:
++                    page.locator("#trade-find").click()
++                self.assertEqual(result.value.request.post_data_json["protected_assets"], ["a"])
++                self.assertEqual(result.value.status, 200)
++                page.locator("#dtos-back").click()
++                page.get_by_role("heading", name="Offseason overview").wait_for()
++                self.assertTrue(page.locator('details[id="player:a"]').evaluate("node => node.open"))
++                self.assertFalse(errors, errors)
++            finally:
++                browser.close()
+diff --git a/tools/validation/containers/worker.Dockerfile b/tools/validation/containers/worker.Dockerfile
+index d143b4e9..bdf88204 100644
+--- a/tools/validation/containers/worker.Dockerfile
++++ b/tools/validation/containers/worker.Dockerfile
+@@ -1,4 +1,5 @@
+-FROM python:3.12-slim
++ARG WORKER_BASE_IMAGE=python:3.12-slim
++FROM ${WORKER_BASE_IMAGE}
+ COPY requirements.txt requirements-validation.txt /tmp/
+ RUN --mount=type=secret,id=proxy_ca,target=/run/proxy-ca.pem \
+     if [ -f /run/proxy-ca.pem ]; then export PIP_CERT=/run/proxy-ca.pem; fi; \

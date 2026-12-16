@@ -1,0 +1,339 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_compatible_history_dated_market_and_no_trade_attribution (tests.test_offseason_plan.PlanEvidence.test_compatible_history_dated_market_and_no_trade_attribution) ... ok
+test_confirmed_capacity_resolution_and_historical_dismissal (tests.test_offseason_plan.PlanEvidence.test_confirmed_capacity_resolution_and_historical_dismissal) ... ok
+test_exact_draft_flexibility_changes_without_using_price_or_tier (tests.test_offseason_plan.PlanEvidence.test_exact_draft_flexibility_changes_without_using_price_or_tier) ... ok
+test_formats_zero_and_missing_prices_and_protection_leave_market_unchanged (tests.test_offseason_plan.PlanEvidence.test_formats_zero_and_missing_prices_and_protection_leave_market_unchanged) ... ok
+test_playoffs_draft_unconfirmed_and_future_trades (tests.test_offseason_plan.PlanEvidence.test_playoffs_draft_unconfirmed_and_future_trades) ... ok
+test_target_eligibility_exact_identity_transfer_and_ownership_conflict (tests.test_offseason_plan.PlanEvidence.test_target_eligibility_exact_identity_transfer_and_ownership_conflict) ... ok
+test_exact_scenario_player_selection_never_writes_on_open (tests.test_offseason_plan.PrivateOffseason.test_exact_scenario_player_selection_never_writes_on_open) ... {"timestamp":"2026-12-16T20:34:36.588309+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.599177+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.626414+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2919870464, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.779461+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?offseason_player=c&offseason_partner=2&offseason_side=receive \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.799427+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.812176+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.820904+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=5d6d54c81e3039d40dcf0b4e&kind=trade&offseason_player=c&offseason_side=receive&offseason_partner=2&other=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.829827+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=5d6d54c81e3039d40dcf0b4e \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_saved_choices_require_explicit_write_and_are_private (tests.test_offseason_plan.PrivateOffseason.test_saved_choices_require_explicit_write_and_are_private) ... {"timestamp":"2026-12-16T20:34:36.973167+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:36.980793+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.003704+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2919870464, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.201296+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.213659+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=1c4d33ca47e4b748217724a62151351bffb13951e5409d2f99f02d35db952d91 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.216578+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.222011+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.227154+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.231354+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=1c4d33ca47e4b748217724a62151351bffb13951e5409d2f99f02d35db952d91 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.235727+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.239094+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=1c4d33ca47e4b748217724a62151351bffb13951e5409d2f99f02d35db952d91 \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.242881+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=1c4d33ca47e4b748217724a62151351bffb13951e5409d2f99f02d35db952d91 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.248019+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/planning/preferences \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.252272+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/offseason-plan/protections?binding=1c4d33ca47e4b748217724a62151351bffb13951e5409d2f99f02d35db952d91 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_kicker_and_defense_coverage_does_not_require_points (tests.test_upcoming_byes.UpcomingByeTests.test_kicker_and_defense_coverage_does_not_require_points) ... ok
+test_no_rollover_forecast_outside_the_scheduled_league_season (tests.test_upcoming_byes.UpcomingByeTests.test_no_rollover_forecast_outside_the_scheduled_league_season) ... ok
+test_owner_phone_roster_to_prepared_bye_and_future_matchups (tests.test_upcoming_byes.UpcomingByeTests.test_owner_phone_roster_to_prepared_bye_and_future_matchups) ... {"timestamp":"2026-12-16T20:34:37.606643+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":8741294080,"limit_bytes":2147483648,"raw_headroom_bytes":-6593810432,"clean_inactive_file_bytes":144474112,"conditional_file_credit_bytes":72237056,"admission_headroom_bytes":-6521573376,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-16T20:34:37.609893+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:37.615156+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":8741535744,"limit_bytes":2147483648,"raw_headroom_bytes":-6594052096,"clean_inactive_file_bytes":144474112,"conditional_file_credit_bytes":72237056,"admission_headroom_bytes":-6521815040,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-16T20:34:37.615294+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":0.782,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-16T20:34:37.616878+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+ERROR
+test_superflex_fit_reports_the_complete_set_of_moves (tests.test_upcoming_byes.UpcomingByeTests.test_superflex_fit_reports_the_complete_set_of_moves) ... ok
+test_two_byes_compete_for_one_replacement (tests.test_upcoming_byes.UpcomingByeTests.test_two_byes_compete_for_one_replacement) ... ok
+test_archive_requires_predecessor_and_keeps_zero (tests.test_franchise_planning.PlanningTests.test_archive_requires_predecessor_and_keeps_zero) ... ok
+test_completion_corrections_gaps_best_ball_and_rollover (tests.test_franchise_planning.PlanningTests.test_completion_corrections_gaps_best_ball_and_rollover) ... ok
+test_confirmed_slot_and_same_evidence_as_watchlist (tests.test_franchise_planning.PlanningTests.test_confirmed_slot_and_same_evidence_as_watchlist) ... ok
+test_eligible_defence_kicker_and_superflex (tests.test_franchise_planning.PlanningTests.test_eligible_defence_kicker_and_superflex) ... ok
+test_hindsight_has_exact_eligible_snapshot_only (tests.test_franchise_planning.PlanningTests.test_hindsight_has_exact_eligible_snapshot_only) ... ok
+test_league_sizes_median_and_excluded_clocks (tests.test_franchise_planning.PlanningTests.test_league_sizes_median_and_excluded_clocks) ... ok
+test_observed_franchise_not_owner_and_package_boundaries (tests.test_franchise_planning.PlanningTests.test_observed_franchise_not_owner_and_package_boundaries) ... ok
+test_partial_live_completed_and_unknown_class (tests.test_franchise_planning.PlanningTests.test_partial_live_completed_and_unknown_class) ... ok
+test_signed_in_mobile_navigation_and_league_binding (tests.test_franchise_planning.PlanningTests.test_signed_in_mobile_navigation_and_league_binding) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-16T20:34:38.928502+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:38.937315+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:38.957222+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2917793792, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:39.150078+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:39.208727+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?league=elsewhere \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:39.218363+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?front_office=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:39.222657+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:39.226278+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:39.524686+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.066806+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.112585+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.308350+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.336061+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.571828+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.625505+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.799971+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:40.840135+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.016150+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.051892+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.185342+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.206421+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.243090+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.393641+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.439248+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.646966+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.690658+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.815484+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:41.853256+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.104954+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.501115+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.550617+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.667086+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.695713+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.883625+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:42.925060+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.081123+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.131222+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.325867+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.371801+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.544380+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.570654+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.618860+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.769269+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:43.809365+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.019288+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.059350+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.195844+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.243874+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.487997+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.898248+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:44.943403+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.092291+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.133651+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.333751+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.375053+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.529907+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.570812+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.753704+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.790694+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.922568+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.944914+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:45.992368+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.155564+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.195500+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.411089+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.456672+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.612035+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.659378+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:46.935375+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:47.306977+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:47.358121+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:47.536696+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:47.564142+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:47.798801+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:47.839847+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.013437+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.054314+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.239570+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.276518+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.417984+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.455927+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.524163+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.668900+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.715459+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.923920+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:48.968323+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.161865+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.210633+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.509142+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.516976+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.536278+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2908946432, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.878174+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.940423+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?league=elsewhere \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.950147+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?front_office=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.954035+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:49.957033+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.102120+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.464833+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.516139+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.667441+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.693429+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.880994+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:50.923865+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.063726+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.105217+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.266685+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.301686+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.419512+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.439990+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.483994+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.624998+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.672250+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.831695+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:51.872808+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.005821+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.038623+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.276958+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.738755+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.774758+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.899060+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:52.934602+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.117439+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.162029+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.312108+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.355131+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.515736+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.551834+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.667817+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.687358+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.723472+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.866039+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:53.901786+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:54.063076+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:54.110585+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:54.221384+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:54.260225+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:54.487500+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:54.942951+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.016741+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.202632+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.233210+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.415409+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.456928+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.599838+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.636623+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.800660+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.841949+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.949918+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:55.971052+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.007974+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.128064+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.166857+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.331448+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.371423+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.490571+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.530224+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:56.756954+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.223758+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=season \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.274587+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.422081+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.454419+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/teams/1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.645021+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.683738+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.839110+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:57.873492+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.031258+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.071788+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.187309+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.207514+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=window&horizon=next&league=league-1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.242881+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.373101+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=plan \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.411767+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.603793+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.646299+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.885844+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/planning?view=draft&league=league-1&position=&sort=personal \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:58.928039+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/franchise-planning.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_ten_team_exact_capital_and_ownership_changes (tests.test_franchise_planning.PlanningTests.test_ten_team_exact_capital_and_ownership_changes) ... ok
+test_calendar_and_closed_trade (tests.test_scenario_planner.PlanTests.test_calendar_and_closed_trade) ... ok
+test_capacity_swap_ir_add_drop_and_eligibility (tests.test_scenario_planner.PlanTests.test_capacity_swap_ir_add_drop_and_eligibility) ... ok
+test_connected_trade_both_sides_and_reacquisition (tests.test_scenario_planner.PlanTests.test_connected_trade_both_sides_and_reacquisition) ... ok
+test_current_and_historical_rank_wording (tests.test_scenario_planner.PlanTests.test_current_and_historical_rank_wording) ... ok
+test_exact_pick_intention_conversion_and_no_reuse (tests.test_scenario_planner.PlanTests.test_exact_pick_intention_conversion_and_no_reuse) ... ok
+test_independent_custom_zero_missing_and_no_projection (tests.test_scenario_planner.PlanTests.test_independent_custom_zero_missing_and_no_projection) ... ok
+test_manual_package_stays_limited (tests.test_scenario_planner.PlanTests.test_manual_package_stays_limited) ... ok
+test_percentages_use_endpoints_and_concentration_uses_shares (tests.test_scenario_planner.PlanTests.test_percentages_use_endpoints_and_concentration_uses_shares) ... ok
+test_prepared_projection_with_real_scoring (tests.test_scenario_planner.PlanTests.test_prepared_projection_with_real_scoring) ... ok
+test_removed_or_changed_dependency_and_double_spend (tests.test_scenario_planner.PlanTests.test_removed_or_changed_dependency_and_double_spend) ... ok
+test_reused_optimizer_flex_and_superflex (tests.test_scenario_planner.PlanTests.test_reused_optimizer_flex_and_superflex) ... ok
+test_planner_phone_http_import_trade_back_and_compare (tests.test_scenario_planner.PrivatePlans.test_planner_phone_http_import_trade_back_and_compare) ... {"timestamp":"2026-12-16T20:34:59.760446+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:59.767804+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:34:59.788250+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2919550976, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-16T20:35:00.700225+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.758433+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.759649+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.765625+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.776379+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.779149+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.785516+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:00.976969+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":9031405568,"limit_bytes":2147483648,"raw_headroom_bytes":-6883921920,"clean_inactive_file_bytes":144527360,"conditional_file_credit_bytes":72263680,"admission_headroom_bytes":-6811658240,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-16T20:35:00.984306+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:01.874133+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":9103020032,"limit_bytes":2147483648,"raw_headroom_bytes":-6955536384,"clean_inactive_file_bytes":144527360,"conditional_file_credit_bytes":72263680,"admission_headroom_bytes":-6883272704,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-16T20:35:01.874418+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":2.399,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-16T20:35:01.883886+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+FAIL
+test_private_save_update_undo_sign_in_conflicts_and_delete (tests.test_scenario_planner.PrivatePlans.test_private_save_update_undo_sign_in_conflicts_and_delete) ... {"timestamp":"2026-12-16T20:35:02.626368+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:02.642774+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:02.665610+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 2919550976, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:02.944634+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:02.958146+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:02.967309+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462&kind=trade&other=2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:02.972504+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.001663+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.007683+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.017282+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.025548+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.029923+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.034956+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.048933+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.071299+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.085222+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.095433+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.107981+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.116681+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.120596+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.129680+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.143028+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/scenarios \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.150912+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-16T20:35:03.155284+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/scenarios?sid=ba8e5aaf91834cdf09db9462 \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+ok
+test_active_elite_starters_and_deep_roster_are_distinct (tests.test_active_roster_grading.ActiveRosterGradingTests.test_active_elite_starters_and_deep_roster_are_distinct) ... ok
+test_active_missing_and_partial_evidence_do_not_become_negative (tests.test_active_roster_grading.ActiveRosterGradingTests.test_active_missing_and_partial_evidence_do_not_become_negative) ... ok
+test_active_price_and_lineup_can_disagree_without_generic_grade (tests.test_active_roster_grading.ActiveRosterGradingTests.test_active_price_and_lineup_can_disagree_without_generic_grade) ... ok
+test_active_strong_current_lineup_and_older_profile_remain_distinct (tests.test_active_roster_grading.ActiveRosterGradingTests.test_active_strong_current_lineup_and_older_profile_remain_distinct) ... ok
+test_active_switch_generation_and_replay (tests.test_active_roster_grading.ActiveRosterGradingTests.test_active_switch_generation_and_replay) ... ok
+test_dossier_rejects_unscoped_production_and_stale_brain_rank (tests.test_active_roster_grading.ActiveRosterGradingTests.test_dossier_rejects_unscoped_production_and_stale_brain_rank) ... ok
+test_dossier_renders_unavailable_from_actual_report_path (tests.test_active_roster_grading.ActiveRosterGradingTests.test_dossier_renders_unavailable_from_actual_report_path) ... ok
+test_future_capital_missing_quotes_are_not_legacy_scores (tests.test_active_roster_grading.ActiveRosterGradingTests.test_future_capital_missing_quotes_are_not_legacy_scores) ... ok
+test_old_generation_card_is_rejected_and_crawl_cache_tracks_generation (tests.test_active_roster_grading.ActiveRosterGradingTests.test_old_generation_card_is_rejected_and_crawl_cache_tracks_generation) ... ok
+test_player_adapter_cannot_reintroduce_a_scalar_into_published_cards (tests.test_active_roster_grading.ActiveRosterGradingTests.test_player_adapter_cannot_reintroduce_a_scalar_into_published_cards) ... ok
+test_real_league_switch_does_not_reuse_same_roster_or_player_ids (tests.test_active_roster_grading.ActiveRosterGradingTests.test_real_league_switch_does_not_reuse_same_roster_or_player_ids) ... ok
+test_team_hq_has_one_overall_conclusion_not_legacy_a_vs_f (tests.test_active_roster_grading.ActiveRosterGradingTests.test_team_hq_has_one_overall_conclusion_not_legacy_a_vs_f) ... ok
+test_team_hq_secondary_grades_are_canonical_not_parallel (tests.test_active_roster_grading.ActiveRosterGradingTests.test_team_hq_secondary_grades_are_canonical_not_parallel) ... ok
+test_equal_reserve_counts_different_quality_and_identical_starters (tests.test_my_team_outlook.MyTeamOutlookTests.test_equal_reserve_counts_different_quality_and_identical_starters) ... ok
+test_exact_acquired_future_firsts_and_ownership_remain_inventory (tests.test_my_team_outlook.MyTeamOutlookTests.test_exact_acquired_future_firsts_and_ownership_remain_inventory) ... ok
+test_foreign_capital_and_missing_age_are_not_future_certainty (tests.test_my_team_outlook.MyTeamOutlookTests.test_foreign_capital_and_missing_age_are_not_future_certainty) ... ok
+test_foreign_league_or_generation_cannot_leak_into_summary (tests.test_my_team_outlook.MyTeamOutlookTests.test_foreign_league_or_generation_cannot_leak_into_summary) ... ok
+test_formatter_is_pure_and_never_runs_expensive_services (tests.test_my_team_outlook.MyTeamOutlookTests.test_formatter_is_pure_and_never_runs_expensive_services) ... ok
+test_middle_team_no_automatic_direction_and_neutral_evidence_unchanged (tests.test_my_team_outlook.MyTeamOutlookTests.test_middle_team_no_automatic_direction_and_neutral_evidence_unchanged) ... ok
+test_missing_production_is_not_zero_or_proven_poor_depth (tests.test_my_team_outlook.MyTeamOutlookTests.test_missing_production_is_not_zero_or_proven_poor_depth) ... ok
+test_stale_retained_diagnostics_are_visibly_provisional (tests.test_my_team_outlook.MyTeamOutlookTests.test_stale_retained_diagnostics_are_visibly_provisional) ... ok
+test_supported_ages_missing_and_conflicting_evidence (tests.test_my_team_outlook.MyTeamOutlookTests.test_supported_ages_missing_and_conflicting_evidence) ... ok
+test_three_superflex_quarterbacks_retain_valuable_qb3_cover (tests.test_my_team_outlook.MyTeamOutlookTests.test_three_superflex_quarterbacks_retain_valuable_qb3_cover) ... ok
+test_wrong_week_and_missing_projection_identity_withhold_current_comparison (tests.test_my_team_outlook.MyTeamOutlookTests.test_wrong_week_and_missing_projection_identity_withhold_current_comparison) ... ok
+
+======================================================================
+ERROR: test_owner_phone_roster_to_prepared_bye_and_future_matchups (tests.test_upcoming_byes.UpcomingByeTests.test_owner_phone_roster_to_prepared_bye_and_future_matchups)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_upcoming_byes.py", line 61, in test_owner_phone_roster_to_prepared_bye_and_future_matchups
+    fixture, data, service, now = authenticated_prepared(
+                                  ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/dtos/tests/lineup_review_fixture.py", line 232, in authenticated_prepared
+    f.setUp()
+  File "/workspace/dtos/tests/test_roster_diagnostic_http.py", line 16, in setUp
+    self.f.setUp()
+  File "/workspace/dtos/tests/test_home_opportunity_integrity.py", line 81, in setUp
+    self.assertEqual(self.row["evaluation"]["recommendation"], "WORTH PURSUING")
+                     ~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'evaluation'
+
+======================================================================
+FAIL: test_planner_phone_http_import_trade_back_and_compare (tests.test_scenario_planner.PrivatePlans.test_planner_phone_http_import_trade_back_and_compare)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_scenario_planner.py", line 366, in test_planner_phone_http_import_trade_back_and_compare
+    trade_browser.OfferComparisonBrowserTests.evaluate(
+  File "/workspace/dtos/tests/test_offer_comparison_browser.py", line 68, in evaluate
+    self.assertIn('evaluation', body, body)
+AssertionError: 'evaluation' not found in {'detail': {'code': 'trade_capacity_deferred', 'message': 'Trade work is temporarily paused because safe capacity could not be established. Wait briefly, then retry explicitly; your offer and prepared evidence are unchanged.', 'retry': 'explicit'}} : {'detail': {'code': 'trade_capacity_deferred', 'message': 'Trade work is temporarily paused because safe capacity could not be established. Wait briefly, then retry explicitly; your offer and prepared evidence are unchanged.', 'retry': 'explicit'}}
+
+----------------------------------------------------------------------
+Ran 60 tests in 29.324s
+
+FAILED (failures=1, errors=1)
