@@ -121,6 +121,14 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
                 name=canonical_team_name(rows[0]),
                 window=planning_window(league, data.get("week")),
             )
+            from services.offseason_plan import scenario_focus
+
+            handoff = fields if op == "create" else query if not op else {}
+            if handoff.get("offseason_player") or handoff.get("offseason_pick"):
+                ctx["offseason_focus"] = scenario_focus(data, rid, handoff)
+                ctx["offseason_unconfirmed"] = not ctx["offseason_focus"]
+            if not op and query.get("offseason_goal") in ui.GOALS:
+                ctx["goal"] = query["offseason_goal"]
 
             def view(body):
                 result = page("Scenario Planner", ui.shell(ctx, body))
@@ -156,8 +164,13 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
                     stamp=now(),
                     operation=operation,
                 )
+                destination = {}
+                if op == "create" and (selected := ctx.get("offseason_focus")):
+                    destination = dict(kind=selected["kind"], **selected["query"])
+                    if selected.get("other"):
+                        destination["other"] = selected["other"]
                 return RedirectResponse(
-                    ui.address(sid=key) if key else ui.PATH,
+                    ui.address(sid=key, **destination) if key else ui.PATH,
                     303,
                     headers={"Cache-Control": "private, no-store"},
                 )

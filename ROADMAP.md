@@ -1,3 +1,9 @@
+## v1.22.128 / build 2343 — Offseason GM
+
+- Open Offseason Plan for your first priority, roster decisions, possible acquisition targets, exact draft picks and progress.
+- Protect players or picks in the plan, then choose whether to load those protections into an editable Trade search.
+- Preview a player or pick in Scenario Planner. Compare lineup coverage and draft flexibility before acting, including after the trade deadline.
+
 ## v1.22.125 / build 2340 — Personalized Trade Context
 
 - See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.

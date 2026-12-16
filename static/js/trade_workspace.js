@@ -290,6 +290,48 @@
     return retainedDraft();
   }
   function syncLocks() { if (el('shop-protected')) for (const option of el('shop-protected').options) option.selected = session.protectedAssets.includes(option.value); }
+  const offseasonProtections = new Set();
+  function loadOffseasonControl() {
+    const control = el('trade-offseason-protect');
+    if (!control) return;
+    const status = el('trade-offseason-status'), list = el('trade-offseason-list');
+    control.disabled = false;
+    control.onclick = async () => {
+      if (busy) return;
+      control.disabled = true;
+      const binding = workspace.workspace_context.binding;
+      try {
+        const response = await fetch('/api/offseason-plan/protections?' + new URLSearchParams({binding}),
+          {credentials: 'same-origin', cache: 'no-store'});
+        if (!response.ok) throw Error('Plan unavailable');
+        const loaded = await response.json();
+        if (loaded.binding !== binding || workspace.workspace_context.binding !== binding) throw Error('League changed');
+        const owned = new Set((team(active)?.assets || []).map(a => a.asset_id));
+        offseasonProtections.clear();
+        for (const id of loaded.assets) if (owned.has(id)) offseasonProtections.add(id);
+        const paintChoices = () => {
+          list.replaceChildren();
+          list.hidden = !offseasonProtections.size;
+          status.textContent = offseasonProtections.size
+            ? 'These assets stay out of generated packages. You can edit the list before searching.'
+            : 'No offseason protections are applied.';
+          for (const row of protectionFacts([...offseasonProtections])) {
+            const item = node('li', row.label + ' '), remove = node('button', 'Remove');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', 'Remove offseason protection for ' + row.label);
+            remove.onclick = () => {
+              if (busy) return;
+              offseasonProtections.delete(row.id); paintChoices(); control.focus();
+            };
+            item.append(remove); list.append(item);
+          }
+        };
+        paintChoices();
+      } catch {
+        status.textContent = 'Could not load protections. Reopen your plan to check your league and saved choices.';
+      } finally { control.disabled = false; }
+    };
+  }
   function addLock(kind, id) { if (!session[kind].includes(id)) session[kind].push(id); syncLocks(); persist(); }
   function protectionFacts(ids) {
     return ids.map(id => {
@@ -2591,6 +2633,14 @@
       protected_assets: [...session.recommendationProtectedAssets],
       recommendation_filter: el('recommendation-filter').value, recommendation_position: el('recommendation-position').value || null,
       excluded_recommendation_families: [...excludedFamilies]};
+    if (path === 'generate' && offseasonProtections.size) {
+      const target = extra.asset_id || payload().asset_id;
+      if (flow === 'shop' && offseasonProtections.has(target)) {
+        operationStatus('Remove this player from the search protections before shopping them.', 'error');
+        return focusResult();
+      }
+      extra = {...extra, protected_assets: [...new Set([...(extra.protected_assets || session.protectedAssets), ...offseasonProtections])]};
+    }
     // A display control over the established exact exclusion contract, not a
     // new search policy or persistent intent. Manual evaluation is unaffected.
     const temporaryPickExclusions = new Set();
@@ -2656,7 +2706,8 @@
       // Recommended search protections belong to that search's retained
       // settings, not to the independent Evaluate/Shop adjustment locks.
       if (!(path === 'generate' && flow === 'recommended'))
-        for (const id of body.constraints?.protected_assets || []) addLock('protectedAssets', id);
+        for (const id of body.constraints?.protected_assets || [])
+          if (path !== 'generate' || !offseasonProtections.has(id)) addLock('protectedAssets', id);
       for (const id of body.constraints?.excluded_assets || []) if (!temporaryPickExclusions.has(id)) addLock('excludedAssets', id);
       if (path === 'assist') {
         const lostTarget = body.results?.some(row => selected.received.some(id => !row.proposal.assets_received.includes(id)));
@@ -2965,6 +3016,7 @@
       picker.onchange = () => chooseTarget(picker.value);
     }
     pickerOptions(el('trade-constraint-asset'), team(active)?.assets || []);
+    loadOffseasonControl();
     if (flow === 'recommended') {
       el('recommendation-protection-asset').onchange = () => { el('recommendation-protection-add').disabled = busy || !el('recommendation-protection-asset').value; };
       el('recommendation-protection-add').onclick = () => {

@@ -962,148 +962,17 @@ def capital_plan(ctx):
     )
 
 
-def plan(ctx, own, picks, portfolio, room):
-    needs = own["needs"]
-    depth = own["depth"]
-    surplus = own["surplus"]
-    priorities = []
-    if needs:
-        priorities.append(
-            f"Compare starters at {positions(needs)}. The projected lineup can improve there under your league rules."
-        )
-    if depth:
-        priorities.append(
-            f"Check backup options at {positions(depth)} before moving anyone. An absence could reduce scoring or leave a slot open."
-        )
-    if surplus:
-        priorities.append(
-            f"Price alternatives at {positions(surplus)} before spending there. Existing depth may help another team."
-        )
-    if not priorities:
-        priorities.append(
-            "No specific upgrade is confirmed. Review the starter and backup projections before committing future picks."
-        )
-    for p in dict.fromkeys(needs + depth):
-        ages = [
-            a["age"]
-            for a in portfolio["assets"]
-            if a["role"] == "Starter" and a["pos"] == p and type(a.get("age")) is int
-        ]
-        if ages:
-            priorities.append(
-                f"{e(p)} starters with recorded ages · {positions(ages)}. Check succession alongside depth. Age alone does not decide whom to trade."
-            )
-            break
-    text = (
-        direction(ctx, own)
-        + f"<p>Week {n(own['week'], 'not confirmed')} · {e(window_title(own))}. Check temporary byes and injuries before treating a weekly gap as permanent.</p>"
-    )
-    firsts = [p for p in picks if p["owned"] and p["key"][1] == 1]
-    if firsts and len(firsts) == 1:
-        priorities.append(
-            f"Keep the {firsts[0]['key'][0]} first in view. Spending it would leave no other first in the recorded portfolio."
-        )
-    elif picks and not firsts and (needs or depth):
-        priorities.append(
-            "No first-round pick appears among your recorded holdings. Consider asking for draft capital when discussing surplus depth."
-        )
-    later = (
-        slot_priority(ctx)
-        + "<ol>"
-        + "".join(f"<li>{step}</li>" for step in priorities)
-        + "</ol>"
-    )
-    for role, action in [
-        ("Starter", "Price the cost of replacing"),
-        ("Monitor", "Compare the cost of adding"),
-        ("Consider moving", "Compare returns for"),
-    ]:
-        asset = next(
-            (
-                a
-                for a in portfolio["assets"]
-                if a["role"] == role and a["value"] is not None
-            ),
-            None,
-        )
-        if asset:
-            later += f"<p>{action} {player_link(asset['pid'], asset['name'])} · {e(asset['pos'])} · {n(asset['value'])} Neutral Market points.</p>"
-    long_term = capital_plan(ctx)
-    if own["depth"]:
-        long_term += (
-            "<p>Before committing future picks, price a replacement at "
-            + positions(own["depth"][:2])
-            + " and check how an absence changes your starters.</p>"
-        )
+def plan(data, ctx, own, picks, portfolio, room, personal, choices, controls, query):
+    from components.offseason_plan import render_offseason
+    from services.offseason_plan import build
+
+    model = build(data, ctx, own, picks, portfolio, room, personal, choices)
+    evidence = slot_priority(ctx) + capital_plan(ctx)
     if portfolio["concentration"] is not None:
-        long_term += f"<p>Three players hold {portfolio['concentration']}% of the measured Market value. Check which backups could cover a starter before moving depth.</p>"
-    if ctx["closed"]:
-        text += "<p>" + e(ctx["closed"]) + " Use the Calculator to plan ahead.</p>"
-    text += link(f"/teams/{ctx['rid']}#team-lineup", "Review the lineup")
-    text += link(route("window", league=ctx["league"].get("league_id")), "See your three-season outlook")
-    choices = ""
-    for role, title, note in [
-        (
-            "Starter",
-            "Build around your starters",
-            "Highest-priced projected starters first. Check the cost of replacing their points.",
-        ),
-        (
-            "Consider moving",
-            "Explore a return",
-            "Potential spare depth outside the best lineup. Recheck the loss before moving a player.",
-        ),
-        (
-            "Monitor",
-            "Players to monitor",
-            "Other teams have depth where you may need help. No deal has been evaluated.",
-        ),
-        (
-            "Depth",
-            "Other roster options",
-            "A reserve can still protect a starting slot.",
-        ),
-    ]:
-        rows = [r for r in portfolio["assets"] if r["role"] == role]
-        if rows:
-            choices += details(
-                title, f"<p>{note}</p>" + "".join(asset_row(r) for r in rows[:8])
-            )
-    options = card(
-        "Player decisions", choices + link("/market", "Review Market prices")
-    )
-    rid = ctx["rid"]
-    trade = (
-        f"<p>{e(ctx['closed'])} Plan hypothetical moves only.</p>"
-        if ctx["closed"]
-        else "<p>Review the goal and trade window before generating offers.</p>"
-        + link(f"/trades/recommended?front_office={rid}", "Recommended Trades")
-    )
-    trade += link(f"/trades/calculator?front_office={rid}", "Open Calculator") + link(
-        "/front-offices#potential-partners", "Explore partners"
-    )
-    return (
-        card(phase(ctx, room), text)
-        + card("After the season", later)
-        + grid(
-            [
-                card(
-                    "Before the rookie draft",
-                    (
-                        "<p>Compare prospects at "
-                        + positions(list(dict.fromkeys(needs + depth)))
-                        + " with veteran options.</p>"
-                        if needs or depth
-                        else "<p>Compare the picks you still hold with the cost of a proven starter.</p>"
-                    )
-                    + link(route("draft"), "Open Draft War Room"),
-                ),
-                card("Longer-term flexibility", long_term),
-            ]
-        )
-        + grid([options, card("Test a package", trade)])
-        + capital_cards(picks, needs + depth, True)
-    )
+        evidence += f"<p>Three players hold {portfolio['concentration']}% of the measured Market value. Check how backups cover those slots.</p>"
+    evidence = details("Scoring, price and draft comparisons", evidence
+                       + capital_cards(picks, own["needs"] + own["depth"], True))
+    return render_offseason(ctx, own, model, controls, query, evidence)
 
 
 def draft(ctx, own, picks, portfolio, room, query, data):
@@ -1352,7 +1221,7 @@ def partner_history(view, rid):
     )
 
 
-def render(data, rid, goal, personal, query):
+def render(data, rid, goal, personal, query, *, choices=None, controls=None):
     from components.decision_history import decision_link
 
     key = query.get("view", "plan")
@@ -1373,7 +1242,7 @@ def render(data, rid, goal, personal, query):
             body = (
                 draft(ctx, own, picks, portfolio, room, query, data)
                 if key == "draft"
-                else plan(ctx, own, picks, portfolio, room)
+                else plan(data, ctx, own, picks, portfolio, room, personal, choices or {}, controls, query)
             )
     history = ""
     if key in {"season", "draft"}:

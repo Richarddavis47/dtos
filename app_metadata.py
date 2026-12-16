@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 APPLICATION_NAME = "DTOS"
-VERSION = "1.22.127"
-PRODUCT_VERSION = "1.22.127"
-BUILD_NUMBER = 2342
-RELEASE_CODENAME = "Franchise Outlook"
+VERSION = "1.22.128"
+PRODUCT_VERSION = "1.22.128"
+BUILD_NUMBER = 2343
+RELEASE_CODENAME = "Offseason GM"
 APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parent

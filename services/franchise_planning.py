@@ -371,11 +371,11 @@ def portfolio(data, ctx, personal):
         if not team:
             continue
         spare = {
-            str(r["player_id"])
+            str(r["player_id"]): r.get("recipient_opportunities") or []
             for pos in team["surplus"]
             for r in team["positions"][pos]["surplus_assets"]
         }
-        for p in (t.get("players") or [])[:80]:
+        for p in (t.get("players") or [])[:96]:
             pid = str(p["id"])
             pos = p.get("position")
             flags = (personal or {}).get("preferences", {}).get("player:" + pid, {})
@@ -398,6 +398,7 @@ def portfolio(data, ctx, personal):
                     role=role,
                     owner=t.get("team_name"),
                     age=p.get("age"),
+                    recipient_opportunities=spare.get(pid, []),
                 )
     facts = cached_market_facts(data.get("market_data") or {}, candidates.keys())
     from services.matchup_season import source_player_actual

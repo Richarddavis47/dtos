@@ -4,10 +4,11 @@ from __future__ import annotations
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Awaitable, Callable
+from urllib.parse import parse_qsl, quote, urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from components.front_office_planning import VIEWS, navigation, render
 from components.front_office_intelligence import front_office_center
@@ -15,6 +16,27 @@ from components.decision_history import decision_link
 from services.front_office_intelligence import build_front_office_center
 from src.core.intelligence.serialization import recommendation_contract
 from src.core.request_execution import run_manager_read
+from src.platform.account_context import current_account
+
+
+def active_plan(data, account):
+    membership = account.membership if account else None
+    league = data.get("league") or {}
+    season = str(league.get("season") or "")
+    if not membership or not membership.roster_id:
+        raise HTTPException(403, "Choose a connected league to open the offseason plan.")
+    rid = membership.roster_id
+    teams = [team for team in data.get("teams") or () if team.get("roster_id") == rid]
+    if (str(league.get("league_id")) != membership.league_id or len(season) != 4
+            or not season.isascii() or not season.isdecimal()
+            or len(teams) != 1):
+        raise HTTPException(409, "Open My Team for your active league and reopen the plan.")
+    team = teams[0]
+    if team.get("owner_id") and "co_owners" in team:
+        owners = {str(team["owner_id"]), *map(str, team.get("co_owners") or ())}
+        if str(membership.sleeper_user_id) not in owners:
+            raise HTTPException(409, "Sleeper shows a different manager for this franchise. Reopen your league connection.")
+    return rid, int(season)
 
 
 def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
@@ -103,7 +125,6 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
     async def planning(request: Request) -> HTMLResponse:
         from services.strategy_session import COOKIE, selected_strategy
         from src.core.accounts.personal_store import load_personal
-        from src.platform.account_context import current_account
 
         query = dict(request.query_params)
         key = query.get("view", "plan")
@@ -124,11 +145,115 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
             if key in ("value", "dynasty"):
                 from components.franchise_value import render_value
                 return render_value(data, rid, query, personal, market_reader)
-            return render(data, rid, selected_strategy(request.cookies.get(COOKIE), lid, rid), personal, query)
+            choices = controls = None
+            if store and key == "plan":
+                from routes.trade_shortlist import _binding
+                from src.core.accounts import offseason
+
+                _, year = active_plan(data, account)
+                if account.csrf_token:
+                    try:
+                        revision, choices = offseason.read(store(), account, year)
+                    except PermissionError as exc:
+                        raise HTTPException(409, "The active franchise changed. Reopen the plan.") from exc
+                    controls = dict(csrf_token=account.csrf_token, binding=_binding(account), season=year, revision=revision)
+            return render(data, rid, selected_strategy(request.cookies.get(COOKIE), lid, rid), personal, query,
+                          choices=choices, controls=controls)
 
         response = page(VIEWS.get(key, "Dynasty Value"), await run_manager_read(build))
         response.headers["Cache-Control"] = "private, no-store"
         return response
+
+    if store:
+        @router.post("/front-offices/planning/preferences")
+        async def offseason_preference(request: Request):
+            from services import franchise_planning as planning, offseason_plan
+            from services.strategy_session import COOKIE, selected_strategy
+            from routes.trade_shortlist import _binding
+            from src.core.accounts import offseason
+            from src.core.accounts.personal_store import load_personal
+
+            if not request.headers.get("content-type", "").startswith("application/x-www-form-urlencoded"):
+                raise HTTPException(415, "Use the offseason plan to update a choice.")
+            raw = bytearray()
+            async for chunk in request.stream():
+                if len(raw) + len(chunk) > 4096:
+                    raise HTTPException(413, "This planning choice is too large.")
+                raw.extend(chunk)
+            try:
+                parsed = parse_qsl(raw.decode(), keep_blank_values=True, max_num_fields=8)
+                fields = dict(parsed)
+                key, state, revision = fields["choice"], fields["state"], int(fields["revision"])
+                if len(parsed) != len(fields) or not 1 <= len(key) <= 64 or not 0 <= revision < 2**53:
+                    raise ValueError
+            except (ValueError, KeyError) as exc:
+                raise HTTPException(400, "Choose a planning action from the list.") from exc
+            account = current_account()
+
+            def change():
+                data = require_data()
+                rid, year = active_plan(data, account)
+                if fields.get("binding") != _binding(account) or fields.get("season") != str(year):
+                    raise offseason.StalePlan("The active league or season changed. Reopen the plan.")
+                db = store()
+                picks = planning.capital(data, rid)
+                _, choices = offseason.read(db, account, year)
+                condition = ""
+                if key.startswith("task:") and not (key in choices and state == "restore"):
+                    ctx = planning.league_context(data, rid)
+                    ctx["goal"] = selected_strategy(request.cookies.get(COOKIE), account.membership.league_id, rid)
+                    own = planning.current_strength(data, ctx)
+                    personal = load_personal(db, account.account_id, account.membership.league_id, rid)
+                    draft = planning.draft_room(data, personal)
+                    assets = offseason_plan.control_assets(data, rid, picks)
+                    cap = offseason_plan.capacity(data, ctx, draft, assets)
+                    structure = offseason_plan.structure_for_plan(data, ctx, own, assets)
+                    tasks, _ = offseason_plan.priorities(ctx, own, structure, cap, offseason_plan.phase(data, ctx, draft))
+                    row = next((t for t in tasks if t["key"] == key), None)
+                    if not row or row["condition"] != fields.get("condition"):
+                        raise offseason.StalePlan("That priority changed. Reopen the plan to review it.")
+                    condition = row["condition"]
+                elif not key.startswith("task:") and not (key in choices and state == "restore"):
+                    if key not in offseason_plan.control_assets(data, rid, picks):
+                        raise offseason.StalePlan("Your team no longer holds that exact asset. Reopen the plan.")
+                offseason.change(db, account, year, revision, key, state, condition=condition)
+
+            try:
+                await run_manager_read(change)
+            except offseason.StalePlan as exc:
+                raise HTTPException(409, str(exc)) from exc
+            except PermissionError as exc:
+                raise HTTPException(403, "Sign in again to update this plan.") from exc
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            return RedirectResponse("/front-offices/planning?" + urlencode(dict(view="plan", saved="yes", choice=key))
+                                    + "#" + quote(key, safe=":"), status_code=303,
+                                    headers={"Cache-Control": "private, no-store"})
+
+        @router.get("/api/offseason-plan/protections")
+        async def offseason_protections(binding: str = Query(max_length=128)):
+            from routes.trade_shortlist import _binding
+            from services.franchise_planning import capital
+            from services.offseason_plan import control_assets, trade_key
+            from src.core.accounts import offseason
+
+            account = current_account()
+
+            def protections():
+                data = require_data()
+                rid, year = active_plan(data, account)
+                if binding != _binding(account):
+                    raise HTTPException(409, "Your league changed. Open a new trade search.")
+                _, choices = offseason.read(store(), account, year)
+                assets = control_assets(data, rid, capital(data, rid))
+                return sorted(trade_key(key) for key, choice in choices.items()
+                              if key in assets and choice["state"] == "protect")
+
+            try:
+                result = await run_manager_read(protections)
+            except PermissionError as exc:
+                raise HTTPException(403, "Sign in again to use your plan protections.") from exc
+            return JSONResponse({"assets": result, "binding": binding}, headers={"Cache-Control": "private, no-store"})
 
     @router.get("/api/front-offices", response_class=JSONResponse)
     async def front_offices_api(request: Request, front_office: int | None = None) -> JSONResponse:

@@ -83,6 +83,12 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
         strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')
     intent_controls = f'<div id="trade-intent-controls" class="tw-intent-controls">{strategy_controls}{target_control}</div>{partner_scope}'
     primary = discovery
+    offseason_search = (
+        '<section class="tw-search-protections" aria-label="Offseason Plan protections">'
+        '<button id="trade-offseason-protect" type="button" disabled>Load offseason protections for this search</button>'
+        '<p id="trade-offseason-status" role="status"></p><ul id="trade-offseason-list" hidden></ul></section>'
+        if is_discovery and view.get("offseason_search") else ""
+    )
     next_ideas = '<button id="recommendation-refresh" type="button" disabled hidden aria-describedby="recommendation-status">Show Next 5</button>' if workflow == 'recommended' else ''
     tray = '<div id="trade-tray" class="tw-tray" hidden><span id="trade-tray-text"></span><button id="trade-tray-view" type="button">View Trade</button></div>'
     adjustments = "".join(
@@ -104,6 +110,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 {"" if is_discovery else intent_controls}
 {position_controls}
 {optional_search}
+{offseason_search}
 <section id="trade-target" class="tw-target" hidden aria-label="Selected trade target"></section>
 {f'<section aria-label="Search goal and target">{intent_controls}<div class="tw-primary-actions">{primary}{next_ideas}</div></section>' if is_discovery else ''}
 <p id="recommendation-status" class="ds-inline-feedback" role="status" aria-live="off" aria-atomic="true">Preparing current league assets…</p>
