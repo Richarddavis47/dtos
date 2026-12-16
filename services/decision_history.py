@@ -206,6 +206,37 @@ def coaching_finding(sample):
             "action": "Review which additions became starters before using waiver budget on similar roster needs."}
 
 
+def lineup_decision(data, rid, seasons, week):
+    """Select only a completed week in the chosen source season."""
+    from services.season_performance import season_performance
+    from services.season_review import archived_review, archives, review
+
+    if len(seasons) != 1:
+        return [], None, None
+    season = seasons[0]
+    current = data["league"]["season"]
+    prior = None
+    if str(season) == str(current):
+        facts = season_performance(data, rid)
+        weeks = {row["week"]: False for row in facts["weeks"]}
+        weeks.update({number: True for number, _ in facts.get("postseason", ())})
+    elif season in archives(data):
+        prior = archived_review(data, rid, season)
+        weeks = {row["week"]: False for row in prior["weeks"]}
+    else:
+        return [], None, None
+    options = sorted(weeks.items(), reverse=True)
+    selected = week if week in weeks else options[0][0] if week is None and options else None
+    if selected is None:
+        return options, None, None
+    if prior is not None:
+        result = {"weekly": [row for row in prior["weeks"] if row["week"] == selected],
+                  "opportunities": [row for row in prior["alternatives"] if row["week"] == selected]}
+    else:
+        result = review(data, rid, only_week=selected)
+    return options, selected, result
+
+
 def decision_history(graph, data, rid, *, seasons, kind, asset, page, week=None):
     league = data["league"]
     year = int(league["season"])
@@ -215,7 +246,7 @@ def decision_history(graph, data, rid, *, seasons, kind, asset, page, week=None)
                              decision_filter={"seasons": selected, "kind": kind, "asset": asset})
     # Analyze explicit destination results, not the entire retained league.
     # Only the selected recent seasons are borrowed one at a time.
-    review_years = set(selected)
+    review_years = set() if kind == "lineup" else set(selected)
     insights, samples = [], []
     current_ids = {"DTOS-P-" + event["selection_player_id"]
                    for event in view["events"] if event.get("selection_player_id")}
@@ -267,18 +298,7 @@ def decision_history(graph, data, rid, *, seasons, kind, asset, page, week=None)
                            if t["roster_id"] == rid), None) or "Selected franchise",
                 insights=insights, samples=samples, week=week)
     if kind == "lineup":
-        view.update(events=[], total=0, page=1, pages=1)
-        from services.season_review import archived_review, archives, review
-
-        result = None
-        if week and len(selected) == 1:
-            if selected[0] == year:
-                result = review(data, rid, only_week=week)
-            elif selected[0] in archives(data):
-                previous = archived_review(data, rid, selected[0])
-                result = {"weekly": [row for row in previous["weeks"] if row["week"] == week],
-                          "opportunities": [row for row in previous["alternatives"] if row["week"] == week],
-                          "automatic": False}
-        view["lineup"] = result
+        weeks, selected_week, result = lineup_decision(data, rid, selected, week)
+        view.update(events=[], total=0, page=1, pages=1, lineup=result, lineup_weeks=weeks, week=selected_week)
     view["stable_source"] &= generation == graph.store.dataset_version(graph.league_id)
     return view

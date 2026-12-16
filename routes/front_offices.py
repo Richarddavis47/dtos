@@ -92,6 +92,7 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
             model = historical_graph(canonical_history_store, lid, data)
             view = decision_history(model, data, rid, seasons=selected, kind=kind, asset=asset,
                                     page=page_number, week=week)
+            view["own_team"] = rid == membership.roster_id
             return render_decisions(view)
 
         response = page("Decision History", await run_manager_read(build))

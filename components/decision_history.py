@@ -181,23 +181,34 @@ def _trade_counts(trades):
 def _coaching(view):
     summary = view.get("lineup")
     season = view["selected"][0]
-    link = '/front-offices/planning?' + urlencode({"view": "coaching", "week": view.get("week") or ""})
+    if len(view["selected"]) != 1:
+        return "<p>Choose a single season to review a specific lineup.</p>"
+    if view.get("own_team") and season == view["current_season"] and view.get("week"):
+        link = '/front-offices/planning?' + urlencode({"view": "coaching", "week": view["week"]})
+        destination = "See the weekly report"
+    else:
+        franchise = quote(view["franchise_id"], safe=":")
+        link = f'/history/team/{franchise}?' + urlencode({"season": season})
+        destination = "See franchise history"
     if not summary:
-        return (f'<p>Open Weekly Coaching to choose a completed week and review what the recorded '
-                f'lineup shows for {season}.</p><a class="ds-action" href="{escape(link, quote=True)}">Weekly Coaching</a>')
+        explanation = ("Choose a recorded week to see the lineup result." if view.get("lineup_weeks")
+                       else f"No completed weeks with team scores were found here for {season}.")
+        return f'<p>{explanation} <a href="{escape(link, quote=True)}">{destination}</a></p>'
     row = next((row for row in summary["weekly"] if row["week"] == view.get("week")), None)
     if row is None:
-        return f'<p>Open <a href="{escape(link, quote=True)}">Weekly Coaching</a> to see which results were recorded.</p>'
+        return f'<p>A team score could not be confirmed this week. <a href="{escape(link, quote=True)}">{destination}</a></p>'
     observed = f'<p>Week {row["week"]} · {row["points"]:,.2f} official points.</p>'
     alternative = next(iter(summary["opportunities"]), None)
-    if summary["automatic"]:
+    if summary.get("automatic"):
         finding = "Best ball selected the scoring lineup automatically."
     elif alternative:
         finding = (f'Hindsight only · Best verified lineup {alternative["maximum"]:,.2f} points '
                    f'({alternative["gain"]:+.2f}).')
+    elif row.get("partial"):
+        finding = f'Hindsight only · One verified lineup change adds {row["partial"][0]:,.2f} points.'
     else:
-        finding = "A legal alternative did not have enough matching pregame records for this week."
-    return observed + f'<p>{finding} <a href="{escape(link, quote=True)}">See the weekly report</a></p>'
+        finding = "No verified alternative lineup is recorded for this week."
+    return observed + f'<p>{finding} <a href="{escape(link, quote=True)}">{destination}</a></p>'
 
 
 def render_decisions(view):
@@ -229,6 +240,15 @@ def render_decisions(view):
         choices.append((view["asset"], view.get("asset_name") or "Selected asset"))
     assets = "".join(f'<option value="{_text(value)}"{" selected" if value == view["asset"] else ""}>'
                      f'{_text(name)}</option>' for value, name in choices)
+    weeks = ""
+    if view.get("lineup_weeks"):
+        options = "".join(f'<option value="{number}"{" selected" if number == view["week"] else ""}>'
+                          f'{"Playoff " if playoff else ""}Week {number}</option>'
+                          for number, playoff in view["lineup_weeks"])
+        if view["week"] is None:
+            options = '<option selected disabled value="">Choose a week</option>' + options
+        weeks = ('<label for="decisions-week">Completed week<select id="decisions-week" name="week" '
+                 f'data-report-period autocomplete="off">{options}</select></label>')
     form = (
         f'<form class="decision-filters" action="{PATH}" method="get">'
         f'<input name="history_league" type="hidden" value="{_text(view["league_id"])}">'
@@ -236,6 +256,7 @@ def render_decisions(view):
         f'<label for="decisions-period">Season<select id="decisions-period" name="seasons" data-report-period autocomplete="off">{"".join(periods)}</select></label>'
         f'<label for="decisions-kind">Decision type<select id="decisions-kind" name="kind" data-report-period autocomplete="off">{"".join(kinds)}</select></label>'
         f'<label for="decisions-asset">Player or pick<select id="decisions-asset" name="asset" data-report-period autocomplete="off">{assets}</select></label>'
+        + weeks
         + '<button class="ds-action" type="submit">Show decisions</button></form>'
     )
     coverage = "".join(f'<li>{item["season"]} · '

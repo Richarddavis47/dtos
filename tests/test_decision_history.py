@@ -2,10 +2,11 @@
 
 from copy import deepcopy
 from unittest import TestCase
+from unittest.mock import patch
 
 from components.decision_history import decision_return, render_decisions
 from components.trade_hindsight import render_outcome
-from services.decision_history import coaching_finding, decision_history, nearby_rookies
+from services.decision_history import coaching_finding, decision_history, lineup_decision, nearby_rookies
 from services.trade_hindsight import _matched_production, historical_lineups, review_trade
 from src.core.history_context.timestamps import canonical_utc_timestamp
 from tests import test_next_trade_package as package
@@ -169,3 +170,23 @@ class DecisionHistoryTests(TestCase):
                     "/front-offices/decisions?history_league=other&history_league=original",
                     "/front-offices/decisions?history_league=other#bad", "/front-offices/decisions?history_league=other\n"):
             self.assertIsNone(decision_return(bad, "other"))
+
+    def test_lineup_week_follows_selected_season_and_never_reuses_a_missing_week(self):
+        fixture = history.HistoricalIntelligenceTests()
+        self.addCleanup(fixture.doCleanups)
+        data = fixture.sample(save=True)
+        year = int(data["league"]["season"])
+        options, selected, report = lineup_decision(data, 2, (year,), None)
+        self.assertIn((11, False), options)
+        self.assertEqual(selected, 11)
+        self.assertEqual(report["weekly"][0]["points"], 12)
+        self.assertEqual(lineup_decision(data, 2, (year,), 18), (options, None, None))
+        prior = {"weeks": [{"week": 14, "points": 0}], "alternatives": []}
+        with patch("services.season_review.archives", return_value=[year-1]), patch(
+            "services.season_review.archived_review", return_value=prior
+        ) as read:
+            options, selected, report = lineup_decision(data, 2, (year-1,), None)
+            read.assert_called_once_with(data, 2, year-1)
+        self.assertEqual((options, selected), ([(14, False)], 14))
+        self.assertEqual(report["weekly"][0]["points"], 0)
+        self.assertEqual(lineup_decision(data, 2, (year, year-1), 11), ([], None, None))

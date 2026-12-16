@@ -89,6 +89,13 @@ class DecisionReviewBrowserTests(TestCase):
                         self.assertEqual(page.locator(".decision-card").count(), 6)
                         self.assertTrue(page.get_by_text("2025 · ", exact=False).first.is_visible())
                         self.assertEqual(page.get_by_role("combobox", name="Decision type", exact=True).input_value(), "trade")
+                        page.get_by_role("combobox", name="Decision type", exact=True).select_option("lineup")
+                        page.get_by_role("button", name="Show decisions").click()
+                        self.assertIn("Choose a single season", page.locator(".decision-history").inner_text())
+                        page.get_by_role("combobox", name="Season", exact=True).select_option("2025")
+                        page.get_by_role("button", name="Show decisions").click()
+                        self.assertIn("season=2025", page.get_by_role("link", name="See franchise history").get_attribute("href"))
+                        self.assertIn("No completed weeks with team scores", page.locator(".decision-history").inner_text())
                         self.assertFalse(errors, errors)
                         page.close()
             finally:
