@@ -265,7 +265,11 @@ class PrivateOffseason(TestCase):
                 before = len(requests)
                 page.get_by_role("link", name="Set up a trade search").click()
                 control = page.get_by_role("button", name="Load offseason protections for this search")
-                page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
+                page.wait_for_function("""() => {
+                    const scope = document.querySelector('meta[name=dtos-navigation-scope]')?.content;
+                    return scope && sessionStorage.getItem('dtos-trade-workspace:' + scope)
+                        && !document.querySelector('#trade-offseason-protect')?.disabled;
+                }""")
                 self.assertFalse([r for r in requests[before:] if "/offseason-plan/protections" in r[1] or r[0] == "POST"])
                 before_import = helper.draft(page)
                 control.click()
