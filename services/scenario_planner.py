@@ -1,11 +1,13 @@
 """Request-local ownership overlay. Never publish these portfolios or hypothetical results."""
 
 from collections import Counter
+from copy import copy
 from datetime import datetime, timezone
 from statistics import mean
 from services import franchise_value as value
 from services.franchise_planning import draft_room
 from services.player_week_evidence import known_byes
+from services.outlook_structure import future_pick_inventory, roster_facts, starter_age_reference, structural_outlook
 from src.core.intelligence import scenario_impact as impact
 from src.core.intelligence.season_calendar import season_calendar
 from src.core.intelligence.trade_window import planning_window, trade_window_reason
@@ -96,6 +98,7 @@ class Preview:
         self.calendar = season_calendar(self.league, nfl_state=data.get("nfl_state"))
         self.weeks = self.calendar.get("remaining_regular_season_weeks") or []
         self.cache = {}
+        self.structure_context = None
         self.quotes = {}
         self.members = all(t["roster"] for t in self.teams.values()) and self.s["full"]
         self.stamp = dict(
@@ -162,6 +165,7 @@ class Preview:
                 ]
             ),
             personal=value.signature([method, custom]),
+            outlook=value.signature(sorted((pid, self.lookup(pid).get("birth_date")) for pid in self.source)),
         )
         self.signature = value.signature(self.stamp)
 
@@ -287,6 +291,7 @@ class Preview:
             **impact.space(assets, self.league),
         )
         if full:
+            model = self.structure(t, people, picks, weekly)
             rest = (
                 [
                     (self.projection(self.rid, w) or {}).get("points")
@@ -303,6 +308,7 @@ class Preview:
                 key=lambda a: -a["value"],
             )[:3]
             stats.update(
+                structure=model,
                 weekly=weekly,
                 best_ball=self.rules.get("best_ball") == 1,
                 blockers=list(self.reserve_issues(assets))[:3],
@@ -343,6 +349,59 @@ class Preview:
                 years=dict(Counter(a["id"].split(":")[1] for a in picks)),
             )
         return stats
+
+    def structure(self, team, people, picks, weekly):
+        players = [
+            {**self.lookup(a["id"][7:]), "id": a["id"][7:],
+             "name": a["name"], "roster_slot": a["role"]}
+            for a in people
+        ]
+        state = roster_facts(self.league, players, self.catalog, verified=team["roster"],
+                             starter_ids=(weekly or {}).get("starter_ids") if (weekly or {}).get("points") is not None else None)
+        if self.structure_context is None:
+            inventory = future_pick_inventory(self.data, int(self.rid))
+            reference = starter_age_reference(
+                roster_facts(self.league, row.get("players"), self.catalog,
+                             verified=row.get("value_membership_verified", True))
+                for row in self.data["teams"]
+            )
+            self.structure_context = inventory, reference
+        inventory, reference = self.structure_context
+        exact = []
+        known = inventory.get("_owners", {})
+        for item in picks:
+            year, round_number, original = map(int, item["id"].split(":")[1:])
+            if f"{year}-R{round_number}-{original}" in known:
+                exact.append((year, round_number, original))
+        verified_years = inventory["seasons"] if team["picks"] and inventory["complete"] else ()
+        model = structural_outlook(state, reference=reference, picks=exact, verified_seasons=verified_years)
+        return {key: model[key] for key in ("year", "slots", "covered", "complete", "one", "two", "capital")} if model else None
+
+    def offer_structure(self, move):
+        """Explicit import preview in this disposable overlay. No lineup solve."""
+        partner = move.get("other")
+        if move.get("kind") != "trade" or partner not in self.teams or partner == self.rid:
+            return None, None
+        preview = copy(self)
+        preview.teams = {**self.teams, **{
+            rid: {**self.teams[rid], "assets": self.teams[rid]["assets"].copy()}
+            for rid in (self.rid, partner)
+        }}
+        preview.held = self.held.copy()
+        preview.reserved = self.reserved.copy()
+        team = preview.teams[self.rid]
+
+        def read():
+            assets = team["assets"].values()
+            return self.structure(team, [a for a in assets if a["id"].startswith("player:")],
+                                  [a for a in assets if a["id"].startswith("pick:")], None)
+
+        before = read()
+        try:
+            preview.apply(move)
+        except Conflict:
+            return None, None
+        return before, read()
 
     def apply(self, m):
         """Check the whole move before mutating the overlay. Invalid rows stay in the plan."""
@@ -585,7 +644,10 @@ class Preview:
         )
 
     def changes(self, doc):
-        reasons = [k for k, v in self.stamp.items() if doc["basis"].get(k) != v]
+        reasons = [k for k, v in self.stamp.items() if doc["basis"].get(k) != v
+                   and (k != "outlook" or k in doc["basis"])]
+        if "outlook" in doc["basis"] and doc.get("outlook_external") != self.outlook_external(doc["moves"]):
+            reasons.append("outlook player evidence")
         if any(m["kind"] == "trade" for m in doc["moves"]) and (
             doc.get("deadline") != self.closed
             or (doc.get("window") and doc["window"][0] != self.window[0])
@@ -600,6 +662,13 @@ class Preview:
         ):
             reasons.append("lineup coverage")
         return reasons
+
+    def outlook_external(self, moves):
+        return value.signature([
+            (k, self.catalog.get(k[7:], {}).get("birth_date"))
+            for m in moves if m["kind"] in ("add", "swap", "draft")
+            for k in m["get"] if k.startswith("player:")
+        ])
 
     def plan(self, name, goal, moves):
         if not name.strip() or len(name) > 64 or goal not in GOALS:
@@ -640,6 +709,7 @@ class Preview:
             steps=steps,
             moves=[dict(m, description=row["label"]) for m, row in zip(moves, steps)],
             external=self.external_stamp(moves),
+            outlook_external=self.outlook_external(moves),
             deadline=self.closed,
             window=list(self.window),
             projection_dates=sorted(

@@ -37,10 +37,15 @@
       if (decoded.startsWith('/account') && !['/account','/account/my-dtos','/account/leagues','/account/sleeper'].includes(decoded.replace(/\/$/, ''))) return null;
       const query = new URLSearchParams();
       const completedTrade = /^\/trades\/history\/[A-Za-z0-9_-]+$/.test(decoded);
+      const outlook = decoded === '/front-offices/planning' && u.searchParams.get('view') === 'window';
       const decisionOrigin = completedTrade || /^\/(players|picks)\/[A-Za-z0-9_-]+$/.test(decoded);
       for (const [k,v] of u.searchParams) {
         if (v.length > 1600 || query.has(k)) continue;
         if (decoded === decisions && decisionFields.get(k)?.test(v)) {
+          query.append(k,v);
+          continue;
+        }
+        if (outlook && k === 'horizon' && ['current','next','later'].includes(v)) {
           query.append(k,v);
           continue;
         }
@@ -59,7 +64,8 @@
       }
       // Action/refresh/credential parameters are never replayed by Back.
       const keepHash = teamHash(u.hash) && /^\/teams(?:\/\d+)?\/?$/.test(u.pathname)
-        || completedTrade && u.hash === '#trade-outcome' && (query.has('outcome') || query.has('keep'));
+        || completedTrade && u.hash === '#trade-outcome' && (query.has('outcome') || query.has('keep'))
+        || outlook && u.hash === '#league-franchise-outlook';
       return (u.pathname.replace(/\/$/, '') || '/') + (query.size ? '?' + query : '') + (keepHash ? u.hash : '');
     } catch (_) { return null; }
   }

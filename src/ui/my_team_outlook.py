@@ -42,7 +42,9 @@ def outlook_panel(outlook, *, editable, roster_id):
                + (f'<p><b>Your goal:</b> <span id="my-team-outlook-goal">{escape(outlook["guidance"])}</span></p>'
                   if editable else '<p>Read-only franchise view. Manager intent is not inferred.</p>')
                + '<ul>' + ''.join(f'<li>{escape(text)}</li>' for text in outlook['details']) + '</ul>'
-               + ('<nav class="thq-actions" aria-label="Trade shortcuts">' + trade + '</nav>' if trade else '')
+               + ('<nav class="thq-actions" aria-label="Franchise planning shortcuts">'
+                  '<a class="thq-action" href="/front-offices/planning?view=window">Three-season outlook</a>'
+                  + trade + '</nav>' if trade else '')
                + '</details>')
     return (f'<section id="my-team-outlook" class="thq-outlook" data-outlook-goals="{choices}" data-dtos-component="recommendation" aria-labelledby="my-team-outlook-title">'
             + (details if unprepared else heading + lead + details)

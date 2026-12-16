@@ -40,6 +40,13 @@ def _fit(slots, candidates, preferred=None):
     return {index: pid for pid, index in occupied.items()}
 
 
+def roster_slot_coverage(slots, candidates):
+    """Reuse legal slot matching for a position-only, bounded roster exercise."""
+    if not 1 <= len(slots) <= 32 or len(candidates) > 96:
+        return None
+    return _fit(slots, candidates)
+
+
 def _eligible_roster(team, catalog, league):
     # Roster rows hold assignments; the native catalog supplies fantasy eligibility.
     people, statuses = {}, {}

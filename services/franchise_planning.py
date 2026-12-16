@@ -351,9 +351,9 @@ def current_strength(data, ctx):
         )
     from services.season_review import production
 
-    ctx["slots"] = production(data, ctx["rid"], dict(ctx["results"][ctx["rid"]]))[
-        "slots"
-    ]
+    observed = production(data, ctx["rid"], dict(ctx["results"][ctx["rid"]]))
+    ctx["slots"] = observed["slots"]
+    ctx["starting_concentration"] = observed["starting_concentration"]
     ctx["rounds"] = pick_comparison(data, ctx["rid"])
     ctx["assessment"] = assessment
     return assessment[ctx["rid"]]

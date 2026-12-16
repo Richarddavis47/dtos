@@ -399,6 +399,8 @@ def production(data, rid, result):
     result.update(positions={}, slots={}, rostered={}, weekly=[], observations={})
     stats = defaultdict(list)
     contributors = Counter()
+    starting_totals = Counter()
+    starting_weeks = 0
     slots = starting_slots(data["league"], data)
     cohort = {t.get("roster_id") for t in data["teams"]}
     for line in result["weeks"]:
@@ -424,6 +426,11 @@ def production(data, rid, result):
         ]
         other = opponents[0] if len(opponents) == 1 else {}
         role, football, submitted = _starters(data, rows, row, w, slots)
+        if role and submitted is not None and sum(map(len, role.values())) == len(slots):
+            started = {pid: points for group in role.values() for pid, points in group.items() if pid != "0"}
+            if not contested.intersection(started):
+                starting_totals.update(started)
+                starting_weeks += 1
         result["weekly"].append(
             dict(
                 **line,
@@ -487,6 +494,12 @@ def production(data, rid, result):
             if sum(own) > 0 and min(leaders)[0] >= 0
             else None,
         )
+    starting_points = sum(starting_totals.values())
+    result["starting_concentration"] = dict(
+        weeks=starting_weeks,
+        share=100 * sum(sorted(starting_totals.values(), reverse=True)[:3]) / starting_points
+        if starting_points > 0 and min(starting_totals.values(), default=0) >= 0 else None,
+    )
     return result
 
 

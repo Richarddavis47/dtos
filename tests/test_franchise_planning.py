@@ -464,6 +464,13 @@ class PlanningTests(unittest.TestCase):
 
                         page.route("**/*", bridge)
                         page.goto("http://fixture/teams/1")
+                        outlook_shortcut = page.get_by_role(
+                            "link", name="Three-season outlook", include_hidden=True
+                        )
+                        self.assertEqual(outlook_shortcut.count(), 1)
+                        self.assertEqual(
+                            outlook_shortcut.get_attribute("href"), "/front-offices/planning?view=window"
+                        )
 
                         def check(key):
                             page.locator("[data-franchise-planning]").wait_for(
@@ -506,6 +513,20 @@ class PlanningTests(unittest.TestCase):
                                 "link", name=title, exact=True
                             ).first.click(timeout=5000)
                             check(key)
+                            if key == "window":
+                                page.get_by_role("heading", name="Three-season outlook").wait_for()
+                                outlook = page.get_by_role("navigation", name="League outlook season")
+                                year = int(data["league"]["season"]) + 1
+                                outlook.get_by_role("link", name=str(year), exact=True).tap()
+                                page.wait_for_url("**horizon=next*")
+                                peer = page.locator("#league-franchise-outlook summary").first
+                                peer.press("Enter")
+                                self.assertTrue(peer.evaluate("s=>s.parentElement.open"))
+                                check("window-next")
+                                page.get_by_role("link", name="Offseason Plan", exact=True).first.click()
+                                page.locator("#dtos-back").click()
+                                page.wait_for_url("**horizon=next*")
+                                self.assertTrue(peer.evaluate("s=>s.parentElement.open"))
                         self.assertIn(
                             "Rookie B",
                             " ".join(page.locator(".fp-asset").all_inner_texts()),
