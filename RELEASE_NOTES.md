@@ -1,3 +1,9 @@
+## v1.22.127 / build 2342 — Franchise Outlook
+
+- See your current Competitive Window alongside next-season and following-season roster coverage, supported starter ages, and exact pick flexibility.
+- Compare franchises in League and test the roster effects of an evaluated package in Scenario Planner. Existing Trade qualifications and Market values stay authoritative.
+- Review the dated historical baseline comparison. Future roster exercises show eligible coverage and known draft options rather than predicted points or championships.
+
 ## v1.22.126 / build 2341 — Decision History
 
 - Open Decision History from Front Office to review completed trades, draft picks and roster moves across seasons.

@@ -41,6 +41,7 @@ def inventory_baseline(data, active):
         schema=1,
         league=str(league.get("league_id") or ""),
         roster=active,
+        assessment_season=int(league["season"]) if str(league.get("season") or "").isdigit() else None,
         complete=False,
         before=[],
         seasons=[],

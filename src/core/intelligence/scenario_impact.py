@@ -93,6 +93,7 @@ def optimal(roster, slots, week, snapshot, bye, lookup):
         return result
     best = optimal_legal_lineup(pool, slots, week=week)
     if best.available:
+        result["starter_ids"] = [entry.asset_id for entry in best.entries]
         result["starters"] = [
             [p.slot, roster["player:" + p.asset_id]["name"], p.projected_points]
             for p in best.entries

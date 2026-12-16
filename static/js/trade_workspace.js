@@ -1363,6 +1363,7 @@
     if (!pin && !save && workspace.csrf_token && (target.classList.contains('tw-review-actions') || target.dataset.assessmentState)) {
       const plan = node('button', 'Add to scenario');
       plan.type = 'button';
+      plan.title = 'Preview this exact package and its future roster effects in Scenario Planner';
       plan.onclick = () => {
         const entry = comparisonEntry(row, context);
         if (!entry || !entry.baseline.season || !window.DTOSOfferComparison.sameScope(entry, comparisonScope())) {

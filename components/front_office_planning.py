@@ -2,10 +2,13 @@
 
 from collections import Counter
 from html import escape
+from statistics import median
 from src.ui.customer_experience import counted
 from urllib.parse import quote, urlencode
 
 from services import franchise_planning as planning, season_review
+from services.outlook_structure import league_structures, window_guidance
+from components.outlook_structure import horizons as outlook_horizons, peer_outlook, positions as outlook_positions
 from services.planning_activity import acquisitions
 from services.history import prepared_season_sections
 from src.core.history_context.playoffs import playoff_facts
@@ -661,7 +664,7 @@ def direction(ctx, own):
     return f"<p>{note}. Your settings stay unchanged.</p>"
 
 
-def window(data, ctx, own, picks, portfolio):
+def window(data, ctx, own, picks, portfolio, query):
     rid = ctx["rid"]
     body = direction(ctx, own)
     if own["window"].classification.value == "Unavailable":
@@ -676,6 +679,10 @@ def window(data, ctx, own, picks, portfolio):
     ]
     if own["points"] is not None and comparable:
         body += f"<p>{own['points'] - sum(comparable) / len(comparable):+.2f} points versus the average of {len(comparable)} other projected lineups for that week.</p>"
+    concentration = ctx["starting_concentration"]
+    if concentration["share"] is not None:
+        body += (f"<p>Top three contributors · {concentration['share']:.1f}% of recorded starter points "
+                 f"over {counted(concentration['weeks'], 'covered week')}. That measures contribution, not replacement cost.</p>")
     if own["needs"]:
         body += f"<p>Starter upgrades to check · {positions(own['needs'])}. A different starter could improve the projection.</p>"
     if own["depth"]:
@@ -713,8 +720,8 @@ def window(data, ctx, own, picks, portfolio):
         for year, count in sorted(years.items())
         if year <= season + 3
     )
-    horizons = card(
-        "Next season",
+    old_horizons = details(
+        "Starter ages and priced player holdings",
         (
             "<p>" + e(" ".join(notes)) + "</p>"
             if notes
@@ -726,8 +733,8 @@ def window(data, ctx, own, picks, portfolio):
             else "<p>Next-year ownership is not confirmed.</p>"
         ),
     )
-    longer = card(
-        "Three years & beyond",
+    longer = details(
+        "Recorded picks beyond this season",
         f"<p>{e(by_year or 'Future capital is not established')}</p><p>These are options to add players. Future picks, injuries and roster turnover make long-term starting points uncertain.</p>"
         + link(route("draft"), "Check draft flexibility"),
     )
@@ -762,7 +769,16 @@ def window(data, ctx, own, picks, portfolio):
                                + (f"Currently {movement} {abs(places)}." if places else "Same position so far.")
                                + " The current order can still change.</p>")
             comparison += f"<p>This franchise finished #{e(old['rank'])} in {years_past[0]}. Ownership and league rules may have changed.</p>"
-    comparison += link(route("season"), "Compare seasons")
+    structures = league_structures(data, ctx["assessment"])
+    model = structures.get(rid)
+    active_horizon = {"next": 1, "later": 2}.get(query.get("horizon"), 0)
+    lid = str(ctx["league"]["league_id"])
+    comparison += '<nav class="fp-nav" aria-label="League outlook season">' + "".join(
+        f'<span aria-current="page">{e(label)}</span>' if key == active_horizon else
+        link(route("window", horizon=("current", "next", "later")[key], league=lid) + "#league-franchise-outlook", label)
+        for key, label in enumerate(("Current season", str(season + 1), str(season + 2)))
+    ) + '</nav><p>Franchises stay in official standings order. Later outlooks describe roster and draft flexibility.</p>'
+    comparison += link(route("season", league=lid), "Compare recorded seasons")
     for i, row in sorted(
         ctx["assessment"].items(), key=lambda pair: ctx["ranks"].get(pair[0]) or 100
     ):
@@ -781,11 +797,33 @@ def window(data, ctx, own, picks, portfolio):
         if ratio.get("checked") and ratio.get("percent") is not None:
             evidence += (f"<p>{ratio['percent']:.2f}% of Sleeper Max PF across {counted(len(report['weeks']), 'week')}. "
                          "This comparison can include reserve scoring and does not measure coaching skill.</p>")
-        comparison += details(f"{team_name(ctx, i)} · {window_title(row)}", evidence)
+        title = f"{team_name(ctx, i)}" + (" · Your franchise" if i == rid else "")
+        if not active_horizon:
+            title += " · " + window_title(row)
+        else:
+            evidence = f"<p>{peer_outlook(structures.get(i), active_horizon)}</p>" + evidence
+        comparison += details(title, evidence)
+    current = dict(
+        title=window_title(own),
+        stage=ctx["league"].get("status"),
+        observed=own["present"],
+        weekly=(f"Week {own['week']} · {own['points']:.2f} projected points"
+                + (" · Provisional" if own["state"] != "current" else "") if own["points"] is not None else None),
+        guidance=window_guidance(own["window"].classification.value, model),
+    )
+    peer = ctx["results"][rid]["peer_record"]
+    if (ctx["scoring"] and peer["weeks"] == ctx["results"][rid]["expected_weeks"]
+            and peer["weeks"] and len(comparable) >= 2 and len(comparable) + 1 == len(ctx["teams"])
+            and own["points"] is not None and all(r["state"] == "current" for r in ctx["assessment"].values())):
+        baseline = median([own["points"], *comparable])
+        if (peer["wins"] - peer["losses"]) * (own["points"] - baseline) < 0:
+            current["divergence"] = ("Recorded all-play results run ahead of the assessed lineup for this week."
+                                      if peer["wins"] > peer["losses"] else
+                                      "The assessed lineup for this week is stronger against peers than the recorded all-play results.")
     return (
-        card(window_title(own), body)
-        + grid([horizons, longer])
-        + card("League comparison", comparison)
+        outlook_horizons(model, current)
+        + card("Competitive window evidence", body + outlook_positions(model) + old_horizons + longer)
+        + '<div id="league-franchise-outlook">' + card("League comparison", comparison) + "</div>"
     )
 
 
@@ -1002,6 +1040,7 @@ def plan(ctx, own, picks, portfolio, room):
     if ctx["closed"]:
         text += "<p>" + e(ctx["closed"]) + " Use the Calculator to plan ahead.</p>"
     text += link(f"/teams/{ctx['rid']}#team-lineup", "Review the lineup")
+    text += link(route("window", league=ctx["league"].get("league_id")), "See your three-season outlook")
     choices = ""
     for role, title, note in [
         (
@@ -1328,7 +1367,7 @@ def render(data, rid, goal, personal, query):
         picks = planning.capital(data, rid)
         portfolio = planning.portfolio(data, ctx, personal)
         if key == "window":
-            body = window(data, ctx, own, picks, portfolio)
+            body = window(data, ctx, own, picks, portfolio, query)
         else:
             room = planning.draft_room(data, personal)
             body = (

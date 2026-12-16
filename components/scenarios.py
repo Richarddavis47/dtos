@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from components.front_office_planning import e, card, details, metric, grid, link, route
 from components.franchise_value import fmt
 from services.scenario_planner import GOALS, diff, label
+from components.outlook_structure import scenario_changes
 from services.franchise_value import percentage
 
 PATH = "/front-offices/scenarios"
@@ -261,7 +262,7 @@ def summary(doc, window=None):
     )
 
 
-def outlook(doc):
+def outlook(doc, window=None, stale=False):
     a, b = doc["first"], doc["last"]
     before = {k: n for k, n, *_ in a["roster"]}
     after = {k: n for k, n, *_ in b["roster"]}
@@ -303,7 +304,13 @@ def outlook(doc):
     if b["weekly"] and b["weekly"].get("points") is not None:
         copy += f"<p>{b['active'] - len(b['weekly']['starters'])} active players outside your projected starters. Check bye and injury cover.</p>"
     copy += "<p>Use these picks and depth changes to plan the next three years. Longer-term results depend on future drafts, injuries and player roles.</p>"
-    return details("What changed and future flexibility", copy)
+    structure = scenario_changes(a.get("structure"), b.get("structure"))
+    if structure:
+        if stale:
+            structure = '<p class="sp-warn">Future roster comparison at assessment. Refresh to compare with today’s team.</p>' + structure
+        if applies(doc):
+            structure = timing(window or doc.get("window")) + structure
+    return structure + details("What changed and future flexibility", copy)
 
 
 def numbers(s):
@@ -495,7 +502,7 @@ def comparison(ctx, plans, stale):
             p["name"],
             text
             + summary(p, ctx.get("window"))
-            + outlook(p)
+            + outlook(p, ctx.get("window"), bool(why) or not same)
             + numbers(p["last"])
             + breakdown(p["last"])
             + (timing(ctx.get("window")) if p.get("has_trade") else "")
@@ -588,7 +595,7 @@ def plan(ctx, p, stale):
             '<label><input type="checkbox" name="confirm" required value="yes">Delete this plan permanently</label>',
         ),
     )
-    body += outlook(p) + moves(ctx, p, stale)
+    body += outlook(p, ctx.get("window"), bool(stale)) + moves(ctx, p, stale)
     body += (
         '<div class="sp-compare">'
         + card(
@@ -777,6 +784,7 @@ def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
         + "</p><p>Ownership and prices will be checked again. The original verdict applies only to the reviewed offer.</p>"
     )
     if not doc:
+        text += scenario_changes(*sim.offer_structure(m))
         text += form(
             ctx,
             "import",

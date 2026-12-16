@@ -327,6 +327,7 @@ def create_home_router(
         visual_standings = render_standings(data, league_hub=True, playoff_href=playoff_href)
         if viewer:
             visual_standings += '<a class="ds-action" href="/front-offices/planning?view=dynasty">Dynasty Value standings</a>'
+            visual_standings += '<a class="ds-action" href="/front-offices/planning?view=window&amp;horizon=next#league-franchise-outlook">Compare franchise outlooks</a>'
         view = {}
         if viewer:
             from src.core.projection_intelligence import projection_service

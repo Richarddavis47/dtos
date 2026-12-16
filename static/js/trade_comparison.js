@@ -166,6 +166,23 @@
     const sent = keep ? [] : r.sent || [], received = keep ? [] : r.received || [];
     if (r.complete) {
       const after = r.before.filter(k => !sent.some(s => s.join(':') === k.join(':'))).concat(received);
+      if (!keep && Number.isSafeInteger(r.assessment_season)) {
+        const later = node('section'); later.setAttribute('aria-label', 'Longer-term trade impact');
+        later.append(node('h6', 'Longer-term trade impact'));
+        for (const year of [r.assessment_season + 1, r.assessment_season + 2]) {
+          if (!r.seasons.includes(year)) {
+            later.append(node('p', year + ' · Complete first-round ownership was unconfirmed.'));
+            continue;
+          }
+          const count = rows => rows.filter(k => k[0] === year && k[1] === 1).length;
+          const start = count(r.before), end = count(after);
+          const change = start > 0 && end === 0 ? ' · Gives up the last first-round option for this draft.' :
+            end > start ? ' · Adds draft flexibility.' : end < start ? ' · Reduces draft flexibility.' : '';
+          later.append(node('p', year + ' · First-round picks ' + start + ' → ' + end + change));
+        }
+        later.append(node('small', 'These are draft options. Use Scenario Planner to check how the roster could cover future departures. Future scoring is unknown.'));
+        box.append(later);
+      }
       for (const year of r.seasons) {
         const lines = [];
         for (let round = 1; round <= r.rounds; round++) {
