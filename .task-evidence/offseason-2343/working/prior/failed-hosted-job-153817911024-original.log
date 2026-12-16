@@ -1,0 +1,381 @@
+﻿2026-12-16T21:28:47.2575478Z Current runner version: '2.338.2'
+2026-12-16T21:28:47.2596878Z ##[group]Runner Image Provisioner
+2026-12-16T21:28:47.2597668Z Hosted Compute Agent
+2026-12-16T21:28:47.2598173Z Version: 20261111.635
+2026-12-16T21:28:47.2598723Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T21:28:47.2599410Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T21:28:47.2600212Z Worker ID: {17fb006e-eaed-4e0e-8af4-c3cf21b4838c}
+2026-12-16T21:28:47.2600908Z Region: westus2
+2026-12-16T21:28:47.2601390Z Cloud: Azure
+2026-12-16T21:28:47.2601849Z ##[endgroup]
+2026-12-16T21:28:47.2603060Z ##[group]Operating System
+2026-12-16T21:28:47.2603579Z Ubuntu
+2026-12-16T21:28:47.2604036Z 24.04.5
+2026-12-16T21:28:47.2604555Z LTS
+2026-12-16T21:28:47.2605077Z ##[endgroup]
+2026-12-16T21:28:47.2605580Z ##[group]Runner Image
+2026-12-16T21:28:47.2606095Z Image: ubuntu-24.04
+2026-12-16T21:28:47.2606616Z Version: 20261129.29.1
+2026-12-16T21:28:47.2607725Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T21:28:47.2609008Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T21:28:47.2609805Z ##[endgroup]
+2026-12-16T21:28:47.2611110Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T21:28:47.2612664Z Contents: read
+2026-12-16T21:28:47.2613192Z Metadata: read
+2026-12-16T21:28:47.2613754Z ##[endgroup]
+2026-12-16T21:28:47.2615517Z Secret source: Actions
+2026-12-16T21:28:47.2616384Z Cache mode: write
+2026-12-16T21:28:47.2616957Z Prepare workflow directory
+2026-12-16T21:28:47.2930926Z Prepare all required actions
+2026-12-16T21:28:47.2988957Z Getting action download info
+2026-12-16T21:28:47.6991760Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T21:28:47.8542244Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-16T21:28:48.0291104Z Complete job name: historical-trade-timeline
+2026-12-16T21:28:48.1047931Z ##[group]Run actions/checkout@v4
+2026-12-16T21:28:48.1048614Z with:
+2026-12-16T21:28:48.1048993Z   ref: 48179b658a9990c7464b3cd187042b473fc10d95
+2026-12-16T21:28:48.1049461Z   fetch-depth: 1
+2026-12-16T21:28:48.1049827Z   repository: Richarddavis47/dtos
+2026-12-16T21:28:48.1053012Z   token: ***
+2026-12-16T21:28:48.1053378Z   ssh-strict: true
+2026-12-16T21:28:48.1053730Z   ssh-user: git
+2026-12-16T21:28:48.1054084Z   persist-credentials: true
+2026-12-16T21:28:48.1054470Z   clean: true
+2026-12-16T21:28:48.1054824Z   sparse-checkout-cone-mode: true
+2026-12-16T21:28:48.1055234Z   fetch-tags: false
+2026-12-16T21:28:48.1055580Z   show-progress: true
+2026-12-16T21:28:48.1055930Z   lfs: false
+2026-12-16T21:28:48.1056254Z   submodules: false
+2026-12-16T21:28:48.1056605Z   set-safe-directory: true
+2026-12-16T21:28:48.1057004Z   allow-unsafe-pr-checkout: false
+2026-12-16T21:28:48.1057568Z env:
+2026-12-16T21:28:48.1057942Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-16T21:28:48.1058407Z ##[endgroup]
+2026-12-16T21:28:48.3560992Z Syncing repository: Richarddavis47/dtos
+2026-12-16T21:28:48.3563373Z ##[group]Getting Git version info
+2026-12-16T21:28:48.3564177Z Working directory is '/home/runner/work/dtos/dtos'
+2026-12-16T21:28:48.3565341Z [command]/usr/bin/git version
+2026-12-16T21:28:48.3701248Z git version 2.56.1
+2026-12-16T21:28:48.3708176Z ##[endgroup]
+2026-12-16T21:28:48.3721981Z Temporarily overriding HOME='/home/runner/work/_temp/dce434ec-ad3a-47a9-9bc9-2cbb697751e3' before making global git config changes
+2026-12-16T21:28:48.3723133Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T21:28:48.3726696Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+2026-12-16T21:28:48.3779642Z Deleting the contents of '/home/runner/work/dtos/dtos'
+2026-12-16T21:28:48.3783867Z ##[group]Initializing the repository
+2026-12-16T21:28:48.3787718Z [command]/usr/bin/git init /home/runner/work/dtos/dtos
+2026-12-16T21:28:48.4531345Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T21:28:48.4532693Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T21:28:48.4533432Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T21:28:48.4534005Z hint: call:
+2026-12-16T21:28:48.4534322Z hint:
+2026-12-16T21:28:48.4534749Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T21:28:48.4535230Z hint:
+2026-12-16T21:28:48.4535690Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T21:28:48.4536400Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T21:28:48.4536967Z hint:
+2026-12-16T21:28:48.4537295Z hint: 	git branch -m <name>
+2026-12-16T21:28:48.4537668Z hint:
+2026-12-16T21:28:48.4538156Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T21:28:48.4541392Z Initialized empty Git repository in /home/runner/work/dtos/dtos/.git/
+2026-12-16T21:28:48.4552341Z [command]/usr/bin/git remote add origin https://github.com/Richarddavis47/dtos
+2026-12-16T21:28:48.4615092Z ##[endgroup]
+2026-12-16T21:28:48.4615727Z ##[group]Disabling automatic garbage collection
+2026-12-16T21:28:48.4618066Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T21:28:48.4653627Z ##[endgroup]
+2026-12-16T21:28:48.4654229Z ##[group]Setting up auth
+2026-12-16T21:28:48.4660881Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T21:28:48.4700795Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T21:28:48.5040429Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T21:28:48.5076749Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T21:28:48.5280610Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T21:28:48.5320072Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T21:28:48.5532939Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T21:28:48.5576549Z ##[endgroup]
+2026-12-16T21:28:48.5577389Z ##[group]Fetching the repository
+2026-12-16T21:28:48.5587234Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 48179b658a9990c7464b3cd187042b473fc10d95
+2026-12-16T21:28:52.2572588Z From https://github.com/Richarddavis47/dtos
+2026-12-16T21:28:52.2573558Z  * branch            48179b658a9990c7464b3cd187042b473fc10d95 -> FETCH_HEAD
+2026-12-16T21:28:52.2576581Z ##[endgroup]
+2026-12-16T21:28:52.2577128Z ##[group]Determining the checkout info
+2026-12-16T21:28:52.2579133Z ##[endgroup]
+2026-12-16T21:28:52.2584493Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T21:28:52.2653031Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T21:28:52.2685250Z ##[group]Checking out the ref
+2026-12-16T21:28:52.2688423Z [command]/usr/bin/git checkout --progress --force 48179b658a9990c7464b3cd187042b473fc10d95
+2026-12-16T21:28:52.8531441Z Note: switching to '48179b658a9990c7464b3cd187042b473fc10d95'.
+2026-12-16T21:28:52.8531852Z 
+2026-12-16T21:28:52.8532112Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-16T21:28:52.8532544Z changes and commit them, and you can discard any commits you make in this
+2026-12-16T21:28:52.8532965Z state without impacting any branches by switching back to a branch.
+2026-12-16T21:28:52.8533227Z 
+2026-12-16T21:28:52.8533422Z If you want to create a new branch to retain commits you create, you may
+2026-12-16T21:28:52.8533887Z do so (now or later) by using -c with the switch command. Example:
+2026-12-16T21:28:52.8534385Z 
+2026-12-16T21:28:52.8534503Z   git switch -c <new-branch-name>
+2026-12-16T21:28:52.8534691Z 
+2026-12-16T21:28:52.8534833Z Or undo this operation with:
+2026-12-16T21:28:52.8534987Z 
+2026-12-16T21:28:52.8535087Z   git switch -
+2026-12-16T21:28:52.8535278Z 
+2026-12-16T21:28:52.8535541Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-16T21:28:52.8535806Z 
+2026-12-16T21:28:52.8535975Z HEAD is now at 48179b6 Keep one clear Offseason Plan shortcut on My Team
+2026-12-16T21:28:52.8618944Z ##[endgroup]
+2026-12-16T21:28:52.8622367Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T21:28:52.8652577Z 48179b658a9990c7464b3cd187042b473fc10d95
+2026-12-16T21:28:52.8847500Z ##[group]Run git fetch --no-tags --depth=1 origin 93c74af40952e906fecfac570454739239196289
+2026-12-16T21:28:52.8848125Z [36;1mgit fetch --no-tags --depth=1 origin 93c74af40952e906fecfac570454739239196289[0m
+2026-12-16T21:28:52.8889446Z shell: /usr/bin/bash -e {0}
+2026-12-16T21:28:52.8889742Z env:
+2026-12-16T21:28:52.8890112Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-16T21:28:52.8890378Z ##[endgroup]
+2026-12-16T21:28:54.9384906Z From https://github.com/Richarddavis47/dtos
+2026-12-16T21:28:54.9385637Z  * branch            93c74af40952e906fecfac570454739239196289 -> FETCH_HEAD
+2026-12-16T21:28:54.9476097Z ##[group]Run actions/setup-python@v5
+2026-12-16T21:28:54.9476349Z with:
+2026-12-16T21:28:54.9476520Z   python-version: 3.12
+2026-12-16T21:28:54.9476709Z   check-latest: false
+2026-12-16T21:28:54.9478723Z   token: ***
+2026-12-16T21:28:54.9478900Z   update-environment: true
+2026-12-16T21:28:54.9479153Z   allow-prereleases: false
+2026-12-16T21:28:54.9479344Z   freethreaded: false
+2026-12-16T21:28:54.9479522Z env:
+2026-12-16T21:28:54.9479697Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-16T21:28:54.9480202Z ##[endgroup]
+2026-12-16T21:28:55.0591295Z ##[group]Installed versions
+2026-12-16T21:28:55.0663722Z (node:2074) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-16T21:28:55.0664766Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-16T21:28:55.0665309Z Successfully set up CPython (3.12.16)
+2026-12-16T21:28:55.0665908Z ##[endgroup]
+2026-12-16T21:28:55.0845307Z ##[group]Run python -m pip install -r requirements-validation.txt
+2026-12-16T21:28:55.0845727Z [36;1mpython -m pip install -r requirements-validation.txt[0m
+2026-12-16T21:28:55.0898348Z shell: /usr/bin/bash -e {0}
+2026-12-16T21:28:55.0898685Z env:
+2026-12-16T21:28:55.0898881Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-16T21:28:55.0899267Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:28:55.0899751Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-16T21:28:55.0900419Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:28:55.0900748Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:28:55.0901064Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:28:55.0901398Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-16T21:28:55.0901767Z ##[endgroup]
+2026-12-16T21:28:56.2469647Z Collecting fastapi<1.0,>=0.116 (from -r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:56.3034477Z   Downloading fastapi-0.168.1-py3-none-any.whl.metadata (27 kB)
+2026-12-16T21:28:56.3292302Z Collecting opentelemetry-api<1.46,>=1.44 (from -r /home/runner/work/dtos/dtos/requirements.txt (line 3))
+2026-12-16T21:28:56.3360762Z   Downloading opentelemetry_api-1.45.3-py3-none-any.whl.metadata (1.4 kB)
+2026-12-16T21:28:56.3584766Z Collecting uvicorn<1.0,>=0.35 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:56.3652600Z   Downloading uvicorn-0.58.0-py3-none-any.whl.metadata (6.8 kB)
+2026-12-16T21:28:56.3824581Z Collecting httpx<1.0,>=0.28 (from -r /home/runner/work/dtos/dtos/requirements.txt (line 5))
+2026-12-16T21:28:56.3904347Z   Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+2026-12-16T21:28:56.4669117Z Collecting psutil<8.0,>=6.0 (from -r /home/runner/work/dtos/dtos/requirements.txt (line 6))
+2026-12-16T21:28:56.4735418Z   Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+2026-12-16T21:28:56.4898244Z Collecting pwdlib<1.0,>=0.2 (from pwdlib[argon2]<1.0,>=0.2->-r /home/runner/work/dtos/dtos/requirements.txt (line 7))
+2026-12-16T21:28:56.4961212Z   Downloading pwdlib-0.4.2-py3-none-any.whl.metadata (6.2 kB)
+2026-12-16T21:28:56.5099232Z Collecting tzdata>=2025.1 (from -r /home/runner/work/dtos/dtos/requirements.txt (line 8))
+2026-12-16T21:28:56.5169172Z   Downloading tzdata-2026.6-py2.py3-none-any.whl.metadata (1.4 kB)
+2026-12-16T21:28:56.6555694Z Collecting cryptography<51,>=43 (from -r /home/runner/work/dtos/dtos/requirements.txt (line 9))
+2026-12-16T21:28:56.6624644Z   Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.4 kB)
+2026-12-16T21:28:56.6991746Z Collecting playwright==1.63.0 (from -r requirements-validation.txt (line 2))
+2026-12-16T21:28:56.7058711Z   Downloading playwright-1.63.0-py3-none-manylinux1_x86_64.whl.metadata (3.3 kB)
+2026-12-16T21:28:56.9665791Z Collecting ruff==0.16.9 (from -r requirements-validation.txt (line 3))
+2026-12-16T21:28:56.9737955Z   Downloading ruff-0.16.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (20 kB)
+2026-12-16T21:28:57.1182470Z Collecting Pillow<13.0,>=11.0 (from -r requirements-validation.txt (line 4))
+2026-12-16T21:28:57.1252406Z   Downloading pillow-12.3.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+2026-12-16T21:28:57.1439452Z Collecting pyee<14,>=13 (from playwright==1.63.0->-r requirements-validation.txt (line 2))
+2026-12-16T21:28:57.1502202Z   Downloading pyee-13.0.1-py3-none-any.whl.metadata (3.0 kB)
+2026-12-16T21:28:57.2563153Z Collecting greenlet<4.0.0,>=3.1.1 (from playwright==1.63.0->-r requirements-validation.txt (line 2))
+2026-12-16T21:28:57.2632216Z   Downloading greenlet-3.5.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (3.8 kB)
+2026-12-16T21:28:57.2853912Z Collecting starlette>=1.6.0 (from fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:57.2915507Z   Downloading starlette-1.10.0-py3-none-any.whl.metadata (6.6 kB)
+2026-12-16T21:28:57.3096231Z Collecting anyio>=4.1.0 (from fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:57.3160904Z   Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+2026-12-16T21:28:57.3921519Z Collecting pydantic>=2.9.0 (from fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:57.3985806Z   Downloading pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+2026-12-16T21:28:57.4244079Z Collecting typing-extensions>=4.13.0 (from fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:57.4311542Z   Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+2026-12-16T21:28:57.4432678Z Collecting typing-inspection>=0.4.2 (from fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:57.4502907Z   Downloading typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+2026-12-16T21:28:57.4620639Z Collecting annotated-doc>=0.0.2 (from fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:57.4685104Z   Downloading annotated_doc-0.0.7-py3-none-any.whl.metadata (6.4 kB)
+2026-12-16T21:28:57.4858813Z Collecting click>=7.0 (from uvicorn<1.0,>=0.35->uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.4920332Z   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+2026-12-16T21:28:57.5165305Z Collecting h11>=0.8 (from uvicorn<1.0,>=0.35->uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.5231640Z   Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+2026-12-16T21:28:57.5413227Z Collecting certifi (from httpx<1.0,>=0.28->-r /home/runner/work/dtos/dtos/requirements.txt (line 5))
+2026-12-16T21:28:57.5481342Z   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+2026-12-16T21:28:57.5661694Z Collecting httpcore==1.* (from httpx<1.0,>=0.28->-r /home/runner/work/dtos/dtos/requirements.txt (line 5))
+2026-12-16T21:28:57.5731496Z   Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+2026-12-16T21:28:57.5904247Z Collecting idna (from httpx<1.0,>=0.28->-r /home/runner/work/dtos/dtos/requirements.txt (line 5))
+2026-12-16T21:28:57.5973534Z   Downloading idna-3.22-py3-none-any.whl.metadata (7.2 kB)
+2026-12-16T21:28:57.6757491Z Collecting cffi>=2.0.0 (from cryptography<51,>=43->-r /home/runner/work/dtos/dtos/requirements.txt (line 9))
+2026-12-16T21:28:57.6827819Z   Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+2026-12-16T21:28:57.7029716Z Collecting argon2-cffi>=23.1.0 (from pwdlib[argon2]<1.0,>=0.2->-r /home/runner/work/dtos/dtos/requirements.txt (line 7))
+2026-12-16T21:28:57.7095649Z   Downloading argon2_cffi-25.1.0-py3-none-any.whl.metadata (4.1 kB)
+2026-12-16T21:28:57.7402996Z Collecting httptools>=0.8.0 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.7466071Z   Downloading httptools-0.9.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (3.5 kB)
+2026-12-16T21:28:57.7623159Z Collecting python-dotenv>=0.13 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.7686993Z   Downloading python_dotenv-1.2.4-py3-none-any.whl.metadata (29 kB)
+2026-12-16T21:28:57.8032813Z Collecting pyyaml>=5.1 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.8099549Z   Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.3 kB)
+2026-12-16T21:28:57.8779651Z Collecting uvloop>=0.15.1 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.8850442Z   Downloading uvloop-0.24.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (4.9 kB)
+2026-12-16T21:28:57.9478742Z Collecting watchfiles>=0.20 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:57.9545222Z   Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.9 kB)
+2026-12-16T21:28:58.0477059Z Collecting websockets>=13.0 (from uvicorn[standard]<1.0,>=0.35->-r /home/runner/work/dtos/dtos/requirements.txt (line 4))
+2026-12-16T21:28:58.0547600Z   Downloading websockets-17.4-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (6.3 kB)
+2026-12-16T21:28:58.0749518Z Collecting argon2-cffi-bindings (from argon2-cffi>=23.1.0->pwdlib[argon2]<1.0,>=0.2->-r /home/runner/work/dtos/dtos/requirements.txt (line 7))
+2026-12-16T21:28:58.0967784Z   Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl.metadata (7.6 kB)
+2026-12-16T21:28:58.1106613Z Collecting pycparser (from cffi>=2.0.0->cryptography<51,>=43->-r /home/runner/work/dtos/dtos/requirements.txt (line 9))
+2026-12-16T21:28:58.1171123Z   Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+2026-12-16T21:28:58.1309581Z Collecting annotated-types>=0.6.0 (from pydantic>=2.9.0->fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:58.1371392Z   Downloading annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+2026-12-16T21:28:58.6927722Z Collecting pydantic-core==2.50.5 (from pydantic>=2.9.0->fastapi<1.0,>=0.116->-r /home/runner/work/dtos/dtos/requirements.txt (line 1))
+2026-12-16T21:28:58.6996755Z   Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (6.6 kB)
+2026-12-16T21:28:58.7218023Z Downloading playwright-1.63.0-py3-none-manylinux1_x86_64.whl (48.2 MB)
+2026-12-16T21:28:59.1104668Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 48.2/48.2 MB 126.5 MB/s  0:00:00
+2026-12-16T21:28:59.1172929Z Downloading ruff-0.16.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (10.4 MB)
+2026-12-16T21:28:59.1993819Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.4/10.4 MB 127.7 MB/s  0:00:00
+2026-12-16T21:28:59.2060044Z Downloading fastapi-0.168.1-py3-none-any.whl (164 kB)
+2026-12-16T21:28:59.2143560Z Downloading opentelemetry_api-1.45.3-py3-none-any.whl (60 kB)
+2026-12-16T21:28:59.2222725Z Downloading uvicorn-0.58.0-py3-none-any.whl (89 kB)
+2026-12-16T21:28:59.2306467Z Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+2026-12-16T21:28:59.2387867Z Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+2026-12-16T21:28:59.2470926Z Downloading pwdlib-0.4.2-py3-none-any.whl (9.9 kB)
+2026-12-16T21:28:59.2566566Z Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+2026-12-16T21:28:59.2883441Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 152.8 MB/s  0:00:00
+2026-12-16T21:28:59.2956005Z Downloading pillow-12.3.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.9 MB)
+2026-12-16T21:28:59.3487527Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.9/6.9 MB 131.1 MB/s  0:00:00
+2026-12-16T21:28:59.3553622Z Downloading greenlet-3.5.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (621 kB)
+2026-12-16T21:28:59.3594177Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 621.4/621.4 kB 156.4 MB/s  0:00:00
+2026-12-16T21:28:59.3665711Z Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+2026-12-16T21:28:59.4053686Z Downloading pyee-13.0.1-py3-none-any.whl (15 kB)
+2026-12-16T21:28:59.4134977Z Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
+2026-12-16T21:28:59.4377639Z Downloading annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+2026-12-16T21:28:59.4467718Z Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+2026-12-16T21:28:59.4552790Z Downloading argon2_cffi-25.1.0-py3-none-any.whl (14 kB)
+2026-12-16T21:28:59.4634347Z Downloading cffi-2.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+2026-12-16T21:28:59.4721270Z Downloading click-8.5.1-py3-none-any.whl (126 kB)
+2026-12-16T21:28:59.4803680Z Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+2026-12-16T21:28:59.4890226Z Downloading httptools-0.9.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (552 kB)
+2026-12-16T21:28:59.4985848Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 552.8/552.8 kB 111.2 MB/s  0:00:00
+2026-12-16T21:28:59.5052759Z Downloading idna-3.22-py3-none-any.whl (70 kB)
+2026-12-16T21:28:59.5133853Z Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+2026-12-16T21:28:59.5223870Z Downloading pydantic_core-2.50.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+2026-12-16T21:28:59.5382236Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 146.5 MB/s  0:00:00
+2026-12-16T21:28:59.5447007Z Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+2026-12-16T21:28:59.5530348Z Downloading python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+2026-12-16T21:28:59.5608801Z Downloading pyyaml-6.0.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (848 kB)
+2026-12-16T21:28:59.5659461Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 848.8/848.8 kB 179.5 MB/s  0:00:00
+2026-12-16T21:28:59.5722969Z Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
+2026-12-16T21:28:59.5937257Z Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+2026-12-16T21:28:59.6018895Z Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+2026-12-16T21:28:59.6100891Z Downloading uvloop-0.24.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.5 MB)
+2026-12-16T21:28:59.6383303Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 164.8 MB/s  0:00:00
+2026-12-16T21:28:59.6446133Z Downloading watchfiles-1.3.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (458 kB)
+2026-12-16T21:28:59.6539221Z Downloading websockets-17.4-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (226 kB)
+2026-12-16T21:28:59.6625969Z Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl (26 kB)
+2026-12-16T21:28:59.6706533Z Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+2026-12-16T21:28:59.6787637Z Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+2026-12-16T21:28:59.8857630Z Installing collected packages: websockets, uvloop, tzdata, typing-extensions, ruff, pyyaml, python-dotenv, pycparser, pwdlib, psutil, Pillow, idna, httptools, h11, greenlet, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, pyee, pydantic-core, opentelemetry-api, httpcore, cffi, anyio, watchfiles, starlette, pydantic, playwright, httpx, cryptography, argon2-cffi-bindings, fastapi, argon2-cffi
+2026-12-16T21:29:02.5254670Z 
+2026-12-16T21:29:02.5281984Z Successfully installed Pillow-12.3.0 annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 argon2-cffi-25.1.0 argon2-cffi-bindings-26.2.0 certifi-2026.11.20 cffi-2.1.1 click-8.5.1 cryptography-50.0.2 fastapi-0.168.1 greenlet-3.5.6 h11-0.16.0 httpcore-1.0.9 httptools-0.9.0 httpx-0.29.0 idna-3.22 opentelemetry-api-1.45.3 playwright-1.63.0 psutil-7.2.2 pwdlib-0.4.2 pycparser-3.12 pydantic-2.14.4 pydantic-core-2.50.5 pyee-13.0.1 python-dotenv-1.2.4 pyyaml-6.0.5 ruff-0.16.9 starlette-1.10.0 typing-extensions-4.16.0 typing-inspection-0.4.5 tzdata-2026.6 uvicorn-0.58.0 uvloop-0.24.0 watchfiles-1.3.0 websockets-17.4
+2026-12-16T21:29:02.5290516Z 
+2026-12-16T21:29:02.5290990Z [notice] A new release of pip is available: 26.3 -> 26.3.1
+2026-12-16T21:29:02.5291501Z [notice] To update, run: pip install --upgrade pip
+2026-12-16T21:29:02.6835801Z ##[group]Run # GitHub runner mirrors can be too slow for this job's setup budget.
+2026-12-16T21:29:02.6836264Z [36;1m# GitHub runner mirrors can be too slow for this job's setup budget.[0m
+2026-12-16T21:29:02.6836655Z [36;1m# Keep the same signed Ubuntu packages and use the primary archive.[0m
+2026-12-16T21:29:02.6837196Z [36;1mfor sources in /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do[0m
+2026-12-16T21:29:02.6837650Z [36;1m  if [ -f "$sources" ]; then[0m
+2026-12-16T21:29:02.6838101Z [36;1m    sudo sed -E -i 's#https?://(azure\.|[a-z0-9-]+\.ec2\.)archive\.ubuntu\.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' "$sources"[0m
+2026-12-16T21:29:02.6838517Z [36;1m  fi[0m
+2026-12-16T21:29:02.6838673Z [36;1mdone[0m
+2026-12-16T21:29:02.6838883Z [36;1mpython -m playwright install --with-deps chromium[0m
+2026-12-16T21:29:02.6877013Z shell: /usr/bin/bash -e {0}
+2026-12-16T21:29:02.6877219Z env:
+2026-12-16T21:29:02.6877458Z   NODE_OPTIONS: --max-old-space-size=256
+2026-12-16T21:29:02.6877740Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:29:02.6878087Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-16T21:29:02.6878428Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:29:02.6878724Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:29:02.6879011Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-16T21:29:02.6879312Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-16T21:29:02.6879565Z ##[endgroup]
+2026-12-16T21:29:03.0040673Z Installing dependencies...
+2026-12-16T21:29:03.0108687Z Switching to root user to install dependencies...
+2026-12-16T21:29:03.1032449Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [139 B]
+2026-12-16T21:29:03.1304732Z Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+2026-12-16T21:29:03.2054987Z Get:7 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [899 kB]
+2026-12-16T21:29:03.2210911Z Get:8 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [977 kB]
+2026-12-16T21:29:03.2275919Z Get:9 https://packages.microsoft.com/ubuntu/24.04/prod noble/main armhf Packages [12.7 kB]
+2026-12-16T21:29:04.0869807Z Hit:2 https://archive.ubuntu.com/ubuntu noble InRelease
+2026-12-16T21:29:04.2590181Z Get:3 https://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-16T21:29:04.8638928Z Get:4 https://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-16T21:29:05.2119734Z Get:5 https://archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-16T21:29:05.5494351Z Get:10 https://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1549 kB]
+2026-12-16T21:29:06.9464562Z Get:11 https://archive.ubuntu.com/ubuntu noble-updates/main Translation-en [329 kB]
+2026-12-16T21:29:07.5946063Z Get:12 https://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1757 kB]
+2026-12-16T21:29:10.6032183Z Get:13 https://archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [363 kB]
+2026-12-16T21:29:10.9969089Z Get:14 https://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2082 kB]
+2026-12-16T21:29:11.2877685Z Get:15 https://archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [471 kB]
+2026-12-16T21:29:11.3754039Z Get:16 https://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [50.7 kB]
+2026-12-16T21:29:11.4489830Z Get:17 https://archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [14.9 kB]
+2026-12-16T21:29:11.5224616Z Get:18 https://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [31.2 kB]
+2026-12-16T21:29:11.5955105Z Ign:19 https://archive.ubuntu.com/ubuntu noble-security/main amd64 Packages
+2026-12-16T21:29:11.6684470Z Ign:20 https://archive.ubuntu.com/ubuntu noble-security/main Translation-en
+2026-12-16T21:29:11.7413572Z Ign:21 https://archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+2026-12-16T21:29:11.8143178Z Ign:22 https://archive.ubuntu.com/ubuntu noble-security/universe Translation-en
+2026-12-16T21:29:11.8871732Z Get:23 https://archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1979 kB]
+2026-12-16T21:29:12.0053389Z Get:24 https://archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [451 kB]
+2026-12-16T21:29:12.0867509Z Get:25 https://archive.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [54.3 kB]
+2026-12-16T21:29:12.1603971Z Get:26 https://archive.ubuntu.com/ubuntu noble-security/multiverse Translation-en [13.5 kB]
+2026-12-16T21:29:12.3474349Z Ign:19 https://archive.ubuntu.com/ubuntu noble-security/main amd64 Packages
+2026-12-16T21:29:12.4206622Z Ign:20 https://archive.ubuntu.com/ubuntu noble-security/main Translation-en
+2026-12-16T21:29:12.4935340Z Ign:21 https://archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+2026-12-16T21:29:12.5665533Z Ign:22 https://archive.ubuntu.com/ubuntu noble-security/universe Translation-en
+2026-12-16T21:29:12.8190711Z Ign:19 https://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+2026-12-16T21:29:12.8874623Z Ign:20 https://security.ubuntu.com/ubuntu noble-security/main Translation-en
+2026-12-16T21:29:12.8919387Z Get:19 https://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1314 kB]
+2026-12-16T21:29:12.8921009Z Ign:19 https://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+2026-12-16T21:29:12.9556666Z Ign:21 https://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+2026-12-16T21:29:13.0239407Z Ign:22 https://security.ubuntu.com/ubuntu noble-security/universe Translation-en
+2026-12-16T21:29:13.1003272Z Get:19 https://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1314 kB]
+2026-12-16T21:29:13.1014648Z Err:19 https://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+2026-12-16T21:29:13.1015642Z   File has unexpected size (1312668 != 1313748). Mirror sync in progress? [IP: 91.189.91.81 443]
+2026-12-16T21:29:13.1015990Z   Hashes of expected file:
+2026-12-16T21:29:13.1016196Z    - Filesize:1313748 [weak]
+2026-12-16T21:29:13.1016494Z    - SHA256:19f042c544a0fb00d0d1c441d7a7318420ad1f62afe0fdc4bc3c21eae776e8c8
+2026-12-16T21:29:13.1017132Z    - SHA1:292a0e0fac3f90305e2aae5ebedc030a4facc99a [weak]
+2026-12-16T21:29:13.1017411Z    - MD5Sum:f135568a888636880d50b471c82faeff [weak]
+2026-12-16T21:29:13.1017692Z   Release file created at: Wed, 16 Dec 2026 18:55:55 +0000
+2026-12-16T21:29:14.5310481Z Get:20 https://security.ubuntu.com/ubuntu noble-security/main Translation-en [260 kB]
+2026-12-16T21:29:14.5311199Z Ign:20 https://security.ubuntu.com/ubuntu noble-security/main Translation-en
+2026-12-16T21:29:18.5500572Z Fetched 11.4 MB in 11s (998 kB/s)
+2026-12-16T21:29:19.8574769Z Reading package lists...
+2026-12-16T21:29:19.8725836Z E: Failed to fetch https://security.ubuntu.com/ubuntu/dists/noble-security/main/binary-amd64/Packages.xz  File has unexpected size (1312668 != 1313748). Mirror sync in progress? [IP: 91.189.91.81 443]
+2026-12-16T21:29:19.8726534Z    Hashes of expected file:
+2026-12-16T21:29:19.8726751Z     - Filesize:1313748 [weak]
+2026-12-16T21:29:19.8727058Z     - SHA256:19f042c544a0fb00d0d1c441d7a7318420ad1f62afe0fdc4bc3c21eae776e8c8
+2026-12-16T21:29:19.8727437Z     - SHA1:292a0e0fac3f90305e2aae5ebedc030a4facc99a [weak]
+2026-12-16T21:29:19.8727713Z     - MD5Sum:f135568a888636880d50b471c82faeff [weak]
+2026-12-16T21:29:19.8727990Z    Release file created at: Wed, 16 Dec 2026 18:55:55 +0000
+2026-12-16T21:29:19.8728373Z E: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-12-16T21:29:19.8749725Z Failed to install browsers
+2026-12-16T21:29:19.8750363Z Error: Installation process exited with code: 100
+2026-12-16T21:29:19.8913400Z ##[error]Process completed with exit code 1.
+2026-12-16T21:29:19.9243927Z Post job cleanup.
+2026-12-16T21:29:19.9971034Z [command]/usr/bin/git version
+2026-12-16T21:29:20.0035067Z git version 2.56.1
+2026-12-16T21:29:20.0070567Z Temporarily overriding HOME='/home/runner/work/_temp/86d72207-6b48-4ee7-addf-c543de4a7247' before making global git config changes
+2026-12-16T21:29:20.0071426Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T21:29:20.0076372Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/dtos/dtos
+2026-12-16T21:29:20.0117153Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T21:29:20.0152044Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T21:29:20.0398544Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T21:29:20.0423478Z http.https://github.com/.extraheader
+2026-12-16T21:29:20.0439199Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T21:29:20.0556843Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T21:29:20.0796168Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T21:29:20.0841201Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T21:29:20.1199754Z Cleaning up orphan processes
+2026-12-16T21:29:20.1539260Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
