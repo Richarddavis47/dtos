@@ -1,3 +1,9 @@
+## v1.22.125 / build 2340 — Personalized Trade Context
+
+- See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.
+- Use repeated, dated picks, positions and package structures to refine otherwise comparable offers. Every suggestion still goes through the full two-sided checks.
+- Review exact costs and current roster needs in Trade Review, Better Offer, Front Office and Manager Profiles.
+
 ## v1.22.124 / build 2339 — Manager Assessment and Coaching
 
 - Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.

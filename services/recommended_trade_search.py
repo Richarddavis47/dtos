@@ -220,7 +220,8 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
     return report
 
 
-def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_diagnostics=None):
+def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_diagnostics=None,
+              construction_preference=None):
     active, partner = workspace['active_roster_id'], thesis['partner_id']
     outgoing = tuple(a for a in workspace['pools'][active] if a.asset_id not in protected | excluded)
     incoming = tuple(a for a in workspace['pools'][partner] if a.asset_id not in excluded)
@@ -233,7 +234,8 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
     candidates = generate_proposals(active, partner, outgoing, incoming,
         required_sent_asset_id=sent.asset_id, required_received_asset_id=received.asset_id,
         construction_only=True, search_phase=search_phase, search_diagnostics=search_diagnostics,
-        candidate_admission=admission if admission is not None and admission.capacity_supported else None)
+        candidate_admission=admission if admission is not None and admission.capacity_supported else None,
+        construction_preference=construction_preference)
     from src.core.intelligence import resolve_trade_strategy
     intent = thesis.get('analysis_strategy') or resolve_trade_strategy(workspace.get('requested_strategy'))['strategy']
     if intent == 'REBUILD' and sent.kind == 'player' and received.kind == 'pick':

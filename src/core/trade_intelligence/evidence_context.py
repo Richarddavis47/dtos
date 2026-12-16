@@ -1,13 +1,17 @@
 """Bounded Step 8 join over canonical Steps 4-7 intelligence products."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from time import perf_counter
 from math import isfinite
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 from src.core.intelligence_memory import intelligence_checkpoint_store
 from src.core.market_trends import MarketTrendService
+
+if TYPE_CHECKING:
+    from src.core.gm_behavioral_intelligence.negotiation import RepeatedPatterns
 
 
 TRADE_HISTORY_SCHEMA_VERSION = "trade-historical-context-1"
@@ -33,6 +37,11 @@ class TradeEvidenceContext:
     method_version: str = TRADE_HISTORY_METHOD_VERSION
     league_observations: dict[str, Any] | None = None
     manager_source_identity: str = ""
+    repeated_by_roster: dict[str, RepeatedPatterns] = field(default_factory=dict)
+
+    def construction_preference(self, roster_id):
+        patterns = self.repeated_by_roster.get(str(roster_id))
+        return patterns.match if patterns and patterns.eligible else None
 
 
 def _market_generation(data: dict[str, Any]) -> str:
@@ -64,6 +73,7 @@ def build_trade_evidence_context(
     """Read derived products once; prepare bounded league observations per search."""
     # Importing the public Intelligence package at module initialization also
     # imports Trade Intelligence. Resolve helpers after both APIs are initialized.
+    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
     from src.core.intelligence.league_scope import scoped_evidence, scoped_market_trends
 
     from src.core.intelligence.manager_evidence import consumer_identity as source_identity
@@ -116,9 +126,13 @@ def build_trade_evidence_context(
     )
     from src.core.gm_behavioral_intelligence.diagnostics import league_gm_observations
     observations = league_gm_observations.report(data)
+    today = datetime.now(timezone.utc).date()
+    slots = quarterback_format(league.get("roster_positions") or data.get("roster_positions"))
     return TradeEvidenceContext(
         league_id=league_id,
         behavior_by_roster=behavior.rows,
+        repeated_by_roster={rid: repeated_patterns(row, as_of=today, quarterback_format=slots)
+                            for rid, row in behavior.rows.items() if row.get("trade_patterns")},
         front_office_by_roster=front_office.rows,
         trends_by_asset=trends,
         generation=_market_generation(data),
@@ -268,7 +282,7 @@ def assess_historical_fit(
     }
 
 
-def qualify_partner_explanation(evaluation, observations, profile):
+def qualify_partner_explanation(evaluation, observations, profile, *, patterns=None, proposal=None):
     """Pure prepared-evidence prose: their current benefit, cost, then history."""
     from .strategy_dimensions import disclosed_costs
     from src.core.history_context.timestamps import canonical_utc_timestamp
@@ -293,8 +307,21 @@ def qualify_partner_explanation(evaluation, observations, profile):
         count, period = 0, 'observation dates unavailable'
         history = 'Compatible current-manager history is unavailable or insufficient; no manager tendency is established.'
         qualification = 'Franchise observations remain separately attributed; missing manager evidence does not disqualify a sound current offer.'
+    terms = patterns.package_terms(proposal.assets_sent, proposal.assets_received) if patterns and proposal else set()
+    matches = patterns.matches_for_terms(terms) if patterns else ()
+    contrasts = patterns.contrasts_for_terms(terms) if patterns else ()
+    recent_history = patterns.describe() if patterns else ""
+    package_history = patterns.describe(matches) if matches else ""
+    # Even a repeated pattern is only a final ordering signal among offers
+    # that already clear the common bilateral evaluator.
+    ordering_match = bool(matches and evaluation.get('legal') and evaluation.get('generated_trade_eligible'))
     observations.update(current_benefit=benefit, current_cost=cost, manager_observations=history,
         admitted_manager_sample=count, admitted_manager_period=period, manager_qualification=qualification)
+    if recent_history:
+        observations.update(recent_manager_history=recent_history, package_history_match=package_history,
+            manager_ordering_match=ordering_match, matched_history_terms=list(matches) if ordering_match else [],
+            contrasting_history=patterns.describe(contrasts) if contrasts else "",
+            package_history_basis="Observed terms under season-recorded ownership. Player positions use saved identity labels.")
     # Keep independent raw franchise counts/coverage and their source references;
     # do not turn an unavailable observation adapter into a denial of another
     # properly admitted canonical manager sample.

@@ -77,6 +77,7 @@ def generate_proposals(
     return_preference: dict | None = None,
     search_phase: int = 0,
     candidate_admission=None,
+    construction_preference=None,
 ) -> tuple[TradeProposal, ...]:
     if construction_only:
         if required_sent_asset_id and required_received_asset_id:
@@ -88,12 +89,14 @@ def generate_proposals(
                 required_received_asset_id, search_diagnostics, search_phase=search_phase,
                 required_outgoing_id=required_sent_asset_id,
                 candidate_admission=candidate_admission,
+                construction_preference=construction_preference,
             )
         if required_sent_asset_id:
             # Search the other side's bounded return pool around the owned
             # shopped asset, then restore the canonical user perspective.
             mirrored = _canonical_candidates(partner_roster_id, active_roster_id, incoming_pool, outgoing_pool,
-                                             required_sent_asset_id, search_diagnostics, return_preference, search_phase)
+                                             required_sent_asset_id, search_diagnostics, return_preference, search_phase,
+                                             construction_preference=construction_preference, mirrored=True)
             if search_diagnostics is not None:
                 for field in ('shortlisted_asset_ids', 'shortlist_excluded_asset_ids'):
                     if field in search_diagnostics:
@@ -108,7 +111,8 @@ def generate_proposals(
             return tuple(TradeProposal(active_roster_id, partner_roster_id, p.assets_received, p.assets_sent,
                                        'Shop return: ' + p.package_type) for p in mirrored)
         return _canonical_candidates(active_roster_id, partner_roster_id, outgoing_pool, incoming_pool,
-                                     required_received_asset_id, search_diagnostics, search_phase=search_phase)
+                                     required_received_asset_id, search_diagnostics, search_phase=search_phase,
+                                     construction_preference=construction_preference)
     outgoing = _shortlist_with_required(outgoing_pool, required_sent_asset_id)
     incoming = _shortlist_with_required(incoming_pool, required_received_asset_id)
     proposals = []
@@ -172,7 +176,8 @@ def _diverse_shortlist(pool, target, limit=12):
     return tuple(selected)
 
 
-def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, target_id, diagnostics=None, return_preference=None, search_phase=0, *, required_outgoing_id=None, candidate_admission=None):
+def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, target_id, diagnostics=None, return_preference=None, search_phase=0, *, required_outgoing_id=None, candidate_admission=None,
+                          construction_preference=None, mirrored=False):
     """Bounded Trade For search ordering, never a valuation/acceptance decision.
 
     Raw acquisition-price distance orders a bounded shortlist per shape and phase.
@@ -213,6 +218,8 @@ def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, t
             cache[count] = tuple((assets, sum(a.trade_value for a in assets), tuple(a.asset_id for a in assets))
                                  for assets in combinations(pool, count))
         return cache[count]
+    from src.core.gm_behavioral_intelligence.negotiation import match_priority
+
     for label, sent_count, received_count, sent_kind, received_kind in shapes:
         sends = [(sent, price, ids) for sent, price, ids in valued(outgoing, sent_count, sent_packages)
                       if _matches(sent, sent_kind)
@@ -235,7 +242,20 @@ def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, t
                 if candidate_admission is not None and not candidate_admission.allows_signatures(
                         active_id, partner_id, signatures[active_id, sent_ids], signatures[partner_id, received_ids]):
                     continue
-                key = (abs(sent_price - received_price), sent_ids, received_ids)
+                distance = abs(sent_price - received_price)
+                if construction_preference:
+                    # Check history only for price-competitive candidates.
+                    # This path changes no price, target or candidate budget.
+                    owner_cost = received_price if mirrored else sent_price
+                    partner_cost = sent_price if mirrored else received_price
+                    price_key = (distance, owner_cost, partner_cost)
+                    attends = (len(best) < per_shape or price_key <= best[-1][0][:3]
+                               or diagnostics is not None and (len(nearest) < 3 or price_key <= nearest[-1][:3]))
+                    paired = (received, sent) if mirrored else (sent, received)
+                    priority = match_priority(construction_preference(*paired) if attends else ())
+                    key = (*price_key, priority, sent_ids, received_ids)
+                else:
+                    key = (distance, sent_ids, received_ids)
                 if len(best) < per_shape or key < best[-1][0]:
                     best.append((key, sent, received))
                     best.sort(key=lambda row: row[0])

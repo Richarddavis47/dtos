@@ -1659,10 +1659,12 @@
       out.append(detail);
     }
     if (!previousContainer) appendPartnerHistory(out, context);
+    let renderedPartnerDetails = null;
     if (e.explanation_html) {
       // Same-origin server renderer escapes all evidence text. No client-side
       // recommendation/scoring or reason-code interpretation is performed.
       const document = parsedExplanation(e);
+      renderedPartnerDetails = document.querySelector('.tw-partner-evidence');
       document.querySelector('.tw-decision-market .tw-market-bar')?.remove();
       if (incomplete && e.recommendation && e.assessment_state?.recommendation_supported !== true) {
         const conclusion = document.querySelector('.dtos-explanation > p');
@@ -1708,6 +1710,11 @@
       trace.append(node('small', e.recommendation_trace.scope)); out.append(trace);
     }
     for (const [title, value] of [['Why you may do it', decision.summary || e.why_you_would_do_it], ['Why they may do it', decision.partner_summary || e.why_they_would_do_it]]) if (value) out.append(node('h4', title), node('p', value));
+    const historyFit = e.dimensions?.league_partner_context?.package_history_match;
+    if (!retained && historyFit) {
+      out.append(node('p', 'Similar past deals: ' + historyFit));
+      if (decision.partner_cost) out.append(node('p', 'Their main concern: ' + customerText(decision.partner_cost), 'tw-drawback'));
+    }
     if (retained && (decision.partner_summary || e.counterparty_summary)) out.append(node('h4', 'Previous counterparty package explanation · NOT REVALIDATED'), node('p', decision.partner_summary || e.counterparty_summary));
     for (const [key, dim] of Object.entries(e.dimensions || {})) if (dim && dim.assessment) {
       const detail = node('details'); detail.append(node('summary', (dim.label || key.replaceAll('_', ' ')) + ': ' + dim.assessment));
@@ -1773,9 +1780,14 @@
     }
     const partnerHistory = e.dimensions?.league_partner_context;
     if (partnerHistory) {
-      const detail = node('details');
-      detail.append(node('summary', (retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?')),
-        node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
+      const detail = renderedPartnerDetails || node('details');
+      const title = retained ? 'Previous partner context · NOT REVALIDATED' : 'Why this partner?';
+      if (renderedPartnerDetails) {
+        detail.querySelector('summary').textContent = title;
+      } else {
+        detail.append(node('summary', title),
+          node('p', decision.partner_summary || partnerHistory.current_benefit || partnerHistory.summary || 'Supported counterparty benefit unavailable.'));
+      }
       if (decision.partner_cost || partnerHistory.current_cost) detail.append(node('p', 'Their principal cost: ' + (decision.partner_cost || partnerHistory.current_cost)));
       if (partnerHistory.track_record) {
         detail.querySelector('summary').append(document.createTextNode(' · About this trade partner'));
@@ -1783,6 +1795,11 @@
       }
       if (partnerHistory.manager_observations) {
         detail.append(node('h4', 'About this manager'), node('p', partnerHistory.manager_observations));
+      }
+      if (!renderedPartnerDetails) {
+        if (partnerHistory.contrasting_history) detail.append(node('p', 'Different from these recent deals: ' + partnerHistory.contrasting_history));
+        if (partnerHistory.recent_manager_history) detail.append(node('p', partnerHistory.recent_manager_history));
+        if (partnerHistory.recent_manager_history && partnerHistory.package_history_basis) detail.append(node('small', partnerHistory.package_history_basis));
       }
       if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
       detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));
@@ -1793,7 +1810,7 @@
           link.href = ref.url; const item = node('p'); item.append(link); detail.append(item);
         }
       }
-      out.append(detail);
+      if (!renderedPartnerDetails) out.append(detail);
     }
     for (const [which, title] of [['active', 'Your team'], ['partner', 'Their team']]) {
       const diagnostic = e.dimensions?.roster_diagnostics?.sides?.[which];
@@ -2034,6 +2051,7 @@
     const reason = e.dimensions?.counterparty_plausibility?.explanation || e.why_they_would_do_it;
     if (reason) card.append(node('p', 'Why it may help them: ' + customerText(reason)));
     const change = row.revision_evidence || {};
+    if (change.new_historical_fit) card.append(node('p', 'Similar past deals: ' + change.new_historical_fit));
     const before = change.partner_mean_before, after = change.partner_mean_after;
     if (Number.isFinite(before) && Number.isFinite(after) && before < 0 && after > before
         && Array.isArray(change.partner_comparison_weeks)) {
@@ -2274,6 +2292,8 @@
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
     const reason = decision.decisive_reason || decision.summary || e.why_you_would_do_it || e.dominant_reason;
     if (reason && !preview) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
+    const historyFit = !retained && e.dimensions?.league_partner_context?.package_history_match;
+    if (!preview && historyFit) lead.append(node('p', 'Similar past deals: ' + historyFit));
     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')
       || e.major_limitations?.join('; ').replaceAll('_', ' ') || 'The principal cost is not established in this assessment.';
     if (!preview || !(decision.main_cost || e.major_drawback)) lead.append(node('p', 'Main cost or risk: ' + customerText(mainCost), 'tw-drawback'));

@@ -162,6 +162,20 @@ def _load_results_history(
             owner_by_roster_season.get((roster_id, season))
         )
     _, trades = store.records(league_id, "trade", limit=100_000)
+    from src.core.gm_behavioral_intelligence.diagnostics import _movement_evidence
+    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format
+    from src.core.data_platform.normalization.birth_dates import historical_age
+
+    # A small identity cache is local to this existing preparation only.
+    from functools import lru_cache
+    @lru_cache(maxsize=512)
+    def player_identity(asset_id):
+        row = store.identity_for_provider_id(asset_id) or {}
+        return row.get("metadata") or {}
+
+    qb_formats = {int(row["season"]): quarterback_format(row["payload"].get("roster_positions"))
+                  for row in league_seasons if row.get("season") is not None}
+
     from src.core.intelligence_memory import intelligence_checkpoint_store
     from src.core.intelligence_memory.fois import fois_process_evidence
     trade_checkpoints: dict[str, list[Any]] = defaultdict(list)
@@ -229,6 +243,7 @@ def _load_results_history(
         for checkpoint in definitive:
             if checkpoint.roster_id is not None:
                 roster_values[str(checkpoint.roster_id)] += float(checkpoint.market_value)
+        _, movements, complete_terms, _ = _movement_evidence(payload)
         for roster_id in payload.get("roster_ids") or ():
             partners = [
                 str(value) for value in payload.get("roster_ids") or ()
@@ -273,11 +288,15 @@ def _load_results_history(
             def positions(asset_ids):
                 result = []
                 for asset_id in asset_ids:
-                    identity = store.identity_for_provider_id(asset_id) or {}
-                    position = (identity.get("metadata") or {}).get("position")
+                    position = player_identity(asset_id).get("position")
                     if position:
                         result.append(str(position))
                 return tuple(sorted(result))
+            def ages(asset_ids):
+                known = (historical_age(player_identity(asset_id), row.get("occurred_at"))[0]
+                         for asset_id in asset_ids)
+                return tuple(age for age in known if age is not None and 16 <= age <= 55)
+
             window = None
             if side is not None:
                 window_dimension = next((
@@ -334,6 +353,13 @@ def _load_results_history(
                 "market_unavailable_reason": side.process.market_unavailable_reason if side is not None else "historical_market_comparison_unavailable",
                 "competitive_window_at_trade": window,
                 "season_phase": phase,
+                "package_terms_complete": complete_terms and not any(
+                    kind == "faab" and str(roster_id) in (sender, receiver)
+                    for kind, _, sender, receiver, _ in movements
+                ),
+                "incoming_ages": ages(incoming_players) if complete_terms else (),
+                "outgoing_ages": ages(outgoing_players) if complete_terms else (),
+                "quarterback_format": qb_formats.get(season),
             })
     _, draft_picks = store.records(league_id, "draft_pick", limit=100_000)
     from src.core.historical_intelligence.price_admission import checkpoint_reason
