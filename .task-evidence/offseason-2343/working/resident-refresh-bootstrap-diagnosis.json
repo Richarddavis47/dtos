@@ -1,0 +1,20 @@
+{
+  "source": {
+    "baseline": "ec178074768ff5465d1e05bfbe390ac96f79b9a1",
+    "baseline_tree": "6f67810af62c33d8f8dd92d5170f2db7564ab4d9",
+    "version": "1.22.128",
+    "build": 2343,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/offseason-general-manager",
+    "candidate": "48179b658a9990c7464b3cd187042b473fc10d95",
+    "tree": "e3df67c1aa0c52c98b5745eda97cce5f246fe6a5",
+    "expected_test_count": 4972,
+    "pr": 432
+  },
+  "run": 49909335358,
+  "job": 153817910962,
+  "original_log_sha256": "77cdde16ecb891cf67ba2634f94dbbbc0a33a437908756cab4f9ce346f35f78c",
+  "timeout_minutes": 15,
+  "root_cause": "Checkout and a slow download of an 841.95 MB Playwright image layer consumed the fixed job window. The exact ownership test never started.",
+  "recovery": "Retry the incomplete resident-refresh job with the same image, 15-minute timeout, 2 GiB cap and original assertions."
+}
