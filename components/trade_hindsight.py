@@ -92,7 +92,7 @@ def render_outcome(model, comparison, *, preview_url, lineup_url):
         no_lineup += '<p>There are no matching scoring weeks for a production comparison here.</p>'
     week = (f' · Week {comparison["week"]}' if type(comparison.get("week")) is int and comparison["week"] > 0
             else ' · Offseason' if comparison.get("week") == 0 else '')
-    return (f'<section class="card" id="trade-outcome"><h3>How this trade turned out</h3>'
+    return (f'<section class="card" id="trade-outcome" data-franchise-planning><h3>How this trade turned out</h3>'
             f'<p>{model["season"]}{week} · Sleeper completed trade.</p>'
             '<p>Original evidence, later player scoring and current Market value describe separate parts of the outcome. '
             'Matchup replays cover one week. Other decisions and playoff outcomes can change.</p>'

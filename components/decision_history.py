@@ -129,8 +129,11 @@ def _event(event, back, roster):
             f'<ul class="decision-assets">{assets}</ul>{bid}{trade}{details}</article>')
 
 
-def _insight(item):
-    names = ", ".join(_text(row["name"]) for row in item["evidence"] if row["starts"])
+def _insight(item, league, roster):
+    names = ", ".join(
+        decision_link(row["name"], league=league, roster=roster, seasons=item["season"], asset=row["id"])
+        for row in item["evidence"] if row["starts"]
+    )
     return (
         f'<article class="ds-card"><h3>{item["season"]} · What worked on waivers</h3>'
         f'<p>{item["contributors"]} of {item["covered"]} measured waiver or free-agent stays produced a start. '
@@ -211,7 +214,7 @@ def render_decisions(view):
         if len(years) >= count:
             period = tuple(years[:count])
             selected = " selected" if view["selected"] == period else ""
-            periods.append(f'<option value="{",".join(map(str, period))}"{selected}>{count} most recent seasons</option>')
+            periods.append(f'<option value="{",".join(map(str, period))}"{selected}>Last {count}</option>')
     known = {(y,) for y in years} | {tuple(years[:i]) for i in (2, 3) if len(years) >= i}
     if view["selected"] not in known:
         periods.append(f'<option value="{filter_params["seasons"]}" selected>{_text(filter_params["seasons"])}</option>')
@@ -221,7 +224,7 @@ def render_decisions(view):
     franchises = "".join(
         f'<option value="{t["roster_id"]}"{" selected" if t["roster_id"] == view["roster"] else ""}>'
         f'{_text(t["name"])}</option>' for t in view["franchises"])
-    choices = [("", "All players and picks"), *view["asset_options"]]
+    choices = [("", "All assets"), *view["asset_options"]]
     if view.get("asset") and all(value != view["asset"] for value, _ in choices):
         choices.append((view["asset"], view.get("asset_name") or "Selected asset"))
     assets = "".join(f'<option value="{_text(value)}"{" selected" if value == view["asset"] else ""}>'
@@ -252,11 +255,11 @@ def render_decisions(view):
     reset = (f'<p>Filtered to {_text(view.get("asset_name") or "this asset")}. '
              + decision_link("Show all assets", **{**filter_params, "asset": None}) + '</p>' if view.get("asset") else "")
     listing = _coaching(view) if view["category"] == "lineup" else events or f"<p>{empty}</p>"
-    lessons = "".join(_insight(item) for item in view["insights"]) if view["stable_source"] else ""
+    lessons = "".join(_insight(item, view["league_id"], view["roster"])
+                      for item in view["insights"]) if view["stable_source"] else ""
     return (
         '<link rel="stylesheet" href="/static/css/franchise-planning.css">'
-        '<section class="fp decision-history"><a class="ds-action" href="/front-offices">Front Office</a>'
-        '<h1>Decision History</h1>'
+        '<section class="fp decision-history" data-franchise-planning><a class="ds-action" href="/front-offices">Front Office</a>'
         f'<p>{_text(view["team"])} · {_text(view["league"])}</p>{form}{reset}'
         '<p>Review what the franchise received, what it gave up and what happened afterward.</p>'
         f'{lessons}<details><summary>See history coverage</summary>'

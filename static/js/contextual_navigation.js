@@ -19,6 +19,13 @@
     '#my-team-activity', '#my-team-outlook', '#my-team-strategy', '#season-so-far']) sections.add(fragment);
   const byeWeekId = id => typeof id === 'string' && /^bye-week-(?:[1-9]|1[0-8])$/.test(id);
   const teamHash = hash => sections.has(hash) || byeWeekId(hash.slice(1));
+  const decisions = '/front-offices/decisions';
+  const decisionFields = new Map([
+    ['history_league', /^[a-zA-Z0-9_-]{1,40}$/],
+    ['seasons', /^[0-9]{4}(,[0-9]{4}){0,2}$/],
+    ['roster', /^(?:[1-9]|[1-5][0-9]|6[0-4])$/],
+    ['asset', /^[a-zA-Z0-9_-]{0,64}$/]
+  ]);
   function safeUrl(raw) {
     if (!raw || typeof raw !== 'string' || raw.length > 2400 || /[\x00-\x1f\\]/.test(raw)) return null;
     try {
@@ -29,12 +36,31 @@
       if (/[\x00-\x1f\\]/.test(decoded) || decoded.includes('//') || !paths.has(decoded.split('/')[1] || '')) return null;
       if (decoded.startsWith('/account') && !['/account','/account/my-dtos','/account/leagues','/account/sleeper'].includes(decoded.replace(/\/$/, ''))) return null;
       const query = new URLSearchParams();
-      for (const [k,v] of u.searchParams) if (queryKeys.has(k) && v.length <= 1600 && !query.has(k)) {
+      const completedTrade = /^\/trades\/history\/[A-Za-z0-9_-]+$/.test(decoded);
+      const decisionOrigin = completedTrade || /^\/(players|picks)\/[A-Za-z0-9_-]+$/.test(decoded);
+      for (const [k,v] of u.searchParams) {
+        if (v.length > 1600 || query.has(k)) continue;
+        if (decoded === decisions && decisionFields.get(k)?.test(v)) {
+          query.append(k,v);
+          continue;
+        }
+        if (completedTrade && (k === 'outcome' || k === 'keep') && (v === '1' || v === 'true')) {
+          query.append(k,v);
+          continue;
+        }
+        if (decisionOrigin && k === 'from_decisions' && v.length <= 460 && v.startsWith(decisions + '?') && !v.includes('#')) {
+          const origin = safeUrl(v);
+          if (origin?.startsWith(decisions + '?') && new URL(origin, location.origin).searchParams.has('history_league')) query.append(k,origin);
+          continue;
+        }
+        if (!queryKeys.has(k)) continue;
         if (k === 'from_market' && (!v.startsWith('/market') || v.startsWith('//'))) continue;
         query.append(k,v);
       }
       // Action/refresh/credential parameters are never replayed by Back.
-      return (u.pathname.replace(/\/$/, '') || '/') + (query.size ? '?' + query : '') + (teamHash(u.hash) && /^\/teams(?:\/\d+)?\/?$/.test(u.pathname) ? u.hash : '');
+      const keepHash = teamHash(u.hash) && /^\/teams(?:\/\d+)?\/?$/.test(u.pathname)
+        || completedTrade && u.hash === '#trade-outcome' && (query.has('outcome') || query.has('keep'));
+      return (u.pathname.replace(/\/$/, '') || '/') + (query.size ? '?' + query : '') + (keepHash ? u.hash : '');
     } catch (_) { return null; }
   }
   function identity(url) {
@@ -47,6 +73,7 @@
   function label(url) {
     const u = new URL(url, location.origin), first = u.pathname.split('/')[1];
     if (u.pathname === '/front-offices/scenarios') return 'Scenario Planner';
+    if (u.pathname === decisions) return 'Decision History';
     if (u.pathname === '/front-offices/planning') return 'Franchise planning';
     if (u.pathname === '/account/my-dtos') return 'My DTOS';
     if (u.pathname.startsWith('/trades/history/')) return 'Trade history';
@@ -60,7 +87,9 @@
     const p = location.pathname;
     const linked = document.querySelector('a.back[href]');
     const supplied = linked && safeUrl(linked.href);
-    if (supplied && /^\/(market\?|teams\/|matchups\/|trades\/history\/|players\/)/.test(supplied) && identity(supplied) !== identity(safeUrl(location.href) || '/')) return supplied;
+    if (supplied && (/^\/(market\?|teams\/|matchups\/|trades\/history\/|players\/)/.test(supplied)
+      || new URL(supplied, location.origin).pathname === decisions)
+      && identity(supplied) !== identity(safeUrl(location.href) || '/')) return supplied;
     if (p.startsWith('/players/') || p.startsWith('/picks/')) return p.startsWith('/players/') ? '/market' : '/picks';
     if (p === team + '/playoff-lineup') return team + '#team-lineup';
     if (p.startsWith('/teams') && teamHash(location.hash)) return team;
