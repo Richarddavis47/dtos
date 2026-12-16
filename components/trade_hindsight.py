@@ -1,6 +1,7 @@
 """Plain-language views over the admitted historical trade comparison."""
 
 from html import escape
+from src.ui.intelligence_presentation import lineup_slot_label
 
 
 def _text(value):
@@ -14,7 +15,8 @@ def _points(value):
 def _lineup(result):
     before, kept = result["actual_slots"], result["kept_slots"]
     def entries(rows):
-        return "".join(f"<li>{_text(e.slot)} · {_text(e.label)} · {e.projected_points:g}</li>" for e in rows)
+        return "".join(f"<li>{_text(lineup_slot_label(e.slot))} · {_text(e.label)} · {e.projected_points:g}</li>"
+                       for e in rows)
     matchup = result.get("matchup")
     comparison = ""
     if matchup:
@@ -22,10 +24,10 @@ def _lineup(result):
                   else "The head-to-head result stays the same in this replay.")
         comparison = (f'<p>Recorded margin {matchup["margin"]:+.2f}. Replay margin '
                       f'{matchup["possible_margin"]:+.2f}. {change}</p>')
-    return (f'<h4>Week {result["week"]} lineup replay</h4><p>Official score {result["official"]:.2f}. '
+    return (f'<h4>Week {result["week"]} lineup replay · Hindsight</h4><p>Official score {result["official"]:.2f}. '
             f'Best legal lineup with the trade {result["actual_optimal"]:.2f}. Best legal lineup keeping the '
             f'players {result["kept_optimal"]:.2f} ({result["change"]:+.2f}).</p>'
-            f'{comparison}<p>This replays one week with outcomes known afterward.</p>'
+            f'{comparison}'
             f'<details><summary>See starters and linked slot changes</summary><h5>With the trade</h5>'
             f'<ul>{entries(before)}</ul><h5>Keep the players</h5><ul>{entries(kept)}</ul></details>')
 

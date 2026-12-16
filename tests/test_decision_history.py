@@ -5,7 +5,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from components.decision_history import decision_return, render_decisions
-from components.trade_hindsight import render_outcome
+from components.trade_hindsight import _lineup, render_outcome
 from services.decision_history import coaching_finding, decision_history, lineup_decision, nearby_rookies
 from services.trade_hindsight import _matched_production, historical_lineups, review_trade
 from src.core.history_context.timestamps import canonical_utc_timestamp
@@ -139,6 +139,10 @@ class DecisionHistoryTests(TestCase):
         self.assertIsNone(blocker)
         self.assertEqual(outcome[r0]["change"], 9)
         self.assertEqual(outcome[r1]["change"], 0)
+        rendered = _lineup(outcome[r0])
+        self.assertIn("Superflex", rendered)
+        self.assertNotIn("SUPER_FLEX", rendered)
+        self.assertIn("Hindsight", rendered)
         saved = data["transaction_acquisition"]["periods"].pop("11")
         unsupported, reason = historical_lineups(data, dossier, [side0, side1], 11, {r0, r1}, moves)
         self.assertEqual(unsupported, {})
