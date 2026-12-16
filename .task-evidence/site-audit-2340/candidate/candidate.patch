@@ -1,0 +1,1259 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8eadbfae..889a8a5d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.125 / build 2340 — Personalized Trade Context
++
++- See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.
++- Use repeated, dated picks, positions and package structures to refine otherwise comparable offers. Every suggestion still goes through the full two-sided checks.
++- Review exact costs and current roster needs in Trade Review, Better Offer, Front Office and Manager Profiles.
++
+ ## v1.22.124 / build 2339 — Manager Assessment and Coaching
+ 
+ - Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 1e5310cf..44ed8d3a 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.125 / build 2340 — Personalized Trade Context
++
++- See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.
++- Use repeated, dated picks, positions and package structures to refine otherwise comparable offers. Every suggestion still goes through the full two-sided checks.
++- Review exact costs and current roster needs in Trade Review, Better Offer, Front Office and Manager Profiles.
++
+ ## v1.22.124 / build 2339 — Manager Assessment and Coaching
+ 
+ - Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index c8475a2c..1f32305a 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.125 / build 2340 — Personalized Trade Context
++
++- See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.
++- Use repeated, dated picks, positions and package structures to refine otherwise comparable offers. Every suggestion still goes through the full two-sided checks.
++- Review exact costs and current roster needs in Trade Review, Better Offer, Front Office and Manager Profiles.
++
+ ## v1.22.124 / build 2339 — Manager Assessment and Coaching
+ 
+ - Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
+diff --git a/app_metadata.py b/app_metadata.py
+index 56f0ba88..5cd732e7 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.124"
+-PRODUCT_VERSION = "1.22.124"
+-BUILD_NUMBER = 2339
+-RELEASE_CODENAME = "Manager Assessment and Coaching"
++VERSION = "1.22.125"
++PRODUCT_VERSION = "1.22.125"
++BUILD_NUMBER = 2340
++RELEASE_CODENAME = "Personalized Trade Context"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/front_office_intelligence.py b/components/front_office_intelligence.py
+index 6e1db2c3..650048ac 100644
+--- a/components/front_office_intelligence.py
++++ b/components/front_office_intelligence.py
+@@ -149,8 +149,13 @@ def front_office_center(view: dict) -> str:
+                                'partner_context': view['partner_search_binding']})
+             search = f'<a class="ds-action" href="/trades/recommended?{escape(query, quote=True)}">Set up trade search</a>'
+         complementary_needs = ", ".join(dict.fromkeys((*own_matches, *other_matches, *own_leads, *other_leads)))
+-        opening = ('Review the positions above and evaluate the exact package.'
+-                   if complementary_needs else 'No specific need-based negotiation angle is established.')
++        repeated = (view.get("manager_trade_tendencies") or {}).get(str(partner_id))
++        opening = (
++            'Start with the verified roster need. Review the recent packages below for a possible structure.'
++            if complementary_needs and repeated else
++            'Review the positions above and evaluate the exact package.'
++            if complementary_needs else 'No specific need-based negotiation angle is established.'
++        )
+         detail = (f'<p>Possible approach (inference): {opening}</p>'
+                   f'<p><b>Complementary position needs:</b> {escape(complementary_needs or "None confirmed")}</p>'
+                   f'<p>{escape(item.forecast.expected_counter)}</p>'
+diff --git a/components/front_office_planning.py b/components/front_office_planning.py
+index 6f8e67c8..f1ea6801 100644
+--- a/components/front_office_planning.py
++++ b/components/front_office_planning.py
+@@ -1222,6 +1222,8 @@ def partner_history(view, rid):
+     from src.core.gm_behavioral_intelligence.diagnostics import tendencies
+     track = tendencies(history)
+     parts = [track] if track else []
++    if observed := (view.get("manager_trade_tendencies") or {}).get(str(rid)):
++        parts.insert(0, "Current manager’s recorded trades. " + observed)
+     if recent:
+         dates = recent["dates"]
+         period = (
+diff --git a/docs/PERSONALIZED_TRADE_BEHAVIOR.md b/docs/PERSONALIZED_TRADE_BEHAVIOR.md
+new file mode 100644
+index 00000000..7ef56e86
+--- /dev/null
++++ b/docs/PERSONALIZED_TRADE_BEHAVIOR.md
+@@ -0,0 +1,26 @@
++# Personalized trade context
++
++## Before this release
++
++The canonical Sleeper history supplies completed trades, directional assets, original pick identities, roster and season records. History keeps pedigree, trade trees and converted picks. The manager profile already publishes independent activity, positions, draft-capital direction, package size and shape, past windows, supported trade-time Market comparisons and repeated relationships. The Commissioner and Front Office summaries also describe franchise activity. These summaries can span multiple managers.
++
++Trade Review already explained roster benefit and cost and displayed a historical disclosure. Recommended, Shop and Trade For used strategy, projections, roster and budget constraints. Their general ranking gave a late tie-break to same-position historical acquisitions where a current roster need was supported. Exact-target construction primarily used price proximity and stable asset identifiers. It could prefer an equally priced player to a first-round pick even when several of the manager’s recent trades used a first. The broader historical fit score and relationship count were never a basis for bilateral admission.
++
++## Sources and separation
++
++- Reuse the existing FOIS history preparation, published manager evidence and scope binding. Conflict or change in league, franchise, current owner or source invalidates the context. Season ownership can establish who managed a franchise in observed records. It cannot identify who initiated or negotiated a trade or date an unrecorded handover.
++- Use the existing directed-movement admission for complete terms. Collapse identical entries and withhold disputed ones. Record dated examples compactly. Terms with unresolved consideration or a FAAB leg on that side cannot establish the new package patterns. Multi-team assets retain their direction. Exact picks keep year, round and original franchise. Current points, current age and today’s pick tier are not copied back into trade-time records.
++- Calculate observed age at completion from a compatible Sleeper birth date. For package examples the descriptive groups are age 24 or younger and age 28 or older. Age alone does not prove developmental role, starting production or willingness to pay. Historical position observations use the approved player identity labels. No historical eligibility is inferred from the current catalog. QB alignment additionally requires the same verified QB and Superflex slot format.
++- Keep existing time-of-trade price and outcome qualifications. Recommendations do not use historical Market surplus, outcome grades, estimated pick tiers or a manager’s past losses as a pricing signal. The original package and conversions remain available in Trade History. Injury, keeper intent, draft outcome at decision time and production acquired are withheld as behavioral explanations when contemporaneous evidence is absent.
++
++## Evidence and ranking
++
++A compact extension to the existing manager profile keeps observed draft-round and direction counts and at most twelve dated rows with fact labels and source references. The recent group is the last six dated recorded trades within 365 days. Require at least three matching complete deals and at least 60% of the recent group, using the existing repeated-tendency floor. Incomplete terms count in the denominator but do not establish a match. Qualify conflicts in earlier recorded deals separately. A singleton, conflicting duplicate, old history, missing publication or different owner provides no new ordering signal. A source can be partial even when several dated trades are available, so the UI describes recorded examples instead of inferred inactivity.
++
++Construction can use observed terms after raw price distance and cost to break ties in bounded exact-target pools. An observed two-way package structure is more specific than an asset characteristic. A first-round pattern is more specific than a generic pick pattern. These priorities are labels, not a new Market or acceptance score. Keep all exact targets and owner locks. After construction, the same common evaluator decides legality, Market evidence, two-sided roster effects, valid compensation and strategy. The new ranking signal applies only when that evaluator clears the proposal. It follows owner value, production, package quality, roster fit and the existing confidence keys. The lowest-cost eligible selection remains separate. Better Offer compares the original and revised outcomes before showing a supported matching structure. Walk-away still checks affordability and keeps its explicit preview and existing budget.
++
++## Presentation and lifecycle
++
++Trade Review shows comparable past deals beside the existing reasons, with material cost separate. Conflicting patterns can be inspected in the existing partner disclosure. Front Office and Manager Profiles use the same admitted manager context and existing roster and exact-pick pages. The scoped Trade shortcut opens setup and retains the selected league and manager. Saved offers keep their original evidence and evaluation date. Closed deadlines still allow manual evaluation and hypothetical planning.
++
++No provider request or history replay is added inside candidate evaluation. The existing preparation joins identity data in a bounded local cache. Candidate ordering uses precompiled recent patterns and checks them only for price-competitive packages. The evaluator and selected-week, horizon, trade deadline and restoration contracts remain authoritative.
+diff --git a/routes/fois.py b/routes/fois.py
+index 816b74fa..9434bf4d 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -596,12 +596,36 @@ def create_fois_router(
+     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
+     {report}<section class="card"><h3>Executive Summary</h3><p>{escape(_grade_status(score))}. See the category grades above.</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
+     {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<section class="card" data-fois-strengths><h3>Comparing category grades</h3><p>{strengths_summary}</p></section>{history_html}{evidence_details}'''
++            negotiation_html = ""
++            if current_profile:
++                from datetime import datetime, timezone
++                from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
++                from src.core.intelligence.trade_window import trade_window_reason
++                from services.trade_workspace_context import workspace_binding
++
++                league = data.get("league") or {}
++                slots = quarterback_format(league.get("roster_positions") or data.get("roster_positions"))
++                recent = repeated_patterns(current_profile, as_of=datetime.now(timezone.utc).date(),
++                                           quarterback_format=slots)
++                pattern = recent.describe()
++                notes = (escape(pattern) + " " if pattern else "")
++                notes += "Past packages show possible structures to discuss. Review the current roster before proposing one."
++                body_link = f'<a class="ds-action" href="/teams/{int(roster_id)}">Review their roster and picks</a>'
++                own = account.membership if account else None
++                if (own and own.league_id == selected_league and own.roster_id != int(roster_id)
++                        and not trade_window_reason(league, data.get("week"))):
++                    params = urlencode(dict(front_office=own.roster_id, partner=roster_id,
++                                            partner_league=selected_league,
++                                            partner_context=workspace_binding(selected_league, own.roster_id)))
++                    body_link += f'<a class="ds-action" href="/trades/recommended?{escape(params)}">Set up trade search</a>'
++                negotiation_html = (f'<section class="card"><h3>Trading with this manager</h3><p>{notes}</p>'
++                                    + body_link + '</section>')
+             from components.manager_seasons import season_panel
+             outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id, sample=current["sample"])
+                              if current.get("sample") else "")
+             body = (availability_html + '<style>.manager-report summary{min-height:44px;cursor:pointer;padding-block:10px}.manager-report summary:focus-visible{outline:2px solid var(--accent)}.manager-report{overflow-wrap:anywhere}.fois-profile{min-width:0}.fois-profile .dtos-explanation li,.fois-profile .fois-behavior p,.fois-profile .fois-behavior code{overflow-wrap:anywhere;word-break:normal}.fois-behavior summary{min-height:44px;cursor:pointer}.fois-behavior summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>'
+                     + '<div class="fois-profile">' + body
+-                    + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
++                    + negotiation_html + outcomes_html + '<section class="card"><h3>Activity · completed trade evidence</h3>' + activity_html + '</section>'
+                     + source_details(behavioral_html, summary="Observed management activity and limits") + '</div>')
+         with span('fois_profile_render'):
+             return page(f"{score.gm_name or 'GM'} — Executive Profile", body) if page else HTMLResponse(body)
+diff --git a/services/front_office_intelligence.py b/services/front_office_intelligence.py
+index 5c072672..a5941950 100644
+--- a/services/front_office_intelligence.py
++++ b/services/front_office_intelligence.py
+@@ -162,9 +162,18 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+         findings = select_insights(facts, (), ())
+         weekly_action = prepared_first_action(data, selected, profile, reader, findings)
+     from services.planning_activity import events, patterns
++    from src.core.intelligence.league_scope import scoped_evidence
++    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
++
++    slots = quarterback_format(data.get("roster_positions") or (data.get("league") or {}).get("roster_positions"))
++    manager_tendencies = {
++        rid: repeated_patterns(row, as_of=now.date(), quarterback_format=slots).describe()
++        for rid, row in scoped_evidence(data, "gm_behavioral_intelligence").rows.items()
++    }
+     activity = events(data) if data.get('league', {}).get('league_id') and data['league'].get('season') else None
+     return {
+         "observed": getattr(getattr(intelligence, 'league', None), 'observed_behavior', None),
++        "manager_trade_tendencies": manager_tendencies,
+         "patterns": {i: patterns(data, activity, i) for i in reports} if activity else {},
+         "active": reports[selected],
+         "weekly_action": weekly_action,
+diff --git a/services/recommended_trade_search.py b/services/recommended_trade_search.py
+index 8dabfbe0..d1188964 100644
+--- a/services/recommended_trade_search.py
++++ b/services/recommended_trade_search.py
+@@ -220,7 +220,8 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
+     return report
+ 
+ 
+-def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_diagnostics=None):
++def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_diagnostics=None,
++              construction_preference=None):
+     active, partner = workspace['active_roster_id'], thesis['partner_id']
+     outgoing = tuple(a for a in workspace['pools'][active] if a.asset_id not in protected | excluded)
+     incoming = tuple(a for a in workspace['pools'][partner] if a.asset_id not in excluded)
+@@ -233,7 +234,8 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
+     candidates = generate_proposals(active, partner, outgoing, incoming,
+         required_sent_asset_id=sent.asset_id, required_received_asset_id=received.asset_id,
+         construction_only=True, search_phase=search_phase, search_diagnostics=search_diagnostics,
+-        candidate_admission=admission if admission is not None and admission.capacity_supported else None)
++        candidate_admission=admission if admission is not None and admission.capacity_supported else None,
++        construction_preference=construction_preference)
+     from src.core.intelligence import resolve_trade_strategy
+     intent = thesis.get('analysis_strategy') or resolve_trade_strategy(workspace.get('requested_strategy'))['strategy']
+     if intent == 'REBUILD' and sent.kind == 'player' and received.kind == 'pick':
+diff --git a/services/shop_asset_search.py b/services/shop_asset_search.py
+index 2508cdc3..9b4b57ac 100644
+--- a/services/shop_asset_search.py
++++ b/services/shop_asset_search.py
+@@ -70,6 +70,8 @@ def ranking_evidence(row, assets):
+ 
+ def rank_returns(rows, assets, pref):
+     """Explicit lexicographic preference ordering; shared assessment unchanged."""
++    from services.trade_search_policy import manager_match_order
++
+     decorated = []
+     def descending(value):
+         return (value is None, -value if value is not None else 0)
+@@ -111,7 +113,8 @@ def rank_returns(rows, assets, pref):
+         # A tie-break among already evaluated offers, never an uncertainty veto.
+         history = (row['evaluation'].get('dimensions') or {}).get('league_partner_context') or {}
+         key = (*key, not supported_need, -int(history.get('soft_tie_break') or 0),
+-               {'HIGH': 0, 'MEDIUM': 1}.get(evidence['confidence'], 2))
++               {'HIGH': 0, 'MEDIUM': 1}.get(evidence['confidence'], 2),
++               manager_match_order(history))
+         decorated.append((key, row['evaluation']['provenance']['evaluation_id'], row, evidence))
+     decorated.sort(key=lambda item: (item[0], item[1]))
+     return [(row, evidence) for _, _, row, evidence in decorated]
+diff --git a/services/trade_explanation.py b/services/trade_explanation.py
+index f739023f..d8bde0c5 100644
+--- a/services/trade_explanation.py
++++ b/services/trade_explanation.py
+@@ -402,6 +402,22 @@ def _decision_primary(result, decision, admissions=None):
+         lines = (decision.get(key) or '').splitlines()
+         brief += '<section><h4>' + title + '</h4>' + paragraph(lines[0] if lines else 'The projected lineup effect is not established.') + '</section>'
+     brief += '</section>' + paragraph(decision.get('next_action'))
++    partner = (result.get('dimensions') or {}).get('league_partner_context') or {}
++    partner_admission = admissions['partner']
++    partner_supported = partner_admission['identity_state'] == 'compatible' and not partner_admission['invalid_comparison']
++    if partner.get("recent_manager_history"):
++        if partner.get("package_history_match"):
++            brief += paragraph("Similar past deals: " + partner["package_history_match"])
++        if partner_supported and partner.get("current_cost"):
++            brief += paragraph("Their main concern: " + partner["current_cost"], "tw-drawback")
++        brief += '<details class="tw-partner-evidence"><summary>Why this partner?</summary>'
++        brief += paragraph(partner.get("current_benefit") if partner_supported else None)
++        brief += paragraph(partner.get("recent_manager_history"))
++        if partner.get("contrasting_history"):
++            brief += paragraph("Different from these recent deals: " + partner["contrasting_history"])
++        brief += paragraph(partner.get("package_history_basis"))
++        brief += paragraph("Use the lineup and price comparisons to judge what the exchange offers each team.")
++        brief += '</details>'
+     brief += '<details class="tw-team-impact-details"><summary>Both teams · depth, costs and conditions</summary>'
+     for key, title in [('your_side_summary', 'Your team'), ('their_side_summary', 'Their team')]:
+         brief += '<h4>' + title + '</h4>'
+@@ -410,10 +426,8 @@ def _decision_primary(result, decision, admissions=None):
+     for key in ('decision_conditions', 'evidence_next_action'):
+         for line in dict.fromkeys((decision.get(key) or '').splitlines()):
+             brief += paragraph(line, 'tw-drawback' if key == 'decision_conditions' else '')
+-    partner = (result.get('dimensions') or {}).get('league_partner_context') or {}
+-    partner_admission = admissions['partner']
+-    partner_supported = partner_admission['identity_state'] == 'compatible' and not partner_admission['invalid_comparison']
+-    brief += paragraph('Their principal cost: ' + partner['current_cost'] if partner.get('current_cost') and partner_supported else None)
++    if not partner.get("recent_manager_history"):
++        brief += paragraph('Their principal cost: ' + partner['current_cost'] if partner.get('current_cost') and partner_supported else None)
+     if decision.get('conditional'):
+         brief += '<h4>Other supported considerations</h4>' + ''.join(paragraph(t) for t in decision['conditional'])
+     brief += '</details>'
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index cae9ce9a..d4a28a23 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -499,7 +499,8 @@ def evaluate_trade_request(
+             partner_diagnostic, (asset.position for asset in proposal.assets_sent if asset.position))
+         from src.core.intelligence import qualify_partner_explanation
+         partner_history = qualify_partner_explanation(evaluation, partner_history,
+-            prepared_context.behavior_by_roster.get(str(partner_id)))
++            prepared_context.behavior_by_roster.get(str(partner_id)),
++            patterns=prepared_context.repeated_by_roster.get(str(partner_id)), proposal=proposal)
+         evaluation['dimensions']['league_partner_context'] = partner_history
+         evaluation['why_this_partner'] = partner_history.get('short_summary') or partner_history['summary']
+         if same_opening_week['active'] and active_diagnostic['coverage'] == 'supported current week' and active_diagnostic['need_positions_received']:
+@@ -613,6 +614,7 @@ def _proposal_payload(proposal: TradeProposal, workflow: str = "adjust") -> dict
+ 
+ def _bounded_adjustment_candidates(
+     workspace: dict[str, Any], payload: dict[str, Any], *, allow_target_change: bool = False, search_diagnostics=None,
++    construction_preference=None,
+ ) -> tuple[TradeProposal, ...]:
+     """Build deterministic nearby and generated alternatives from cached pools only."""
+     active_id = int(payload.get("active_roster_id") or 0)
+@@ -660,7 +662,8 @@ def _bounded_adjustment_candidates(
+             trade_checkpoint()
+             diagnostics = {}
+             candidates.extend(generate_proposals(active_id, partner_id, allowed_active, allowed_partner,
+-                required_received_asset_id=target.asset_id, construction_only=True, search_phase=phase, search_diagnostics=diagnostics))
++                required_received_asset_id=target.asset_id, construction_only=True, search_phase=phase,
++                search_diagnostics=diagnostics, construction_preference=construction_preference))
+             cheap_count += diagnostics.get('cheap_package_pairs_inspected', 0)
+     base_count = len(candidates)
+     if sent and received:
+@@ -708,11 +711,13 @@ def _bounded_adjustment_candidates(
+         search_diagnostics.update(cheap_package_pairs_inspected=cheap_count + len(candidates) - base_count,
+             constructed_candidates=min(len(unique), 160), constraint_filtered=len(candidates) - len(unique),
+             unique_package_budget=160, target_asset_ids=sorted(required_targets))
++    from src.core.gm_behavioral_intelligence.negotiation import match_priority
+     return tuple(sorted(unique.values(), key=lambda p: (
+         (len({a.asset_id for a in p.assets_sent}.symmetric_difference(sent_ids))
+          + len({a.asset_id for a in p.assets_received}.symmetric_difference(received_ids))) if revising else 0,
+         abs(sum(a.trade_value for a in p.assets_sent) - sum(a.trade_value for a in p.assets_received)),
+         sum(a.trade_value for a in p.assets_sent),
++        match_priority(construction_preference(p.assets_sent, p.assets_received) if construction_preference else ()),
+         tuple(a.asset_id for a in p.assets_sent), tuple(a.asset_id for a in p.assets_received))))[:REPAIR_EVALUATION_BUDGET]
+ 
+ 
+@@ -780,7 +785,8 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
+ 
+     candidates = _bounded_adjustment_candidates({**workspace, 'pools': neutral}, {**payload,
+         'required_outgoing_assets': required_sent, 'required_incoming_assets': required_received},
+-        allow_target_change=True)
++        allow_target_change=True,
++        construction_preference=evidence.construction_preference(original["partner_roster_id"]))
+     prior_selected = prior_week.get('delta')
+     week_threshold = max(1, (prior_week.get('pre_total') or 0) * .03)
+     prior_week_loss = prior_selected is not None and prior_selected <= -week_threshold
+@@ -822,6 +828,10 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
+             continue
+         row['revision_evidence'] = {'partner_mean_before': prior['mean_weekly_delta'],
+             'partner_mean_after': production['mean_weekly_delta'], 'partner_comparison_weeks': prior['weeks_counted_once']} if comparable else {}
++        history = (current["dimensions"].get("league_partner_context") or {})
++        old_history = baseline["dimensions"].get("league_partner_context") or {}
++        if history.get("package_history_match") and history["package_history_match"] != old_history.get("package_history_match"):
++            row["revision_evidence"]["new_historical_fit"] = history["package_history_match"]
+         difference = len(sent ^ outgoing) + len(received ^ incoming)
+         key = (difference, personal_preference_key(row, preferences), rank_key(row))
+         family = repair_family(revised, assets)
+@@ -1768,6 +1778,7 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
+                 construction_only=targeted_search,
+                 search_diagnostics=diagnostics,
+                 search_phase=phase,
++                construction_preference=evidence_context.construction_preference(partner_id),
+                 **({'return_preference': shop_preference} if workflow == 'shop' else {}),
+             )
+             generation_seconds += perf_counter() - generation_started
+@@ -1967,7 +1978,9 @@ def _generate_recommended(data, payload):
+             trade_checkpoint()
+             stage = perf_counter()
+             diagnostics = {}
+-            proposals = construct(workspace, thesis, protected, excluded, search_phase=phase, search_diagnostics=diagnostics)
++            proposals = construct(workspace, thesis, protected, excluded, search_phase=phase,
++                                  search_diagnostics=diagnostics,
++                                  construction_preference=evidence_context.construction_preference(thesis["partner_id"]))
+             construction_seconds += perf_counter() - stage
+             constructed += len(proposals)
+             funnel.construction(thesis['partner_id'], proposals, diagnostics)
+diff --git a/services/trade_search_policy.py b/services/trade_search_policy.py
+index 3c140e8b..f62796a0 100644
+--- a/services/trade_search_policy.py
++++ b/services/trade_search_policy.py
+@@ -224,6 +224,15 @@ def result_state(funnel, results):
+     return 'NO CREDIBLE RESULT WITHIN SEARCH BUDGET'
+ 
+ 
++def manager_match_order(history):
++    from src.core.gm_behavioral_intelligence.negotiation import match_priority
++
++    if not history.get("manager_ordering_match"):
++        return 3
++    terms = history.get("matched_history_terms") or ()
++    return match_priority(terms) if terms else 2
++
++
+ def rank_key(row):
+     """Lexicographic evidence, not one blended score or overlapping horizon sum."""
+     e = row['evaluation']
+@@ -257,6 +266,7 @@ def rank_key(row):
+             not contextual_fit('active'), not contextual_fit('partner'),
+             -int((dimensions.get('league_partner_context') or {}).get('soft_tie_break') or 0),
+             {'HIGH': 0, 'MEDIUM': 1}.get((dimensions.get('confidence') or {}).get('assessment'), 2),
++            manager_match_order(dimensions.get('league_partner_context') or {}),
+             (e.get('provenance') or {}).get('evaluation_id', str(row.get('proposal'))))
+ 
+ 
+diff --git a/src/core/fois/facts.py b/src/core/fois/facts.py
+index 48b10a83..89013631 100644
+--- a/src/core/fois/facts.py
++++ b/src/core/fois/facts.py
+@@ -62,6 +62,10 @@ class TradeFact:
+     season_phase: str | None = None
+     market_comparable: bool = False
+     market_unavailable_reason: str | None = None
++    package_terms_complete: bool | None = None
++    incoming_ages: tuple[float, ...] = ()
++    outgoing_ages: tuple[float, ...] = ()
++    quarterback_format: str | None = None
+ 
+     def __post_init__(self) -> None:
+         object.__setattr__(
+diff --git a/src/core/fois/history.py b/src/core/fois/history.py
+index 5ba97afb..72d440d4 100644
+--- a/src/core/fois/history.py
++++ b/src/core/fois/history.py
+@@ -162,6 +162,20 @@ def _load_results_history(
+             owner_by_roster_season.get((roster_id, season))
+         )
+     _, trades = store.records(league_id, "trade", limit=100_000)
++    from src.core.gm_behavioral_intelligence.diagnostics import _movement_evidence
++    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format
++    from src.core.data_platform.normalization.birth_dates import historical_age
++
++    # A small identity cache is local to this existing preparation only.
++    from functools import lru_cache
++    @lru_cache(maxsize=512)
++    def player_identity(asset_id):
++        row = store.identity_for_provider_id(asset_id) or {}
++        return row.get("metadata") or {}
++
++    qb_formats = {int(row["season"]): quarterback_format(row["payload"].get("roster_positions"))
++                  for row in league_seasons if row.get("season") is not None}
++
+     from src.core.intelligence_memory import intelligence_checkpoint_store
+     from src.core.intelligence_memory.fois import fois_process_evidence
+     trade_checkpoints: dict[str, list[Any]] = defaultdict(list)
+@@ -229,6 +243,7 @@ def _load_results_history(
+         for checkpoint in definitive:
+             if checkpoint.roster_id is not None:
+                 roster_values[str(checkpoint.roster_id)] += float(checkpoint.market_value)
++        _, movements, complete_terms, _ = _movement_evidence(payload)
+         for roster_id in payload.get("roster_ids") or ():
+             partners = [
+                 str(value) for value in payload.get("roster_ids") or ()
+@@ -273,11 +288,15 @@ def _load_results_history(
+             def positions(asset_ids):
+                 result = []
+                 for asset_id in asset_ids:
+-                    identity = store.identity_for_provider_id(asset_id) or {}
+-                    position = (identity.get("metadata") or {}).get("position")
++                    position = player_identity(asset_id).get("position")
+                     if position:
+                         result.append(str(position))
+                 return tuple(sorted(result))
++            def ages(asset_ids):
++                known = (historical_age(player_identity(asset_id), row.get("occurred_at"))[0]
++                         for asset_id in asset_ids)
++                return tuple(age for age in known if age is not None and 16 <= age <= 55)
++
+             window = None
+             if side is not None:
+                 window_dimension = next((
+@@ -334,6 +353,13 @@ def _load_results_history(
+                 "market_unavailable_reason": side.process.market_unavailable_reason if side is not None else "historical_market_comparison_unavailable",
+                 "competitive_window_at_trade": window,
+                 "season_phase": phase,
++                "package_terms_complete": complete_terms and not any(
++                    kind == "faab" and str(roster_id) in (sender, receiver)
++                    for kind, _, sender, receiver, _ in movements
++                ),
++                "incoming_ages": ages(incoming_players) if complete_terms else (),
++                "outgoing_ages": ages(outgoing_players) if complete_terms else (),
++                "quarterback_format": qb_formats.get(season),
+             })
+     _, draft_picks = store.records(league_id, "draft_pick", limit=100_000)
+     from src.core.historical_intelligence.price_admission import checkpoint_reason
+diff --git a/src/core/front_office_evidence/service.py b/src/core/front_office_evidence/service.py
+index e488fdab..0b0ff0d3 100644
+--- a/src/core/front_office_evidence/service.py
++++ b/src/core/front_office_evidence/service.py
+@@ -68,6 +68,10 @@ def assemble_front_office_evidence(
+             "evidence_references": row.evidence_references,
+             "competitive_window_at_trade": row.competitive_window_at_trade,
+             "season_phase": row.season_phase,
++            "package_terms_complete": row.package_terms_complete,
++            "incoming_ages": row.incoming_ages,
++            "outgoing_ages": row.outgoing_ages,
++            "quarterback_format": row.quarterback_format,
+         } for row in rows),
+         "schema_version": FRONT_OFFICE_EVIDENCE_SCHEMA_VERSION,
+         "method_version": FRONT_OFFICE_EVIDENCE_METHOD_VERSION,
+diff --git a/src/core/gm_behavioral_intelligence/models.py b/src/core/gm_behavioral_intelligence/models.py
+index ebde74e8..a3776535 100644
+--- a/src/core/gm_behavioral_intelligence/models.py
++++ b/src/core/gm_behavioral_intelligence/models.py
+@@ -43,6 +43,7 @@ class GMBehavioralProfile:
+     as_of: str | None
+     schema_version: str = GM_BEHAVIOR_SCHEMA_VERSION
+     method_version: str = GM_BEHAVIOR_METHOD_VERSION
++    trade_patterns: dict[str, Any] | None = None
+ 
+     def contract(self) -> dict[str, Any]:
+         # Normalize tuples exactly as persistence does so in-process and
+diff --git a/src/core/gm_behavioral_intelligence/negotiation.py b/src/core/gm_behavioral_intelligence/negotiation.py
+new file mode 100644
+index 00000000..3cb9a3d3
+--- /dev/null
++++ b/src/core/gm_behavioral_intelligence/negotiation.py
+@@ -0,0 +1,225 @@
++"""Observed trade patterns for the already admitted manager and league."""
++from collections import Counter
++from dataclasses import dataclass
++from datetime import date, timedelta
++from re import fullmatch
++
++from src.core.history_context.timestamps import canonical_utc_timestamp
++
++
++LATEST = 6
++MIN_REPEATED = 3
++MIN_SHARE = .60
++RECENT_DAYS = 365
++YOUNG = 24
++VETERAN = 28
++POSITION_LABELS = {"QB": "quarterback", "RB": "running back", "WR": "wide receiver", "TE": "tight end"}
++PHRASES = {
++    "first_in": "received a first-round pick",
++    "first_out": "sent a first-round pick",
++    "pick_in": "received a pick",
++    "pick_out": "sent a pick",
++    "picks_for_veteran": "sent a pick and received a player aged 28 or older",
++    "veteran_for_picks": "sent a player aged 28 or older and received a pick",
++    "young_in": "received a player aged 24 or younger",
++    "veteran_in": "received a player aged 28 or older",
++    "consolidate": "sent several assets and received one player",
++    "diversify": "sent one player and received several assets",
++    **{f"position_{key}": f"received a {value}" for key, value in POSITION_LABELS.items()},
++}
++OPPOSITE = {
++    "first_in": "first_out", "first_out": "first_in",
++    "pick_in": "pick_out", "pick_out": "pick_in",
++    "picks_for_veteran": "veteran_for_picks", "veteran_for_picks": "picks_for_veteran",
++    "young_in": "veteran_in", "veteran_in": "young_in",
++    "consolidate": "diversify", "diversify": "consolidate",
++}
++
++
++def match_priority(keys):
++    """Exact two-way structures lead, followed by named rounds and asset traits."""
++    if set(keys) & {"picks_for_veteran", "veteran_for_picks", "consolidate", "diversify"}:
++        return 0
++    if set(keys) & {"first_in", "first_out"}:
++        return 1
++    return 2 if keys else 3
++
++
++def trade_side_patterns(trades, roster_id=None):
++    """Keep counts and up to twelve observations, never a second transaction log."""
++    by_id = {}
++    conflicts = set()
++    for row in trades:
++        if not row.transaction_id:
++            continue
++        previous = by_id.setdefault(row.transaction_id, row)
++        if previous != row:
++            conflicts.add(row.transaction_id)
++    rows = [row for key, row in by_id.items() if key not in conflicts]
++    dated = sorted((row for row in rows if row.occurred_at),
++                   key=lambda row: (row.occurred_at, row.transaction_id))
++    rounds = Counter()
++    observations = []
++    for row in dated:
++        if row.package_terms_complete is not True:
++            codes = ()
++        else:
++            codes = set()
++            counts = {}
++            for direction, ids, types in (
++                ("in", row.incoming_asset_ids, row.incoming_asset_types),
++                ("out", row.outgoing_asset_ids, row.outgoing_asset_types),
++            ):
++                picks = [
++                    match.groups() for asset_id in ids
++                    if (match := fullmatch(r"PICK-(\d{4})-R([1-9]\d*)-ORIG([1-9]\d*)", asset_id))
++                ]
++                counts[direction] = len(picks)
++                if picks:
++                    codes.add(f"pick_{direction}")
++                if any(int(number) == 1 for _, number, _ in picks):
++                    codes.add(f"first_{direction}")
++                for year, number, original in picks:
++                    horizon = "next" if int(year) <= row.season + 1 else "later"
++                    rounds[f"{direction}_round_{number}"] += 1
++                    rounds[f"{direction}_{horizon}"] += 1
++                    if direction == "out" and original == roster_id:
++                        rounds["out_original"] += 1
++                if len({year for year, _, _ in picks}) < len(picks):
++                    rounds[f"{direction}_multiple_same_draft"] += 1
++            if row.incoming_asset_types == ("player",) and len(row.outgoing_asset_types) > 1:
++                codes.add("consolidate")
++            if row.outgoing_asset_types == ("player",) and len(row.incoming_asset_types) > 1:
++                codes.add("diversify")
++            if any(age <= YOUNG for age in row.incoming_ages):
++                codes.add("young_in")
++            if any(age >= VETERAN for age in row.incoming_ages):
++                codes.add("veteran_in")
++                if counts["out"]:
++                    codes.add("picks_for_veteran")
++            if counts["in"] and any(age >= VETERAN for age in row.outgoing_ages):
++                codes.add("veteran_for_picks")
++            codes.update(f"position_{p}" for p in row.incoming_positions if p in POSITION_LABELS)
++        if len(observations) == LATEST * 2:
++            observations.pop(0)
++        observations.append({
++            "at": row.occurred_at[:10],
++            "terms": row.package_terms_complete is True,
++            "codes": sorted(codes),
++            "format": row.quarterback_format,
++            "reference": row.evidence_references[0] if row.evidence_references else None,
++        })
++    return {
++        "recorded": len(rows),
++        "dated": len(dated),
++        "unresolved_duplicates": len(conflicts),
++        "rounds": dict(sorted(rounds.items())),
++        "observations": observations,
++    }
++
++
++@dataclass(frozen=True)
++class RepeatedPatterns:
++    recent: tuple[dict, ...]
++    earlier: tuple[dict, ...]
++    eligible: frozenset[str]
++
++    @staticmethod
++    def package_terms(partner_receives, partner_sends):
++        """Describe the direction and exact asset kinds without using prices."""
++        incoming = tuple(partner_receives)
++        outgoing = tuple(partner_sends)
++        picks_in = tuple(a for a in incoming if a.kind == "pick")
++        picks_out = tuple(a for a in outgoing if a.kind == "pick")
++        current = set()
++        if picks_in:
++            current.add("pick_in")
++        if picks_out:
++            current.add("pick_out")
++        if any(a.round == 1 for a in picks_in):
++            current.add("first_in")
++        if any(a.round == 1 for a in picks_out):
++            current.add("first_out")
++        if len(incoming) == 1 and incoming[0].kind == "player" and len(outgoing) > 1:
++            current.add("consolidate")
++        if len(outgoing) == 1 and outgoing[0].kind == "player" and len(incoming) > 1:
++            current.add("diversify")
++        if any(a.kind == "player" and a.age is not None and a.age >= VETERAN for a in outgoing) and picks_in:
++            current.add("veteran_for_picks")
++        for asset in incoming:
++            if asset.kind != "player":
++                continue
++            if asset.position in POSITION_LABELS:
++                current.add(f"position_{asset.position}")
++            if asset.age is not None and 16 <= asset.age <= YOUNG:
++                current.add("young_in")
++            if asset.age is not None and asset.age >= VETERAN:
++                current.add("veteran_in")
++                if picks_out:
++                    current.add("picks_for_veteran")
++        return current
++
++    def match(self, partner_receives, partner_sends):
++        return self.matches_for_terms(self.package_terms(partner_receives, partner_sends))
++
++    def matches_for_terms(self, terms):
++        keys = (key for key in self.eligible if key in terms)
++        return tuple(sorted(keys, key=lambda key: (match_priority((key,)), key)))
++
++    def contrasts_for_terms(self, terms):
++        contrasts = tuple(key for key in PHRASES if key in self.eligible
++                          and key not in terms and OPPOSITE.get(key) in terms)
++        return contrasts
++
++    def describe(self, keys=()):
++        keys = keys or tuple(key for key in PHRASES if key in self.eligible)
++        lines = []
++        for key in keys[:2]:
++            rows = [row for row in self.recent if key in row["codes"]]
++            if not rows:
++                continue
++            line = (f"They {PHRASES[key]} in {len(rows)} of {len(self.recent)} recent recorded deals "
++                    f"({self.recent[0]['at']} to {self.recent[-1]['at']}).")
++            opposite = OPPOSITE.get(key)
++            prior = sum(opposite in r["codes"] and key not in r["codes"] for r in self.earlier)
++            if prior >= MIN_REPEATED and prior >= MIN_SHARE * len(self.earlier):
++                line += f" In {prior} of {len(self.earlier)} earlier recorded deals, they {PHRASES[opposite]}."
++            lines.append(line)
++        return " ".join(lines)
++
++
++def repeated_patterns(profile, *, as_of: date, quarterback_format=None):
++    """Join only a qualified profile. An incomplete or old history stays neutral."""
++    sample = (profile or {}).get("trade_patterns") or {}
++    cutoff = (as_of - timedelta(days=RECENT_DAYS)).isoformat()
++    rows = [
++        r for r in (sample.get("observations") or ())[-LATEST * 2:]
++        if (stamp := canonical_utc_timestamp(r["at"] + "T00:00:00Z"))
++        and stamp[:10] <= as_of.isoformat()
++    ]
++    recent = tuple(
++        r if quarterback_format and r.get("format") == quarterback_format else
++        {**r, "codes": [code for code in r["codes"] if code != "position_QB"]}
++        for r in rows[-LATEST:] if r["at"] >= cutoff
++    )
++    earlier = tuple(rows[:-LATEST])
++    eligible = set()
++    if len(recent) >= MIN_REPEATED and not sample.get("unresolved_duplicates"):
++        for key in PHRASES:
++            count = sum(r["terms"] and key in r["codes"] for r in recent)
++            if count >= MIN_REPEATED and count >= MIN_SHARE * len(recent):
++                eligible.add(key)
++    # A first-round match carries more useful information than generic picks.
++    if "first_in" in eligible:
++        eligible.discard("pick_in")
++    if "first_out" in eligible:
++        eligible.discard("pick_out")
++    return RepeatedPatterns(recent, earlier, frozenset(eligible))
++
++
++def quarterback_format(positions):
++    """Compare QB behavior only in matching QB and Superflex slot formats."""
++    normalized = tuple(str(pos).upper().replace("_", "") for pos in positions or ())
++    qb = normalized.count("QB")
++    flex = normalized.count("SUPERFLEX")
++    return f"{qb}QB/{flex}SF" if qb or flex else None
+diff --git a/src/core/gm_behavioral_intelligence/service.py b/src/core/gm_behavioral_intelligence/service.py
+index 967d620f..6d89d51b 100644
+--- a/src/core/gm_behavioral_intelligence/service.py
++++ b/src/core/gm_behavioral_intelligence/service.py
+@@ -15,6 +15,8 @@ from src.core.intelligence.league_scope import league_id_from_data
+ from src.core.trade_intelligence.package_shape import package_shape
+ from src.core.historical_intelligence.market_comparison import value_ratio
+ 
++from .negotiation import trade_side_patterns
++
+ from .models import (
+     GM_BEHAVIOR_METHOD_VERSION, GM_BEHAVIOR_SCHEMA_VERSION,
+     BehavioralDimension, GMBehavioralProfile,
+@@ -83,13 +85,14 @@ class GMBehavioralIntelligenceService:
+     def build_profile(
+         self, *, evidence: FrontOfficeEvidenceSummary, trades: Iterable[TradeFact],
+     ) -> GMBehavioralProfile:
++        trades = tuple(trades)
+         rows = tuple(sorted({(row.season, row.transaction_id): row for row in trades}.values(),
+                             key=lambda row: (row.occurred_at or "", row.transaction_id)))
+         # The canonical summary identity includes every behavioral dependency,
+         # including price admission and references. Avoid serializing history
+         # again on a warm bounded-cache read.
+         cache_key = _digest((evidence.league_id, evidence.franchise_id, evidence.gm_id,
+-                             evidence.semantic_identity, GM_BEHAVIOR_METHOD_VERSION))
++                             evidence.semantic_identity, GM_BEHAVIOR_METHOD_VERSION, "trade-patterns-v1"))
+         with self._lock:
+             cached = self._cache.get(cache_key)
+             if cached is not None:
+@@ -184,7 +187,9 @@ class GMBehavioralIntelligenceService:
+             self._dimension("timing", counters["timing"], tuple(sorted(refs["timing"]))),
+             self._dimension("recency_change", counters["recency"], tuple(sorted(refs["recency"]))),
+         )
++        trade_patterns = trade_side_patterns(trades, evidence.franchise_id.rsplit(":", 1)[-1])
+         core = {
++            "trade_patterns": trade_patterns,
+             "league_id": evidence.league_id, "franchise_id": evidence.franchise_id,
+             "gm_id": evidence.gm_id, "source": evidence.semantic_identity,
+             "dimensions": [dimension.__dict__ for dimension in dimensions],
+@@ -198,6 +203,7 @@ class GMBehavioralIntelligenceService:
+             _confidence(evidence.evaluated_transaction_count, evidence.evidence_completeness / 100),
+             evidence.evidence_completeness, evidence.evidence_references[:100],
+             evidence.semantic_identity, _digest(core), rows[-1].occurred_at if rows else None,
++            trade_patterns=trade_patterns,
+         )
+         with self._lock:
+             self._cache[cache_key] = profile
+diff --git a/src/core/trade_intelligence/engine/trade_generator.py b/src/core/trade_intelligence/engine/trade_generator.py
+index adabce43..9751f8bb 100644
+--- a/src/core/trade_intelligence/engine/trade_generator.py
++++ b/src/core/trade_intelligence/engine/trade_generator.py
+@@ -77,6 +77,7 @@ def generate_proposals(
+     return_preference: dict | None = None,
+     search_phase: int = 0,
+     candidate_admission=None,
++    construction_preference=None,
+ ) -> tuple[TradeProposal, ...]:
+     if construction_only:
+         if required_sent_asset_id and required_received_asset_id:
+@@ -88,12 +89,14 @@ def generate_proposals(
+                 required_received_asset_id, search_diagnostics, search_phase=search_phase,
+                 required_outgoing_id=required_sent_asset_id,
+                 candidate_admission=candidate_admission,
++                construction_preference=construction_preference,
+             )
+         if required_sent_asset_id:
+             # Search the other side's bounded return pool around the owned
+             # shopped asset, then restore the canonical user perspective.
+             mirrored = _canonical_candidates(partner_roster_id, active_roster_id, incoming_pool, outgoing_pool,
+-                                             required_sent_asset_id, search_diagnostics, return_preference, search_phase)
++                                             required_sent_asset_id, search_diagnostics, return_preference, search_phase,
++                                             construction_preference=construction_preference, mirrored=True)
+             if search_diagnostics is not None:
+                 for field in ('shortlisted_asset_ids', 'shortlist_excluded_asset_ids'):
+                     if field in search_diagnostics:
+@@ -108,7 +111,8 @@ def generate_proposals(
+             return tuple(TradeProposal(active_roster_id, partner_roster_id, p.assets_received, p.assets_sent,
+                                        'Shop return: ' + p.package_type) for p in mirrored)
+         return _canonical_candidates(active_roster_id, partner_roster_id, outgoing_pool, incoming_pool,
+-                                     required_received_asset_id, search_diagnostics, search_phase=search_phase)
++                                     required_received_asset_id, search_diagnostics, search_phase=search_phase,
++                                     construction_preference=construction_preference)
+     outgoing = _shortlist_with_required(outgoing_pool, required_sent_asset_id)
+     incoming = _shortlist_with_required(incoming_pool, required_received_asset_id)
+     proposals = []
+@@ -172,7 +176,8 @@ def _diverse_shortlist(pool, target, limit=12):
+     return tuple(selected)
+ 
+ 
+-def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, target_id, diagnostics=None, return_preference=None, search_phase=0, *, required_outgoing_id=None, candidate_admission=None):
++def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, target_id, diagnostics=None, return_preference=None, search_phase=0, *, required_outgoing_id=None, candidate_admission=None,
++                          construction_preference=None, mirrored=False):
+     """Bounded Trade For search ordering, never a valuation/acceptance decision.
+ 
+     Raw acquisition-price distance orders a bounded shortlist per shape and phase.
+@@ -213,6 +218,8 @@ def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, t
+             cache[count] = tuple((assets, sum(a.trade_value for a in assets), tuple(a.asset_id for a in assets))
+                                  for assets in combinations(pool, count))
+         return cache[count]
++    from src.core.gm_behavioral_intelligence.negotiation import match_priority
++
+     for label, sent_count, received_count, sent_kind, received_kind in shapes:
+         sends = [(sent, price, ids) for sent, price, ids in valued(outgoing, sent_count, sent_packages)
+                       if _matches(sent, sent_kind)
+@@ -235,7 +242,20 @@ def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, t
+                 if candidate_admission is not None and not candidate_admission.allows_signatures(
+                         active_id, partner_id, signatures[active_id, sent_ids], signatures[partner_id, received_ids]):
+                     continue
+-                key = (abs(sent_price - received_price), sent_ids, received_ids)
++                distance = abs(sent_price - received_price)
++                if construction_preference:
++                    # Check history only for price-competitive candidates.
++                    # This path changes no price, target or candidate budget.
++                    owner_cost = received_price if mirrored else sent_price
++                    partner_cost = sent_price if mirrored else received_price
++                    price_key = (distance, owner_cost, partner_cost)
++                    attends = (len(best) < per_shape or price_key <= best[-1][0][:3]
++                               or diagnostics is not None and (len(nearest) < 3 or price_key <= nearest[-1][:3]))
++                    paired = (received, sent) if mirrored else (sent, received)
++                    priority = match_priority(construction_preference(*paired) if attends else ())
++                    key = (*price_key, priority, sent_ids, received_ids)
++                else:
++                    key = (distance, sent_ids, received_ids)
+                 if len(best) < per_shape or key < best[-1][0]:
+                     best.append((key, sent, received))
+                     best.sort(key=lambda row: row[0])
+diff --git a/src/core/trade_intelligence/evidence_context.py b/src/core/trade_intelligence/evidence_context.py
+index a8e4c7c6..58cba9c0 100644
+--- a/src/core/trade_intelligence/evidence_context.py
++++ b/src/core/trade_intelligence/evidence_context.py
+@@ -1,14 +1,18 @@
+ """Bounded Step 8 join over canonical Steps 4-7 intelligence products."""
+ from __future__ import annotations
+ 
+-from dataclasses import dataclass
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
+ from time import perf_counter
+ from math import isfinite
+-from typing import Any, Iterable
++from typing import TYPE_CHECKING, Any, Iterable
+ 
+ from src.core.intelligence_memory import intelligence_checkpoint_store
+ from src.core.market_trends import MarketTrendService
+ 
++if TYPE_CHECKING:
++    from src.core.gm_behavioral_intelligence.negotiation import RepeatedPatterns
++
+ 
+ TRADE_HISTORY_SCHEMA_VERSION = "trade-historical-context-1"
+ TRADE_HISTORY_METHOD_VERSION = "step8-bilateral-evidence-2"
+@@ -33,6 +37,11 @@ class TradeEvidenceContext:
+     method_version: str = TRADE_HISTORY_METHOD_VERSION
+     league_observations: dict[str, Any] | None = None
+     manager_source_identity: str = ""
++    repeated_by_roster: dict[str, RepeatedPatterns] = field(default_factory=dict)
++
++    def construction_preference(self, roster_id):
++        patterns = self.repeated_by_roster.get(str(roster_id))
++        return patterns.match if patterns and patterns.eligible else None
+ 
+ 
+ def _market_generation(data: dict[str, Any]) -> str:
+@@ -64,6 +73,7 @@ def build_trade_evidence_context(
+     """Read derived products once; prepare bounded league observations per search."""
+     # Importing the public Intelligence package at module initialization also
+     # imports Trade Intelligence. Resolve helpers after both APIs are initialized.
++    from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
+     from src.core.intelligence.league_scope import scoped_evidence, scoped_market_trends
+ 
+     from src.core.intelligence.manager_evidence import consumer_identity as source_identity
+@@ -116,9 +126,13 @@ def build_trade_evidence_context(
+     )
+     from src.core.gm_behavioral_intelligence.diagnostics import league_gm_observations
+     observations = league_gm_observations.report(data)
++    today = datetime.now(timezone.utc).date()
++    slots = quarterback_format(league.get("roster_positions") or data.get("roster_positions"))
+     return TradeEvidenceContext(
+         league_id=league_id,
+         behavior_by_roster=behavior.rows,
++        repeated_by_roster={rid: repeated_patterns(row, as_of=today, quarterback_format=slots)
++                            for rid, row in behavior.rows.items() if row.get("trade_patterns")},
+         front_office_by_roster=front_office.rows,
+         trends_by_asset=trends,
+         generation=_market_generation(data),
+@@ -268,7 +282,7 @@ def assess_historical_fit(
+     }
+ 
+ 
+-def qualify_partner_explanation(evaluation, observations, profile):
++def qualify_partner_explanation(evaluation, observations, profile, *, patterns=None, proposal=None):
+     """Pure prepared-evidence prose: their current benefit, cost, then history."""
+     from .strategy_dimensions import disclosed_costs
+     from src.core.history_context.timestamps import canonical_utc_timestamp
+@@ -293,8 +307,21 @@ def qualify_partner_explanation(evaluation, observations, profile):
+         count, period = 0, 'observation dates unavailable'
+         history = 'Compatible current-manager history is unavailable or insufficient; no manager tendency is established.'
+         qualification = 'Franchise observations remain separately attributed; missing manager evidence does not disqualify a sound current offer.'
++    terms = patterns.package_terms(proposal.assets_sent, proposal.assets_received) if patterns and proposal else set()
++    matches = patterns.matches_for_terms(terms) if patterns else ()
++    contrasts = patterns.contrasts_for_terms(terms) if patterns else ()
++    recent_history = patterns.describe() if patterns else ""
++    package_history = patterns.describe(matches) if matches else ""
++    # Even a repeated pattern is only a final ordering signal among offers
++    # that already clear the common bilateral evaluator.
++    ordering_match = bool(matches and evaluation.get('legal') and evaluation.get('generated_trade_eligible'))
+     observations.update(current_benefit=benefit, current_cost=cost, manager_observations=history,
+         admitted_manager_sample=count, admitted_manager_period=period, manager_qualification=qualification)
++    if recent_history:
++        observations.update(recent_manager_history=recent_history, package_history_match=package_history,
++            manager_ordering_match=ordering_match, matched_history_terms=list(matches) if ordering_match else [],
++            contrasting_history=patterns.describe(contrasts) if contrasts else "",
++            package_history_basis="Observed terms under season-recorded ownership. Player positions use saved identity labels.")
+     # Keep independent raw franchise counts/coverage and their source references;
+     # do not turn an unavailable observation adapter into a denial of another
+     # properly admitted canonical manager sample.
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index b2c4f91e..78e9f920 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -1708,6 +1708,11 @@
+       trace.append(node('small', e.recommendation_trace.scope)); out.append(trace);
+     }
+     for (const [title, value] of [['Why you may do it', decision.summary || e.why_you_would_do_it], ['Why they may do it', decision.partner_summary || e.why_they_would_do_it]]) if (value) out.append(node('h4', title), node('p', value));
++    const historyFit = e.dimensions?.league_partner_context?.package_history_match;
++    if (!retained && historyFit) {
++      out.append(node('p', 'Similar past deals: ' + historyFit));
++      if (decision.partner_cost) out.append(node('p', 'Their main concern: ' + customerText(decision.partner_cost), 'tw-drawback'));
++    }
+     if (retained && (decision.partner_summary || e.counterparty_summary)) out.append(node('h4', 'Previous counterparty package explanation · NOT REVALIDATED'), node('p', decision.partner_summary || e.counterparty_summary));
+     for (const [key, dim] of Object.entries(e.dimensions || {})) if (dim && dim.assessment) {
+       const detail = node('details'); detail.append(node('summary', (dim.label || key.replaceAll('_', ' ')) + ': ' + dim.assessment));
+@@ -1784,6 +1789,9 @@
+       if (partnerHistory.manager_observations) {
+         detail.append(node('h4', 'About this manager'), node('p', partnerHistory.manager_observations));
+       }
++      if (partnerHistory.contrasting_history) detail.append(node('p', 'Different from these recent deals: ' + partnerHistory.contrasting_history));
++      if (partnerHistory.recent_manager_history) detail.append(node('p', partnerHistory.recent_manager_history));
++      if (partnerHistory.recent_manager_history && partnerHistory.package_history_basis) detail.append(node('small', partnerHistory.package_history_basis));
+       if (partnerHistory.manager_qualification) detail.append(node('p', partnerHistory.manager_qualification));
+       detail.append(node('p', partnerHistory.attribution || 'Historical manager attribution unavailable.'));
+       if (retained) detail.append(node('p', 'This retained context is not revalidated against current roster needs or sources.'));
+@@ -2034,6 +2042,7 @@
+     const reason = e.dimensions?.counterparty_plausibility?.explanation || e.why_they_would_do_it;
+     if (reason) card.append(node('p', 'Why it may help them: ' + customerText(reason)));
+     const change = row.revision_evidence || {};
++    if (change.new_historical_fit) card.append(node('p', 'Similar past deals: ' + change.new_historical_fit));
+     const before = change.partner_mean_before, after = change.partner_mean_after;
+     if (Number.isFinite(before) && Number.isFinite(after) && before < 0 && after > before
+         && Array.isArray(change.partner_comparison_weeks)) {
+@@ -2274,6 +2283,8 @@
+     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
+     const reason = decision.decisive_reason || decision.summary || e.why_you_would_do_it || e.dominant_reason;
+     if (reason && !preview) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
++    const historyFit = !retained && e.dimensions?.league_partner_context?.package_history_match;
++    if (!preview && historyFit) lead.append(node('p', 'Similar past deals: ' + historyFit));
+     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')
+       || e.major_limitations?.join('; ').replaceAll('_', ' ') || 'The principal cost is not established in this assessment.';
+     if (!preview || !(decision.main_cost || e.major_drawback)) lead.append(node('p', 'Main cost or risk: ' + customerText(mainCost), 'tw-drawback'));
+diff --git a/tests/test_personalized_trade_behavior.py b/tests/test_personalized_trade_behavior.py
+new file mode 100644
+index 00000000..bbd9dd87
+--- /dev/null
++++ b/tests/test_personalized_trade_behavior.py
+@@ -0,0 +1,264 @@
++"""Matched packages, identical Market values and scoped manager observations."""
++from dataclasses import replace
++from datetime import datetime, timedelta, timezone
++from unittest import TestCase
++from unittest.mock import patch
++
++from services.trade_intelligence import evaluate_trade_request
++from services.trade_search_policy import rank_key
++from src.core.fois.facts import TradeFact
++from src.core.fois.identity import canonical_league_identity, identity_from_team
++from src.core.front_office_evidence.service import assemble_front_office_evidence
++from src.core.gm_behavioral_intelligence.negotiation import repeated_patterns, trade_side_patterns
++from src.core.gm_behavioral_intelligence.service import GMBehavioralIntelligenceService
++from src.core.intelligence.manager_evidence import begin_preparation, end_preparation, publish_rows
++from src.core.trade_intelligence.engine.trade_generator import generate_proposals
++from src.core.trade_intelligence.evidence_context import build_trade_evidence_context
++from src.core.trade_intelligence.models import TradeAsset
++from tests import test_trade_endorsement_integrity as endorsement
++from tests import test_trade_package_adjustment as package
++
++
++TODAY = datetime.now(timezone.utc).date()
++
++
++def trade(index, *, incoming=("PICK-2028-R1-ORIG4",), outgoing=("P123",),
++          incoming_ages=(), outgoing_ages=(), positions=(), complete=True):
++    stamp = (TODAY - timedelta(days=index + 1)).isoformat()
++    return TradeFact(
++        f"deal{index}", TODAY.year, None, occurred_at=stamp + "T19:00:00+00:00",
++        incoming_asset_ids=incoming, outgoing_asset_ids=outgoing,
++        incoming_asset_types=tuple("pick" if x.startswith("PICK-") else "player" for x in incoming),
++        outgoing_asset_types=tuple("pick" if x.startswith("PICK-") else "player" for x in outgoing),
++        incoming_ages=incoming_ages, outgoing_ages=outgoing_ages,
++        incoming_positions=positions, quarterback_format="1QB/0SF", package_terms_complete=complete,
++        evidence_references=(f"fixture-side-{index}",), history_generation="prepared-fixture",
++    )
++
++
++def profile(rows):
++    return {"trade_patterns": trade_side_patterns(rows, "4")}
++
++
++def publish(data, rows):
++    league = data["league"]
++    team = data["teams"][1]
++    identity = identity_from_team(canonical_league_identity(league), team)
++    evidence = assemble_front_office_evidence(
++        league_id=str(league["league_id"]), franchise_id=identity.franchise_id,
++        gm_id=identity.gm_id, trades=rows,
++    )
++    behavior = GMBehavioralIntelligenceService().build_profile(evidence=evidence, trades=rows)
++    token = begin_preparation(data)
++    try:
++        publish_rows(data, "front_office_evidence", {"2": evidence.contract()})
++        publish_rows(data, "gm_behavioral_intelligence", {"2": behavior.contract()})
++    finally:
++        end_preparation(token)
++
++
++def asset(key, owner, *, kind="player", price=100, position="WR", round_number=None, age=23):
++    return TradeAsset(
++        key, kind, key, position if kind == "player" else None,
++        price, None, price, None, 0, owner,
++        trade_value=price, round=round_number, age=age,
++    )
++
++
++class PersonalizedTradeBehaviorTests(TestCase):
++    def test_exact_picks_recent_counts_scope_and_older_opposite(self):
++        recent = [trade(i) if i < 4 else trade(i, incoming=("P456",)) for i in range(6)]
++        old = [trade(i, incoming=("P123",), outgoing=("PICK-2027-R1-ORIG4",)) for i in range(6, 12)]
++        p = profile(recent + old)
++        patterns = repeated_patterns(p, as_of=TODAY)
++        self.assertIn("first_in", patterns.eligible)
++        self.assertNotIn("first_out", patterns.eligible)
++        self.assertEqual(p["trade_patterns"]["rounds"]["out_original"], 6)
++        self.assertEqual(patterns.match([asset("2028-R1-4", 1, kind="pick", round_number=1)], [asset("p", 2)]), ("first_in",))
++        self.assertEqual(patterns.match([asset("2028-R3-4", 1, kind="pick", round_number=3)], [asset("p", 2)]), ())
++        self.assertIn("4 of 6 recent", patterns.describe(("first_in",)))
++        self.assertIn("6 of 6 earlier", patterns.describe(("first_in",)))
++
++    def test_spending_picks_for_older_players_and_age_changes(self):
++        p = profile([trade(i, incoming=("P123",), outgoing=("PICK-2028-R1-ORIG4",),
++                           incoming_ages=(29.5,)) for i in range(5)])
++        patterns = repeated_patterns(p, as_of=TODAY)
++        pick = asset("2028-R1-4", 2, kind="pick", round_number=1)
++        self.assertIn("picks_for_veteran", patterns.match([asset("player", 1, age=29)], [pick]))
++        self.assertNotIn("picks_for_veteran", patterns.match([asset("player", 1, age=24)], [pick]))
++        self.assertIn("aged 28 or older in 5 of 5", patterns.describe(("picks_for_veteran",)))
++
++    def test_developmental_age_and_consolidation_have_independent_receipts(self):
++        young = [trade(i, incoming=("P123",), outgoing=("P22", "PICK-2028-R2-ORIG4"),
++                       incoming_ages=(22.8,), positions=("QB",)) for i in range(6)]
++        matches = repeated_patterns(profile(young), as_of=TODAY, quarterback_format="1QB/0SF")
++        incoming = [asset("qb", 1, position="QB")]
++        outgoing = [asset("p1", 2), asset("p2", 2)]
++        self.assertIn("consolidate", matches.match(incoming, outgoing))
++        self.assertIn("young_in", matches.match(incoming, outgoing))
++        self.assertIn("position_QB", matches.match(incoming, outgoing))
++        superflex = repeated_patterns(profile(young), as_of=TODAY, quarterback_format="1QB/1SF")
++        self.assertNotIn("position_QB", superflex.match(incoming, outgoing))
++        self.assertIn("young_in", superflex.match(incoming, outgoing))
++
++    def test_sparse_empty_partial_duplicate_and_old_records(self):
++        cases = (
++            (), (trade(1),),
++            (trade(1), trade(1), trade(2), replace(trade(2), incoming_ages=(30,))),
++            tuple(trade(i, complete=i < 2) for i in range(6)),
++            tuple(trade(i + 390) for i in range(6)),
++        )
++        for rows in cases:
++            with self.subTest(n=len(rows)):
++                self.assertFalse(repeated_patterns(profile(rows), as_of=TODAY).eligible)
++        p = profile([trade(1)] * 6)
++        self.assertEqual(p["trade_patterns"]["recorded"], 1)
++        self.assertEqual(repeated_patterns(p, as_of=TODAY).describe(), "")
++
++    def test_initial_construction_uses_equal_cost_history_and_exact_locks(self):
++        match = repeated_patterns(profile([trade(i) for i in range(5)]), as_of=TODAY).match
++        earlier_label = asset("a-player", 1)
++        first = asset("z-first", 1, kind="pick", round_number=1)
++        target = asset("their-player", 2)
++
++        def first_offer(pool, **extra):
++            return generate_proposals(1, 2, pool, (target,), required_received_asset_id=target.asset_id,
++                                      construction_only=True, **extra)[0]
++
++        neutral = first_offer((earlier_label, first))
++        contextual = first_offer((earlier_label, first), construction_preference=match)
++        self.assertEqual(neutral.assets_sent, (earlier_label,))
++        self.assertEqual(contextual.assets_sent, (first,))
++        self.assertEqual(neutral.assets_received, contextual.assets_received)
++        cheaper = replace(earlier_label, trade_value=99)
++        self.assertEqual(first_offer((cheaper, first), construction_preference=match).assets_sent, (first,))
++        self.assertEqual(first_offer((replace(first, trade_value=101), earlier_label),
++                                     construction_preference=match).assets_sent, (earlier_label,))
++        self.assertEqual(first_offer((first, earlier_label), construction_preference=match,
++                                     required_sent_asset_id=earlier_label.asset_id).assets_sent, (earlier_label,))
++
++    def test_shop_mirrors_counterparty_receiving_the_exact_target(self):
++        recent = [trade(i, incoming=("P123",), outgoing=("PICK-2028-R1-ORIG4",),
++                        incoming_ages=(30,)) for i in range(5)]
++        match = repeated_patterns(profile(recent), as_of=TODAY).match
++        veteran = asset("veteran", 1, age=30)
++        player = asset("a-player", 2)
++        first = asset("z-first", 2, kind="pick", round_number=1)
++        rows = generate_proposals(1, 2, (veteran,), (player, first), required_sent_asset_id=veteran.asset_id,
++                                  construction_only=True, construction_preference=match)
++        self.assertEqual(rows[0].assets_sent, (veteran,))
++        self.assertEqual(rows[0].assets_received, (first,))
++
++    def test_hard_market_and_partner_gates_remain_before_tie_break(self):
++        def rank(row_id, match, ratio=1):
++            return {"proposal": {}, "evaluation": {
++                "recommendation": "WORTH PURSUING", "values": {"ratio": ratio},
++                "dimensions": {"league_partner_context": {"manager_ordering_match": match}},
++                "provenance": {"evaluation_id": row_id},
++            }}
++
++        a, b = rank("a", False), rank("b", True)
++        self.assertLess(rank_key(b), rank_key(a))
++        self.assertLess(rank_key(a), rank_key(rank("b", True, 1.25)))
++        self.assertLess(rank_key(a), rank_key(rank("b", False)))
++
++    def fixture(self, subclass):
++        fixture = subclass()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        for i, team in enumerate(fixture.data["teams"], 1):
++            team["owner_id"] = f"fixture-owner-{i}"
++        return fixture
++
++    def test_identical_400_exchange_shows_history_with_unchanged_bilateral_results(self):
++        f = self.fixture(endorsement.EndorsementIntegrityTests)
++        f.configure(sent=400, received=400, delta=4, spare_qb=False)
++        before = f.evaluate(strategy="RETOOL")
++        rows = [trade(i, incoming=("P123",), positions=("QB",), incoming_ages=(30,)) for i in range(6)]
++        publish(f.data, rows)
++        after = f.evaluate(strategy="RETOOL")
++        for key in ("values", "market_evidence", "recommendation", "legal", "generated_trade_eligible", "lineup_impact", "package_adjustment"):
++            self.assertEqual(before[key], after[key], key)
++        history = after["dimensions"]["league_partner_context"]
++        self.assertTrue(history["manager_ordering_match"])
++        self.assertIn("6 of 6 recent recorded deals", history["package_history_match"])
++        for group, gain in (("active", 4), ("partner", 8)):
++            self.assertEqual(after["dimensions"]["strategic_fit"][group]["production_evidence"]["mean_weekly_delta"], gain)
++        # Only their real current need changes. Keep the same owner and trade facts.
++        f.publisher.points["2qb"] = 28
++        f.publisher.publish()
++        publish(f.data, rows)
++        changed = f.evaluate(strategy="RETOOL")
++        self.assertEqual(after["values"], changed["values"])
++        self.assertNotEqual(after["dimensions"]["strategic_fit"]["partner"]["production_evidence"]["mean_weekly_delta"],
++                            changed["dimensions"]["strategic_fit"]["partner"]["production_evidence"]["mean_weekly_delta"])
++        self.assertEqual(history["package_history_match"], changed["dimensions"]["league_partner_context"]["package_history_match"])
++        f.data["teams"][1]["owner_id"] = "replacement"
++        self.assertFalse(build_trade_evidence_context(f.data).behavior_by_roster)
++
++    def test_burrow_best_ball_rejection_survives_repeated_exact_pick_and_qb_match(self):
++        f = self.fixture(package.TradePackageAdjustmentTests)
++        baseline = f.evaluate()
++        rows = tuple(replace(trade(i, incoming=("PICK-2028-R3-ORIG4", "QB1"), positions=("QB",)),
++                             quarterback_format="1QB/1SF") for i in range(6))
++        publish(f.data, rows)
++        revised = f.evaluate()
++        self.assertEqual(revised["values"]["sent"], 1166)
++        self.assertEqual(revised["values"]["received"], 1166)
++        self.assertEqual(baseline["recommendation"], revised["recommendation"])
++        self.assertFalse(revised["generated_trade_eligible"])
++        self.assertAlmostEqual(revised["lineup_impact"]["partner"]["delta"], -20.05, places=2)
++        context = revised["dimensions"]["league_partner_context"]
++        self.assertTrue(context["package_history_match"])
++        self.assertFalse(context["manager_ordering_match"])
++
++    def test_closed_window_retains_manual_evaluation_and_descriptive_history(self):
++        f = self.fixture(package.TradePackageAdjustmentTests)
++        f.data["league"]["status"] = "in_season"
++        f.data["league"]["settings"]["trade_deadline"] = 9
++        publish(f.data, [trade(i, incoming=("PICK-2028-R3-ORIG4",), positions=("QB",)) for i in range(5)])
++        result = evaluate_trade_request(f.data, dict(
++            active_roster_id=1, partner_roster_id=2, assets_sent=["nix", "young", "2028-R3-1"],
++            assets_received=["burrow", "skattebo"], strategy="WIN NOW",
++        ), projection_reader=f.projections)["evaluation"]
++        self.assertTrue(result["legal"])
++        self.assertIn("closed", str(result["decision_context"]["lineup_timing"]).lower())
++        self.assertIn("5 of 5 recent", result["dimensions"]["league_partner_context"]["package_history_match"])
++        self.assertFalse(result["dimensions"]["league_partner_context"]["manager_ordering_match"])
++
++    def test_review_history_renders_through_real_calculator_at_four_widths(self):
++        from tests import test_trade_decision_http_browser as browser_fixtures
++
++        f = self.fixture(endorsement.EndorsementIntegrityTests)
++        f.configure(sent=400, received=400, delta=4, spare_qb=False)
++        f.data["teams"][1]["team_name"] = "A Very Long Recorded Counterparty Franchise Name"
++        f.publisher.publish()
++        publish(f.data, [trade(i, incoming=("P123",), positions=("QB",), incoming_ages=(30,)) for i in range(6)])
++        harness = browser_fixtures.DecisionHTTPBrowserTests()
++        harness.setUp()
++        self.addCleanup(harness.doCleanups)
++        harness.data, harness.f = f.data, f.publisher
++        self.enterContext(patch("services.trade_intelligence._trade_projection_service", return_value=f.publisher.reader))
++        self.enterContext(patch("src.core.projection_intelligence.projection_service", f.publisher.reader))
++        for width, height in ((320, 500), (390, 720), (430, 860), (1280, 850)):
++            with self.subTest(width=width), harness.browser(width, height) as page:
++                harness.ready(page)
++                page.select_option("#trade-partner", "2")
++                page.select_option("#trade-strategy", "RETOOL")
++                harness.select(page, "sent", "1q")
++                harness.select(page, "received", "2w")
++                page.get_by_role("button", name="Evaluate Trade", exact=True).click()
++                page.get_by_text("Similar past deals:", exact=False).first.wait_for()
++                before = len(harness.responses)
++                summary = page.locator("summary").filter(has_text="Why this partner?").first
++                summary.focus()
++                if width < 500:
++                    summary.click()
++                else:
++                    summary.press("Enter")
++                self.assertTrue(summary.evaluate("el => el.parentElement.open"))
++                text = summary.locator("..").inner_text()
++                self.assertIn("6 of 6 recent recorded deals", text)
++                self.assertIn("Their main concern:", page.locator("#trade-result").inner_text())
++                self.assertEqual(len(harness.responses), before)
++                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
