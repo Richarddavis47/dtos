@@ -1,0 +1,973 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0bcf3f1d..8eadbfae 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.124 / build 2339 — Manager Assessment and Coaching
++
++- Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
++- See a next team review tied to observed results, with links to completed deals, Weekly Coaching and franchise planning where supported.
++- Keep earlier grades dated and qualified while preparation is pending or fails. Superseded calculations cannot relabel a newer league publication.
++
+ ## v1.22.123 / build 2338 — Manager Report Cards
+ 
+ - Open a manager profile from Manager Grades to review trading, drafting, waivers, lineups, assets and competitive results. Compare recent finishes with the longer record.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index e3196283..1e5310cf 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.124 / build 2339 — Manager Assessment and Coaching
++
++- Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
++- See a next team review tied to observed results, with links to completed deals, Weekly Coaching and franchise planning where supported.
++- Keep earlier grades dated and qualified while preparation is pending or fails. Superseded calculations cannot relabel a newer league publication.
++
+ ## v1.22.123 / build 2338 — Manager Report Cards
+ 
+ - Open a manager profile from Manager Grades to review trading, drafting, waivers, lineups, assets and competitive results. Compare recent finishes with the longer record.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index 76407beb..c8475a2c 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.124 / build 2339 — Manager Assessment and Coaching
++
++- Review strengths and areas to improve using the grades displayed in the report card. Trading and asset management use their own category results.
++- See a next team review tied to observed results, with links to completed deals, Weekly Coaching and franchise planning where supported.
++- Keep earlier grades dated and qualified while preparation is pending or fails. Superseded calculations cannot relabel a newer league publication.
++
+ ## v1.22.123 / build 2338 — Manager Report Cards
+ 
+ - Open a manager profile from Manager Grades to review trading, drafting, waivers, lineups, assets and competitive results. Compare recent finishes with the longer record.
+diff --git a/app_metadata.py b/app_metadata.py
+index 7c0c9a97..56f0ba88 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.123"
+-PRODUCT_VERSION = "1.22.123"
+-BUILD_NUMBER = 2338
+-RELEASE_CODENAME = "Manager Report Cards"
++VERSION = "1.22.124"
++PRODUCT_VERSION = "1.22.124"
++BUILD_NUMBER = 2339
++RELEASE_CODENAME = "Manager Assessment and Coaching"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/manager_report.py b/components/manager_report.py
+index 977aef09..8b031fed 100644
+--- a/components/manager_report.py
++++ b/components/manager_report.py
+@@ -3,7 +3,11 @@
+ from html import escape
+ from components.manager_findings import assets, lineup_record, packages, trade_record
+ from components.manager_seasons import acquisition_lines
+-from services.manager_report import SECTIONS, recent_finish, timeline
++from services.manager_report import comparison_key, recent_finish, timeline
++from services.manager_coaching import coaching_actions
++from src.core.fois.category_findings import (
++    CATEGORY_LABELS as SECTIONS, category_extremes, category_key, category_label, graded_categories,
++)
+ from src.ui.customer_experience import counted, readable_time
+ from src.core.fois.scoring import contributing_metrics
+ 
+@@ -13,13 +17,6 @@ GROUPS = {
+     "drafting_talent_evaluation": ("rookie",),
+     "waivers_transactions": ("waiver", "free_agent"),
+ }
+-NEXT = {
+-    "trading_asset_management": "Compare the price paid with the starters gained in the trade review.",
+-    "drafting_talent_evaluation": "Compare rookie picks with the same round and weeks played.",
+-    "waivers_transactions": "Check which additions earned starts before spending more of the waiver budget.",
+-    "roster_construction": "Review starter coverage and the cost of replacing key players.",
+-    "results": "Compare scoring against the league before changing course based on one finish.",
+-}
+ GAPS = {
+     "trading_asset_management": "A grade needs enough deals with values and context from the time of each trade.",
+     "drafting_talent_evaluation": "A grade needs selection ratings or comparable values at the time of the draft.",
+@@ -29,43 +26,38 @@ GAPS = {
+ }
+ 
+ 
++def report_extremes(score):
++    # Provisional grades remain visible with their own coverage. A narrow
++    # sample cannot establish the most important area for a manager to review.
++    rated = graded_categories(score.category_scores)
++    if not rated or any(not comparison_key(score, c.category_key) for c in rated):
++        return (), ()
++    return category_extremes(rated)
++
++
+ def highlights(score, retained):
+     if retained:
+         return "Earlier assessment only. This grade has not been checked again."
+-    rated = [
+-        c
+-        for c in score.category_scores
+-        if c.normalized_score is not None and c.category_key in NEXT
+-    ]
++    rated = graded_categories(score.category_scores)
+     if len(rated) < 2:
+-        return "There are too few graded areas to separate strengths from weaknesses."
+-    ordered = sorted(rated, key=lambda c: c.normalized_score)
+-    low, high = ordered[0], ordered[-1]
+-    if low.normalized_score == high.normalized_score:
+-        return "The measured areas are tied."
+-    # A narrow decision sample can support an existing provisional grade but
+-    # not a career superlative.
+-    from services.manager_report import comparison_key
+-
+-    if any(not comparison_key(score, c.category_key) for c in rated):
+-        return "Treat these grades as a first look. The records are too uneven to name a lasting strength."
+-
+-    def names(n):
+-        return ", ".join(
+-            SECTIONS[c.category_key] for c in ordered if c.normalized_score == n
+-        )
+-
++        return "There are too few graded areas to identify a strength or an area to review."
++    if not category_extremes(rated)[0]:
++        return "The graded areas are tied."
++    high, low = report_extremes(score)
++    if not high:
++        return "The records are too uneven to identify a lasting strength or an area to review."
+     return (
+-        f"<b>Highest grade</b> · {names(high.normalized_score)}. "
+-        f"<b>Review first</b> · {names(low.normalized_score)}. "
+-        + (
+-            NEXT[low.category_key]
+-            if low.normalized_score != ordered[1].normalized_score
+-            else "Review these tied areas together."
+-        )
++        f"<b>Highest grade</b> · {', '.join(map(category_label, high))}. "
++        f"<b>Review first</b> · {', '.join(map(category_label, low))}."
+     )
+ 
+ 
++def action_html(action, *, label):
++    link = (f'<a class="ds-action" href="{escape(action.href)}">{escape(action.label)}</a>'
++            if action.href else "")
++    return f"<p><b>{label}</b> · {escape(action.action)} {escape(action.reason)}</p>{link}"
++
++
+ def latest_lineup(data, current):
+     sample = current.get("sample")
+     if not sample:
+@@ -119,7 +111,7 @@ def latest_lineup(data, current):
+ 
+ 
+ def grade_details(score, category, peer):
+-    key = category.category_key
++    key = category_key(category)
+     details = category.details or {}
+     text = ""
+     if category.normalized_score is None:
+@@ -191,7 +183,7 @@ def grade_details(score, category, peer):
+     return text
+ 
+ 
+-def card(data, score, comparisons, current, retained):
++def card(data, score, comparisons, current, retained, *, own_team=False):
+     sample = current.get("sample") or current.get("activity") or {}
+     year = escape(str(sample.get("season") or ""))
+     span = (
+@@ -205,6 +197,16 @@ def card(data, score, comparisons, current, retained):
+         f"Last calculated · {escape(readable_time(score.generated_at))}.</p>"
+         f"<p>{highlights(score, retained)}</p>"
+     )
++    actions = coaching_actions(current, own_team=own_team)
++    _, low = report_extremes(score) if not retained else ((), ())
++    priority = next((actions[category_key(row)] for row in low if category_key(row) in actions), None)
++    if priority is None:
++        priority = next((actions[key] for key in (
++            "lineup", "trading_asset_management", "waivers_transactions",
++            "drafting_talent_evaluation", "roster_construction", "results",
++        ) if key in actions), None)
++    if priority:
++        body += action_html(priority, label="Next team review")
+     recent = recent_finish(score)
+     if recent:
+         old, new = recent
+@@ -224,7 +226,7 @@ def card(data, score, comparisons, current, retained):
+         body += "<p>Current direction needs matching franchise and season results.</p>"
+     if retained:
+         body += "<p>RETAINED / NOT REVALIDATED · Earlier grades only.</p>"
+-    categories = {c.category_key: c for c in score.category_scores}
++    categories = {category_key(c): c for c in score.category_scores}
+     for key, title in SECTIONS.items():
+         c = categories.get(key)
+         groups = {
+@@ -267,6 +269,12 @@ def card(data, score, comparisons, current, retained):
+                     if rookie.get("position_n"):
+                         content += f" Same position median · {rookie['position_median']:.2f} across {counted(rookie['position_n'], 'other selection')}."
+                     content += "</p>"
++        if key in actions and actions[key] != priority:
++            content = action_html(actions[key], label="What to review") + content
++        if c:
++            content += "".join(f"<p>{escape(observation)}</p>" for observation in (
++                *c.strengths, *c.weaknesses,
++            ))
+         note = ""
+         covered = [v for v in groups.values() if v["points"] is not None]
+         if covered:
+diff --git a/docs/MANAGER_REPORT_CARDS.md b/docs/MANAGER_REPORT_CARDS.md
+index eb686b8b..9900d71a 100644
+--- a/docs/MANAGER_REPORT_CARDS.md
++++ b/docs/MANAGER_REPORT_CARDS.md
+@@ -75,3 +75,13 @@ The existing grade model and configuration versions remain authoritative. Report
+ Reuse the sources in [Sleeper history](SLEEPER_HISTORY.md). Manager comparison reads the selected league only. Active results use prepared weeks and completed transactions, with the existing bounds of 32 teams, 18 weeks, 2,000 transactions and 60 additions per team. A profile shows at most six examples per acquisition area. Historical grades retain at most 20 annual summaries per decision area in the existing assessment payload, including one priced package example per trade season. Read at most two portfolio details. No extra player catalogue, raw history replica, provider requests, persistent page cache or background task is introduced. Keep decision-time Market records, eligible rosters, projections, original grades and user choices in their existing stores. Where those records are missing the corresponding comparisons remain unknown.
+ 
+ Report selectors track the server-rendered period on history traversal. A manual selection remains editable until explicitly submitted. Do not apply this reset to drafts or personal settings.
++
++## Category findings and coaching
++
++Use the graded category rows to interpret an assessment. The Trading row is `trading_asset_management`. The Asset management row is `roster_construction`. The older Trading and Asset Management label describes the trading row. It does not establish a roster grade. A stored summary, old name or activity count cannot serve as a category result. Missing and duplicate grades cannot establish a comparative finding. Zero is a grade, and tied rows stay tied.
++
++Earlier assessments keep their period, scores, category records and original stored text. Manager Grades and the report card qualify these assessments and withhold current findings while preparation is pending, fails or cannot revalidate the grade. Full assessment records remain available as source records. League boards and current summaries interpret their fields from the matching graded rows. The existing minimum samples, aggregate weights and peer comparison rules remain in effect.
++
++The next team review uses the lowest comparable area when that area has a supported action. Otherwise it leads with one verified lineup review, completed trade, productive pickup, rookie comparison, draft capital change or league scoring comparison, in that order. Franchise observations describe the recorded team and period. They cannot establish credit for a specific manager. Lineup and roster links to the active manager's team appear only for that franchise. Trade links open completed records. No actions launch a search or edit a lineup.
++
++Preparation and history use the existing bounded Sleeper data path. An older calculation cannot change the status of a newer league publication. The memory admission decision and retry delay still apply when the source changes during a calculation. Saved grades retain their original calculation time.
+diff --git a/routes/fois.py b/routes/fois.py
+index 4ee6b4fe..816b74fa 100644
+--- a/routes/fois.py
++++ b/routes/fois.py
+@@ -15,6 +15,7 @@ from components.manager_findings import peer_view
+ from services import manager_report
+ from components.manager_report import card as report_card, highlights
+ from app_metadata import BUILD_NUMBER, VERSION, deployment_metadata
++from src.core.fois.category_findings import category_label, current_category_fields, earlier_assessment
+ from src.core.fois.configuration import DEFAULT_FOIS_CONFIGURATION
+ from src.core.fois.models import FOIS_MODEL_VERSION
+ from src.core.fois.registry import DEFAULT_METRIC_REGISTRY
+@@ -49,7 +50,7 @@ def _generation_status(service):
+ 
+ def _evidence_state(score):
+     context = current_league_context()
+-    if score is not None and context is not None and context.fois_state != 'ready':
++    if score is not None and context is not None and context.fois_state != "ready":
+         return 'retained_not_revalidated'
+     return getattr(score, 'evidence_state', 'unavailable')
+ 
+@@ -74,11 +75,11 @@ def _availability_notice(service):
+ 
+ 
+ def _retained(score):
+-    return not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated"
++    return earlier_assessment(score, current_source=_evidence_state(score) != "retained_not_revalidated")
+ 
+ 
+ def _grade_status(score):
+-    if score.evidence_revalidated and _evidence_state(score) != 'retained_not_revalidated':
++    if not _retained(score):
+         return 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
+     calculated = readable_time(score.generated_at)
+     if calculated == 'Time not recorded':
+@@ -121,13 +122,10 @@ def _summary(score: Any) -> dict[str, Any]:
+         "supported_weight": score.supported_weight,
+         "evaluation_kind": score.evaluation_kind,
+         "confidence_model_version": score.confidence_model_version,
+-        "evidence_state": _evidence_state(score),
++        "evidence_state": "retained_not_revalidated" if _retained(score) else _evidence_state(score),
+         "current_team_score": score.current_team_score,
+         "management_momentum": score.management_momentum,
+-        "strongest_category": score.strongest_category,
+-        "weakest_category": score.weakest_category,
+-        "strengths": score.strengths,
+-        "improvement_areas": score.weaknesses,
++        **current_category_fields(score, current_source=not _retained(score)),
+         "tendencies": score.tendencies,
+         "unavailable_tendencies": score.unavailable_tendencies,
+         "trade_partner_count": score.trade_partner_count,
+@@ -378,12 +376,12 @@ def create_fois_router(
+             f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
+             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
+             + ('<p class="muted">DTOS has not checked this grade against current evidence.</p>'
+-               if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else '')
++               if _retained(score) else '')
+             + '</div>'
+             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
+             + source_details(_grade_evidence_html(score) + (
+                 '<p>RETAINED / NOT REVALIDATED</p>'
+-                if not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated" else ''),
++                if _retained(score) else ''),
+                 summary="Grade evidence")
+             + f'<div>{highlights(score, _retained(score))}</div>'
+             f'<a class="ds-action" href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}" data-api-profile="/api/fois/leagues/{escape(score.league_id)}/gms/{escape(score.gm_id or "")}">Open Executive Profile</a></article>'
+@@ -488,7 +486,8 @@ def create_fois_router(
+         with span('fois_profile_aggregation'):
+             from services.team_fois_explanations import fois_explanation, strengths_context
+             from src.ui.explanations import explanation_panel
+-            explanation_html = explanation_panel(fois_explanation(score, league_id=selected_league))
++            retained = _retained(score)
++            explanation_html = explanation_panel(fois_explanation(score, league_id=selected_league, retained=retained))
+             with span('fois_profile_history'):
+                 try:
+                     history = tuple(row for row in service.repository.timeline_summary(selected_league, gm_id)
+@@ -500,15 +499,13 @@ def create_fois_router(
+                     comparison = peers.get(None, {})
+                     rank = comparison.get("rank")
+             categories = "".join(
+-                f'<article class="card"><h3>{escape(item.category_name)}</h3>'
++                f'<article class="card"><h3>{escape(category_label(item))}</h3>'
+                 f'<p class="score">{item.normalized_score if item.normalized_score is not None else "Insufficient evidence"} {escape(item.letter_grade or "")}</p>'
+                 f'<p>{escape(plain_reason(item.explanation))}</p>'
+                 f'<p>{item.completeness:.0f}% coverage of this category’s evidence. {item.confidence:.0f}% confidence in its supported evidence.</p></article>'
+                 for item in score.category_scores
+             )
+-            strengths = "".join(f"<li>{escape(item)}</li>" for item in score.strengths)
+             strengths_summary = escape(strengths_context(score))
+-            weaknesses = "".join(f"<li>{escape(item)}</li>" for item in score.weaknesses) or "<li>No evidence-supported weakness is established yet.</li>"
+             details = technical_details((("Last calculated", readable_time(score.generated_at)),
+                                          ("League grade rank", exact_rank(rank, comparison.get("size"))),
+                                          ("Evidence coverage", f"{score.completeness:.0f}%"),
+@@ -580,14 +577,16 @@ def create_fois_router(
+                     behavioral_html = ('<p>Retained manager observations · NOT REVALIDATED against current ownership or sources.</p>' if not current_profile else '') + '<p>League-specific observations describe supported actions, not personality, skill or acceptance probabilities. Historical habits do not override your selected strategy.</p>' + "".join(rows)
+             with span('fois_profile_validation'):
+                 availability_html = _availability_notice(service)
+-                retained = not score.evidence_revalidated or _evidence_state(score) == "retained_not_revalidated"
+                 preservation = ('<p class="notice" role="status">DTOS has not checked this grade against current evidence.</p>'
+                                 if retained else '')
+                 evidence_details = source_details(
+                     _grade_evidence_html(score) + ('<p>RETAINED / NOT REVALIDATED</p>' if retained else '') + details,
+                     summary="About this grade")
+             current = manager_report.current_results(data, team)
+-            report = report_card(data, score, peers, current, retained)
++            own_team = bool(team and account and account.membership
++                            and account.membership.league_id == score.league_id
++                            and str(account.membership.roster_id) == str(team["roster_id"]))
++            report = report_card(data, score, peers, current, retained, own_team=own_team)
+             query = dict(league_id=selected_league)
+             if area:
+                 query.update(area=area, period=period)
+@@ -595,8 +594,8 @@ def create_fois_router(
+             body = f'''<a class="back" href="/fois?{escape(urlencode(query))}">← {back}</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
+     <p>{escape(_grade_status(score))}</p>{preservation}
+     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
+-    {report}<section class="card"><h3>Executive Summary</h3><p>{escape(plain_reason(score.executive_summary))}</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
+-    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<div class="grid"><section class="card" data-fois-strengths><h3>Top strengths</h3><p>{strengths_summary}</p>{'<ul>' + strengths + '</ul>' if strengths else ''}</section><section class="card"><h3>Improvement areas</h3><ul>{weaknesses}</ul></section></div>{history_html}{evidence_details}'''
++    {report}<section class="card"><h3>Executive Summary</h3><p>{escape(_grade_status(score))}. See the category grades above.</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
++    {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<section class="card" data-fois-strengths><h3>Comparing category grades</h3><p>{strengths_summary}</p></section>{history_html}{evidence_details}'''
+             from components.manager_seasons import season_panel
+             outcomes_html = (season_panel(data, roster_id, manager_id=score.gm_id, sample=current["sample"])
+                              if current.get("sample") else "")
+diff --git a/services/front_office_intelligence.py b/services/front_office_intelligence.py
+index 7ff9e7af..5c072672 100644
+--- a/services/front_office_intelligence.py
++++ b/services/front_office_intelligence.py
+@@ -13,6 +13,8 @@ from src.core.historical_memory.read_model import historical_graph
+ from src.core.history_context import canonical_history_store
+ from services.fois import fois_service
+ from src.core.fois.models import FOIS_MODEL_VERSION
++from src.core.fois.category_findings import current_category_fields, earlier_assessment
++from src.platform.league_context import current_league_context
+ from src.core.fois.identity import canonical_league_identity, identity_from_team
+ 
+ 
+@@ -142,6 +144,8 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+         fois_service.repository.score_for_gm(league_id, gm_id, FOIS_MODEL_VERSION)
+         if gm_id else None
+     )
++    context = current_league_context()
++    ready = context is None or (context.league_id == league_id and context.fois_state == "ready")
+     weekly_action = weekly_gap = None
+     if controlled:
+         from services.front_office_brief import prepared_first_action, select_insights, weekly_evidence_gap
+@@ -190,8 +194,10 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
+             "executive_score": fois_score.overall_score,
+             "grade": fois_score.overall_letter_grade,
+             "confidence": fois_score.confidence,
+-            "strongest_category": fois_score.strongest_category,
+-            "weakest_category": fois_score.weakest_category,
++            **current_category_fields(fois_score, current_source=ready),
++            "evidence_state": "retained_not_revalidated"
++                if earlier_assessment(fois_score, current_source=ready) else fois_score.evidence_state,
++            "generated_at": fois_score.generated_at,
+             "management_momentum": fois_score.management_momentum,
+             "snapshot_id": fois_score.score_key,
+             "model_version": fois_score.model_version,
+diff --git a/services/league_maintenance.py b/services/league_maintenance.py
+index c58b8d17..bd83a7e1 100644
+--- a/services/league_maintenance.py
++++ b/services/league_maintenance.py
+@@ -30,37 +30,61 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
+                 context.fois_state = 'pending'
+             runtime.fois_publication_revision += 1
+             publication_revision = runtime.fois_publication_revision
++        def compatible() -> bool:
++            return (
++                runtime.canonical_context is context
++                and runtime.state.get('data') is data
++                and runtime.source_generations == generations
++                and runtime.fois_publication_revision == publication_revision
++                and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}
++            )
++
++        def mark_superseded(has_saved_grade: bool) -> None:
++            runtime.lifecycle['fois_generation'] = 'superseded'
++            # A source update can mark the same context pending. This flight
++            # has ended, so the preserved grade is now the earlier result.
++            if (has_saved_grade and context is not None
++                    and runtime.canonical_context is context and context.fois_state == 'pending'
++                    and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}):
++                context.fois_state = 'retained'
++                runtime.fois_publication_revision += 1
++
+         try:
+             scores = await generate(data)
+         except asyncio.CancelledError:
+             runtime.lifecycle['fois_generation'] = 'cancelled'
++            async with runtime.fois_publication_lock:
++                if context is not None and compatible():
++                    context.fois_state = 'retained' if retained else 'unavailable'
++                    runtime.fois_publication_revision += 1
+             raise
+         except Exception as exc:
+-            # The generator records its failure. Never turn an optional failure
+-            # into loss of canonical league/history facts or a fabricated grade.
+             from src.platform.fois_admission import FOISMemoryDeferred
+-            runtime.lifecycle['fois_generation'] = 'deferred' if isinstance(exc, FOISMemoryDeferred) else 'failed'
+-            if isinstance(exc, FOISMemoryDeferred):
+-                runtime.lifecycle['fois_retry_after_monotonic'] = perf_counter() + 60
+-            runtime.lifecycle['fois_error_type'] = type(exc).__name__
+-            state = 'retained' if retained else 'unavailable'
+             async with runtime.fois_publication_lock:
+-                current = runtime.canonical_context
+-                if current is not None and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}:
+-                    current.fois_state = state
++                deferred = isinstance(exc, FOISMemoryDeferred)
++                # A memory deferral still throttles this runtime when a newer
++                # publication arrived. It must not re-label that publication.
++                if deferred:
++                    runtime.lifecycle['fois_retry_after_monotonic'] = perf_counter() + 60
++                if not compatible():
++                    mark_superseded(retained)
++                    return
++                runtime.lifecycle['fois_generation'] = 'deferred' if deferred else 'failed'
++                runtime.lifecycle['fois_error_type'] = type(exc).__name__
++                if context is not None:
++                    context.fois_state = 'retained' if retained else 'unavailable'
+                 runtime.fois_publication_revision += 1
+         else:
+             async with runtime.fois_publication_lock:
+-                compatible = (runtime.state.get('data') is data and runtime.source_generations == generations
+-                              and runtime.fois_publication_revision == publication_revision)
+-                state = 'ready' if scores and compatible else 'retained' if scores or retained else 'unavailable'
+-                runtime.lifecycle['fois_generation'] = 'complete' if compatible else 'superseded'
++                if not compatible():
++                    mark_superseded(bool(scores) or retained)
++                    return
++                runtime.lifecycle['fois_generation'] = 'complete'
+                 runtime.lifecycle.pop('fois_error_type', None)
+                 runtime.lifecycle['fois_last_run'] = getattr(scores[0], 'generated_at', None) if scores else None
+                 runtime.lifecycle['fois_records'] = len(scores or ())
+-                current = runtime.canonical_context
+-                if current is not None and runtime.status not in {RuntimeState.EVICTING, RuntimeState.CLOSED}:
+-                    current.fois_state = state
++                if context is not None:
++                    context.fois_state = 'ready' if scores else 'retained' if retained else 'unavailable'
+                 runtime.fois_publication_revision += 1
+         runtime.lifecycle['fois_duration_ms'] = round((perf_counter() - started) * 1000, 3)
+ 
+diff --git a/services/manager_coaching.py b/services/manager_coaching.py
+new file mode 100644
+index 00000000..0f7d3f5c
+--- /dev/null
++++ b/services/manager_coaching.py
+@@ -0,0 +1,111 @@
++"""Actions grounded in the report's already prepared franchise observations."""
++from dataclasses import dataclass
++from urllib.parse import quote
++
++from src.ui.customer_experience import counted
++from src.ui.intelligence_presentation import lineup_slot_label
++
++
++@dataclass(frozen=True)
++class CoachingAction:
++    key: str
++    action: str
++    reason: str
++    label: str
++    href: str
++
++
++def coaching_actions(current, *, own_team=False):
++    sample = current.get("sample") or current.get("activity") or {}
++    year = sample.get("season")
++    groups = sample.get("groups", {})
++    actions = {}
++
++    # A completed package gives a useful cost check even if the outgoing
++    # player's counterfactual production is unknown.
++    for row in current.get("study", {}).get("decisions", ()):
++        move = row["move"]
++        if move["kind"] != "trade" or not move["tid"]:
++            continue
++        started = [
++            p for p in move["players"]
++            if p["starts"] and p["weeks"] and p["tracked"] == p["weeks"]
++        ]
++        if started:
++            points = sum(p["starter_points"] for p in started)
++            starts = sum(p["starts"] for p in started)
++            key = "trading_asset_management"
++            actions[key] = CoachingAction(
++                key, "Review the whole package before a similar deal.",
++                f"This {year} trade added {points:.2f} starting points across "
++                f"{counted(starts, 'scoring appearance' if sample.get('automatic') else 'start')} in the recorded ownership weeks. "
++                "Check the players and picks sent away before judging the return.",
++                "Open completed trade", "/trades/history/" + quote(str(move["tid"]), safe=""),
++            )
++            break
++
++    if sample.get("rookies"):
++        rookie = sample["rookies"][0]
++        key = "drafting_talent_evaluation"
++        actions[key] = CoachingAction(
++            key, "Compare this selection with other picks from its round.",
++            f"{rookie['name']} scored {rookie['points']:.2f} over {counted(rookie['weeks'], 'matched week')} "
++            f"in {year}. The median was {rookie['median']:.2f} across "
++            f"{counted(rookie['peers'], 'other selection')}. Draft slot and playing time can differ.",
++            "Open Draft War Room", "/front-offices/planning?view=draft" if own_team else "",
++        )
++
++    leaders = [
++        groups[k]["leader"] for k in ("waiver", "free_agent")
++        if k in groups and groups[k]["leader"]
++    ]
++    if leaders:
++        player = max(leaders, key=lambda p: p["starter_points"])
++        key = "waivers_transactions"
++        actions[key] = CoachingAction(
++            key, "Review what this addition cost and when the player reached the lineup.",
++            f"{player['name']} supplied {player['starter_points']:.2f} starting points in "
++            f"{counted(player['starts'], 'recorded appearance')} for the {year} franchise.",
++            "Review transactions", "/transactions",
++        )
++
++    detail = current.get("detail") or {}
++    alternative = current.get("opportunity")
++    if not sample.get("automatic") and detail.get("week") and (
++        detail.get("partial") or alternative and alternative["gain"] > 0
++    ):
++        week = detail["week"]
++        gain = alternative["gain"] if alternative else detail["partial"][0]
++        key = "lineup"
++        slots = [move[0] for move in alternative["moves"]] if alternative else [detail["partial"][1]]
++        positions = ", ".join(dict.fromkeys(map(lineup_slot_label, slots)))
++        actions[key] = CoachingAction(
++            key, f"Review the Week {week} lineup change" + (f" at {positions}." if positions else "."),
++            f"The {year} lineup had a verified +{gain:.2f}-point alternative in hindsight. "
++            "Use pregame availability and projections to judge what was knowable.",
++            "Open Weekly Coaching", f"/front-offices/planning?view=coaching&week={week}" if own_team else "",
++        )
++
++    portfolio = current.get("portfolio") or {}
++    draft_delta = portfolio.get("draft_delta")
++    if draft_delta:
++        key = "roster_construction"
++        start, end = portfolio["prior"][:10], portfolio["at"][:10]
++        actions[key] = CoachingAction(
++            key, "Check which picks changed hands and which changed price.",
++            f"Draft capital changed {draft_delta:+,} Market points between {start} and {end}. "
++            "Pick prices can change while the roster stays the same.",
++            "Open Franchise Value", "/front-offices/planning?view=value" if own_team else "",
++        )
++
++    record = current.get("peer") or {}
++    if record.get("weeks") and record["wins"] != record["losses"]:
++        key = "results"
++        actions[key] = CoachingAction(
++            key, "Compare the weekly scores with the field alongside the official record.",
++            f"The {year} franchise went {record['wins']}–{record['losses']}–{record['ties']} "
++            f"in all-play across {counted(len(record['weeks']), 'week')}. This shows how often "
++            "the team outscored league peers.",
++            "Open Season Performance", "/front-offices/planning?view=season" if own_team else "",
++        )
++    return actions
+diff --git a/services/manager_comparison.py b/services/manager_comparison.py
+index 4aa78586..0b4a457d 100644
+--- a/services/manager_comparison.py
++++ b/services/manager_comparison.py
+@@ -4,7 +4,8 @@ from collections import Counter, defaultdict
+ from statistics import mean
+ 
+ from src.ui.customer_experience import counted
+-from services.manager_report import SECTIONS, comparisons, current_team, timeline
++from services.manager_report import comparisons, current_team, timeline
++from src.core.fois.category_findings import CATEGORY_LABELS as SECTIONS
+ from services.manager_outcomes import market_pair
+ from services.season_review import official_comparison
+ from services.season_performance import season_performance
+diff --git a/services/manager_report.py b/services/manager_report.py
+index 6f79e6d8..8e69c846 100644
+--- a/services/manager_report.py
++++ b/services/manager_report.py
+@@ -10,16 +10,6 @@ from src.core.fois.identity import canonical_league_identity, identity_from_team
+ from src.core.fois.scoring import contributing_metrics
+ 
+ 
+-SECTIONS = {
+-    "trading_asset_management": "Trading",
+-    "drafting_talent_evaluation": "Drafting",
+-    "waivers_transactions": "Waivers and free agency",
+-    "lineup": "Lineup management",
+-    "roster_construction": "Asset management",
+-    "results": "Competitive results",
+-}
+-
+-
+ def timeline(score):
+     results = next(
+         (c for c in score.category_scores if c.category_key == "results"), None
+diff --git a/services/team_fois_explanations.py b/services/team_fois_explanations.py
+index a9d2c3e8..ee135123 100644
+--- a/services/team_fois_explanations.py
++++ b/services/team_fois_explanations.py
+@@ -4,6 +4,7 @@ from src.core.explanations import (
+     Explanation, Statement,
+ )
+ from services.trade_explanation import HORIZONS
++from src.core.fois.category_findings import category_extremes, category_label
+ 
+ 
+ def strengths_context(score) -> str:
+@@ -13,9 +14,14 @@ def strengths_context(score) -> str:
+         return "Category accomplishments are unavailable: there is not enough supported evidence to identify an overall strongest area."
+     if len(supported) == 1:
+         return f"{supported[0].category_name} findings are supported, but more comparable category evidence is needed to identify an overall strongest area."
+-    if score.strongest_category:
+-        label = next((item.category_name for item in supported if item.category_key == score.strongest_category), score.strongest_category)
+-        return f"This assessment identifies {label} as its strongest area. Supported category findings remain separate from the overall comparison."
++    high, _ = category_extremes(score.category_scores)
++    if len(high) == 1:
++        row = high[0]
++        # Old snapshots used a name; some readers used a stable key. Never
++        # render a saved string that does not agree with the graded category.
++        if score.strongest_category in (row.category_key, row.category_name, category_label(row)):
++            label = "Results" if row.category_key == "results" else category_label(row)
++            return f"This assessment identifies {label} as its highest graded area."
+     if len({item.normalized_score for item in supported}) == 1:
+         return "Supported categories have equal scores in this assessment; no single overall strongest area is established."
+     return "Category-specific findings are supported, but an overall strongest-area comparison is not established in this assessment."
+@@ -56,7 +62,7 @@ def team_strength_explanation(profile: dict, *, league_id: str, roster_id: int)
+             'Playoff-window strength is opponent-independent and does not establish qualification or a locked opponent.', ('playoff_window',)),))
+ 
+ 
+-def fois_explanation(score, *, league_id: str) -> Explanation:
++def fois_explanation(score, *, league_id: str, retained=False) -> Explanation:
+     if score.league_id != league_id:
+         raise ValueError('FOIS explanation league mismatch')
+     ctx = EvidenceContext('fois', f'franchise:{score.franchise_id}/tenure:{score.tenure_id or score.owner_id}',
+@@ -66,12 +72,12 @@ def fois_explanation(score, *, league_id: str) -> Explanation:
+                 _item(ctx, 'coverage', 'Evidence coverage', score.completeness, 'coverage'),
+                 _item(ctx, 'tenure', 'Assessed manager tenure', score.tenure_id or score.owner_id, 'tenure identity')]
+     limits = []
+-    if not score.evidence_revalidated:
++    if retained or not score.evidence_revalidated:
+         limits.append(Statement('RETAINED_ASSESSMENT_NOT_REVALIDATED',
+-            'These stored grades predate the evidence-integrity correction. They have been preserved, not recalculated or newly validated. Historical regeneration needs separate authorization.', ('overall',)))
++            'These are earlier grades. DTOS has not checked them against current evidence.', ('overall',)))
+     for category in score.category_scores:
+         key = category.category_key
+-        evidence.append(_item(ctx, key, category.category_name, category.normalized_score, 'category score'))
++        evidence.append(_item(ctx, key, category_label(category), category.normalized_score, 'category score'))
+         if category.normalized_score is None:
+             limits.append(Statement('CATEGORY_EVIDENCE_INSUFFICIENT',
+                 f'{category.category_name}: insufficient evidence for a grade, not poor performance.', (key,)))
+diff --git a/src/core/fois/category_findings.py b/src/core/fois/category_findings.py
+new file mode 100644
+index 00000000..0e4d56a2
+--- /dev/null
++++ b/src/core/fois/category_findings.py
+@@ -0,0 +1,69 @@
++"""Interpret assessment categories without revising any historical score."""
++from math import isfinite
++
++from src.core.fois.models import EvaluationKind
++
++CATEGORY_LABELS = {
++    "trading_asset_management": "Trading",
++    "drafting_talent_evaluation": "Drafting",
++    "waivers_transactions": "Waivers and free agency",
++    "lineup": "Lineup management",
++    "roster_construction": "Asset management",
++    "results": "Competitive results",
++}
++
++
++def category_key(row):
++    # Early category rows used the short trading key. The former combined
++    # display name is not an alias for roster construction.
++    return "trading_asset_management" if row.category_key == "trading" else row.category_key
++
++
++def category_label(row):
++    return CATEGORY_LABELS.get(category_key(row), row.category_name)
++
++
++def graded_categories(categories):
++    """A zero is a grade. Unrecognized or duplicate rows cannot resolve a claim."""
++    keys = [category_key(row) for row in categories]
++    return tuple(
++        row for row in categories
++        if category_key(row) in CATEGORY_LABELS and keys.count(category_key(row)) == 1
++        and type(row.normalized_score) in (int, float) and isfinite(row.normalized_score)
++    )
++
++
++def category_extremes(categories):
++    """Return every tied high and low category, or neither when they are equal."""
++    rated = graded_categories(categories)
++    if len(rated) < 2:
++        return (), ()
++    high = max(row.normalized_score for row in rated)
++    low = min(row.normalized_score for row in rated)
++    if low == high:
++        return (), ()
++    return (
++        tuple(row for row in rated if row.normalized_score == high),
++        tuple(row for row in rated if row.normalized_score == low),
++    )
++
++
++def earlier_assessment(score, *, current_source=True):
++    return (
++        not current_source or not score.evidence_revalidated
++        or score.evidence_state == "retained_not_revalidated"
++        or score.evaluation_kind != EvaluationKind.CURRENT_CANONICAL.value
++    )
++
++
++def current_category_fields(score, *, current_source=True):
++    """Public summary fields describe this assessment's verified category rows."""
++    high, low = (), ()
++    if not earlier_assessment(score, current_source=current_source):
++        high, low = category_extremes(score.category_scores)
++    return {
++        "strongest_category": category_label(high[0]) if len(high) == 1 else None,
++        "weakest_category": category_label(low[0]) if len(low) == 1 else None,
++        "strengths": tuple(map(category_label, high)),
++        "improvement_areas": tuple(map(category_label, low)),
++    }
+diff --git a/src/core/fois/engine.py b/src/core/fois/engine.py
+index bfca4fe9..4cec87a7 100644
+--- a/src/core/fois/engine.py
++++ b/src/core/fois/engine.py
+@@ -8,6 +8,7 @@ from datetime import datetime, timezone
+ from statistics import mean
+ 
+ from app_metadata import VERSION
++from src.core.fois.category_findings import category_extremes, category_label
+ from src.core.fois.configuration import DEFAULT_FOIS_CONFIGURATION, validate_configuration
+ from src.core.fois.facts import FOISFacts
+ from src.core.fois.models import (
+@@ -329,13 +330,9 @@ class FOISEngine:
+         category_scores = tuple(categories)
+         overall = aggregate_categories(category_scores, self.configuration)
+         available = tuple(row for row in category_scores if row.normalized_score is not None)
+-        # Comparative labels require an actual difference. With one supported
+-        # category (or tied categories), the same evidence cannot be presented
+-        # simultaneously as a strength and a weakness.
+-        ordered = sorted(available, key=lambda row: row.normalized_score, reverse=True)
+-        differentiated = len(ordered) > 1 and ordered[0].normalized_score > ordered[-1].normalized_score
+-        strongest = ordered[0].category_name if differentiated else None
+-        weakest = ordered[-1].category_name if differentiated else None
++        high, low = category_extremes(category_scores)
++        strongest = category_label(high[0]) if len(high) == 1 else None
++        weakest = category_label(low[0]) if len(low) == 1 else None
+         completeness = round(sum(row.completeness * row.weight for row in category_scores) / 100, 2)
+         supported_weight = round(sum(row.weight for row in available), 2)
+         base_confidence = (
+@@ -356,8 +353,9 @@ class FOISEngine:
+             category.normalized_score is None for category in category_scores
+         )
+         summary = (
+-            f"Provisional FOIS score {overall}/100 ({letter_grade(overall, self.configuration)}) across {len(completed)} completed seasons. "
+-            f"Strongest supported category: {strongest or 'unavailable'}; weakest supported category: {weakest or 'unavailable'}. "
++            f"Provisional FOIS score {overall}/100 ({letter_grade(overall, self.configuration)}) across {len(completed)} completed seasons. " +
++            ("Highest graded areas: " + ", ".join(map(category_label, high)) + ". "
++             "Lowest graded areas: " + ", ".join(map(category_label, low)) + ". " if high else "") +
+             "Missing categories are disclosed and excluded rather than scored as zero."
+             if overall is not None
+             else "Overall FOIS is unavailable: supported categories do not establish a multi-category assessment under the configured aggregation policy. Available category assessments remain separate."
+@@ -368,11 +366,10 @@ class FOISEngine:
+             "insufficient_evidence" if overall is None else
+             "provisional" if provisional else "available"
+         )
+-        strengths = tuple(row.category_name for row in ordered
+-                          if differentiated and row.normalized_score > ordered[-1].normalized_score)[:2]
+-        strengths = tuple(dict.fromkeys((*strengths, *(strength for row in category_scores
+-                                                       for strength in row.strengths))))
+-        weaknesses = (weakest,) if weakest is not None else ()
++        strengths = tuple(dict.fromkeys((*(map(category_label, high)), *(
++            strength for row in category_scores for strength in row.strengths
++        ))))
++        weaknesses = tuple(map(category_label, low))
+         partners = {row.partner_id for row in facts.trades if row.partner_id}
+         tendencies = []
+         if facts.trades:
+diff --git a/tests/test_manager_coaching.py b/tests/test_manager_coaching.py
+new file mode 100644
+index 00000000..363b03e4
+--- /dev/null
++++ b/tests/test_manager_coaching.py
+@@ -0,0 +1,152 @@
++"""Identical stored grades through league and profile read paths."""
++import asyncio
++from dataclasses import replace
++from types import SimpleNamespace
++from unittest import IsolatedAsyncioTestCase, TestCase
++from unittest.mock import patch
++
++from components.manager_report import card, highlights
++from services.league_maintenance import ensure_fois_refresh
++from services.manager_coaching import coaching_actions
++from services import manager_report
++from src.core.fois.category_findings import current_category_fields
++from src.core.league_runtime import LeagueRuntime, RuntimeState
++from src.platform.fois_admission import FOISMemoryDeferred
++from tests import test_fois_presentation as profiles
++from tests.test_manager_report import grade
++
++
++class ManagerCoachingTests(TestCase):
++    def test_legacy_grade_summary_does_not_name_an_ungraded_area(self):
++        fixture = profiles.FOISPresentationTests()
++        fixture.setUp()
++        self.addCleanup(fixture.tearDown)
++        for i, (old_high, old_low) in enumerate((
++            ("Trading and Asset Management", "Asset Management"),
++            ("Roster Construction", "Trading and Asset Management"),
++        )):
++            owner = str(i)
++            score = replace(
++                grade(owner, prices=(25, 25, 25), league="active-league", rid=i + 1),
++                strongest_category=old_high, weakest_category=old_low,
++                executive_summary=f"Strongest supported category: {old_high}. Weakest supported category: {old_low}.",
++                strengths=(old_high,), weaknesses=(old_low,),
++            )
++            self.assertTrue(fixture.repository.save(score, owner))
++            with fixture._client() as client:
++                profile = client.get(f"/fois/gms/{score.gm_id}")
++                self.assertEqual(profile.status_code, 200)
++                self.assertIn("Asset management · No grade yet", profile.text)
++                self.assertIn("Review first</b> · Trading.", profile.text)
++                self.assertNotIn(score.executive_summary, profile.text)
++                board = client.get("/api/fois/leagues/active-league/rankings").json()["rankings"]
++                summary = next(row for row in board if row["gm_id"] == score.gm_id)
++                self.assertEqual(summary["strongest_category"], "Competitive results")
++                self.assertEqual(summary["weakest_category"], "Trading")
++                self.assertEqual(summary["improvement_areas"], ["Trading"])
++            persisted = fixture.repository.score_for_gm("active-league", score.gm_id, score.model_version)
++            self.assertEqual(persisted.executive_summary, score.executive_summary)
++            self.assertEqual(persisted.overall_score, score.overall_score)
++
++    def test_pending_failed_and_retained_do_not_serve_current_findings(self):
++        score = grade()
++        for state, generation in (("pending", "running"), ("retained", "failed"),
++                                  ("retained", "deferred"), ("retained", "waiting")):
++            context = SimpleNamespace(
++                league_id=score.league_id, fois_state=state,
++                runtime=SimpleNamespace(lifecycle={"fois_generation": generation}),
++            )
++            from routes.fois import _summary, _availability_notice
++            with self.subTest(state=state, generation=generation), patch(
++                "routes.fois.current_league_context", return_value=context
++            ):
++                fields = _summary(score)
++                self.assertEqual(fields["executive_score"], score.overall_score)
++                self.assertEqual(fields["evidence_state"], "retained_not_revalidated")
++                self.assertIsNone(fields["strongest_category"])
++                self.assertEqual(fields["improvement_areas"], ())
++                service = SimpleNamespace(status=lambda: {})
++                note = _availability_notice(service)
++                self.assertIn("remain usable", note)
++        earlier = replace(score, evidence_integrity_version=None)
++        self.assertIn("Earlier assessment", highlights(earlier, True))
++        self.assertIn("RETAINED / NOT REVALIDATED", card({}, earlier, {}, {}, True))
++        self.assertIsNone(current_category_fields(earlier)["weakest_category"])
++
++    def test_ties_and_zero_have_no_arbitrary_singular_winner(self):
++        score = grade()
++        rows = [row for row in score.category_scores if row.normalized_score is not None]
++        zero = replace(rows[0], normalized_score=0)
++        other = replace(rows[1], normalized_score=0)
++        tied = replace(score, category_scores=(zero, other), strongest_category="Roster Construction")
++        self.assertIn("tied", highlights(tied, False))
++        self.assertEqual(current_category_fields(tied)["strengths"], ())
++        with_zero = replace(tied, category_scores=(zero, rows[1]))
++        self.assertEqual(current_category_fields(with_zero)["weakest_category"], "Competitive results")
++        self.assertIn("· 0", card({}, with_zero, {}, {}, False))
++
++    def test_franchise_results_do_not_follow_former_owner_or_other_league(self):
++        score = grade()
++        team = {"owner_id": "A", "roster_id": 2}
++        data = {"league": {"league_id": "current", "root_league_id": "root", "season": "2026"},
++                "teams": [team]}
++        self.assertIs(manager_report.current_team(data, score), team)
++        team["owner_id"] = "new"
++        self.assertIsNone(manager_report.current_team(data, score))
++        team["owner_id"] = "A"
++        data["league"]["league_id"] = "other"
++        self.assertIsNone(manager_report.current_team(data, score))
++
++    def test_actions_use_measured_ownership_periods_without_trade_verdict(self):
++        player = dict(name="Fixture Receiver", starts=2, weeks=3, tracked=3, starter_points=22.5)
++        sample = dict(season=2026, automatic=False, groups={"waiver": {"leader": player}},
++                      rookies=[dict(name="Fixture Rookie", points=6, weeks=2, peers=2, median=3)])
++        move = dict(kind="trade", tid="recorded-trade", players=[player])
++        current = dict(sample=sample, study=dict(decisions=[dict(move=move)]),
++                       detail=dict(week=11),
++                       opportunity=dict(gain=15, moves=[("SUPER_FLEX", "A", "B")]),
++                       portfolio=dict(draft_delta=-30, prior="2026-05-18", at="2026-06-03"),
++                       peer=dict(weeks=[11], wins=1, losses=4, ties=0))
++        own = coaching_actions(current, own_team=True)
++        self.assertEqual(len(own), 6)
++        self.assertIn("22.50 starting points across 2 starts", own["trading_asset_management"].reason)
++        self.assertIn("Check the players and picks sent away", own["trading_asset_management"].reason)
++        self.assertEqual(own["trading_asset_management"].href, "/trades/history/recorded-trade")
++        self.assertIn("Fixture Rookie scored 6.00 over 2 matched weeks", own["drafting_talent_evaluation"].reason)
++        self.assertIn("hindsight", own["lineup"].reason)
++        self.assertTrue(own["lineup"].href.endswith("week=11"))
++        self.assertIn("-30 Market points", own["roster_construction"].reason)
++        self.assertIn("1–4–0", own["results"].reason)
++        self.assertEqual(coaching_actions(current)["lineup"].href, "")
++        sample["automatic"] = True
++        self.assertNotIn("lineup", coaching_actions(current))
++        player["tracked"] = 2
++        self.assertNotIn("trading_asset_management", coaching_actions(current))
++        self.assertEqual(coaching_actions({}), {})
++
++
++class PreparationPublicationTests(IsolatedAsyncioTestCase):
++    async def test_old_failure_leaves_new_assessment_context_intact(self):
++        for error in (RuntimeError("old input failed"), FOISMemoryDeferred("memory reserved")):
++            runtime = LeagueRuntime("one", status=RuntimeState.WARM)
++            runtime.state["data"] = {"league": {"league_id": "one"}}
++            runtime.canonical_context = SimpleNamespace(fois_state="ready")
++            entered, release = asyncio.Event(), asyncio.Event()
++
++            async def generate(data):
++                entered.set()
++                await release.wait()
++                raise error
++
++            ensure_fois_refresh(runtime, generate)
++            await entered.wait()
++            self.assertEqual(runtime.canonical_context.fois_state, "pending")
++            replacement = SimpleNamespace(fois_state="ready")
++            await runtime.publish_source({"league": {"league_id": "one"}})
++            runtime.canonical_context = replacement
++            release.set()
++            await asyncio.gather(*tuple(runtime.background_tasks))
++            self.assertEqual(replacement.fois_state, "ready")
++            self.assertEqual(runtime.lifecycle["fois_generation"], "superseded")
++            self.assertEqual("fois_retry_after_monotonic" in runtime.lifecycle,
++                             isinstance(error, FOISMemoryDeferred))
