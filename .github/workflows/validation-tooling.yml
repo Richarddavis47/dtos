@@ -42,7 +42,7 @@ jobs:
             exit 0
           fi
           # Docker Hub and this cache publish the same pinned Linux amd64 manifest.
-          grep -Fq 'auth.docker.io/token: 429 Too Many Requests' "$build_log"
+          grep -Eiq 'auth\.docker\.io/token[^[:space:]]*:[[:space:]]*(429 Too Many Requests|401 Unauthorized)' "$build_log"
           build_worker "mirror.gcr.io/library/python@$image_digest"
       - name: Scratch preparation cancellation controls
         env:
