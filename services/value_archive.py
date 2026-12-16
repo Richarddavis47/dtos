@@ -56,7 +56,7 @@ def put(db, ns, k, value):
     )
 
 
-def restore_lineups(data, store=None):
+def restore_lineups(data, store=None, *, week=None):
     from services.weekly_lineups import binding, digest
 
     league = data["league"]
@@ -65,10 +65,10 @@ def restore_lineups(data, store=None):
     if not archive:
         return
     with (store or storage()).connection() as db:
-        for key, raw in db.execute(
-            "SELECT key,value FROM metadata WHERE namespace=? AND key LIKE 'week-%' LIMIT 18",
-            (ns,),
-        ):
+        rows = (db.execute("SELECT key,value FROM metadata WHERE namespace=? AND key=?", (ns, f"week-{week}"))
+                if week is not None else db.execute(
+                    "SELECT key,value FROM metadata WHERE namespace=? AND key LIKE 'week-%' LIMIT 18", (ns,)))
+        for key, raw in rows:
             w = key[5:]
             if not w.isdecimal() or not 1 <= int(w) <= 18:
                 continue

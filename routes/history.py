@@ -294,7 +294,10 @@ def create_history_router(
 <div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Published Sleeper bracket · final placements pending.' if archive['playoffs'].get('brackets') else 'Published bracket unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
 """
         from src.ui.trade_timeline import render_source_coverage
-        return page(f"{season} Season Archive", body + render_source_coverage({'seasons': archive.get('source_coverage', [])}))
+        from components.decision_history import decision_link
+        return page(f"{season} Season Archive", decision_link("Review draft decisions", league=selected_league(),
+                    seasons=season, kind="draft selection") + body
+                    + render_source_coverage({'seasons': archive.get('source_coverage', [])}))
 
     @router.get("/history/player/{player_id}", response_class=HTMLResponse)
     async def player_history_page(player_id: str, from_trade: str | None = Query(default=None, max_length=100)) -> HTMLResponse:
@@ -361,10 +364,12 @@ def create_history_router(
         roster_id = franchise_id.rsplit(':', 1)[-1]
         trades_link = f'<a class="ds-action" href="/transactions?scope=all_history&type=trade&status=complete&team={roster_id}">Explore this franchise’s completed trades</a>' if roster_id.isdigit() else ''
         from components.manager_seasons import season_panel
+        from components.decision_history import decision_link
+        decision = decision_link(league=selected, roster=roster_id, seasons=season or None)
         prior = season if season and str(season) != str((facts.get("league") or {}).get("season")) else None
         outcomes = (season_panel(facts, roster_id, prior)
                     if str((facts.get("league") or {}).get("league_id")) == str(selected) and events_page == 1 else "")
         timeline = render_franchise_timeline(timeline_view)
-        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
+        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{decision}{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
 
     return router

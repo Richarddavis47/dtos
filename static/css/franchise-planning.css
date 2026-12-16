@@ -62,3 +62,16 @@
 .sp .sp-down {color:#ffb5ad}
 .sp .ds-action {margin:3px;max-width:calc(100% - 6px)}
 .sp :is(button,input,select,summary,a) {scroll-margin-block:6rem}
+
+.decision-history {padding-bottom:calc(6rem + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.decision-history .decision-filters {display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-block:1rem}
+.decision-history .decision-filters label {display:grid;gap:3px;flex:1 1 125px;min-width:0}
+.decision-history select,.decision-history summary {min-height:44px}
+.decision-history select {width:100%;min-width:0;font-size:1rem;text-overflow:ellipsis}
+.decision-history .decision-card {margin-block:12px;padding:14px}
+.decision-history .decision-card h3 {margin-top:0}
+.decision-history .decision-assets {padding-inline-start:1.25rem}
+.decision-history :is(a,select,button,summary):focus-visible {outline:3px solid #c4ff61;outline-offset:2px}
+@media (max-width:480px) {
+  .decision-history .decision-filters label:first-of-type {flex-basis:100%}
+}

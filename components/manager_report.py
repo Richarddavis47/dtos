@@ -184,6 +184,8 @@ def grade_details(score, category, peer):
 
 
 def card(data, score, comparisons, current, retained, *, own_team=False):
+    from components.decision_history import decision_link
+
     sample = current.get("sample") or current.get("activity") or {}
     year = escape(str(sample.get("season") or ""))
     span = (
@@ -197,6 +199,10 @@ def card(data, score, comparisons, current, retained, *, own_team=False):
         f"Last calculated · {escape(readable_time(score.generated_at))}.</p>"
         f"<p>{highlights(score, retained)}</p>"
     )
+    lid = str((data.get("league") or {}).get("league_id") or "")
+    slot = score.franchise_id.removeprefix(f"{lid}:franchise:")
+    if lid and slot.isdecimal() and any(str(t.get("roster_id")) == slot for t in data.get("teams") or []):
+        body += decision_link("Review franchise decisions", league=lid, roster=slot)
     actions = coaching_actions(current, own_team=own_team)
     _, low = report_extremes(score) if not retained else ((), ())
     priority = next((actions[category_key(row)] for row in low if category_key(row) in actions), None)

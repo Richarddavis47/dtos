@@ -1,3 +1,9 @@
+## v1.22.126 / build 2341 — Decision History
+
+- Open Decision History from Front Office to review completed trades, draft picks and roster moves across seasons.
+- See recorded production, verified retained assets and later packages. Shared returns stay together and earlier grades keep their original dates.
+- Where the original transaction, lineup and lock records match, replay the first completed regular-season week after a trade and see how the recorded matchup might have changed.
+
 ## v1.22.125 / build 2340 — Personalized Trade Context
 
 - See why a proposed offer may fit a manager’s recent recorded deals, alongside what their team gains and gives up.

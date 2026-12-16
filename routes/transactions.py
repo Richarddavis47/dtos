@@ -466,6 +466,7 @@ def create_transactions_router(
                           from_section: str = Query(default='full-roster', max_length=40),
                           from_trade: str | None = Query(default=None, max_length=100),
                           from_market: str | None = Query(default=None, max_length=1600),
+                          from_decisions: str | None = Query(default=None, max_length=460),
                           market_league: str | None = Query(default=None, max_length=100)) -> HTMLResponse:
         await ensure_fresh()
         data = require_data()
@@ -505,6 +506,11 @@ def create_transactions_router(
         selected_league = str((data.get("league") or {}).get("league_id") or LEAGUE_ID)
         history_graph = historical_graph(canonical_history_store, selected_league, data)
         history = history_graph.player_dossier(player_id)
+        from components.decision_history import decision_link, decision_return
+        decision = decision_link("Review decisions involving this player", league=selected_league, asset=player_id)
+        decision_origin = decision_return(from_decisions, selected_league)
+        decision_back = (f'<a class="back" href="{escape(decision_origin)}">← Back to Decision History</a>'
+                         if decision_origin else '')
         history_league_name = escape(str((data.get("league") or {}).get("name") or "Active League"))
         consensus = live["consensus"]
         from services.asset_explanations import player_profile_explanation
@@ -579,7 +585,7 @@ def create_transactions_router(
             + ' · DTOS Sleeper retrieval/sync observation, not acquisition or ownership-change time. Missing intervals do not establish uninterrupted ownership.</p>')
         historical_panel = f'''<details class="card cx-evidence" id="player-career-history"><summary>{history_league_name} Career History</summary><h2>Recorded seasons and ownership</h2><p><b>League origin:</b> {escape(human_status(origin.get("event_type")))}</p><p><a href="/history/player/{escape(player_id)}{origin_query}">Open observed historical performance</a></p><p>Weeks with no recorded points are marked separately from a score of zero. An unknown lineup role does not establish that the player was on the bench.</p>
 <h3>Annual League History</h3><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Observed season production"><table><thead><tr><th>Season</th><th>Status</th><th>Scored observations</th><th>Known starts</th><th>Explicit bench</th><th>Unknown role</th><th>Observed points</th><th>Sample overall rank</th><th>Sample position rank</th><th>Scored-week coverage</th></tr></thead><tbody>{season_history}</tbody></table></div>
-<h3>Ownership Timeline</h3>{current_observation_html}<ul>{ownership_history}</ul><p class="muted">Failed transactions remain behavioral evidence and never modify ownership. Missing weeks are not converted to zero. Current values are never backdated.</p></details>'''
+<h3>Ownership Timeline</h3>{decision}{current_observation_html}<ul>{ownership_history}</ul><p class="muted">Failed transactions remain behavioral evidence and never modify ownership. Missing weeks are not converted to zero. Current values are never backdated.</p></details>'''
         trade_return = f'<a class="back" href="/trades/history/{quote(original["transaction_id"], safe="")}">← Back to original trade timeline</a>' if original else ''
         matchup_return = ''
         section = from_section if from_section in {'full-roster', 'my-team-advanced', 'my-team-submitted'} else 'full-roster'
@@ -600,7 +606,7 @@ def create_transactions_router(
             f'<a class="ds-action" href="{href}">{label}</a>' for label, href in sections) + '</nav>'
         body = f"""
 {TRANSACTIONS_CSS}
-{market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
+{decision_back or market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
 {player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity))}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
 {shortcuts}

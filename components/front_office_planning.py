@@ -273,6 +273,7 @@ def efficiency_panel(ctx, report):
 
 
 def coaching(data, ctx, query):
+    from components.decision_history import decision_link
     from src.ui.intelligence_presentation import lineup_slot_label
 
     rid = ctx["rid"]
@@ -295,6 +296,8 @@ def coaching(data, ctx, query):
               '<button class="ds-action" type="submit">Show report</button></form>')
     if week is None:
         return choose + card("Choose a completed week", "Select a completed regular-season week or a confirmed playoff matchup.")
+    choose += decision_link("Review this lineup decision", league=data["league"]["league_id"],
+                            roster=rid, kind="lineup", week=week)
     report = season_review.review(data, rid, only_week=week)
     row = next((r for r in report["weekly"] if r["week"] == week), None)
     if not row:
@@ -1311,6 +1314,8 @@ def partner_history(view, rid):
 
 
 def render(data, rid, goal, personal, query):
+    from components.decision_history import decision_link
+
     key = query.get("view", "plan")
     ctx = planning.league_context(data, rid)
     ctx["goal"] = goal
@@ -1331,10 +1336,15 @@ def render(data, rid, goal, personal, query):
                 if key == "draft"
                 else plan(ctx, own, picks, portfolio, room)
             )
+    history = ""
+    if key in {"season", "draft"}:
+        history = decision_link("Review draft decisions" if key == "draft" else "Decision History",
+                                league=ctx["league"].get("league_id"), roster=rid,
+                                seasons=query.get("season"), kind="draft selection" if key == "draft" else "")
     return (
         '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp" data-franchise-planning>'
         + f'<p class="fp-caption">{e(team_name(ctx, rid))} · {e(ctx["league"].get("name") or "Selected league")}</p>'
-        + body
+        + history + body
         + navigation(key)
         + "</div>"
     )

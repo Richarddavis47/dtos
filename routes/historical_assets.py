@@ -4,7 +4,7 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
@@ -132,6 +132,7 @@ def create_historical_assets_router(
                         from_team: int | None = Query(default=None, ge=1),
                         from_trade: str | None = Query(default=None, max_length=100),
                         from_market: str | None = Query(default=None, max_length=1600),
+                        from_decisions: str | None = Query(default=None, max_length=460),
                         market_league: str | None = Query(default=None, max_length=100)) -> HTMLResponse:
         dossier = graph().pick_dossier(pick_id)
         if dossier is None:
@@ -253,6 +254,11 @@ def create_historical_assets_router(
                       else "Future draft positions stay unknown until confirmed by draft results.")
         context_details = source_details(history_explanation + observation_note + last_note + endpoint_note,
                                          summary='Ownership dates and sources')
+        from components.decision_history import decision_link, decision_return
+        decision = decision_link("Review decisions involving this pick", league=selected_league(), asset=pick_id)
+        decision_origin = decision_return(from_decisions, selected_league())
+        decision_back = (f'<a class="back" href="{escape(decision_origin)}">← Back to Decision History</a>'
+                         if decision_origin else '')
         body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
 <div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
 {observed}{ownership_gap}{transition_note}{current_valuation}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">{draft_note}</p></div>
@@ -260,7 +266,7 @@ def create_historical_assets_router(
         trade_return = f'<a class="back" href="/trades/history/{quote(origin["transaction_id"], safe="")}">← Back to original trade timeline</a>' if origin else ''
         market_origin = market_return(from_market, market_league, selected_league())
         market_back = f'<a class="back" href="{escape(market_origin)}">← Back to Market results</a>' if market_origin else ''
-        return page(f"{pick_title} — Pick Dossier", (market_back or trade_return or team_return or '<a class="back" href="/picks">← Back to Draft Capital</a>') + body)
+        return page(f"{pick_title} — Pick Dossier", (decision_back or market_back or trade_return or team_return or '<a class="back" href="/picks">← Back to Draft Capital</a>') + body + decision)
 
     @router.get("/api/trades/history/{transaction_id}")
     async def historical_trade_api(transaction_id: str) -> JSONResponse:
@@ -276,7 +282,11 @@ def create_historical_assets_router(
         return JSONResponse(jsonable_encoder(graph().trade_time_coverage()))
 
     @router.get("/trades/history/{transaction_id}", response_class=HTMLResponse)
-    async def historical_trade_page(transaction_id: str, from_trade: str | None = Query(default=None, max_length=100), from_home: bool = Query(default=False)) -> HTMLResponse:
+    async def historical_trade_page(
+        transaction_id: str, from_trade: str | None = Query(default=None, max_length=100),
+        from_home: bool = Query(default=False), outcome: bool = False, keep: bool = False,
+        from_decisions: str | None = Query(default=None, max_length=460),
+    ) -> HTMLResponse:
         model_graph = graph()
         dossier = model_graph.trade_dossier(transaction_id)
         if dossier is None:
@@ -287,7 +297,31 @@ def create_historical_assets_router(
             raise HTTPException(404, 'Completed trade evidence unavailable')
         origin = validated_trade_origin(model_graph, from_trade)
         return_url = f"/trades/history/{origin['transaction_id']}" if origin and origin['transaction_id'] != dossier['transaction_id'] else '/' if from_home and str(dossier['source']['source_league_id']) == str(selected_league()) else '/transactions'
-        return page('Historical Trade Timeline', render_timeline(model, dossier, return_url=return_url, origin_id=origin['transaction_id'] if origin else None))
+        from components.decision_history import decision_return
+        from components.trade_hindsight import render_outcome
+        from services.trade_hindsight import review_trade
+        from src.core.request_execution import run_manager_read
+        back = decision_return(from_decisions, selected_league())
+        params = {"outcome": 1}
+        if back:
+            return_url = back
+            params["from_decisions"] = back
+        if origin:
+            params["from_trade"] = origin["transaction_id"]
+        if from_home:
+            params["from_home"] = 1
+        result = None
+        if outcome or keep:
+            facts = model_graph.current_data
+            result = await run_manager_read(lambda: review_trade(model_graph, facts, dossier, model, include_lineup=keep))
+            if (model_graph.current_data is not facts or
+                    model_graph.store.dataset_version(model_graph.league_id) != model["generation"]):
+                result = {"reason": "League history changed. Reload this trade to review a consistent result."}
+        url = "/trades/history/" + quote(transaction_id, safe="") + "?"
+        review = render_outcome(model, result, preview_url=url + urlencode(params) + "#trade-outcome",
+                                lineup_url=url + urlencode({**params, "keep": 1}) + "#trade-outcome")
+        return page('Historical Trade Timeline', render_timeline(model, dossier, return_url=return_url,
+                    origin_id=origin['transaction_id'] if origin else None, outcome=review))
 
     @router.get('/trades/history/{transaction_id}/production', response_class=HTMLResponse)
     async def historical_trade_production(transaction_id: str, generation: str | None = Query(default=None, max_length=128)):
@@ -302,7 +336,8 @@ def create_historical_assets_router(
         def prepare():
             from services.manager_seasons import trade_periods, current_quotes
             data = model.current_data or {}
-            periods = trade_periods(data, timeline, transaction_id)
+            dossier = model.trade_dossier(transaction_id)
+            periods = trade_periods(data, timeline, dossier["transaction_id"]) if dossier else {}
             rows = []
             seen = set()
             for branch in timeline['branches']:
