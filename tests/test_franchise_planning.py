@@ -464,6 +464,13 @@ class PlanningTests(unittest.TestCase):
 
                         page.route("**/*", bridge)
                         page.goto("http://fixture/teams/1")
+                        outlook_shortcut = page.get_by_role(
+                            "link", name="Three-season outlook", include_hidden=True
+                        )
+                        self.assertEqual(outlook_shortcut.count(), 1)
+                        self.assertEqual(
+                            outlook_shortcut.get_attribute("href"), "/front-offices/planning?view=window"
+                        )
 
                         def check(key):
                             page.locator("[data-franchise-planning]").wait_for(

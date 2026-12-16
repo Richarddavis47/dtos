@@ -109,18 +109,6 @@ def franchise_outlook(data, result, *, players=(), strategy='', overview=None):
         if inventory['before']:
             outlook['future'] += f" {len(inventory['before'])} individually supported owned picks are listed in Draft capital; this is not a complete inventory."
     outlook['future_summary'] = outlook['future'] if inventory['complete'] else 'Draft-pick totals unknown.'
-    if players:
-        from services.outlook_structure import roster_facts, structural_outlook
-
-        team = next((team for team in data.get('teams', ()) if team['roster_id'] == assessment.roster_id), {})
-        structure = structural_outlook(
-            roster_facts(data.get('league') or {}, team.get('players'), data.get('players') or {},
-                         verified=team.get('value_membership_verified', True),
-                         starter_ids=own.get('optimal_ids') if (own.get('evidence') or {}).get('calculation_supported') else None),
-            picks=inventory['before'], verified_seasons=inventory['seasons'] if inventory['complete'] else (),
-        )
-        if structure and structure['complete']:
-            outlook['details'].append(f"{structure['status']}. {structure['action']}")
     # Home must not restore an unqualified total through its older capital card.
     # Reuse this independently reconciled family, not assessment price coverage.
     recorded = []
