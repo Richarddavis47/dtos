@@ -1,0 +1,168 @@
+{
+  "source": {
+    "baseline": "ec178074768ff5465d1e05bfbe390ac96f79b9a1",
+    "baseline_tree": "6f67810af62c33d8f8dd92d5170f2db7564ab4d9",
+    "version": "1.22.128",
+    "build": 2343,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/offseason-general-manager",
+    "candidate": "48179b658a9990c7464b3cd187042b473fc10d95",
+    "tree": "e3df67c1aa0c52c98b5745eda97cce5f246fe6a5",
+    "expected_test_count": 4972,
+    "pr": 432
+  },
+  "method": "Manual inspection of original screenshot pixels and matched contact sheets",
+  "physical_iphone_used": false,
+  "widths": [
+    320,
+    390,
+    430,
+    1280
+  ],
+  "observations": [
+    "On 320px Superflex fixture, the first plan action starts at y=330 rather than y=392 on the prior page. It leads to roster depth when the target list is empty.",
+    "The plan keeps trade timing readable beside the primary decision in the confirmed partial-data state. Long franchise names wrap on both fixtures.",
+    "The Home action remains in place. The Plan shortcut is in This Week. My Team keeps the original planning shortcut and the original roster-first layout. The earlier duplicate in the Outlook card was removed after review.",
+    "Draft War Room still identifies an unverified draft and keeps the existing plan navigation. Scenario creation is ahead of the new secondary Plan link.",
+    "At 320px with a long franchise name, Scenario naming controls fit above bottom navigation. The create button follows below the fold with normal scrolling, as in the baseline.",
+    "The fixture used Chromium, native details and loopback HTTP. Physical Safari remains an independent check.",
+    "At 320px the populated target wraps a long name, shows +4.50 points before the outgoing side, exposes the price concern and ends with the exact Scenario action. The linked preview shows the closed-window limitation beside the exact player. No move or search is written."
+  ],
+  "measurements": {
+    "source": {
+      "baseline": "ec178074768ff5465d1e05bfbe390ac96f79b9a1",
+      "baseline_tree": "6f67810af62c33d8f8dd92d5170f2db7564ab4d9",
+      "version": "1.22.128",
+      "build": 2343,
+      "repository": "Richarddavis47/dtos",
+      "branch": "feature/offseason-general-manager",
+      "candidate": "48179b658a9990c7464b3cd187042b473fc10d95",
+      "tree": "e3df67c1aa0c52c98b5745eda97cce5f246fe6a5",
+      "expected_test_count": 4972,
+      "pr": 432
+    },
+    "contact_sheets": [
+      "review-strips/plan-matched.png",
+      "review-strips/my-team-matched.png",
+      "review-strips/home-matched.png",
+      "review-strips/draft-matched.png",
+      "review-strips/scenario-matched.png"
+    ],
+    "positions": [
+      {
+        "league": "superflex",
+        "width": 320,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": 392,
+        "after_y": 330
+      },
+      {
+        "league": "superflex",
+        "width": 390,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": 371,
+        "after_y": 330
+      },
+      {
+        "league": "superflex",
+        "width": 430,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": 350,
+        "after_y": 330
+      },
+      {
+        "league": "superflex",
+        "width": 1280,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": 370,
+        "after_y": 392
+      },
+      {
+        "league": "single-qb",
+        "width": 320,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": 392,
+        "after_y": 330
+      },
+      {
+        "league": "single-qb",
+        "width": 390,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": -1035,
+        "after_y": 330
+      },
+      {
+        "league": "single-qb",
+        "width": 430,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": -921,
+        "after_y": 330
+      },
+      {
+        "league": "single-qb",
+        "width": 1280,
+        "before": "Review the lineup",
+        "after": "Review your lineup and depth",
+        "before_y": -277,
+        "after_y": 392
+      }
+    ],
+    "benchmarks": {
+      "before": [
+        {
+          "fixture": "superflex-before",
+          "request_count": 120,
+          "planning_response_bytes": 62905,
+          "warm_planning_median_ms": 8.965,
+          "max_warm_ms": 13.49,
+          "browser": "151.0.7922.173",
+          "physical_safari": false,
+          "zero_browser_trade_generations": true,
+          "zero_browser_writes": true
+        },
+        {
+          "fixture": "single-qb-before",
+          "request_count": 32,
+          "planning_response_bytes": 61735,
+          "warm_planning_median_ms": 6.855,
+          "max_warm_ms": 15.1,
+          "browser": "151.0.7922.173",
+          "physical_safari": false,
+          "zero_browser_trade_generations": true,
+          "zero_browser_writes": true
+        }
+      ],
+      "after": [
+        {
+          "fixture": "superflex-after",
+          "request_count": 120,
+          "planning_response_bytes": 89236,
+          "warm_planning_median_ms": 13.055,
+          "max_warm_ms": 15.99,
+          "browser": "151.0.7922.173",
+          "physical_safari": false,
+          "zero_browser_trade_generations": true,
+          "zero_browser_writes": true
+        },
+        {
+          "fixture": "single-qb-after",
+          "request_count": 32,
+          "planning_response_bytes": 89171,
+          "warm_planning_median_ms": 13.575,
+          "max_warm_ms": 21.41,
+          "browser": "151.0.7922.173",
+          "physical_safari": false,
+          "zero_browser_trade_generations": true,
+          "zero_browser_writes": true
+        }
+      ]
+    }
+  }
+}
