@@ -1,10 +1,10 @@
 # Phase 1 acceptance checklist
 
-Baseline v1.22.128 build 2343, commit 3c1e34cf77d9f90ce473b1087cdd73be22d880ff. Candidate v1.22.129 build 2344, commit 26eb4626149b74f0884983a792dbe213024d6665, tree b1949a7ff98d2d6f9471100e4ec3e256bdafa816. Draft PR #433.
+Baseline v1.22.128 build 2343, commit 3c1e34cf77d9f90ce473b1087cdd73be22d880ff. Candidate v1.22.129 build 2344, commit 26eb4626149b74f0884983a792dbe213024d6665, tree b1949a7ff98d2d6f9471100e4ec3e256bdafa816. PR #433 merged and deployed as 5e0f7c190794ac43e402c3be7773653fd83a5b50.
 
 | Requirement | Result | Evidence and remaining check |
 | --- | --- | --- |
-| Verified baseline and next available identity | PASS | Readiness, main, annotated tag and immutable release agree. Proposed tag is unoccupied. |
+| Verified baseline and next available identity | PASS | Baseline readiness, main, annotated tag and immutable release agreed. The new tag was unused before guarded preparation and was sealed at the deployed merge. |
 | 1. Draft selections and roster capacity | PASS | Matched old selection with later trade suppresses false warning. A timed new selection still warns. IR, taxi, release, conflicting transaction and opposing roster controls passed. |
 | 2. Shared week clock and explicit updating | PASS | Matched limited source clock, current same-season state, stored evidence dates, refresh states and stale search suppression. A delayed earlier observation cannot roll the NFL clock back. Old refresh form rejected before work. |
 | 2. Cold/warm restoration and cross-league navigation | PASS | Disposable signed-in contexts and late responses covered. All exact hosted lifecycle jobs passed. Live owner access is tracked separately. |
