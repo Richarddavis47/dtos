@@ -15,7 +15,9 @@ from fastapi.testclient import TestClient
 from routes.historical_assets import create_historical_assets_router
 from routes.history import create_history_router
 from routes.transactions import create_transactions_router
+from services import player_opportunities
 from src.core.historical_memory.graph import HistoricalAssetGraph
+from src.core.market_trends import MarketTrendService
 from tests import test_trade_timeline as base
 from tests.test_historical_faab_conflicts import publish_faab
 
@@ -40,6 +42,7 @@ class TrackerPhase2Tests(unittest.TestCase):
         self.data.update(week=5, transactions=[])
         self.stack = contextlib.ExitStack()
         self.stack.enter_context(patch('src.core.intelligence_memory.intelligence_checkpoint_store', self.fixture.memory))
+        self.stack.enter_context(patch.object(player_opportunities, 'TREND', MarketTrendService(self.fixture.memory)))
         for name in ("routes.historical_assets.historical_store",
                      "routes.transactions.canonical_history_store",
                      "services.history.historical_store",
