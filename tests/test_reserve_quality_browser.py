@@ -202,8 +202,8 @@ class ReserveQualityBrowserTests(unittest.TestCase):
                 self.assertIn('WIN NOW', text)
                 self.assertIn('2029 Round 1', text)
                 self.assertIn('not current', text.lower())
-                for limitation in old['major_limitations']:
-                    self.assertIn(limitation.replace('_', ' '), text)
+                self.assertEqual(saved_prior['evaluation']['major_limitations'], old['major_limitations'])
+                self.f.assert_readable_saved_limitations(prior, old['major_limitations'])
                 for side, title in (('active', 'Your team'), ('partner', 'Their team')):
                     detail = prior.get_by_text(title + ' depth and roster space', exact=True).locator('..')
                     detail.locator(':scope > summary').click()

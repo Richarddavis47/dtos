@@ -100,8 +100,9 @@ class TradeFinalEvidenceBrowserTests(unittest.TestCase):
                 # the separately formatted decision view, without full diagnostics.
                 self.assertIn("27.7 → 20.0", old["evaluation"]["counterparty_summary"])
                 self.assertIn(old["evaluation"]["decision_context"]["partner_summary"], text)
-                for limitation in old["evaluation"]["major_limitations"]:
-                    self.assertIn(limitation.replace("_", " "), text)
+                limitations = old["evaluation"]["major_limitations"]
+                self.assertEqual(self.current(page)["previous_assessment"]["evaluation"]["major_limitations"], limitations)
+                self.f.assert_readable_saved_limitations(detail, limitations)
                 self.assertIn("-7.70", text)
                 self.assertIn("provisional", text.lower())
                 # Read the existing saved diagnostic; do not recalculate or save
