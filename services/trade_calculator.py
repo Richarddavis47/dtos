@@ -11,8 +11,8 @@ import json
 from time import perf_counter
 
 from services import trade_intelligence as trade
+from src.core.intelligence import package_blocks_recommendation
 from src.core.intelligence import trade_market_balance as market_balance
-from src.core.trade_intelligence.package_quality import package_blocks_recommendation
 
 CONSTRUCTION_BUDGET = 512
 EVALUATION_BUDGET = 8
