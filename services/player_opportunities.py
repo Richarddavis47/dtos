@@ -399,11 +399,13 @@ def board(
             as_of=None,
             generation=str(market.get("generation") or ""),
             current_comparisons=selected,
+            include_comparison_values=bool(player),
         )
         for r in batch:
             aid = "player:" + r["pid"]
             trend = summaries.get(aid) or {}
-            r["market_comparison"] = trend
+            if player:
+                r["market_comparison"] = trend
             r["shift"] = dated_shift(r["price"], trend, r["pid"], comparisons.get(aid, {}))
             if r["shift"]:
                 r["shift"]["direction"] = trend.get("direction")

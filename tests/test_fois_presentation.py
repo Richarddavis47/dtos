@@ -74,10 +74,11 @@ class FOISPresentationTests(unittest.TestCase):
         self._persist_profiles("active-league", 1)
         html = self._client().get("/fois").text
         self.assertIn('data-dtos-component="page-header"', html)
-        self.assertIn("Front Office Intelligence System", html)
-        self.assertIn("Evaluate General Manager performance", html)
+        self.assertIn("Manager grades in this league", html)
+        self.assertIn("Compare how managers draft, trade and manage their teams", html)
         self.assertIn('class="ds-action primary" href="#gm-rankings"', html)
         self.assertIn('id="gm-rankings"', html)
+        self.assertIn('href="/league" aria-current="page"', html)
         self.assertIn('id="executive-profiles"', html)
         self.assertIn('href="/history"', html)
 

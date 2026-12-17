@@ -81,7 +81,7 @@ def _retained(score):
 def _grade_status(score):
     calculated = readable_time(score.generated_at)
     date = calculated.split(' · ', 1)[0]
-    when = 'date not recorded' if calculated == 'Time not recorded' else date
+    when = 'Calculation date not recorded' if calculated == 'Time not recorded' else 'Last calculated ' + date
     if _retained(score):
         return 'Saved grade · ' + when
     status = 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
@@ -596,7 +596,7 @@ def create_fois_router(
             back = "Compare managers" if area else "GM Leaderboard"
             body = f'''<a class="back" href="/fois?{escape(urlencode(query))}">← {back}</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
     <p>{escape(_grade_status(score))}</p>{preservation}
-    <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Manager grade · FOIS</span>{'<p>Not enough evidence for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
+    <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Overall manager grade</span>{'<p>More past results are needed for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
     {report}<section class="card"><h3>Executive Summary</h3><p>{escape(_grade_status(score))}. See the category grades above.</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}
     {source_details('<div class="card-grid">' + categories + '</div>', summary="Category grades and supporting evidence")}<section class="card" data-fois-strengths><h3>Comparing category grades</h3><p>{strengths_summary}</p></section>{history_html}{evidence_details}'''
             negotiation_html = ""

@@ -23,8 +23,6 @@ COMPACT_TREND_FIELDS = (
     "comparison_scope",
     "comparison_start_at",
     "comparison_end_at",
-    "comparison_start_value",
-    "comparison_end_value",
     "current_qualification",
     "comparison_units",
 )
@@ -111,9 +109,12 @@ class MarketTrend:
     schema_version: str = TREND_SCHEMA_VERSION
     method_version: str = TREND_METHOD_VERSION
 
-    def public(self, *, compact: bool = False) -> dict[str, Any]:
+    def public(self, *, compact: bool = False, include_comparison_values: bool = False) -> dict[str, Any]:
         result = asdict(self)
         result["direction"] = self.direction.value
         if compact:
-            return {key: result[key] for key in COMPACT_TREND_FIELDS}
+            fields = COMPACT_TREND_FIELDS
+            if include_comparison_values:
+                fields += ("comparison_start_value", "comparison_end_value")
+            return {key: result[key] for key in fields}
         return result

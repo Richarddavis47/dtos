@@ -98,7 +98,7 @@ def _primary_panel(review):
             totals = (f"<p>Submitted starters: {review['baseline']:.2f} projected points. "
                       f"Suggested starters: {review['suggested_projection']:.2f} projected points.</p>")
         change_details = f'<h4>Exact slot changes</h4>{steps}<p>{instruction}</p>' if optional else ''
-        summary = 'Slot changes and check times' if optional else 'Projection checks and dates'
+        summary = 'See exact slot changes' if optional else 'Projection checks and dates'
         changes += (
             f"<details><summary>{summary}</summary>{change_details}{totals}<p>Roster checked {checked}. Roster retrieved {escape(review['observed_at'])}; projections prepared "
             f"{escape(review['projection_observed_at'])}. These are retrieval/preparation times, not a guaranteed provider update time. "

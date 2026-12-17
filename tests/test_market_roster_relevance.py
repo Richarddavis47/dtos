@@ -234,7 +234,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
             self.assertIn(
                 "Compatible prepared roster projections are unavailable", response.text
             )
-            self.assertIn("Observed change: +150.00 Market points", response.text)
+            self.assertIn("Price change · +150.00 Market points", response.text)
             self.assertNotIn("Explore in Trade For", response.text)
         finally:
             _CURRENT_CONTEXT.reset(marker)
@@ -245,8 +245,8 @@ class MarketRosterRelevanceTests(unittest.TestCase):
             first, _ = f.panel()
             second, _ = f.panel()
         self.assertEqual(search.call_count, 1)
-        self.assertIn("Observed change: +150.00 Market points", first)
-        self.assertIn("Observed change: +150.00 Market points", second)
+        self.assertIn("Price change · +150.00 Market points", first)
+        self.assertIn("Price change · +150.00 Market points", second)
 
     def test_old_format_movement_cannot_become_a_current_personal_lead(self):
         f = MarketNeedFixture(self)
@@ -284,7 +284,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
         html, _ = f.panel()
         self.assertIn("Movement is unknown, not zero", html)
         self.assertNotIn("Explore in Trade For", html)
-        self.assertNotIn("Observed change: +0.00", html)
+        self.assertNotIn("Price unchanged · +0.00", html)
 
     def test_incompatible_history_is_excluded_by_existing_reader(self):
         f = MarketNeedFixture(self, history=False)
@@ -300,7 +300,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
         f.data["teams"][0]["players"][0]["status"] = "Out"
         f.data["players"][f.data["teams"][0]["players"][0]["id"]]["status"] = "Out"
         html, _ = f.panel()
-        self.assertIn("Observed change:", html)
+        self.assertIn("Price change", html)
         self.assertIn("matching prepared roster comparison is unavailable", html)
         self.assertNotIn("Explore in Trade For", html)
         response = f.client.get(link)
@@ -311,7 +311,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
         f = MarketNeedFixture(self)
         f.need_case.publish(f.f, age=75)
         html, _ = f.panel()
-        self.assertIn("Observed change:", html)
+        self.assertIn("Price change", html)
         self.assertIn("provisional", html)
         self.assertNotIn("Explore in Trade For", html)
 
@@ -372,7 +372,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
             RuntimeError("controlled fixture refresh failure")
         )
         html, _ = f.panel()
-        self.assertIn("Observed change:", html)
+        self.assertIn("Price change", html)
         self.assertIn("latest refresh did not complete", html)
         self.assertNotIn("Explore in Trade For", html)
         self.assertIn("No new target was applied", f.client.get(href).text)
@@ -396,7 +396,7 @@ class MarketRosterRelevanceTests(unittest.TestCase):
         f = MarketNeedFixture(self, old_raw=0, current_raw=0)
         html, _ = f.panel()
         self.assertIn("Current neutral Market: 0.00 Market points", html)
-        self.assertIn("Observed change: +0.00 Market points", html)
+        self.assertIn("Price unchanged · +0.00 Market points", html)
 
     def test_misjoined_asset_identity_is_not_a_movement_lead(self):
         from services.market_roster_relevance import movement_view

@@ -149,6 +149,7 @@ class MarketTrendService:
         as_of: str | None = None, generation: str = "current", compact: bool = False,
         evidence: dict[str, Any] | None = None, current_evidence_at: str | None = None,
         current_semantics: dict[str, Any] | None = None,
+        include_comparison_values: bool = False,
     ) -> dict[str, Any]:
         current_semantics = current_semantics if isinstance(current_semantics, dict) else {}
         current_evidence_at = current_evidence_at or current_semantics.get("observed_at")
@@ -170,7 +171,7 @@ class MarketTrendService:
                 cached = self._cache.get(cache_key)
                 if cached is not None and evidence is None:
                     self._cache.move_to_end(cache_key)
-                    return cached.public(compact=compact)
+                    return cached.public(compact=compact, include_comparison_values=include_comparison_values)
         source = evidence if evidence is not None else self.reader.market_trend_evidence(
             asset_ids=(asset_id,), league_id=league_id, as_of=query_boundary,
         ).get(asset_id, {})
@@ -209,7 +210,7 @@ class MarketTrendService:
             cached = self._cache.get(cache_key)
             if cached is not None:
                 self._cache.move_to_end(cache_key)
-                return cached.public(compact=compact)
+                return cached.public(compact=compact, include_comparison_values=include_comparison_values)
         distinct_observations, basis, segment_boundary = _latest_segment(observations)
         # Only a verified later endpoint can extend the latest retained segment.
         dated_current = bool(
@@ -348,14 +349,14 @@ class MarketTrendService:
             self._cache.move_to_end(cache_key)
             while len(self._cache) > self.cache_limit:
                 self._cache.popitem(last=False)
-        return trend.public(compact=compact)
+        return trend.public(compact=compact, include_comparison_values=include_comparison_values)
 
     def summaries(
         self, assets: list[dict[str, Any]], *, league_id: str | None,
         as_of: str | None, generation: str,
         current_boundaries: dict[str, str] | None = None,
         current_comparisons: dict[str, dict[str, Any]] | None = None,
-        compact: bool = True,
+        compact: bool = True, include_comparison_values: bool = False,
     ) -> dict[str, dict[str, Any]]:
         ids = tuple(str(row["asset_id"]) for row in assets[:250])
         query_boundary = as_of or "9999-12-31T23:59:59+00:00"
@@ -365,6 +366,7 @@ class MarketTrendService:
         return {asset_id: self.trend_for_asset(
             asset_id, next((row.get("values", {}).get("market_value") for row in assets if str(row["asset_id"]) == asset_id), None),
             league_id=league_id, as_of=as_of, generation=generation, compact=compact,
+            include_comparison_values=include_comparison_values,
             evidence=evidence.get(asset_id),
             current_evidence_at=(current_boundaries or {}).get(asset_id),
             current_semantics=(current_comparisons or {}).get(asset_id),

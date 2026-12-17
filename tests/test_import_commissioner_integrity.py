@@ -159,7 +159,7 @@ class CommissionerLineupTests(unittest.TestCase):
     def test_actual_source_dimension_truthful_label_population_and_ordinal(self):
         view = self.view()
         html = front_office_summary(view)
-        self.assertIn('Optimal Projected Lineup', html)
+        self.assertIn('Best projected lineup', html)
         self.assertNotIn('championship readiness', html)
         self.assertNotIn('Current Contending Grade', html)
         self.assertNotIn('0% confidence', html)

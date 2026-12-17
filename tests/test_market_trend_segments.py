@@ -51,7 +51,8 @@ class MarketTrendSegmentTests(TestCase):
         for baseline, when, delta in ((942, OCTOBER, -84), (941, DECEMBER, -83)):
             with self.subTest(baseline=baseline):
                 starting = {**saved[0], 'value': baseline, 'observed_at': when}
-                result = service.trend_for_asset(ALLEN, 858, evidence={'observations': [starting, endpoint]}, compact=True)
+                result = service.trend_for_asset(ALLEN, 858, evidence={'observations': [starting, endpoint]},
+                                                 compact=True, include_comparison_values=True)
                 self.assertEqual(result['magnitude'], delta)
                 self.assertEqual((result['comparison_start_value'], result['comparison_end_value']), (baseline, 858))
                 shown = price_movement(result, ALLEN)
@@ -94,8 +95,8 @@ class MarketTrendSegmentTests(TestCase):
         self.assertIn('latest saved prices', no_latest['current_qualification'])
         compact = service.trend_for_asset(ALLEN, 881, evidence={'observations': rows}, compact=True)
         self.assertEqual(tuple(compact), COMPACT_TREND_FIELDS)
-        self.assertEqual(len(compact), 18)
-        self.assertEqual((compact['comparison_start_value'], compact['comparison_end_value']), (942, 881))
+        self.assertEqual(len(compact), 16)
+        self.assertEqual((retained['comparison_start_value'], retained['comparison_end_value']), (942, 881))
         self.assertEqual(compact['magnitude'], -61)
 
     def test_temporal_and_identity_boundaries_do_not_manufacture_a_segment(self):
