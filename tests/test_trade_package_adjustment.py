@@ -454,6 +454,14 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             folder = Path(directory)
                             folder.mkdir(parents=True, exist_ok=True)
                             result.screenshot(path=str(folder / f'package-review-{width}.png'))
+                        if not rebuild:
+                            prices = result.get_by_text('Individual asset prices', exact=True)
+                            prices.press('Enter')
+                            expect(prices.locator('..')).to_contain_text('Joe Burrow · Market 776')
+                            expect(prices.locator('..')).to_contain_text('Bo Nix · Market 480')
+                            if directory := os.environ.get('DTOS_PACKAGE_ADJUSTMENT_EVIDENCE'):
+                                page.screenshot(path=str(Path(directory) / f'package-prices-{width}.png'))
+                            prices.press('Enter')
                         button = result.get_by_role('button', name='Find a better deal for both teams')
                         expect(button).to_be_visible()
                         expect(result.locator('.tw-review-verdict')).to_have_text('COUNTERPARTY LIMITED')

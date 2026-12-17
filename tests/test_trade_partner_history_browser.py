@@ -162,6 +162,18 @@ class TradePartnerHistoryBrowserTests(TestCase):
                 for section in sections.all()
             ]
         self.assertEqual(reviewed_package(), package)
+        def assert_recorded_prices():
+            prices = page.locator('#trade-result .tw-offer-review').first.get_by_text('Individual asset prices', exact=True)
+            prices.press('Enter')
+            drawer = prices.locator('..')
+            self.assertTrue(drawer.evaluate('e => e.open'))
+            for item in recorded['send'] + recorded['receive']:
+                self.assertIsNotNone(item['market_value'])
+                self.assertIn(f"Market {item['market_value']:g}", drawer.inner_text())
+                self.assertIn(f"Custom {item['personal_value']:g}", drawer.inner_text())
+            prices.press('Enter')
+
+        assert_recorded_prices()
         rows = []
         with patch('services.sleeper.sleeper_get', side_effect=AssertionError('navigation must not acquire a provider')):
             for width, height in [(320,432), (375,667), (390,844), (1280,900)]:
@@ -177,6 +189,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
                 exact = {k:proposal[k] for k in ('partner_roster_id','assets_sent','assets_received')}
                 self.assertEqual(exact, expected)
                 self.assertEqual(proposal['preview_presentation'], recorded)
+                assert_recorded_prices()
                 retained_package = reviewed_package()
                 self.assertEqual(len(retained_package), 2)
                 for index, (side, prefix) in enumerate((('send', 'You send: '), ('receive', 'You receive: '))):

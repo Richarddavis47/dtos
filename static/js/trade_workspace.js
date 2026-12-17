@@ -755,12 +755,14 @@
       header.append(panel);
     }
     const packages = node('div', null, 'tw-review-packages');
+    const individualPrices = node('div');
     for (const [title, ids, facts] of [['You send', proposal.assets_sent, presentation?.send],
                                       ['You receive', proposal.assets_received, presentation?.receive]]) {
       const box = node('section', null, 'tw-offer-package'); box.append(node('h4', title));
-      const list = node('ul');
+      const list = node('ul'), pricesByAsset = node('ul');
       for (const id of ids || []) {
-        const item = node('li', packageText([id], facts, retained));
+        const label = packageText([id], facts, retained);
+        list.append(node('li', label));
         const recorded = facts?.find(row => row.asset_id === id);
         if (recorded) {
           const prices = [];
@@ -770,11 +772,11 @@
           if (Object.hasOwn(recorded, 'market_value')) {
             prices.push(Number.isFinite(recorded.market_value) ? 'Market ' + displayMarket(recorded.market_value) : 'Market price missing');
           }
-          if (prices.length) item.append(node('small', ' · ' + prices.join(' · ')));
+          if (prices.length) pricesByAsset.append(node('li', label + ' · ' + prices.join(' · ')));
         }
-        list.append(item);
       }
       box.append(list); packages.append(box);
+      if (pricesByAsset.childElementCount) individualPrices.append(node('h4', title), pricesByAsset);
     }
     header.append(packages, assessedGauge(e, retained));
     const adjustment = e.package_adjustment;
@@ -790,6 +792,7 @@
       panel.append(disclosure('How DTOS checks the package', node('p', 'DTOS checks the best players exchanged, both teams’ starters and backups, picks and open roster spots. That check affects recommendations. The gauge adds up individual prices.')));
       header.append(panel);
     }
+    if (individualPrices.childElementCount) header.append(disclosure('Individual asset prices', individualPrices));
     const benefit = decision.decisive_reason || e.why_you_would_do_it;
     const cost = decision.main_cost || e.major_drawback;
     const concern = decision.partner_cost;
