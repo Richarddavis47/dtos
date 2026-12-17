@@ -106,7 +106,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
         browser = launch_chromium(engine, headless=True)
         self.addCleanup(browser.close)
         folder = os.environ.get('DTOS_TRADE_RESTORATION_EVIDENCE')
-        for width, height in ((390, 844), (1280, 900)):
+        for width, height in ((320, 560), (375, 667), (390, 844), (1280, 900)):
             with self.subTest(width=width):
                 page, requests, _, _, errors = helper.page(browser, fixture, width, height)
                 try:
@@ -134,16 +134,35 @@ class TradePartnerHistoryBrowserTests(TestCase):
                     labels = result.locator('.tw-review-packages li')
                     prices = result.get_by_text('Individual asset prices', exact=True)
                     drawer = prices.locator('..')
-                    def price_rows():
-                        if not drawer.evaluate('element => element.open'):
-                            prices.focus()
-                            prices.press('Enter')
-                        items = drawer.locator('li')
+                    def price_rows(review=result):
+                        disclosure = review.get_by_text('Individual asset prices', exact=True)
+                        details = disclosure.locator('..')
+                        if not details.evaluate('element => element.open'):
+                            disclosure.press('Enter')
+                        items = details.locator('li')
                         self.assertEqual(items.count(), 5)
                         self.assertTrue(all(item.is_visible() for item in items.all()))
                         return items.all_inner_texts()
 
+                    def assert_visible_decisions(review):
+                        overview = review.locator('.tw-evaluation-overview').first
+                        gauge = overview.locator('.tw-gauge-totals dd')
+                        self.assertEqual(gauge.all_inner_texts(), ['1166', '1166'])
+                        self.assertTrue(all(amount.is_visible() for amount in gauge.all()))
+                        effects = overview.locator('.tw-offer-effects')
+                        self.assertRegex(effects.inner_text(), r'\+15\.10')
+                        self.assertRegex(effects.inner_text(), r'[-−]20\.05')
+                        self.assertEqual(overview.locator('.tw-offer-verdict').inner_text(), 'Difficult sell')
+                        warning = overview.get_by_text('Why they may say no:', exact=False)
+                        self.assertTrue(warning.is_visible())
+                        self.assertIn('Joe Burrow', warning.inner_text())
+                        owner_side = review.locator('.tw-side-assessment').first
+                        self.assertTrue(owner_side.is_visible())
+                        self.assertIn(report['decision_context']['final_decision']['side_assessment'], owner_side.inner_text())
+
                     before = price_rows()
+                    self.assertIn('The tankers', before[2])
+                    assert_visible_decisions(result)
                     for line, name, cost in zip(before, ('Bo Nix', 'Bryce Young', '2028', 'Joe Burrow', 'Cam Skattebo'),
                                                (480, 475, 211, 776, 390), strict=True):
                         self.assertIn(name, line)
@@ -171,6 +190,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
                     self.assertEqual(prices.count(), 1, 'The recorded prices must be reachable after contextual Back')
                     self.assertTrue(drawer.evaluate('element => element.open'), 'Keep the opened price disclosure on return')
                     self.assertEqual(price_rows(), before)
+                    assert_visible_decisions(result)
                     self.assertIn('Package adjustment', result.inner_text())
                     if folder:
                         prices.evaluate('element => element.scrollIntoView({block: "start"})')
@@ -200,6 +220,44 @@ class TradePartnerHistoryBrowserTests(TestCase):
                         helper.back(page, '/trades/create')
                         self.assertEqual(price_rows(), before)
                         self.assertEqual([row for row in requests if row[0] == 'POST'], posts)
+
+                        # Balance is correctly disabled for the original equal
+                        # totals. A later quote makes the current draft eligible
+                        # without rewriting the recorded evaluation.
+                        with patch.dict(quote, value=600 * 12), patch.dict(current_market, generation='balance-publication'):
+                            page.reload()
+                            result.locator('.tw-partner-history').wait_for()
+                            balance = page.locator('#trade-balance-offer')
+                            self.assertTrue(balance.is_enabled())
+                            with patch('routes.trades.balance_trade_market', side_effect=RuntimeError('controlled failure')) as failed_balance:
+                                with page.expect_response(lambda response: response.url.endswith('/api/trades/balance')) as balanced:
+                                    balance.click()
+                            failed_balance.assert_called_once()
+                            self.assertEqual(balanced.value.status, 503)
+                            page.locator('#calculator-balance-status').get_by_text('proposal is still intact', exact=False).wait_for()
+                            retained = page.locator('#trade-evaluation-retained')
+                            self.assertEqual(price_rows(retained), before)
+                            assert_visible_decisions(retained)
+                            if folder:
+                                retained.locator('.tw-asset-prices').first.scroll_into_view_if_needed()
+                                page.screenshot(path=Path(folder) / f'manual-{width}-failed-balance.png')
+
+                        with patch.dict(fixture.editor.data, market_data={}):
+                            with page.expect_response(lambda response: response.url.endswith('/api/trades/evaluate')) as rerun:
+                                page.get_by_role('button', name='Reevaluate Trade', exact=True).first.click()
+                            self.assertEqual(rerun.value.status, 200)
+                            page.wait_for_function("document.querySelector('#trade-result').dataset.assessmentState === 'fresh_incomplete'")
+                            earlier = result.get_by_text('Previous assessment · NOT REVALIDATED', exact=True).locator('..')
+                            earlier.locator(':scope > summary').press('Enter')
+                            self.assertEqual(price_rows(earlier), before)
+                            assert_visible_decisions(earlier)
+                            self.assertTrue(result.get_by_text('Current evaluation completed', exact=False).first.is_visible())
+                            if folder:
+                                earlier.locator('.tw-asset-prices').first.scroll_into_view_if_needed()
+                                page.screenshot(path=Path(folder) / f'manual-{width}-previous-after-incomplete.png')
+                        expected_posts = posts + [('POST', '/api/trades/balance', 503), ('POST', '/api/trades/evaluate', 200)]
+                        self.assertEqual([row for row in requests if row[0] == 'POST'], expected_posts)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                     self.assertFalse(errors, errors)
                 finally:
                     page.close()

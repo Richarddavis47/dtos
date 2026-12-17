@@ -5,6 +5,7 @@ import os
 import socket
 import tempfile
 import unittest
+from contextlib import chdir
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -57,9 +58,8 @@ class ListenerInspectionTests(unittest.TestCase):
 
 class BrowserSelectionTests(unittest.TestCase):
     def setUp(self):
-        self.environment = patch.dict(os.environ, {}, clear=True)
-        self.environment.start()
-        self.addCleanup(self.environment.stop)
+        self.enterContext(patch.dict(os.environ, {}))
+        os.environ.pop(browser_runtime.EXECUTABLE_ENV, None)
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
         self.pinned = Path(self.folder.name) / "chrome"
@@ -100,13 +100,12 @@ class BrowserSelectionTests(unittest.TestCase):
 
     def test_relative_override_is_resolved_before_launch(self):
         self.pinned.touch()
-        # Stay on the working directory's drive, including on Windows CI.
-        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
             executable = Path(folder) / "system-chrome"
             executable.touch()
             executable.chmod(0o755)
             (Path(folder) / "subdir").mkdir()
-            relative = Path(folder).relative_to(Path.cwd()) / "subdir" / ".." / executable.name
+            relative = Path("subdir") / ".." / executable.name
             with patch.dict(os.environ, {browser_runtime.EXECUTABLE_ENV: str(relative)}):
                 browser_runtime.launch_chromium(self.playwright, headless=True)
             self.playwright.chromium.launch.assert_called_once_with(
