@@ -1,0 +1,350 @@
+{
+  "source": {
+    "baseline": "ec178074768ff5465d1e05bfbe390ac96f79b9a1",
+    "baseline_tree": "6f67810af62c33d8f8dd92d5170f2db7564ab4d9",
+    "version": "1.22.128",
+    "build": 2343,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/offseason-general-manager",
+    "candidate": "48179b658a9990c7464b3cd187042b473fc10d95",
+    "tree": "e3df67c1aa0c52c98b5745eda97cce5f246fe6a5",
+    "expected_test_count": 4972,
+    "pr": 432
+  },
+  "controls": [
+    {
+      "case": "Contender with one eligible QB",
+      "expected": "Compete while preparing a replacement",
+      "actual": "Compete while preparing a replacement",
+      "basis": "Removing the only QB leaves one required QB seat empty",
+      "status": "PASS"
+    },
+    {
+      "case": "Contender adds a young eligible backup",
+      "expected": "Consider a championship push",
+      "actual": "Consider a championship push",
+      "basis": "One distinct legal backup fills the single tested QB seat",
+      "status": "PASS"
+    },
+    {
+      "case": "Owner Rebuild stays independent of selected direction",
+      "expected": [
+        "REBUILD",
+        "WIN NOW"
+      ],
+      "actual": [
+        "REBUILD",
+        "WIN NOW"
+      ],
+      "basis": "Independent fields in the same unchanged roster",
+      "status": "PASS"
+    },
+    {
+      "case": "Rebuilding",
+      "expected": "Build for future seasons",
+      "actual": "Build for future seasons",
+      "basis": "Existing Competitive Window classification",
+      "status": "PASS"
+    },
+    {
+      "case": "Re-tooling",
+      "expected": "Consider a short retool",
+      "actual": "Consider a short retool",
+      "basis": "Existing Competitive Window classification",
+      "status": "PASS"
+    },
+    {
+      "case": "Confirmed playoff work first",
+      "expected": "task:playoff",
+      "actual": "task:playoff",
+      "basis": "Verified prepared playoff advancement",
+      "status": "PASS"
+    },
+    {
+      "case": "Best ball playoff action",
+      "expected": "View the matchup",
+      "actual": "View the matchup",
+      "basis": "Automatic best-ball lineup stays separate from manual lineup management",
+      "status": "PASS"
+    },
+    {
+      "case": "Closed trade after Week 13",
+      "expected": [
+        "future",
+        0
+      ],
+      "actual": [
+        "future",
+        0
+      ],
+      "basis": "Published last scored leg meets official deadline. Future-only target has no live Trade For action",
+      "status": "PASS"
+    },
+    {
+      "case": "Verified elimination",
+      "expected": "eliminated",
+      "actual": "eliminated",
+      "basis": "Championship bracket records",
+      "status": "PASS"
+    },
+    {
+      "case": "Unconfirmed postseason",
+      "expected": "postseason",
+      "actual": "postseason",
+      "basis": "No eligible prepared advancement record",
+      "status": "PASS"
+    },
+    {
+      "case": "Historical season complete",
+      "expected": "offseason",
+      "actual": "offseason",
+      "basis": "Completed season with no observed separate draft",
+      "status": "PASS"
+    },
+    {
+      "case": "Established draft not started",
+      "expected": "pre_draft",
+      "actual": "pre_draft",
+      "basis": "Published rookie draft status",
+      "status": "PASS"
+    },
+    {
+      "case": "Draft in progress plus pending assignment",
+      "expected": [
+        "draft",
+        1
+      ],
+      "actual": [
+        "draft",
+        1
+      ],
+      "basis": "One confirmed new rookie has no published active roster assignment",
+      "status": "PASS"
+    },
+    {
+      "case": "Draft complete retains conditional roster space",
+      "expected": [
+        "post_draft",
+        1
+      ],
+      "actual": [
+        "post_draft",
+        1
+      ],
+      "basis": "Same published roster and distinct completed draft phase",
+      "status": "PASS"
+    },
+    {
+      "case": "No draft record does not imply zero pending additions",
+      "expected": null,
+      "actual": null,
+      "basis": "Recorded selection evidence unavailable",
+      "status": "PASS"
+    },
+    {
+      "case": "10-team Superflex role and price preservation",
+      "expected": [
+        "Shop",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "actual": [
+        "Shop",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "basis": "Independent reserve market 60. Peer QB quotes are a real zero and one missing. Fixture roster is unchanged.",
+      "status": "PASS"
+    },
+    {
+      "case": "10-team Superflex active space",
+      "expected": 5,
+      "actual": 5,
+      "basis": "Count required positions and bench, exclude documented reserve and taxi players",
+      "status": "PASS"
+    },
+    {
+      "case": "12-team 1-QB role and price preservation",
+      "expected": [
+        "Shop",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "actual": [
+        "Shop",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "basis": "Independent reserve market 60. Peer QB quotes are a real zero and one missing. Fixture roster is unchanged.",
+      "status": "PASS"
+    },
+    {
+      "case": "12-team 1-QB active space",
+      "expected": 6,
+      "actual": 6,
+      "basis": "Count required positions and bench, exclude documented reserve and taxi players",
+      "status": "PASS"
+    },
+    {
+      "case": "10-team best ball role and price preservation",
+      "expected": [
+        "Review",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "actual": [
+        "Review",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "basis": "Independent reserve market 60. Peer QB quotes are a real zero and one missing. Fixture roster is unchanged.",
+      "status": "PASS"
+    },
+    {
+      "case": "10-team best ball active space",
+      "expected": 5,
+      "actual": 5,
+      "basis": "Count required positions and bench, exclude documented reserve and taxi players",
+      "status": "PASS"
+    },
+    {
+      "case": "12-team TE premium role and price preservation",
+      "expected": [
+        "Shop",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "actual": [
+        "Shop",
+        "Protect",
+        60,
+        60,
+        0,
+        null
+      ],
+      "basis": "Independent reserve market 60. Peer QB quotes are a real zero and one missing. Fixture roster is unchanged.",
+      "status": "PASS"
+    },
+    {
+      "case": "12-team TE premium active space",
+      "expected": 6,
+      "actual": 6,
+      "basis": "Count required positions and bench, exclude documented reserve and taxi players",
+      "status": "PASS"
+    },
+    {
+      "case": "Shallow active roster",
+      "expected": -1,
+      "actual": -1,
+      "basis": "Two actual active players, one slot",
+      "status": "PASS"
+    },
+    {
+      "case": "Preserve a dismissal",
+      "expected": "dismissed",
+      "actual": "dismissed",
+      "basis": "Same unresolved scope and condition",
+      "status": "PASS"
+    },
+    {
+      "case": "Deep active roster resolves the concern",
+      "expected": "resolved",
+      "actual": "resolved",
+      "basis": "31 active slots and two active players",
+      "status": "PASS"
+    },
+    {
+      "case": "Changed shortage returns despite prior dismissal",
+      "expected": "recommended",
+      "actual": "recommended",
+      "basis": "The same task now has a new condition, with two players over the configured active limit",
+      "status": "PASS"
+    },
+    {
+      "case": "Changed shortage reopens a completed priority",
+      "expected": "reopened",
+      "actual": "reopened",
+      "basis": "The earlier shortage was recorded as completed, while the current shortage is materially different",
+      "status": "PASS"
+    },
+    {
+      "case": "Two complete classes without a first",
+      "expected": true,
+      "actual": true,
+      "basis": "Three exact picks, all fourth-rounders",
+      "status": "PASS"
+    },
+    {
+      "case": "Acquired exact first updates flexibility",
+      "expected": [
+        "Protect",
+        false,
+        4
+      ],
+      "actual": [
+        "Protect",
+        false,
+        4
+      ],
+      "basis": "Round-one 2027 exact original franchise 2, plus three distinct fourths",
+      "status": "PASS"
+    },
+    {
+      "case": "Spending only first explains both years",
+      "expected": true,
+      "actual": true,
+      "basis": "After surrendering the only first, remaining 2027 and 2028 rounds are both fourths",
+      "status": "PASS"
+    },
+    {
+      "case": "Partial draft ledger cannot claim complete opportunity cost",
+      "expected": false,
+      "actual": false,
+      "basis": "Unknown total exact pick ownership",
+      "status": "PASS"
+    },
+    {
+      "case": "Independently matched cost input",
+      "expected": 0,
+      "actual": 0,
+      "basis": "Verified zero fixture quote",
+      "status": "PASS"
+    },
+    {
+      "case": "New Market evidence updates displayed quote",
+      "expected": 33,
+      "actual": 33,
+      "basis": "Exactly one confirmed compatible quote changed from 0 to 33",
+      "status": "PASS"
+    },
+    {
+      "case": "Conflicting ownership suppresses exact target link",
+      "expected": null,
+      "actual": null,
+      "basis": "Same player assigned to two franchise rosters",
+      "status": "PASS"
+    }
+  ],
+  "restrictions": "Disposable prepared inputs and independent arithmetic. No provider calls or signed-in production action."
+}
