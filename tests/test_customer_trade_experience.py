@@ -263,7 +263,8 @@ class CustomerTradeJourneyTests(unittest.TestCase):
             # Remove names from both stores to actually exercise an older state
             # without presentation metadata, rather than discarding valid names.
             page.evaluate("""() => {
-              const strip = draft => {if(draft?.previewProposal){delete draft.previewProposal.preview_presentation;delete draft.previewProposal.preview_context.identity.counterparty;}};
+              const strip = draft => {if(draft?.previewProposal){delete draft.previewProposal.preview_presentation;delete draft.previewProposal.preview_context.identity.counterparty;
+                draft.previewProposal.preview_context.identity.captured_at=null;}};
               const key='dtos-trade-workspace:scout-session', saved=JSON.parse(sessionStorage.getItem(key));
               strip(saved);sessionStorage.setItem(key,JSON.stringify(saved));
               const state=history.state;
@@ -274,6 +275,8 @@ class CustomerTradeJourneyTests(unittest.TestCase):
             package = page.locator('.tw-offer-review .tw-offer-package').first.inner_text()
             self.assertNotIn('TODAY', package)
             self.assertIn('NOT REVALIDATED', page.locator('.tw-offer-review').inner_text())
+            self.assertIn('Evaluation date wasn’t recorded.', page.locator('#trade-result').inner_text())
+            self.assertNotIn('1970', page.locator('#trade-result').inner_text())
             legacy = page.evaluate('JSON.parse(sessionStorage.getItem("dtos-trade-workspace:scout-session"))')
             self.assertEqual(legacy['previewProposal']['assets_sent'], [pick])
             self.assertEqual(legacy['previewProposal']['assets_received'], ['player:x'])

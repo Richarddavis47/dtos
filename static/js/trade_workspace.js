@@ -1503,6 +1503,13 @@
     if (JSON.stringify(context).length > 64000 && !lineupSummary) context.recorded_lineup_text = {omitted: 'Detailed lineups were too large to save with this offer. Recorded comparisons remain qualified, not revalidated.'};
     return context;
   }
+  function savedAssessmentLabel(context) {
+    const recorded = context?.identity?.captured_at;
+    const date = typeof recorded === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(recorded) ? new Date(recorded) : null;
+    if (!date || !Number.isFinite(date.getTime())) return 'Saved evaluation. Evaluation date wasn’t recorded.';
+    const day = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'}).format(date);
+    return 'Saved evaluation from ' + day + '.';
+  }
   function contextQualification(context, proposal = selected) {
     if (!context) return '';
     const identity = context.identity || {}, reasons = [];
@@ -1517,12 +1524,10 @@
     if (context.restored && workspace.projection_evidence && !Object.hasOwn(inputs, 'projection_generation')) reasons.push('projection identity unavailable in retained context');
     if (context.stale_reason) reasons.push(context.stale_reason);
     if (!context.restored && !reasons.length) return '';
-    const date = new Date(identity.captured_at);
-    const when = Number.isFinite(date.getTime()) ? ' from ' + new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'}).format(date) : '';
-    return 'Saved evaluation' + when + '. ' + (reasons.length ? reasons.join('; ') + '. ' : '') + 'Evaluate again to check the offer with today’s information.';
+    return savedAssessmentLabel(context) + ' ' + (reasons.length ? reasons.join('; ') + '. ' : '') + 'Evaluate again to check the offer with today’s information.';
   }
   function contextNotice(out, context, proposal) {
-    if (context?.exploration) out.append(node('p', 'Exploratory only · ' + (context.search_result_type || 'supported alternative') + ' · not a recommendation', 'tw-drawback'));
+    if (context?.exploration) out.append(node('p', 'Exploratory only · not a recommendation', 'tw-drawback'));
     if (context?.identity?.ownership && context.identity.ownership !== workspace.workspace_context.ownership_generation) out.append(node('p', 'Ownership has changed. Your proposal is retained for review; evaluation will identify any assets that moved.', 'tw-drawback'));
     if (context?.identity) { const summary = node('p', 'Assessment strategy: ' + (context.identity.strategy || 'Use supported competitive window') + ' · Current selected strategy: ' + (el('trade-strategy').value || 'Use supported competitive window')); summary.dataset.assessmentStrategy = context.identity.strategy || ''; out.append(summary); }
     const qualification = contextQualification(context, proposal);
@@ -1677,6 +1682,7 @@
       contextNotice(out, context, selected);
     } else {
       out.setAttribute('aria-label', 'Previous assessment · NOT REVALIDATED · not current');
+      out.append(node('p', savedAssessmentLabel(context)));
       out.append(node('p', 'These details reflect the earlier evaluation, not current conclusions. Its Market, lineup, counterparty and execution evidence have not been revalidated.', 'tw-drawback'));
       out.append(node('p', 'Earlier analysis strategy: ' + (context?.identity?.strategy || 'Use supported competitive window') + ' · Counterparty at assessment: ' + (context?.identity?.counterparty || 'Unavailable')));
       try {
@@ -3165,7 +3171,12 @@
         if (session.previewProposal?.preview_context) session.previewProposal.preview_context = restoreContext(session.previewProposal.preview_context);
         // Older drafts retained only a string summary: it is prior context,
         // never a freshly validated assessment or an inferred endorsement.
-        if (session.previewProposal && !session.previewProposal.preview_context) session.previewProposal.preview_context = {...assessmentContext({proposal: session.previewProposal}), restored: true, stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
+        if (session.previewProposal && !session.previewProposal.preview_context) {
+          const context = assessmentContext({proposal: session.previewProposal});
+          context.identity.captured_at = null;
+          session.previewProposal.preview_context = {...context, restored: true,
+            stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
+        }
         for (const key of ['protectedAssets', 'excludedAssets', 'overrideSavedProtections']) if (Array.isArray(saved[key])) session[key] = [...new Set(saved[key])];
         const restoredGoal = saved.draftGoal ?? saved.strategy;
         if (Object.hasOwn(goalLabels, restoredGoal)) {

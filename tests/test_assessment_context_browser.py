@@ -111,10 +111,13 @@ class AssessmentContextBrowserTests(unittest.TestCase):
                         )
                         self.assertEqual(page.input_value("#trade-strategy"), old)
                         text = page.locator("#trade-result").inner_text()
-                        if old != new:
-                            self.assertIn("not revalidated", text)
-                        else:
-                            self.assertIn("not revalidated", text)
+                        self.assertIn("Saved evaluation from", text)
+                        self.assertIn("Evaluate again to check the offer with today’s information.", text)
+                        self.assertEqual(page.locator("#trade-result").get_attribute("data-assessment-freshness"), "retained")
+                        if old != "WIN NOW":
+                            self.assertIn("Exploratory only · not a recommendation", text)
+                            self.assertNotIn("supported_unfavorable", text)
+                        if old == new:
                             self.assertNotIn("evidence changed", text)
                         self.assertIn(old + " original reasoning.", text)
                         self.assertIn("This spends depth.", text)
@@ -129,7 +132,7 @@ class AssessmentContextBrowserTests(unittest.TestCase):
                             "button", name="Reevaluate Trade", exact=True
                         ).wait_for()
                         self.assertIn(
-                            "not revalidated",
+                            "Saved evaluation from",
                             page.locator("#trade-result").inner_text(),
                         )
                         page.get_by_role(
@@ -139,7 +142,7 @@ class AssessmentContextBrowserTests(unittest.TestCase):
                             old + " original reasoning.", exact=True
                         ).wait_for()
                         self.assertNotIn(
-                            "not revalidated",
+                            "Saved evaluation from",
                             page.locator("#trade-result").inner_text(),
                         )
                         self.assertEqual(requests[-1][1]["strategy"], old)

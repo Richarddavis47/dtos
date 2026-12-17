@@ -284,7 +284,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
                     )
                     self.assertFalse(
                         review.get_by_text(
-                            "Apply these changes together in Sleeper.", exact=False
+                            "Make these linked moves together in Sleeper.", exact=False
                         ).is_visible()
                     )
                     self.assertTrue(action.evaluate("e=>document.activeElement===e"))
@@ -316,9 +316,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
                     page.get_by_role("link", name="Next week", exact=True).click()
                     self.assertEqual(page.url, "https://dtos.test/matchups?week=9")
                     self.assertEqual(
-                        page.get_by_text(
-                            "optional change", exact=False
-                        ).count(),
+                        page.locator('[data-lineup-review="actionable"]').count(),
                         0,
                     )
                     self.assertEqual(errors, [])
@@ -365,7 +363,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
                 page.clock.fast_forward(16 * 60 * 1000)
                 self.assertEqual(panel.get_attribute("data-lineup-review"), "expired")
                 self.assertEqual(
-                    panel.get_by_text("optional change").count(), 0
+                    panel.get_by_text("Review your lineup", exact=True).count(), 1
                 )
             finally:
                 browser.close()

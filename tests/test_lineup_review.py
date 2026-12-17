@@ -113,7 +113,7 @@ class LineupReviewTests(unittest.TestCase):
                 self.assertTrue(review["actionable"], review)
                 self.assertEqual(review["gain"], 15)
                 body = http(self, data, service).get("/matchups/1?week=8").text
-                self.assertIn("Fill an empty starting slot", body)
+                self.assertIn("1 optional change could add 15.00 projected points", body)
 
     def test_started_and_unknown_games_suppress_without_mutating_optimum(self):
         data, service, now = prepared(self)
@@ -151,7 +151,7 @@ class LineupReviewTests(unittest.TestCase):
 
         with patch.object(service, "week_snapshot", side_effect=conflict):
             body = http(self, data, service).get("/matchups/1?week=8").text
-            self.assertNotIn("Fill an empty starting slot", body)
+            self.assertNotIn('data-lineup-review="actionable"', body)
             self.assertIn("does not match the selected week", body)
             side = self.side(data, service)
             self.assertIsNone(side["lineup"][0]["projection"])
@@ -160,7 +160,7 @@ class LineupReviewTests(unittest.TestCase):
         data, service, _ = prepared(self)
         client = http(self, data, service)
         body = client.get("/matchups/1?week=8").text
-        self.assertIn("Fill an empty starting slot", body)
+        self.assertIn("1 optional change could add", body)
         self.assertIn("Example BQ 1 (QB)", body)
         self.assertNotIn("· 1-bq</li>", body)
         self.assertIn("Submitted starters", body)
@@ -168,14 +168,14 @@ class LineupReviewTests(unittest.TestCase):
         self.assertEqual(client.get("/static/lineup-review.js").status_code, 200)
         data["players"]["1-bq"]["player_id"] = "different"
         body = client.get("/matchups/1?week=8").text
-        self.assertNotIn("Fill an empty starting slot", body)
+        self.assertNotIn('data-lineup-review="actionable"', body)
         self.assertIn("Player name not verified", body)
 
     def test_current_membership_only_alert_and_league_isolation(self):
         data, service, _ = prepared(self)
         client = http(self, data, service, membership_league="foreign")
         self.assertNotIn(
-            "Fill an empty starting slot", client.get("/matchups?week=8").text
+            'data-lineup-review="actionable"', client.get("/matchups?week=8").text
         )
         _, other, _ = prepared(self, league_id="lineup-B")
         self.assertIsNone(self.side(data, other)["optimal"])
@@ -359,7 +359,7 @@ class LineupReviewTests(unittest.TestCase):
                         response.text.index('id="my-team-submitted"'))
         other = f.f.f.client.get("/teams/2")
         self.assertEqual(other.status_code, 200)
-        self.assertNotIn("Fill an empty starting slot", other.text)
+        self.assertNotIn('data-lineup-review="actionable"', other.text)
         for path in ("/matchups?week=8", "/matchups/1?week=8"):
             response = f.f.f.client.get(path)
             self.assertEqual(response.status_code, 200)
