@@ -221,8 +221,6 @@ async def _sync_sleeper(
                     sleeper_get(client, "/state/nfl"),
                 )
                 rosters, roster_observed_ms = roster_read
-                from src.core.intelligence.league_clock import publish_nfl_clock
-                publish_nfl_clock(nfl_state)
 
                 # Global NFL state can already describe the next season while
                 # this connected league still describes the completed season.

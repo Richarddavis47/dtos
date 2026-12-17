@@ -1050,9 +1050,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
                                   last_updated=header_update), '' if own_heading else back)
     league_id = str(league.get("league_id") or "")
-    sync_url = f'/sync?refresh_for={escape(league_id, quote=True)}' if league_id else '/sync'
-    sync_control = f'<form method="post" action="{sync_url}">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
+    sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
     if stale and not commissioner_chrome:
+        sync_url = f'/sync?refresh_for={escape(league_id, quote=True)}'
         status = league_update(selected_state, league_id, runtime=getattr(context, "runtime", None))
         update_text, button = {
             "refreshing": ("An update is in progress.", ""),
