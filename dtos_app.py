@@ -957,7 +957,11 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         }}}
     else:
         selected_state = context.state if context is not None else STATE
-    league = (selected_state.get("data") or {}).get("league") or {}
+    from src.core.intelligence.league_clock import saved_week
+
+    league_data = selected_state.get("data") or {}
+    league = league_data.get("league") or {}
+    stale = saved_week(league_data)
     sync = selected_state.get("last_sync") or "Never"
     error = selected_state.get("last_error")
     error_html = f'<div class="error"><b>Sync error:</b> {escape(synchronization_warning(selected_state))}</div>' if error else ""
@@ -973,7 +977,10 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
                        + '. Current projections and Market values retain their own availability checks.</p>')
     league_name = str(((selected_state.get("data") or {}).get("league") or {}).get("name") or "Sleeper League")
     shared_status = title in {"Home", "Trade Center", "Trade Intelligence", "Asset Market"}
-    if shared_status:
+    if stale and shared_status and not commissioner_chrome:
+        body = body.replace("<!--home-league-update-->", "", 1)
+        error_html = ""
+    elif shared_status:
         summary = league_status_summary(league_update(
             selected_state, str(league.get("league_id") or ""), league_name=league_name,
             runtime=getattr(context, "runtime", None),
@@ -1005,7 +1012,6 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         memberships = sorted(account_store.memberships(account.account_id),
                              key=lambda item: str(item.league_id) != selected_league_id)
         from src.core.team_identity import account_franchise_name
-        league_data = selected_state.get('data') or {}
         switch_options = []
         for item in memberships:
             if item.status != 'active' or item.roster_id is None:
@@ -1043,11 +1049,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         sync = header_update
     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
                                   last_updated=header_update), '' if own_heading else back)
-    from src.core.intelligence.league_clock import saved_week
     league_id = str(league.get("league_id") or "")
     sync_url = f'/sync?refresh_for={escape(league_id, quote=True)}' if league_id else '/sync'
     sync_control = f'<form method="post" action="{sync_url}">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
-    stale = saved_week(selected_state.get("data") or {})
     if stale and not commissioner_chrome:
         status = league_update(selected_state, league_id, runtime=getattr(context, "runtime", None))
         update_text, button = {
@@ -1061,8 +1065,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         else:
             label = f'League data is saved from Week {stale.viewed}. Sleeper is on Week {stale.current}.'
         recovery = (f'<form method="post" action="{sync_url}">{csrf_html}'
-                    f'<button class="ux-primary-action" type="submit">{button}</button></form>') if button else ''
-        notice = (f'<section class="card" aria-label="League update needed" data-saved-week="{stale.viewed}">'
+                    f'<button class="ux-primary-action" data-dtos-action="primary" type="submit">{button}</button></form>') if button else ''
+        classes = "" if "<!--home-saved-week-->" in body else ' class="card"'
+        notice = (f'<section{classes} aria-label="League update needed" data-saved-week="{stale.viewed}">'
                   f'<p role="status"><strong>{escape(label)}</strong>{updated} {update_text}</p>{recovery}</section>')
         if "<!--home-saved-week-->" in body:
             body = body.replace("<!--home-saved-week-->", notice, 1)

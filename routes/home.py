@@ -128,12 +128,10 @@ def create_home_router(
         news_key = (news_identity(news_data, candidates, now), viewer, tuple(limitations))
         news = trade_news_render_cache.get_or_build(news_key, str(retained_generation),
             lambda: json.dumps(build_news(news_data, candidates, limitations, now=now)).encode()).decode()
-        if stale:
-            body = body.replace('<!--home-opportunities-->',
-                                '<p>Update your league to review current suggestions. '
-                                '<a href="/front-offices">View Front Office history</a></p>')
-        else:
-            body = body.replace('<!--home-opportunities-->', '<style>' + OPPORTUNITY_CSS + BRIEF_CSS + '</style>' + opportunity_section(int(rid or 0)))
+        opportunities = ('<p>Update your league to review current suggestions. '
+                         '<a href="/front-offices">View Front Office history</a></p>' if stale
+                         else opportunity_section(int(rid or 0)))
+        body = body.replace('<!--home-opportunities-->', '<style>' + OPPORTUNITY_CSS + BRIEF_CSS + '</style>' + opportunities)
         body = body.replace('<!--home-trade-news-->', '<style>' + NEWS_CSS + '</style>' + render_news(json.loads(news), viewer=viewer, compact=owner_home))
         # Outside the body cache: optional analytics can fail or recover without
         # changing roster/Market facts. No generation is triggered by this read.

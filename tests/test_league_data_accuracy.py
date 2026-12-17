@@ -285,6 +285,8 @@ class LeagueAccuracyBrowserTests(TestCase):
                         self.assertIn("You’re viewing Week 3. Update your league to see Week 5.", action.inner_text())
                         self.assertIn("Saved Week 3", page.locator("#home-week-title").inner_text())
                         self.assertEqual(page.locator("#home-opportunities").count(), 0)
+                        self.assertNotIn("League data is available", page.locator("main").inner_text())
+                        self.assertEqual(page.locator(".home-shortcuts").evaluate("el => getComputedStyle(el).display"), "grid")
                         button = action.get_by_role("button", name="Update league")
                         button.focus()
                         self.assertEqual(button.get_attribute("type"), "submit")
