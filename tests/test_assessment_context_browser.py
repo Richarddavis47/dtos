@@ -138,13 +138,10 @@ class AssessmentContextBrowserTests(unittest.TestCase):
                         page.get_by_role(
                             "button", name="Reevaluate Trade", exact=True
                         ).click()
-                        page.get_by_text(
-                            old + " original reasoning.", exact=True
-                        ).wait_for()
-                        self.assertNotIn(
-                            "Saved evaluation from",
-                            page.locator("#trade-result").inner_text(),
-                        )
+                        current = page.get_by_role("region", name="Current offer assessment")
+                        current.get_by_text(old + " original reasoning.", exact=True).wait_for()
+                        self.assertEqual(current.get_attribute("data-assessment-freshness"), "current")
+                        self.assertNotIn("Saved evaluation from", current.inner_text())
                         self.assertEqual(requests[-1][1]["strategy"], old)
                         self.assertLessEqual(
                             page.evaluate("document.documentElement.scrollWidth"),
