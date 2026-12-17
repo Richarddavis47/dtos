@@ -309,7 +309,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
         return page("Trade Intelligence", notice + trade_center(await view(front_office)))
 
-    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
+    async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
         await ensure_fresh()
         if front_office is None:
             data = require_data()
@@ -319,6 +319,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         try:
             context = workflow_view(front_office)
             context["closed_trade_window"] = _closed_window(require_data())
+            context["offseason_search"] = offseason
             if workflow == 'recommended':
                 from services.team_trade_need import prepared_need, supported_positions
                 from services.team_assessment_presentation import prepared_comparison
@@ -373,18 +374,18 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         return await workflow_page("calculator", front_office)
 
     @router.get("/trades/trade-for", response_class=HTMLResponse)
-    async def trade_for_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None) -> HTMLResponse:
-        return await workflow_page("trade-for", front_office, asset_id, owner_roster_id, team_need)
+    async def trade_for_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, offseason: bool = False) -> HTMLResponse:
+        return await workflow_page("trade-for", front_office, asset_id, owner_roster_id, team_need, offseason=offseason)
 
     @router.get("/trades/shop", response_class=HTMLResponse)
-    async def shop_asset_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None) -> HTMLResponse:
-        return await workflow_page("shop", front_office, asset_id, owner_roster_id)
+    async def shop_asset_page(front_office: int | None = None, asset_id: str | None = None, owner_roster_id: int | None = None, offseason: bool = False) -> HTMLResponse:
+        return await workflow_page("shop", front_office, asset_id, owner_roster_id, offseason=offseason)
 
     @router.get("/trades/recommended", response_class=HTMLResponse)
     async def recommended_trades_page(front_office: int | None = None, team_need: str | None = None,
-                                      partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None) -> HTMLResponse:
+                                      partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
         return await workflow_page("recommended", front_office, team_need=team_need,
-                                   partner=partner, partner_league=partner_league, partner_context=partner_context)
+                                   partner=partner, partner_league=partner_league, partner_context=partner_context, offseason=offseason)
 
     @router.get("/api/trades", response_class=JSONResponse)
     async def trades_api(front_office: int | None = None) -> JSONResponse:

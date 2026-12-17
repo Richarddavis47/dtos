@@ -272,11 +272,12 @@ def create_home_router(
               <nav class="home-week-links" aria-label="This week’s lineup and matchup">
                 <a href="{escape(matchup_href, quote=True)}">Week {report_week} matchup<span aria-hidden="true">›</span></a>
                 <a href="/teams/{roster_id}#team-byes">Upcoming bye weeks<span aria-hidden="true">›</span></a>
+                <a href="/front-offices/planning?view=plan">Offseason Plan<span aria-hidden="true">›</span></a>
               </nav>
               <details class="ds-home-detail"><summary>Week {report_week} report and season results</summary>
                 <p>{escape(report_state)} · <a href="/reports/weekly?week={report_week}">Open weekly report</a></p>
                 <div><h3>Season so far</h3><p>{escape(scoring_note)}</p>
-                <a href="/teams/{roster_id}#season-so-far">Review season results</a> · <a href="/front-offices/planning?view=plan">Check roster priorities</a></div>
+                <a href="/teams/{roster_id}#season-so-far">Review season results</a></div>
               </details>
             </section>'''
             from services.value_archive import home_change

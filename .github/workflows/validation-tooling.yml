@@ -11,6 +11,7 @@ permissions:
 jobs:
   tooling:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -30,7 +31,19 @@ jobs:
         run: python -m unittest tests.test_request_attribution tests.test_cloud_tooling tests.test_server_lifecycle tests.test_process_check tests.test_validation_progress tests.test_market_warming_validation
       - name: Build bounded Linux worker validation image
         if: runner.os == 'Linux'
-        run: docker build -f tools/validation/containers/worker.Dockerfile -t dtos-worker-validation .
+        shell: bash
+        run: |
+          image_digest=sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+          build_log="$RUNNER_TEMP/worker-image-build.log"
+          build_worker() {
+            docker build -f tools/validation/containers/worker.Dockerfile -t dtos-worker-validation --build-arg "WORKER_BASE_IMAGE=$1" .
+          }
+          if build_worker "docker.io/library/python@$image_digest" 2>&1 | tee "$build_log"; then
+            exit 0
+          fi
+          # Docker Hub and this cache publish the same pinned Linux amd64 manifest.
+          grep -Eiq 'auth\.docker\.io/token[^[:space:]]*:[[:space:]]*(429 Too Many Requests|401 Unauthorized)' "$build_log"
+          build_worker "mirror.gcr.io/library/python@$image_digest"
       - name: Scratch preparation cancellation controls
         env:
           DTOS_CACHE_FILE: ${{ runner.temp }}/preparation-cache.json

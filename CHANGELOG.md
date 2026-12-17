@@ -1,3 +1,9 @@
+## v1.22.128 / build 2343 — Offseason GM
+
+- Open Offseason Plan for your first priority, roster decisions, possible acquisition targets, exact draft picks and progress.
+- Protect players or picks in the plan, then choose whether to load those protections into an editable Trade search.
+- Preview a player or pick in Scenario Planner. Compare lineup coverage and draft flexibility before acting, including after the trade deadline.
+
 ## v1.22.127 / build 2342 — Franchise Outlook
 
 - See your current Competitive Window alongside next-season and following-season roster coverage, supported starter ages, and exact pick flexibility.

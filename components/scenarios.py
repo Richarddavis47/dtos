@@ -89,9 +89,17 @@ def applies(plan):
 def home(ctx, plans):
     top = "<p>Try trades, draft picks and roster moves without changing your actual team.</p>"
     top += timing(ctx.get("window"))
+    focus = ctx.get("offseason_focus")
+    handoff = ""
+    if focus:
+        top += f'<p><strong>From Offseason Plan · {e(focus["name"])}</strong>. Open a scenario to review the move.</p>'
+        handoff = "".join(hid(k, v) for k, v in focus["query"].items())
+    elif ctx.get("offseason_unconfirmed"):
+        top += '<p class="sp-warn">The selected asset could not be confirmed on that team. Recheck your Offseason Plan.</p>'
     top += form(
-        ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"])
+        ctx, "create", "Create scenario", body=naming("My offseason", ctx["goal"]) + handoff
     )
+    top += link(route("plan"), "Offseason Plan")
     launch = card("Start with your current team", top)
     if not plans:
         return launch + card(
@@ -100,10 +108,15 @@ def home(ctx, plans):
         )
     choices = ""
     for index, p in enumerate(plans):
+        target = {}
+        if focus:
+            target = dict(kind=focus["kind"], **focus["query"])
+            if focus.get("other"):
+                target["other"] = focus["other"]
         choices += (
             f'<div class="sp-item"><label><input type="checkbox" name="plan{index}" value="{e(p["sid"])}">{e(p["name"])}</label>'
             + (timing(ctx.get("window")) if p.get("has_trade") else "")
-            + link(address(sid=p["sid"]), "Open plan")
+            + link(address(sid=p["sid"], **target), "Open plan")
             + "</div>"
         )
     prompt = ("Select your saved plan to compare it with your current team."
@@ -263,6 +276,8 @@ def summary(doc, window=None):
 
 
 def outlook(doc, window=None, stale=False):
+    from services.offseason_plan import scenario_priority_effect
+
     a, b = doc["first"], doc["last"]
     before = {k: n for k, n, *_ in a["roster"]}
     after = {k: n for k, n, *_ in b["roster"]}
@@ -310,7 +325,14 @@ def outlook(doc, window=None, stale=False):
             structure = '<p class="sp-warn">Future roster comparison at assessment. Refresh to compare with today’s team.</p>' + structure
         if applies(doc):
             structure = timing(window or doc.get("window")) + structure
-    return structure + details("What changed and future flexibility", copy)
+    notes = scenario_priority_effect(a, b) if not stale and not any(step.get("error") for step in doc["steps"]) else []
+    offseason = ""
+    if notes:
+        text = "".join(f"<p>{e(note)}</p>" for note in notes)
+        if applies(doc) and window and window[0] != "open":
+            text += timing(window)
+        offseason = card("Offseason priorities in this preview", text + link(route("plan"), "Review Offseason Plan"))
+    return offseason + structure + details("What changed and future flexibility", copy)
 
 
 def numbers(s):
@@ -632,6 +654,19 @@ def editor(ctx, p, sim, q, index, shortlist):
     head += f'<form action="{PATH}" method="get">{menu}{submit("Show options")}</form>'
     if kind == "trade":
         head += timing(sim.window)
+    focus = ctx.get("offseason_focus")
+    if focus and not m and kind == focus["kind"]:
+        asset = focus["asset"]
+        eligible = (asset in mine if focus["side"] == "give" else
+                    other == focus.get("other") and asset in sim.teams.get(other, {}).get("assets", {}))
+        if eligible and (kind != "trade" or other == focus.get("other")):
+            if focus["side"] == "give":
+                give = [asset]
+            else:
+                get = [asset]
+            head += f'<p>From Offseason Plan · <strong>{e(focus["name"])}</strong>. Review the move before saving.</p>'
+        else:
+            head += '<p class="sp-warn">The selected asset is no longer held by that team after this plan’s earlier moves.</p>'
     if kind == "trade" and shortlist:
         options = {
             x["offer_id"]: x["snapshot"]["target"]["label"]

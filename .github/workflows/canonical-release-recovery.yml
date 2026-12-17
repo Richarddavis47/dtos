@@ -306,8 +306,15 @@ jobs:
         timeout-minutes: 10
         run: |
           set -euo pipefail
-          docker pull python:3.14.3-slim-bookworm
-          image_ref="$(docker image inspect python:3.14.3-slim-bookworm --format '{{index .RepoDigests 0}}')"
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
           echo "Resolved Python image: $image_ref"
           printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
           cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
