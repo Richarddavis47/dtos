@@ -7,7 +7,7 @@ from src.core.projection_intelligence.service import projection_row_compatible
 PROJECTION_GAPS = {
     'missing': 'No projection for this player is prepared for this week.',
     'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
-    'conflict': 'This projection conflicts with the prepared evidence and does not match the selected week, season, player or league scoring.',
+    'conflict': 'This projection does not match the selected player, week, season or league scoring.',
     'NO_SCORING_STATISTICS': 'In Sleeper, a player-week record exists, but contains no usable scoring statistics.',
     'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
     'no_points': 'No supported Sleeper projection is available for this player in the selected week. This is missing evidence, not a zero projection.',

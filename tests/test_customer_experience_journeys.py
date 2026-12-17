@@ -43,6 +43,15 @@ class CustomerExperienceJourneyTests(journeys.ProductBrowserJourneyTests):
             self.assertNotIn(wording, visible, (path, wording))
         if path in ("/trades/trade-for", "/trades/shop"):
             self.assertEqual(page.locator("#trade-find").inner_text(), "Find offers")
+        if path == "/fois":
+            sections = page.get_by_role("navigation", name="Manager grade sections")
+            self.assertTrue(sections.get_by_role("link", name="Manager rankings").is_visible())
+            self.assertTrue(sections.get_by_role("link", name="Franchise and manager history").is_visible())
+            for link in sections.get_by_role("link").all():
+                self.assertGreaterEqual(link.bounding_box()["height"], 44)
+                target = link.get_attribute("href")
+                if target.startswith("#"):
+                    self.assertTrue(page.locator(target).is_visible())
         self.assertGreaterEqual(
             page.locator("body").evaluate(
                 "e => parseFloat(getComputedStyle(e).fontSize)"

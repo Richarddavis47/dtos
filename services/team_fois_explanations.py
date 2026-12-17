@@ -11,7 +11,7 @@ def strengths_context(score) -> str:
     """Describe supported categories without recomputing retained grades or ranks."""
     supported = [item for item in score.category_scores if item.normalized_score is not None]
     if not supported:
-        return "Category accomplishments are unavailable: there is not enough supported evidence to identify an overall strongest area."
+        return "More graded areas are needed to identify a strongest area."
     if len(supported) == 1:
         return f"{supported[0].category_name} findings are supported, but more comparable category evidence is needed to identify an overall strongest area."
     high, _ = category_extremes(score.category_scores)
@@ -67,8 +67,8 @@ def fois_explanation(score, *, league_id: str, retained=False) -> Explanation:
         raise ValueError('FOIS explanation league mismatch')
     ctx = EvidenceContext('fois', f'franchise:{score.franchise_id}/tenure:{score.tenure_id or score.owner_id}',
                           score.score_key, score.model_version, league_id)
-    evidence = [_item(ctx, 'overall', 'Overall FOIS', score.overall_score, 'FOIS score'),
-                _item(ctx, 'confidence', 'Evidence confidence, not manager quality', score.confidence, 'evidence support'),
+    evidence = [_item(ctx, 'overall', 'Overall manager grade', score.overall_score, 'FOIS score'),
+                _item(ctx, 'confidence', 'Confidence in the records', score.confidence, 'evidence support'),
                 _item(ctx, 'coverage', 'Evidence coverage', score.completeness, 'coverage'),
                 _item(ctx, 'tenure', 'Assessed manager tenure', score.tenure_id or score.owner_id, 'tenure identity')]
     limits = []
@@ -97,10 +97,10 @@ def fois_explanation(score, *, league_id: str, retained=False) -> Explanation:
                             f'{category.category_name} · {dimension} {label}',
                             '; '.join(f'{name}: {count}' for name, count in sorted(values.items())),
                             'retained classifications and counts'))
-    return Explanation('FOIS evidence explained', league_id, (ctx,), tuple(evidence),
+    return Explanation('How this grade was calculated', league_id, (ctx,), tuple(evidence),
         Statement('CANONICAL_OVERALL_FOIS',
-                  'Overall FOIS is unavailable from the currently supported categories.' if score.overall_score is None
-                  else f'Overall FOIS: {score.overall_score} · {score.overall_letter_grade or "Grade unavailable"}', ('overall',)),
-        confidence=(Statement('EVIDENCE_SUPPORT', 'Confidence describes evidence support, not outcome probability or manager quality.', ('confidence',)),),
+                  'More past results are needed for an overall grade.' if score.overall_score is None
+                  else f'Overall grade: {score.overall_score} · {score.overall_letter_grade or "No letter grade yet"}', ('overall',)),
+        confidence=(Statement('EVIDENCE_SUPPORT', 'Confidence describes the strength of the records behind this grade.', ('confidence',)),),
         limitations=tuple(limits), advanced=(Statement('TENURE_SCOPE',
-            'This assessment is manager-tenure evidence. Franchise history remains separate; Results is only one category.', ('tenure',)),))
+            'This grade covers this manager’s time with the team. Franchise History covers the team across managers. Results is one part of the grade.', ('tenure',)),))

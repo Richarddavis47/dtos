@@ -152,7 +152,7 @@ class LineupReviewTests(unittest.TestCase):
         with patch.object(service, "week_snapshot", side_effect=conflict):
             body = http(self, data, service).get("/matchups/1?week=8").text
             self.assertNotIn('data-lineup-review="actionable"', body)
-            self.assertIn("does not match the selected week", body)
+            self.assertIn("This projection does not match the selected player, week, season or league scoring.", body)
             side = self.side(data, service)
             self.assertIsNone(side["lineup"][0]["projection"])
 

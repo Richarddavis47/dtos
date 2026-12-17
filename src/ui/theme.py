@@ -129,7 +129,8 @@ nav[aria-label="Market pagination"]{display:flex;gap:12px;align-items:center;fle
 .ds-grade-context{font-size:12px;color:var(--muted);line-height:1.5}
 .ds-breadcrumbs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;color:var(--muted)}
 .ds-breadcrumbs a{color:var(--accent)}
-.ds-breadcrumbs[aria-label="FOIS sections"]{gap:8px;border-bottom:1px solid var(--border);padding-bottom:8px}.ds-breadcrumbs[aria-label="FOIS sections"] a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;background:var(--surface)}
+.manager-grade-nav{border-bottom:1px solid var(--border);padding-bottom:8px}
+.manager-grade-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;background:var(--surface)}
 .fois-count{color:var(--text-secondary);font-size:13px}.fois-count b{color:var(--blue);font-size:20px}
 .fois-rank b{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;border:1px solid var(--border)}
 .fois-rank b{color:var(--text-secondary);border-color:var(--border)}

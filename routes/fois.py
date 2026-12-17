@@ -417,15 +417,16 @@ def create_fois_router(
                 f'<p>Historical snapshots: {health["historical_snapshot_count"]}</p></details>'
             )
 
+        profile_link = '<a href="#executive-profiles">Manager profiles</a>' if ranked_scores else ''
         body = (
             '<style>.fois-leader:not([data-fois-rank=unavailable]) .fois-rank b{'
             'display:block;width:auto;height:auto;border:0;white-space:nowrap;font-size:16px}'
             '.fois-leader .fois-rank span{overflow-wrap:anywhere}'
             '@media(min-width:761px){.fois-leader:not([data-fois-rank=unavailable]){'
             'grid-template-columns:96px minmax(0,1.2fr) max-content minmax(0,1fr)}}</style>'
-            '<nav class="ds-breadcrumbs" aria-label="Manager grade sections">'
-            '<a href="#gm-rankings">GM Rankings</a><a href="#executive-profiles">Executive Profiles</a>'
-            '<a href="/history">Franchise and GM History</a></nav>'
+            '<nav class="ds-breadcrumbs manager-grade-nav" aria-label="Manager grade sections">'
+            f'<a href="#gm-rankings">Manager rankings</a>{profile_link}'
+            '<a href="/history">Franchise and manager history</a></nav>'
             '<section id="gm-rankings"><h2>Manager grades in this league</h2>'
             '<p class="muted">Manager Report Cards compare matching seasons, graded areas and samples. Ties share a rank. League standings are separate.</p>'
             f'{content}</section>'
