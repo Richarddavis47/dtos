@@ -201,6 +201,17 @@ def _publish_runtime_context(
     return context
 
 
+async def _remember_names(state) -> None:
+    data, observed = state.get("data"), state.get("last_sync")
+    if data and observed and not state.get("last_error") and not state.get("syncing"):
+        from sqlite3 import Error
+
+        try:
+            await asyncio.to_thread(account_store.remember_franchise_names, data, observed)
+        except Error:
+            runtime_metrics.mark_background("franchise_names", "failed")
+
+
 @diagnosed('runtime_hydration', activate=True, memory=True)
 async def _hydrate_league_runtime(
     runtime: LeagueRuntime, *, prepare_history: bool = True,
@@ -226,6 +237,7 @@ async def _hydrate_league_runtime(
             runtime, publish_cached, expected_season=season,
         )
         if restored:
+            await _remember_names(runtime.state)
             # Source/Market/history readiness keep their own compatibility
             # contracts. Browsing a saved roster must not start those builds.
             from services.league_maintenance import ensure_periodic_refresh
@@ -271,6 +283,7 @@ async def _hydrate_league_runtime(
     if prior_context is not None:
         context.history_state = prior_context.history_state
     context.market.reconcile(data, runtime.state, canonical_history_store, runtime.league_id)
+    await _remember_names(runtime.state)
     # The default startup pipeline already hydrates its historical chain.
     # Other authorized runtimes need the same provider-backed foundation,
     # without making a page request wait for multi-season archive reads.
@@ -378,8 +391,10 @@ def start_sleeper_sync(*, force_players: bool = False):
 
 
 async def sync_sleeper(force_players: bool = False):
-    return await _sync_sleeper(force_players=force_players,
-                               publish_data=default_league_runtime.publish_source)
+    result = await _sync_sleeper(force_players=force_players,
+                                 publish_data=default_league_runtime.publish_source)
+    await _remember_names(STATE)
+    return result
 
 
 def _resource_context_snapshot() -> dict[str, Any]:
@@ -497,6 +512,7 @@ async def background_sync() -> None:
     while True:
         await asyncio.sleep(SYNC_MINUTES * 60)
         await start_sleeper_sync()
+        await _remember_names(STATE)
         if STATE.get('preparation_state') == 'waiting_for_capacity':
             default_league_runtime.lifecycle['preparation_state'] = 'waiting_for_capacity'
             runtime_metrics.mark_background('sleeper_sync', 'deferred')
@@ -694,6 +710,24 @@ async def deployment_maintenance(startup_epoch: int | None = None) -> None:
     )
 
 
+async def maintain_nfl_clock() -> None:
+    """One small league-neutral observation on the owned maintenance loop."""
+    import httpx
+    from services.sleeper import request_headers, sleeper_get, source_hooks
+    from src.core.intelligence.league_clock import POLL_SECONDS, nfl_clock_due, publish_nfl_clock
+
+    async with httpx.AsyncClient(timeout=10, headers=request_headers(), event_hooks=source_hooks()) as client:
+        while True:
+            if nfl_clock_due():
+                try:
+                    publish_nfl_clock(await sleeper_get(client, "/state/nfl"))
+                except (httpx.HTTPError, ValueError):
+                    # Keep the last successful observation. A failed clock
+                    # read does not schedule a league refresh.
+                    pass
+            await asyncio.sleep(POLL_SECONDS)
+
+
 async def startup_and_periodic_maintenance(startup_epoch: int) -> None:
     """Complete one startup epoch before beginning the refresh interval."""
     try:
@@ -769,6 +803,7 @@ async def lifespan(_: FastAPI):
     except Exception:
         runtime_metrics.mark_background("fois_compute_worker", "failed")
     load_cache()
+    await _remember_names(STATE)
     default_runtime = league_runtime_manager.resident(LEAGUE_ID)
     if default_runtime is not None and STATE.get("data"):
         async with default_runtime.fois_publication_lock:
@@ -792,6 +827,7 @@ async def lifespan(_: FastAPI):
         runtime_metrics.mark_not_ready(
             "Waiting for the initial Sleeper dataset."
         )
+    clock_task = asyncio.create_task(maintain_nfl_clock(), name="dtos-nfl-clock")
     maintenance_task = asyncio.create_task(
         startup_and_periodic_maintenance(startup_epoch),
         name="dtos-deployment-maintenance",
@@ -803,10 +839,11 @@ async def lifespan(_: FastAPI):
         # which may be waiting for that same lease to retire.
         await history_requests.shutdown()
         maintenance_task.cancel()
+        clock_task.cancel()
         memory_reclaimer.cancel()
         event_loop_monitor.cancel()
         await asyncio.gather(
-            maintenance_task, memory_reclaimer, event_loop_monitor,
+            maintenance_task, clock_task, memory_reclaimer, event_loop_monitor,
             return_exceptions=True,
         )
         await league_runtime_manager.shutdown()
@@ -1006,7 +1043,32 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         sync = header_update
     header = with_back(page_header("Market" if market_screen else title, league_name=league_name,
                                   last_updated=header_update), '' if own_heading else back)
-    sync_control = f'<form method="post" action="/sync">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
+    from src.core.intelligence.league_clock import saved_week
+    league_id = str(league.get("league_id") or "")
+    sync_url = f'/sync?refresh_for={escape(league_id, quote=True)}' if league_id else '/sync'
+    sync_control = f'<form method="post" action="{sync_url}">{csrf_html}<button class="btn" type="submit">Sync League</button></form>'
+    stale = saved_week(selected_state.get("data") or {})
+    if stale and not commissioner_chrome:
+        status = league_update(selected_state, league_id, runtime=getattr(context, "runtime", None))
+        update_text, button = {
+            "refreshing": ("An update is in progress.", ""),
+            "queued": ("Your update is waiting to start.", ""),
+            "failed": ("The latest update couldn’t finish.", "Try again"),
+        }.get(status.status, ("", "Update league"))
+        updated = f' Saved {escape(readable_time(status.updated_at))}.' if status.updated_at else ''
+        if title == "Home":
+            label = stale.message
+        else:
+            label = f'League data is saved from Week {stale.viewed}. Sleeper is on Week {stale.current}.'
+        recovery = (f'<form method="post" action="{sync_url}">{csrf_html}'
+                    f'<button class="ux-primary-action" type="submit">{button}</button></form>') if button else ''
+        notice = (f'<section class="card" aria-label="League update needed" data-saved-week="{stale.viewed}">'
+                  f'<p role="status"><strong>{escape(label)}</strong>{updated} {update_text}</p>{recovery}</section>')
+        if "<!--home-saved-week-->" in body:
+            body = body.replace("<!--home-saved-week-->", notice, 1)
+        else:
+            error_html = notice
+
     tools = secondary_navigation()
     brand_mark = f'<a class="brand-mark" href="/" aria-label="DTOS Home">{APPLICATION_NAME}</a>'
     compact_variant = " market-top" if market_screen else ""

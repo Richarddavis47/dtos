@@ -130,8 +130,10 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
     limitation = f'<p class="muted">{escape(order["reason"])}</p>' if order['reason'] else ''
     details = (f'<details id="standings-evidence"><summary>Standings and playoff evidence</summary><p>{escape(context)}</p>{"".join(evidence_rows)}<p>{escape(explanation)}</p><p>{escape(movement["reason"])}</p><p>PF: source cumulative Points For. PA: source cumulative Points Against, not a ranking tiebreak. Equal opportunities and equal tie counts are ordered by wins then PF. Other record comparisons require verified rules. W/L badges are completed head-to-head streaks. Medals identify resolved statistical positions; trophies require this league’s preceding championship evidence.</p></details>')
     if league_hub:
-        done = settings.get('last_scored_leg')
-        reporting = f'Through completed Week {done}' if type(done) is int and 1 <= done <= 18 and not preseason else 'Reporting week unavailable'
+        from src.core.intelligence.season_calendar import completed_regular_week
+
+        done = completed_regular_week(data.get('league') or {})
+        reporting = f'Through completed Week {done} of the regular season' if type(done) is int and 1 <= done <= 18 and not preseason else 'Reporting week unavailable'
         if preseason:
             reporting = 'Regular-season standings have not started'
         season = (data.get('league') or {}).get('season')

@@ -574,13 +574,17 @@ def review(data, rid, *, only_week=None):
         result["playoff_week"] = True
     weeks = result["weeks"]
     result.update(summarize(weeks))
-    best_ball = (data["league"].get("settings") or {}).get("best_ball") == 1
+    from src.core.intelligence.lineup_review import lineup_format
+
+    format_ = lineup_format(data["league"])
+    best_ball = format_ == "automatic"
     result.update(
         opportunities=[],
         gaps_by_reason=defaultdict(list),
         positions={},
         rostered={},
         automatic=best_ball,
+        lineup_format=format_,
     )
     production(data, rid, result)
     for line in weeks:

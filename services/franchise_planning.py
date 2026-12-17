@@ -150,6 +150,7 @@ def draft_room(data, personal):
         rookies=[],
         reason=None,
         observed=data.get("players_fetched_at"),
+        latest_pick_ms=(data.get('draft_last_pick_evidence') or {}).get(did) if progress else None,
     )
     # A league draft confirms selections. It is not a player identity source.
     # Without an upcoming draft, require an explicit class after the season

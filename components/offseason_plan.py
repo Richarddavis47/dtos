@@ -170,7 +170,7 @@ def show_capacity(model):
             body += f'<p>{e(label)} · {e(note)}</p>'
     if row["draft_pending"]:
         count = row["draft_pending"]
-        body += f'<p>{counted(count, "confirmed selection")} not yet on the current roster. Recheck capacity after assignments update.</p>'
+        body += f'<p>{counted(count, "selection")} recorded after the roster was checked. Recheck capacity once Sleeper updates the roster.</p>'
         if room is not None and count > room:
             body += f'<p class="offseason-risk">If all those selections join the active roster, it would be {count-room} over its configured limit.</p>'
     body += "<p>Future picks alone don't occupy roster spaces. Check eligibility and league exceptions before moving anyone to IR or taxi.</p>"
@@ -211,6 +211,8 @@ def render_offseason(ctx, own, model, controls, query, evidence):
     body = f'<p class="fp-caption">{e(title)}</p><h3>{e(model["direction"])}</h3>'
     if first:
         body += f'<p><strong>{e(first["title"])}</strong></p>' + link(first["href"], first["action"])
+    elif timing == "saved":
+        body += "<p>Update the league before acting on roster recommendations from this saved plan.</p>"
     else:
         body += "<p>Keep your options open while you check the roster and remaining picks.</p>"
         body += link("#offseason-roster", "Review my roster")
@@ -244,7 +246,7 @@ def render_offseason(ctx, own, model, controls, query, evidence):
         ("#offseason-roster", "My roster"), ("#offseason-targets", "Targets"), ("#offseason-draft", "Draft plan"),
         ("#offseason-progress", "Progress"),
     ]) + "</nav>"
-    search = link(f"/trades/recommended?front_office={rid}&offseason=1", "Set up a trade search") if model["window"][0] != "future" else ""
+    search = link(f"/trades/recommended?front_office={rid}&offseason=1", "Set up a trade search") if timing != "saved" and model["window"][0] != "future" else ""
     tools = card("Test a move", search + link(f"/trades/calculator?front_office={rid}", "Open Calculator")
                  + link(SCENARIO, "Scenario Planner") + link("/front-offices#potential-partners", "Explore trade partners")
                  + link("/market/opportunities", "Market Opportunities"))

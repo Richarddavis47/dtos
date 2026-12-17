@@ -162,6 +162,7 @@ class TeamHeadquartersRequestSchedulingTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_slow_team_hq_does_not_block_lightweight_request(self) -> None:
         data = fixture_data()
+        data["league"].setdefault("settings", {})["best_ball"] = 0
         started = threading.Event()
         release = threading.Event()
         real_builder = build_team_headquarters

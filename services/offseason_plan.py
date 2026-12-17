@@ -11,6 +11,8 @@ from services.outlook_structure import future_pick_inventory, roster_facts, stru
 from services.playoff_readiness import playoff_week
 from services.trade_capital_inventory import inventory_baseline
 from services.value_movement import reconcile, recorded_moves
+from src.core.intelligence.league_clock import saved_week
+from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.scenario_impact import reserve_check, space
 from src.core.intelligence.trade_window import planning_window
 from src.core.player_ownership import PlayerOwnershipIndex
@@ -55,6 +57,8 @@ def control_assets(data, rid, picks):
 
 def phase(data, ctx, draft):
     league = ctx["league"]
+    if stale := saved_week(data):
+        return "saved", f"Plan based on saved Week {stale.viewed}", None
     key = league.get("status")
     state = playoff_week(data, ctx["rid"])
     pending = (key == "post_season" or ctx["playoffs"]["kind"] == "bracket")
@@ -113,12 +117,50 @@ def capacity(data, ctx, draft, assets):
         label: (result[label.lower()], settings.get(setting))
         for label, setting in (("IR", "reserve_slots"), ("Taxi", "taxi_slots"))
     }
-    result["draft_pending"] = None
-    if draft["status"] in {"drafting", "paused", "complete"} and draft["progress"]:
-        held = set(by_id)
-        result["draft_pending"] = len({player_key(p["player_id"]) for p in draft["picks"]
-                                       if str(p["roster_id"]) == str(ctx["rid"])} - held)
+    result["draft_pending"] = pending_draft_arrival(data, ctx['rid'], draft, by_id)
     return result
+
+
+def pending_draft_arrival(data, roster_id, draft, held):
+    """Count only the positively timed selection newer than the roster read."""
+    picked, roster_read = draft.get('latest_pick_ms'), data.get('roster_observed_ms')
+    if (not draft.get('progress') or not draft.get('picks') or type(picked) is not int
+            or type(roster_read) is not int or picked <= roster_read):
+        return None
+    latest = draft['picks'][-1]
+    pid = str(latest.get('player_id') or '')
+    if not pid or latest.get('roster_id') is None:
+        return None
+    if str(latest['roster_id']) != str(roster_id) or player_key(pid) in held:
+        return 0
+    # A verified placement on a different roster, or any later transaction
+    # touching this player, supersedes a proposed arrival. Missing records
+    # never convert the other absent historical draftees into obligations.
+    ownership = PlayerOwnershipIndex(data).resolve(pid, roster_id)['state']
+    if ownership != 'FREE_AGENT':
+        return None if ownership == 'UNKNOWN' else 0
+    from itertools import islice
+
+    # An ambiguous or conflicting movement after the selection also prevents
+    # us from calling it an arrival. This read is only needed during the narrow
+    # interval in which the latest selection is newer than the roster.
+    buckets = (data.get('season_transactions') or {}).values()
+    for rows in (*buckets, data.get('transactions')):
+        if not isinstance(rows, list):
+            continue
+        for index, row in enumerate(islice(rows, 2001)):
+            if index == 2000:
+                return None
+            if not isinstance(row, dict) or row.get('status') not in (None, 'complete'):
+                continue
+            movements = (row.get('adds'), row.get('drops'))
+            if any(value is not None and not isinstance(value, dict) for value in movements):
+                return None
+            if any(pid in (value or {}) for value in movements):
+                clock = row.get('status_updated') or row.get('created')
+                if type(clock) is not int or clock >= picked:
+                    return None
+    return 1
 
 
 def direction(own, structure):
@@ -147,11 +189,12 @@ def priorities(ctx, own, structure, cap, timing):
         candidates.append(dict(key=code, title=title, why=why, action=action, href=href, condition=fingerprint))
 
     if timing[0] == "playoffs":
-        if (ctx["league"].get("settings") or {}).get("best_ball") == 1:
+        format_ = lineup_format(ctx['league'])
+        if format_ == 'automatic':
             add("playoff", None, "Review your playoff matchup first",
                 "Your championship-bracket matchup is confirmed. Your league fills the lineup automatically.",
                 "View the matchup", f"/matchups?week={ctx['week']}", condition=str(ctx["week"]))
-        else:
+        elif format_ == 'manual':
             add("playoff", None, "Check your playoff starters first",
                 "Your championship-bracket matchup is confirmed. Check kickoff times and find a backup for any uncertain starter.",
                 "Review playoff lineup", timing[2], condition=str(ctx["week"]))
@@ -525,9 +568,10 @@ def build(data, ctx, own, picks, portfolio, draft, personal, choices):
     cap = capacity(data, ctx, draft, assets)
     structure = structure_for_plan(data, ctx, own, assets)
     label, goal = direction(own, structure)
-    tasks, resolved = priorities(ctx, own, structure, cap, timing)
+    stale = timing[0] == "saved"
+    tasks, resolved = ([], set()) if stale else priorities(ctx, own, structure, cap, timing)
     players = player_plan(data, ctx, own, cap, portfolio, assets, choices, personal, structure, window)
-    offers = prepared_target_details(data, targets(data, ctx, own, portfolio, players, window))
+    offers = [] if stale else prepared_target_details(data, targets(data, ctx, own, portfolio, players, window))
     target_positions = {offer["pos"] for offer in offers}
     for task in tasks:
         if task["href"] == "#offseason-targets" and task["key"].rsplit(":", 1)[-1] not in target_positions:

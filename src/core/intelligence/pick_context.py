@@ -132,6 +132,7 @@ def active_draft_slots(data, league_id, roster_ids):
 def publish_pick_context(data):
     """Bind pick tiers from one prepared Sleeper league before its readers run."""
     from services.standings import standings_order
+    from src.core.intelligence.season_calendar import completed_regular_week
 
     league = data.get('league') or {}
     league_id, season = str(league.get('league_id') or ''), str(league.get('season') or '')
@@ -150,7 +151,9 @@ def publish_pick_context(data):
     size = len(order['teams'])
     roster_ids = {t['roster_id'] for t in order['teams'] if type(t.get('roster_id')) is int}
     drafts = active_draft_slots(data, league_id, roster_ids) if str(data.get('season', season)) == season else {}
-    through = (league.get('settings') or {}).get('last_scored_leg')
+    through = completed_regular_week(league)
+    if through is None and league.get('status') == 'post_season':
+        placements = {}
     basis = f"{season} standings" + (f" through Week {through}" if type(through) is int and through > 0 else '')
     ref = f'Sleeper {basis} · record, then Points For'
     generation = hashlib.sha256(json.dumps([STANDINGS_METHOD, league_id, season, through, sorted(placements.items())],

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Awaitable, Callable
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from src.core.sync_status import synchronization_warning
@@ -220,6 +220,9 @@ def create_api_router(
 
     @router.post("/sync")
     async def manual_sync(request: Request):
+        refresh_for = request.query_params.get("refresh_for")
+        if refresh_for is not None and refresh_for != selected_league():
+            raise HTTPException(409, "Your selected league changed. Open the league you want to update.")
         requested_scope = request.scope.get("dtos_lineup_recheck")
         if requested_scope:
             from services.matchup_season import lineup_recheck_context

@@ -316,9 +316,54 @@ class AccountStore:
             """INSERT INTO account_league_memberships(account_id,league_id,sleeper_user_id,roster_id,status,mapping_source,league_name,franchise_name,season,created_at,last_verified_at)
             VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(account_id,league_id) DO UPDATE SET sleeper_user_id=excluded.sleeper_user_id,
             roster_id=excluded.roster_id,status=excluded.status,mapping_source=excluded.mapping_source,league_name=excluded.league_name,
-            franchise_name=excluded.franchise_name,season=excluded.season,last_verified_at=excluded.last_verified_at""",
+            franchise_name=CASE WHEN account_league_memberships.sleeper_user_id=excluded.sleeper_user_id
+                AND account_league_memberships.roster_id=excluded.roster_id AND account_league_memberships.season=excluded.season
+                AND excluded.status='active' THEN coalesce(excluded.franchise_name,account_league_memberships.franchise_name)
+                ELSE excluded.franchise_name END,season=excluded.season,last_verified_at=excluded.last_verified_at""",
             (account_id, league_id, sleeper_user_id, roster_id, status, "sleeper_roster_association", league.get("name"), franchise_name, int(league.get("season") or 0) or None, timestamp, timestamp),
         )
+
+    def remember_franchise_names(self, data: dict[str, Any], observed_at: str) -> None:
+        """Retain only the confirmed name for matching existing memberships."""
+        league = data.get("league") or {}
+        league_id, year = str(league.get("league_id") or ""), str(league.get("season") or "")
+        if not league_id or len(year) != 4 or not year.isascii() or not year.isdecimal():
+            return
+        from src.core.history_context.timestamps import canonical_utc_timestamp
+
+        stamp = canonical_utc_timestamp(observed_at)
+        if stamp is None:
+            return
+        teams = {}
+        for row in data.get("teams") or ():
+            rid = row.get("roster_id")
+            if type(rid) is int and rid > 0:
+                teams[rid] = None if rid in teams else row
+        stamp = stamp.replace("Z", "+00:00")
+        updates = []
+        ownership = {}
+        for rid, row in teams.items():
+            if row is None:
+                return  # Ambiguous roster association in this publication.
+            owners = {str(owner) for owner in (row.get("owner_id"), *(row.get("co_owners") or ())) if owner}
+            for owner in owners:
+                ownership.setdefault(owner, set()).add(rid)
+        for owner, owned in ownership.items():
+            if len(owned) != 1:
+                continue
+            rid = next(iter(owned))
+            name = teams[rid].get("verified_franchise_name")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            updates.append((name.strip(), stamp, league_id, int(year), rid, owner, stamp, name.strip(), stamp))
+        if updates:
+            with self.transaction() as connection:
+                connection.executemany("""
+                    UPDATE account_league_memberships SET franchise_name=?,last_verified_at=max(last_verified_at,?)
+                    WHERE league_id=? AND season=? AND roster_id=? AND sleeper_user_id=? AND status='active'
+                    AND (franchise_name IS NULL OR last_verified_at<=?)
+                    AND (franchise_name IS NOT ? OR last_verified_at<?)
+                """, updates)
 
     def upsert_series(self, account_id: str, *, series_id: str, current_league: dict[str, Any],
                       seasons: tuple[dict[str, Any], ...], roster_id: int | None,

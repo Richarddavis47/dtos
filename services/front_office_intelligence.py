@@ -147,7 +147,10 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
     context = current_league_context()
     ready = context is None or (context.league_id == league_id and context.fois_state == "ready")
     weekly_action = weekly_gap = None
-    if controlled:
+    from src.core.intelligence.league_clock import saved_week
+
+    stale = saved_week(data)
+    if controlled and not stale:
         from services.front_office_brief import prepared_first_action, select_insights, weekly_evidence_gap
         from src.core.intelligence.roster_diagnostics import _projection_service
         from src.core.intelligence.team_strength import compatible_profile
@@ -183,7 +186,7 @@ def build_front_office_center(data: dict[str, Any], roster_id: int | None = None
         "reports": tuple(reports[key] for key in sorted(reports)),
         "compatibilities": tuple(partners),
         "closed_trade_window": trade_window_reason(data.get("league") or {}, data.get("week")),
-        "partner_search_league": league_id if controlled else None,
+        "partner_search_league": league_id if controlled and not stale else None,
         "partner_search_binding": workspace_binding(league_id, selected) if controlled else None,
         "partner_search_strategy": goal,
         "relationships": tuple({

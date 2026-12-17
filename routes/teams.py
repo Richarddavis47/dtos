@@ -294,9 +294,11 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None) -> str:
         comparable = [row for row in watched.values() if row['previous_tier']]
         changes = sum(row['previous_tier'] != row['projected_range'].title() for row in comparable)
         unchanged = len(comparable) - changes
+        through = next((row['tier_comparison_through'] for row in comparable), None)
+        dates = f'Regular season, Week {through - 1} to Week {through}. ' if through else ''
         sections.append(f'<p class="muted">{len(watched)} watched · {changes} tier changes · '
                         f'{unchanged} unchanged · {len(watched)-changes-unchanged} without a tier comparison. '
-                        'Estimates follow the original team, even after a trade. Confirmed slots take priority.</p>')
+                        f'{dates}Estimates follow the original team, even after a trade. Confirmed slots take priority.</p>')
     for year, picks in sorted(groups.items(), key=lambda item: str(item[0])):
         rows = []
         for pick in picks:
@@ -543,6 +545,10 @@ def create_teams_router(
         franchise_history, activity_html = await run_manager_read(prepare_history)
         historical_seasons = len({row["season"] for row in franchise_history["standings"]})
         historical_transactions = len(franchise_history["transactions"])
+        from src.core.intelligence.league_clock import saved_week
+        from src.core.intelligence.lineup_review import lineup_format
+        format_ = lineup_format(data.get("league") or {})
+        stale = saved_week(data)
         starters = [player for player in team.get("players") or [] if player.get("roster_slot") == "Starter"]
         card_projections = view['projection_views']
         lineup_alert = ''
@@ -553,7 +559,7 @@ def create_teams_router(
         lineup_assets = ''
         # Reuse prepared facts only, and only for the authenticated controlled
         # franchise. Unknown lock evidence never adds a positive alert.
-        if (account and account.membership and account.membership.roster_id == roster_id
+        if (not stale and account and account.membership and account.membership.roster_id == roster_id
                 and str(account.membership.league_id) == league_id):
             postseason = playoff_week(data, roster_id) or {}
             if href := postseason.get('checklist_href'):
@@ -573,7 +579,7 @@ def create_teams_router(
                 read_upcoming_byes(prepared_strength, data.get('league') or {}, team,
                                    players_fetched_at=data.get('players_fetched_at')), team['players'],
                 active=(data.get('league') or {}).get('status') == 'in_season',
-                league_id=league_id, season=(data.get('league') or {}).get('season'), roster_id=roster_id,
+                league_id=league_id, season=(data.get('league') or {}).get('season'), roster_id=roster_id, format_=format_,
             )
             catalog = data.get('players') or {}
             uncertain_starter = any(
@@ -584,7 +590,7 @@ def create_teams_router(
             from src.ui.lineup_review import lineup_recheck_panel, review_panel
             recheck = lineup_recheck_context(data, account)
             fallback = None
-            if prepared_strength.get('lineup_review_schedule') or uncertain_starter:
+            if format_ == 'manual' and (prepared_strength.get('lineup_review_schedule') or uncertain_starter):
                 week_view = await run_manager_read(lambda: season_week_view(data, data['week'], pinned_service))
                 own_side = next((side for sides in week_view['groups'].values() for side in sides
                                  if side['roster_id'] == roster_id), {})
@@ -600,8 +606,19 @@ def create_teams_router(
             if lineup_alert or lineup_fallback:
                 lineup_assets = ('<link rel="stylesheet" href="/static/css/matchups.css">'
                                  '<script src="/static/lineup-review.js" defer></script>')
+        starter_label = "Submitted starter" if format_ == "manual" else "Sleeper scoring slot"
+        lineup_title = "Submitted Starting Lineup" if format_ == "manual" else "Sleeper Starting Slots"
+        starter_summary = "submitted starters" if format_ == "manual" else "starting slots"
+        lineup_note = {
+            "manual": "Sleeper assignments remain separate from the DTOS optimal legal lineup.",
+            "automatic": "Sleeper selects scoring starters automatically. The DTOS lineup is a separate projection.",
+            "unknown": "Sleeper reports these slots. Your league’s lineup format could not be confirmed.",
+        }[format_]
+        if stale:
+            upcoming_byes = ('<section id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
+                             '<p>Update your league to check upcoming byes.</p></section>')
         starter_cards = "".join(
-            f'<a class="card" href="{escape(contextual_player_url(str(player.get("id") or ""), from_team=roster_id, section="my-team-submitted", week=view["overview"]["projection_week"]))}">{player_summary(player_id=str(player.get("id") or ""), name=str(player.get("name") or "Unknown player"), position=str(player.get("position") or ""), nfl_team=str(player.get("team") or player.get("nfl_team") or "Free Agent"), context="Submitted starter", projection=card_projections.get(str(player.get("id") or "")))}</a>'
+            f'<a class="card" href="{escape(contextual_player_url(str(player.get("id") or ""), from_team=roster_id, section="my-team-submitted", week=view["overview"]["projection_week"]))}">{player_summary(player_id=str(player.get("id") or ""), name=str(player.get("name") or "Unknown player"), position=str(player.get("position") or ""), nfl_team=str(player.get("team") or player.get("nfl_team") or "Free Agent"), context=starter_label, projection=card_projections.get(str(player.get("id") or "")))}</a>'
             for player in starters
         ) or '<div class="ds-empty"><b>No starting lineup is available.</b>Sleeper has not supplied a current starter assignment.</div>'
         from src.ui.team_strength import strength_panel
@@ -665,7 +682,7 @@ def create_teams_router(
                         f'<details><summary>Projection basis and freshness</summary><p>Sleeper projections prepared {escape(source_time)}. '
                         'Availability and projection coverage can change.</p></details></section>')
         from services.team_trade_need import prepared_need
-        assessment_outlook = {**assessment_outlook, 'trade_need': prepared_need(data, roster_id, comparison) if editable else None}
+        assessment_outlook = {**assessment_outlook, 'trade_need': prepared_need(data, roster_id, comparison) if editable and not stale else None}
         body = f"""
 {TEAM_HQ_CSS}
 <style>
@@ -695,11 +712,11 @@ def create_teams_router(
 <section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{_positional_depth(view)}</section>
 <section class="thq-section">{team_observations(view.get("league_observations"), roster_id)}</section>
 <p><a class="thq-action" href="#my-team-activity">Activity and franchise history</a></p>
-<section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(view["last_updated"])}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View submitted Sleeper lineup</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><h3 id="my-team-activity">Activity</h3><div class="thq-timeline">{activity_html}</div><h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
+<section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(view["last_updated"])}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View Sleeper starting slots</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><h3 id="my-team-activity">Activity</h3><div class="thq-timeline">{activity_html}</div><h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
 </section>
 <section id="team-lineup" data-team-section aria-label="Lineup">
 <h2 class="thq-tab-heading">Lineup</h2>{playoff_link}{lineup_assets}{lineup_alert}{lineup_fallback}
-<section id="my-team-submitted" class="thq-section"><h3>Submitted Starting Lineup</h3><p>Sleeper assignments remain separate from the DTOS optimal legal lineup.</p><details class="thq-strength-detail" id="my-team-submitted-details" open><summary>View {len(starters)} submitted starters</summary><div class="thq-starters">{starter_cards}</div></details></section>
+<section id="my-team-submitted" class="thq-section"><h3>{lineup_title}</h3><p>{escape(lineup_note)}</p><details class="thq-strength-detail" id="my-team-submitted-details" open><summary>View {len(starters)} {starter_summary}</summary><div class="thq-starters">{starter_cards}</div></details></section>
 </section>
 <section id="team-byes" data-team-section aria-label="Byes">
 {upcoming_byes or '<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2><p>A bye plan is available for your own team when upcoming weeks are prepared.</p></section>'}

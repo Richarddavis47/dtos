@@ -3,6 +3,8 @@ No trade generation, new prices, remote requests or account writes.
 """
 
 from datetime import datetime, timezone, timedelta
+from src.core.intelligence.league_clock import saved_week
+from src.core.intelligence.lineup_review import lineup_format
 from src.core.market_trends.compatibility import comparison_identity
 from services.franchise_value import instant, point, signature
 from services.opportunity_evidence import (
@@ -404,11 +406,16 @@ def board(
             r["shift"] = dated_shift(r["price"], trend, r["pid"], comparisons[aid])
             if r["shift"]:
                 r["shift"]["direction"] = trend.get("direction")
-    settings = league.get("settings") or {}
+    stale = saved_week(data)
+    automatic = lineup_format(league) == "automatic"
     for row in wanted:
-        assess(row, goal, best_ball=settings.get("best_ball") == 1)
+        assess(row, goal, best_ball=automatic)
+        if stale:
+            row.update(action="Monitor", why=f"Roster fit is based on saved Week {stale.viewed}.",
+                       recheck="Update your league to review current roster fit.")
     return wanted, dict(
         context,
+        saved_week=stale.viewed if stale else None,
         slots=league.get("roster_positions") or [],
         season=str(league.get("season")),
         scoring=signature(

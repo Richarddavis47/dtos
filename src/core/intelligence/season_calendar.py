@@ -7,6 +7,21 @@ METHOD = 'sleeper-nfl-calendar-v1'
 ACTIVE_LEAGUE_STATES = frozenset({'in_season', 'post_season'})
 
 
+def completed_regular_week(league: dict) -> int | None:
+    """Sleeper's latest scored leg can advance beyond its regular standings."""
+    settings = league.get('settings') or {}
+    scored, playoffs = settings.get('last_scored_leg'), settings.get('playoff_teams')
+    if type(scored) is not int or not 0 <= scored <= 18:
+        return None
+    first = settings.get('playoff_week_start')
+    no_playoffs = type(playoffs) is int and playoffs == 0
+    if type(first) is int and 2 <= first <= 18 and not no_playoffs:
+        return min(scored, first - 1)
+    if league.get('status') in {'post_season', 'complete'} and not no_playoffs:
+        return None
+    return scored
+
+
 def selected_league_week(league: dict, nfl_state: dict | None) -> int:
     """Select within the league season, retaining both source clocks unchanged."""
     settings = league.get('settings') or {}
@@ -56,6 +71,15 @@ def season_calendar(league: dict, *, nfl_state: dict | None = None) -> dict:
               'current_week': current, 'reason': 'UNSUPPORTED_OR_INCOMPLETE_CALENDAR',
               'locked_bye_roster_ids': [], 'playoff_opponent': None}
     if league.get('sport') != 'nfl' or not identity['league_id']:
+        return result
+    if type(source['playoff_teams']) is int and source['playoff_teams'] == 0:
+        start, done = source['start_week'], source['last_scored_leg']
+        if (all(type(w) is int for w in (start, current, done)) and 1 <= start <= current <= 18
+                and (0 <= done < current or league.get('status') == 'complete' and done == current)):
+            end = current if league.get('status') == 'complete' else 18
+            result.update(availability='supported', reason=None, regular_season_weeks=list(range(start, end + 1)),
+                          remaining_regular_season_weeks=list(range(max(current, done + 1), end + 1)),
+                          playoff_rounds=[], first_round_bye_slots=0, round_membership={})
         return result
     if any(type(source[key]) is not int for key in fields):
         return result

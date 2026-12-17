@@ -122,7 +122,10 @@ class PlanEvidence(TestCase):
         with patch.object(plan, "playoff_week", return_value=None):
             self.assertEqual("postseason", model(data, ctx)["phase"][0])
         data["league"]["status"] = "pre_draft"
-        draft = dict(status="drafting", progress=True, picks=[dict(roster_id=1, player_id="not-yet-owned")])
+        data["roster_observed_ms"] = 1_771_000_000_000
+        data["players"]["not-yet-owned"] = {"player_id": "not-yet-owned"}
+        draft = dict(status="drafting", progress=True, latest_pick_ms=1_771_000_000_100,
+                     picks=[dict(roster_id=1, player_id="not-yet-owned")])
         active = model(data, ctx, rookie=draft)
         self.assertEqual("draft", active["phase"][0])
         self.assertEqual("task:draft", active["priorities"][0]["key"])

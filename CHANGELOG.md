@@ -1,3 +1,10 @@
+## v1.22.129 / build 2344 — League Data Accuracy
+
+- See the saved week and update your league before acting on outdated advice. Keep past records readable and the Trade Calculator available for manual planning.
+- Compare pick estimates and standings across the correct completed regular-season weeks, even after playoffs begin.
+- See roster-space warnings only when Sleeper records a new draft arrival after the roster check. Best Ball coaching focuses on eligible depth and availability.
+- Keep verified team names in league selection and show the current team in Franchise History alongside its recorded historical names.
+
 ## v1.22.128 / build 2343 — Offseason GM
 
 - Open Offseason Plan for your first priority, roster decisions, possible acquisition targets, exact draft picks and progress.

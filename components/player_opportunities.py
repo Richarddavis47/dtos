@@ -176,7 +176,9 @@ def card(row, ctx, q, doc=None, *, brief=False):
     if brief:
         links.append(link(url(player=pid, league=ctx["league"]), "Review and watch"))
     else:
-        if owner["state"] == "FREE_AGENT":
+        if ctx.get("saved_week"):
+            links.append(link(f"/trades/calculator?front_office={ctx['rid']}", "Open Calculator"))
+        elif owner["state"] == "FREE_AGENT":
             links.append(link(f"/players/{target}", "Check pickup options"))
             body += "<p>Check waiver rules and room on your roster in Sleeper.</p>"
         elif owner.get("owner"):

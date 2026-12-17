@@ -21,6 +21,7 @@ def render_playoff_readiness(view):
     if not view:
         return ''
     week, state = view['week'], view['state']
+    format_ = view.get('lineup_format', 'manual')
     labels = {
         'confirmed': f'Championship bracket vs. {view["opponent"]}',
         'pending': 'Opponent pending',
@@ -31,7 +32,8 @@ def render_playoff_readiness(view):
     notes = {
         'bye': 'There’s no championship matchup to set a lineup for this week.',
         'eliminated': 'Sleeper’s bracket confirms there’s no championship matchup for your team this week.',
-        'pending': 'Review your own lineup while Sleeper confirms the opponent.',
+        'pending': ('Review your own lineup while Sleeper confirms the opponent.' if format_ == 'manual'
+                    else 'Review your eligible roster depth while Sleeper confirms the opponent.'),
         'unconfirmed': 'You can review your roster plan while Sleeper confirms who plays.',
     }
     risk = ''
@@ -57,7 +59,7 @@ def render_playoff_readiness(view):
         elif not starters:
             reason = view['projection_reason'] or 'No projected starter assignments are prepared for this week.'
             risk += f'<p>{escape(reason)}</p>'
-        if submitted and not absence:
+        if submitted and not absence and format_ == 'manual':
             unprojected = list(dict.fromkeys(lineup_slot_label(player['slot']) for player in submitted
                                               if player['projection'] is None or player['participation_gap']))
             if unprojected:
@@ -69,11 +71,16 @@ def render_playoff_readiness(view):
                 contents += f'<h3>{coverage}</h3><p>Based on your roster and Week {week} Sleeper projections.</p>'
                 contents += _list_starters(starters)
             if submitted:
-                contents += '<h3>Submitted Sleeper lineup</h3>' + _list_starters(submitted, submitted=True)
+                label = 'Submitted Sleeper lineup' if format_ == 'manual' else 'Sleeper scoring slots'
+                contents += f'<h3>{label}</h3>' + _list_starters(submitted, submitted=True)
             if optimal.get('missing_player_ids'):
                 contents += '<p>Some rostered players lack usable projections. The best lineup uses the players with supported projections.</p>'
             details = '<details class="ds-home-detail"><summary>View starter details</summary>' + contents + '</details>'
     note = f'<p>{escape(notes[state])}</p>' if state in notes else ''
+    if format_ == 'automatic':
+        note += '<p>Sleeper selects your scoring lineup automatically. Review depth and injury exposure.</p>'
+    elif format_ == 'unknown':
+        note += '<p>Your league’s lineup format could not be confirmed.</p>'
     href = view.get('checklist_href') or view['href']
     if view.get('checklist_href') and action.startswith('View'):
         action = f'Open Week {week} lineup checklist'

@@ -16,7 +16,7 @@ from services.matchup_projections import (
     starter_ids, starting_slots,
 )
 from services.player_week_evidence import current_availability_week, known_byes, participation, player_projection
-from src.core.intelligence.season_calendar import matchup_calendar
+from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES, matchup_calendar
 from src.core.history_context.playoffs import playoff_facts
 from src.core.intelligence.team_strength import compatible_profile
 from src.ui.intelligence_presentation import matchup_game_state
@@ -215,7 +215,8 @@ def _prepared_schedule(data: dict, current: int) -> tuple[dict, dict]:
 
 def lineup_recheck_context(data, account, week=None):
     """Bind the control to the selected week and its native lineup observation."""
-    from src.core.intelligence.lineup_review import timestamp
+    from src.core.intelligence.league_clock import saved_week
+    from src.core.intelligence.lineup_review import lineup_format, timestamp
     from src.platform.account_context import lineup_recheck_subject
 
     subject = lineup_recheck_subject(account)
@@ -223,7 +224,8 @@ def lineup_recheck_context(data, account, week=None):
     season = str(league.get("season") or "")
     current = data.get("week")
     if (not subject or not season.isascii() or not season.isdecimal() or len(season) != 4
-            or league.get("sport") != "nfl" or league.get("status") != "in_season"
+            or league.get("sport") != "nfl" or league.get("status") not in ACTIVE_LEAGUE_STATES
+            or lineup_format(league) != "manual" or saved_week(data)
             or type(current) is not int or not 1 <= current <= 18
             or (week is not None and week != current)
             or str(league.get("league_id")) != account.membership.league_id):
@@ -345,7 +347,12 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                      review_roster_id: int | None = None, preview_roster_id: int | None = None,
                      lineup_only_roster_id: int | None = None, playoff_checklist=False, now=None) -> dict:
     """Pin one projection generation; never substitute another week/league."""
+    from src.core.intelligence.league_clock import saved_week
+    from src.core.intelligence.lineup_review import lineup_format
+
     league = data.get("league") or {}
+    format_ = lineup_format(league)
+    stale = saved_week(data)
     current = int(data.get("week") or 0)
     calendar, prepared = _prepared_schedule(data, current)
     league_id, season = calendar["league_id"], str(league.get("season") or "")
@@ -509,13 +516,13 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         if lineup_only:
             observed_at = evidence.get('observed_at') or prepared.get('observed_at')
             retained = bool(refresh.get('retained_publication'))
-            if playoff_checklist:
+            if playoff_checklist and format_ == 'manual' and not stale:
                 from services.playoff_lineup import checklist
                 side['optimal'], _, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
                 side['weekly_context'] = weekly_strength
                 side['checklist'] = checklist(data, side, snapshot, strength, week=week,
                                              observed_at=observed_at, retained_projection=retained, now=now)
-            else:
+            elif format_ == 'manual' and not stale:
                 from src.core.intelligence.lineup_absence import review_absence
                 side['absence'] = review_absence(data, side, snapshot, strength, week=week, observed_at=observed_at,
                                                 retained_projection=retained, now=now)
@@ -536,7 +543,7 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         side['lineup_review'] = review_lineup(data, side, snapshot, strength, week=week,
                                              observed_at=evidence.get('observed_at') or prepared.get('observed_at'),
                                              retained_projection=bool(refresh.get('retained_publication')))
-        if not historical and week == current:
+        if not historical and week == current and format_ == 'manual' and not stale:
             from src.core.intelligence.lineup_absence import review_absence
             if absence := review_absence(
                 data, side, snapshot, strength, week=week,
@@ -615,7 +622,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
               "observed_at": prepared.get("observed_at") if compatible else None,
               "week_observed_at": evidence.get("observed_at"),
               "week_projection_prepared_at": (snapshot or {}).get("generated_at"),
-              "period": "historical" if historical else "current" if week == current else "future",
+              "period": "historical" if historical else "saved" if stale and week <= current else "current" if week == current else "future",
+              "lineup_format": format_,
               "round_weeks": component, "round_complete": bool(component) and completed >= max(component),
               "opponents_locked": locked, "methodology": METHOD, "bracket_labels": bracket_labels,
               "states": states, "overview": sorted(overview, key=lambda item: item["week"]),

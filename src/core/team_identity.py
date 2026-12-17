@@ -57,14 +57,15 @@ def prepared_membership_name(membership, data, *, manager_names=()):
             owners = {str(team.get('owner_id') or ''), *map(str, team.get('co_owners') or ())}
             if member and team.get('owner_id') and 'co_owners' in team and str(member) not in owners:
                 return None
-            if 'verified_franchise_name' in team:
-                name = team['verified_franchise_name']
-                return name.strip() if isinstance(name, str) and name.strip() else None
-            # Before the explicit field existed, prepared Sleeper rows used the
-            # manager's display name as their fallback team name.
             owner = str(team.get('owner') or '').strip()
             if owner:
                 aliases.add(owner.casefold())
+            name = team.get('verified_franchise_name')
+            if isinstance(name, str) and name.strip():
+                return name.strip()
+            # Older publications had only the display name. Reuse it when
+            # a separate manager identity establishes that it is a team name.
+            if 'verified_franchise_name' not in team and owner:
                 name = str(team.get('team_name') or '').strip()
                 if name and name.casefold() not in aliases:
                     return name

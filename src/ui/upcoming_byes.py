@@ -41,7 +41,7 @@ def _status_dependency(name, status):
     return f'{name} has unconfirmed availability.'
 
 
-def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, roster_id=None):
+def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, roster_id=None, format_='manual'):
     if not active:
         return ''
     if weeks is None:
@@ -62,7 +62,8 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
         if row['state'] == 'conditional':
             return f"Legal cover for the {positions} bye depends on player availability."
         if row['state'] == 'covered':
-            return f"A legal lineup change can cover the {positions} bye."
+            return (f"A legal lineup change can cover the {positions} bye." if format_ == 'manual'
+                    else f"Your roster has eligible cover for the {positions} bye.")
         if row['state'] == 'unknown':
             if positions:
                 return f"Bye affects {positions}. The roster and schedule do not confirm full cover."
@@ -96,8 +97,9 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
             if index in movers:
                 pid, prior = movers[index]
                 source = f' · from {_indexed_slot(slots, prior)}' if prior is not None else ''
+                verb = 'Start at' if format_ == 'manual' else 'Eligible cover at'
                 after = (f'<p data-bye-move="{escape(pid, quote=True)}" data-slot-index="{index}">'
-                         f'<b>{names.get(pid, "Unnamed player")}</b><small>Start at {destination}{source}</small></p>')
+                         f'<b>{names.get(pid, "Unnamed player")}</b><small>{verb} {destination}{source}</small></p>')
             else:
                 after = ('<p><b>No replacement shown</b></p>' if row['state'] != 'unknown' else
                          '<p><b>Cover unconfirmed</b></p>')
@@ -107,7 +109,7 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
             ('<p class="thq-bye-warning">Use this lineup only if all its players are available.</p>'
              if row['state'] == 'conditional' else '')
             + ('<p>Make these changes together.</p>' if len(movers) > 1 else '<p>Make this change.</p>')
-            if movers else ''
+            if movers and format_ == 'manual' else ''
         )
         dependencies = ''.join(
             f'<li>{_status_dependency(names.get(pid, "Unnamed player"), status)}</li>'
@@ -135,7 +137,7 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
                 f'data-bye-week="{week}" data-bye-state="{row["state"]}">'
                 f'<summary><span><b>Week {week} bye plan</b><small>{description}</small></span></summary>'
                 f'<div class="thq-bye-content">{notes}'
-                + ('<p class="thq-bye-warning">Recheck availability before kickoff. Set your lineup in Sleeper.</p>' if movers else '')
+                + ('<p class="thq-bye-warning">Recheck availability before kickoff. Set your lineup in Sleeper.</p>' if movers and format_ == 'manual' else '')
                 + f'<div class="thq-bye-actions">{pickup}'
                 f'<a class="thq-action" href="/matchups?week={week}">View Week {week} Matchups</a>'
                 '</div></div></details>')
@@ -145,7 +147,10 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
         '<div id="bye-week-details">' + ''.join(map(detail, priority)) + '</div>'
         '<details><summary>Schedule and lineup evidence</summary>'
         '<p>This plan uses the latest prepared roster and NFL schedule. It shows who fits together under your league’s rules. '
-        'Check player availability again before setting your Sleeper lineup.</p></details></section>'
+        + {'manual': 'Check player availability again before setting your Sleeper lineup.',
+           'automatic': 'Sleeper selects the scoring lineup from eligible players. Use this plan to check roster depth.',
+           'unknown': 'Your league’s lineup format could not be confirmed. These are eligible coverage options.'}[format_]
+        + '</p></details></section>'
     )
 
 
@@ -253,7 +258,7 @@ def _drop_comparison(row, comparison, origin, name, space, ir):
     return html + '</section>'
 
 
-def bye_pickup_panel(row, ownership, *, origin, league_id, roster_id, roster_space, ir_evidence, comparison):
+def bye_pickup_panel(row, ownership, *, origin, league_id, roster_id, roster_space, ir_evidence, comparison, format_='manual'):
     cards = []
     shortage = len(row['unfilled'])
     fresh = row['availability_freshness'] == 'Fresh'
@@ -294,6 +299,8 @@ def bye_pickup_panel(row, ownership, *, origin, league_id, roster_id, roster_spa
             target = _indexed_slot(slots, destination)
             instruction = (f'Start {label} at {target}.' if prior is None else
                            f'Move {label} from {_indexed_slot(slots, prior)} to {target}.')
+            if format_ != 'manual':
+                instruction = f'{label} provides eligible cover at {target}.'
             moves.append(f'<li>{instruction}</li>')
         moved_players = {player for _, player, _ in candidate['moves']}
         notes = ''
@@ -329,11 +336,13 @@ def bye_pickup_panel(row, ownership, *, origin, league_id, roster_id, roster_spa
         cards.append(f'<p>{reason}</p>')
     coverage = (f'This roster has {shortage} openings, so one pickup cannot fill them all.'
                 if shortage > 1 else 'Each plan addresses one opening.')
+    action_note = ('Verify who can play and whether waivers or locks apply in Sleeper. '
+                   'Use Sleeper for all lineup changes, adds, drops, and claims.' if format_ == 'manual'
+                   else 'Check player availability and waiver deadlines in Sleeper before adding or dropping a player.')
     return (f'<section id="bye-pickup-results" class="ux-section"><h2>Week {row["week"]} bye cover</h2>'
             f'<p>Unfilled slots: {_slots(row["unfilled"])}.</p>'
             + (f'<p>{coverage} {escape(space_detail)}</p>' if has_cards else '')
-            + '<p>These fits use the prepared roster and NFL schedule. Verify who can play and whether waivers '
-              'or locks apply in Sleeper. Use Sleeper for all lineup changes, adds, drops, and claims.</p>'
+            + f'<p>These fits use the saved roster and NFL schedule. {action_note}</p>'
             + (f'<p>{escape(comparison["note"])}</p>' if comparison.get('note') and not comparison.get('pickup') else '')
             + f'<p>{_status_age(row)}</p><div class="market-grid">{"".join(cards)}</div>'
             '<p><a href="/market?availability=day_traders_free_agent">Browse all Market free agents</a></p></section>')
