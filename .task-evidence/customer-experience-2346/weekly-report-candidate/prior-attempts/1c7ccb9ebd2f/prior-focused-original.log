@@ -1,0 +1,28 @@
+test_all_workflows_and_viewports_follow_native_disclosure_visibility (tests.test_trade_center_accessibility.TradeCenterAccessibilityTests.test_all_workflows_and_viewports_follow_native_disclosure_visibility) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+
+  test_all_workflows_and_viewports_follow_native_disclosure_visibility (tests.test_trade_center_accessibility.TradeCenterAccessibilityTests.test_all_workflows_and_viewports_follow_native_disclosure_visibility) (workflow='shop', viewport='narrow phone') ... FAIL
+  test_all_workflows_and_viewports_follow_native_disclosure_visibility (tests.test_trade_center_accessibility.TradeCenterAccessibilityTests.test_all_workflows_and_viewports_follow_native_disclosure_visibility) (workflow='trade-for', viewport='narrow phone') ... FAIL
+
+======================================================================
+FAIL: test_all_workflows_and_viewports_follow_native_disclosure_visibility (tests.test_trade_center_accessibility.TradeCenterAccessibilityTests.test_all_workflows_and_viewports_follow_native_disclosure_visibility) (workflow='shop', viewport='narrow phone')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_trade_center_accessibility.py", line 44, in test_all_workflows_and_viewports_follow_native_disclosure_visibility
+    self.assertTrue(fit, (workflow, viewport))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ('shop', {'width': 320, 'height': 432})
+
+======================================================================
+FAIL: test_all_workflows_and_viewports_follow_native_disclosure_visibility (tests.test_trade_center_accessibility.TradeCenterAccessibilityTests.test_all_workflows_and_viewports_follow_native_disclosure_visibility) (workflow='trade-for', viewport='narrow phone')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/app/tests/test_trade_center_accessibility.py", line 44, in test_all_workflows_and_viewports_follow_native_disclosure_visibility
+    self.assertTrue(fit, (workflow, viewport))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ('trade-for', {'width': 320, 'height': 432})
+
+----------------------------------------------------------------------
+Ran 1 test in 6.735s
+
+FAILED (failures=2)

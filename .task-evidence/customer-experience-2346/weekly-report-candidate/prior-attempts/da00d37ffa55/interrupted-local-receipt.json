@@ -1,0 +1,83 @@
+{
+  "reason": "Intentionally stopped after the canonical trace showed two old Weekly Report text assertions failed in the new missing-report states. Complete terminal canonical execution was not reached.",
+  "state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 143,
+    "Error": "",
+    "StartedAt": "2026-12-17T17:13:37.91049379Z",
+    "FinishedAt": "2026-12-17T17:28:26.587226483Z"
+  },
+  "source": {
+    "baseline": "04cc36defb45348e0d9d27258f70fb1176463e5b",
+    "baseline_tree": "00b33cf9d9559ac7b8cae386ccf19888533ed4a6",
+    "version": "1.22.131",
+    "build": 2346,
+    "repository": "Richarddavis47/dtos",
+    "branch": "fix/phase-3-customer-experience",
+    "candidate": "da00d37ffa550c429782e1b4ffca2e7bc6a1e82b",
+    "tree": "e1f68ebecc7e51b53a6dcb3062652c74a9fdec02",
+    "expected_test_count": 4990,
+    "pr": 435
+  },
+  "executions_started": 544,
+  "executions_finished": 543,
+  "observed_failures": [
+    {
+      "event": "failure",
+      "test": "test_batch6_weekly_report_route.ReportRouteTests.test_foreign_archive_is_not_used",
+      "time": 1797528304.9266503,
+      "error_type": "AssertionError"
+    },
+    {
+      "event": "failure",
+      "test": "test_batch6_weekly_report_route.ReportRouteTests.test_missing_historical_archive_intentional_state",
+      "time": 1797528304.947671,
+      "error_type": "AssertionError"
+    }
+  ],
+  "original_storage": "/dev/shm/dtos-2346-canonical-original-kl_dydu8",
+  "original_sha256": {
+    "activation/browser.json": "79a451c820a57cad4cbbe7b6ebb252a0cc218fae684ebafc55f941a0bbf07088",
+    "activation/phone-1280.json": "0df45c959a00a986171fd04db999fac05f1f6aae40eeaaf0027ce8a578e9b4b6",
+    "activation/phone-1280.png": "1104d2202cbb9fda6c307384b68d8002b93e0d92d96f1a8f242cd97e43c87ba6",
+    "activation/phone-320.json": "795f6004c02d4378df691b3fe66608c2c7105c909e2fdd938c9a9b5525ef9d8e",
+    "activation/phone-320.png": "da7e66ad72e1c49260581b723861b80cf524d905c914d00729a0ead6608bace5",
+    "activation/phone-375.json": "055dc23c43be3190e0791e6cb07509f4a09904110bd26bf4d45614ee6c0c0593",
+    "activation/phone-375.png": "5017859707e8b06f80815ab16fd98033fc966416da1ea1d9e741d01af250616b",
+    "activation/phone-390.json": "087bb20acc33789a3cd4c6fb0a902a902cc947e00e068532ccf2e63b91e91e5f",
+    "activation/phone-390.png": "f0678aa8a2aa5bcb7d184447634463c98791e7fb0dfdd30416b7beb2082d6dbc",
+    "activation/real-recovery.json": "f4e1caec18d307e16f546b401443517b0925fcb23abe5db7c1dcabbce1bfcfb9",
+    "activation/typed-capacity.json": "b78435d25667c0a6dacff4a3aa8981e784aaeea1520eabcc5a7dc24eed9d7d69",
+    "canonical.log": "d3148fc21beea5fa45b77fa5839f1652f84b7a17b2fae213dfa00e6a688eeb75",
+    "memory.jsonl": "4900367cdd1dac8174d6b81ece4a433dfffeaedd09a63488ac1119e8c007c2bf",
+    "observer/sitecustomize.py": "3f43288a099e49a3ed2dea36f977b596707589eaefd2656b40a3b9c6533be2d4",
+    "runner.py": "574308d9f64252575970aa19ce113f603ccb9927f2c6a523e8c228869fd37cac",
+    "tests.jsonl": "e2ff9da22d4e8b8c1a9e299e99ce618074ee196361320992e7e9dd76607b1a5c",
+    "trade-picker/picker-1280x900.json": "b6db05dab12cdc4b731f7508cc8b06451bd739deabc0768213acf6ecd5548499",
+    "trade-picker/picker-1280x900.png": "d72e47071567874a09a5db52f9e1978fbd6609e6761891c0598622c03fb06980",
+    "trade-picker/picker-320x432.json": "723835b2a2df58a5e6ed1ae85422ca2ba7e28294cd24b3137ee5df6db02fff18",
+    "trade-picker/picker-320x432.png": "0633513155708baac962b01e1d6b56a54d26bd37cebf71cddc16ba0f7c054e7a",
+    "trade-picker/picker-375x667.json": "051c199e2170fd6856de1e46c19c1f22f2dc850f2d5804ff6fb3c13c0b488d7e",
+    "trade-picker/picker-375x667.png": "48dac4f3691bab7e15b637b5878a7f47fed169d0eb16cb69fe8b73fb32af560d",
+    "trade-picker/picker-390x432.json": "a003522ea5e71ec4ccaa806078a2076c0660f5376daaeb99debb6ffd5103520e",
+    "trade-picker/picker-390x432.png": "9f471d426db4ff165ac51aca15be534b68e02b37d302ff388ecaddd1c4a66a59",
+    "trade-picker/picker-390x844.json": "aa0e7ce956dc9f22d360321dee179c618178ecb2276906c4d9313240b0633dd1",
+    "trade-picker/picker-390x844.png": "6cace169e5e35186f58ffcf517b0ec0cc2bf6fc2ff1136e3b9462666d9feaab3",
+    "trade-workflow/browser-results.json": "5a3da607e2e1f7e269e1d7306ce0ed0f0e758b64cdfdf1a4b4609a2e20154668",
+    "trade-workflow/controls-1280.png": "5664a33616687744a63a80c1b2ecfe6818486519ae0947b8e2a04731de35c238",
+    "trade-workflow/controls-320.png": "cb419ee38f8df333efb6b430d512dc98a437fef32eb7b17f96658b007512d08c",
+    "trade-workflow/controls-375.png": "f598c313eb357e9e89d05fff7ab7c0d157f2dff97d3a427a8b61ccb31f5926c6",
+    "trade-workflow/controls-390.png": "15d12af2b1fb6ec5960c67ad97e6a416cfb35e613dfbe1ac9319e486b9ef80f6",
+    "trade-workflow/results-1280.png": "7e2866553c6b47a2db784c86ab5b3e52d5a9468f5a38e63bb16274d21f4e30f0",
+    "trade-workflow/results-320.png": "19e01d807ae94f863d84f4d69fa3ab21893c1f4092f4f4e176ccb8ecd2d85cbb",
+    "trade-workflow/results-375.png": "477e3afcfa81977d741b85267b721eed15b11e69021f110559984832555f0690",
+    "trade-workflow/results-390.png": "a9d7a57a18d5ca9c1912555dd9da71f42b0f6cd4e2b94ffe6854c541e0bdc768",
+    "unittest-console.log": "dbf8f9b1a82e63c9c169a957f9579511b4a228141f6a023c6eab6e280f0e9772"
+  }
+}

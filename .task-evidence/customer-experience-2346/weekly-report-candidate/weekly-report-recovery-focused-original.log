@@ -1,0 +1,25 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_a_b_a_exact_restoration (<run_path>.ReportRouteTests.test_a_b_a_exact_restoration) ... INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=1 "HTTP/1.1 200 OK"
+ok
+test_current_read_and_week_switch_do_not_mutate_or_read_archive (<run_path>.ReportRouteTests.test_current_read_and_week_switch_do_not_mutate_or_read_archive) ... INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=3 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=1 "HTTP/1.1 200 OK"
+ok
+test_foreign_archive_is_not_used (<run_path>.ReportRouteTests.test_foreign_archive_is_not_used) ... INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?season=2025&week=1 "HTTP/1.1 200 OK"
+ok
+test_historical_links_and_no_current_team_labels (<run_path>.ReportRouteTests.test_historical_links_and_no_current_team_labels) ... INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?season=2025&week=1 "HTTP/1.1 200 OK"
+ok
+test_missing_historical_archive_intentional_state (<run_path>.ReportRouteTests.test_missing_historical_archive_intentional_state) ... INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?season=2025&week=16 "HTTP/1.1 200 OK"
+ok
+test_query_validation_and_html_escaping (<run_path>.ReportRouteTests.test_query_validation_and_html_escaping) ... INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=19 "HTTP/1.1 422 Unprocessable Entity"
+INFO:httpx:HTTP Request: GET http://testserver/reports/weekly?week=1 "HTTP/1.1 200 OK"
+ok
+test_report_is_not_a_dynamic_league_identity (<run_path>.ReportRouteTests.test_report_is_not_a_dynamic_league_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.144s
+
+OK
