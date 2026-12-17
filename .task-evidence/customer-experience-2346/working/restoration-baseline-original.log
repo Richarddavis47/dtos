@@ -1,0 +1,54 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_manual_evaluation_keeps_visible_recorded_asset_prices (tests.test_trade_partner_history_browser.TradePartnerHistoryBrowserTests.test_manual_evaluation_keeps_visible_recorded_asset_prices) ... {"timestamp":"2026-12-17T15:43:06.786310+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:06.798258+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-17T15:43:08.826853+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:08.906451+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:08.912526+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:08.938433+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:08.941423+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:08.958224+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:08.959000+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:09.115517+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":11275120640,"limit_bytes":2147483648,"raw_headroom_bytes":-9127636992,"clean_inactive_file_bytes":60289024,"conditional_file_credit_bytes":30144512,"admission_headroom_bytes":-9097492480,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-17T15:43:09.119501+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.128633+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":11339214848,"limit_bytes":2147483648,"raw_headroom_bytes":-9191731200,"clean_inactive_file_bytes":60289024,"conditional_file_credit_bytes":30144512,"admission_headroom_bytes":-9161586688,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-17T15:43:10.128758+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":0.723,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-17T15:43:10.132945+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+
+  test_manual_evaluation_keeps_visible_recorded_asset_prices (tests.test_trade_partner_history_browser.TradePartnerHistoryBrowserTests.test_manual_evaluation_keeps_visible_recorded_asset_prices) (width=390) ... FAIL
+{"timestamp":"2026-12-17T15:43:10.411509+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/create \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.484178+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.492819+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.499822+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.502571+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.503017+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.505700+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:10.662060+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":11301064704,"limit_bytes":2147483648,"raw_headroom_bytes":-9153581056,"clean_inactive_file_bytes":60289024,"conditional_file_credit_bytes":30144512,"admission_headroom_bytes":-9123436544,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-17T15:43:10.666573+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1&mode=calculator \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T15:43:11.671432+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":false,"reason":"capacity","current_bytes":11419185152,"limit_bytes":2147483648,"raw_headroom_bytes":-9271701504,"clean_inactive_file_bytes":60289024,"conditional_file_credit_bytes":30144512,"admission_headroom_bytes":-9241556992,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-17T15:43:11.671606+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":8.829,"diagnostic":{"schema":"trade-resource-v1","outcome":"deferred"}}
+{"timestamp":"2026-12-17T15:43:11.673671+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+  test_manual_evaluation_keeps_visible_recorded_asset_prices (tests.test_trade_partner_history_browser.TradePartnerHistoryBrowserTests.test_manual_evaluation_keeps_visible_recorded_asset_prices) (width=1280) ... FAIL
+
+======================================================================
+FAIL: test_manual_evaluation_keeps_visible_recorded_asset_prices (tests.test_trade_partner_history_browser.TradePartnerHistoryBrowserTests.test_manual_evaluation_keeps_visible_recorded_asset_prices) (width=390)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_partner_history_browser.py", line 127, in test_manual_evaluation_keeps_visible_recorded_asset_prices
+    self.assertEqual(evaluated.value.status, 200)
+AssertionError: 503 != 200
+
+======================================================================
+FAIL: test_manual_evaluation_keeps_visible_recorded_asset_prices (tests.test_trade_partner_history_browser.TradePartnerHistoryBrowserTests.test_manual_evaluation_keeps_visible_recorded_asset_prices) (width=1280)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/dtos/tests/test_trade_partner_history_browser.py", line 127, in test_manual_evaluation_keeps_visible_recorded_asset_prices
+    self.assertEqual(evaluated.value.status, 200)
+AssertionError: 503 != 200
+
+----------------------------------------------------------------------
+Ran 1 test in 6.608s
+
+FAILED (failures=2)
