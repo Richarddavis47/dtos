@@ -27,11 +27,20 @@ from services.strategy_session import selected_strategy, COOKIE
 from src.ui.home_trade_opportunities import cards as opportunity_cards
 from services.trade_calculator import calculate_trade_market, balance_trade_market, market_generation
 
+from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.trade_window import trade_window_reason
 
 
 def _closed_window(data):
     return trade_window_reason(data.get('league') or {}, data.get('week'))
+
+
+def _discovery_limit(data):
+    if stale := saved_week(data):
+        return 'league_week_outdated', stale.message
+    if reason := _closed_window(data):
+        return 'trade_window_closed', reason
+    return None
 
 
 _STATIC_ROOT = Path(__file__).resolve().parents[1] / "static"
@@ -212,6 +221,8 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
             locks, omissions = home_ideas.constraints(json.loads(protected), json.loads(excluded))
         except (ValueError, TypeError) as exc:
             raise HTTPException(422, "invalid_exact_protections") from exc
+        if stale := saved_week(data):
+            raise HTTPException(409, {"code": "league_week_outdated", "message": stale.message})
         strategy = selected_strategy(request.cookies.get(COOKIE), context['league_id'], rid)
         from services.trade_intelligence import _trade_projection_service
         from src.platform.league_context import current_league_context
@@ -273,6 +284,8 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         facts, items, brief_html, priority = await run_manager_read(prepared_brief)
         # Publication may change while the off-loop prepared read is pending.
         # Do not let an obsolete response reintroduce an offer or roster claim.
+        if stale := saved_week(require_data()):
+            raise HTTPException(409, {"code": "league_week_outdated", "message": stale.message})
         if publication() != admitted_publication:
             raise HTTPException(409, 'Prepared evidence changed. Reload Home to review current facts; your draft is unchanged.')
         needs_preparation = any(item['family'] == 'preparation' for item in items)
@@ -318,6 +331,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
             return page("Trade Center", notice + manager_context_selection(list(data.get("teams") or []), workflow=workflow))
         try:
             context = workflow_view(front_office)
+            search_workflow = workflow in {"shop", "trade-for", "recommended", "partners"}
+            limit = _discovery_limit(require_data()) if search_workflow else None
+            context["stale_search"] = limit[1] if limit and limit[0] == "league_week_outdated" else None
             context["closed_trade_window"] = _closed_window(require_data())
             context["offseason_search"] = offseason
             if workflow == 'recommended':
@@ -542,12 +558,12 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         try:
             data = require_data()
             authorize_workspace(data, payload)
-            if reason := _closed_window(data):
-                raise TradeInputError('trade_window_closed', reason)
+            if limit := _discovery_limit(data):
+                raise TradeInputError(*limit)
             payload = await personalize(payload)
             def discover():
-                if reason := _closed_window(require_data()):
-                    raise TradeInputError('trade_window_closed', reason)
+                if limit := _discovery_limit(require_data()):
+                    raise TradeInputError(*limit)
                 if str(payload.get('workflow') or 'recommended') != 'recommended':
                     return generate_trade_workflow(data, payload)
                 from src.core.valuation.normalization import capture_market_publication

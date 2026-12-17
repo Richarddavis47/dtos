@@ -9,17 +9,21 @@ from math import isfinite
 from services.team_trade_need import prepared_need
 from services.team_assessment_presentation import positional_display_rows
 from src.core.intelligence import intelligence_orchestrator
+from src.core.intelligence.league_clock import saved_week
+from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.roster_diagnostics import prepared_diagnostics
 from src.core.intelligence.team_strength import compatible_profile
 from src.ui.intelligence_presentation import manager_points
 
 
-def first_action(team, week, review, byes, items, *, now=None):
+def first_action(team, week, review, byes, items, *, now=None, format_='manual'):
     """Choose one action from evidence already admitted for this franchise."""
     from src.core.intelligence.lineup_review import timestamp
     now = now or datetime.now(timezone.utc)
     team_url = f'/teams/{team["roster_id"]}'
     lineup = []
+    if format_ != 'manual':
+        review = {}
     for plan, conditional in ((review.get('fallback') or {}, True), (review, False)):
         kickoff = timestamp(plan.get('kickoff_deadline'))
         expiry = timestamp(plan.get('valid_until'))
@@ -75,8 +79,8 @@ def first_action(team, week, review, byes, items, *, now=None):
         if row['state'] == 'shortfall' and row.get('unfilled'):
             reason = situation + ' The lineup still needs ' + ', '.join(row['unfilled']) + ' cover.'
         elif row['state'] == 'covered' and row.get('moves'):
-            title = f'Set your Week {week} lineup'
-            reason = situation + ' Your roster has a legal cover plan.'
+            title = f'Set your Week {week} lineup' if format_ == 'manual' else f'Review Week {week} depth'
+            reason = situation + ' Your roster has enough eligible cover.'
         elif row['state'] == 'conditional' and row.get('moves'):
             reason = situation + ' Cover depends on player availability.'
         else:
@@ -97,7 +101,10 @@ def first_action(team, week, review, byes, items, *, now=None):
 
 
 def prepared_first_action(data, roster_id, profile, reader, items):
+    if saved_week(data):
+        return None
     league = data.get('league') or {}
+    format_ = lineup_format(league)
     team = next((t for t in data.get('teams') or [] if t.get('roster_id') == roster_id), None)
     if team is None:
         return None
@@ -115,12 +122,12 @@ def prepared_first_action(data, roster_id, profile, reader, items):
                 if side is not None:
                     review, matchup = side.get('lineup_review') or {}, matchup_id
                     break
-    absence = review.get('absence')
+    absence = review.get('absence') if format_ == 'manual' else None
     if absence and absence['actionable']:
         return dict(title=f'Cover a Week {week} lineup absence', reason=absence['reason'],
                     action='Review lineup', href=f'/matchups/{matchup}?week={week}',
                     valid_until=absence['valid_until'], verified_at=absence['verified_at'])
-    priority = first_action(team, week, review, weeks, items)
+    priority = first_action(team, week, review, weeks, items, format_=format_)
     if not absence:
         return priority
     if priority:

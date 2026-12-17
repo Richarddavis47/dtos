@@ -469,6 +469,8 @@ def create_market_router(
 
     def bye_pickups_page(bye_week, market_league, season, from_team, compare_pickup, compare_drop):
         from src.core.intelligence.bye_pickups import compare_pickup_drop
+        from src.core.intelligence.league_clock import saved_week
+        from src.core.intelligence.lineup_review import lineup_format
         from src.core.intelligence.team_strength import compatible_profile
         from src.core.intelligence.upcoming_byes import read_upcoming_byes
         from src.core.intelligence import pickup_ir_evidence, pickup_roster_space
@@ -483,7 +485,7 @@ def create_market_router(
         reason = 'This link does not match a confirmed upcoming bye gap for your selected team.'
         data = selected_state.get('data') or {}
         league = data.get('league') or {}
-        if (membership and from_team == membership.roster_id
+        if (not saved_week(data) and membership and from_team == membership.roster_id
                 and str(membership.league_id) == str(selected_league) == market_league == str(league.get('league_id'))
                 and str(season) == str(league.get('season'))):
             team = next((t for t in data.get('teams') or [] if t['roster_id'] == from_team), None)
@@ -543,7 +545,7 @@ def create_market_router(
                                 comparison['note'] = 'This pickup is unavailable in the current shortlist.'
                         return page('Asset Market', back + bye_pickup_panel(
                             row, ownership, origin=origin, league_id=market_league, roster_id=from_team,
-                            roster_space=space, ir_evidence=ir, comparison=comparison))
+                            roster_space=space, ir_evidence=ir, comparison=comparison, format_=lineup_format(league)))
         return page('Asset Market', back + f'<section class="ux-section"><h2>Week {bye_week} bye cover</h2>'
                     f'<p class="evidence-unavailable">{escape(reason)}</p></section>')
 

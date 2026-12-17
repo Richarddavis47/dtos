@@ -208,14 +208,19 @@ async def _sync_sleeper(
             async with httpx.AsyncClient(
                 timeout=timeout, headers=request_headers(), event_hooks=source_hooks(),
             ) as client:
-                league, users, rosters, traded_picks, drafts, nfl_state = await asyncio.gather(
+                async def roster_snapshot():
+                    rows = await sleeper_get(client, f"/league/{league_id}/rosters")
+                    return rows, int(utcnow().timestamp() * 1000)
+
+                league, users, roster_read, traded_picks, drafts, nfl_state = await asyncio.gather(
                     sleeper_get(client, f"/league/{league_id}"),
                     sleeper_get(client, f"/league/{league_id}/users"),
-                    sleeper_get(client, f"/league/{league_id}/rosters"),
+                    roster_snapshot(),
                     sleeper_get(client, f"/league/{league_id}/traded_picks"),
                     sleeper_get(client, f"/league/{league_id}/drafts"),
                     sleeper_get(client, "/state/nfl"),
                 )
+                rosters, roster_observed_ms = roster_read
 
                 # Global NFL state can already describe the next season while
                 # this connected league still describes the completed season.
@@ -253,16 +258,21 @@ async def _sync_sleeper(
                 from services.franchise_planning import rookie_index, selections as compact_selections
                 active_draft_selections = {}
                 active_draft_taken = {}
+                draft_last_pick_evidence = {}
                 for index, draft in enumerate(drafts or ()):
                     draft_id = str(draft.get("draft_id") or "")
                     status = str(draft.get("status") or "").casefold()
                     rookie_started = (status in {'drafting', 'paused'} and draft.get('type') == 'linear'
                                       and (draft.get('settings') or {}).get('player_type') == 1)
                     if draft_id and (status == "complete" or rookie_started):
+                        selections = await sleeper_get(client, f"/draft/{draft_id}/picks")
                         detail = await sleeper_get(client, f"/draft/{draft_id}")
                         if isinstance(detail, dict) and str(detail.get("draft_id")) == draft_id and str(detail.get("league_id")) == str(league_id):
                             drafts[index] = {**draft, **detail}
-                        selections = await sleeper_get(client, f"/draft/{draft_id}/picks")
+                            picked_at = detail.get('last_picked')
+                            if (detail.get('status') == status and type(picked_at) is int
+                                    and picked_at == draft.get('last_picked')):
+                                draft_last_pick_evidence[draft_id] = picked_at
                         if status == 'complete':
                             draft_picks.extend(selections or ())
                         elif (isinstance(selections, list) and all(isinstance(row, dict)
@@ -546,11 +556,13 @@ async def _sync_sleeper(
                 "roster_positions": league.get("roster_positions") or [],
                 "owners": users,
                 "teams": team_rows,
+                "roster_observed_ms": roster_observed_ms,
                 "traded_picks": traded_picks,
                 "pick_ledger": pick_ledger,
                 "drafts": drafts,
                 "draft_picks": draft_picks,
                 "active_draft_selections": active_draft_selections,
+                "draft_last_pick_evidence": draft_last_pick_evidence,
                 "rookie_index": (rookie_index(players, league["season"], nfl_state)
                                  if fetched_player_catalog or not previous_data.get("rookie_index")
                                  or str((previous_data.get("league") or {}).get("season")) != str(league["season"])

@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from src.core.trade_intelligence.lineup import _eligible, eligible_positions
 from src.core.data_platform.normalization.identity import normalize_team
+from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
 
 MAX_REVIEW_AGE = timedelta(minutes=15)
@@ -79,10 +80,18 @@ def prepared_games(facts, season):
     return {"method": METHOD, "season": season, "games": games}
 
 
+def lineup_format(league):
+    """The official league setting is independent of name, scoring and roster slots."""
+    setting = (league.get("settings") or {}).get("best_ball")
+    if type(setting) is int and setting in (0, 1):
+        return "automatic" if setting else "manual"
+    return "unknown"
+
+
 def manual_substitutions_supported(league):
     settings = league.get("settings") or {}
     return (
-        settings.get("best_ball") == 0
+        lineup_format(league) == "manual"
         and settings.get("sub_start_time_eligibility") in (None, 0)
         and settings.get("sub_lock_if_starter_active") in (None, 0)
     )
@@ -197,10 +206,15 @@ def review_lineup(
             "This comparison is not for the current active week; it is not a lineup-change alert."
         )
         return result
+    if stale := saved_week(data):
+        result["reason"] = stale.message
+        return result
     if not manual_substitutions_supported(league):
-        result["reason"] = (
-            "Manual substitution rules for this league are not verified here. Review the lineup in Sleeper."
-        )
+        result["reason"] = {
+            "automatic": "Sleeper selects your scoring lineup automatically. Use the comparison to review roster depth.",
+            "manual": "Your league’s substitution rules could not be confirmed.",
+            "unknown": "Your league’s lineup format could not be confirmed.",
+        }[lineup_format(league)]
         return result
     roster_time, projection_time = (
         timestamp(observed_at),

@@ -43,3 +43,37 @@ Trade outcome keeps the original Market comparison on its existing timeline. It 
 Fantasy scoring compares the first four regular-season weeks after the source transaction period, using only weeks with known scores for every player on both sides. Direct starting contributions use the existing strict entry and exit bounds. The optional keep-the-players replay uses the verified full roster and eligible pool from the first regular-season week after a two-team player-only trade. The observed window must follow completion and precede kickoff. The recorded transactions must rule out intervening moves involving either participant through kickoff. Replay compares two independently optimized legal lineups, while official scores and margins remain separate. Corrections that cannot be reconciled, missing clocks, automatic lineups and unproved downstream assumptions withhold the replay. A supported change can affect one weekly result. Later results are outside that comparison.
 
 Draft alternatives use consecutive later picks in a completed, recognized rookie-only draft. Keeper settings, duplicate picks and unknown formats can withhold comparisons. The scoring comparison uses the same recorded weeks, measured from the selected player's post-draft holding period. This measures subsequent production. It carries no draft-day grade. Waiver coaching counts starts only where every scored week in the sampled stay has a known lineup role. At least three such stays support the displayed sample. Zero starts, missing roles and missing acquisition cost remain distinct.
+
+## Current league and historical views
+
+The NFL clock applies to the same NFL season. An active league can keep
+showing its saved record and completed weeks when Sleeper has advanced.
+Label the saved week and last successful update, and direct the manager to
+the existing league update. Ordinary reads do not synchronize the league.
+The service checks the small Sleeper NFL state in maintenance. The read
+does not start per-league work. Late observations cannot turn the clock back.
+Refresh controls are tied to the selected league, including after switching.
+
+Keep the latest scored matchup distinct from the latest completed regular
+season week. Regular-season standings movement and pick estimates share the
+regular-season cutoff. The matchup recap can advance to a playoff week
+without changing that cutoff. A confirmed rookie draft slot still has priority
+over any estimate. Market quotes and personal values keep their present rules.
+
+A draft selection is a history record. An absent drafted player counts as a
+possible pending arrival only with evidence of a later selection than the roster
+read, no current ownership, and no intervening known or ambiguous movement
+that invalidates the finding. A named pending arrival is possible during a live
+draft or just after it finishes. Older, missing or conflicting assignments do
+not add roster obligations.
+
+Sleeper's league-specific Best Ball setting determines which coaching actions
+are appropriate. Automatic scoring uses eligible roster depth and can still
+show analytical lineups. An unknown format cannot support a manual lineup
+instruction. Preserve actual Sleeper scores and the original recorded starters
+in either case.
+
+A current franchise name belongs to a verified league, season and roster
+association. Retain the compact name in the existing account membership at
+preparation or restoration, with owner and co-owner checks and observation
+ordering. Historical transactions and season aliases keep their recorded names.

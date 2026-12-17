@@ -141,9 +141,10 @@ def _player_cell(player, week, identity, state, *, starter=False, team_label='')
             f'{actual}{projection}</div></div>')
 
 
-def _aligned_roster(sides, week, identity, state):
-    sections = [('lineup', 'Submitted starters'), ('bench', 'Bench · non-scoring'), ('reserve', 'Injured Reserve · non-scoring'), ('taxi', 'Taxi squad · non-scoring')]
-    body = '<p class="muted">Actual and Sleeper projected points are separate. Only submitted starters contribute to the official matchup score.</p>'
+def _aligned_roster(sides, week, identity, state, *, format_='manual'):
+    starter_label = 'Submitted starters' if format_ == 'manual' else 'Scoring slots'
+    sections = [('lineup', starter_label), ('bench', 'Bench · non-scoring'), ('reserve', 'Injured Reserve · non-scoring'), ('taxi', 'Taxi squad · non-scoring')]
+    body = '<p class="muted">Actual and Sleeper projected points are separate. Only the scoring lineup contributes to the official matchup score.</p>'
     for key, label in sections:
         groups = [side.get(key) or [] for side in sides]
         if key in {'reserve', 'taxi'} and not any(groups):
@@ -210,10 +211,15 @@ def games_waiting_for_result(sides, state):
 
 def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
     week = view['week']
+    format_ = view.get('lineup_format', 'manual')
     nav = week_navigation(view['calendar'], week, view.get('overview'))
     heading = f'Week {week} · {view["period"].title()}'
     description = ('Historical source lineups and scores. Current projections are never used as historical pregame evidence.'
                    if view['period'] == 'historical' else 'Official scores and Sleeper submitted-lineup projections, kept separate.')
+    if format_ == 'automatic':
+        description += ' Sleeper selects the scoring lineup automatically.'
+    elif format_ == 'unknown' and view['period'] != 'historical':
+        description += ' Your league’s lineup format could not be confirmed.'
     if view['round_weeks']:
         heading += ' · Playoff round'
         description += ' Component weeks: ' + ', '.join(map(str, view['round_weeks'])) + '.'
@@ -271,7 +277,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
             label = 'Open Week ' + str(week) + ' matchup: ' + ' versus '.join(s['team'] for s in sides)
             content = f'<a class="matchup-card-link" aria-label="{escape(label)}" href="/matchups/{escape(identity)}?week={week}">{content}</a>'
         else:
-            content = content + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state)
+            content = content + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state, format_=format_)
         technical = '<details class="matchup-evidence"><summary>Lineup and projection evidence</summary><p>' + escape(coverage) + '</p>'
         if view['period'] == 'historical':
             for side in sides:

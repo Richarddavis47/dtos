@@ -105,10 +105,13 @@ def create_home_router(
         front_office = front_office if front_office is not None else viewer
         owner_home = bool(viewer and front_office == viewer and account.membership
                           and str(account.membership.league_id) == str((data.get("league") or {}).get("league_id")))
-        cache_key = (retained_generation, front_office, repr(directory), champion, viewer, owner_home, data.get("week"))
+        from src.core.intelligence.league_clock import saved_week
+
+        stale = saved_week(data)
+        cache_key = (retained_generation, front_office, repr(directory), champion, viewer, owner_home, data.get("week"), stale)
 
         def render_body() -> bytes:
-            return _home_body(data, front_office, directory, champion, owner_home=owner_home).encode("utf-8")
+            return _home_body(data, front_office, directory, champion, owner_home=owner_home, stale=stale).encode("utf-8")
 
         body = home_body_render_cache.get_or_build(
             cache_key, generation, render_body,
@@ -125,7 +128,10 @@ def create_home_router(
         news_key = (news_identity(news_data, candidates, now), viewer, tuple(limitations))
         news = trade_news_render_cache.get_or_build(news_key, str(retained_generation),
             lambda: json.dumps(build_news(news_data, candidates, limitations, now=now)).encode()).decode()
-        body = body.replace('<!--home-opportunities-->', '<style>' + OPPORTUNITY_CSS + BRIEF_CSS + '</style>' + opportunity_section(int(rid or 0)))
+        opportunities = ('<p>Update your league to review current suggestions. '
+                         '<a href="/front-offices">View Front Office history</a></p>' if stale
+                         else opportunity_section(int(rid or 0)))
+        body = body.replace('<!--home-opportunities-->', '<style>' + OPPORTUNITY_CSS + BRIEF_CSS + '</style>' + opportunities)
         body = body.replace('<!--home-trade-news-->', '<style>' + NEWS_CSS + '</style>' + render_news(json.loads(news), viewer=viewer, compact=owner_home))
         # Outside the body cache: optional analytics can fail or recover without
         # changing roster/Market facts. No generation is triggered by this read.
@@ -160,7 +166,7 @@ def create_home_router(
             body += f'<div id="trade-home-boundary" hidden data-workspace-context="{context}"></div><script src="/static/js/trade_workspace.js" defer></script>'
         return page("Home", body)
 
-    def _home_body(data: dict[str, Any], front_office: int | None, directory: dict, champion=None, *, owner_home=False) -> str:
+    def _home_body(data: dict[str, Any], front_office: int | None, directory: dict, champion=None, *, owner_home=False, stale=None) -> str:
         teams = data.get("teams") or []
         team = _selected_team(data, front_office)
         selector = _team_selector(data, team)
@@ -267,8 +273,12 @@ def create_home_router(
                 <a class="ux-primary-action" data-dtos-action="primary" href="/teams/{roster_id}">Open My Team</a>
               </div>
             </section>'''
+            if stale:
+                priority = ('<section class="home-first" aria-labelledby="home-first-heading">'
+                            '<h2 id="home-first-heading">Do this first</h2><!--home-saved-week--></section>')
+            week_heading = f"Saved Week {stale.viewed}" if stale else "This Week"
             this_week = f'''<section class="home-week" aria-labelledby="home-week-title">
-              <h2 id="home-week-title">This Week</h2>
+              <h2 id="home-week-title">{week_heading}</h2>
               <nav class="home-week-links" aria-label="This week’s lineup and matchup">
                 <a href="{escape(matchup_href, quote=True)}">Week {report_week} matchup<span aria-hidden="true">›</span></a>
                 <a href="/teams/{roster_id}#team-byes">Upcoming bye weeks<span aria-hidden="true">›</span></a>
@@ -280,6 +290,10 @@ def create_home_router(
                 <a href="/teams/{roster_id}#season-so-far">Review season results</a></div>
               </details>
             </section>'''
+            if stale:
+                this_week = this_week.replace(
+                    f'<a href="/teams/{roster_id}#team-byes">Upcoming bye weeks<span aria-hidden="true">›</span></a>', ''
+                )
             from services.value_archive import home_change
             change = home_change(data, roster_id)
             movement = (f'<a class="ds-action" href="/front-offices/planning?view=value">Franchise Value · {change:+,} Neutral points since last update</a>' if change else '')

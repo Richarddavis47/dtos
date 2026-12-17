@@ -2,6 +2,8 @@
 
 from services.matchup_season import _postseason, _prepared_schedule, season_week_view
 from src.core.history_context.playoffs import admitted_bracket_row, playoff_facts, published_qualifiers, roster_identity
+from src.core.intelligence.league_clock import saved_week
+from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
 from src.core.player_value_projection.sleeper_actuals import scoring_identity
 
@@ -52,7 +54,7 @@ def _bracket_status(prepared, calendar, week, roster_id, teams):
 def playoff_week(data, roster_id):
     league = data.get('league') or {}
     current = data.get('week')
-    if league.get('status') not in ACTIVE_LEAGUE_STATES or type(current) is not int:
+    if league.get('status') not in ACTIVE_LEAGUE_STATES or type(current) is not int or saved_week(data):
         return None
     calendar, prepared = _prepared_schedule(data, current)
     if calendar.get('current_week') != current:
@@ -70,8 +72,10 @@ def playoff_week(data, roster_id):
         prepared = {}
     week = min(weeks)
     state, opponent = _bracket_status(prepared, calendar, week, roster_id, teams)
-    result = dict(week=week, state=state, opponent=opponent, href=f'/matchups?week={week}', evidence=bool(prepared))
-    if week == current and state not in {'bye', 'eliminated'}:
+    format_ = lineup_format(league)
+    result = dict(week=week, state=state, opponent=opponent, href=f'/matchups?week={week}',
+                  evidence=bool(prepared), lineup_format=format_)
+    if week == current and state not in {'bye', 'eliminated'} and format_ == 'manual':
         result['checklist_href'] = f'/teams/{roster_id}/playoff-lineup'
     return result
 

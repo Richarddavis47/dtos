@@ -72,9 +72,15 @@
     try {
       const response = await fetch('/api/trades/home-opportunities?' + query(), {credentials:'same-origin', signal:request.signal});
       if (response.status === 409) {
+        const detail = (await response.json().catch(() => null))?.detail;
         if (run !== revision || departed || (before && before !== identity())) return;
         cards.replaceChildren(); metadata = null; displayedIdentity = null;
-        showPriority(null, 'source_changed');
+        if (detail?.code === 'league_week_outdated') {
+          find.disabled = true;
+          showPriority({title:'Update your league',reason:detail.message,href:'/',action:'Open league update'}, 'ready');
+        } else {
+          showPriority(null, 'source_changed');
+        }
         root.dataset.state = 'source_changed';
         root.dataset.presentation = 'empty';
         status.textContent = 'Team data changed while the brief was loading. Reload Home to check again.';

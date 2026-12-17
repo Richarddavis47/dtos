@@ -9,6 +9,7 @@ import json
 from urllib.parse import urlencode
 
 from services.trade_workspace_context import workspace_context
+from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.roster_diagnostics import POSITIONS, BENCH_SLOTS
 from src.core.intelligence import lineup_slot_eligible
 from src.platform.account_context import current_account
@@ -32,6 +33,8 @@ def supported_positions(data):
 
 
 def prepared_need(data, roster_id, diagnostic):
+    if saved_week(data):
+        return None
     account = current_account()
     context = workspace_context(data, roster_id)
     membership = account.membership if account else None

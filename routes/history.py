@@ -352,7 +352,18 @@ def create_history_router(
             f'<article class="card"><h3>{row["season"]} Week {row["week"]}</h3><p>{escape(str(row["payload"].get("current_window")))}</p></article>'
             for row in snapshots["records"]
         ) or '<article class="card"><p class="muted">No Team Intelligence snapshots exist for this historical roster state.</p></article>'
-        current_name = next((str(row["payload"].get("dtos_display_name")) for row in identities["records"] if row["payload"].get("dtos_display_name")), "Franchise")
+        from src.core.team_identity import canonical_team_name
+
+        current_league = facts.get("league") or {}
+        current = [row for row in facts.get("teams") or () if str(row.get("roster_id")) == roster_id]
+        current_name = None
+        if (str(current_league.get("league_id")) == str(selected) and len(current) == 1
+                and (not season or str(season) == str(current_league.get("season")))):
+            current_name = canonical_team_name(current[0])
+        if not current_name or current_name == "Unassigned Franchise":
+            current_name = next((str(row["payload"]["dtos_display_name"]) for row in identities["records"]
+                                 if row["payload"].get("dtos_display_name")
+                                 and (not season or row["season"] == season)), "Franchise")
         try:
             rosters = history_records(selected, "roster_snapshot", franchise_id=franchise_id, limit=100)
         except HistoricalRecoveryUnavailable:

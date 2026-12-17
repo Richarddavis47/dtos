@@ -1,6 +1,8 @@
 """Current pick identity and the prior completed week's standings estimate."""
 from services.standings import reconstructed_movement, standings_order
 from src.core.intelligence.pick_context import STANDINGS_METHOD, assess_pick_range
+from src.core.intelligence.season_calendar import completed_regular_week
+from src.core.team_identity import team_name_map
 
 
 def pick_key(pick):
@@ -14,8 +16,8 @@ def watchlist(data, roster_id):
     season = str(league.get('season') or '')
     if not league_id or not season.isdecimal() or str(data.get('season', season)) != season:
         return {}
-    through = (league.get('settings') or {}).get('last_scored_leg')
-    teams = {row.get('roster_id'): row.get('team_name') or row.get('owner') for row in data.get('teams') or ()}
+    through = completed_regular_week(league)
+    teams = team_name_map(data)
     rows = {}
     conflicts = set()
     for pick in data.get('pick_ledger') or ():
@@ -38,7 +40,7 @@ def watchlist(data, roster_id):
         owner = pick['current_owner_id']
         watched[key] = {**pick, 'original_team': teams[key[2]] or f'Franchise {key[2]}',
                         'current_owner': teams[owner] or f'Franchise {owner}', 'watch_change': note,
-                        'previous_tier': prior}
+                        'previous_tier': prior, 'tier_comparison_through': through if prior else None}
     return watched
 
 
@@ -46,6 +48,8 @@ def _change(pick, league_id, season, through, comparison):
     if pick.get('exact_slot_established'):
         return 'Sleeper has confirmed the slot. An earlier confirmed slot is not retained for comparison.', None
     evidence = pick.get('range_evidence') or {}
+    if not through:
+        return 'Two confirmed regular-season standings weeks are needed to compare this pick.', None
     basis = f'{season} standings through Week {through}'
     if (pick.get('range_method') != STANDINGS_METHOD or not pick.get('range_supported')
             or evidence.get('concept') != 'sleeper_standings_thirds' or evidence.get('basis') != basis):
