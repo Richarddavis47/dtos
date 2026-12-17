@@ -1,0 +1,156 @@
+{
+  "source": {
+    "baseline": "5e0f7c190794ac43e402c3be7773653fd83a5b50",
+    "baseline_tree": "b1949a7ff98d2d6f9471100e4ec3e256bdafa816",
+    "version": "1.22.130",
+    "build": 2345,
+    "repository": "Richarddavis47/dtos",
+    "branch": "fix/phase-2-trade-fairness",
+    "candidate": "8b90ecb2b846a21dc0c81c092d563833166f286b",
+    "tree": "229d55cd0005dc4dfaefd678cec022e19612e692",
+    "expected_test_count": 4986,
+    "pr": 434
+  },
+  "matched": true,
+  "fixtures_only": true,
+  "cases": 27,
+  "arithmetic": {
+    "A-later-audit-prices": {
+      "sent": 1154,
+      "received": 1104,
+      "difference": -50
+    },
+    "C-conventional-1QB": {
+      "sent": 829,
+      "received": 858,
+      "difference": 29
+    },
+    "D-WIN NOW": {
+      "sent": 317,
+      "received": 858,
+      "difference": 541
+    },
+    "B-WIN NOW": {
+      "sent": 829,
+      "received": 745,
+      "difference": -84
+    },
+    "B-third-WIN NOW": {
+      "sent": 829,
+      "received": 945,
+      "difference": 116
+    },
+    "B-RETOOL": {
+      "sent": 829,
+      "received": 745,
+      "difference": -84
+    },
+    "B-third-RETOOL": {
+      "sent": 829,
+      "received": 945,
+      "difference": 116
+    },
+    "B-REBUILD": {
+      "sent": 829,
+      "received": 745,
+      "difference": -84
+    },
+    "B-third-REBUILD": {
+      "sent": 829,
+      "received": 945,
+      "difference": 116
+    },
+    "B-None": {
+      "sent": 829,
+      "received": 745,
+      "difference": -84
+    },
+    "B-third-None": {
+      "sent": 829,
+      "received": 945,
+      "difference": 116
+    }
+  },
+  "original_week12": {
+    "active": 15.1,
+    "partner": -20.05
+  },
+  "original_partner_mean": -14.26,
+  "original_discovery": {
+    "count": 0,
+    "full_evaluations": 1,
+    "evaluated_package": {
+      "active_roster_id": 1,
+      "partner_roster_id": 2,
+      "assets_sent": [
+        "nix",
+        "young",
+        "2028-R3-1"
+      ],
+      "assets_received": [
+        "burrow",
+        "skattebo"
+      ]
+    }
+  },
+  "qualifying_control": {
+    "full_evaluations": 1,
+    "results": [
+      {
+        "active_roster_id": 1,
+        "partner_roster_id": 2,
+        "assets_sent": [
+          "active-rb"
+        ],
+        "assets_received": [
+          "partner-qb"
+        ]
+      }
+    ],
+    "qualifications": [
+      true
+    ]
+  },
+  "zero_gap_balance": {
+    "before": {
+      "proposal": {
+        "active_roster_id": 1,
+        "partner_roster_id": 2,
+        "assets_sent": [
+          "nix",
+          "young",
+          "2028-R3-1"
+        ],
+        "assets_received": [
+          "burrow",
+          "skattebo"
+        ]
+      },
+      "difference": 0.0,
+      "qualified": false,
+      "blocker": null
+    },
+    "after": {
+      "proposal": {
+        "active_roster_id": 1,
+        "partner_roster_id": 2,
+        "assets_sent": [
+          "nix",
+          "young",
+          "2028-R3-1"
+        ],
+        "assets_received": [
+          "burrow",
+          "skattebo"
+        ]
+      },
+      "difference": 0.0,
+      "qualified": false,
+      "blocker": "PACKAGE_QUALITY"
+    }
+  },
+  "original_sha256": {
+    "before/calculations-final.json": "68f1b3186b3435d3253ea6f9e7a5d7e1f6c738d97773e0baebd4273f87d28c78",
+    "after/calculations-final.json": "deda140d3f8b85c745673cabf35671df01a34d7e0fb63b8a693ccae1f99fdad3"
+  }
+}
