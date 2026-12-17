@@ -266,7 +266,7 @@ def create_historical_assets_router(
         trade_return = f'<a class="back" href="/trades/history/{quote(origin["transaction_id"], safe="")}">← Back to original trade timeline</a>' if origin else ''
         market_origin = market_return(from_market, market_league, selected_league())
         market_back = f'<a class="back" href="{escape(market_origin)}">← Back to Market results</a>' if market_origin else ''
-        return page(f"{pick_title} — Pick Dossier", (decision_back or market_back or trade_return or team_return or '<a class="back" href="/picks">← Back to Draft Capital</a>') + body + decision)
+        return page(f"{pick_title} — Pick Details", (decision_back or market_back or trade_return or team_return or '<a class="back" href="/picks">← Back to Draft Capital</a>') + body + decision)
 
     @router.get("/api/trades/history/{transaction_id}")
     async def historical_trade_api(transaction_id: str) -> JSONResponse:
