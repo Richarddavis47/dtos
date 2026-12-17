@@ -49,7 +49,8 @@ class ReportRouteTests(unittest.TestCase):
 
     def test_missing_historical_archive_intentional_state(self):
         response = self.client.get('/reports/weekly?season=2025&week=16')
-        self.assertIn('Unavailable', response.text)
+        self.assertIn('No report for this week', response.text)
+        self.assertIn('missing results are not treated as zero', response.text)
         self.assertEqual(self.reads, [('A', 2025)])
 
     def test_historical_links_and_no_current_team_labels(self):
@@ -67,7 +68,10 @@ class ReportRouteTests(unittest.TestCase):
 
     def test_foreign_archive_is_not_used(self):
         self.retained = SleeperSeasonCache.normalize('B', 2025, {'league': {'season': '2025'}})
-        self.assertIn('Unavailable', self.client.get('/reports/weekly?season=2025&week=1').text)
+        response = self.client.get('/reports/weekly?season=2025&week=1')
+        self.assertIn('No report for this week', response.text)
+        self.assertNotIn('Around the league', response.text)
+        self.assertEqual(self.reads, [('A', 2025)])
 
     def test_query_validation_and_html_escaping(self):
         self.assertEqual(self.client.get('/reports/weekly?week=19').status_code, 422)
