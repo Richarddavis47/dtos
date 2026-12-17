@@ -1,0 +1,7 @@
+# DTOS responsive comparison and route audit
+
+This archive compares the immutable build 2345 application tree with the intermediate Phase 3 tree recorded in the manifests. Each fixture impression is a browser viewport recording. The archive is not a live production, physical iPhone, or Safari acceptance record. The later candidate has its own focused and canonical receipts.
+
+The matching index covers 330 page and viewport pairs across 66 families. There are 520 paired screenshot variants, including expanded disclosures where the fixture supplied one. 127 pairs differ at the pixel level. None of the matched pages exceeded its viewport width at the document root. The per-route records include the requested path, resolved path, HTTP response, viewport and disclosure state. Missing data and redirects are preserved in the index. In particular, the first pick-detail fixture used an invalid ID, while the account and leagues pages redirected an unlinked fixture account to Sleeper connection. The source register and separate tests cover those routes. Supplemental connected-account and exact-pick captures use the valid fixture data.
+
+The two ZIP files retain the original PNGs, route results and test consoles with a checksum for each member. The pixel-changes directory contains side-by-side crops of differences. The route-state matrix links the page families to the appropriate current, stale, partial, error and historical controls.
