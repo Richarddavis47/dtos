@@ -62,7 +62,9 @@ class MarketTrendCurrentBrowserTests(unittest.TestCase):
                         # scope alongside the concise human-readable comparison.
                         source_text = summary.locator('..').inner_text()
                         self.assertIn('Historical to current publication', source_text)
-                        self.assertIn('2026-07-01', source_text)
+                        original_clock = summary.locator('..').locator('time[datetime^="2026-07-01T12:00:00"]')
+                        self.assertIn('Jul 1, 2026', original_clock.inner_text())
+                        self.assertIn('12:00 UTC', original_clock.inner_text())
                         self.assertIn('2026-08-31', source_text)
                         self.assertIn('freshness is not established', text)
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)

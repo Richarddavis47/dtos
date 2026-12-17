@@ -1781,6 +1781,9 @@
       if (e.legality?.execution_status && !retained && (!incomplete || e.legal === false || e.legality.execution_status === 'REQUIRES ROSTER RESOLUTION')) out.append(node('p', e.legality.execution_status));
     } else {
     out.append(node('h3', retained ? 'Saved decision: ' + (verdictLabel(finalVerdict(e)) || 'No recommendation recorded') : incomplete && e.assessment_state?.recommendation_supported !== true ? 'More information needed' : verdictLabel(finalVerdict(e))), node('p', customerText(e.dominant_reason || '')));
+    if (retained && ['SMASH ACCEPT', 'WORTH PURSUING'].includes(e.recommendation) && e.recommendation !== finalVerdict(e)) {
+      out.append(node('p', 'Your side of the saved evaluation: ' + e.recommendation + '. The offer still needed to pass checks for both teams.', 'tw-side-assessment'));
+    }
     if (previousContainer && e.market_evidence) {
       const m = e.market_evidence, side = name => m[name]?.total != null ? displayMarket(m[name].total) : m[name]?.known_subtotal != null ? 'Incomplete · known subtotal ' + displayMarket(m[name].known_subtotal) : 'Unavailable';
       out.append(node('h4', 'Market evidence at the previous assessment'),
@@ -1867,7 +1870,13 @@
           detail.append(node('small', 'One set of different eligible backups. This does not predict injuries, games played or a complete second starting lineup.'));
         }
         if (strategy.roster_capacity) detail.append(node('p', `Additional roster spots to clear: ${strategy.roster_capacity.additional_spots_to_resolve}. Review who you might need to drop.`));
-        if (strategy.unavailable_dimensions?.length) detail.append(node('small', 'Unavailable: ' + strategy.unavailable_dimensions.join(', ').replaceAll('_', ' ')));
+        const missing = (strategy.unavailable_dimensions || []).filter(Boolean).map(name => ({
+          competitive_window: 'when this team can compete',
+          asset_longevity: 'how long these assets may retain value',
+          liquidity: 'how easy these assets may be to trade',
+          cut_cost: 'who this team might need to drop',
+        })[name] || customerText(name.replaceAll('_', ' ')));
+        if (missing.length) detail.append(node('small', 'What we couldn’t assess: ' + missing.join(', ') + '.'));
         out.append(detail);
       }
       appendLineupComparisons(out, e, horizons, title, retained);

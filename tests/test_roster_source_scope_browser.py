@@ -268,9 +268,10 @@ class RosterSourceScopeBrowserTests(unittest.TestCase):
                                 0,
                             )
                             self.assertIn(
-                                "Observed change: +150.00 Market points",
+                                "+150.00 Market points",
                                 panel.inner_text(),
                             )
+                            self.assertIn("Current neutral Market: 300.00", panel.inner_text())
                             self.assertLessEqual(
                                 page.evaluate("document.documentElement.scrollWidth"),
                                 320,

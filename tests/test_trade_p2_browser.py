@@ -187,7 +187,9 @@ class TradeP2BrowserTests(unittest.TestCase):
             previous = page.locator('#trade-result > details').filter(has=page.get_by_text("Previous assessment · NOT REVALIDATED", exact=True))
             self.assertEqual(previous.count(), 1)
             self.assertIsNone(previous.get_attribute("open"))
-            self.assertIn(old["recommendation"], previous.text_content())
+            self.assertEqual(old["decision_context"]["final_decision"]["headline"], "COUNTERPARTY LIMITED")
+            self.assertEqual(previous.locator(".tw-offer-verdict").first.text_content(), "Difficult sell")
+            self.assertIn(old["recommendation"], previous.locator(".tw-side-assessment").text_content())
             self.assertIn("Current evaluation completed", page.locator("#trade-result").inner_text())
             self.f.data["market_data"] = saved
             page.get_by_role("button", name="Reevaluate Trade", exact=True).click()
