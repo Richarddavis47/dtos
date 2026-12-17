@@ -1,46 +1,404 @@
-/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
   from starlette.testclient import TestClient as TestClient  # noqa
-......Validation Chromium: /usr/bin/chromium
-Validation Chromium version: 151.0.7922.173
-{"timestamp":"2026-12-17T02:15:00.646580+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:02.412369+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:04.078505+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:06.351567+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:09.063938+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:11.363864+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:11.409427+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:11.455179+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:11.480990+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
-...{"timestamp":"2026-12-17T02:15:11.556078+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/sync?refresh_for=saved \"HTTP/1.1 409 Conflict\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:11.572948+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/sync?refresh_for=new \"HTTP/1.1 303 See Other\"","request_id":"system"}
-...Validation Chromium: /usr/bin/chromium
-Validation Chromium version: 151.0.7922.173
-{"timestamp":"2026-12-17T02:15:15.459954+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"12617f03285e4997ba9cc1a885ac4037","event":"request_complete","duration_ms":202.584,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
-{"timestamp":"2026-12-17T02:15:15.477992+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:15.855761+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"0b6e687be37a4f2ebf01d448671f1bd9","event":"request_complete","duration_ms":19.653,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
-{"timestamp":"2026-12-17T02:15:15.863403+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:15.927403+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"3249fd12f6a447cab3ac55d07cfe2c55","event":"request_complete","duration_ms":13.734,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
-{"timestamp":"2026-12-17T02:15:15.938642+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:18.077719+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"a4a596d40f9f4be5a73c07b606e29dcc","event":"request_complete","duration_ms":13.466,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
-{"timestamp":"2026-12-17T02:15:18.083798+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:18.295977+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"ec2778400b4840ac9b434692407ef069","event":"request_complete","duration_ms":8.468,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
-{"timestamp":"2026-12-17T02:15:18.298155+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:18.380234+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"3f86d4f52f144ab48ed04b5d28ea86c9","event":"request_complete","duration_ms":2.978,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
-{"timestamp":"2026-12-17T02:15:18.405803+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:20.653320+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"1c7bd8b11c2d40eaabd158c9b531cf27","event":"request_complete","duration_ms":11.424,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
-{"timestamp":"2026-12-17T02:15:20.658983+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:20.963102+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"ff7ff313f5af43d0a2360ad78b5967c7","event":"request_complete","duration_ms":1.923,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
-{"timestamp":"2026-12-17T02:15:20.973418+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:21.007859+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"bb73f0af9da943bd96eb8173fec75c1f","event":"request_complete","duration_ms":4.433,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
-{"timestamp":"2026-12-17T02:15:21.029469+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:23.572163+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"02a76bf499b34cbbae9cf69a8e3dfa3c","event":"request_complete","duration_ms":16.751,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
-{"timestamp":"2026-12-17T02:15:23.574417+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:23.832880+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-{"timestamp":"2026-12-17T02:15:23.827829+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"966251bebdb54fa5b421ed3a51e998a7","event":"request_complete","duration_ms":1.637,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
-{"timestamp":"2026-12-17T02:15:23.840176+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"0ff9924e8b7e49c6a758ad5257f58ff7","event":"request_complete","duration_ms":1.189,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
-{"timestamp":"2026-12-17T02:15:23.847047+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
-............
+test_absent_historical_selection_never_carries_forward (tests.test_league_data_accuracy.DraftCapacityTests.test_absent_historical_selection_never_carries_forward) ... ok
+test_completed_release_or_uncertain_movement_withholds_the_warning (tests.test_league_data_accuracy.DraftCapacityTests.test_completed_release_or_uncertain_movement_withholds_the_warning) ... ok
+test_only_verified_later_selection_can_be_pending (tests.test_league_data_accuracy.DraftCapacityTests.test_only_verified_later_selection_can_be_pending) ... ok
+test_automatic_and_unknown_formats_keep_comparison_without_lock_instructions (tests.test_league_data_accuracy.FormatTests.test_automatic_and_unknown_formats_keep_comparison_without_lock_instructions) ... ok
+test_same_roster_and_bye_produce_format_specific_actions (tests.test_league_data_accuracy.FormatTests.test_same_roster_and_bye_produce_format_specific_actions) ... ok
+test_cold_names_require_matching_memberships_and_keep_newer_observations (tests.test_league_data_accuracy.FranchiseIdentityTests.test_cold_names_require_matching_memberships_and_keep_newer_observations) ... ok
+test_saved_home_refresh_and_week_labels_at_established_widths (tests.test_league_data_accuracy.LeagueAccuracyBrowserTests.test_saved_home_refresh_and_week_labels_at_established_widths) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:13.633994+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:14.803152+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:16.098266+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:16.983091+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:18.024729+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:18.842355+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:18.854786+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:18.868558+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:18.881662+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_cold_publication_then_late_and_cross_league_responses (tests.test_league_data_accuracy.LeagueClockTests.test_cold_publication_then_late_and_cross_league_responses) ... ok
+test_distinguishes_completed_preseason_and_next_year_from_a_saved_week (tests.test_league_data_accuracy.LeagueClockTests.test_distinguishes_completed_preseason_and_next_year_from_a_saved_week) ... ok
+test_mismatched_refresh_form_cannot_refresh_the_new_league (tests.test_league_data_accuracy.LeagueClockTests.test_mismatched_refresh_form_cannot_refresh_the_new_league) ... {"timestamp":"2026-12-17T03:48:18.902017+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/sync?refresh_for=saved \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:18.906921+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/sync?refresh_for=new \"HTTP/1.1 303 See Other\"","request_id":"system"}
+ok
+test_no_playoffs_and_missing_cutoff (tests.test_league_data_accuracy.PlayoffPickTests.test_no_playoffs_and_missing_cutoff) ... ok
+test_pick_and_standings_share_frozen_cutoff_while_playoff_week_advances (tests.test_league_data_accuracy.PlayoffPickTests.test_pick_and_standings_share_frozen_cutoff_while_playoff_week_advances) ... ok
+test_account_and_league_picker_resolve_resident_and_restored_names (tests.test_site_acceptance_2329.SiteAcceptanceTests.test_account_and_league_picker_resolve_resident_and_restored_names) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:20.406682+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:20.903406+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account/leagues \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:21.413010+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:21.919035+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account/leagues \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:22.481523+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:22.899938+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account/leagues \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:23.150474+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/active-league \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:23.154402+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:23.158384+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:23.161879+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:23.166306+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account/leagues \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:23.170430+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/account \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_drawn_playoff_watch_reuses_published_schedule_without_projection_or_page_work (tests.test_site_acceptance_2329.SiteAcceptanceTests.test_drawn_playoff_watch_reuses_published_schedule_without_projection_or_page_work) ... {"timestamp":"2026-12-17T03:48:23.189515+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:24.387467+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=14 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:24.509547+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:24.521563+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:24.588104+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:24.601898+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:24.617411+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/local-kickoff.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:26.505426+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=14 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:26.609013+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:26.623638+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:26.631420+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:26.692324+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:26.699631+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/local-kickoff.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:28.595828+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/matchups/1?week=14 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:28.704949+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:28.726013+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:28.786325+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:28.799023+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/lineup-review.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:28.824991+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/local-kickoff.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_exact_slot_alert_can_follow_an_unconfirmed_method_boundary (tests.test_site_acceptance_2329.SiteAcceptanceTests.test_exact_slot_alert_can_follow_an_unconfirmed_method_boundary) ... ok
+test_pick_movement_links_to_exact_pick_and_back_to_home (tests.test_site_acceptance_2329.SiteAcceptanceTests.test_pick_movement_links_to_exact_pick_and_back_to_home) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:30.805143+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:30.981753+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:30.999503+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.012173+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.020014+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.081234+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.098055+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.289874+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.607476+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.702561+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.710096+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.818392+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.847744+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.884365+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.895294+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.908102+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.915621+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.924719+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.935992+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:31.964122+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:33.480835+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.624898+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.682225+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.701658+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.714556+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.778293+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.793776+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:33.900098+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.322697+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.437462+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.450371+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.569366+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.601360+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.643825+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.655436+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.680298+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.687929+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.697926+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.710810+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:34.735640+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:36.189307+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.311118+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.322668+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.337218+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.391767+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.403731+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.417829+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.612646+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:36.993054+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.085968+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.092870+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.179116+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.202902+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.235921+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.243221+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.251040+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.258426+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.266728+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.287174+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.318047+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_schedule_retains_independent_results_when_player_download_fails (tests.test_site_acceptance_2329.SiteAcceptanceTests.test_schedule_retains_independent_results_when_player_download_fails) ... {"timestamp":"2026-12-17T03:48:37.457995+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.460786+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET https://api.sleeper.app/v1/players/nfl \"HTTP/1.1 503 Service Unavailable\"","request_id":"system"}
+ok
+test_conflicting_playoff_outcomes_do_not_turn_into_supported_winner (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_conflicting_playoff_outcomes_do_not_turn_into_supported_winner) ... ok
+test_current_and_historical_pick_rights_are_distinct_without_duplicate_missing_labels (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_current_and_historical_pick_rights_are_distinct_without_duplicate_missing_labels) ... {"timestamp":"2026-12-17T03:48:37.469771+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:37.480508+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_existing_season_page_has_readable_draft_and_playoffs_not_primary_json (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_existing_season_page_has_readable_draft_and_playoffs_not_primary_json) ... {"timestamp":"2026-12-17T03:48:37.502629+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/history/2025 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_franchise_coverage_keeps_partial_state_and_activity_but_collapses_week_inventory (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_franchise_coverage_keeps_partial_state_and_activity_but_collapses_week_inventory) ... {"timestamp":"2026-12-17T03:48:37.965699+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/history/1333655835015942144 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_missing_draft_and_bracket_do_not_become_complete_empty_or_reconstructed (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_missing_draft_and_bracket_do_not_become_complete_empty_or_reconstructed) ... ok
+test_pick_actions_require_exact_future_native_right_and_matching_owner (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_pick_actions_require_exact_future_native_right_and_matching_owner) ... {"timestamp":"2026-12-17T03:48:38.008546+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:38.045010+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2025-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:38.083292+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:38.123976+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:38.160308+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:38.202443+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:38.241914+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/picks/PICK-2027-R1-ORIG1?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_raw_draft_user_and_legacy_alias_are_not_presented_as_franchise_origin (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_raw_draft_user_and_legacy_alias_are_not_presented_as_franchise_origin) ... ok
+test_readable_quote_clock_retains_precise_original_in_source_details (tests.test_customer_history_presentation.CustomerHistoryPresentationTests.test_readable_quote_clock_retains_precise_original_in_source_details) ... ok
+test_customer_warning_and_existing_keyboard_recovery_at_four_viewports (tests.test_cached_sync_security_browser.CachedSyncBrowserTests.test_customer_warning_and_existing_keyboard_recovery_at_four_viewports) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:39.611212+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:39.612391+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"980bede422724a249a3582d738a58de4","event":"request_complete","duration_ms":96.869,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
+{"timestamp":"2026-12-17T03:48:39.705573+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:39.706816+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"7e1c7234eccf4a5783cd53b7b7da159b","event":"request_complete","duration_ms":3.478,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-17T03:48:39.719835+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:39.720725+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"e9ae9d593efd4d36b8c8358758a917a5","event":"request_complete","duration_ms":2.429,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-17T03:48:40.527980+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:40.528875+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"ec5377c2961442fca592a348e99b858b","event":"request_complete","duration_ms":4.434,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
+{"timestamp":"2026-12-17T03:48:40.678084+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:40.679427+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"9e05e396c20b448cba96c22bd33dc8f2","event":"request_complete","duration_ms":54.897,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-17T03:48:40.694613+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:40.696046+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"8e783e1f046142a49a01d09b9f423521","event":"request_complete","duration_ms":8.051,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-17T03:48:41.613302+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:41.614903+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"dbf9c150ed294891978c941d37616d3f","event":"request_complete","duration_ms":15.536,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
+{"timestamp":"2026-12-17T03:48:41.710021+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:41.710671+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"b61d128847a549869918687c4238c0ab","event":"request_complete","duration_ms":2.819,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-17T03:48:41.923866+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:41.925464+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"fe762250c9b741509e05c04d9f64f9ab","event":"request_complete","duration_ms":204.561,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
+{"timestamp":"2026-12-17T03:48:42.626555+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market/sync-recovery \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:42.627452+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"06d7648244804fe389a234fd56ae2174","event":"request_complete","duration_ms":6.536,"status_code":200,"method":"GET","path":"/market/sync-recovery"}
+{"timestamp":"2026-12-17T03:48:42.713737+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:42.714682+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"40420920624445fa8e79933f7975c34d","event":"request_complete","duration_ms":4.831,"status_code":404,"method":"GET","path":"/static/css/contextual_navigation.css"}
+{"timestamp":"2026-12-17T03:48:42.784315+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:42.785368+00:00","level":"INFO","logger":"dtos.request","message":"request_complete","request_id":"196ddf210a25416cb937f900ed6b3acc","event":"request_complete","duration_ms":3.169,"status_code":404,"method":"GET","path":"/static/js/contextual_navigation.js"}
+ok
+test_cached_queued_update_keeps_trade_admission_available (tests.test_league_sync_status.LeagueSyncStatusTests.test_cached_queued_update_keeps_trade_admission_available) ... {"timestamp":"2026-12-17T03:48:43.578220+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:43.640078+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":121569280,"limit_bytes":2147483648,"raw_headroom_bytes":2025914368,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":2025922560,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-17T03:48:43.644773+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:43.651050+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":121565184,"limit_bytes":2147483648,"raw_headroom_bytes":2025918464,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":2025926656,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-17T03:48:43.716292+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":65.662,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-17T03:48:43.717720+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/generate \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_phone_status_back_and_league_switch (tests.test_league_sync_status.LeagueSyncStatusTests.test_phone_status_back_and_league_switch) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-17T03:48:44.784529+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:44.901830+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:44.910176+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.007848+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.019243+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.115895+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.125637+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.198512+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.323769+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.513021+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.521630+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.534149+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.543986+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.588282+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.597888+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.633584+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.892886+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.934672+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:45.941062+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.060058+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.082875+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.119984+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.127164+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.133119+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.139423+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.145302+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.152266+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.181404+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.252955+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.286853+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.292855+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.313063+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.456750+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.492862+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.500010+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.506548+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/market_directory.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.666731+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.705697+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.711589+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.718702+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.725481+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.733988+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.741506+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.778759+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.929319+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200/activate \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.940255+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.976043+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.981951+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.987979+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:46.995802+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.002473+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.012322+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.028023+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.101124+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.138687+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.146065+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.152374+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.158051+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.182937+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.189939+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.206634+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.374779+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.413556+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.420012+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.561386+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.586446+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.620794+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.630035+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.637745+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.647841+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.654405+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.662998+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.687373+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.759278+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.798996+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.805042+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.814322+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:47.966720+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.007482+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.038047+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.044546+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/market_directory.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.261342+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.305728+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.312544+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.319851+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.326967+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.339421+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.347584+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.385331+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.703154+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.797697+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.804029+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.811322+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.818781+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.829003+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:48.893568+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.007177+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.098954+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.201694+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.218875+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.279958+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.289873+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.302810+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.314415+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.380003+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.602097+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.664460+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.670865+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.792970+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.811580+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.851463+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.858453+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.863550+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.870442+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.883096+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.891029+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.909329+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:49.986497+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.019926+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.025965+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.031720+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.219772+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.284870+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.296607+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.303157+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/market_directory.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.466086+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.503289+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.509890+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.516489+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.531560+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.542297+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.548820+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.582752+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.742361+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/account/leagues/200/activate \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.750648+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.785926+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.792092+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.799823+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.805395+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.813977+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.824511+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.840518+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.905673+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.935869+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.943480+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.948766+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.955125+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.984570+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:50.992875+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.013954+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.186416+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.224881+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.231449+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.396604+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/account/navigation-context \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.426221+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.467831+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.474004+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.484256+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.492686+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.506651+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.516844+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.538456+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.651275+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.684628+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.691389+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.699755+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.828987+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.869302+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.874785+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:51.881016+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/market_directory.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.029319+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.067615+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.072469+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.079582+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.086401+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.099383+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.107091+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.125266+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_refresh_states_retained_time_and_read_only_cold_settings (tests.test_league_sync_status.LeagueSyncStatusTests.test_refresh_states_retained_time_and_read_only_cold_settings) ... {"timestamp":"2026-12-17T03:48:52.469785+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.492471+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.518488+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.528231+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.600179+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.658176+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.677728+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.683669+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.698263+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.704933+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.713993+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.719516+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.727717+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.734836+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.741748+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.747032+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.754378+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.761179+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.767893+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.776862+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.787127+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.793568+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.800946+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/market \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.809426+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-17T03:48:52.819604+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/settings?view=sync \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+
 ----------------------------------------------------------------------
-Ran 24 tests in 29.818s
+Ran 29 tests in 41.533s
 
 OK

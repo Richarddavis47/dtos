@@ -36,3 +36,19 @@ Independent Day Traders arithmetic matched all franchise records and Points For 
 The native Sleeper setting determines Best Ball, conventional or unknown lineup format. Automatic scoring retains depth, availability, projections and the recorded lineup. Verified manual leagues retain lock-aware legal moves and link chains. Unknown rules withhold manual instructions. Actual recorded scores and hypothetical comparisons remain distinct.
 
 Current displayed names come from the compatible current franchise record when available. The account table retains a compact verified name only for matching league, season, roster and owner or co-owner. Older reads cannot overwrite newer identity observations. Past seasons and transaction names remain independently recorded. Public evidence established a matching explicit Day Traders and Granite name, a matching Arkham roster without an explicit current franchise name, and no independently matched public Dynasty Best Ball league ID under the scoped lookup. Authorized signed-in production requires the account’s own access.
+
+## Changed files
+
+The application diff contains 42 paths. The separate publisher branch carries release evidence and guard configuration. It does not change the application tree.
+
+| Purpose | Application files |
+| --- | --- |
+| Release identity and source guidance | `app_metadata.py`, `CHANGELOG.md`, `RELEASE_NOTES.md`, `ROADMAP.md`, `docs/SLEEPER_HISTORY.md` |
+| Shared clock, scoped refresh, Home, Trade and Market | `dtos_app.py`, `src/core/intelligence/league_clock.py`, `routes/api.py`, `routes/home.py`, `routes/market.py`, `routes/trades.py`, `components/trade_workspace.py`, `static/js/home-opportunities.js` |
+| Verified draft arrivals and roster capacity | `services/sleeper.py`, `services/franchise_planning.py`, `services/offseason_plan.py`, `components/offseason_plan.py` |
+| Regular-season cutoff and exact pick context | `src/core/intelligence/season_calendar.py`, `src/core/intelligence/pick_context.py`, `services/pick_watchlist.py`, `src/ui/standings.py` |
+| Format-aware coaching and postseason | `src/core/intelligence/lineup_review.py`, `services/matchup_season.py`, `services/season_review.py`, `services/playoff_readiness.py`, `src/ui/lineup_review.py`, `src/ui/matchup_season.py`, `src/ui/playoff_readiness.py`, `src/ui/upcoming_byes.py` |
+| Saved-week franchise priorities | `services/front_office_brief.py`, `services/front_office_intelligence.py`, `services/team_trade_need.py`, `services/player_opportunities.py`, `components/front_office_planning.py`, `components/player_opportunities.py` |
+| Current and historical franchise names | `src/core/accounts/store.py`, `src/core/team_identity.py`, `routes/history.py` |
+| My Team guidance and Pick Watch summaries | `routes/teams.py` |
+| Matched regression and existing-fixture contracts | `tests/test_league_data_accuracy.py`, `tests/test_offseason_plan.py`, `tests/test_team_headquarters.py` |
