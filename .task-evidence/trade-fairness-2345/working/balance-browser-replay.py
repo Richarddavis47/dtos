@@ -1,7 +1,9 @@
 import json
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 import sys
+import subprocess
 from unittest.mock import patch
 import dtos_app
 from tests import test_trade_calculator_browser as calculator
@@ -60,3 +62,8 @@ for width in (320, 375, 390, 430, 1280):
             records.append(record)
 fixture.doCleanups()
 (output/'browser.json').write_text(json.dumps(records, indent=2)+'\n')
+(output/'capture-source.json').write_text(json.dumps({
+    'commit': subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+    'tree': subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip(),
+    'workspace_javascript_sha256': sha256(Path('static/js/trade_workspace.js').read_bytes()).hexdigest(),
+},indent=2)+'\n')
