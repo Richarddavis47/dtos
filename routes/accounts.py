@@ -372,7 +372,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             action = f"/account/leagues/{league_id}/activate" if connected else f"/account/leagues/{league_id}"
             history = league.get("historical_seasons") or []
             years = ", ".join(str(row.get("season")) for row in history if row.get("season"))
-            coverage = "Saved league · league list not updated" if league.get("saved_connection") else f"Current season: {escape(str(league.get('season') or 'Unknown'))} · {int(league.get('total_rosters') or 0)} teams"
+            coverage = "Saved connection · league list not updated" if league.get("saved_connection") else f"Current season: {escape(str(league.get('season') or 'Unknown'))} · {int(league.get('total_rosters') or 0)} teams"
             name = account_franchise_name(context, membership, runtime_manager)
             franchise_label = (f'<p>Your team: <b>{escape(name or "Team name not recorded")}</b></p>' if connected
                                else '<p>DTOS will look for the team linked to your Sleeper account.</p>')

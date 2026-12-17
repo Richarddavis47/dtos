@@ -67,7 +67,7 @@ def row_evidence(view, ownership_reason=""):
     need = view["need"]
     if card and card["related"]:
         fit = (f"Matches your supported {need['position']} {need['kind']} need. "
-               "Check the player’s effect on your starters before trading.")
+               "A weekly lineup gain still needs to be checked.")
     elif need:
         fit = "This player has no confirmed fit for the roster need shown."
     else:

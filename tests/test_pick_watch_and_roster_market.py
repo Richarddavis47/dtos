@@ -127,7 +127,7 @@ class WatchlistTests(unittest.TestCase):
                     self.assertNotIn('Price unchanged', panel)
                     self.assertIn('earlier comparable Market price is missing', panel)
                     if case == 'same':
-                        self.assertIn('share one observation time', panel)
+                        self.assertIn('These prices were recorded at the same time', panel)
 
     def test_roster_market_real_dated_comparison_and_access_boundary(self):
         import dtos_app
