@@ -1870,12 +1870,7 @@
           detail.append(node('small', 'One set of different eligible backups. This does not predict injuries, games played or a complete second starting lineup.'));
         }
         if (strategy.roster_capacity) detail.append(node('p', `Additional roster spots to clear: ${strategy.roster_capacity.additional_spots_to_resolve}. Review who you might need to drop.`));
-        const missing = (strategy.unavailable_dimensions || []).filter(Boolean).map(name => ({
-          competitive_window: 'when this team can compete',
-          asset_longevity: 'how long these assets may retain value',
-          liquidity: 'how easy these assets may be to trade',
-          cut_cost: 'who this team might need to drop',
-        })[name] || customerText(name.replaceAll('_', ' ')));
+        const missing = Array.isArray(strategy.unavailable_dimensions) ? strategy.unavailable_dimensions.map(evidenceLabel).filter(Boolean) : [];
         if (missing.length) detail.append(node('small', 'What we couldn’t assess: ' + missing.join(', ') + '.'));
         out.append(detail);
       }
@@ -1953,7 +1948,12 @@
         for (const c of opportunity.stable_opportunity_reasons) out.append(node('p', `${c.side} · ${c.horizon.replaceAll('_', ' ')}: ${displayPoints(catalystDelta(c, decision))}`));
       }
     } else if (e.why_now) out.append(node('h4', 'Recorded trade context · not a timing signal'), node('p', e.why_now));
-    if (e.major_limitations?.length) out.append(node('h4', 'Evidence limitations'), node('p', e.major_limitations.join(', ').replaceAll('_', ' ')));
+    const limits = Array.isArray(e.major_limitations) ? e.major_limitations.map(evidenceLabel).filter(Boolean) : [];
+    if (limits.length) {
+      const limitations = node('section', null, 'tw-assessment-limits');
+      limitations.append(node('h4', 'What affects this evaluation'), node('p', limits.join(' · ')));
+      out.append(limitations);
+    }
     if (context) {
       const detail = node('details'); detail.append(node('summary', 'Assessment source & strategy context'));
       const goals = {WIN_NOW: 'Win Now', REBUILD: 'Rebuild', RETOOL: 'Retool', BALANCED: 'Balanced'};
@@ -2293,6 +2293,19 @@
     return window.DTOSOfferComparison?.customerText?.(value) ?? String(value || '');
   }
 
+  function evidenceLabel(value) {
+    if (typeof value !== 'string') return '';
+    const label = value.trim().replaceAll('_', ' ');
+    return ({
+      'competitive window': 'when this team can compete',
+      'asset longevity': 'how long these assets may retain value',
+      liquidity: 'how easy these assets may be to trade',
+      'cut cost': 'who this team might need to drop',
+      'limited manager history': 'too few past results for this manager',
+      'low confidence pick range': 'the expected draft-slot range is uncertain',
+    })[label.toLowerCase()] || customerText(label);
+  }
+
   function recordedPresentation(row) {
     const supplied = row.proposal_presentation || row.proposal?.preview_presentation;
     if (!supplied || typeof supplied !== 'object') return null;
@@ -2468,7 +2481,7 @@
       appendLineupComparisons(sources, e, decision.lineup_comparisons, 'Your team', retained);
       appendLineupComparisons(sources, e, decision.partner_lineup_comparisons, 'Their team', retained);
       for (const [key, dim] of Object.entries(e.dimensions || {})) if (dim?.assessment) sources.append(node('p', (dim.label || key.replaceAll('_', ' ')) + ': ' + dim.assessment), node('small', key === 'counterparty_plausibility' && decision.lineup_rationale_verified?.partner === false ? decision.partner_summary : dim.explanation));
-      for (const risk of [...(e.major_risks || []), ...(e.major_limitations || [])]) sources.append(node('p', risk.replaceAll('_', ' ')));
+      for (const reason of [...(e.major_risks || []), ...(e.major_limitations || [])].map(evidenceLabel).filter(Boolean)) sources.append(node('p', reason));
     }
     if (decision.evidence_next_action) sources.append(node('p', decision.evidence_next_action));
     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));

@@ -190,6 +190,10 @@ class TradeP2BrowserTests(unittest.TestCase):
             self.assertEqual(old["decision_context"]["final_decision"]["headline"], "COUNTERPARTY LIMITED")
             self.assertEqual(previous.locator(".tw-offer-verdict").first.text_content(), "Difficult sell")
             self.assertIn(old["recommendation"], previous.locator(".tw-side-assessment").text_content())
+            limits = previous.locator(".tw-assessment-limits")
+            self.assertIn("how easy these assets may be to trade", limits.text_content())
+            self.assertIn("who this team might need to drop", limits.text_content())
+            self.assertNotRegex(limits.text_content(), r"(?i)\b(liquidity|cut cost|insufficient fois history)\b")
             self.assertIn("Current evaluation completed", page.locator("#trade-result").inner_text())
             self.f.data["market_data"] = saved
             page.get_by_role("button", name="Reevaluate Trade", exact=True).click()
