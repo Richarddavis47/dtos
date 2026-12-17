@@ -67,7 +67,7 @@ class TradeUXTests(unittest.TestCase):
                             page.locator('#trade-apply-adjust:disabled').wait_for(state='attached')
                             self.assertTrue(page.locator('#trade-find').is_disabled())
                             self.assertTrue(page.locator('#trade-apply-adjust').is_disabled())
-                            self.assertIn('proposal stays intact', page.locator('#trade-result').inner_text())
+                            self.assertIn('Your draft stays intact', page.locator('#trade-result').inner_text())
                             self.assertEqual(len(pending), 1)
                             body = {'results': [offer]}
                             if flow == 'shop':

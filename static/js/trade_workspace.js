@@ -2738,7 +2738,7 @@
     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
     paint();
-    message(path === 'balance' ? 'Checking how to bring both price totals closer…' : path === 'generate' ? 'Looking for trade offers…' : path === 'assist' ? 'Checking revised offers…' : 'Evaluating your proposal…');
+    message(path === 'balance' ? 'Checking how to bring both price totals closer…' : path === 'generate' ? 'Looking for trade offers… Your draft stays intact.' : path === 'assist' ? 'Checking revised offers… Your draft stays intact.' : 'Evaluating your proposal…');
     if (path === 'evaluate') el('trade-result').dataset.assessmentState = 'evaluating';
     try {
       let body;
