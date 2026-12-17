@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from src.core.trade_intelligence.models import TradeProposal
 
+from services.trade_calculator import balance_trade_market
 from services.trade_intelligence import assist_trade_request, evaluate_trade_request, generate_trade_workflow
 from src.core.intelligence.team_strength import prepare_for_data
 from src.core.projection_intelligence.service import ProjectionService
@@ -268,6 +269,23 @@ class TradePackageAdjustmentTests(unittest.TestCase):
         self.assertEqual(rows[0]['evaluation']['package_adjustment'], report['package_adjustment'])
         self.assertEqual(rows[0]['evaluation']['dimensions']['counterparty_plausibility'], report['dimensions']['counterparty_plausibility'])
 
+    def test_balance_prices_the_exact_pick_without_offering_the_harmful_revision(self):
+        original = self.revision_request(assets_sent=['nix', 'young'], required_incoming_asset='burrow')
+        with patch('services.trade_intelligence._trade_projection_service', return_value=self.projections):
+            balance = balance_trade_market(self.data, original)
+        self.assertEqual(balance['original_market']['difference'], 211)
+        self.assertLessEqual(balance['search_evidence']['evaluated'], 8)
+        def same_package(row):
+            proposal = row['proposal']
+            return set(proposal['assets_sent']) == {'nix', 'young', PICK} and set(proposal['assets_received']) == {'burrow', 'skattebo'}
+        miss, = [row for row in balance['near_misses'] if same_package(row)]
+        self.assertEqual(miss['balance_adjustment']['suggested']['difference'], 0)
+        self.assertTrue(miss['evaluation']['legal'])
+        self.assertFalse(miss['evaluation']['generated_trade_eligible'])
+        self.assertEqual(miss['evaluation']['decision_context']['package_fairness']['limiting_sides'], ['partner'])
+        self.assertFalse(any(same_package(row) for row in balance['results'] + balance['other_trade_ideas']))
+        self.assertAlmostEqual(miss['evaluation']['lineup_impact']['partner']['delta'], -20.05)
+
     def test_supported_later_lineup_gain_can_justify_a_selected_week_loss(self):
         self.players['burrow'] = ('Joe Burrow', 'QB', 776, 21, 5)
         self.publish()
@@ -427,6 +445,10 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                         gauge = '265 Market points' if rebuild else '0 Market points'
                         self.assertIn(gauge, result.locator('.tw-valuation-gauge').inner_text())
                         self.assertIn('COUNTERPARTY LIMITED', result.inner_text())
+                        if not rebuild:
+                            concern = result.get_by_text('Package advantage favors you. Their return falls short.', exact=True).first
+                            expect(concern).to_be_visible()
+                            self.assertTrue(concern.evaluate("el => Boolean(el.compareDocumentPosition(document.querySelector('#trade-result .tw-valuation-gauge')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                         if not rebuild and (directory := os.environ.get('DTOS_PACKAGE_ADJUSTMENT_EVIDENCE')):
                             folder = Path(directory)

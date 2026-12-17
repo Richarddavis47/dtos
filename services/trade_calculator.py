@@ -12,6 +12,7 @@ from time import perf_counter
 
 from services import trade_intelligence as trade
 from src.core.intelligence import trade_market_balance as market_balance
+from src.core.trade_intelligence.package_quality import package_blocks_recommendation
 
 CONSTRUCTION_BUDGET = 512
 EVALUATION_BUDGET = 8
@@ -224,6 +225,11 @@ def balance_trade_market(data, payload):
         qualities = evaluation.get('dimensions', {}).get('package_quality', {})
         poor = any(q.get('assessment') == 'POOR' for q in qualities.values() if isinstance(q, dict))
         capacity = any((q.get('roster_capacity') or {}).get('additional_spots_to_resolve') for q in qualities.values() if isinstance(q, dict))
+        partner_case = (evaluation.get('dimensions') or {}).get('counterparty_plausibility') or {}
+        limited = package_blocks_recommendation(evaluation)
+        severe = ('SEVERE_MARKET_LOSS' in evaluation.get('reason_codes', ())
+                  or 'NEUTRAL_SEVERE_MARKET_LOSS' in evaluation.get('reason_codes', ())
+                  or 'COUNTERPARTY_SEVERE_MARKET_LOSS' in (partner_case.get('reason_codes') or ()))
         row['balance_adjustment'] = {'change': change, 'original': base, 'suggested': market,
                                     'market_generation': original['market_generation'],
                                     'gap_reduction': float(Decimal(str(base['absolute_gap'])) - Decimal(str(gap))),
@@ -231,13 +237,21 @@ def balance_trade_market(data, payload):
                                     'meaning': 'Personal valuation adjustment, not an opponent price or guaranteed better trade.' if original.get('personal') else 'Market adjustment, not a guaranteed better trade or manager acceptance.',
                                     'valuation_context': result.get('valuation_context', 'Neutral DTOS Market'),
                                     'quality': 'POOR' if poor else 'ROSTER_CAPACITY_ISSUE' if capacity else 'ASSESSED_SEPARATELY'}
-        if poor or capacity or not evaluation.get('legal'):
+        blockers = [key for condition, key in ((not evaluation.get('legal'), 'INVALID_TRADE'),
+                    (capacity, 'ROSTER_CAPACITY'), (severe, 'SEVERE_MARKET_GAP'),
+                    (poor or limited, 'PACKAGE_QUALITY')) if condition]
+        if blockers:
             if len(result['near_misses']) < 3:
-                result['near_misses'].append({**row, 'blocker_type': 'PACKAGE_QUALITY' if poor else 'ROSTER_CAPACITY',
-                                             'conflict_explanation': 'Arithmetic improves, but package quality or roster capacity blocks promotion.'})
+                explanation = {
+                    'INVALID_TRADE': 'The asset prices move closer. There is an ownership or roster rule issue.',
+                    'ROSTER_CAPACITY': 'The asset prices move closer. One team still needs to make roster space.',
+                    'SEVERE_MARKET_GAP': 'The asset prices move closer. One side still gives up substantially more Market value.',
+                    'PACKAGE_QUALITY': 'The asset prices move closer. The package still leaves a material cost without a supported return.',
+                }[blockers[0]]
+                result['near_misses'].append({**row, 'blocker_type': blockers[0], 'conflict_explanation': explanation})
             continue
-        assessment = evaluation.get('dimensions', {}).get('counterparty_plausibility', {}).get('assessment')
-        caution = evaluation.get('recommendation') not in ('WORTH PURSUING', 'FAIR / OPTIONAL') or assessment not in ('STRONG', 'PLAUSIBLE')
+        caution = (evaluation.get('generated_trade_eligible') is not True
+                   or partner_case.get('assessment') not in ('STRONG', 'PLAUSIBLE'))
         row['balance_adjustment']['strategic_caution'] = caution
         # Source-owned display over completed arithmetic, not a new valuation or
         # a second rounding pass over individual Sleeper projections.

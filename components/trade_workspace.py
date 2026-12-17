@@ -61,7 +61,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
         heading += f'<p role="status" id="trade-window-closed">{escape(stale)} The Calculator remains available.</p>'
     elif closed := view.get('closed_trade_window'):
         heading += (f'<p role="status" id="trade-window-closed">{escape(closed)} '
-                    'You can analyze a package in the Calculator. This offer cannot be made in the current window.</p>')
+                    'You can still compare players and picks in the Calculator and plan for a future trading window.</p>')
     discovery = ('<button id="trade-find" class="tw-primary-action" type="button" disabled>Generate Trades</button>' if workflow == 'recommended' else '<button id="trade-find" class="tw-primary-action" type="button" disabled>Find offers</button>' if workflow in ('shop', 'trade-for') else '')
     partner_controls = f'<div class="tw-partner-controls"><label for="trade-partner">Trade partner</label><select id="trade-partner"><option value="">{partner_placeholder}</option></select>{partner_help}</div>'
     scoped_partner = view.get('recommendation_partner')

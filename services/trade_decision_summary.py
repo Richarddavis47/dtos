@@ -2,6 +2,40 @@
 from services.trade_lineup_evidence import number
 
 
+def package_fairness(result):
+    """Explain the existing package gate using the same sides as the evaluation."""
+    checks = result.get('package_adjustment') or {}
+    if not checks:
+        return None
+    own = checks.get('active') or {}
+    other = checks.get('partner') or {}
+    plausible = (result.get('dimensions') or {}).get('counterparty_plausibility') or {}
+    neutral = result.get('neutral_assessment') or result
+    limited = [side for side, check in (('active', own), ('partner', other))
+               if check.get('blocks_recommendation')]
+    if any(check.get('spots_to_resolve') for check in (own, other)):
+        status, summary = 'limited', 'Package fairness: the trade needs a roster-space decision.'
+    elif 'COUNTERPARTY_SEVERE_MARKET_LOSS' in (plausible.get('reason_codes') or ()):
+        status, summary = 'limited', 'Package advantage favors you. Their team receives less than half the Market value it gives up.'
+    elif 'SEVERE_MARKET_LOSS' in (neutral.get('reason_codes') or ()):
+        status, summary = 'limited', 'Package advantage favors them. You receive less than half the Market value you give up.'
+    elif limited == ['active', 'partner']:
+        status, summary = 'limited', 'Package fairness: the return falls short for both teams.'
+    elif limited == ['partner']:
+        status, summary = 'limited', 'Package advantage favors you. Their return falls short.'
+    elif limited:
+        status, summary = 'limited', 'Package advantage favors them. Your return falls short.'
+    elif any(check.get('assessment') == 'UNVERIFIED' for check in (own, other)):
+        status, summary = 'unverified', 'Package fairness: some individual prices are missing.'
+    elif any(check.get('assessment') == 'COMPENSATED' for check in (own, other)):
+        status, summary = 'compensated', 'Package fairness: there is a supported reason for the trade-off.'
+    else:
+        status, summary = 'comparable', 'Package structure: the top-player check found no major mismatch.'
+    return {'status': status, 'summary': summary, 'limiting_sides': limited,
+            'partner_incentive': plausible.get('explanation')
+            if plausible.get('assessment') in ('STRONG', 'PLAUSIBLE') else None}
+
+
 def decision_summary(result, admissions, *, lineup_view=None):
     dims = result.get('dimensions') or {}
     fit = dims.get('strategic_fit') or {}

@@ -44,6 +44,7 @@ class CalculatorBalanceFeedbackBrowserTests(unittest.TestCase):
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 1)
                 self.fixture.balancing(*pending[0])
                 page.get_by_role('button', name='Review trade', exact=True).wait_for()
+                self.assertEqual(status.inner_text(), page.locator('#trade-operation-announcement').text_content())
                 self.assertTrue(remove.is_enabled())
                 self.assertTrue(page.locator('#calculator-lock').is_enabled())
                 self.assertEqual(self.fixture.state(page)['currentProposal'], original)
@@ -77,6 +78,27 @@ class CalculatorBalanceFeedbackBrowserTests(unittest.TestCase):
                 text = page.locator('#calculator-balance-status').inner_text()
                 self.assertNotIn('Finding balancing options', text)
                 self.assertIn('timed out' if outcome == 'timeout' else 'No balancing' if outcome == 'empty' else 'unavailable' if outcome == 'error' else 'Could not connect', text)
+                if outcome == 'empty':
+                    self.assertEqual(text, page.locator('#trade-operation-announcement').text_content())
+                    self.assertEqual(page.locator('#trade-result').get_by_role('button').count(), 0)
+
+    def test_nonzero_counts_never_offer_an_action_for_missing_adjustments(self):
+        for response, expected in (({'state': 'ALREADY_BALANCED', 'results': []}, 'price totals are equal'),
+                                   ({'state': 'MARKET_EVIDENCE_UNAVAILABLE', 'results': []}, 'Complete prices'),
+                                   ({'state': 'PROTECTED_ASSET_CONFLICT', 'results': []}, 'asset protection')):
+            with self.subTest(state=response['state']), self.fixture.fixture.page(
+                workspace=self.fixture.data, api=lambda route, payload: route.fulfill(json={**response, 'count': 2})
+            ) as (page, _):
+                self.fixture.build(page)
+                original = self.fixture.state(page)['currentProposal']
+                page.locator('#trade-balance-offer').click()
+                page.wait_for_function('!document.querySelector("#trade-balance-offer").disabled')
+                status = page.locator('#calculator-balance-status').inner_text()
+                self.assertIn(expected, status)
+                self.assertEqual(status, page.locator('#trade-operation-announcement').text_content())
+                self.assertNotIn('ready', status)
+                self.assertEqual(page.locator('#trade-result').get_by_role('button').count(), 0)
+                self.assertEqual(self.fixture.state(page)['currentProposal'], original)
 
     def test_changed_intent_cancels_pending_balance_and_old_response_cannot_restore_it(self):
         for intent in ('partner', 'strategy', 'navigate', 'build_own'):
