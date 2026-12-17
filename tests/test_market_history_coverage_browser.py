@@ -1,4 +1,5 @@
 """Actual Market routes/theme at four sizes; disposable evidence, not live."""
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -84,7 +85,12 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
                                     for point in admitted['checkpoints']:
                                         row = preview.locator('tr[data-observation-id="'+point['observation_id']+'"]')
                                         self.assertEqual(row.count(),1)
-                                        self.assertIn(point['observed_at'],row.inner_text())
+                                        observed = row.locator('time')
+                                        self.assertTrue(observed.is_visible())
+                                        self.assertEqual(observed.get_attribute('datetime'), point['observed_at'])
+                                        instant = datetime.fromisoformat(point['observed_at'])
+                                        self.assertIn(f'{instant:%b} {instant.day}, {instant.year}', observed.inner_text())
+                                        self.assertIn(f'{instant:%H:%M} UTC', observed.inner_text())
                                         self.assertIn(f'{point["value"]:,.2f}',row.inner_text())
                                     region = preview.get_by_role('region',name='Retained Market observations')
                                     region.focus()
