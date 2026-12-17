@@ -322,10 +322,12 @@ class MarketTrendService:
             comparison_scope=("historical_to_current" if current_comparable and not reasons
                               else "history_only" if len(historical_values) >= 2 else "unavailable"),
             comparison_start_at=distinct_observations[0]["observed_at"] if values else None,
+            comparison_start_value=values[0] if magnitude is not None else None,
             comparison_units=((basis.get("comparison_semantics") or {}).get("value_scale")
                               if values else None),
             comparison_providers=tuple(basis["providers"]) if magnitude is not None else (),
             comparison_end_at=comparison_end,
+            comparison_end_value=values[-1] if magnitude is not None else None,
             current_qualification=current_qualification,
             provenance={
                 "source": "step_2_global_market_memory", "provider_calls": 0,

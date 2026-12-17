@@ -1,6 +1,15 @@
 /* Bounded presentation of two completed assessments. No HTTP or evaluation. */
 (() => {
   'use strict';
+  const verdictLabel = value => ({
+    'COUNTERPARTY LIMITED': 'Difficult sell',
+    'HARD INVALID': 'Offer needs changes',
+    'NOT EXECUTABLE': 'This trade can’t go through',
+    'MISSING REQUIRED EVIDENCE': 'More information needed',
+    'ANALYSIS GOAL REQUIRED': 'Choose a goal',
+    'STRATEGICALLY POOR': 'Poor fit for the goal',
+    'UNRESOLVED': 'Still unclear',
+  })[value] || value;
   function customerText(value) {
     return String(value || '').replaceAll('compatible prepared publication', 'league data for this week')
       .replaceAll('Canonical Market', 'Market value').replaceAll('canonical Market', 'Market value')
@@ -16,9 +25,31 @@
       .replaceAll('legal-replacement production improves', 'projected points from eligible backups improve')
       .replaceAll('legal-replacement production declines', 'projected points from eligible backups decline')
       .replaceAll('legal-replacement production', 'projected points from eligible backups')
-      .replaceAll('bilateral recommendation', 'recommendation for both teams');
+      .replace(/\bCOUNTERPARTY LIMITED\b/g, 'Difficult sell')
+      .replace(/\bSUPER_FLEX\b/g, 'Superflex')
+      .replace(/source-qualified optimal legal lineup/gi, 'Best projected lineup under league rules')
+      .replace(/optimal legal lineup/gi, 'best projected lineup')
+      .replace(/legal replacement production/gi, 'projected points from eligible backups')
+      .replace(/insufficient[ _]fois[ _]history/gi, 'We need more past results to assess this')
+      .replace(/cut cost is unresolved/gi, 'we don’t yet know who you might need to drop')
+      .replace(/no cut cost is assumed/gi, 'this comparison assumes nobody is dropped')
+      .replaceAll('bilateral recommendation', 'recommendation for both teams')
+      .replace(/no supported target-preserving balancing option within this bounded search/gi, 'We couldn’t find a better offer that keeps your target')
+      .replace(/negotiation option · partner benefit unconfirmed/gi, 'It’s unclear how this helps the other team')
+      .replace(/evaluated package blocker/gi, 'Why this offer falls short')
+      .replace(/long-term utility unavailable/gi, 'There’s too little information to compare future roster effects')
+      .replace(/the evidence does not establish an additional drawback/gi, 'No other concern was confirmed')
+      .replace(/\bcut cost\b/gi, 'who you might need to drop');
   }
   const number = value => typeof value === 'number' && Number.isFinite(value);
+  function recordedPriceLines(asset, mode, format) {
+    const prices = [];
+    if (mode === 'custom' && Object.hasOwn(asset, 'personal_value'))
+      prices.push(number(asset.personal_value) ? 'Custom ' + format(asset.personal_value) : 'Personal price missing');
+    if (Object.hasOwn(asset, 'market_value'))
+      prices.push(number(asset.market_value) ? 'Market ' + format(asset.market_value) : 'Market price missing');
+    return prices;
+  }
   const known = value => (typeof value === 'string' && value.length > 0) || number(value);
   const sameScope = (entry, scope) => entry?.schema === 1 && scope?.binding &&
     entry.scope?.binding === scope.binding && entry.scope.league === scope.league && entry.scope.roster === scope.roster;
@@ -281,8 +312,8 @@
       const capital = node('details'); capital.append(node('summary', 'Draft capital · picks before and after'), capitalView(entry.context?.draft_capital_record, node, environment().scope, true));
       acquisitionView(out, entry.summary.acquisition, node, market, entry.retained || entry.context?.restored);
       const s = entry.summary, depth = s.depth || {}, capacity = s.capacity || {};
-      out.append(node('h4', 'Offer ' + (index + 1) + ' · ' + s.verdict),
-        node('p', 'Counterparty: ' + s.partner), node('p', 'Assessment strategy: ' + (s.strategy || 'No selected goal')));
+      out.append(node('h4', 'Offer ' + (index + 1) + ' · ' + verdictLabel(s.verdict)),
+        node('p', 'With ' + s.partner), node('p', 'Goal: ' + (s.strategy || 'No selected goal')));
       if (entry.retained || entry.context?.restored) out.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
       if (entry.context?.exploration) out.append(node('p', 'Exploratory only · not a qualified recommendation', 'tw-drawback'));
       const decision = entry.context?.evaluation?.decision_context || {};
@@ -295,16 +326,27 @@
       else out.append(node('p', 'Shared lineup comparison withheld. Original results below remain separate recorded evidence.', 'tw-drawback'));
       const timing = entry.context?.evaluation?.decision_context?.lineup_timing?.sides?.active;
       if (timing?.reason) out.append(node('p', timing.reason, 'tw-timing-note'));
-      for (const [side, title] of [['sent', 'You send'], ['received', 'You receive']]) {
+      const prices = node('details', null, 'tw-asset-prices');
+      prices.append(node('summary', 'Individual asset prices'));
+      for (const [side, title, factSide] of [['sent', 'You send', 'send'], ['received', 'You receive', 'receive']]) {
         out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
+        const facts = entry.context?.proposal_presentation?.[factSide];
+        const details = node('ul');
         for (const item of entry.assets[side]) {
           const row = node('li', item.label); row.dataset.assetId = item.id; list.append(row);
+          const fact = Array.isArray(facts) ? facts.find(asset => asset?.asset_id === item.id) : null;
+          if (fact) {
+            const amounts = recordedPriceLines(fact, s.mode, market);
+            if (amounts.length) details.append(node('li', item.label + ' · ' + amounts.join(' · ')));
+          }
         }
         out.append(list);
+        if (details.childElementCount) prices.append(node('h5', title), details);
       }
       out.append(node('p', price(s.neutral, 'Neutral Market at evaluation')));
       if (s.mode === 'custom') out.append(node('p', price(s.personal, 'Your Custom values · ' + (s.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : s.method === 'personal-relative-priced-order-v1' ? 'Relative priced order' : 'method not retained'))),
         node('small', 'Personal value does not establish the counterparty’s willingness or change Neutral Market.'));
+      if (prices.childElementCount > 1) out.append(prices);
       out.append(node('h5', 'Depth and roster consequences'));
       for (const side of ['active', 'partner']) {
         out.append(node('p', (side === 'active' ? 'Your team: ' : 'Their team: ') + customerText(depth[side] || 'Reserve-depth evidence unavailable.')));
@@ -350,10 +392,10 @@
         const delta = selectedPeriod(after, window).delta - selectedPeriod(before, window).delta;
         section.append(node('p', 'Your lineup impact · ' + (delta === 0 ? 'unchanged' : signed(delta) + ' projected points') +
           ' · Week' + (comparison.weeks.length === 1 ? ' ' : 's ') + comparison.weeks.join(', ')));
-        section.append(node('p', 'Recorded verdict · ' + (a.verdict === b.verdict ? 'unchanged · ' + b.verdict : a.verdict + ' → ' + b.verdict)));
+        section.append(node('p', 'Recorded verdict · ' + (a.verdict === b.verdict ? 'unchanged · ' + verdictLabel(b.verdict) : verdictLabel(a.verdict) + ' → ' + verdictLabel(b.verdict))));
       } else {
         section.append(node('p', 'Direct lineup or verdict comparison needs matching, supported evaluations using the same goal.'));
-        section.append(node('p', 'Recorded verdicts · ' + a.verdict + ' / ' + b.verdict));
+        section.append(node('p', 'Recorded verdicts · ' + verdictLabel(a.verdict) + ' / ' + verdictLabel(b.verdict)));
       }
       const sameBasis = a.mode === b.mode && a.method === b.method &&
         before.context?.identity?.market && before.context.identity.market === after.context?.identity?.market &&
@@ -425,7 +467,7 @@
             .map(a => a.label).join(', ') || 'None in this offer.')));
         const custom = summary.mode === 'custom';
         card.append(node('p', price(custom ? summary.personal : summary.neutral, custom ? 'Custom DTOS' : 'Neutral Market')),
-          node('p', 'Offer verdict: ' + summary.verdict),
+          node('p', 'Offer verdict: ' + verdictLabel(summary.verdict)),
           node('p', summary.partner + ' · ' + customerText(summary.partnerVerdict || 'Counterparty benefit unverified.')));
         const original = node('details'); original.append(node('summary', 'Exact offer and original assessment'), offer(row, index, compatibility([row], environment()), true));
         card.append(original, button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
@@ -528,7 +570,7 @@
           ' · ' + method + (row.summary.stale || row.context?.restored || row.retained ? ' · NOT REVALIDATED' : '')));
       }
       const [a, b] = rows.map(row => row.summary);
-      add('Verdict', a.verdict, b.verdict, state.supported ? (a.verdict === b.verdict ? 'Unchanged' : 'Changed') : 'Withheld');
+      add('Verdict', verdictLabel(a.verdict), verdictLabel(b.verdict), state.supported ? (a.verdict === b.verdict ? 'Unchanged' : 'Changed') : 'Withheld');
       const comparisons = rows.map(row => row.summary.mode === 'custom' ? row.summary.personal : row.summary.neutral);
       const net = comparisons.map(value => value?.availability === 'full' && [value.sent, value.received].every(number) ?
         value.received - value.sent : null);
@@ -635,7 +677,7 @@
     refresh();
     return {add, refresh, open: openSelected, openRevision};
   }
-  const api = {recordedPeriod, tradeIdeaKey, addedPick, customerText, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+  const api = {recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.DTOSOfferComparison = api;
 })();

@@ -91,13 +91,14 @@ class LineupReviewBrowserTests(unittest.TestCase):
                 self.assertEqual(action.get_attribute("href"), "/teams/1#" + fragment)
                 copy = page.locator("#home-priority").inner_text()
                 if confirmed:
-                    self.assertIn("Check your Week 8 lineup", copy)
+                    self.assertIn("optional change", copy)
+                    self.assertIn("First affected game locks", copy)
                     self.assertNotIn("If Example R 1", copy)
                     action.click()
                     page.wait_for_url("**/teams/1#lineup-action")
                     page.locator('#team-lineup').wait_for(state='visible')
                     self.assertTrue(page.locator('#lineup-action .thq-lineup-deadline time').is_visible())
-                    self.assertIn('Higher-projected lineup available', page.locator('#lineup-action').inner_text())
+                    self.assertIn('optional change', page.locator('#lineup-action').inner_text())
                 else:
                     self.assertIn("Have a backup ready", copy)
                     self.assertIn("If Example R 1 can’t play", copy)
@@ -316,7 +317,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
                     self.assertEqual(page.url, "https://dtos.test/matchups?week=9")
                     self.assertEqual(
                         page.get_by_text(
-                            "Higher-projected lineup available", exact=True
+                            "optional change", exact=False
                         ).count(),
                         0,
                     )
@@ -364,7 +365,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
                 page.clock.fast_forward(16 * 60 * 1000)
                 self.assertEqual(panel.get_attribute("data-lineup-review"), "expired")
                 self.assertEqual(
-                    panel.get_by_text("Higher-projected lineup available").count(), 0
+                    panel.get_by_text("optional change").count(), 0
                 )
             finally:
                 browser.close()

@@ -79,12 +79,15 @@ def _retained(score):
 
 
 def _grade_status(score):
-    if not _retained(score):
-        return 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
     calculated = readable_time(score.generated_at)
-    if calculated == 'Time not recorded':
-        return 'Last calculated grade · Date not recorded'
-    return 'Last calculated ' + calculated.split(' · ', 1)[0]
+    date = calculated.split(' · ', 1)[0]
+    when = 'date not recorded' if calculated == 'Time not recorded' else date
+    if _retained(score):
+        return 'Saved grade · ' + when
+    status = 'Current grade' if not score.provisional else 'Current grade · Limited evidence'
+    if score.overall_score is None:
+        status = 'No overall grade yet'
+    return status + ' · ' + when
 
 
 def _grade_evidence_html(score):
@@ -292,7 +295,7 @@ def create_fois_router(
             "playoff_appearances": details.get("playoff_appearances"),
             "competitive_cycles": details.get("competitive_cycles", []),
         }, "superlatives": [], "limitations": [
-            "Superlatives are omitted unless canonical evidence is sufficient."
+            "We highlight strengths only when enough comparable records support them."
         ]}
 
     @router.get("/api/fois/leagues/{league_id}/franchises/{franchise_id}/history")
@@ -420,10 +423,10 @@ def create_fois_router(
             '.fois-leader .fois-rank span{overflow-wrap:anywhere}'
             '@media(min-width:761px){.fois-leader:not([data-fois-rank=unavailable]){'
             'grid-template-columns:96px minmax(0,1.2fr) max-content minmax(0,1fr)}}</style>'
-            '<nav class="ds-breadcrumbs" aria-label="FOIS sections">'
+            '<nav class="ds-breadcrumbs" aria-label="Manager grade sections">'
             '<a href="#gm-rankings">GM Rankings</a><a href="#executive-profiles">Executive Profiles</a>'
             '<a href="/history">Franchise and GM History</a></nav>'
-            '<section id="gm-rankings"><p class="eyebrow">CURRENT LEAGUE INTELLIGENCE</p><h2>GM Leaderboard</h2>'
+            '<section id="gm-rankings"><h2>Manager grades in this league</h2>'
             '<p class="muted">Manager Report Cards compare matching seasons, graded areas and samples. Ties share a rank. League standings are separate.</p>'
             f'{content}</section>'
         )
@@ -471,7 +474,7 @@ def create_fois_router(
             body = f'<a class="ds-action" href="/fois?{target}">Compare managers</a>'.encode() + body
         body = _availability_notice(service).encode() + body
         # Only league evidence is shared; account/session chrome is request-local.
-        return page("Front Office Intelligence System", body.decode("utf-8")) if page else HTMLResponse(body)
+        return page("Manager grades", body.decode("utf-8")) if page else HTMLResponse(body)
 
     @router.get("/fois/gms/{gm_id}", response_class=HTMLResponse)
     @diagnosed('fois_profile', activate=True, memory=True)
@@ -500,9 +503,9 @@ def create_fois_router(
                     rank = comparison.get("rank")
             categories = "".join(
                 f'<article class="card"><h3>{escape(category_label(item))}</h3>'
-                f'<p class="score">{item.normalized_score if item.normalized_score is not None else "Insufficient evidence"} {escape(item.letter_grade or "")}</p>'
+                f'<p class="score">{item.normalized_score if item.normalized_score is not None else "No grade yet"} {escape(item.letter_grade or "")}</p>'
                 f'<p>{escape(plain_reason(item.explanation))}</p>'
-                f'<p>{item.completeness:.0f}% coverage of this category’s evidence. {item.confidence:.0f}% confidence in its supported evidence.</p></article>'
+                f'<details><summary>How much information was used?</summary><p>{item.completeness:.0f}% of the records needed for this category. {item.confidence:.0f}% confidence in the records that could be used.</p></details></article>'
                 for item in score.category_scores
             )
             strengths_summary = escape(strengths_context(score))
@@ -533,13 +536,13 @@ def create_fois_router(
                 f'<li data-fois-history="true"><b>HISTORICAL SNAPSHOT</b> · {escape(row.generated_at[:10])} · '
                 f'{row.overall_score if row.overall_score is not None else "Not assessed"} {escape(row.overall_letter_grade or "")}</li>'
                 for row in reversed(history or ())
-            ) or "<li>No earlier meaningful FOIS snapshot is available in retained history.</li>"
+            ) or "<li>No earlier manager grades were saved.</li>"
             history_html = (
                 '<p class="notice" role="status">Earlier manager grades could not be verified. '
                 'Those grades have not been revalidated.</p>'
                 if history is None else
                 f'<details class="card" data-fois-history-count="{len(history)}">'
-                f'<summary>GM History · {len(history)} earlier {"snapshot" if len(history) == 1 else "snapshots"}</summary><ul>{historical_rows}</ul></details>'
+                f'<summary>Earlier manager grades · {len(history)}</summary><ul>{historical_rows}</ul></details>'
             )
             from src.core.gm_behavioral_intelligence.models import GM_BEHAVIOR_METHOD_VERSION
             roster_id = score.franchise_id.rsplit(":", 1)[-1]

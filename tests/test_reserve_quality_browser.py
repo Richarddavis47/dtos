@@ -156,7 +156,7 @@ class ReserveQualityBrowserTests(unittest.TestCase):
             self.assertIn('projected points from eligible backups fall', text.casefold())
             self.assertFalse(e['generated_trade_eligible'])
             self.assertEqual(e['dimensions']['counterparty_plausibility']['assessment'], 'LOW')
-            self.assertIn('COUNTERPARTY LIMITED', page.locator('#trade-result .dtos-explanation > p').first.inner_text())
+            self.assertIn('Difficult sell', page.locator('#trade-result .dtos-explanation > p').first.inner_text())
             self.assertNotIn('WORTH PURSUING', page.locator('#trade-result .dtos-explanation > p').first.inner_text())
             self.assertIn('WORTH PURSUING', page.locator('#trade-result .tw-side-assessment').inner_text())
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)

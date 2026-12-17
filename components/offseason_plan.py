@@ -182,18 +182,20 @@ def show_progress(model):
     if not row:
         body = "<p>Two compatible dated league updates are needed to compare offseason changes.</p>"
     else:
+        from src.ui.customer_experience import readable_time
         movement = row["movement"] or {}
-        body = f'<p>Measured {e(row["start"][:10])} to {e(row["end"][:10])}. The first date is the earliest comparable retained value update in this view.</p>'
+        period = f'{readable_time(row["start"])} to {readable_time(row["end"])}'
+        body = ''
         if row["comparable"]:
             body += (f'<p><strong>{n(row["start_value"])} → {n(row["end_value"])} Neutral Market</strong>'
-                     f' · {row["end_value"] - row["start_value"]:+,.2f}</p>')
+                     f' · {row["end_value"] - row["start_value"]:+,.2f}<br><small>{e(period)}</small></p>')
         else:
-            body += "<p class=\"offseason-risk\">Price or ownership coverage changed. The two portfolio totals cannot establish a gain or loss.</p>"
+            body += f'<p class="offseason-risk">Price or ownership coverage changed between {e(period)}. The two totals don’t show a reliable gain or loss.</p>'
         if None not in row["picks"]:
             body += f'<p>Exact picks held · {row["picks"][0]} → {row["picks"][1]}</p>'
         new = ", ".join(row["added"]) or "None identified"
         gone = ", ".join(row["gone"]) or "None identified"
-        more = f'<p>Added to the recorded roster · {e(new)}</p><p>Removed from the recorded roster · {e(gone)}</p>'
+        more = '<p>The first date is the earliest comparable saved update in this view.</p>' + f'<p>Added to the recorded roster · {e(new)}</p><p>Removed from the recorded roster · {e(gone)}</p>'
         if movement:
             more += f'<p>Comparable held players {movement["held_players"]:+,.2f} · held picks {movement["held_picks"]:+,.2f}</p>'
             more += "".join(f'<p>{e(group)} · {amount:+,.2f}</p>' for group, amount in movement["components"].items())

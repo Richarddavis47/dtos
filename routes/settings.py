@@ -29,7 +29,7 @@ def _transaction_source_status(data: dict[str, Any]) -> str:
     league = data.get('league') or {}
     league_id, season = league.get('league_id'), league.get('season')
     if not league_id or not season or not compatible(data, league_id, season):
-        return f'DTOS has not prepared transaction coverage for Week {week}.'
+        return f'Week {week} transactions haven’t been checked yet.'
     period = (admitted_metadata(data, league_id, season).get('periods') or {}).get(str(week), {})
     buckets = data.get('season_transactions')
     buckets = buckets if isinstance(buckets, dict) else {}
@@ -41,13 +41,14 @@ def _transaction_source_status(data: dict[str, Any]) -> str:
     if period.get('state') in {'unavailable', 'malformed'} or evidence in {'unavailable', 'malformed'}:
         return f'Sleeper did not return a usable transaction list for Week {week}.'
     if period.get('state') in {'observed', 'observed_empty'} and period['state'] != evidence:
-        return f'DTOS could not verify the prepared transaction list for Week {week}.'
+        return f'The saved transaction list for Week {week} could not be verified.'
     if evidence == 'observed_empty':
         return (f'Sleeper returned no transactions for Week {week}.' if period.get('state') == 'observed_empty'
-                else f'The retained Week {week} transaction list is empty. Its check date is not recorded.')
+                else f'The saved list for Week {week} is empty. Its check date was not recorded.')
     if evidence == 'observed':
-        return f'{len(rows)} transaction records are available for Week {week}.'
-    return f'DTOS has not prepared transaction coverage for Week {week}.'
+        count = len(rows)
+        return f'{count} {"transaction" if count == 1 else "transactions"} recorded for Week {week}.'
+    return f'Week {week} transactions haven’t been checked yet.'
 
 
 def _price_source_status(row: dict[str, Any]) -> str:
@@ -58,7 +59,7 @@ def _price_source_status(row: dict[str, Any]) -> str:
     count = row.get('records_retrieved')
     if row.get('status') == 'healthy' and type(count) is int and count >= 0:
         return f'{count} records matched the last successful check.'
-    return 'DTOS has not prepared coverage from this source yet.'
+    return 'DTOS has yet to verify any prices from this source.'
 
 
 def _setting_value(value):

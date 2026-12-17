@@ -559,6 +559,7 @@ def evaluate_trade_request(
         evaluation["repair_paths"] = ["MAKE THIS TRADE WORK", "ALTERNATIVE CONSTRUCTION", "ALTERNATIVE TARGET"]
     def summary(item: TradeAsset) -> dict[str, Any]:
         player_id = item.asset_id.removeprefix("player:") if item.kind == "player" else None
+        original = teams.get(item.original_roster_id) if item.kind == "pick" else None
         return {
             "asset_id": item.asset_id, "label": item.label, "kind": item.kind,
             "position": item.position, "positional_rank": item.positional_rank,
@@ -566,6 +567,7 @@ def evaluate_trade_request(
             **({'personal_value': (context.get('values') or {}).get(item.asset_id)} if context.get('mode') == 'custom' else {}),
             "year": item.season, "round": item.round,
             "original_franchise": item.original_roster_id, "current_owner": item.current_owner_id,
+            **({"original_franchise_name": (original or {}).get("team_name")} if item.kind == "pick" else {}),
             "exact_slot": item.exact_slot,
             **({'pick_tier_label': item.pick_tier_label, 'pick_price_label': item.pick_price_label}
                if item.pick_tier_label else {}),

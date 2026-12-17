@@ -541,10 +541,10 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                 data = require_data()
                 before = home_ideas.source_identity(data)
                 if not before:
-                    raise TradeInputError('canonical_evidence_changed', 'Canonical evidence is changing. Try again.')
+                    raise TradeInputError('canonical_evidence_changed', 'League information is updating. Try evaluating again shortly.')
                 result = evaluate_trade_request(data, payload)
                 if home_ideas.source_identity(require_data()) != before:
-                    raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during evaluation. Try again.')
+                    raise TradeInputError('canonical_evidence_changed', 'League information changed during the evaluation. Evaluate again to use the latest information.')
                 if isinstance(result.get('evaluation'), dict):
                     result['assessment_source_identity'] = before
                 return result

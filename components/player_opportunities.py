@@ -5,6 +5,7 @@ from components.front_office_planning import e, link, route
 from services.player_opportunities import ACTIONS
 from src.core.accounts import player_watch as watches
 from src.ui.player_actions import player_action
+from src.ui.market_movement import price_movement
 
 PATH = "/market/opportunities"
 PARAMS = (
@@ -112,7 +113,10 @@ def card(row, ctx, q, doc=None, *, brief=False):
     if ctx.get("personal_label"):
         value = ctx["custom"].get("player:" + pid)
         body += f"<p>Custom · {ctx['personal_label']} · {value if value is not None else 'No supported personal price'}</p>"
-    if shift and not shift["change"]:
+    movement = price_movement(row.get('market_comparison') or {}, 'player:' + pid)
+    if movement:
+        body += f'<p>{movement}</p>'
+    elif shift and not shift["change"]:
         body += f"<p>Price unchanged · {price:g} points<br><small>{date(shift['start'])} to {date(shift['end'])} · {e(row['source'])}</small></p>"
     elif shift:
         body += f"<p>{shift['prior']:g} → {price:g} · {shift['change']:+g} points<br><small>{date(shift['start'])} to {date(shift['end'])} · {e(row['source'])}</small></p>"
@@ -139,7 +143,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
         if row.get("unknown_update"):
             detail += " The provider did not date its update."
         if not shift:
-            detail += " No comparable earlier observation tied to this price."
+            detail += " No earlier saved price can be compared with this current quote."
         detail += "</p>"
     if p:
         detail += f"<p>Last recorded · Week {p['week']} · {p['last']:g} points. Season average {p['average']:g} over {p['count']} completed score records. A score alone cannot verify participation.</p>"
@@ -158,7 +162,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
     if not p.get("usage"):
         detail += "<p>No matching six-game workload comparison. A steady role is unconfirmed.</p>"
     if row.get("peer") is not None:
-        detail += f"<p>Median of {row['peers']} rostered {position} scoring medians over the same recent weeks · {row['peer']:g} points.</p>"
+        detail += f"<p>Typical recent score among {row['peers']} rostered {position} players over the same weeks: {row['peer']:g} points. DTOS takes each player’s median, then the median of those players.</p>"
     if row.get("age") is not None:
         detail += f"<p>Age {e(row['age'])} · {e(row.get('team') or 'NFL team unconfirmed')}. Age alone does not determine this action.</p>"
     if row.get("projection") is not None:

@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 
 from tools.validation.browser_runtime import launch_chromium
 from tests import test_contextual_back as contextual_back
+from tests import test_trade_package_adjustment as package_replay
 
 
 class TradePartnerHistoryBrowserTests(TestCase):
@@ -87,6 +88,121 @@ class TradePartnerHistoryBrowserTests(TestCase):
         if folder:
             page.screenshot(path=str(output / (stem + '-returned.png')), full_page=True)
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), page.viewport_size['width'])
+
+    def test_manual_evaluation_keeps_visible_recorded_asset_prices(self):
+        helper, fixture = self.fixture()
+        replay = package_replay.TradePackageAdjustmentTests()
+        replay.setUp()
+        self.addCleanup(replay.doCleanups)
+        fixture.editor.data.clear()
+        fixture.editor.data.update(replay.data)
+        fixture.capital.reader = replay.projections
+        self.enterContext(patch('services.trade_intelligence._trade_projection_service',
+                                return_value=replay.projections))
+        self.enterContext(patch('src.core.projection_intelligence.projection_service', replay.projections))
+        self.enterContext(patch('services.sleeper.sleeper_get', side_effect=AssertionError('Trade review must use prepared data')))
+
+        engine = self.enterContext(sync_playwright())
+        browser = launch_chromium(engine, headless=True)
+        self.addCleanup(browser.close)
+        folder = os.environ.get('DTOS_TRADE_RESTORATION_EVIDENCE')
+        for width, height in ((390, 844), (1280, 900)):
+            with self.subTest(width=width):
+                page, requests, _, _, errors = helper.page(browser, fixture, width, height)
+                try:
+                    helper.ready(page)
+                    partner = page.locator('#trade-partner')
+                    partner.select_option('2')
+                    self.assertEqual(partner.locator('option:checked').inner_text(), 'Crayon Eaters')
+                    page.select_option('#trade-strategy', 'WIN NOW')
+                    for side, ids in (('sent', ('nix', 'young', package_replay.PICK)),
+                                      ('received', ('burrow', 'skattebo'))):
+                        tab = page.locator(f'[data-side={side}]')
+                        if tab.is_visible():
+                            tab.click()
+                        for asset in ids:
+                            page.locator(f'#trade-{side}-board button[data-asset-id="{asset}"]').click()
+                    with page.expect_response(lambda response: response.url.endswith('/api/trades/evaluate')) as evaluated:
+                        page.locator('#trade-run').click()
+                    self.assertEqual(evaluated.value.status, 200)
+                    report = evaluated.value.json()['evaluation']
+                    self.assertEqual(report['values'], {'sent': 1166, 'received': 1166, 'ratio': 1})
+                    self.assertAlmostEqual(report['lineup_impact']['active']['delta'], 15.10)
+                    self.assertAlmostEqual(report['lineup_impact']['partner']['delta'], -20.05)
+
+                    result = page.locator('#trade-result')
+                    labels = result.locator('.tw-review-packages li')
+                    prices = result.get_by_text('Individual asset prices', exact=True)
+                    drawer = prices.locator('..')
+                    def price_rows():
+                        if not drawer.evaluate('element => element.open'):
+                            prices.focus()
+                            prices.press('Enter')
+                        items = drawer.locator('li')
+                        self.assertEqual(items.count(), 5)
+                        self.assertTrue(all(item.is_visible() for item in items.all()))
+                        return items.all_inner_texts()
+
+                    before = price_rows()
+                    for line, name, cost in zip(before, ('Bo Nix', 'Bryce Young', '2028', 'Joe Burrow', 'Cam Skattebo'),
+                                               (480, 475, 211, 776, 390), strict=True):
+                        self.assertIn(name, line)
+                        self.assertIn(f'Market {cost}', line)
+                    before_labels = labels.all_inner_texts()
+                    posts = [row for row in requests if row[0] == 'POST']
+                    self.assertEqual(posts, [('POST', '/api/trades/evaluate', 200)])
+                    if folder:
+                        prices.evaluate('element => element.scrollIntoView({block: "start"})')
+                        page.screenshot(path=Path(folder) / f'manual-{width}-evaluated.png')
+
+                    result.locator('.tw-partner-history').click()
+                    page.wait_for_url('**/history/team/**')
+                    helper.back(page, '/trades/create')
+                    result.locator('.tw-partner-history').wait_for()
+                    self.assertEqual([row for row in requests if row[0] == 'POST'], posts)
+                    if folder:
+                        result.locator('.tw-review-packages').evaluate('element => element.scrollIntoView({block: "start"})')
+                        page.screenshot(path=Path(folder) / f'manual-{width}-returned.png')
+                        (Path(folder) / f'manual-{width}-observations.json').write_text(json.dumps({
+                            'before_labels': before_labels, 'returned_labels': labels.all_inner_texts(),
+                            'before_prices': before, 'returned_disclosure_count': prices.count(), 'posts': posts,
+                        }, indent=2) + '\n')
+                    self.assertEqual(labels.all_inner_texts(), before_labels)
+                    self.assertEqual(prices.count(), 1, 'The recorded prices must be reachable after contextual Back')
+                    self.assertTrue(drawer.evaluate('element => element.open'), 'Keep the opened price disclosure on return')
+                    self.assertEqual(price_rows(), before)
+                    self.assertIn('Package adjustment', result.inner_text())
+                    if folder:
+                        prices.evaluate('element => element.scrollIntoView({block: "start"})')
+                        page.screenshot(path=Path(folder) / f'manual-{width}-returned-prices.png')
+                    if width == 390:
+                        # A later publication changes only the current player and price.
+                        # Reloading a saved evaluation must still show the original rows.
+                        current_name = fixture.editor.data['players']['nix']
+                        current_market = fixture.editor.data['market_data']
+                        quote = current_market['providers']['FantasyCalc']['nix']
+                        with patch.dict(current_name, full_name='Renamed Fixture QB'), \
+                             patch.dict(quote, value=600 * 12), \
+                             patch.dict(current_market, generation='another-market-publication'):
+                            page.reload()
+                            result.locator('.tw-partner-history').wait_for()
+                            self.assertEqual(price_rows(), before)
+                            self.assertEqual(labels.all_inner_texts(), before_labels)
+                            self.assertNotIn('Market 600', drawer.inner_text())
+                            self.assertNotIn('Renamed Fixture QB', drawer.inner_text())
+                        result.locator('.tw-partner-history').click()
+                        page.wait_for_url('**/history/team/**')
+                        page.go_back()
+                        result.locator('.tw-partner-history').wait_for()
+                        self.assertEqual(price_rows(), before)
+                        page.go_forward()
+                        page.wait_for_url('**/history/team/**')
+                        helper.back(page, '/trades/create')
+                        self.assertEqual(price_rows(), before)
+                        self.assertEqual([row for row in requests if row[0] == 'POST'], posts)
+                    self.assertFalse(errors, errors)
+                finally:
+                    page.close()
 
     def test_evaluation_round_trip_retains_custom_draft_and_filters_at_four_sizes(self):
         helper, f = self.fixture()
@@ -202,7 +318,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
                     self.assertEqual(positions, sorted(positions))
                     for item in recorded[side]:
                         if item['kind'] == 'pick':
-                            self.assertIn(f"{item['year']} round {item['round']}", text)
+                            self.assertIn(f"{item['year']} round {item['round']}", text.casefold())
                             self.assertNotIn(f"original franchise #{item['original_franchise']}", text)
                 self.assertIn('not revalidated', page.locator('#trade-result').inner_text().lower())
                 rows.append({'viewport':[width,height], 'preview':exact, 'draft':after['currentProposal'], 'fresh_package':package, 'retained_package':retained_package, 'recorded_presentation':recorded, 'post_requests':[r for r in requests if r[0]=='POST']})

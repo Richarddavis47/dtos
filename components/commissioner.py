@@ -121,7 +121,7 @@ def front_office_summary(view: dict[str, Any]) -> str:
                   if view.get("front_offices") and current.percentile is not None else "League rank is withheld until a supported comparison is ready.")
     lineup = f"{manager_points(points)} projected points" if points is not None else "Lineup comparison not ready"
     rank = f"{exact_rank(current.rank, current.league_size)} · {percentile_label(current.percentile)}" if current.percentile is not None else ""
-    calculation = ('<p>Independently optimized legal lineup; separate from your submitted Sleeper starters.</p><ul>'
+    calculation = ('<p>Best projected lineup under your league rules. Your submitted starters are shown in Sleeper.</p><ul>'
                    + ''.join(f'<li>{escape(item)}</li>' for item in (*reasons, *limitations)) + '</ul>')
     cards = [f'<article class="cd-card cd-metric"><span>Record</span><b>{escape(summary["record"])}</b><p>Current Sleeper record</p></article>']
     if summary["power_ranking"] is not None:
@@ -137,7 +137,7 @@ def front_office_summary(view: dict[str, Any]) -> str:
     window = str(summary["competitive_window"])
     window_label = "Outlook not established" if window == "Unavailable" else window
     return (f'<section class="cd-section"><div class="cd-section-head"><div><h2>Selected Franchise</h2><p>{escape(office.owner_name)} · {escape(office.team_name)}</p></div><a class="cd-chip" href="/teams/{office.roster_id}">Open My Team</a></div>'
-            f'<div class="cd-office"><article class="cd-card cd-office-main"><span class="cd-kicker">Optimal Projected Lineup</span><div class="cd-grade">{lineup}</div><p>{escape(context)}</p>'
+            f'<div class="cd-office"><article class="cd-card cd-office-main"><span class="cd-kicker">Best projected lineup</span><div class="cd-grade">{lineup}</div><p>{escape(context)}</p>'
             + (f'<p>{rank}</p>' if rank else '') + f'<p>{escape(comparison)} {escape(coverage)}</p>'
             + (f'<p class="muted">{escape(limitation)}</p>' if limitations or points is None else '')
             + source_details(calculation, summary="Lineup calculations and sources")

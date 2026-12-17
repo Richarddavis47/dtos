@@ -114,7 +114,7 @@ class CustomerTradeJourneyTests(unittest.TestCase):
                     count = len(requests)
                     before = harness.proposal(page)
                     text = first.inner_text()
-                    for phrase in ('WORTH PURSUING', 'You send:', 'You receive:', 'usable depth', 'Incoming Player', 'IR', 'provisional', 'Your team:', 'Their team:', '+2.25', '-1.50', 'Neutral Market', 'Best-supported fit found'):
+                    for phrase in ('WORTH PURSUING', 'You send:', 'You receive:', 'usable depth', 'Incoming Player', 'IR', 'needs confirmation', 'Your team:', 'Their team:', '+2.25', '-1.50', 'Neutral Market', 'Best-supported fit found'):
                         self.assertIn(phrase, text)
                     self.assertNotIn('Exact technical source context', text)
                     self.assertIn('Not a qualified recommendation for both teams.', text)
@@ -135,7 +135,7 @@ class CustomerTradeJourneyTests(unittest.TestCase):
                     self.assertFalse(fit.evaluate('(el) => el.open'))
                     self.assertFalse(fit.locator('.tw-team-summary').is_visible())
                     self.assertIn('IR', review.inner_text())
-                    self.assertIn('provisional', review.inner_text())
+                    self.assertIn('needs confirmation', review.inner_text())
                     self.assertIn('Incoming Player', review.inner_text())
                     fit.locator('summary').press('Enter')
                     team_text = fit.locator('.tw-team-summary').inner_text()

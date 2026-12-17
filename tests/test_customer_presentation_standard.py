@@ -1,6 +1,6 @@
 """Display-only shared contracts; source data and clocks remain unchanged."""
 import unittest
-from src.ui.customer_experience import plain_reason, readable_time, source_details
+from src.ui.customer_experience import counted, plain_reason, readable_time, source_details, trade_verdict
 from src.ui.design_system import DESIGN_SYSTEM_CSS, account_page_header, page_header, manager_navigation, recommendation_panel
 
 
@@ -31,6 +31,12 @@ class CustomerPresentationStandardTests(unittest.TestCase):
                          'Projections are not ready for this league, week and scoring.')
         self.assertEqual(plain_reason('No DEF projection for Week 10; zero is 0; -2.35'),
                          'No DEF projection for Week 10; zero is 0; -2.35')
+
+    def test_plain_decisions_and_counts_keep_their_meaning(self):
+        self.assertEqual(trade_verdict("COUNTERPARTY LIMITED"), "Difficult sell")
+        self.assertEqual(plain_reason("SUPER_FLEX"), "Superflex")
+        self.assertEqual(counted(1, "priced asset"), "1 priced asset")
+        self.assertEqual(counted(0, "priced asset"), "0 priced assets")
 
     def test_account_and_primary_navigation_keep_existing_boundaries(self):
         self.assertIn('Your account', account_page_header('Sign in', purpose='Return to your team.'))

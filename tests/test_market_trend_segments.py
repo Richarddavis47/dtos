@@ -42,6 +42,23 @@ def _sanitized_rows():
 
 
 class MarketTrendSegmentTests(TestCase):
+    def test_same_end_price_can_have_two_dated_changes(self):
+        from src.ui.market_movement import price_movement
+
+        service = MarketTrendService(None)
+        _, saved = _sanitized_rows()
+        endpoint = {**saved[-1], 'value': 858, 'observed_at': '2026-12-16T18:00:00Z'}
+        for baseline, when, delta in ((942, OCTOBER, -84), (941, DECEMBER, -83)):
+            with self.subTest(baseline=baseline):
+                starting = {**saved[0], 'value': baseline, 'observed_at': when}
+                result = service.trend_for_asset(ALLEN, 858, evidence={'observations': [starting, endpoint]}, compact=True)
+                self.assertEqual(result['magnitude'], delta)
+                self.assertEqual((result['comparison_start_value'], result['comparison_end_value']), (baseline, 858))
+                shown = price_movement(result, ALLEN)
+                for token in (f'{baseline:.2f}', '858.00', f'{delta:+.2f}', 'Dec 16, 2026'):
+                    self.assertIn(token, shown)
+                self.assertEqual(price_movement(result, 'player:unrelated'), '')
+
     def test_allen_latest_segment_and_current_endpoint(self):
         service = MarketTrendService(None)
         older, recent = _sanitized_rows()
@@ -77,7 +94,8 @@ class MarketTrendSegmentTests(TestCase):
         self.assertIn('latest saved prices', no_latest['current_qualification'])
         compact = service.trend_for_asset(ALLEN, 881, evidence={'observations': rows}, compact=True)
         self.assertEqual(tuple(compact), COMPACT_TREND_FIELDS)
-        self.assertEqual(len(compact), 16)
+        self.assertEqual(len(compact), 18)
+        self.assertEqual((compact['comparison_start_value'], compact['comparison_end_value']), (942, 881))
         self.assertEqual(compact['magnitude'], -61)
 
     def test_temporal_and_identity_boundaries_do_not_manufacture_a_segment(self):
@@ -182,7 +200,9 @@ class MarketTrendSegmentTests(TestCase):
                                 self.assertIn('881 Market points', card.inner_text())
                                 summary = card.locator('p').nth(1).inner_text()
                                 self.assertIn('-61.00 Market points', summary)
-                                self.assertIn('2 of 4 retained checkpoints', summary)
+                                self.assertIn('2 of 4 saved prices', summary)
+                                self.assertIn('942.00', summary)
+                                self.assertIn('881.00', summary)
                                 self.assertIn('Oct 20, 2026', summary)
                                 self.assertIn('Dec 9, 2026', summary)
                                 if destination:

@@ -2,6 +2,8 @@
 
 from html import escape
 from src.core.intelligence.lineup_review import timestamp
+from src.ui.customer_experience import counted
+from src.ui.intelligence_presentation import lineup_slot_label
 
 
 def local_check_time(value):
@@ -12,7 +14,30 @@ def local_check_time(value):
             f'{instant.strftime("%a %b %d, %H:%M UTC")}</time>')
 
 
-def _primary_panel(review, *, show_kickoff=False):
+def lineup_changes(review):
+    """Summarize submitted players entering and leaving the verified lineup."""
+    changes = review.get('changes') or ()
+    incoming, outgoing = {}, {}
+    for change in changes:
+        start, sit = change.get('in') or {}, change.get('out') or {}
+        if not start.get('player_id') or (sit.get('name') != 'Empty slot' and not sit.get('player_id')):
+            return None
+        incoming[start['player_id']] = start['name']
+        if sit.get('player_id'):
+            outgoing[sit['player_id']] = sit['name']
+    return ([name for pid, name in incoming.items() if pid not in outgoing],
+            [name for pid, name in outgoing.items() if pid not in incoming])
+
+
+def lineup_change_text(review):
+    pairs = lineup_changes(review)
+    if not pairs or not pairs[0]:
+        return ''
+    starts, sits = pairs
+    return 'Start ' + ', '.join(starts) + '.' + (' Move ' + ', '.join(sits) + ' to the bench.' if sits else '')
+
+
+def _primary_panel(review):
     if not review or review.get("state") == "no_improvement":
         return ""
     active = bool(review.get("actionable"))
@@ -21,9 +46,16 @@ def _primary_panel(review, *, show_kickoff=False):
         "absence_context": f"Week {review['week']} submitted lineup context",
     }.get(review["state"], "Higher-projected lineup available" if active else "Lineup comparison")
     gain = review.get("gain")
+    substitutions = lineup_changes(review) if active and review['state'] == 'actionable' else None
+    optional = substitutions and substitutions[0] and not review.get('empty_slots')
+    if optional and gain is not None and gain > 0:
+        heading = f'{counted(len(substitutions[0]), "optional change")} could add {gain:.2f} projected points'
+    elif substitutions and review.get('empty_slots'):
+        heading = ('Fill an empty starting slot' if review['empty_slots'] == 1
+                   else 'Fill your empty starting slots')
     points = (
         f"<p><b>+{gain:.2f} projected points</b> among supported players · Week {review['week']}.</p>"
-        if gain is not None and gain > 0
+        if gain is not None and gain > 0 and not optional
         else ""
     )
     if (
@@ -33,7 +65,7 @@ def _primary_panel(review, *, show_kickoff=False):
     ):
         points += (
             f"<p>Compared with {review['baseline']:.2f} projected points from the named starters; "
-            f"{review['empty_slots']} submitted slot(s) are empty. This is a subtotal, not a complete lineup projection.</p>"
+            f"{counted(review['empty_slots'], 'empty starting slot')}. The points shown are for the named starters only.</p>"
         )
     changes = ""
     if active:
@@ -43,24 +75,32 @@ def _primary_panel(review, *, show_kickoff=False):
                 f" ({escape(player['position'])})" if player.get("position") else ""
             )
 
-        changes = (
+        steps = (
             "<ul>"
             + "".join(
-                f"<li>{escape(change['slot'])}: {name(change['in'])} instead of {name(change['out'])}.</li>"
+                f"<li>{escape(lineup_slot_label(change['slot']))}: {name(change['in'])} instead of {name(change['out'])}.</li>"
                 for change in review["changes"]
             )
             + "</ul>"
         )
-        instruction = ("Make this change in Sleeper." if review["state"] == "absence_action"
-                       else "Apply these changes together in Sleeper.")
-        changes += f"<p>{instruction} DTOS has not changed your lineup.</p>"
-        if (show_kickoff or review['state'] == 'absence_action') and timestamp(review.get('kickoff_deadline')):
+        instruction = ("Make this change in Sleeper." if len(review['changes']) == 1
+                       else "Make these linked moves together in Sleeper.")
+        if optional:
+            changes += f"<p>{escape(lineup_change_text(review))}</p>"
+        if timestamp(review.get('kickoff_deadline')):
             changes += (f'<p class="thq-lineup-deadline">First affected game locks '
                         f'{local_check_time(review["kickoff_deadline"])}.</p>')
+        if not optional:
+            changes += f"{steps}<p>{instruction}</p>"
         checked = local_check_time(review["observed_at"])
-        changes += f"<p>Roster checked {checked} · roster and projection checks within 15 minutes.</p>"
+        totals = ''
+        if review.get('baseline') is not None and review.get('suggested_projection') is not None and not review.get('empty_slots'):
+            totals = (f"<p>Submitted starters: {review['baseline']:.2f} projected points. "
+                      f"Suggested starters: {review['suggested_projection']:.2f} projected points.</p>")
+        change_details = f'<h4>Exact slot changes</h4>{steps}<p>{instruction}</p>' if optional else ''
+        summary = 'Slot changes and check times' if optional else 'Projection checks and dates'
         changes += (
-            f"<details><summary>Check times and limitations</summary><p>Roster retrieved {escape(review['observed_at'])}; projections prepared "
+            f"<details><summary>{summary}</summary>{change_details}{totals}<p>Roster checked {checked}. Roster retrieved {escape(review['observed_at'])}; projections prepared "
             f"{escape(review['projection_observed_at'])}. These are retrieval/preparation times, not a guaranteed provider update time. "
             "Only supported player projections are compared. This alert expires at the first affected kickoff or when either check becomes 15 minutes old.</p></details>"
         )
@@ -71,7 +111,9 @@ def _primary_panel(review, *, show_kickoff=False):
     )
     return (
         f'<section class="lineup-review" data-lineup-review="{review["state"]}"{deadline} aria-label="Lineup review">'
-        f"<h3>{heading}</h3>{points}<div data-review-current><p>{escape(review['reason'])}</p>{changes}</div>"
+        f"<h3>{heading}</h3>{points}<div data-review-current>"
+        + (f"<p>{escape(review['reason'])}</p>" if not optional else f"<p>Week {review['week']} · Make any changes in Sleeper.</p>")
+        + changes + '</div>'
         + ('<p data-review-expired role="status" aria-live="polite" hidden>This lineup check has expired. Reload to recheck game locks and evidence before changing your lineup.</p>' if active else '')
         + '<p><a class="button" href="https://sleeper.com/" rel="noopener noreferrer">Review in Sleeper</a></p></section>'
     )
@@ -123,6 +165,6 @@ def lineup_recheck_panel(recheck, fallback):
     )
 
 
-def review_panel(review, *, recheck=None, show_kickoff=False):
+def review_panel(review, *, recheck=None):
     review = review or {}
-    return _primary_panel(review.get("absence") or review, show_kickoff=show_kickoff) + lineup_recheck_panel(recheck, review.get("fallback"))
+    return _primary_panel(review.get("absence") or review) + lineup_recheck_panel(recheck, review.get("fallback"))

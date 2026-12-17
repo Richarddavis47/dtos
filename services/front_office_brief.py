@@ -14,6 +14,8 @@ from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.roster_diagnostics import prepared_diagnostics
 from src.core.intelligence.team_strength import compatible_profile
 from src.ui.intelligence_presentation import manager_points
+from src.ui.customer_experience import counted
+from src.ui.lineup_review import lineup_changes, lineup_change_text
 
 
 def first_action(team, week, review, byes, items, *, now=None, format_='manual'):
@@ -40,24 +42,28 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
                 reason = f'If {plan["starter"]} can’t play in Week {week}, review the backup plan. {move}'
         elif not conditional and plan.get('actionable'):
             title = f'Check your Week {week} lineup'
-            reason = ('A starting slot is empty and a legal replacement is available.'
+            reason = ('A starting slot is empty and an eligible player can fill it.'
                       if plan.get('empty_slots') else
-                      'A legal lineup change could add projected points before kickoff.')
+                      'An optional lineup change could add projected points before kickoff.')
             if changes := plan.get('changes'):
                 fills = [change for change in changes if change['out']['name'] == 'Empty slot']
                 change = (fills or changes)[0]
                 slot = 'Superflex' if change['slot'] in {'SUPER_FLEX', 'SUPERFLEX'} else change['slot']
-                if len(changes) > 1:
-                    reason = f"{change['in']['name']} would move to {slot} as part of a linked lineup change. Check the earliest kickoff."
-                elif fills:
+                swaps = lineup_changes(plan)
+                if fills:
                     reason = f"The {slot} starting slot is empty. {change['in']['name']} can fill it before kickoff."
+                elif swaps and swaps[0] and _number(plan.get('gain')) and plan['gain'] > 0:
+                    title = f'{counted(len(swaps[0]), "optional change")} could add {plan["gain"]:.2f} projected points'
+                    reason = lineup_change_text(plan)
+                elif len(changes) > 1:
+                    reason = f"Review the linked Week {week} lineup changes before the first affected game."
                 else:
                     reason = f"{change['in']['name']} in for {change['out']['name']} at {slot} could add projected points."
         else:
             continue
         lineup.append(((conditional, kickoff), dict(
             title=title, reason=reason, action='Review lineup', href=team_url + ('#lineup-recheck' if conditional else '#lineup-action'),
-            valid_until=min(kickoff, expiry).isoformat(), verified_at=now.isoformat(),
+            valid_until=min(kickoff, expiry).isoformat(), verified_at=now.isoformat(), kickoff_at=kickoff.isoformat(),
         )))
     if lineup:
         return min(lineup, key=lambda candidate: candidate[0])[1]
@@ -126,6 +132,7 @@ def prepared_first_action(data, roster_id, profile, reader, items):
     if absence and absence['actionable']:
         return dict(title=f'Cover a Week {week} lineup absence', reason=absence['reason'],
                     action='Review lineup', href=f'/matchups/{matchup}?week={week}',
+                    kickoff_at=absence.get('kickoff_deadline'),
                     valid_until=absence['valid_until'], verified_at=absence['verified_at'])
     priority = first_action(team, week, review, weeks, items, format_=format_)
     if not absence:

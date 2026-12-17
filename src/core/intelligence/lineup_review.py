@@ -151,7 +151,7 @@ def review_lineup(
         "gain": None,
         "changes": [],
         "actionable": False,
-        "reason": "A complete comparable submitted and optimal lineup is not prepared.",
+        "reason": "The submitted lineup and suggested lineup need matching projections before we can compare them.",
     }
     optimal = side.get("optimal") or {}
     target = optimal.get("projected_points")
@@ -162,6 +162,7 @@ def review_lineup(
     )
     result.update(
         baseline=baseline,
+        suggested_projection=target,
         baseline_kind="named_starter_subtotal"
         if side.get("empty_slots")
         else "submitted_projection",
@@ -399,7 +400,7 @@ def review_lineup(
             {
                 "slot": before["slot"],
                 "in": {**identities[0], "player_id": pid},
-                "out": identities[1]
+                "out": {**identities[1], "player_id": before["player_id"]}
                 if len(identities) > 1
                 else {"name": "Empty slot", "position": None},
             }

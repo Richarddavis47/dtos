@@ -23,6 +23,8 @@ COMPACT_TREND_FIELDS = (
     "comparison_scope",
     "comparison_start_at",
     "comparison_end_at",
+    "comparison_start_value",
+    "comparison_end_value",
     "current_qualification",
     "comparison_units",
 )
@@ -100,7 +102,9 @@ class MarketTrend:
     comparison_reasons: tuple[str, ...] = ()
     comparison_scope: str = "unavailable"
     comparison_start_at: str | None = None
+    comparison_start_value: float | None = None
     comparison_end_at: str | None = None
+    comparison_end_value: float | None = None
     current_qualification: str | None = None
     comparison_units: str | None = None
     comparison_providers: tuple[str, ...] = ()

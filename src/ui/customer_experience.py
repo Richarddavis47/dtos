@@ -41,7 +41,8 @@ def plain_reason(value: object) -> str:
         ('No supporting factor crossed the unified evidence boundary.',
          'No single finding provides enough support for a move.'),
         ('No measured counterargument crossed the unified evidence boundary.',
-         'The evidence does not establish an additional drawback.'),
+         'No additional risk was identified.'),
+        ('The evidence does not establish an additional drawback.', 'No additional risk was identified.'),
         ('Supported dimensions are published separately; no ambiguous overall grade is manufactured.',
          'DTOS shows individual strengths separately; an overall grade is not calculated for this evidence.'),
         ('Compatible league/week/scoring projection publication unavailable.',
@@ -50,6 +51,13 @@ def plain_reason(value: object) -> str:
         ('compatible projection publication', 'projections for this league and week'),
         ('Canonical Market', 'Market value'),
         ('canonical Market', 'Market value'),
+        ('Insufficient FOIS history', 'More past results are needed to assess this.'),
+        ('insufficient_fois_history', 'More past results are needed to assess this.'),
+        ('Source-qualified', 'From matching records'),
+        ('Optimal legal lineup', 'Best projected lineup'),
+        ('optimal legal lineup', 'best projected lineup'),
+        ('legal replacement production', 'projected points from eligible backups'),
+        ('SUPER_FLEX', 'Superflex'),
         ('Optimal legal-lineup production falls', 'Projected points from the best lineup fall'),
         ('Optimal legal-lineup production improves', 'Projected points from the best lineup rise'),
         ('excluded from usable cover', 'excluded from backup options'),
@@ -67,6 +75,19 @@ def plain_reason(value: object) -> str:
     ):
         text = text.replace(before, after)
     return text
+
+
+def trade_verdict(value: str) -> str:
+    """Keep developer verdict codes out of server-rendered customer views."""
+    return {
+        'COUNTERPARTY LIMITED': 'Difficult sell',
+        'HARD INVALID': 'Offer needs changes',
+        'NOT EXECUTABLE': 'This trade can’t go through',
+        'MISSING REQUIRED EVIDENCE': 'More information needed',
+        'ANALYSIS GOAL REQUIRED': 'Choose a goal',
+        'STRATEGICALLY POOR': 'Poor fit for the goal',
+        'UNRESOLVED': 'Still unclear',
+    }.get(value, value)
 
 
 def counted(number: int, singular: str) -> str:

@@ -195,6 +195,7 @@ def card(data, score, comparisons, current, retained, *, own_team=False):
     )
     body = (
         f'<section class="card manager-report" aria-label="Manager Report Card"><h3>Manager Report Card</h3>'
+        "<p>Grades summarize recorded decisions, roster management and season results during this manager’s time with the franchise.</p>"
         f"<p>{span} · {counted(score.seasons_evaluated, 'completed season')}. "
         f"Last calculated · {escape(readable_time(score.generated_at))}.</p>"
         f"<p>{highlights(score, retained)}</p>"
@@ -231,7 +232,7 @@ def card(data, score, comparisons, current, retained, *, own_team=False):
     else:
         body += "<p>Current direction needs matching franchise and season results.</p>"
     if retained:
-        body += "<p>RETAINED / NOT REVALIDATED · Earlier grades only.</p>"
+        body += "<p>These are earlier grades. They haven’t been checked against the latest league information.</p>"
     categories = {category_key(c): c for c in score.category_scores}
     for key, title in SECTIONS.items():
         c = categories.get(key)

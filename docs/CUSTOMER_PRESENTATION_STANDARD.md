@@ -1,4 +1,4 @@
-# Customer presentation standard — build 2252 candidate
+# Customer presentation standard
 
 Verified starting production: v1.22.36/build2251, commit e7ecd1b72944e36481668554d05dc4e321e7b3de, tree1502404775deac8eb657d62b855bbac62aed374c. Route/state inventories were recorded before source edits under /workspace/2252-customer-experience; the consolidated evidence package retains them. This document is a presentation contract, not a new analytical policy.
 
@@ -10,7 +10,7 @@ Verified starting production: v1.22.36/build2251, commit e7ecd1b72944e3648166855
 
 ## Vocabulary and evidence
 
-Use Market value, personal value, official standings, projected lineup comparison and manager grade as distinct terms. Normal copy says both teams instead of bilateral; different eligible backups instead of disjoint reserve cover; league/week/scoring explanation instead of compatible canonical prepared publication. Do not blindly replace strings across HTML, source/API contracts or verdicts. Preserve RETAINED / NOT REVALIDATED exactly. Sleeper alone supplies fantasy projections/results. Unknown/zero/negative and source precision are unchanged.
+Use Market value, personal value, official standings, projected lineup comparison and manager grade as distinct terms. Normal copy says both teams instead of bilateral; different eligible backups instead of disjoint reserve cover; league/week/scoring explanation instead of compatible canonical prepared publication. Do not blindly replace strings across HTML, source/API contracts or verdicts. Keep the original qualification and evidence for retained evaluations. Lead with “Saved evaluation from [date]” and show what changed and whether a current check is available. Sleeper alone supplies fantasy projections/results. Unknown/zero/negative and source precision are unchanged.
 
 A display limitation, an unimplemented model, genuine missing data and preparation pending are different states. Render supported independent facts and only name missing slots/reasons supplied by diagnostics. Show actual dates for sparse observations. Human time labels use an explicit known zone; an absent timezone remains unknown. Exact original timestamps remain in source detail. No unsupported freshness inference.
 
@@ -36,7 +36,12 @@ Simple on the surface. Detailed when requested. Zero intelligence loss.
 - An untouched search or calculator needs instructions. Explain missing evidence only for selected items. After completion, show the result until the user changes the draft.
 - Use the current league membership for navigation and retain historical identity for past events. A manager name alone cannot establish a franchise name. Group transaction components only by verified transaction ID.
 - Count repeated slots and show their original order on request. Use familiar football labels and confirmed Sleeper meanings. Keep numbers, signs and units together. Spell out what a coverage score measures.
-- Compare the same facts before and after a copy change. Exercise customer HTML through the router, inspect rendered pixels, and check focus, expansion and return navigation. Include a short 320px screen, 390px, a larger phone and desktop. Keep internal keys in APIs, logs and test fixtures.
+- Compare the same facts before and after a copy change. Exercise customer HTML through the router, inspect rendered pixels, and check focus, expansion and return navigation. Include a short 320px screen, 390px, a larger phone and desktop. Keep internal keys in APIs, logs and test fixtures. Map decisions and positions to recognizable customer labels at the presentation boundary. Apply the same wording to dynamically generated results and expandable explanations. Use singular and plural that match the actual count.
+
+- An evaluated trade has recorded asset identities and prices, including exact picks, zeroes and missing prices. Keep those original facts together when a customer returns from a related screen, reloads, or opens a saved comparison. Test the displayed names and expanded price disclosure. Test that returning issues no new search or evaluation.
+- Show the start and end record for a price or franchise change. Identify a saved comparison that stops before the current quote. Preserve precision internally, and keep displayed values and the change understandable together.
+- For lineup moves, count changes in the players who start. Show actual entries and exits first. Keep every required slot change and the earliest deadline available. Establish the league’s format before directing anyone to change a manual lineup.
+- Include sign-in, first use, delayed refresh, empty, incomplete, closed-window, historical and failed interactions in product review. Exercise selected accounts and leagues independently. Keep common wording assertions on rendered screens, with checks for the associated evidence and actions.
 
 ### Historical reports
 

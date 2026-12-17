@@ -151,7 +151,7 @@ def generate_front_office_summary(
                 "Current Strengths": " ".join(team_card.starting_lineup.reasons),
                 "Current Weaknesses": " ".join(team_card.depth.reasons),
                 "Short-Term Outlook": "Optimal projected lineup: " + team_card.starting_lineup.grade + ". " + " ".join(team_card.starting_lineup.reasons),
-                "Long-Term Outlook": "Long-term utility unavailable. Future capital and longevity context remain distinct evidence, not a fabricated dynasty scalar.",
+                "Long-Term Outlook": "There isn’t enough information to forecast long-term value. You can still review draft picks and player career stages.",
             }
         return {
             "Overall Assessment": f"League-relative Overall Grade is {team_card.overall.grade} ({team_card.overall.score}/100), ranked #{team_card.overall.rank} of {team_card.overall.league_size}. Current Window: {team_card.current_window.value}. {age_note}",

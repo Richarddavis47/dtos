@@ -178,7 +178,7 @@ class ScopedSourceHealthTests(unittest.TestCase):
             self.assertIn('The latest refresh failed. Last checked evidence remains available.', page)
             self.assertNotIn('Private diagnostics', page)
             self.data['season_transactions']['9'] = [{'transaction_id':'fixture conflict'}]
-            self.assertIn('could not verify the prepared transaction list', client.get('/settings').text)
+            self.assertIn('The saved transaction list for Week 9 could not be verified', client.get('/settings').text)
             self.data['season_transactions']['9'] = []
             self.data['transaction_acquisition'] = record_period(
                 self.data['transaction_acquisition'], 9, [], observed_at=native.STAMP, state='failed', retained=True)
@@ -187,7 +187,7 @@ class ScopedSourceHealthTests(unittest.TestCase):
             self.data['season_transactions'] = {}
             self.data['market_data'] = {}
             page = client.get('/settings').text
-            self.assertIn('DTOS has not prepared transaction coverage for Week 9.', page)
+            self.assertIn('Week 9 transactions haven’t been checked yet.', page)
             self.assertNotIn('Sleeper returned no transactions', page)
             self.data['transaction_acquisition'] = current_period_metadata(self.data, 9, None, native.STAMP)
             self.assertIn('Sleeper did not return a usable transaction list', client.get('/settings').text)

@@ -85,8 +85,10 @@ def _trend_boundary_notice(trend: dict[str, Any]) -> str:
 
 def _trend_observation_summary(trend: dict[str, Any]) -> str:
     """Only comparable evidence gets numerical movement presentation."""
+    from src.ui.market_movement import price_comparison_period
+
     count = trend.get('checkpoint_count', 0)
-    checkpoint_word = 'checkpoint' if count == 1 else 'checkpoints'
+    checkpoint_word = 'saved price' if count == 1 else 'saved prices'
     if (not trend.get('comparison_reasons') and trend.get('magnitude') is None
             and trend.get('direction') in ('rising', 'falling', 'stable', 'volatile')
             and trend.get('observed_low') is not None and trend.get('observed_high') is not None):
@@ -100,7 +102,7 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
         record_word = 'record' if excluded == 1 else 'records'
         qualification = (f' {excluded} retained {record_word} could not be used as eligible dated prices in this comparison.'
                          if isinstance(excluded, int) and excluded > 0 else '')
-        timing = (' These checkpoints share one observation time.'
+        timing = (' These prices were recorded at the same time.'
                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
         reasons = set(trend.get('comparison_reasons') or ())
         if reasons & {'TIME_ORDER_UNAVAILABLE', 'CONFLICTING_SOURCE_GENERATION'}:
@@ -124,11 +126,11 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
     providers = ', '.join(trend.get('comparison_providers') or ())
     source = f'Comparison source: {escape(providers)}. ' if providers else ''
     comparison_count = (trend.get('provenance') or {}).get('comparison_checkpoint_count', count)
-    sample = (f'{comparison_count} of {count} retained {checkpoint_word}' if comparison_count != count
-              else f'{count} retained {checkpoint_word}')
-    return (f'{scope} · {movement} · {sample}. '
-            f'{escape(readable_time(trend.get("comparison_start_at")))} → '
-            f'{escape(readable_time(trend.get("comparison_end_at")))}. '
+    sample = (f'{comparison_count} of {count} {checkpoint_word}' if comparison_count != count
+              else f'{count} {checkpoint_word}')
+    period = (price_comparison_period(trend) if trend.get('comparison_start_at') and trend.get('comparison_end_at')
+              else 'Comparison dates were not recorded')
+    return (f'{scope} · {movement} · {sample}. {period}. '
             f'{source}{escape(str(trend.get("current_qualification") or ""))}')
 
 
@@ -833,7 +835,7 @@ def create_market_router(
                     <div><label for="market-availability">Availability</label><select id="market-availability" name="availability">
                     <option value="">All</option>{options((("rostered","Rostered"),("day_traders_free_agent","Free Agents"),("taxi","Taxi"),("retired","Retired"),("owned_pick","Picks")), availability)}</select></div>
                     <div><label for="market-sort">Sort</label><select id="market-sort" name="sort">
-                    {options(((item,item.title()) for item in ("market","intrinsic","contender","rebuilder","confidence","risk","liquidity")), sort)}</select></div>
+                    {options((("market", "Market value"), ("intrinsic", "DTOS value"), ("contender", "Win Now value"), ("rebuilder", "Rebuild value"), ("confidence", "Price confidence"), ("risk", "Risk"), ("liquidity", "Ease of trading")), sort)}</select></div>
                     <div><label for="market-direction">Direction</label><select id="market-direction" name="direction">
                     {options((("desc","Highest first"),("asc","Lowest first")), direction)}</select></div>
                   </div>

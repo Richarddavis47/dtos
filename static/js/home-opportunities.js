@@ -30,7 +30,7 @@
     clearTimeout(priorityExpiry);
     if (item && remaining !== null) priorityExpiry = setTimeout(
       () => showPriority(null, 'expired'), remaining);
-    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, item?.context, state, gap]);
+    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, item?.context, item?.kickoff_at, state, gap]);
     if (nextPriority === displayedPriority) return;
     displayedPriority = nextPriority;
     const heading = document.createElement('h3'), reason = document.createElement('p');
@@ -44,6 +44,13 @@
     link.dataset.dtosAction = 'primary';
     const focused = priority.contains(document.activeElement);
     priority.replaceChildren(heading, reason, link);
+    const deadline = new Date(item?.kickoff_at);
+    if (Number.isFinite(deadline.getTime())) {
+      const time = document.createElement('time');
+      time.dateTime = item.kickoff_at;
+      time.textContent = new Intl.DateTimeFormat(undefined, {weekday:'short', hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(deadline);
+      reason.append(' First affected game locks ', time, '.');
+    }
     if (item?.context) {
       const note = document.createElement('p');
       note.textContent = item.context;

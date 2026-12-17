@@ -34,7 +34,7 @@ class ConditionalSummaryBrowserTests(unittest.TestCase):
                     card = page.locator('.tw-offer').first
                     self.assertGreater(page.locator('.tw-offer').count(), 0)
                     text = card.inner_text()
-                    for phrase in ['Your team:', 'Their team:', 'Main cost or risk:', 'provisional']:
+                    for phrase in ['Your team:', 'Their team:', 'Main cost or risk:', 'needs confirmation']:
                         self.assertIn(phrase, text)
                     self.assertTrue(card.locator('h3').first.is_visible())
                     requests_before = list(records)
