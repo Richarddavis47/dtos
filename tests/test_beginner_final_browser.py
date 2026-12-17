@@ -66,7 +66,9 @@ class FinalResetBrowserTests(unittest.TestCase):
             ]
         }
         f.data["teams"][0]["picks_owned"].append(acquired)
-        f.data["market_data"]["providers"]["FantasyCalc"]["2-QB-0"]["value"] = 18000
+        # Keep the exchanged starters in a comparable tier. This journey
+        # checks a valid price revision, and the premium-QB veto has its own replay.
+        f.data["market_data"]["providers"]["FantasyCalc"]["2-QB-0"]["value"] = 6000
         app.include_router(
             create_trades_router(
                 ensure_fresh=AsyncMock(),
@@ -245,7 +247,12 @@ class FinalResetBrowserTests(unittest.TestCase):
                     page.wait_for_function(
                         'Object.entries(sessionStorage).some(([k,v])=>k.startsWith("dtos-trade-workspace:") && JSON.parse(v).currentAssessment)'
                     )
-                    page.locator("#trade-balance-offer").click()
+                    with page.expect_response(lambda response: response.url.endswith("/api/trades/balance")) as balanced:
+                        page.locator("#trade-balance-offer").click()
+                    balance = balanced.value.json()
+                    self.assertEqual(balance["state"], "BALANCING_OPTIONS")
+                    self.assertGreater(balance["count"], 0)
+                    self.assertGreater(balance["results"][0]["balance_adjustment"]["gap_reduction"], 0)
                     page.get_by_role(
                         "button", name="Review trade", exact=True
                     ).first.click()

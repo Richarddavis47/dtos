@@ -111,15 +111,31 @@ def plausibility(strategy, package, market_return, historical, adjustment):
     if (strategy.get('roster_capacity') or {}).get('additional_spots_to_resolve'):
         state = 'INSUFFICIENT EVIDENCE'
         reasons.append('COUNTERPARTY_CAPACITY_UNRESOLVED')
-    explanation = capital_fit['explanation'] if capital_fit else 'Supported counterparty effects; not a prediction of manager behavior.'
+    explanation = (capital_fit['explanation'] if capital_fit else
+                   'A clear reason for the other team to take the offer could not be established.')
     if adjustment.get('supported_counterparty_production') and state == 'PLAUSIBLE':
         explanation = adjustment['explanation']
+    elif 'COUNTERPARTY_SEVERE_MARKET_LOSS' in reasons:
+        explanation = 'Their return is worth less than half of what they give up at current Market prices.'
+    elif 'COUNTERPARTY_LINEUP_LOSS_WITHOUT_SUPPORTED_COMPENSATION' in reasons:
+        explanation = 'Their projected lineup loses points without a supported Market or draft-pick benefit to make up for it.'
+    elif 'COUNTERPARTY_MATERIAL_PRODUCTION_LOSS' in reasons:
+        explanation = 'They gain projected lineup points in some weeks, but the overall scoring loss is significant.'
+    elif 'POOR_COUNTERPARTY_PACKAGE' in reasons:
+        explanation = package['explanation']
+    elif 'COUNTERPARTY_PROJECTION_UNAVAILABLE' in reasons:
+        explanation = 'Comparable before-and-after lineup projections are missing for their team.'
     elif 'COUNTERPARTY_SUPPORTED_PRODUCTION_TRADEOFF' in reasons:
         explanation = 'Material legal-lineup production is gained at bounded Market cost; capital spent remains a cost and manager strategy is unconfirmed.'
     elif 'COUNTERPARTY_SUPPORTED_CAPITAL_TRADEOFF' in reasons:
         explanation = 'Meaningful priced future capital is gained at broadly balanced Market terms; current production and reserve costs remain disclosed, and manager strategy is unconfirmed.'
     elif 'COUNTERPARTY_SUPPORTED_DEPTH_GAIN' in reasons:
         explanation = 'Useful legal-replacement production improves without a current-production loss; Market and capacity costs remain separate. This is not an acceptance prediction.'
+    elif 'COUNTERPARTY_LINEUP_AND_MARKET_GAIN' in reasons:
+        explanation = 'Their projected lineup improves and the assets they receive are worth at least as much at current Market prices.'
+    elif 'SUPPORTED_COUNTERPARTY_BENEFIT' in reasons:
+        explanation = ('Their projected lineup improves.' if material_gain else
+                       'The assets they receive add up to more at current Market prices, without a projected lineup loss in the weeks checked.')
     from .confidence import manager_history_evidence
     return {'label': 'Counterparty Plausibility', 'assessment': state,
             'reason_codes': reasons, 'historical_context': historical,

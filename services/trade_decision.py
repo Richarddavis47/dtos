@@ -245,7 +245,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
             + ("Missing Market prices prevent a complete cost comparison. " if market_incomplete else '')
             + "The known weekly effect remains useful, but does not fill gaps in the wider assessment."
         )
-    from services.trade_decision_summary import decision_summary
+    from services.trade_decision_summary import decision_summary, package_fairness
     two_sided = decision_summary(result, admissions, lineup_view=_lineup_view)
     # Share the existing explanation vocabulary with cards and Evaluate. The
     # lazy import avoids module setup work; this reads an already final verdict.
@@ -256,6 +256,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
     return {
         **two_sided,
         **lead,
+        "package_fairness": package_fairness(result),
         **({'verdict_change': change} if change else {}),
         "verdict": final["headline"],
         "final_decision": final,

@@ -563,6 +563,7 @@ def evaluate_trade_request(
             "asset_id": item.asset_id, "label": item.label, "kind": item.kind,
             "position": item.position, "positional_rank": item.positional_rank,
             "market_value": item.trade_value, "market_fact": item.market_fact, "projected_range": item.projected_range,
+            **({'personal_value': (context.get('values') or {}).get(item.asset_id)} if context.get('mode') == 'custom' else {}),
             "year": item.season, "round": item.round,
             "original_franchise": item.original_roster_id, "current_owner": item.current_owner_id,
             "exact_slot": item.exact_slot,

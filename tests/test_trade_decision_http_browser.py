@@ -92,6 +92,13 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
         self.requests = []
         self.responses = []
 
+    def prepare_comparable_balance(self, *, active_points=27.7, partner_points=27.7):
+        # The default fixture tests the real risk of giving up 7.70 points.
+        # A positive Balance journey needs a replacement the partner can use.
+        self.data["market_data"]["providers"]["FantasyCalc"]["a"]["value"] = 850 * 12
+        self.f.points.update(a=active_points, c=partner_points)
+        self.f.publish()
+
     @contextmanager
     def browser(self, width=390, height=682):
         with sync_playwright() as engine:
@@ -265,6 +272,7 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
             )
 
     def test_actual_balance_preview_keep_adopt_reload_then_home_fresh_entry(self):
+        self.prepare_comparable_balance()
         with self.browser() as page:
             self.ready(page)
             page.select_option("#trade-partner", "2")
@@ -277,6 +285,8 @@ class DecisionHTTPBrowserTests(unittest.TestCase):
                 "button", name="Review trade", exact=True
             ).first.wait_for()
             balanced = self.responses[-1]
+            self.assertTrue(balanced["results"])
+            self.assertGreater(balanced["results"][0]["balance_adjustment"]["gap_reduction"], 0)
             self.assertTrue(
                 all(
                     "c" in row["proposal"]["assets_received"]

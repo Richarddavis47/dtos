@@ -1,3 +1,9 @@
+## v1.22.130 / build 2345 — Trade Package Fairness
+
+- See the decision, individual-price comparison and package fairness separately. The package review explains meaningful costs for both teams.
+- Balance explains what its search found. Price adjustments that fail a package safeguard stay available as rejected examples.
+- Keep the Calculator available year round, with exact assets and a draft that changes only when you choose to apply a revision.
+
 ## v1.22.129 / build 2344 — League Data Accuracy
 
 - See the saved week and update your league before acting on outdated advice. Keep past records readable and the Trade Calculator available for manual planning.

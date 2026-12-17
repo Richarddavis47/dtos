@@ -285,6 +285,9 @@
         node('p', 'Counterparty: ' + s.partner), node('p', 'Assessment strategy: ' + (s.strategy || 'No selected goal')));
       if (entry.retained || entry.context?.restored) out.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
       if (entry.context?.exploration) out.append(node('p', 'Exploratory only · not a qualified recommendation', 'tw-drawback'));
+      const decision = entry.context?.evaluation?.decision_context || {};
+      if (decision.package_fairness?.summary) out.append(node('p', customerText(decision.package_fairness.summary),
+        decision.package_fairness.status === 'limited' ? 'tw-drawback' : 'tw-comparison-partner'));
       const individual = comparison.supported ? comparison : comparison.shared_identity ? compatibility([entry], environment()) : null;
       if (individual?.supported) out.append(node('p', (comparison.supported ? '' : 'Supported individual effect · not a complete two-offer comparison. ') +
         'Week ' + individual.week + ' lineup change vs keeping the roster: ' + signed(s.lineup.delta) + ' projected points.', 'tw-comparison-gain'),
@@ -312,7 +315,6 @@
       out.append(node('p', 'Main cost or risk: ' + customerText(s.cost), 'tw-drawback'), node('p', partnerCase(entry), 'tw-comparison-partner'));
       const cautions = participationCautions(entry);
       if (cautions.length) out.append(node('p', 'Availability to review: ' + cautions.join(' '), 'tw-comparison-risk-summary tw-drawback'));
-      const decision = entry.context?.evaluation?.decision_context || {};
       const provisional = s.lineup?.state === 'provisional' || recordedPeriod(decision.lineup_comparisons?.current_week)?.state === 'provisional' || /\bprovisional\b/i.test(String(decision.qualification || ''));
       if (s.limitation || provisional) out.append(node('p', (provisional ? 'Provisional assessment. ' : '') + 'Some availability or coverage remains unverified. Review the original assessment for the affected evidence.', 'tw-comparison-qualification tw-drawback'));
       const disclosure = node('details'); disclosure.append(node('summary', 'Original assessment · both teams and evidence limits'));

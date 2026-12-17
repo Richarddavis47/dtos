@@ -673,7 +673,7 @@
     const {difference, totals, scale} = comparison;
     const {state, offset} = gaugePosition(difference, totals);
     panel.dataset.balance = state;
-    const verdict = state === 'even' ? (difference === 0n ? 'Even · equal package values' : 'Even · within 5% of the larger package')
+    const verdict = state === 'even' ? (difference === 0n ? 'Even · equal individual-price totals' : 'Even · individual-price totals within 5%')
       : state === 'give' ? 'You give more value than you receive' : 'You receive more value than you give';
     panel.append(node('p', exactGaugeDifference(difference, scale) + ' ' + unit, 'tw-gauge-difference'),
       node('p', verdict, 'tw-market-verdict'));
@@ -721,20 +721,25 @@
     const value = custom ? e.personal_value_evidence : e.market_evidence;
     const sent = value?.sent?.total, received = value?.received?.total;
     const complete = value?.availability === 'full' && [sent, received].every(Number.isFinite);
-    const direction = !complete ? 'Package value is incomplete.'
-      : received > sent ? 'You receive more value.'
-      : received < sent ? 'Their team receives more value.' : 'Both sides receive equal value.';
+    const direction = !complete ? 'Some individual prices are missing.'
+      : received > sent ? 'The assets you receive add up to more.'
+      : received < sent ? 'The assets you send add up to more.' : 'Individual prices add up to the same total.';
     const caption = compact ? valuationSummary(e) : (custom ? 'Custom DTOS' : 'Neutral Market');
     const result = compact && complete
-      ? received > sent ? 'More to you.' : received < sent ? 'More to their team.' : 'Equal value.'
+      ? received > sent ? 'Higher total for you.' : received < sent ? 'Higher total for their team.' : 'Equal price totals.'
       : direction;
-    summary.append(node('p', caption + ' · ' + result, compact ? 'tw-offer-market' : ''));
-    appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
     const goal = decision.strategy?.resolved;
-    if (retained) summary.prepend(node('small', 'Recorded decision · NOT REVALIDATED'));
+    if (retained) summary.append(node('small', 'Recorded decision · NOT REVALIDATED'));
     const verdict = node('p', (goal ? 'Goal: ' + (goalLabels[goal] || customerText(goal)) : 'Goal fit') + ' · ');
     verdict.append(node('strong', finalVerdict(e), 'tw-offer-verdict'));
     summary.append(verdict);
+    if (decision.package_fairness?.summary && (!compact || decision.package_fairness.status === 'limited')) {
+      const fairness = node('p', decision.package_fairness.summary, 'tw-package-fairness');
+      fairness.dataset.state = decision.package_fairness.status;
+      summary.append(fairness);
+    }
+    summary.append(node('p', caption + ' · ' + result, compact ? 'tw-offer-market' : ''));
+    appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
   }
   function evaluationOverview(e, proposal, presentation, retained, betterOffer = null, walkAway = null) {
     const header = node('section', null, 'tw-evaluation-overview');
@@ -743,22 +748,40 @@
     appendTradeDecision(summary, e, decision, {retained});
     header.append(summary);
     const change = decision.verdict_change;
+    const incentive = decision.package_fairness?.partner_incentive;
     if (change) {
       const panel = node('section', null, 'tw-trade-essentials tw-verdict-change');
       panel.append(node('h4', 'What would change this?'));
       if (retained) panel.append(node('small', 'From the recorded assessment · NOT REVALIDATED'));
       panel.append(node('p', customerText(change.issue)), node('p', customerText(change.change)));
+      if (incentive) panel.append(node('p', 'Why they might consider it: ' + customerText(incentive)));
       if (change.detail) panel.append(disclosure('Why this matters', node('p', customerText(change.detail))));
       if (betterOffer) panel.append(betterOffer);
       header.append(panel);
     }
     const packages = node('div', null, 'tw-review-packages');
+    const individualPrices = node('div');
     for (const [title, ids, facts] of [['You send', proposal.assets_sent, presentation?.send],
                                       ['You receive', proposal.assets_received, presentation?.receive]]) {
       const box = node('section', null, 'tw-offer-package'); box.append(node('h4', title));
-      const list = node('ul');
-      for (const id of ids || []) list.append(node('li', packageText([id], facts, retained)));
+      const list = node('ul'), pricesByAsset = node('ul');
+      for (const id of ids || []) {
+        const label = packageText([id], facts, retained);
+        list.append(node('li', label));
+        const recorded = facts?.find(row => row.asset_id === id);
+        if (recorded) {
+          const prices = [];
+          if (e.personalization?.mode === 'custom' && Object.hasOwn(recorded, 'personal_value')) {
+            prices.push(Number.isFinite(recorded.personal_value) ? 'Custom ' + displayMarket(recorded.personal_value) : 'Personal price missing');
+          }
+          if (Object.hasOwn(recorded, 'market_value')) {
+            prices.push(Number.isFinite(recorded.market_value) ? 'Market ' + displayMarket(recorded.market_value) : 'Market price missing');
+          }
+          if (prices.length) pricesByAsset.append(node('li', label + ' · ' + prices.join(' · ')));
+        }
+      }
       box.append(list); packages.append(box);
+      if (pricesByAsset.childElementCount) individualPrices.append(node('h4', title), pricesByAsset);
     }
     header.append(packages, assessedGauge(e, retained));
     const adjustment = e.package_adjustment;
@@ -771,15 +794,17 @@
       for (const [side, label] of [['active', 'Your team'], ['partner', 'Their team']]) {
         if (adjustment[side]?.explanation) panel.append(node('p', label + ': ' + customerText(adjustment[side].explanation)));
       }
-      panel.append(node('small', 'This affects recommendations. The totals above are the sum of the individual values.'));
+      panel.append(disclosure('How DTOS checks the package', node('p', 'DTOS checks the best players exchanged, both teams’ starters and backups, picks and open roster spots. That check affects recommendations. The gauge adds up individual prices.')));
       header.append(panel);
     }
+    if (individualPrices.childElementCount) header.append(disclosure('Individual asset prices', individualPrices));
     const benefit = decision.decisive_reason || e.why_you_would_do_it;
     const cost = decision.main_cost || e.major_drawback;
     const concern = decision.partner_cost;
-    if (benefit || cost || concern) {
+    const summaryIncentive = change ? null : incentive;
+    if (benefit || cost || concern || summaryIncentive) {
       const summary = node('section', null, 'tw-trade-essentials');
-      for (const [label, copy] of [['Main reason', benefit], ['Main cost', cost], ['Partner concern', concern]]) {
+      for (const [label, copy] of [['Main reason', benefit], ['Main cost', cost], ['Why they might consider it', summaryIncentive], ['Partner concern', concern]]) {
         if (copy) summary.append(node('p', label + ': ' + customerText(copy)));
       }
       header.append(change ? disclosure('Full trade reasoning', summary) : summary);
@@ -2181,6 +2206,7 @@
       node('p', 'You receive: ' + packageLabel(row.proposal.assets_received, (row.proposal_presentation || row.proposal.preview_presentation)?.receive), 'tw-offer-package'));
     const shown = balanceMarketDisplay(balance, 'suggested');
     card.append(node('p', `${balance?.valuation_context?.startsWith('Custom') ? 'Your personal valuation' : 'Current Market'}: You send ${shown.sent} / You receive ${shown.received}. Difference: ${shown.gap}.`, 'tw-offer-market'));
+    if (balance.strategic_caution) card.append(node('p', 'Price adjustment only. A better deal for both teams is unconfirmed.', 'tw-drawback'));
     const original = preview ? session.originalProposal || selected : selected;
     const changes = (before, after, side) => {
       const names = ids => ids.slice(0, 2).map(assetName).join(' + ') + (ids.length > 2 ? ' + ' + (ids.length - 2) + ' more' : '');
@@ -2236,7 +2262,7 @@
     if (!supplied) return null;
     return boundedEvidence(Object.fromEntries(['send', 'receive'].map(side => [side,
       Array.isArray(supplied[side]) ? supplied[side].slice(0, 32).map(item => Object.fromEntries(
-        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'exact_slot', 'pick_tier_label', 'pick_price_label'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
+        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'exact_slot', 'pick_tier_label', 'pick_price_label', 'market_value', 'personal_value'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
   }
   function packageText(ids, presented, retained = false) {
     return ids.map(id => {
@@ -2699,6 +2725,11 @@
       if (search && body.target_asset_id && body.target_asset_id !== search.target) throw new Error('Search returned a different target. Run the search again.');
       const validSearchRows = Array.isArray(body.results) || (flow === 'shop' && Array.isArray(body.markets) && body.markets.every(m => Array.isArray(m.returns)));
       if (path === 'generate' && ((body.workflow != null && body.workflow !== flow) || !validSearchRows)) throw new Error('Search response was incomplete. Your offer is unchanged; try generating again.');
+      if (path === 'balance' && (!Array.isArray(body.results) || [body.results, body.other_trade_ideas ?? []].some(rows =>
+          !Array.isArray(rows) || rows.some(row => !row?.evaluation || !Array.isArray(row.proposal?.assets_sent)
+            || !row.proposal.assets_sent.length || !Array.isArray(row.proposal.assets_received) || !row.proposal.assets_received.length)))) {
+        throw new Error('The balancing response was incomplete. Your offer is unchanged.');
+      }
       const completedOffers = body.results?.length ? body.results : (body.markets || []).flatMap(m => m.returns || []);
       if (path === 'generate' && flow === 'recommended') hasDiscovered = true;
       observeEvidence(body);
@@ -2715,13 +2746,22 @@
         const invalidPreservation = body.results?.length && !youngerChange && extra.repair_mode !== 'ALTERNATIVE_TARGET' && (body.target_preserved !== true || lostTarget);
         if (body.requested_mode !== extra.repair_mode || body.returned_modes?.some(mode => mode !== extra.repair_mode) || invalidPreservation) throw new Error('DTOS rejected a mismatched repair mode. Your proposal is unchanged.');
       }
-      if (path === 'balance') balanceStatus(body.results?.length ? 'Balancing options ready. Preview before adopting.' : body.other_trade_ideas?.length ? 'No supported target-preserving option. Other trade ideas are separate below; your offer is unchanged.' : 'No balancing options returned. Your offer is unchanged.', started, startedRun);
       if (['generate', 'evaluate', 'assist', 'alternatives', 'compare'].includes(path) && el('trade-search-readiness')) {
         el('trade-search-readiness').textContent = 'Review the result and its supporting details below.';
         el('trade-search-readiness').dataset.state = 'ready';
       }
       if (path === 'generate') searchStatus(completedOffers.some(qualifiedOffer) ? 'Trade options ready. Search complete; review the qualified offers before adopting.' : 'Search complete. No qualified recommendations; any alternatives keep their own limitations.', 'complete', started, startedRun);
-      else operationStatus(path === 'evaluate' ? 'Evaluation complete. Review the decision for both teams.' : 'Options ready. Preview before adopting; your original stays intact.', 'complete');
+      else if (path === 'balance') {
+        const feedback = body.results?.length ? 'Balancing options ready. Preview before adopting.'
+          : body.other_trade_ideas?.length ? 'No supported target-preserving option. Other trade ideas are separate below.'
+          : body.state === 'ALREADY_BALANCED' ? 'No balancing options needed. The individual-price totals are equal.'
+          : body.state === 'MARKET_EVIDENCE_UNAVAILABLE' ? 'Complete prices are needed to find a balancing option.'
+          : body.state === 'PROTECTED_ASSET_CONFLICT' ? 'Resolve the stated asset protection before balancing.'
+          : 'No balancing options returned. Your offer is unchanged.';
+        balanceStatus(feedback, started, startedRun);
+        operationStatus(feedback, 'complete');
+      } else operationStatus(path === 'evaluate' ? 'Evaluation complete. Review the decision for both teams.' : completedOffers.length
+        ? 'Options ready. Preview before adopting; your original stays intact.' : 'No revisions returned. Your offer is unchanged.', 'complete');
       if (path === 'evaluate') {
         const context = assessmentContext({...body, evaluation: body.evaluation});
         context.attempt_state = body.assessment_source_identity ? body.evaluation?.assessment_state?.state || 'fresh_incomplete' : 'fresh_incomplete';
