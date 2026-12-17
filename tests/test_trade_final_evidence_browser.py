@@ -156,6 +156,7 @@ class TradeFinalEvidenceBrowserTests(unittest.TestCase):
             self.assertEqual(self.previous(page).count(), 0)
 
     def test_actual_canonical_balance_http_strings_preview_keep_and_adopt(self):
+        self.f.prepare_comparable_balance()
         with self.f.browser() as page:
             self.f.ready(page)
             page.select_option('#trade-partner', '2')

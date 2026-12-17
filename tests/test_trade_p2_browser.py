@@ -58,8 +58,7 @@ class TradeP2BrowserTests(unittest.TestCase):
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
 
     def test_balance_complete_offer_before_concise_reason_and_no_raw_floats(self):
-        self.f.f.points.update(a=20.125, c=27.700000000000003)
-        self.f.f.publish()
+        self.f.prepare_comparable_balance(active_points=27.825, partner_points=27.700000000000003)
         for width in (320, 375, 390):
             with self.subTest(width=width), self.f.browser(width=width) as page:
                 self.build(page)
@@ -239,6 +238,7 @@ class TradeP2BrowserTests(unittest.TestCase):
             self.assertFalse(page.locator("#trade-result").is_visible())
 
     def test_long_selected_identity_targets_calculator_preview_and_adoption(self):
+        self.f.prepare_comparable_balance()
         name = "Marquez Valdes-Scantling Jr."
         self.f.data["players"]["a"]["full_name"] = name
         self.f.data["teams"][0]["players"][0]["name"] = name
