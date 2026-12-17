@@ -60,12 +60,14 @@ def prepared_membership_name(membership, data, *, manager_names=()):
             owner = str(team.get('owner') or '').strip()
             if owner:
                 aliases.add(owner.casefold())
-            name = team.get('verified_franchise_name')
-            if isinstance(name, str) and name.strip():
-                return name.strip()
+            if 'verified_franchise_name' in team:
+                name = team['verified_franchise_name']
+                # A compatible current roster can explicitly lack a name.
+                # A saved name helps when this current evidence is absent.
+                return name.strip() if isinstance(name, str) and name.strip() else None
             # Older publications had only the display name. Reuse it when
             # a separate manager identity establishes that it is a team name.
-            if 'verified_franchise_name' not in team and owner:
+            if owner:
                 name = str(team.get('team_name') or '').strip()
                 if name and name.casefold() not in aliases:
                     return name

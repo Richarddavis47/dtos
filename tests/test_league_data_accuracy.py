@@ -214,8 +214,8 @@ class FranchiseIdentityTests(TestCase):
             self.assertTrue(all(row.franchise_name is None for row in store.memberships(b)))
             self.assertIsNone(next(row for row in store.memberships(a) if row.league_id == "other").franchise_name)
             teams[0]["verified_franchise_name"] = None
-            self.assertEqual(account_franchise_name(manager, member, cold, prepared={"league": league, "teams": teams}),
-                             "New club")
+            self.assertIsNone(account_franchise_name(manager, member, cold, prepared={"league": league, "teams": teams}))
+            self.assertEqual(account_franchise_name(manager, member, cold), "New club")
             teams[0]["owner_id"] = "new-owner"
             self.assertIsNone(account_franchise_name(manager, member, cold, prepared={"league": league, "teams": teams}))
 

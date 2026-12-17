@@ -381,6 +381,6 @@ def create_history_router(
         outcomes = (season_panel(facts, roster_id, prior)
                     if str((facts.get("league") or {}).get("league_id")) == str(selected) and events_page == 1 else "")
         timeline = render_franchise_timeline(timeline_view)
-        return page(f"{current_name} — Franchise History", f'<h2>{escape(current_name)} · Franchise History</h2>{decision}{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
+        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{decision}{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
 
     return router
