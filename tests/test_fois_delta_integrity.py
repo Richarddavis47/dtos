@@ -218,7 +218,7 @@ class FOISDeltaHistoryHTTPTests(unittest.TestCase):
                         self.assertEqual(profile.status_code, 200)
                         self.assertIn('Earlier manager grades could not be verified', profile.text)
                         self.assertIn('RETAINED / NOT REVALIDATED', profile.text)
-                        self.assertIn('Manager grade · FOIS', profile.text)
+                        self.assertIn('Overall manager grade', profile.text)
                         self.assertNotIn('data-fois-history-count=', profile.text)
                         self.assertNotIn('data-fois-history="true"', profile.text)
                         for path in paths[1:]:

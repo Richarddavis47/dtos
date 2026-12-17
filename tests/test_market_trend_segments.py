@@ -214,6 +214,17 @@ class MarketTrendSegmentTests(TestCase):
                                 details = page.get_by_text('Observed trends and comparison details', exact=True)
                                 details.tap()
                                 self.assertIn(summary, details.locator('..').inner_text())
+                                first_quote = details.locator('..').locator('.market-trend-checkpoints tbody tr').first
+                                clock = first_quote.locator('time')
+                                self.assertEqual(clock.get_attribute('datetime'), LEGACY_QUOTES[0][0])
+                                self.assertIn('Oct 20, 2022', clock.inner_text())
+                                provider = first_quote.locator('td').first.locator('small')
+                                self.assertEqual(provider.inner_text(), 'DynastyProcess')
+                                self.assertEqual(provider.evaluate('''element => {
+                                    const label = document.createRange();
+                                    label.selectNodeContents(element);
+                                    return label.getClientRects().length;
+                                }'''), 1)
                                 table = page.locator('.market-trend-checkpoints')
                                 self.assertEqual(table.locator('tbody tr').count(), 4)
                                 self.assertIn('10,089.00 · scale unverified', table.inner_text())

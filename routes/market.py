@@ -180,13 +180,16 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
             scale = point.get('value_scale') or ('0-1000' if used and canonical_units else None)
             units = 'Market points' if scale == '0-1000' else scale or 'scale unverified'
             price = f'{value:,.2f} · {escape(units)}'
-        stamp = escape(str(point.get('observed_at') or 'Observation time unavailable'))
+        observed_at = point.get('observed_at')
+        stamp = escape(str(observed_at or ''), quote=True)
+        shown = readable_time(observed_at)
+        when = '<br>'.join(escape(part) for part in shown.split(' · ', 1))
         providers = ', '.join(point.get('providers') or ())
         provider_count = point.get('provider_count')
         source = providers or ('Unknown' if provider_count is None else f'{provider_count} recorded')
         rows.append(f'<tr data-observation-id="{escape(str(point.get("observation_id") or ""), quote=True)}">'
-                    f'<td><time datetime="{stamp}">{stamp}</time></td><td>{price}<br><small>{scope}</small></td>'
-                    f'<td>{escape(source)}</td></tr>')
+                    f'<td><time datetime="{stamp}">{when}</time><br><small class="market-trend-provider">{escape(source)}</small></td>'
+                    f'<td>{price}<br><small>{scope}</small></td></tr>')
     omitted = (f'<p>Showing the first and latest {len(preview)-1} of {len(points)} retained checkpoints. '
                'Intermediate checkpoints are omitted from this preview; the latest comparison uses all compatible observations in its date range.</p>'
                if len(points) > len(preview) else '')
@@ -204,7 +207,7 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
             'A price change alone is not a buy recommendation, a forecast or a grade of a past decision.</p>'
             + omitted + '<div class="ds-table-wrap" tabindex="0" role="region" '
             'aria-label="Retained Market observations"><table><caption>Recorded sparse comparison evidence</caption>'
-            '<thead><tr><th>Observed at</th><th>Recorded price and use</th><th>Source</th></tr></thead>'
+            '<thead><tr><th>Date and source</th><th>Recorded price</th></tr></thead>'
             '<tbody>' + ''.join(rows) + '</tbody></table></div>' + endpoint + '</section>')
 
 
