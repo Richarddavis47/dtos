@@ -61,6 +61,7 @@ class TradeActionabilityBrowserTests(unittest.TestCase):
                     lead = card.locator(':scope > .tw-decision-lead')
                     for selector in ('.tw-offer-reason', '.tw-drawback', '.tw-offer-effects', '.tw-offer-market'):
                         self.assertEqual(lead.locator(':scope > ' + selector).count(), 1)
+                    self.assertEqual(lead.locator(':scope > .tw-package-fairness').count(), 0)
                     geometry = card.evaluate('e=>{const c=e.getBoundingClientRect(),l=e.querySelector(".tw-decision-lead").getBoundingClientRect();return {action:e.querySelector(".tw-next-action").getBoundingClientRect().top-c.top,lead:l.top-c.top,lead_bottom:l.bottom-c.top,lead_height:l.height};}')
                     self.assertLess(geometry['action'], 850)
                     self.assertLess(geometry['lead'], geometry['action'])
@@ -72,6 +73,7 @@ class TradeActionabilityBrowserTests(unittest.TestCase):
                     self.assertIn(d['decisive_reason'], preview.inner_text())
                     self.assertIn(d['verdict'], preview.inner_text())
                     review = preview.locator('.tw-offer-review')
+                    self.assertEqual(review.locator('.tw-evaluation-overview .tw-package-fairness').inner_text(), d['package_fairness']['summary'])
                     review.locator('.tw-offer-sources > summary').press('Enter')
                     review.locator('.tw-team-impact-details > summary').press('Enter')
                     self.assertIn(d['decision_next_step'], review.inner_text())

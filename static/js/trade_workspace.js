@@ -733,8 +733,11 @@
     const verdict = node('p', (goal ? 'Goal: ' + (goalLabels[goal] || customerText(goal)) : 'Goal fit') + ' · ');
     verdict.append(node('strong', finalVerdict(e), 'tw-offer-verdict'));
     summary.append(verdict);
-    if (decision.package_fairness?.summary) summary.append(node('p', decision.package_fairness.summary,
-      decision.package_fairness.status === 'limited' ? 'tw-drawback' : 'tw-offer-reason'));
+    if (decision.package_fairness?.summary && (!compact || decision.package_fairness.status === 'limited')) {
+      const fairness = node('p', decision.package_fairness.summary, 'tw-package-fairness');
+      fairness.dataset.state = decision.package_fairness.status;
+      summary.append(fairness);
+    }
     summary.append(node('p', caption + ' · ' + result, compact ? 'tw-offer-market' : ''));
     appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
   }
@@ -745,11 +748,13 @@
     appendTradeDecision(summary, e, decision, {retained});
     header.append(summary);
     const change = decision.verdict_change;
+    const incentive = decision.package_fairness?.partner_incentive;
     if (change) {
       const panel = node('section', null, 'tw-trade-essentials tw-verdict-change');
       panel.append(node('h4', 'What would change this?'));
       if (retained) panel.append(node('small', 'From the recorded assessment · NOT REVALIDATED'));
       panel.append(node('p', customerText(change.issue)), node('p', customerText(change.change)));
+      if (incentive) panel.append(node('p', 'Why they might consider it: ' + customerText(incentive)));
       if (change.detail) panel.append(disclosure('Why this matters', node('p', customerText(change.detail))));
       if (betterOffer) panel.append(betterOffer);
       header.append(panel);
@@ -796,13 +801,13 @@
     const benefit = decision.decisive_reason || e.why_you_would_do_it;
     const cost = decision.main_cost || e.major_drawback;
     const concern = decision.partner_cost;
-    const incentive = decision.package_fairness?.partner_incentive;
-    if (benefit || cost || concern || incentive) {
+    const summaryIncentive = change ? null : incentive;
+    if (benefit || cost || concern || summaryIncentive) {
       const summary = node('section', null, 'tw-trade-essentials');
-      for (const [label, copy] of [['Main reason', benefit], ['Main cost', cost], ['Why they might consider it', incentive], ['Partner concern', concern]]) {
+      for (const [label, copy] of [['Main reason', benefit], ['Main cost', cost], ['Why they might consider it', summaryIncentive], ['Partner concern', concern]]) {
         if (copy) summary.append(node('p', label + ': ' + customerText(copy)));
       }
-      header.append(change && !incentive ? disclosure('Full trade reasoning', summary) : summary);
+      header.append(change ? disclosure('Full trade reasoning', summary) : summary);
     }
     if (betterOffer && !change) header.append(betterOffer);
     if (walkAway) header.append(walkAway);
