@@ -331,7 +331,7 @@ def coaching(data, ctx, query):
         values.append(metric("League average", n(row["league_average"])))
     body += grid(values)
     if report["automatic"]:
-        body += "<p>Sleeper selected the scoring lineup automatically. Use these results to review positional depth and injury or bye exposure.</p>"
+        body += "<p>Best ball selected your scoring lineup automatically. Use these results to review positional depth and injury or bye exposure.</p>"
     elif report["opportunities"]:
         if report.get("lineup_format") == "unknown":
             body += "<p>The lineup format could not be confirmed. The comparison below describes recorded scoring possibilities.</p>"
