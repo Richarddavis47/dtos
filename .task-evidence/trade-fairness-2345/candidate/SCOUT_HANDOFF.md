@@ -11,6 +11,8 @@ Use the original test logs, matched Trade screenshots, compared cases and indepe
 - [Validation tooling](https://github.com/Richarddavis47/dtos/actions/runs/50029892002)
 - [Linux Asset Market lifecycle](https://github.com/Richarddavis47/dtos/actions/runs/50029891976)
 
+[Original failed hosted artifacts and checksums](https://github.com/Richarddavis47/dtos/tree/1b2dbc1b5490683a05d418ded46a1bf9d3d7d876/.task-evidence/trade-fairness-2345/prior-originals). The guarded prior-attempt archive retains the original consoles and matching checksum receipts.
+
 ## Independent Scout task
 
 Verify DTOS Phase 2 using the immutable release, verified original logs and fixture screenshots. Begin at https://dtos.onrender.com/health/ready. Compare the release’s merge commit and tree with the final evidence. Verify each attachment against SHA256SUMS. Review the local and hosted canonical console summaries, full traces, resource limits and original failed attempts. Keep live owner observations, public KTC, controlled fixtures and physical-device observations separate. Read the customer routes with an authorized account. Use disposable accounts for any persistent changes. Never submit a league trade.
