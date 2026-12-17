@@ -1,0 +1,49 @@
+diff --git a/routes/teams.py b/routes/teams.py
+index 19e1f715..f07fa216 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -597,7 +597,7 @@ def create_teams_router(
+                 review = own_side.get('lineup_review') or {}
+                 if review.get('actionable'):
+                     lineup_alert = ('<div id="lineup-action">'
+-                                    + review_panel({**review, 'fallback': None}, show_kickoff=True)
++                                    + review_panel({**review, 'fallback': None})
+                                     + '</div>')
+                 fallback = review.get('fallback')
+                 if not own_side and uncertain_starter:
+@@ -610,7 +610,7 @@ def create_teams_router(
+         lineup_title = "Submitted Starting Lineup" if format_ == "manual" else "Sleeper Starting Slots"
+         starter_summary = "submitted starters" if format_ == "manual" else "starting slots"
+         lineup_note = {
+-            "manual": "Sleeper assignments remain separate from the DTOS optimal legal lineup.",
++            "manual": "These are your submitted Sleeper starters. DTOS shows lineup suggestions separately.",
+             "automatic": "Sleeper selects scoring starters automatically. The DTOS lineup is a separate projection.",
+             "unknown": "Sleeper reports these slots. Your league’s lineup format could not be confirmed.",
+         }[format_]
+diff --git a/services/team_headquarters.py b/services/team_headquarters.py
+index aea83be8..10d558fd 100644
+--- a/services/team_headquarters.py
++++ b/services/team_headquarters.py
+@@ -151,7 +151,7 @@ def generate_front_office_summary(
+                 "Current Strengths": " ".join(team_card.starting_lineup.reasons),
+                 "Current Weaknesses": " ".join(team_card.depth.reasons),
+                 "Short-Term Outlook": "Optimal projected lineup: " + team_card.starting_lineup.grade + ". " + " ".join(team_card.starting_lineup.reasons),
+-                "Long-Term Outlook": "Long-term utility unavailable. Future capital and longevity context remain distinct evidence, not a fabricated dynasty scalar.",
++                "Long-Term Outlook": "There isn’t enough information to forecast long-term value. You can still review draft picks and player career stages.",
+             }
+         return {
+             "Overall Assessment": f"League-relative Overall Grade is {team_card.overall.grade} ({team_card.overall.score}/100), ranked #{team_card.overall.rank} of {team_card.overall.league_size}. Current Window: {team_card.current_window.value}. {age_note}",
+diff --git a/tests/test_team_headquarters.py b/tests/test_team_headquarters.py
+index 39c60921..507fe64b 100644
+--- a/tests/test_team_headquarters.py
++++ b/tests/test_team_headquarters.py
+@@ -98,7 +98,8 @@ class TeamHeadquartersTests(unittest.TestCase):
+         self.assertIn("lineup strength, depth, Market value and future outlook separately", combined)
+         self.assertIsNone(view["team_intelligence"].overall.score)
+         self.assertIsNone(view["team_intelligence"].overall.rank)
+-        self.assertIn("Future capital and longevity context remain distinct", combined)
++        self.assertIn("isn’t enough information to forecast long-term value", combined)
++        self.assertIn("review draft picks and player career stages", combined)
+ 
+     def test_missing_assessment_does_not_use_neutral_baseline(self) -> None:
+         players = [{"id": "unknown", "position": "QB", "roster_slot": "Starter"}]

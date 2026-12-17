@@ -1,0 +1,62 @@
+{
+  "source": {
+    "baseline": "04cc36defb45348e0d9d27258f70fb1176463e5b",
+    "baseline_tree": "00b33cf9d9559ac7b8cae386ccf19888533ed4a6",
+    "version": "1.22.131",
+    "build": 2346,
+    "repository": "Richarddavis47/dtos",
+    "branch": "fix/phase-3-customer-experience",
+    "candidate": "0effbf5909ed6e14a96c87c6c41bb82030b238be",
+    "tree": "f7d6459aa93f7d86c56967a1687d8a5837108171",
+    "expected_test_count": 4990,
+    "pr": 435
+  },
+  "local_record": [
+    {
+      "event": "start",
+      "test": "test_team_headquarters.TeamHeadquartersRequestSchedulingTests.test_slow_team_hq_does_not_block_lightweight_request",
+      "time": 1797549597.1957004,
+      "pid": 147274,
+      "rss": 722329600,
+      "cgroup": 1058230272
+    },
+    {
+      "event": "failure",
+      "test": "test_team_headquarters.TeamHeadquartersRequestSchedulingTests.test_slow_team_hq_does_not_block_lightweight_request",
+      "time": 1797549597.3703613,
+      "pid": 147274,
+      "rss": 722337792,
+      "cgroup": 1057853440,
+      "error_type": "AssertionError",
+      "error_text": "117.988174999482 not less than 100"
+    },
+    {
+      "event": "stop",
+      "test": "test_team_headquarters.TeamHeadquartersRequestSchedulingTests.test_slow_team_hq_does_not_block_lightweight_request",
+      "time": 1797549597.3717475,
+      "pid": 147274,
+      "rss": 722337792,
+      "cgroup": 1057853440
+    }
+  ],
+  "hosted_record": [
+    {
+      "event": "start",
+      "test": "test_team_headquarters.TeamHeadquartersRequestSchedulingTests.test_slow_team_hq_does_not_block_lightweight_request",
+      "time": 1797548050.2750788,
+      "pid": 146164,
+      "rss": 700096512,
+      "cgroup": 1007747072
+    },
+    {
+      "event": "stop",
+      "test": "test_team_headquarters.TeamHeadquartersRequestSchedulingTests.test_slow_team_hq_does_not_block_lightweight_request",
+      "time": 1797548050.3120084,
+      "pid": 146164,
+      "rss": 700104704,
+      "cgroup": 1008025600
+    }
+  ],
+  "review": "The lightweight route under test returns a literal readiness value. The Team HQ handler enters its existing worker before the timed request and holds the worker until that request completes. Candidate changes in this handler affect rendering after the worker returns. The local assertion measured elapsed request time and the worker-state assertion remained satisfied.",
+  "start_cause": "The lightweight request exceeded the unchanged 100 ms wall-clock threshold. The exact hosted run passed. The later CPU sample reports quota throttling for the run as a whole. It does not time the failed request."
+}
