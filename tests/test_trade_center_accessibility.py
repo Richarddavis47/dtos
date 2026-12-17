@@ -27,6 +27,9 @@ class TradeCenterAccessibilityTests(unittest.TestCase):
                     with self.subTest(workflow=workflow, viewport=viewport_name):
                         page.set_viewport_size(viewport)
                         page.set_content(trade_workflow(view, workflow))
+                        if workflow in ("shop", "trade-for"):
+                            picker = page.locator("#trade-search-target")
+                            self.assertEqual(picker.locator("option").first.inner_text(), "Choose player or pick")
                         # The assistance disclosure is distinct from the
                         # always-present Market Balance evidence disclosure.
                         disclosure = page.locator("#trade-assist details")

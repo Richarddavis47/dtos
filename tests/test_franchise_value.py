@@ -285,6 +285,12 @@ class ValueEvidence(TestCase):
         self.assertIsNone(fv.measure(capture(data), 1))
         data["teams"][0]["players"] = None
         self.assertIsNone(fv.measure(capture(data), 1, "Players"))
+        from components.franchise_value import overview
+
+        incomplete = dict(capture(data), full=False, preview=True)
+        summary = overview([incomplete], None, "1")
+        self.assertIn("Waiting for the full league roster. League share needs all prices.", summary)
+        self.assertNotIn("roster..", summary)
         data["teams"][1]["players"].append(dict(id="3a"))
         self.assertIsNone(fv.measure(capture(data), 3, "Players"))
         for invalid in (at(-31), at(1), None):
