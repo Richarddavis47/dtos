@@ -438,13 +438,17 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             details.press('Enter')
                         self.assertEqual(assessments[0][0], 200, assessments[0][1])
                         self.assertIn('Package adjustment', section.inner_text())
+                        if not rebuild:
+                            expect(change.get_by_text('Why they may say no:', exact=False)).to_contain_text('Joe Burrow')
+                        checks = section.get_by_text('See the package checks for both teams')
+                        checks.press('Enter') if width == 1280 else checks.tap()
                         self.assertIn('Gives up Joe Burrow', section.inner_text())
                         self.assertIn('projected lineup points', section.inner_text())
-                        if not rebuild:
-                            self.assertIn('Negotiation option · partner benefit unconfirmed', section.inner_text())
+                        checks.press('Enter')
                         gauge = '265 Market points' if rebuild else '0 Market points'
                         self.assertIn(gauge, result.locator('.tw-valuation-gauge').inner_text())
-                        self.assertIn('COUNTERPARTY LIMITED', result.inner_text())
+                        self.assertIn('Difficult sell', result.inner_text())
+                        self.assertNotIn('COUNTERPARTY LIMITED', result.inner_text())
                         if not rebuild:
                             concern = result.get_by_text('Package advantage favors you. Their return falls short.', exact=True).first
                             expect(concern).to_be_visible()
@@ -464,8 +468,9 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             prices.press('Enter')
                         button = result.get_by_role('button', name='Find a better deal for both teams')
                         expect(button).to_be_visible()
-                        expect(result.locator('.tw-review-verdict')).to_have_text('COUNTERPARTY LIMITED')
-                        self.assertTrue(result.locator('.tw-review-verdict').evaluate("e=>e.compareDocumentPosition(e.parentElement.querySelector('.tw-valuation-gauge')) & Node.DOCUMENT_POSITION_FOLLOWING"))
+                        verdict = result.locator('.tw-decision-first .tw-offer-verdict')
+                        expect(verdict).to_have_text('Difficult sell')
+                        self.assertTrue(verdict.evaluate("e=>e.compareDocumentPosition(document.querySelector('#trade-result .tw-valuation-gauge')) & Node.DOCUMENT_POSITION_FOLLOWING"))
                         self.assertFalse(requests)
                         if width < 600:
                             self.assertTrue(fully_reachable(button))
@@ -559,7 +564,9 @@ class TradePackageAdjustmentTests(unittest.TestCase):
                             expect(page.locator('#calculator-received')).to_contain_text('Cam Skattebo')
                             self.assertEqual(len(requests), 2)
                             self.assertEqual(len(assessments), 1)
-                            expect(result.locator('.tw-verdict-change')).to_contain_text('NOT REVALIDATED')
+                            expect(result).to_have_attribute('data-assessment-freshness', 'retained')
+                            expect(result.get_by_text('Saved evaluation from', exact=False).first).to_be_visible()
+                            expect(result.get_by_text('Why they may say no', exact=False)).to_contain_text('Joe Burrow')
                             expect(result.locator('.tw-better-offer')).to_have_count(0)
                         if width == 390 and rebuild:
                             revisions.filter(has=page.get_by_text('You receive: Joe Burrow', exact=True)).get_by_role(

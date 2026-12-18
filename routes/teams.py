@@ -597,7 +597,7 @@ def create_teams_router(
                 review = own_side.get('lineup_review') or {}
                 if review.get('actionable'):
                     lineup_alert = ('<div id="lineup-action">'
-                                    + review_panel({**review, 'fallback': None}, show_kickoff=True)
+                                    + review_panel({**review, 'fallback': None})
                                     + '</div>')
                 fallback = review.get('fallback')
                 if not own_side and uncertain_starter:
@@ -610,7 +610,7 @@ def create_teams_router(
         lineup_title = "Submitted Starting Lineup" if format_ == "manual" else "Sleeper Starting Slots"
         starter_summary = "submitted starters" if format_ == "manual" else "starting slots"
         lineup_note = {
-            "manual": "Sleeper assignments remain separate from the DTOS optimal legal lineup.",
+            "manual": "These are your submitted Sleeper starters. DTOS shows lineup suggestions separately.",
             "automatic": "Sleeper selects scoring starters automatically. The DTOS lineup is a separate projection.",
             "unknown": "Sleeper reports these slots. Your league’s lineup format could not be confirmed.",
         }[format_]

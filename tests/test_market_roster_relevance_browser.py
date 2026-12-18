@@ -96,7 +96,7 @@ class MarketRosterBrowserTests(unittest.TestCase):
                                 page.wait_for_url("**/market?*q=2-RB-0*")
                                 panel = page.locator("#market-roster-movement")
                                 self.assertIn(
-                                    "Observed change: +150.00 Market points",
+                                    "Price change · +150.00 Market points",
                                     panel.inner_text(),
                                 )
                                 self.assertIn("FantasyCalc", panel.inner_text())

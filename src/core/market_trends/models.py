@@ -100,16 +100,21 @@ class MarketTrend:
     comparison_reasons: tuple[str, ...] = ()
     comparison_scope: str = "unavailable"
     comparison_start_at: str | None = None
+    comparison_start_value: float | None = None
     comparison_end_at: str | None = None
+    comparison_end_value: float | None = None
     current_qualification: str | None = None
     comparison_units: str | None = None
     comparison_providers: tuple[str, ...] = ()
     schema_version: str = TREND_SCHEMA_VERSION
     method_version: str = TREND_METHOD_VERSION
 
-    def public(self, *, compact: bool = False) -> dict[str, Any]:
+    def public(self, *, compact: bool = False, include_comparison_values: bool = False) -> dict[str, Any]:
         result = asdict(self)
         result["direction"] = self.direction.value
         if compact:
-            return {key: result[key] for key in COMPACT_TREND_FIELDS}
+            fields = COMPACT_TREND_FIELDS
+            if include_comparison_values:
+                fields += ("comparison_start_value", "comparison_end_value")
+            return {key: result[key] for key in fields}
         return result

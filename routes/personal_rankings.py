@@ -13,7 +13,9 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 
 from services.market_navigation import market_return
 from src.core.request_execution import run_manager_read
+from src.core.team_identity import account_franchise_name
 from src.platform.account_context import current_account, SESSION_COOKIE
+from src.platform.league_context import current_league_context
 
 _STATIC = Path(__file__).resolve().parents[1] / 'static'
 _HEADERS = {'Cache-Control': 'no-store', 'Vary': 'Cookie'}
@@ -111,7 +113,7 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 <p id="personal-results-count" class="muted"></p>
 <details id="personal-settings" class="personal-explanation"><summary>Ranking settings &amp; explanation</summary>
 <p>Rank players and exact draft picks in your own order. Neutral shows Market values. Custom assigns values using your saved order.</p>
-<p id="personal-scope" class="muted"></p><p id="personal-mode-description">Neutral values. Your saved rankings are preserved.</p>
+<p id="personal-scope" class="muted"></p><details><summary>What do these asset counts mean?</summary><p>Eligible assets can be ranked from the current Market list. Saved rankings count the players and picks in your own order. Some saved assets still need a price before they can be used in a Custom trade.</p></details><p id="personal-mode-description">Neutral Market prices are active.</p>
 <div class="personal-actions"><button class="btn" id="personal-reload" type="button">Reload rankings</button><button class="btn" id="personal-restart" type="button" disabled>Restart Rankings</button><a class="btn" href="/trades">Trade Center</a><a class="btn" href="<!--neutral-market-link-->">Market</a></div>
 <p id="personal-method">How personal values are assigned will appear here when rankings load.</p><p>Target and Avoid guide suggestions. Protect keeps an exact owned asset out of generated outgoing offers. These saved choices are separate from temporary Trade choices; you can still evaluate a manual offer with a conflict warning.</p><p>Tier breaks organize your list without making unlike assets equally valuable. Restart Rankings replaces your order and tiers with the latest Market order only after confirmation.</p></details>
 <ol id="personal-list" class="personal-list" aria-label="Overall asset rankings"></ol>
@@ -126,10 +128,16 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 </section><script src="/static/js/personal_rankings.js" defer></script>'''
         neutral = market_return(from_market, market_league, account.membership.league_id) or "/market"
         body = body.replace("<!--neutral-market-link-->", escape(neutral), 1)
+        loaded = current_league_context()
+        prepared = loaded.state.get('data') if loaded and loaded.league_id == account.membership.league_id else None
+        name = account_franchise_name(account, account.membership, None, prepared=prepared)
+        league = account.membership.league_name or 'Active league'
         # Pin the rendered shell to the same scope as the first asynchronous read.
         body = body.replace('id="my-dtos"', 'id="my-dtos" data-league-id="' +
                             escape(str(account.membership.league_id), quote=True) +
                             '" data-roster-id="' + str(account.membership.roster_id) +
+                            '" data-league-label="' + escape(league, quote=True) +
+                            '" data-franchise-label="' + escape(name or 'Team name not recorded', quote=True) +
                             '" data-csrf-token="' + escape(account.csrf_token, quote=True) + '"', 1)
         response = page('My DTOS', body)
         for key, value in _HEADERS.items():

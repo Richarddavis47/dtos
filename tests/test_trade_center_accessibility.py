@@ -4,6 +4,7 @@ from __future__ import annotations
 from tools.validation.browser_runtime import launch_chromium
 
 import unittest
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -18,6 +19,8 @@ class TradeCenterAccessibilityTests(unittest.TestCase):
             "desktop": {"width": 1440, "height": 1200},
             "tablet": {"width": 1024, "height": 1366},
             "mobile": {"width": 390, "height": 844},
+            "larger phone": {"width": 430, "height": 932},
+            "narrow phone": {"width": 320, "height": 432},
         }
         with sync_playwright() as playwright:
             browser = launch_chromium(playwright, headless=True)
@@ -27,6 +30,18 @@ class TradeCenterAccessibilityTests(unittest.TestCase):
                     with self.subTest(workflow=workflow, viewport=viewport_name):
                         page.set_viewport_size(viewport)
                         page.set_content(trade_workflow(view, workflow))
+                        if workflow in ("shop", "trade-for"):
+                            page.add_style_tag(content=Path("static/css/trade_workspace.css").read_text())
+                            picker = page.locator("#trade-search-target")
+                            self.assertEqual(picker.locator("option").first.inner_text(), "Choose player or pick")
+                            fit = picker.evaluate("""node => {
+                                const style = getComputedStyle(node);
+                                const canvas = document.createElement('canvas').getContext('2d');
+                                canvas.font = [style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+                                return node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+                                    >= canvas.measureText(node.options[0].text).width + 14;
+                            }""")
+                            self.assertTrue(fit, (workflow, viewport))
                         # The assistance disclosure is distinct from the
                         # always-present Market Balance evidence disclosure.
                         disclosure = page.locator("#trade-assist details")

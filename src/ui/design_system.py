@@ -43,6 +43,8 @@ def _presentation(title: str) -> PagePresentation:
         return PagePresentation("Find a player or pick, check the owner and compare Neutral prices.", "Asset Market", "View teams", "/teams", variant="search")
     if "executive profile" in normalized:
         return PagePresentation("See this manager’s results and which seasons support the grade.", "General Manager profile", "GM Leaderboard", "/fois", "League History", "/history")
+    if normalized == "manager grades":
+        return PagePresentation("Compare how managers draft, trade and manage their teams.", "Manager grades", "See manager rankings", "#gm-rankings", "League History", "/history")
     if "front office intelligence system" in normalized:
         return PagePresentation(
             "Evaluate General Manager performance using results, process, context, recovery, and complete league history.",
@@ -109,7 +111,7 @@ def manager_navigation(title: str, *, roster_id: int | None = None, include_tool
         active = "My Team"
     elif "trade" in normalized:
         active = "Trade"
-    elif any(word in normalized for word in ("league", "matchup", "history", "historical", "season archive", "transaction", "draft", "fois", "commissioner", "front office intelligence system", "executive profile")):
+    elif any(word in normalized for word in ("league", "matchup", "history", "historical", "season archive", "transaction", "draft", "fois", "commissioner", "front office intelligence system", "executive profile", "manager grades", "compare managers")):
         active = "League"
     elif "market" in normalized or "player" in normalized:
         active = "Market"

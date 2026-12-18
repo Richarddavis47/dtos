@@ -204,7 +204,7 @@ class TradeWalkAwayTests(unittest.TestCase):
                             action.press('Enter')
                         expect(panel).to_have_attribute('data-state', 'CHECKED')
                         expect(panel).to_contain_text('Past your walk-away point')
-                        expect(panel).to_contain_text('Still fits · both teams pass')
+                        expect(panel).to_contain_text('Still fits both teams')
                         expect(panel.get_by_role('heading',
                             name='Add 2028 Round 3 (Unknown) · original franchise: Crayon Eaters', exact=True)).to_be_visible()
                         expect(panel).not_to_contain_text('(#2)')

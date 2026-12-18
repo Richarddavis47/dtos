@@ -212,7 +212,7 @@ def standings(rows, viewer, q):
                     extra += f"<p>{group} · {note}</p>"
         points = grid(
             [(key, subtotal(t, key)) for key in ("Total", "Players", "Picks")]
-            + ([("Change", changed)] if changed is not None else [])
+            + ([("Change since " + stamp(prior['at']), changed)] if changed is not None else [])
         )
         share = (
             (" · " if line else "") + f"{rank['share']:.2f}% of league value"
@@ -241,7 +241,7 @@ def overview(rows, prior, rid):
             "<p>Last saved league update. Market quotes can have earlier dates.</p>"
         )
     if s.get("preview"):
-        content += "<p>Current prepared data. An ordinary league update can save a dated observation.</p>"
+        content += "<p>These totals use your current league data. A league update can save the value for a later comparison.</p>"
     if not t["roster"]:
         content += "<p>The complete Sleeper roster could not be verified.</p>"
     if not t["picks"]:
@@ -268,10 +268,11 @@ def overview(rows, prior, rid):
             ]
         )
     else:
-        content += f"<p>{comparison_text(s, rid)}. League share needs all prices.</p>"
+        comparison = comparison_text(s, rid).removesuffix(".")
+        content += f"<p>{comparison}. League share needs all prices.</p>"
     previous = next((r for r in reversed(rows[:-1]) if comparable(r, s, rid)), None)
     if previous:
-        content += f"<p>Since {stamp(previous['at'])} · <strong>{delta(total, measure(previous, rid))}</strong></p>"
+        content += f"<p><strong>{delta(total, measure(previous, rid))}</strong> since {stamp(previous['at'])}</p>"
     elif not valid:
         content += "<p>Changes in price coverage can move the subtotal. We wait for complete values to measure performance.</p>"
     else:

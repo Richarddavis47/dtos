@@ -27,8 +27,8 @@ def player_projection_view(data: dict, player_id: str, service, week: int | None
     selected = week if week is not None else int(data.get('week') or 1)
     result = {'player_id': player_id, 'league_id': str(league.get('league_id') or ''), 'season': league.get('season'), 'week': selected, 'weeks': [], 'value': None,
               'display': 'Unavailable', 'availability': 'unavailable', 'generation': None,
-              'confidence': None, 'gap_label': 'No prepared Sleeper projection',
-              'reason': 'Weekly projections have not been prepared for this league and scoring setup. Check the league refresh status, then retry.'}
+              'confidence': None, 'gap_label': 'No Sleeper projection for this week',
+              'reason': 'There are no saved Sleeper projections for this league’s scoring rules. Check the league’s update status.'}
     pinned = service.snapshot() if service is not None else None
     scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
     if not (pinned and str(pinned.get('league_id')) == str(league.get('league_id'))
@@ -45,7 +45,7 @@ def player_projection_view(data: dict, player_id: str, service, week: int | None
     result['weeks'] = sorted(int(w) for w in manifest if str(w).isdecimal() and 1 <= int(w) <= 18)
     result['generation'] = pinned['horizon_generation']
     if str(selected) not in manifest:
-        result['reason'] = 'No prepared Sleeper projection covers this selected week. Choose an available week or retry after the league refresh.'
+        result['reason'] = 'There is no saved Sleeper projection for this week. Choose a week with projections.'
         return result
     snapshot = service.week_snapshot(selected, generation_snapshot=pinned)
     if not (snapshot and snapshot.get('horizon_generation') == pinned['horizon_generation']
@@ -53,7 +53,7 @@ def player_projection_view(data: dict, player_id: str, service, week: int | None
             and snapshot.get('season') == pinned.get('season')
             and snapshot.get('scoring_profile_id') == pinned.get('scoring_profile_id')
             and snapshot.get('scoring_settings', {}) == scoring):
-        result['reason'] = 'The weekly projection update does not match the current league snapshot. Retry after the league refresh; no older projection was substituted.'
+        result['reason'] = 'The saved projections do not match this league, week or scoring rules. Check the league’s update status.'
         return result
     value, row, gap = player_projection(snapshot, str(player_id))
     _, label, note = participation(row, selected, on_bye=on_bye, current=current)

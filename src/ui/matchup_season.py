@@ -289,7 +289,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                 optimal = side.get('optimal') or {}
                 optimum = optimal.get('projected_points') if optimal.get('available') else None
                 technical += (f'<h4>{escape(side["team"])}</h4>'
-                              + (f'<p>Optimal legal lineup projection: <b>{_points(optimum)}</b> · DTOS-derived; not the submitted lineup.</p>'
+                              + (f'<p>Best projected lineup: <b>{_points(optimum)}</b>. The submitted Sleeper lineup appears above.</p>'
                                  if optimum is not None else '<p>No complete optimal lineup projection is prepared for this week. The optimal lineup is a separate comparison and is not the submitted lineup.</p>'))
                 if optimal.get('entries'):
                     technical += '<p>Optimal projected starters · not the submitted lineup</p><ul>' + ''.join(f'<li>{escape(lineup_slot_label(e["slot"]))} · {escape(e["name"])}'

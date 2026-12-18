@@ -68,8 +68,8 @@ class VisualFidelityTests(unittest.TestCase):
                 "receive": [{"kind": "player", "asset_id": "2", "label": "Target Player", "position": "QB", "positional_rank": "QB5", "market_value": 700}],
             },
             "evaluation": {
-                "recommendation": "REVIEW",
-                "dominant_reason": "Improves the starting lineup",
+                "recommendation": "COUNTERPARTY LIMITED",
+                "dominant_reason": "Optimal legal lineup improves",
                 "values": {"sent": 500, "received": 700},
                 "dimensions": {
                     "value_fairness": {"assessment": "FAIR"},
@@ -93,7 +93,9 @@ class VisualFidelityTests(unittest.TestCase):
         ):
             self.assertIn(marker, html)
         self.assertEqual(html.count('class="ti-card-action"'), 1)
-        self.assertIn("Improves the starting lineup", html)
+        self.assertIn("Difficult sell", html)
+        self.assertIn("Best projected lineup improves", html)
+        self.assertNotIn("COUNTERPARTY LIMITED", html)
         self.assertIn('href="/players/1"', html)
         self.assertIn('href="/players/2"', html)
         self.assertIn('<details class="ti-details">', html)

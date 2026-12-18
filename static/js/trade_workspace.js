@@ -96,6 +96,7 @@
   const flow = calculator ? 'create' : root.dataset.tradeWorkflow.replace('-', '_');
   let workspace, revision = 0, runSequence = 0, side = root.dataset.tradeWorkflow === 'trade-for' ? 'received' : 'sent', busy = false, entryBlocked = false, departed = false;
   let balanceRequest = null, activeRequest = null, navigationHandoff = false;
+  let openPriceEvaluation = null;
   const targeted = flow === 'shop' || flow === 'trade_for';
   const discoveryFlow = targeted || flow === 'recommended';
   const goalLabels = {'WIN NOW': 'Win Now', RETOOL: 'Retool', REBUILD: 'Rebuild', '': 'No explicit goal'};
@@ -242,6 +243,7 @@
       positionFilter: el('recommendation-position')?.value || '',
       teamNeedChoice: session.teamNeedChoice || null,
       assistOpen: !el('trade-assist').hidden, reviewOpen: !el('trade-review').hidden,
+      openPriceEvaluation,
       details: Object.fromEntries(['trade-asset-options','trade-search-options','shop-refinements'].map(id => [id, !!el(id)?.open]))};
     const strategy = el('trade-strategy').value;
     const draft = {...draftSession, valuationMode, tabOwner, navigationView, workflowGoals, strategy,
@@ -700,7 +702,7 @@
     const amount = key => {
       const row = value?.[key];
       return typeof row?.total === 'number' && Number.isFinite(row.total) ? displayMarket(row.total)
-        : typeof row?.known_subtotal === 'number' && Number.isFinite(row.known_subtotal) ? 'Partial · known subtotal ' + displayMarket(row.known_subtotal) : 'Unavailable';
+        : typeof row?.known_subtotal === 'number' && Number.isFinite(row.known_subtotal) ? 'Priced subtotal ' + displayMarket(row.known_subtotal) : 'No price total';
     };
     const sent = value?.sent?.total, received = value?.received?.total;
     const valid = value?.availability === 'full' && [sent, received].every(v => typeof v === 'number' && Number.isFinite(v));
@@ -729,12 +731,13 @@
       ? received > sent ? 'Higher total for you.' : received < sent ? 'Higher total for their team.' : 'Equal price totals.'
       : direction;
     const goal = decision.strategy?.resolved;
-    if (retained) summary.append(node('small', 'Recorded decision · NOT REVALIDATED'));
-    const verdict = node('p', (goal ? 'Goal: ' + (goalLabels[goal] || customerText(goal)) : 'Goal fit') + ' · ');
-    verdict.append(node('strong', finalVerdict(e), 'tw-offer-verdict'));
+    const verdict = node('p');
+    verdict.append(node('strong', verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
+    verdict.append(document.createTextNode(goal ? ' · ' + (goalLabels[goal] || customerText(goal)) : ' · Goal fit not established'));
+    if (retained) verdict.append(document.createTextNode(' · Saved decision'));
     summary.append(verdict);
     if (decision.package_fairness?.summary && (!compact || decision.package_fairness.status === 'limited')) {
-      const fairness = node('p', decision.package_fairness.summary, 'tw-package-fairness');
+      const fairness = node('p', customerText(decision.package_fairness.summary), 'tw-package-fairness');
       fairness.dataset.state = decision.package_fairness.status;
       summary.append(fairness);
     }
@@ -749,11 +752,15 @@
     header.append(summary);
     const change = decision.verdict_change;
     const incentive = decision.package_fairness?.partner_incentive;
+    const partnerPackage = e.package_adjustment?.partner;
     if (change) {
       const panel = node('section', null, 'tw-trade-essentials tw-verdict-change');
+      if (partnerPackage?.blocks_recommendation && partnerPackage.explanation) {
+        panel.append(node('p', 'Why they may say no: ' + customerText(partnerPackage.explanation), 'tw-drawback'));
+      }
       panel.append(node('h4', 'What would change this?'));
-      if (retained) panel.append(node('small', 'From the recorded assessment · NOT REVALIDATED'));
-      panel.append(node('p', customerText(change.issue)), node('p', customerText(change.change)));
+      if (change.issue) panel.append(node('p', customerText(change.issue)));
+      panel.append(node('p', customerText(change.change)));
       if (incentive) panel.append(node('p', 'Why they might consider it: ' + customerText(incentive)));
       if (change.detail) panel.append(disclosure('Why this matters', node('p', customerText(change.detail))));
       if (betterOffer) panel.append(betterOffer);
@@ -770,13 +777,7 @@
         list.append(node('li', label));
         const recorded = facts?.find(row => row.asset_id === id);
         if (recorded) {
-          const prices = [];
-          if (e.personalization?.mode === 'custom' && Object.hasOwn(recorded, 'personal_value')) {
-            prices.push(Number.isFinite(recorded.personal_value) ? 'Custom ' + displayMarket(recorded.personal_value) : 'Personal price missing');
-          }
-          if (Object.hasOwn(recorded, 'market_value')) {
-            prices.push(Number.isFinite(recorded.market_value) ? 'Market ' + displayMarket(recorded.market_value) : 'Market price missing');
-          }
+          const prices = window.DTOSOfferComparison.recordedPriceLines(recorded, e.personalization?.mode, displayMarket);
           if (prices.length) pricesByAsset.append(node('li', label + ' · ' + prices.join(' · ')));
         }
       }
@@ -788,16 +789,30 @@
     if (adjustment?.active?.explanation || adjustment?.partner?.explanation) {
       const panel = node('section', null, 'tw-trade-essentials');
       panel.append(node('h4', 'Package adjustment'));
-      if (adjustment.partner?.counterparty_direction_unconfirmed) {
-        panel.append(node('p', 'Negotiation option · partner benefit unconfirmed', 'tw-drawback'));
-      }
-      for (const [side, label] of [['active', 'Your team'], ['partner', 'Their team']]) {
-        if (adjustment[side]?.explanation) panel.append(node('p', label + ': ' + customerText(adjustment[side].explanation)));
-      }
-      panel.append(disclosure('How DTOS checks the package', node('p', 'DTOS checks the best players exchanged, both teams’ starters and backups, picks and open roster spots. That check affects recommendations. The gauge adds up individual prices.')));
+      const details = node('div');
+      for (const [side, label] of [['active', 'Your team'], ['partner', 'Their team']])
+        if (adjustment[side]?.explanation) details.append(node('p', label + ': ' + customerText(adjustment[side].explanation)));
+      if (!change && adjustment.partner?.counterparty_direction_unconfirmed)
+        panel.append(node('p', 'It’s unclear how this helps the other team.', 'tw-drawback'));
+      details.append(node('p', 'DTOS checks the best players exchanged, both teams’ starters and backups, picks and open roster spots. Those checks affect recommendations. The gauge adds up individual prices.'));
+      panel.append(disclosure('See the package checks for both teams', details));
       header.append(panel);
     }
-    if (individualPrices.childElementCount) header.append(disclosure('Individual asset prices', individualPrices));
+    if (individualPrices.childElementCount) {
+      const prices = disclosure('Individual asset prices', individualPrices, 'tw-asset-prices');
+      const id = e.provenance?.evaluation_id;
+      if (typeof id === 'string' && id.length <= 256) {
+        prices.open = openPriceEvaluation === id;
+        prices.addEventListener('toggle', () => {
+          if (!prices.isConnected || (!prices.open && openPriceEvaluation !== id)) return;
+          openPriceEvaluation = prices.open ? id : null;
+          persist();
+        });
+      }
+      header.append(prices);
+    } else if (retained && (proposal.assets_sent?.length || proposal.assets_received?.length)) {
+      header.append(node('p', 'This saved evaluation did not keep individual prices. The recorded totals are shown above.'));
+    }
     const benefit = decision.decisive_reason || e.why_you_would_do_it;
     const cost = decision.main_cost || e.major_drawback;
     const concern = decision.partner_cost;
@@ -819,7 +834,7 @@
     const body = node('tbody'), remaining = decision.remaining_lineup_points;
     const week = remaining ? remaining.selected_week : decision.lineup_comparisons?.current_week?.weeks?.[0];
     if ([decision.lineup_comparisons, decision.partner_lineup_comparisons].some(side => side?.current_week?.state === 'provisional')) {
-      header.append(node('p', 'Selected-week lineup comparison is provisional.', 'tw-risk-summary'));
+      header.append(node('p', 'Some game or player availability details still need confirmation for this week’s estimate.', 'tw-risk-summary'));
     }
     const numeric = value => typeof value === 'number' && Number.isFinite(value);
     const signed = value => (value > 0 ? '+' : '') + displayPoints(value);
@@ -1109,6 +1124,7 @@
     // Independently bounded evidence families must not evict one another.
     // Keep tuple/dictionary reserve disclosures, never raw provider catalogs.
     saved.reserve_evidence = boundedEvidence(compact.reserve_evidence);
+    saved.package_adjustment = boundedEvidence(compact.package_adjustment);
     return saved;
   }
   function retainedReserveRow(row, quality) {
@@ -1193,6 +1209,7 @@
   }
   function restoreContext(value, includePrevious = true) {
     return {schema: 1, recorded_lineup_summary: boundedLineupSummary(value.recorded_lineup_summary), recorded_lineup_text: boundedEvidence(value.recorded_lineup_text), acquisition_comparison: boundedEvidence(value.acquisition_comparison), draft_capital_record: boundedEvidence(value.draft_capital_record), identity: boundedEvidence(value.identity || {}), exploration: value.exploration === true,
+      proposal_presentation: recordedPresentation(value),
       search_result_type: boundedEvidence(value.search_result_type), stale_reason: boundedEvidence(value.stale_reason), restored: true,
       attempt_state: value.attempt_state || value.evaluation?.assessment_state?.state || 'fresh_incomplete',
       previous_assessment: includePrevious && value.previous_assessment ? restoreContext(value.previous_assessment, false) : null,
@@ -1316,18 +1333,16 @@
     // Keep exact source order and names; no current quote is substituted for
     // the neutral/personal values admitted in this completed assessment.
     const assets = {}, retained = Boolean(contextQualification(context, p));
-    const recorded = row.proposal_presentation || p.preview_presentation;
+    const recorded = row.proposal_presentation || p.preview_presentation || context?.proposal_presentation;
     for (const [side, ids] of [['sent', p.assets_sent], ['received', p.assets_received]]) {
       if (ids.length > 32 || ids.some(id => typeof id !== 'string' || id.length > 256)) {
         return null;
       }
       assets[side] = ids.map(id => {
-        if (retained) {
-          // Recorded comparisons cannot borrow today's player/franchise names.
-          // Legacy records keep exact IDs when no original labels survived.
-          const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
-          return {id, label: packageText([id], presented, true).slice(0,512)};
-        }
+        const presented = recorded?.[side === 'sent' ? 'send' : 'receive'];
+        const original = presented?.find(item => item.asset_id === id);
+        if (retained || original) return {id, label: packageText([id], presented, true).slice(0,512),
+          ...(original?.kind === 'pick' ? {kind: 'pick'} : {})};
         const a = asset(id);
         const fact = recorded?.[side === 'sent' ? 'send' : 'receive']?.find(item => item.asset_id === id) || a;
         const pick = a?.kind === 'pick' ? [
@@ -1458,7 +1473,7 @@
     if (assessedOfferContexts.has(row)) return assessedOfferContexts.get(row);
     if (row.proposal?.preview_context) return row.proposal.preview_context;
     const e = row.evaluation || row.proposal?.preview_assessment || {};
-    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'personalization', 'personal_value_evidence', 'neutral_assessment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts'];
+    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts'];
     // Independently bounded ownership evidence must survive even when the
     // existing 512-node analytical disclosure is full. The 64k context and
     // 100k offer limits remain unchanged; truncation never implies zero.
@@ -1488,6 +1503,13 @@
     if (JSON.stringify(context).length > 64000 && !lineupSummary) context.recorded_lineup_text = {omitted: 'Detailed lineups were too large to save with this offer. Recorded comparisons remain qualified, not revalidated.'};
     return context;
   }
+  function savedAssessmentLabel(context) {
+    const recorded = context?.identity?.captured_at;
+    const date = typeof recorded === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(recorded) ? new Date(recorded) : null;
+    if (!date || !Number.isFinite(date.getTime())) return 'Saved evaluation. Evaluation date wasn’t recorded.';
+    const day = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'}).format(date);
+    return 'Saved evaluation from ' + day + '.';
+  }
   function contextQualification(context, proposal = selected) {
     if (!context) return '';
     const identity = context.identity || {}, reasons = [];
@@ -1501,10 +1523,11 @@
     for (const key of sourceKeys) if (Object.hasOwn(latestEvidence, key) && Object.hasOwn(inputs, key) && inputs[key] !== latestEvidence[key]) reasons.push(key.replace('_generation', '') + ' evidence changed');
     if (context.restored && workspace.projection_evidence && !Object.hasOwn(inputs, 'projection_generation')) reasons.push('projection identity unavailable in retained context');
     if (context.stale_reason) reasons.push(context.stale_reason);
-    return context.restored || reasons.length ? 'Retained assessment context · not revalidated. ' + (reasons.length ? reasons.join('; ') + '. ' : '') + 'Reevaluate to establish a current assessment; prior benefits and drawbacks are retained.' : '';
+    if (!context.restored && !reasons.length) return '';
+    return savedAssessmentLabel(context) + ' ' + (reasons.length ? reasons.join('; ') + '. ' : '') + 'Evaluate again to check the offer with today’s information.';
   }
   function contextNotice(out, context, proposal) {
-    if (context?.exploration) out.append(node('p', 'Exploratory only · ' + (context.search_result_type || 'supported alternative') + ' · not a recommendation', 'tw-drawback'));
+    if (context?.exploration) out.append(node('p', 'Exploratory only · not a recommendation', 'tw-drawback'));
     if (context?.identity?.ownership && context.identity.ownership !== workspace.workspace_context.ownership_generation) out.append(node('p', 'Ownership has changed. Your proposal is retained for review; evaluation will identify any assets that moved.', 'tw-drawback'));
     if (context?.identity) { const summary = node('p', 'Assessment strategy: ' + (context.identity.strategy || 'Use supported competitive window') + ' · Current selected strategy: ' + (el('trade-strategy').value || 'Use supported competitive window')); summary.dataset.assessmentStrategy = context.identity.strategy || ''; out.append(summary); }
     const qualification = contextQualification(context, proposal);
@@ -1563,20 +1586,21 @@
     }
     return e.recommendation || 'Recommendation unavailable';
   }
+  function verdictLabel(value) {
+    return window.DTOSOfferComparison.verdictLabel(value);
+  }
   function parsedExplanation(e) {
     const parsed = new DOMParser().parseFromString(e.explanation_html, 'text/html');
     const primary = parsed.querySelector('.dtos-explanation > p');
     // Translate only the displayed decision copy, including retained HTML.
     // The recorded evaluation, source payload and qualifications stay untouched.
-    for (const section of parsed.querySelectorAll('.tw-decision, .dtos-explanation > .tw-lineup-warning')) {
-      const text = parsed.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-      while (text.nextNode()) text.currentNode.textContent = customerText(text.currentNode.textContent);
-    }
     // Older cached HTML must follow the same recorded bilateral admission in
     // expanded cards and previews as in the main result. No re-evaluation.
     if (primary && primary.firstChild?.textContent.trim() === e.recommendation && finalVerdict(e) !== e.recommendation) {
-      primary.replaceChildren(node('span', finalVerdict(e)), node('span', 'Both teams have not passed the trade checks; your-side assessment is separate.', 'tw-verdict-qualification'));
+      primary.replaceChildren(node('span', finalVerdict(e)), node('span', 'The offer still needs to pass checks for both teams.', 'tw-verdict-qualification'));
     }
+    const text = parsed.createTreeWalker(parsed.body, NodeFilter.SHOW_TEXT);
+    while (text.nextNode()) text.currentNode.textContent = customerText(text.currentNode.textContent);
     return parsed;
   }
   function appendDecisionSummary(target, decision) {
@@ -1642,7 +1666,7 @@
           : 'Current week';
         const label = {current_week: opening, next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
         out.append(node('p', `${title} · ${label}: ${displayPoints(horizon.delta)}`),
-          node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Source-qualified optimal before versus optimal after; availability remains conditional where stated.' : 'A complete source-compatible comparison cannot be verified.'}`));
+          node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Best projected lineup before and after. See the player availability notes.' : 'A full lineup comparison needs matching projections for those weeks.'}`));
         if (retained && horizon.pre_total != null && horizon.post_total != null)
           out.append(node('p', `${title} at the previous assessment · ${label}: ${displayPoints(horizon.pre_total)} → ${displayPoints(horizon.post_total)} Sleeper-projected legal-lineup points. Earlier evidence, not current or revalidated.`));
         if (horizon.delta == null && horizon.subtotal != null)
@@ -1658,12 +1682,16 @@
       contextNotice(out, context, selected);
     } else {
       out.setAttribute('aria-label', 'Previous assessment · NOT REVALIDATED · not current');
+      out.append(node('p', savedAssessmentLabel(context)));
       out.append(node('p', 'These details reflect the earlier evaluation, not current conclusions. Its Market, lineup, counterparty and execution evidence have not been revalidated.', 'tw-drawback'));
       out.append(node('p', 'Earlier analysis strategy: ' + (context?.identity?.strategy || 'Use supported competitive window') + ' · Counterparty at assessment: ' + (context?.identity?.counterparty || 'Unavailable')));
       try {
         const [, sent, received] = JSON.parse(context?.identity?.package || 'null');
-        const names = ids => ids.map(assetName).join(' + ') || 'None';
-        if (Array.isArray(sent) && Array.isArray(received)) out.append(node('p', 'Earlier you send: ' + names(sent)), node('p', 'Earlier you receive: ' + names(received)));
+        if ([sent, received].every(ids => Array.isArray(ids) && ids.length <= 32 && ids.every(id => typeof id === 'string'))) {
+          const recorded = context?.proposal_presentation;
+          const order = (ids, rows) => [...new Set([...(rows || []).map(row => row.asset_id).filter(id => ids.includes(id)), ...ids])];
+          out.append(evaluationOverview(e, {assets_sent: order(sent, recorded?.send), assets_received: order(received, recorded?.receive)}, recorded, true));
+        }
       } catch (_) { out.append(node('p', 'Earlier exact package identities unavailable in retained context.')); }
     }
     out.dataset.assessment = 'true';
@@ -1672,7 +1700,6 @@
     if (!previousContainer) {
       const proposal = {active_roster_id: active, partner_roster_id: partner(), assets_sent: [...selected.sent], assets_received: [...selected.received]};
       const betterOffer = retained ? null : betterOfferControl(e, proposal, context);
-      if (betterOffer) out.append(node('h3', finalVerdict(e), 'tw-review-verdict'));
       out.append(evaluationOverview(e, proposal, context?.proposal_presentation, retained, betterOffer,
         retained ? null : betterOfferControl(e, proposal, context, true)));
     }
@@ -1681,7 +1708,7 @@
     const attemptState = context?.attempt_state || e.assessment_state?.state || 'fresh_incomplete';
     out.dataset.assessmentState = retained ? 'retained' : attemptState;
     if (!previousContainer) {
-      const row = {evaluation: e, proposal: {active_roster_id: active, partner_roster_id: selected.partner,
+      const row = {evaluation: e, proposal_presentation: context?.proposal_presentation, proposal: {active_roster_id: active, partner_roster_id: selected.partner,
         assets_sent: [...selected.sent], assets_received: [...selected.received]}};
       addComparisonControl(out, row, context);
       addComparisonControl(out, row, context, true);
@@ -1753,7 +1780,10 @@
       if (!previousContainer) out.querySelector('.dtos-explanation > p')?.after(balanceLink);
       if (e.legality?.execution_status && !retained && (!incomplete || e.legal === false || e.legality.execution_status === 'REQUIRES ROSTER RESOLUTION')) out.append(node('p', e.legality.execution_status));
     } else {
-    out.append(node('h3', retained ? 'Retained assessment: ' + (e.recommendation || 'Unavailable') + ' · NOT REVALIDATED' : incomplete && e.assessment_state?.recommendation_supported !== true ? 'Recommendation unavailable' : finalVerdict(e)), node('p', retained ? 'Previous assessment reasoning (not current): ' + (e.dominant_reason || 'Unavailable') : e.dominant_reason));
+    out.append(node('h3', retained ? 'Saved decision: ' + (verdictLabel(finalVerdict(e)) || 'No recommendation recorded') : incomplete && e.assessment_state?.recommendation_supported !== true ? 'More information needed' : verdictLabel(finalVerdict(e))), node('p', customerText(e.dominant_reason || '')));
+    if (retained && ['SMASH ACCEPT', 'WORTH PURSUING'].includes(e.recommendation) && e.recommendation !== finalVerdict(e)) {
+      out.append(node('p', 'Your side of the saved evaluation: ' + e.recommendation + '. The offer still needed to pass checks for both teams.', 'tw-side-assessment'));
+    }
     if (previousContainer && e.market_evidence) {
       const m = e.market_evidence, side = name => m[name]?.total != null ? displayMarket(m[name].total) : m[name]?.known_subtotal != null ? 'Incomplete · known subtotal ' + displayMarket(m[name].known_subtotal) : 'Unavailable';
       out.append(node('h4', 'Market evidence at the previous assessment'),
@@ -1803,7 +1833,7 @@
       const verified = decision.lineup_rationale_verified?.[which];
       if (quality) out.append(node('p', title + ' package: ' + quality.assessment), node('small', verified === false ? 'The recorded package-production rationale cannot be verified.' : quality.explanation));
       const horizons = (which === 'active' ? decision.lineup_comparisons : decision.partner_lineup_comparisons) || {};
-      if (impact) out.append(node('p', title + ' projected lineup change: ' + displayPoints(horizons.current_week?.delta)), node('small', 'Source-qualified optimal legal lineup, before versus after; missing comparison evidence is not zero.'));
+      if (impact) out.append(node('p', title + ' projected lineup change: ' + displayPoints(horizons.current_week?.delta)), node('small', 'Best projected lineup before and after, using the league’s lineup rules.'));
       const strategy = e.dimensions?.strategic_fit?.[which];
       if (strategy) {
         const detail = node('details'); detail.append(node('summary', title + ' depth and roster space'));
@@ -1839,8 +1869,9 @@
           }
           detail.append(node('small', 'One set of different eligible backups. This does not predict injuries, games played or a complete second starting lineup.'));
         }
-        if (strategy.roster_capacity) detail.append(node('p', `Additional configured roster spots to resolve: ${strategy.roster_capacity.additional_spots_to_resolve}. Cut cost is not assumed.`));
-        if (strategy.unavailable_dimensions?.length) detail.append(node('small', 'Unavailable: ' + strategy.unavailable_dimensions.join(', ').replaceAll('_', ' ')));
+        if (strategy.roster_capacity) detail.append(node('p', `Additional roster spots to clear: ${strategy.roster_capacity.additional_spots_to_resolve}. Review who you might need to drop.`));
+        const missing = Array.isArray(strategy.unavailable_dimensions) ? strategy.unavailable_dimensions.map(evidenceLabel).filter(Boolean) : [];
+        if (missing.length) detail.append(node('small', 'What we couldn’t assess: ' + missing.join(', ') + '.'));
         out.append(detail);
       }
       appendLineupComparisons(out, e, horizons, title, retained);
@@ -1917,7 +1948,12 @@
         for (const c of opportunity.stable_opportunity_reasons) out.append(node('p', `${c.side} · ${c.horizon.replaceAll('_', ' ')}: ${displayPoints(catalystDelta(c, decision))}`));
       }
     } else if (e.why_now) out.append(node('h4', 'Recorded trade context · not a timing signal'), node('p', e.why_now));
-    if (e.major_limitations?.length) out.append(node('h4', 'Evidence limitations'), node('p', e.major_limitations.join(', ').replaceAll('_', ' ')));
+    const limits = Array.isArray(e.major_limitations) ? e.major_limitations.map(evidenceLabel).filter(Boolean) : [];
+    if (limits.length) {
+      const limitations = node('section', null, 'tw-assessment-limits');
+      limitations.append(node('h4', 'What affects this evaluation'), node('p', limits.join(' · ')));
+      out.append(limitations);
+    }
     if (context) {
       const detail = node('details'); detail.append(node('summary', 'Assessment source & strategy context'));
       const goals = {WIN_NOW: 'Win Now', REBUILD: 'Rebuild', RETOOL: 'Retool', BALANCED: 'Balanced'};
@@ -2031,8 +2067,8 @@
         observeEvidence(body);
         if (walkAway) {
           if (contextQualification(context, original)) return report('Reevaluate this exact package before checking additions.', 'stale');
-          if (!body.results.length) return report(body.quiet_state, body.state);
-          report(body.quiet_state, body.state);
+          if (!body.results.length) return report(customerText(body.quiet_state), body.state);
+          report(customerText(body.quiet_state), body.state);
           const current = node('p', 'Current offer: ' + body.current_verdict + (body.strategy ? ' · ' + body.strategy : '') +
             '. Each preview adds one asset. Your draft is intact.');
           const cards = node('div', null, 'tw-revision-grid');
@@ -2041,7 +2077,7 @@
           results.hidden = false;
           return;
         }
-        if (!body.results.length) return report(body.quiet_state || 'No credible revision found in this search.', body.state);
+        if (!body.results.length) return report(customerText(body.quiet_state) || 'No offer found that meets the trade checks.', body.state);
         for (const [index, row] of body.results.entries()) {
           const card = revisionCard(row, original, index + 1);
           const use = node('button', 'Use revision ' + (index + 1) + ' in my draft', 'ds-action primary'); use.type = 'button';
@@ -2083,7 +2119,7 @@
     const card = node('article', null, 'tw-offer');
     card.append(node('h4', 'Add ' + packageText([row.asset.asset_id], [row.asset], false)));
     const verdict = row.asset.asset_id === cutoff ? 'Past your walk-away point'
-      : row.credible ? 'Still fits · both teams pass' : row.partner_limit ? 'Partner benefit unconfirmed' : row.verdict;
+      : row.credible ? 'Still fits both teams' : row.partner_limit ? 'It’s unclear how this helps the other team' : window.DTOSOfferComparison.verdictLabel(row.verdict);
     card.append(node('p', verdict, 'tw-offer-verdict'), node('p', 'Added Neutral Market cost: ' + displayMarket(row.market_cost)));
     if (row.custom_cost != null) {
       const method = row.custom_method === 'personal-relative-priced-order-v1' ? 'Relative priced order'
@@ -2105,7 +2141,7 @@
   }
   function revisionCard(row, original, number) {
     const e = row.evaluation, d = decisionPresentation(e), card = node('article', null, 'tw-offer');
-    card.append(node('h4', 'Revision ' + number), node('p', finalVerdict(e), 'tw-offer-verdict'));
+    card.append(node('h4', 'Revision ' + number), node('p', verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
     for (const [title, key, facts] of [['You send', 'assets_sent', row.proposal_presentation?.send], ['You receive', 'assets_received', row.proposal_presentation?.receive]]) {
       const previous = original[key], current = row.proposal[key];
       const added = current.filter(id => !previous.includes(id)), removed = previous.filter(id => !current.includes(id));
@@ -2216,7 +2252,7 @@
     card.append(node('p', [changes(original.sent, row.proposal.assets_sent, 'your outgoing package'), changes(original.received, row.proposal.assets_received, 'the assets you receive')].filter(Boolean).join('; '), 'tw-adjustment'));
 
     if (context.exploration) card.append(node('p', 'Exploratory only · not a recommendation', 'tw-drawback'));
-    card.append(node('p', (retained ? 'Retained assessment · NOT REVALIDATED: ' : e.personalization?.mode === 'custom' ? 'Separate Custom DTOS personal assessment: ' : 'Separate DTOS assessment: ') + finalVerdict(e)));
+    card.append(node('p', (retained ? 'Saved decision: ' : e.personalization?.mode === 'custom' ? 'Trade decision using your Custom prices: ' : 'Trade decision: ') + verdictLabel(finalVerdict(e))));
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
     appendDecisionSummary(card, decision);
     card.append(capitalDisclosure(context?.draft_capital_record || e.draft_capital_record, retained));
@@ -2257,17 +2293,34 @@
     return window.DTOSOfferComparison?.customerText?.(value) ?? String(value || '');
   }
 
+  function evidenceLabel(value) {
+    if (typeof value !== 'string') return '';
+    const label = value.trim().replaceAll('_', ' ');
+    return ({
+      'competitive window': 'when this team can compete',
+      'asset longevity': 'how long these assets may retain value',
+      liquidity: 'how easy these assets may be to trade',
+      'cut cost': 'who this team might need to drop',
+      'limited manager history': 'too few past results for this manager',
+      'low confidence pick range': 'the expected draft-slot range is uncertain',
+    })[label.toLowerCase()] || customerText(label);
+  }
+
   function recordedPresentation(row) {
     const supplied = row.proposal_presentation || row.proposal?.preview_presentation;
-    if (!supplied) return null;
+    if (!supplied || typeof supplied !== 'object') return null;
     return boundedEvidence(Object.fromEntries(['send', 'receive'].map(side => [side,
-      Array.isArray(supplied[side]) ? supplied[side].slice(0, 32).map(item => Object.fromEntries(
-        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'exact_slot', 'pick_tier_label', 'pick_price_label', 'market_value', 'personal_value'].filter(key => key in item).map(key => [key, item[key]]))) : []])));
+      Array.isArray(supplied[side]) ? supplied[side].slice(0, 32).filter(item => item && typeof item.asset_id === 'string' && item.asset_id.length <= 256).map(item => Object.fromEntries(
+        ['asset_id', 'label', 'kind', 'year', 'round', 'original_franchise', 'original_franchise_name', 'current_owner', 'exact_slot', 'pick_tier_label', 'pick_price_label', 'market_value', 'personal_value'].filter(key => Object.hasOwn(item, key)).map(key => [key, item[key]]))) : []])));
   }
   function packageText(ids, presented, retained = false) {
     return ids.map(id => {
       const original = presented?.find(row => row.asset_id === id), current = retained ? null : asset(id);
       const name = original?.label || (current ? label(current) : 'Asset name not recorded');
+      if (original?.kind === 'pick' && Object.hasOwn(original, 'original_franchise_name')) {
+        return [name + ' · original franchise: ' + (original.original_franchise_name || 'Name not recorded'),
+          original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ');
+      }
       if (retained) {
         if (original?.kind !== 'pick') return name;
         return name + ' · ' + (original.year || 'Year not recorded') + ' round ' + (original.round || 'not recorded')
@@ -2309,7 +2362,7 @@
       const status = timing.sides?.[side];
       const week = period?.weeks?.length ? 'Week ' + period.weeks.join(', ') : status?.week ? 'Week ' + status.week
         : !status && selectedWeek ? 'Week ' + selectedWeek : status ? 'First week assessed' : 'Selected week';
-      const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · provisional' : '')
+      const text = verified ? week + ': ' + (period.delta > 0 ? '+' : '') + displayPoints(period.delta) + ' projected points' + (period.state === 'provisional' ? ' · needs confirmation' : '')
         : status?.state === 'closed' || status?.state === 'no_week' ? 'No actionable lineup week was established.'
         : week + ': ' + ((status && lineupReason(decision.remaining_lineup_points?.sides?.[side]?.selected_reason))
           || 'projected lineup change could not be verified.');
@@ -2341,11 +2394,11 @@
     }
     const card = node('article', null, preview ? 'tw-offer tw-offer-review' : 'tw-offer tw-offer-summary');
     if (row.exploration) card.append(node('p', e.package_adjustment?.partner?.counterparty_direction_unconfirmed
-      ? 'Negotiation option · partner benefit unconfirmed' : 'Exploratory only · not a recommendation', 'tw-drawback'));
+      ? 'It’s unclear how this helps the other team.' : 'Exploratory only · not a recommendation', 'tw-drawback'));
     if (retained) card.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
     const partnerName = context.identity?.counterparty || (retained ? 'Franchise #' + row.proposal.partner_roster_id + ' · recorded name unavailable' : team(row.proposal.partner_roster_id)?.team_name || 'the selected partner');
     card.append(node('h3', partnerName, 'tw-offer-partner'));
-    if (preview || balance) card.append(node('p', finalVerdict(e), 'tw-offer-verdict'));
+    if (balance && !preview) card.append(node('p', verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
     if (preview) card.append(evaluationOverview(e, row.proposal, row.proposal_presentation || row.proposal.preview_presentation, retained,
       retained || session.originWorkflow !== 'trade_for' ? null : betterOfferControl(e, row.proposal, context),
       retained ? null : betterOfferControl(e, row.proposal, context, true)));
@@ -2428,7 +2481,7 @@
       appendLineupComparisons(sources, e, decision.lineup_comparisons, 'Your team', retained);
       appendLineupComparisons(sources, e, decision.partner_lineup_comparisons, 'Their team', retained);
       for (const [key, dim] of Object.entries(e.dimensions || {})) if (dim?.assessment) sources.append(node('p', (dim.label || key.replaceAll('_', ' ')) + ': ' + dim.assessment), node('small', key === 'counterparty_plausibility' && decision.lineup_rationale_verified?.partner === false ? decision.partner_summary : dim.explanation));
-      for (const risk of [...(e.major_risks || []), ...(e.major_limitations || [])]) sources.append(node('p', risk.replaceAll('_', ' ')));
+      for (const reason of [...(e.major_risks || []), ...(e.major_limitations || [])].map(evidenceLabel).filter(Boolean)) sources.append(node('p', reason));
     }
     if (decision.evidence_next_action) sources.append(node('p', decision.evidence_next_action));
     card.append(disclosure('Calculations and sources', sources, 'tw-offer-sources'));
@@ -2461,7 +2514,7 @@
     const blocker = body.blocking_asset_ids?.length || body.conflict_explanation || body.smallest_optional_relaxation ? body : assessedBlocker;
     if (blocker) {
       const conflict = node('section', null, 'tw-conflict');
-      conflict.append(node('h4', blocker === body ? 'Exact constraint conflict' : 'Evaluated package blocker'));
+      conflict.append(node('h4', blocker === body ? 'What’s preventing this offer' : 'Why this package fell short'));
       for (const id of blocker.blocking_asset_ids || []) conflict.append(node('p', 'Blocking asset: ' + assetName(id)));
       if (blocker.conflict_explanation) conflict.append(node('p', blocker.conflict_explanation));
       else if (blocker.blocking_asset_ids?.length) conflict.append(node('p', 'These exact locks conflict with the required trade objective.'));
@@ -2615,7 +2668,7 @@
     if (flow === 'shop' && body.markets) {
       const out = el('trade-result'); out.hidden = false; out.replaceChildren();
       const refineLink = node('a', 'Refine returns · optional', 'ds-action'); refineLink.href = '#shop-refinements'; out.append(refineLink);
-      if (!body.markets.length) out.append(node('p', customerText(body.quiet_state) || 'No credible market in this bounded search.'));
+      if (!body.markets.length) out.append(node('p', customerText(body.quiet_state) || 'No suitable returns came up for this asset.'));
       for (const limitation of body.shop_preference?.limitations || []) out.append(node('p', limitation));
       for (const market of body.markets) {
         out.append(node('h3', team(market.counterparty_roster_id)?.team_name || 'Counterparty'),
@@ -2625,7 +2678,7 @@
       searchDetails(body, out);
       return;
     }
-    if (!body.results?.length) { message(body.conflict_explanation || body.quiet_state || 'No credible adjustment found. Your proposal is unchanged.'); searchDetails(body, el('trade-result')); return; }
+    if (!body.results?.length) { message(customerText(body.conflict_explanation || body.quiet_state) || 'No suitable adjustment came up. Your offer is unchanged.'); searchDetails(body, el('trade-result')); return; }
     const out = el('trade-result'); out.hidden = false; out.replaceChildren();
     if (!isBalance && search) appendRankedOffers(out, body.results);
     else for (const row of body.results) out.append(offerCard(row));
@@ -2707,7 +2760,7 @@
     if (path === 'generate') searchStatus('Searching supported trades… Your offer stays intact.', 'loading', started, startedRun);
     else operationStatus(path === 'balance' ? 'Finding balancing options… Your offer stays intact.' : path === 'evaluate' ? 'Evaluating your exact offer…' : 'Checking revised offers… Your original stays intact.', 'loading');
     paint();
-    message(path === 'balance' ? 'Checking owned, lock-respecting Market adjustments… Your original stays intact.' : path === 'generate' ? 'Searching supported trade offers… Your proposal stays intact.' : path === 'assist' ? 'Checking revised offers… Your original proposal stays intact.' : 'Evaluating your proposal…');
+    message(path === 'balance' ? 'Checking how to bring both price totals closer…' : path === 'generate' ? 'Looking for trade offers… Your draft stays intact.' : path === 'assist' ? 'Checking revised offers… Your draft stays intact.' : 'Evaluating your proposal…');
     if (path === 'evaluate') el('trade-result').dataset.assessmentState = 'evaluating';
     try {
       let body;
@@ -2753,7 +2806,7 @@
       if (path === 'generate') searchStatus(completedOffers.some(qualifiedOffer) ? 'Trade options ready. Search complete; review the qualified offers before adopting.' : 'Search complete. No qualified recommendations; any alternatives keep their own limitations.', 'complete', started, startedRun);
       else if (path === 'balance') {
         const feedback = body.results?.length ? 'Balancing options ready. Preview before adopting.'
-          : body.other_trade_ideas?.length ? 'No supported target-preserving option. Other trade ideas are separate below.'
+          : body.other_trade_ideas?.length ? 'We couldn’t find a better offer that keeps your target. See other trade ideas below.'
           : body.state === 'ALREADY_BALANCED' ? 'No balancing options needed. The individual-price totals are equal.'
           : body.state === 'MARKET_EVIDENCE_UNAVAILABLE' ? 'Complete prices are needed to find a balancing option.'
           : body.state === 'PROTECTED_ASSET_CONFLICT' ? 'Resolve the stated asset protection before balancing.'
@@ -3132,13 +3185,20 @@
           for (const id of ['trade-asset-options','trade-search-options','shop-refinements']) if (el(id) && typeof view.details?.[id] === 'boolean') el(id).open = view.details[id];
           if (view.assistOpen === true) el('trade-assist').hidden = false;
           if (view.reviewOpen === true) el('trade-review').hidden = false;
+          if (typeof view.openPriceEvaluation === 'string' && view.openPriceEvaluation.length <= 256)
+            openPriceEvaluation = view.openPriceEvaluation;
           interruptedNavigation = view.interrupted === true;
         }
         session.currentAssessment = session.currentAssessment ? restoreContext(session.currentAssessment) : null;
         if (session.previewProposal?.preview_context) session.previewProposal.preview_context = restoreContext(session.previewProposal.preview_context);
         // Older drafts retained only a string summary: it is prior context,
         // never a freshly validated assessment or an inferred endorsement.
-        if (session.previewProposal && !session.previewProposal.preview_context) session.previewProposal.preview_context = {...assessmentContext({proposal: session.previewProposal}), restored: true, stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
+        if (session.previewProposal && !session.previewProposal.preview_context) {
+          const context = assessmentContext({proposal: session.previewProposal});
+          context.identity.captured_at = null;
+          session.previewProposal.preview_context = {...context, restored: true,
+            stale_reason: 'Legacy preview qualification and supporting evidence were not retained'};
+        }
         for (const key of ['protectedAssets', 'excludedAssets', 'overrideSavedProtections']) if (Array.isArray(saved[key])) session[key] = [...new Set(saved[key])];
         const restoredGoal = saved.draftGoal ?? saved.strategy;
         if (Object.hasOwn(goalLabels, restoredGoal)) {

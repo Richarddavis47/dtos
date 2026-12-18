@@ -1,3 +1,10 @@
+## v1.22.131 / build 2346 — Clearer League Decisions
+
+- Return from franchise trade history to the same evaluation, with the original asset names, individual prices and package assessment.
+- See what each side gains and gives up near the top of Trade Review. Expand the review for the original prices and lineup details.
+- See the players to start and sit first. Expand the lineup plan for every slot change, and check the lock time before acting.
+- Compare Market prices using their recorded values and dates. Grade and Custom Rankings screens explain which franchise, results and assets they cover.
+
 ## v1.22.130 / build 2345 — Trade Package Fairness
 
 - See the decision, individual-price comparison and package fairness separately. The package review explains meaningful costs for both teams.

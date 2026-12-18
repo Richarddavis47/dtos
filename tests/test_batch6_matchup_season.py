@@ -146,7 +146,7 @@ class SeasonMatchupTests(unittest.TestCase):
         side = view['groups']['1'][0]
         self.assertEqual(side['projection'], 0)
         self.assertEqual(side['optimal']['projected_points'], 40)
-        self.assertIn('Optimal legal lineup projection: <b>40.00', render_season_week(view))
+        self.assertIn('Best projected lineup: <b>40.00', render_season_week(view))
         profile['teams']['1']['weekly'][3]['projection_snapshot_id'] = 'stale'
         with patch('services.matchup_season.compatible_profile', return_value=profile):
             self.assertIsNone(season_week_view(data, 3, service)['groups']['1'][0]['optimal'])
@@ -268,7 +268,7 @@ class SeasonMatchupTests(unittest.TestCase):
                 foreign = client.get('/matchups/1?week=2').text
                 self.assertIn('Second league 1', foreign)
                 self.assertNotIn('A team 1', foreign)
-                self.assertIn('The prepared projections do not match this league, season or scoring rules', foreign)
+                self.assertIn('The saved projections do not match this league, season or scoring rules', foreign)
                 state.update(data=first, service=first_service)
                 self.assertEqual(client.get('/matchups/1?week=2').text, initial)
 

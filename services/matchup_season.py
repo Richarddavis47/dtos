@@ -373,11 +373,11 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
     locked = not component or bool(postseason["pairs"] or postseason["byes"])
     pinned = projection_service.snapshot() if projection_service is not None and not historical else None
     snapshot = None
-    projection_reason = 'No prepared Sleeper projections cover this league and week. Check the league refresh status.'
+    projection_reason = 'There are no saved Sleeper projections for this league and week. Check the league’s update status.'
     scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
     if pinned and (str(pinned.get('league_id')) != league_id or str(pinned.get('season')) != season
                    or pinned.get('scoring_settings', {}) != scoring):
-        projection_reason = 'The prepared projections do not match this league, season or scoring rules. Check the league refresh status.'
+        projection_reason = 'The saved projections do not match this league, season or scoring rules. Check the league’s update status.'
     elif pinned and pinned.get('horizon_generation'):
         candidate = projection_service.week_snapshot(week, generation_snapshot=pinned)
         if (candidate and str(candidate.get("league_id")) == league_id
@@ -391,7 +391,7 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 and candidate.get('scoring_settings', {}) == scoring):
             snapshot = candidate
         elif candidate:
-            projection_reason = 'The prepared projection snapshot does not match the selected week or scoring publication. Check the league refresh status.'
+            projection_reason = 'The saved projections do not match this week or its scoring rules. Check the league’s update status.'
     teams = {int(t["roster_id"]): t for t in data.get("teams") or [] if str(t.get("roster_id")).isdecimal()}
     preview = preview_roster_id is not None
     strength = compatible_profile(data, pinned) if pinned and not historical else None

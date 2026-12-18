@@ -85,8 +85,10 @@ def _trend_boundary_notice(trend: dict[str, Any]) -> str:
 
 def _trend_observation_summary(trend: dict[str, Any]) -> str:
     """Only comparable evidence gets numerical movement presentation."""
+    from src.ui.market_movement import price_comparison_period
+
     count = trend.get('checkpoint_count', 0)
-    checkpoint_word = 'checkpoint' if count == 1 else 'checkpoints'
+    checkpoint_word = 'saved price' if count == 1 else 'saved prices'
     if (not trend.get('comparison_reasons') and trend.get('magnitude') is None
             and trend.get('direction') in ('rising', 'falling', 'stable', 'volatile')
             and trend.get('observed_low') is not None and trend.get('observed_high') is not None):
@@ -100,7 +102,7 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
         record_word = 'record' if excluded == 1 else 'records'
         qualification = (f' {excluded} retained {record_word} could not be used as eligible dated prices in this comparison.'
                          if isinstance(excluded, int) and excluded > 0 else '')
-        timing = (' These checkpoints share one observation time.'
+        timing = (' These prices were recorded at the same time.'
                   if count > 1 and provenance.get('distinct_observation_times') == 1 else '')
         reasons = set(trend.get('comparison_reasons') or ())
         if reasons & {'TIME_ORDER_UNAVAILABLE', 'CONFLICTING_SOURCE_GENERATION'}:
@@ -124,11 +126,11 @@ def _trend_observation_summary(trend: dict[str, Any]) -> str:
     providers = ', '.join(trend.get('comparison_providers') or ())
     source = f'Comparison source: {escape(providers)}. ' if providers else ''
     comparison_count = (trend.get('provenance') or {}).get('comparison_checkpoint_count', count)
-    sample = (f'{comparison_count} of {count} retained {checkpoint_word}' if comparison_count != count
-              else f'{count} retained {checkpoint_word}')
-    return (f'{scope} · {movement} · {sample}. '
-            f'{escape(readable_time(trend.get("comparison_start_at")))} → '
-            f'{escape(readable_time(trend.get("comparison_end_at")))}. '
+    sample = (f'{comparison_count} of {count} {checkpoint_word}' if comparison_count != count
+              else f'{count} {checkpoint_word}')
+    period = (price_comparison_period(trend) if trend.get('comparison_start_at') and trend.get('comparison_end_at')
+              else 'Comparison dates were not recorded')
+    return (f'{scope} · {movement} · {sample}. {period}. '
             f'{source}{escape(str(trend.get("current_qualification") or ""))}')
 
 
@@ -178,13 +180,16 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
             scale = point.get('value_scale') or ('0-1000' if used and canonical_units else None)
             units = 'Market points' if scale == '0-1000' else scale or 'scale unverified'
             price = f'{value:,.2f} · {escape(units)}'
-        stamp = escape(str(point.get('observed_at') or 'Observation time unavailable'))
+        observed_at = point.get('observed_at')
+        stamp = escape(str(observed_at or ''), quote=True)
+        shown = readable_time(observed_at)
+        when = '<br>'.join(escape(part) for part in shown.split(' · ', 1))
         providers = ', '.join(point.get('providers') or ())
         provider_count = point.get('provider_count')
         source = providers or ('Unknown' if provider_count is None else f'{provider_count} recorded')
         rows.append(f'<tr data-observation-id="{escape(str(point.get("observation_id") or ""), quote=True)}">'
-                    f'<td><time datetime="{stamp}">{stamp}</time></td><td>{price}<br><small>{scope}</small></td>'
-                    f'<td>{escape(source)}</td></tr>')
+                    f'<td><time datetime="{stamp}">{when}</time><br><small class="market-trend-provider">{escape(source)}</small></td>'
+                    f'<td>{price}<br><small>{scope}</small></td></tr>')
     omitted = (f'<p>Showing the first and latest {len(preview)-1} of {len(points)} retained checkpoints. '
                'Intermediate checkpoints are omitted from this preview; the latest comparison uses all compatible observations in its date range.</p>'
                if len(points) > len(preview) else '')
@@ -202,7 +207,7 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
             'A price change alone is not a buy recommendation, a forecast or a grade of a past decision.</p>'
             + omitted + '<div class="ds-table-wrap" tabindex="0" role="region" '
             'aria-label="Retained Market observations"><table><caption>Recorded sparse comparison evidence</caption>'
-            '<thead><tr><th>Observed at</th><th>Recorded price and use</th><th>Source</th></tr></thead>'
+            '<thead><tr><th>Date and source</th><th>Recorded price</th></tr></thead>'
             '<tbody>' + ''.join(rows) + '</tbody></table></div>' + endpoint + '</section>')
 
 
@@ -833,7 +838,7 @@ def create_market_router(
                     <div><label for="market-availability">Availability</label><select id="market-availability" name="availability">
                     <option value="">All</option>{options((("rostered","Rostered"),("day_traders_free_agent","Free Agents"),("taxi","Taxi"),("retired","Retired"),("owned_pick","Picks")), availability)}</select></div>
                     <div><label for="market-sort">Sort</label><select id="market-sort" name="sort">
-                    {options(((item,item.title()) for item in ("market","intrinsic","contender","rebuilder","confidence","risk","liquidity")), sort)}</select></div>
+                    {options((("market", "Market value"), ("intrinsic", "DTOS value"), ("contender", "Win Now value"), ("rebuilder", "Rebuild value"), ("confidence", "Price confidence"), ("risk", "Risk"), ("liquidity", "Ease of trading")), sort)}</select></div>
                     <div><label for="market-direction">Direction</label><select id="market-direction" name="direction">
                     {options((("desc","Highest first"),("asc","Lowest first")), direction)}</select></div>
                   </div>

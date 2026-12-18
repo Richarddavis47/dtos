@@ -70,7 +70,9 @@ class ManagerCoachingTests(TestCase):
                 self.assertIn("remain usable", note)
         earlier = replace(score, evidence_integrity_version=None)
         self.assertIn("Earlier assessment", highlights(earlier, True))
-        self.assertIn("RETAINED / NOT REVALIDATED", card({}, earlier, {}, {}, True))
+        retained_report = card({}, earlier, {}, {}, True)
+        self.assertIn("These are earlier grades", retained_report)
+        self.assertIn("haven’t been checked against the latest league information", retained_report)
         self.assertIsNone(current_category_fields(earlier)["weakest_category"])
 
     def test_ties_and_zero_have_no_arbitrary_singular_winner(self):

@@ -100,7 +100,7 @@ class TrustWordingTests(unittest.TestCase):
 
     def test_zero_single_tied_unequal_and_established_strength_context(self):
         score = FOISEngine().evaluate(FOISFacts('league', 'franchise', 'owner', ()))
-        self.assertIn('unavailable', strengths_context(score))
+        self.assertIn('More graded areas are needed to identify a strongest area', strengths_context(score))
         category = replace(score.category_scores[0], normalized_score=76.05, category_name='Results')
         single = replace(score, category_scores=(category,), strongest_category=None, strengths=())
         self.assertIn('Results findings are supported', strengths_context(single))

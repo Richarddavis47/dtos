@@ -12,6 +12,7 @@ from services.trade_workspace_context import workspace_binding
 from src.core.accounts import trade_shortlist as saved
 from src.core.request_execution import run_manager_read
 from src.platform.account_context import current_account
+from src.ui.customer_experience import plain_reason, readable_time, trade_verdict
 
 
 def _account():
@@ -47,9 +48,9 @@ def _card(record, account):
     s = entry['summary']
     lineup = s.get('lineup') or {}
     delta = lineup.get('delta')
-    impact = "Projected lineup change unavailable in this assessment."
+    impact = "The saved evaluation has no verified lineup change."
     if type(delta) in (int, float) and lineup.get('state') in ('supported', 'provisional'):
-        qualifier = ' · provisional' if lineup['state'] == 'provisional' else ''
+        qualifier = ' · needs confirmation' if lineup['state'] == 'provisional' else ''
         impact = f"Week {entry['baseline'].get('week', 'unverified')} · {delta:+.2f} projected starting-lineup points{qualifier}"
     assets = "".join(
         f"<h3>{title}</h3><ul>" + "".join(
@@ -58,19 +59,22 @@ def _card(record, account):
     )
     mode = 'Custom DTOS' if s['mode'] == 'custom' else 'Neutral Market'
     quote = s.get('personal' if s['mode'] == 'custom' else 'neutral') or {}
-    prices = "Package value unavailable in this assessment."
+    prices = "The saved evaluation has no complete price totals."
     if quote.get('availability') == 'full' and all(type(quote.get(k)) in (int, float) for k in ('sent', 'received')):
         prices = f"{quote['sent']:g} sent / {quote['received']:g} received"
     identifier = escape(record['offer_id'])
     url = "/trades/trade-for?" + urlencode(dict(front_office=account.membership.roster_id, shortlist=record['offer_id']))
     # Print the stored ISO UTC instant in readable UTC with an exact time element.
     when = record['evaluated_at']
-    return (f'<article class="card shortlist-offer"><h2>{escape(entry["target"]["label"])}</h2>'
-            f'<p><strong>{escape(impact)}</strong></p><p>{escape(str(s.get("cost") or "Key cost unverified."))}</p>'
-            f'<p>Evaluated <time datetime="{escape(when)}">{escape(when[:16].replace("T", " "))} UTC</time></p>'
-            f'{assets}<details><summary>Original assessment breakdown</summary>'
-            f'<p>{mode} · {escape(prices)}</p><p>{escape(s["verdict"])} · {escape(s["partner"])}</p>'
-            f'<p>{escape(str(s.get("partnerReason") or "Counterparty benefit unverified."))}</p></details>'
+    target = entry['target']
+    label = target['label'] if target['label'] != target['id'] else 'Saved trade offer'
+    return (f'<article class="card shortlist-offer"><h2>{escape(label)}</h2>'
+            f'<p><strong>{escape(trade_verdict(s["verdict"]))}</strong> · {escape(s["partner"])}</p>'
+            f'<p>{escape(impact)}</p><p>{escape(plain_reason(s.get("cost") or "The main risk could not be verified."))}</p>'
+            f'<p>Saved evaluation from <time datetime="{escape(when)}">{escape(readable_time(when))}</time></p>'
+            f'{assets}<details><summary>Original evaluation details</summary>'
+            f'<p>{mode} · {escape(prices)}</p>'
+            f'<p>{escape(plain_reason(s.get("partnerReason") or "It’s unclear how this helps the other team."))}</p></details>'
             f'<a class="ds-action" href="{escape(url)}">Open in Trade For comparison</a>'
             f'<form action="/front-offices/shortlist/remove" method="post">'
             f'<input type="hidden" name="csrf_token" value="{escape(account.csrf_token)}">'

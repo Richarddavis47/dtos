@@ -98,7 +98,7 @@ class OfferComparisonBrowserTests(unittest.TestCase):
             self.open_readonly(page, requests)
             difference = page.locator('.tw-pick-change')
             self.assertTrue(difference.locator('[data-asset-id="2028-R1-3"]').is_visible())
-            self.assertIn('2028 round 1', difference.inner_text())
+            self.assertIn('2028 round 1', difference.inner_text().casefold())
             self.assertIn('Your lineup impact · unchanged', difference.inner_text())
             self.assertIn(f'−{expected_market:g} points in recorded net value', difference.inner_text())
             self.assertIn('Recorded verdict', difference.inner_text())
@@ -134,7 +134,8 @@ class OfferComparisonBrowserTests(unittest.TestCase):
             self.assertEqual(panel.get_attribute('data-comparison-state'), 'recorded')
             self.assertIn('Keep the roster', panel.inner_text())
             self.assertEqual(panel.locator('.tw-comparison-offer').count(), 2)
-            self.assertIn('Original franchise:', panel.inner_text())
+            pick = panel.locator('[data-comparison-slot="2"] ol [data-asset-id="2028-R1-3"]').first
+            self.assertIn('original franchise:', pick.inner_text().casefold())
             self.assertNotIn('2028-R1-3', panel.inner_text())
             self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
                              ['2028-R1-3', 'a'])

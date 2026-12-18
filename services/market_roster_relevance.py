@@ -141,6 +141,8 @@ def movement_inputs(rows, selected=""):
         "comparison_units",
         "comparison_start_at",
         "comparison_end_at",
+        "comparison_start_value",
+        "comparison_end_value",
         "checkpoint_count",
         "comparison_scope",
         "comparison_providers",

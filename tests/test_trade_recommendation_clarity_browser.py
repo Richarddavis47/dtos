@@ -74,10 +74,11 @@ class RecommendationClarityBrowserTests(unittest.TestCase):
                     primary.wait_for()
                     e = records[-1]["response"]["evaluation"]
                     self.assertFalse(e["generated_trade_eligible"])
-                    self.assertIn("COUNTERPARTY LIMITED", primary.inner_text())
+                    self.assertIn("Difficult sell", primary.inner_text())
+                    self.assertNotIn("COUNTERPARTY LIMITED", primary.inner_text())
                     self.assertNotIn("WORTH PURSUING", primary.inner_text())
                     self.assertIn(
-                        "Both teams have not passed the trade checks",
+                        "Not a qualified recommendation for both teams",
                         page.locator("#trade-result").inner_text(),
                     )
                     details = page.locator(".tw-evaluation-detail > summary")
@@ -119,7 +120,7 @@ class RecommendationClarityBrowserTests(unittest.TestCase):
                     page.locator("#trade-valuation-mode").select_option("neutral")
                     page.locator("#trade-run").click()
                     page.wait_for_function(
-                        "document.querySelector('#trade-result')?.textContent.includes('COUNTERPARTY LIMITED')"
+                        "document.querySelector('#trade-result')?.textContent.includes('Difficult sell')"
                     )
                     self.assertEqual(errors, [])
                     reports.append(
@@ -220,7 +221,7 @@ class RecommendationClarityBrowserTests(unittest.TestCase):
             card.get_by_role("button", name="Review trade", exact=True).click()
             card = page.locator(".tw-offer-review")
             card.locator(".tw-offer-sources > summary").click()
-            self.assertIn("COUNTERPARTY LIMITED", card.locator(".dtos-explanation > p").first.inner_text())
+            self.assertIn("Difficult sell", card.locator(".dtos-explanation > p").first.inner_text())
             page.locator("#trade-result .tw-offer").wait_for()
             self.assertNotIn(
                 "WORTH PURSUING",

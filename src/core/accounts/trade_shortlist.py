@@ -130,7 +130,7 @@ def _snapshot(entry, scope):
     # The comparison consumes recorded structured evidence. Raw HTML and
     # session-bound metadata never become part of the durable record.
     clean["context"]["evaluation"] = {k: evaluation[k] for k in ("provenance", "decision_context",
-        "dimensions", "major_risks", "major_limitations") if k in evaluation}
+        "dimensions", "major_risks", "major_limitations", "package_adjustment") if k in evaluation}
     raw = json.dumps(clean, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     if len(raw.encode()) > MAX_BYTES:
         raise ValueError

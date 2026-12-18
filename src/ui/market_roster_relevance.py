@@ -4,7 +4,8 @@ from html import escape
 from math import isfinite
 from urllib.parse import urlencode
 
-from src.ui.customer_experience import plain_reason, readable_time
+from src.ui.customer_experience import plain_reason
+from src.ui.market_movement import price_movement
 
 
 def relevance_reason(original):
@@ -24,7 +25,7 @@ def movement_panel(view, market_query):
         '<h2 id="market-roster-title">Market movement and your roster</h2>',
         "<p>" + text(relevance_reason(view["reason"])) + "</p>",
         "<details><summary>Roster relevance sources</summary><p>" + text(view["reason"]) + "</p></details>",
-        f'<p class="muted">Reviewed {view["sampled"]} {"asset" if view["sampled"] == 1 else "assets"} on this page. Showing up to three. No trade has been evaluated.</p>',
+        f'<p class="muted">Reviewed {view["sampled"]} {"asset" if view["sampled"] == 1 else "assets"} on this page.</p>',
     ]
     if view["need"] and not view["has_related"]:
         html.append(
@@ -36,7 +37,6 @@ def movement_panel(view, market_query):
         )
     for card in view["cards"]:
         trend = card["trend"]
-        movement_label = "Saved price change" if trend.get("comparison_scope") == "history_only" else "Observed change"
         value = card["value"]
         price = (
             f"{value:,.2f} Market points"
@@ -60,7 +60,7 @@ def movement_panel(view, market_query):
             [
                 f'<article class="market-roster-card" data-market-asset="{text(card["asset_id"])}">',
                 "<h3>" + text(card["name"]) + "</h3>",
-                f"<p><b>{movement_label}: {trend['magnitude']:+,.2f} Market points</b><br>{text(readable_time(trend['comparison_start_at']))} → {text(readable_time(trend['comparison_end_at']))}</p>",
+                f'<p>{price_movement(trend, card["asset_id"])}</p>',
                 "<p>" + text(plain_reason(card["source"])) + " · " + text(card["age"]) + ".</p>",
                 "<p>"
                 + (
@@ -72,7 +72,7 @@ def movement_panel(view, market_query):
                 f"<p>Current neutral Market: {text(price)}.</p>",
                 "<details><summary>Comparison coverage and limits</summary>",
                 "<p>Original price source label: " + text(card["source"]) + "</p>",
-                f"<p>Exact comparison dates: {text(trend['comparison_start_at'])} → {text(trend['comparison_end_at'])}.</p><p>{text(trend.get('checkpoint_count', 'Unknown'))} retained checkpoints · {text(trend.get('comparison_scope', 'Unknown'))}. Sparse observations are not continuous daily history. {text(trend.get('current_qualification') or 'Current endpoint qualification unavailable.')}</p></details>",
+                f"<p>Exact comparison dates: {text(trend['comparison_start_at'])} → {text(trend['comparison_end_at'])}.</p><p>Saved prices reviewed: {text(trend.get('checkpoint_count', 'Not recorded'))}. Prices between those dates may be missing. {text(trend.get('current_qualification') or '')}</p></details>",
                 f'<div class="ds-actions"><a class="ds-action" href="{text(detail)}">Review asset evidence</a>',
             ]
         )

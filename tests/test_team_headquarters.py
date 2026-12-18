@@ -98,7 +98,8 @@ class TeamHeadquartersTests(unittest.TestCase):
         self.assertIn("lineup strength, depth, Market value and future outlook separately", combined)
         self.assertIsNone(view["team_intelligence"].overall.score)
         self.assertIsNone(view["team_intelligence"].overall.rank)
-        self.assertIn("Future capital and longevity context remain distinct", combined)
+        self.assertIn("isn’t enough information to forecast long-term value", combined)
+        self.assertIn("review draft picks and player career stages", combined)
 
     def test_missing_assessment_does_not_use_neutral_baseline(self) -> None:
         players = [{"id": "unknown", "position": "QB", "roster_slot": "Starter"}]

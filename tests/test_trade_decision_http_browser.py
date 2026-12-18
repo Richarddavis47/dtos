@@ -22,6 +22,20 @@ from tools.validation.browser_runtime import launch_chromium
 
 
 class DecisionHTTPBrowserTests(unittest.TestCase):
+    def assert_readable_saved_limitations(self, prior, recorded):
+        expected_meanings = {
+            "asset_longevity": r"how long .*retain value",
+            "competitive_window": r"when .*can compete",
+            "cut_cost": r"who .*need to drop",
+            "liquidity": r"how easy .*may be to trade",
+            "insufficient_fois_history": r"need more past results",
+            "low_confidence_pick_range": r"draft.slot range is uncertain",
+        }
+        reasons = prior.locator(".tw-assessment-limits p").inner_text().split(" · ")
+        self.assertEqual(len(reasons), len(recorded))
+        for code, reason in zip(recorded, reasons):
+            self.assertRegex(reason.casefold(), expected_meanings[code.casefold().replace(" ", "_")])
+
     def setUp(self):
         import dtos_app
 

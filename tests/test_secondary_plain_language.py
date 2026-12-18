@@ -109,7 +109,7 @@ def inspect_browser(test=None):
                     test.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width, path)
                     if path == "/fois":
                         test.assertIn("Last calculated Nov 20, 2026", body)
-                        test.assertIn("Current grade · Limited evidence", body)
+                        test.assertIn("No overall grade yet", body)
                         test.assertNotIn("RETAINED / NOT REVALIDATED", body)
                     elif path == "/fois/gms/retained":
                         test.assertIn("Last calculated Nov 20, 2026", body)
@@ -134,7 +134,7 @@ def inspect_browser(test=None):
                         details = page.get_by_text("About price evidence", exact=True)
                         details.focus()
                         details.press("Enter")
-                        test.assertIn("Agreement describes how closely independent sources match", page.locator("body").inner_text())
+                        test.assertIn("Agreement measures how closely independent sources match", page.locator("body").inner_text())
                         test.assertNotIn("Brain schema", page.locator("body").inner_text())
                     else:
                         test.assertIn("No comparable Market and DTOS values", body)

@@ -42,6 +42,24 @@ def _sanitized_rows():
 
 
 class MarketTrendSegmentTests(TestCase):
+    def test_same_end_price_can_have_two_dated_changes(self):
+        from src.ui.market_movement import price_movement
+
+        service = MarketTrendService(None)
+        _, saved = _sanitized_rows()
+        endpoint = {**saved[-1], 'value': 858, 'observed_at': '2026-12-16T18:00:00Z'}
+        for baseline, when, delta in ((942, OCTOBER, -84), (941, DECEMBER, -83)):
+            with self.subTest(baseline=baseline):
+                starting = {**saved[0], 'value': baseline, 'observed_at': when}
+                result = service.trend_for_asset(ALLEN, 858, evidence={'observations': [starting, endpoint]},
+                                                 compact=True, include_comparison_values=True)
+                self.assertEqual(result['magnitude'], delta)
+                self.assertEqual((result['comparison_start_value'], result['comparison_end_value']), (baseline, 858))
+                shown = price_movement(result, ALLEN)
+                for token in (f'{baseline:.2f}', '858.00', f'{delta:+.2f}', 'Dec 16, 2026'):
+                    self.assertIn(token, shown)
+                self.assertEqual(price_movement(result, 'player:unrelated'), '')
+
     def test_allen_latest_segment_and_current_endpoint(self):
         service = MarketTrendService(None)
         older, recent = _sanitized_rows()
@@ -78,6 +96,7 @@ class MarketTrendSegmentTests(TestCase):
         compact = service.trend_for_asset(ALLEN, 881, evidence={'observations': rows}, compact=True)
         self.assertEqual(tuple(compact), COMPACT_TREND_FIELDS)
         self.assertEqual(len(compact), 16)
+        self.assertEqual((retained['comparison_start_value'], retained['comparison_end_value']), (942, 881))
         self.assertEqual(compact['magnitude'], -61)
 
     def test_temporal_and_identity_boundaries_do_not_manufacture_a_segment(self):
@@ -182,7 +201,9 @@ class MarketTrendSegmentTests(TestCase):
                                 self.assertIn('881 Market points', card.inner_text())
                                 summary = card.locator('p').nth(1).inner_text()
                                 self.assertIn('-61.00 Market points', summary)
-                                self.assertIn('2 of 4 retained checkpoints', summary)
+                                self.assertIn('2 of 4 saved prices', summary)
+                                self.assertIn('942.00', summary)
+                                self.assertIn('881.00', summary)
                                 self.assertIn('Oct 20, 2026', summary)
                                 self.assertIn('Dec 9, 2026', summary)
                                 if destination:
@@ -193,6 +214,17 @@ class MarketTrendSegmentTests(TestCase):
                                 details = page.get_by_text('Observed trends and comparison details', exact=True)
                                 details.tap()
                                 self.assertIn(summary, details.locator('..').inner_text())
+                                first_quote = details.locator('..').locator('.market-trend-checkpoints tbody tr').first
+                                clock = first_quote.locator('time')
+                                self.assertEqual(clock.get_attribute('datetime'), LEGACY_QUOTES[0][0])
+                                self.assertIn('Oct 20, 2022', clock.inner_text())
+                                provider = first_quote.locator('td').first.locator('small')
+                                self.assertEqual(provider.inner_text(), 'DynastyProcess')
+                                self.assertEqual(provider.evaluate('''element => {
+                                    const label = document.createRange();
+                                    label.selectNodeContents(element);
+                                    return label.getClientRects().length;
+                                }'''), 1)
                                 table = page.locator('.market-trend-checkpoints')
                                 self.assertEqual(table.locator('tbody tr').count(), 4)
                                 self.assertIn('10,089.00 · scale unverified', table.inner_text())

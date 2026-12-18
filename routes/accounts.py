@@ -25,7 +25,7 @@ def _shell(title: str, body: str, *, purpose: str = "Manage your account and con
     from services.contextual_navigation import navigation_markup, with_back
     back, navigation_head = navigation_markup() if not any(word in title.casefold() for word in ("sign in", "create account", "recover", "welcome")) else ("", "")
     header = with_back(account_page_header(title, purpose=purpose), back)
-    css += '.auth,.auth *{box-sizing:border-box}.auth input,.auth select{font-size:16px}.auth .card{overflow-wrap:anywhere}'
+    css += '.auth,.auth *{box-sizing:border-box}.auth input,.auth select{font-size:16px}.auth .card{overflow-wrap:anywhere}.auth .account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.auth .account-actions>a{min-height:44px;display:inline-flex;align-items:center}'
     progress = r"""<script>(()=>{
       const forms=[...document.forms].filter(f=>/\/account\/(sleeper|leagues(?:\/|$))/.test(f.getAttribute('action')||''));
       for(const form of forms){const button=form.querySelector('button[type=submit]');if(!button)continue;
@@ -206,7 +206,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
         if not context.membership:
             return RedirectResponse("/account/leagues", status_code=303)
         team_name = account_franchise_name(context, context.membership, runtime_manager)
-        return _shell("Account", f'<section class="card"><h2>{escape(context.display_name)}</h2><p>Sleeper username: <b>{escape(context.sleeper_username or "Connected account")}</b> <span class="muted">(account control not independently verified)</span></p><p>Active league: <b>{escape(context.membership.league_name or context.membership.league_id)}</b><br>Your team: <b>{escape(team_name or "Team name not recorded")}</b></p><p><a class="btn ds-action primary" data-dtos-action="primary" data-action-id="open-front-office" href="/">Open DTOS</a> &nbsp; <a href="/account/leagues">Your leagues</a> &nbsp; <a href="/account/my-dtos">My DTOS · Custom Rankings</a></p><form method="post" action="/account/logout"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">Log out</button></form></section>', purpose="Review your Sleeper account and open your active team.")
+        return _shell("Account", f'<section class="card"><h2>{escape(context.display_name)}</h2><p>Sleeper username: <b>{escape(context.sleeper_username or "Connected account")}</b> <span class="muted">(DTOS hasn’t verified account ownership)</span></p><p>Active league: <b>{escape(context.membership.league_name or context.membership.league_id)}</b><br>Your team: <b>{escape(team_name or "Team name not recorded")}</b></p><p class="account-actions"><a class="btn ds-action primary" data-dtos-action="primary" data-action-id="open-front-office" href="/">Open DTOS</a><a href="/account/leagues">Your leagues</a><a href="/account/my-dtos">Custom Rankings</a></p><form method="post" action="/account/logout"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">Log out</button></form></section>', purpose="Review your Sleeper account and open your active team.")
 
     @router.get("/account/sign-in")
     async def sign_in_page(error: str = "") -> HTMLResponse:
@@ -367,12 +367,12 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             membership = memberships.get(league_id)
             connected = bool(membership and membership.status == "active")
             is_active = league_id == active_id
-            state = "Open active league" if is_active else "Switch front office" if connected else "Add to DTOS"
+            state = "Open active league" if is_active else "Switch league" if connected else "Add to DTOS"
             active_label = '<p><b>Active league</b></p>' if is_active else ""
             action = f"/account/leagues/{league_id}/activate" if connected else f"/account/leagues/{league_id}"
             history = league.get("historical_seasons") or []
             years = ", ".join(str(row.get("season")) for row in history if row.get("season"))
-            coverage = "Saved connection · discovery not refreshed" if league.get("saved_connection") else f"Current season: {escape(str(league.get('season') or 'Unknown'))} · {int(league.get('total_rosters') or 0)} teams"
+            coverage = "Saved connection · league list not updated" if league.get("saved_connection") else f"Current season: {escape(str(league.get('season') or 'Unknown'))} · {int(league.get('total_rosters') or 0)} teams"
             name = account_franchise_name(context, membership, runtime_manager)
             franchise_label = (f'<p>Your team: <b>{escape(name or "Team name not recorded")}</b></p>' if connected
                                else '<p>DTOS will look for the team linked to your Sleeper account.</p>')

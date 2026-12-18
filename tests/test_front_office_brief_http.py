@@ -12,6 +12,33 @@ from tests import test_roster_diagnostic_http as fixtures
 
 
 class HomePriorityTests(unittest.TestCase):
+    def test_linked_slot_moves_count_only_players_entering_the_lineup(self):
+        from services.front_office_brief import first_action
+        from src.ui.lineup_review import review_panel
+
+        now = datetime(2026, 11, 15, 16, tzinfo=timezone.utc)
+        players = {i: {'player_id': str(i), 'name': f'Player {i}'} for i in range(1, 8)}
+        moves = [('QB', 1, 6), ('RB', 2, 7), ('WR', 5, 4), ('FLEX', 4, 2), ('SUPER_FLEX', 3, 1)]
+        review = dict(state='actionable', week=10, actionable=True, empty_slots=0,
+                      gain=2.36, baseline=169.87, suggested_projection=172.23, reason='Fixture comparison',
+                      kickoff_deadline=(now + timedelta(hours=1)).isoformat(),
+                      valid_until=(now + timedelta(minutes=10)).isoformat(),
+                      observed_at=now.isoformat(), projection_observed_at=now.isoformat(), verified_at=now.isoformat(),
+                      changes=[{'slot': slot, 'out': players[old], 'in': players[new]} for slot, old, new in moves])
+        action = first_action({'roster_id': 1}, 10, review, [], [], now=now)
+        self.assertEqual(action['title'], '2 optional changes could add 2.36 projected points')
+        self.assertEqual(action['reason'], 'Start Player 6, Player 7. Move Player 5, Player 3 to the bench.')
+        self.assertEqual(action['kickoff_at'], review['kickoff_deadline'])
+        html = review_panel(review)
+        self.assertIn(action['reason'], html)
+        self.assertIn('See exact slot changes', html)
+        self.assertEqual(html.count(' instead of '), 5)
+        self.assertIn('Superflex:', html)
+        self.assertNotIn('SUPER_FLEX', html)
+        for total in ('169.87', '172.23'):
+            self.assertIn(total + ' projected points', html)
+        self.assertIsNone(first_action({'roster_id': 1}, 10, review, [], [], now=now, format_='automatic'))
+
     def test_verified_cutoff_then_confirmed_bye_then_opportunity_then_goal(self):
         from services.front_office_brief import first_action
         now = datetime(2026, 11, 15, 16, tzinfo=timezone.utc)

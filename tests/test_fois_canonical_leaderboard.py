@@ -217,6 +217,8 @@ class CanonicalFOISLeaderboardTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(cache_health["fois_render_cache_bytes"], 0)
         self.assertEqual(self.service.status()["request_time_provider_calls"], 0)
         self.assertEqual(leaderboard.text.count('data-fois-current="true"'), 10)
+        self.assertIn('<a href="#executive-profiles">Manager profiles</a>', leaderboard.text)
+        self.assertIn('<section id="executive-profiles"', leaderboard.text)
         self.assertIn('data-fois-leaderboard-count="10"', leaderboard.text)
         self.assertEqual(leaderboard.text.count("HISTORICAL SNAPSHOT"), 0)
         ranking = client.get("/api/fois/leagues/season-2026/rankings").json()
@@ -224,10 +226,12 @@ class CanonicalFOISLeaderboardTests(unittest.IsolatedAsyncioTestCase):
         gm_id = ranking["rankings"][0]["gm_id"]
         profile = client.get(f"/fois/gms/{gm_id}?league_id=season-2026")
         self.assertIn("MANAGER PROFILE", profile.text)
-        self.assertIn("GM History", profile.text)
+        self.assertIn('data-fois-history-count="0"', profile.text)
+        self.assertIn('<summary>Earlier manager grades · 0</summary>', profile.text)
+        self.assertIn('No earlier manager grades were saved.', profile.text)
         self.assertIn('dtos-explanation', profile.text)
-        self.assertIn('FOIS evidence explained', profile.text)
-        self.assertIn('Results is only one category', profile.text)
+        self.assertIn('How this grade was calculated', profile.text)
+        self.assertIn('Results is one part of the grade', profile.text)
 
     async def test_completed_generation_defers_disposable_render_until_first_request(self) -> None:
         data = _data()

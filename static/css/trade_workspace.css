@@ -181,6 +181,8 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
 @media(max-width:540px){.tw-draft-packages{grid-template-columns:1fr}.tw-workspace .tw-valuation-gauge{padding:8px}.tw-gauge-totals>div{padding:5px}.tw-gauge-labels{font-size:.9rem}}
 @media(max-width:540px){
   .tw-workspace .tw-intent-nav{padding:0}
+  .tw-intent-controls:has(#trade-search-target){grid-template-columns:1fr;gap:8px}
+  .tw-intent-controls .tw-partner-controls:has(#trade-search-target){grid-template-columns:1fr;gap:4px}
   .tw-workspace .tw-side-tabs{margin:8px 0}
   .tw-workspace .tw-owner-header{margin-bottom:6px}
 }
@@ -202,6 +204,7 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
 .tw-offer-summary>.tw-decision-first>p{margin:4px 0;line-height:1.35}
 .tw-decision-first .tw-offer-effects{padding:4px 0;border:0}
 .tw-decision-first>.tw-package-fairness[data-state=limited]{border-inline-start:3px solid var(--warning);padding-inline-start:8px}
+.tw-asset-prices{min-width:0;overflow-wrap:anywhere}.tw-asset-prices>summary{min-height:44px;padding-block:10px;cursor:pointer;display:flex;align-items:center;gap:8px}.tw-asset-prices>summary::after{content:"+";margin-left:auto}.tw-asset-prices[open]>summary::after{content:"−"}.tw-asset-prices li{margin-block:6px}
 .tw-draft-pending{font-size:.875rem;margin:4px 0}
 .tw-result-rank{display:block;margin-bottom:4px;color:var(--muted)}
 .tw-related-offers{min-width:0;overflow-wrap:anywhere}

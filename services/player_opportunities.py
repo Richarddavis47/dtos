@@ -385,7 +385,7 @@ def board(
         and (not player or player == r["pid"])
         and (not query or query in r["name"].casefold())
     ]
-    priced = [r for r in wanted if r["price"] is not None]
+    priced = [r for r in wanted if r["price"] is not None or player]
     for i in range(0, len(priced), 200):
         batch = priced[i : i + 200]
         assets = [
@@ -399,11 +399,14 @@ def board(
             as_of=None,
             generation=str(market.get("generation") or ""),
             current_comparisons=selected,
+            include_comparison_values=bool(player),
         )
         for r in batch:
             aid = "player:" + r["pid"]
             trend = summaries.get(aid) or {}
-            r["shift"] = dated_shift(r["price"], trend, r["pid"], comparisons[aid])
+            if player:
+                r["market_comparison"] = trend
+            r["shift"] = dated_shift(r["price"], trend, r["pid"], comparisons.get(aid, {}))
             if r["shift"]:
                 r["shift"]["direction"] = trend.get("direction")
     stale = saved_week(data)

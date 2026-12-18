@@ -30,6 +30,12 @@ class TradeShortlistTests(unittest.TestCase):
                        'fantasy_positions': ['QB'], 'status': 'Active', 'roster_slot': 'Bench'}
                 team['players'].append(row)
                 editor.data['players'][pid] = row.copy()
+        for player_id, name in (('a', 'Recorded starting quarterback'), ('d', 'Recorded acquisition target')):
+            editor.data['players'][player_id].update(name=name, full_name=name)
+            for team in editor.data['teams']:
+                for player in team['players']:
+                    if player['id'] == player_id:
+                        player.update(name=name, full_name=name)
         source.publish(fixture)
 
         engine = self.enterContext(sync_playwright())
@@ -113,9 +119,12 @@ class TradeShortlistTests(unittest.TestCase):
         for width, height in ((320, 432), (390, 844)):
             page.set_viewport_size(dict(width=width, height=height))
             page.goto(helper.origin + '/front-offices/shortlist')
-            self.assertIn('Evaluated', page.locator('.shortlist-offer').inner_text())
-            page.get_by_text('Original assessment breakdown').press('Enter')
             offer = page.locator('.shortlist-offer')
+            self.assertIn('Saved evaluation from', offer.inner_text())
+            self.assertEqual(offer.locator('time').get_attribute('datetime'), persisted['evaluated_at'])
+            self.assertIn('Recorded starting quarterback', offer.inner_text())
+            self.assertIn('Recorded acquisition target', offer.inner_text())
+            page.get_by_text('Original evaluation details').press('Enter')
             self.assertTrue(offer.locator('[data-asset-id="2028-R1-3"]').is_visible())
             self.assertNotIn('2028-R1-3', offer.inner_text())
             self.assertEqual(page.evaluate('document.documentElement.scrollWidth'), width)
@@ -138,6 +147,11 @@ class TradeShortlistTests(unittest.TestCase):
         self.assertTrue(page.get_by_role('button', name='Load exact draft to reevaluate').is_disabled())
         self.assertIn('Original evaluation · NOT REVALIDATED', page.locator('body').inner_text())
         panel.get_by_text('Exact offer and original assessment', exact=True).press('Enter')
+        prices = panel.get_by_text('Individual asset prices', exact=True)
+        prices.press('Enter')
+        self.assertIn('Recorded starting quarterback', prices.locator('..').inner_text())
+        self.assertIn('Recorded acquisition target', prices.locator('..').inner_text())
+        self.assertIn('Custom ', prices.locator('..').inner_text())
         panel.get_by_text('Original assessment · both teams and evidence limits', exact=True).press('Enter')
         before_after = panel.get_by_text('Recorded before-and-after lineups · NOT REVALIDATED', exact=True)
         before_after.press('Enter')
@@ -166,6 +180,11 @@ class TradeShortlistTests(unittest.TestCase):
         page.evaluate('sessionStorage.clear()')
         helper.ready(page, target_url)
         panel.get_by_text('Exact offer and original assessment', exact=True).press('Enter')
+        prices = panel.get_by_text('Individual asset prices', exact=True)
+        prices.press('Enter')
+        self.assertIn('Recorded starting quarterback', prices.locator('..').inner_text())
+        self.assertIn('Recorded acquisition target', prices.locator('..').inner_text())
+        self.assertIn('Custom ', prices.locator('..').inner_text())
         panel.get_by_text('Original assessment · both teams and evidence limits', exact=True).press('Enter')
         before_after.press('Enter')
         self.assertIn('original recorded starter evidence', before_after.locator('..').inner_text())

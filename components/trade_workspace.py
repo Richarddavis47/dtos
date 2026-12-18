@@ -79,7 +79,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
             '<section id="recommendation-protection-selection" class="tw-search-protections" aria-label="Selected outgoing protections" hidden><ul id="recommendation-protection-list" aria-label="Temporary outgoing protections"></ul><button id="recommendation-protection-clear" type="button" hidden disabled>Clear search protections</button></section>')
     intent_nav = f'<nav class="tw-intent-nav" aria-label="Trade purpose"><a href="/trades/recommended?front_office={active}" {"aria-current=page" if is_discovery else ""}>Find a trade</a><a href="/trades/calculator?front_office={active}" {"aria-current=page" if not is_discovery else ""}>Evaluate an offer</a></nav>'
     target_control = ('<div class="tw-partner-controls"><label for="trade-search-target">Search target</label>'
-                      '<select id="trade-search-target" disabled><option value="">Choose an exact player or pick</option></select></div>'
+                      '<select id="trade-search-target" disabled><option value="">Choose player or pick</option></select></div>'
                       if workflow in ('shop', 'trade-for') else '')
     if is_discovery:
         strategy_controls = strategy_controls.replace('</section>', '<button id="trade-goal-reset" type="button" hidden>Use team goal</button></section>')

@@ -245,8 +245,8 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
                 health["coverage"], health["confidence"], health["agreement"],
             )
             details = source_details(
-                '<p>This page uses the valuation evidence prepared for your active league. Opening it uses saved evidence.</p>'
-                '<p>Market coverage shows which assets have evidence. Agreement describes how closely independent sources match.</p>',
+                '<p>These saved prices and checks apply to your active league.</p>'
+                '<p>Coverage shows how many eligible players and picks have prices. Agreement measures how closely independent sources match.</p>',
                 summary="About price evidence",
             )
             body = '<h2>Evidence for this league</h2>' + evidence + details
@@ -267,7 +267,7 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
             cards = (_metric_card("Overall calibration score", calibration_score, comparison)
                      + _metric_card("Data used for calibration", *freshness)
                      + _metric_card("Healthy Market providers", summary["providers_available"],
-                                    "Providers with available prices and a ready source status."))
+                                    "These sources have prices ready. The score above only uses assets with a matching Market and DTOS price."))
             scoring_method = source_details(
                 "<p>The overall score subtracts the average absolute difference between comparable Market and DTOS values from 100, with a floor of zero.</p>"
                 + (f'<p>Calibration confidence · {summary["calibration_confidence"]}%. Average confidence of the comparable asset values.</p>'
@@ -307,7 +307,7 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
             category_table = _details_table("Category comparisons", ("Category", "Audited", "Comparable", "Median difference", "Confidence", "Status", "Impact"), category_rows,
                                             f"Comparable assets have both prices. With fewer than {MINIMUM_CATEGORY_SAMPLE} comparisons, a category stays under review. Confidence averages the evidence scores for those assets.")
             diagnostics = _details_table("Valuation diagnostics", ("Diagnostic", "Assets"), diagnostic_rows)
-            body = f'''<h2>Automated Market Calibration</h2><p>See how DTOS prices compare with Market values for this league. This measures price agreement. It cannot tell you how well a player will score.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
+            body = f'''<h2>Automated Market Calibration</h2><p>See how closely DTOS prices match Market values for this league. Player scoring is separate.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
             return page("Market Calibration Dashboard", body)
 
     @router.get("/assets")

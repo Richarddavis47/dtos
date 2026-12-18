@@ -182,6 +182,8 @@ class CurrentMarketHTTPTests(unittest.TestCase):
         self.assertEqual(set(asset['market_trend']), set(COMPACT_TREND_FIELDS))
         original = self.client.get(route)
         self.assertEqual(original.status_code, 200)
+        self.assertIn('100.00 on Jul 1, 2026', original.text)
+        self.assertIn('200.00 on Aug 31, 2026', original.text)
         self.assertIn('DTOS retrieved Aug 31, 2026', original.text)
         self.assertIn('Provider update time unknown', original.text)
         self.data['market_data']['providers']['FantasyCalc']['1']['source_updated_at'] = '2026-08-29'

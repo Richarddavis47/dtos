@@ -186,7 +186,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         self.assertEqual(len({point['observed_at'] for point in trend['checkpoints']}), 1)
         self.assertIsNone(trend['magnitude'])
         self.assertNotIn('+0.00 Market points', fixture.html())
-        self.assertIn('These checkpoints share one observation time.', fixture.html())
+        self.assertIn('These prices were recorded at the same time.', fixture.html())
 
         fixture.add_point('separate-earlier-observation', 7800, '2026-08-24')
         trend = fixture.trend()
@@ -210,7 +210,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         after = f.html()
         self.assertIn('+120.00 Market points', after)
         self.assertIn(trend['comparison_start_at'], after)
-        self.assertIn('3 retained checkpoints', after)
+        self.assertIn('3 saved prices', after)
         self.assertEqual(f.market.semantic_generation, generation)
         self.assertEqual(after, f.html())
 
@@ -324,7 +324,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         self.assertIsNone(trend['magnitude'])
         self.assertEqual(trend['checkpoint_count'], 0)
         html = f.html()
-        self.assertIn('0 dated checkpoints available to this comparison', html)
+        self.assertIn('0 dated saved prices available to this comparison', html)
         self.assertNotIn('+0.00 Market points', html)
         self.assertNotIn('data-observation-id=', html)
 
@@ -335,7 +335,7 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         self.assertIsNone(trend['magnitude'])
         self.assertFalse(trend['provenance']['current_endpoint_comparable'])
         html = f.html()
-        self.assertIn('1 dated checkpoint available to this comparison', html)
+        self.assertIn('1 dated saved price available to this comparison', html)
         self.assertIn('120.00', html)
         self.assertNotIn('Current published endpoint:', html)
         self.assertNotIn('+0.00 Market points', html)

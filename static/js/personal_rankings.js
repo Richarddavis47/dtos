@@ -223,8 +223,11 @@
     el('personal-warning-details').hidden = !warnings.length;
     el('personal-warning-list').replaceChildren(...warnings.map(text => node('li', text)));
     renderCompatibility();
-    const scope = state.account_scope || state.context || {};
-    el('personal-scope').textContent = `League ${scope.league_id || 'unavailable'} · Franchise ${scope.roster_id || 'unavailable'} · ${state.eligible_asset_count ?? state.rows?.length ?? 0} eligible ranked assets${state.initialized ? ' · ' + (state.saved_asset_count ?? (state.rows || []).filter(row => row.custom_ranked).length) + ' saved ranking assets' : ''} · Revision ${state.revision || 0}`;
+    const eligible = state.eligible_asset_count ?? state.rows?.length;
+    const saved = state.saved_asset_count ?? state.rows?.filter(row => row.custom_ranked).length;
+    el('personal-scope').textContent = [root.dataset.leagueLabel, root.dataset.franchiseLabel,
+      typeof eligible === 'number' ? `${eligible} eligible ranked ${eligible === 1 ? 'asset' : 'assets'}` : 'Rankable assets haven’t loaded',
+      state.initialized && typeof saved === 'number' ? `${saved} in your saved rankings` : ''].filter(Boolean).join(' · ');
     el('personal-mode-description').textContent = custom
       ? (state.personal_available ? 'Your personal values guide Custom decisions. Neutral Market fairness stays visible.'
         : state.personal_partial_available ? `${state.personal_value_count} saved assets have verified personal values. Custom calculations can use those assets; other values need the missing Market evidence. Your saved order is unchanged.`

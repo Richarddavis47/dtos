@@ -143,7 +143,7 @@ class CustomerSpecialistPresentationTests(unittest.TestCase):
             leagues = fixture.client.get("/account/leagues", headers=fixture.headers)
         self.assertEqual(account.status_code, 200)
         self.assertIn("Sleeper username:", account.text)
-        self.assertIn("control not independently verified", account.text)
+        self.assertIn("DTOS hasn’t verified account ownership", VisibleText(account.text).value)
         self.assertIn("does not provide proof that you control", connect.text)
         self.assertNotIn("resolved Sleeper identity", VisibleText(connect.text).value)
         self.assertIn("matches exactly one team", leagues.text)

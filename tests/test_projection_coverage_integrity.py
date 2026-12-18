@@ -208,7 +208,9 @@ class SourceToScreenHTTPTests(unittest.TestCase):
                     week_snapshot=lambda *args, **kwargs: snapshot)
                 view = player_projection_view(self.data, '1-q', reader, 8)
                 self.assertIsNone(view['value'])
-                self.assertIn('conflicts', view['reason'])
+                self.assertEqual(view['availability'], 'unavailable')
+                self.assertEqual(view['gap_label'], 'Projection does not match')
+                self.assertIn('does not match the selected player, week, season or league scoring', view['reason'])
 
     def test_foreign_prepared_schedule_cannot_supply_a_bye_label(self):
         from services.player_projection_view import player_projection_view
