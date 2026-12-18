@@ -39,11 +39,12 @@ class DossierStatusBrowserTests(unittest.TestCase):
             page.get_by_text("Valuation, fit and source evidence", exact=True).click()
             cards = page.locator('article.ai-value')
             self.assertEqual(cards.count(), 4)
-            statuses = cards.locator(':scope > b').filter(has_text='Unavailable')
+            statuses = cards.locator(':scope > b[data-score-state="missing"]')
             if page.url.endswith('/11563'):
                 self.assertEqual(statuses.count(), 3)
                 self.assertEqual(statuses.evaluate_all("rows=>rows.map(el=>el.previousElementSibling.textContent)"),
                     ['Intrinsic dynasty utility', 'Season utility', 'Team-specific fit'])
+                self.assertTrue(cards.locator(':scope > b[data-score-state="reported"]').inner_text().isdigit())
             else:
                 self.assertTrue(any(text.replace('.', '', 1).isdigit() for text in cards.locator(':scope > b').all_text_contents()))
             geometry = statuses.evaluate_all('''rows=>rows.map(el=>{
@@ -63,7 +64,7 @@ class DossierStatusBrowserTests(unittest.TestCase):
                 cards.first.scroll_into_view_if_needed()
                 page.screenshot(path=str(Path(capture) / f'dossier-{page.url.rsplit("/",1)[-1]}-{width}.png'))
             for row in geometry:
-                self.assertEqual(row['text'], 'Unavailable')
+                self.assertEqual(row['text'], 'No score')
                 self.assertEqual(len({round(line['y'],1) for line in row['lines']}), 1, row)
                 for line in row['lines']:
                     self.assertLessEqual(line['x'] + line['width'], width + 1)
