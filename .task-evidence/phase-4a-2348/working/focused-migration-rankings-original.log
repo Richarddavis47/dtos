@@ -1,0 +1,229 @@
+/workspace/dtos/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_auth_rate_limit_is_bounded_and_generic (tests.test_accounts_v11059.AccountFoundationTests.test_auth_rate_limit_is_bounded_and_generic) ... INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 429 Too Many Requests"
+ok
+test_csrf_rejects_state_change_and_logout_revokes_session (tests.test_accounts_v11059.AccountFoundationTests.test_csrf_rejects_state_change_and_logout_revokes_session) ... INFO:httpx:HTTP Request: POST http://testserver/account/logout "HTTP/1.1 403 Forbidden"
+INFO:httpx:HTTP Request: POST http://testserver/account/logout "HTTP/1.1 303 See Other"
+ok
+test_duplicate_sleeper_identity_is_unique (tests.test_accounts_v11059.AccountFoundationTests.test_duplicate_sleeper_identity_is_unique) ... ok
+test_expired_and_invalid_sessions_are_denied (tests.test_accounts_v11059.AccountFoundationTests.test_expired_and_invalid_sessions_are_denied) ... INFO:httpx:HTTP Request: GET http://testserver/ "HTTP/1.1 303 See Other"
+ok
+test_inspection_auth_requires_complete_fixture_and_establishes_context (tests.test_accounts_v11059.AccountFoundationTests.test_inspection_auth_requires_complete_fixture_and_establishes_context) ... INFO:httpx:HTTP Request: GET http://testserver/api/trades "HTTP/1.1 401 Unauthorized"
+INFO:httpx:HTTP Request: GET http://testserver/api/trades "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/audit/projections/current "HTTP/1.1 401 Unauthorized"
+INFO:httpx:HTTP Request: GET http://testserver/account/leagues "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/audit/projections/current "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/audit/projections/current "HTTP/1.1 401 Unauthorized"
+ok
+test_migration_is_idempotent_and_preserves_records (tests.test_accounts_v11059.AccountFoundationTests.test_migration_is_idempotent_and_preserves_records) ... ok
+test_passwords_sessions_and_recovery_are_hashed (tests.test_accounts_v11059.AccountFoundationTests.test_passwords_sessions_and_recovery_are_hashed) ... ok
+test_private_html_and_api_require_authentication (tests.test_accounts_v11059.AccountFoundationTests.test_private_html_and_api_require_authentication) ... INFO:httpx:HTTP Request: GET http://testserver/ "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: GET http://testserver/api/trades "HTTP/1.1 401 Unauthorized"
+INFO:httpx:HTTP Request: GET http://testserver/api/trades "HTTP/1.1 403 Forbidden"
+ok
+test_recovery_codes_never_enter_url_and_cookie_is_httponly (tests.test_accounts_v11059.AccountFoundationTests.test_recovery_codes_never_enter_url_and_cookie_is_httponly) ... INFO:httpx:HTTP Request: POST http://testserver/account/create "HTTP/1.1 200 OK"
+ok
+test_session_and_membership_resolution_is_bounded_local_work (tests.test_accounts_v11059.AccountFoundationTests.test_session_and_membership_resolution_is_bounded_local_work) ... ok
+test_session_membership_is_authoritative_and_cross_league_path_is_denied (tests.test_accounts_v11059.AccountFoundationTests.test_session_membership_is_authoritative_and_cross_league_path_is_denied) ... INFO:httpx:HTTP Request: GET http://testserver/api/fois/leagues/allowed?league_id=attacker&front_office=999 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/fois/leagues/other "HTTP/1.1 403 Forbidden"
+ok
+test_session_survives_store_restart_and_private_responses_are_not_cached (tests.test_accounts_v11059.AccountFoundationTests.test_session_survives_store_restart_and_private_responses_are_not_cached) ... INFO:httpx:HTTP Request: GET http://testserver/api/trades "HTTP/1.1 200 OK"
+ok
+test_two_accounts_in_one_league_keep_distinct_franchises (tests.test_accounts_v11059.AccountFoundationTests.test_two_accounts_in_one_league_keep_distinct_franchises) ... ok
+test_membership_requires_exactly_one_roster_association (tests.test_accounts_v11059.SleeperOnboardingTests.test_membership_requires_exactly_one_roster_association) ... INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/league/l1/rosters "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/league/l1/users "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/league/l1/rosters "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/league/l1/users "HTTP/1.1 200 OK"
+ok
+test_missing_sleeper_identity_is_honest (tests.test_accounts_v11059.SleeperOnboardingTests.test_missing_sleeper_identity_is_honest) ... INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/user/missing "HTTP/1.1 404 Not Found"
+ok
+test_resolves_identity_and_discovers_unique_leagues (tests.test_accounts_v11059.SleeperOnboardingTests.test_resolves_identity_and_discovers_unique_leagues) ... INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/user/tester "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/user/u1/leagues/nfl/2026 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://api.sleeper.app/v1/user/u1/leagues/nfl/2025 "HTTP/1.1 200 OK"
+ok
+test_500_continuing_series_remain_500_front_offices (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_500_continuing_series_remain_500_front_offices) ... ok
+test_500_memberships_are_rows_not_eager_runtimes (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_500_memberships_are_rows_not_eager_runtimes) ... ok
+test_account_migration_records_each_version_idempotently (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_account_migration_records_each_version_idempotently) ... ok
+test_broken_chain_is_not_guessed (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_broken_chain_is_not_guessed) ... ok
+test_continuing_six_seasons_form_one_series_without_name_matching (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_continuing_six_seasons_form_one_series_without_name_matching) ... ok
+test_future_rollover_is_indefinite_and_year_agnostic (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_future_rollover_is_indefinite_and_year_agnostic) ... ok
+test_league_configuration_and_pick_state_are_runtime_scoped (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_league_configuration_and_pick_state_are_runtime_scoped) ... ok
+test_rollover_promotes_current_without_exposing_historical_front_offices (tests.test_accounts_v11060.LeagueSeriesAndScaleTests.test_rollover_promotes_current_without_exposing_historical_front_offices) ... ok
+test_connected_league_switch_uses_local_membership_without_provider_calls (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_connected_league_switch_uses_local_membership_without_provider_calls) ... INFO:httpx:HTTP Request: POST http://testserver/account/leagues/200/activate "HTTP/1.1 303 See Other"
+ok
+test_discovered_nonmember_persists_nothing (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_discovered_nonmember_persists_nothing) ... INFO:httpx:HTTP Request: POST http://testserver/account/leagues/200 "HTTP/1.1 200 OK"
+ok
+test_discovered_second_league_reaches_handler_and_becomes_authorized (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_discovered_second_league_reaches_handler_and_becomes_authorized) ... INFO:httpx:HTTP Request: POST http://testserver/account/leagues/200 "HTTP/1.1 303 See Other"
+ok
+test_duplicate_import_is_idempotent (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_duplicate_import_is_idempotent) ... INFO:httpx:HTTP Request: POST http://testserver/account/leagues/200 "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/leagues/200 "HTTP/1.1 303 See Other"
+ok
+test_nonmember_candidate_reaches_verifier_but_persists_nothing (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_nonmember_candidate_reaches_verifier_but_persists_nothing) ... INFO:httpx:HTTP Request: POST http://testserver/account/leagues/import "HTTP/1.1 200 OK"
+ok
+test_ordinary_unconnected_league_route_remains_denied (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_ordinary_unconnected_league_route_remains_denied) ... INFO:httpx:HTTP Request: GET http://testserver/api/fois/leagues/200 "HTTP/1.1 403 Forbidden"
+ok
+test_same_canonical_league_supports_independent_account_franchises (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_same_canonical_league_supports_independent_account_franchises) ... ok
+test_static_import_is_not_parsed_as_a_league_id (tests.test_accounts_v11060.MultiLeagueOnboardingTests.test_static_import_is_not_parsed_as_a_league_id) ... INFO:httpx:HTTP Request: POST http://testserver/account/leagues/import "HTTP/1.1 303 See Other"
+ok
+test_all_10000_ranked_assets_fit_without_truncation (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_all_10000_ranked_assets_fit_without_truncation) ... ok
+test_baseline_source_identity_roundtrips_without_allowing_source_payloads (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_baseline_source_identity_roundtrips_without_allowing_source_payloads) ... ok
+test_commit_failure_rolls_back_and_later_retry_succeeds (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_commit_failure_rolls_back_and_later_retry_succeeds) ... ok
+test_concurrent_edits_have_one_winner_and_no_partial_account_mutation (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_concurrent_edits_have_one_winner_and_no_partial_account_mutation) ... ok
+test_corrupt_persisted_document_is_not_admitted (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_corrupt_persisted_document_is_not_admitted) ... ok
+test_full_order_and_sparse_intent_roundtrip_without_source_facts (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_full_order_and_sparse_intent_roundtrip_without_source_facts) ... ok
+test_invalid_types_identities_permutations_and_contradictions_fail_closed (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_invalid_types_identities_permutations_and_contradictions_fail_closed) ... ok
+test_mutable_results_and_inputs_are_independent (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_mutable_results_and_inputs_are_independent) ... ok
+test_over_budget_or_too_many_assets_fail_whole_document (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_over_budget_or_too_many_assets_fail_whole_document) ... ok
+test_restart_can_preserve_unresolved_exact_preferences (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_restart_can_preserve_unresolved_exact_preferences) ... ok
+test_restart_reopen_and_migration_are_idempotent (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_restart_reopen_and_migration_are_idempotent) ... ok
+test_revoked_or_changed_membership_is_checked_at_commit (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_revoked_or_changed_membership_is_checked_at_commit) ... ok
+test_separate_account_league_and_franchise_scopes (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_separate_account_league_and_franchise_scopes) ... ok
+test_session_revocation_expiry_and_foreign_identity_fail_at_commit (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_session_revocation_expiry_and_foreign_identity_fail_at_commit) ... ok
+test_stale_create_and_update_leave_durable_state_unchanged (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_stale_create_and_update_leave_durable_state_unchanged) ... ok
+test_unchanged_reads_do_not_create_rows_or_write_files (tests.test_personal_rankings_store.PersonalRankingsStoreTests.test_unchanged_reads_do_not_create_rows_or_write_files) ... ok
+test_completed_transactions_deduplicate_and_group_related_roster_changes (tests.test_home_visit_review.HomeReviewEvidenceTests.test_completed_transactions_deduplicate_and_group_related_roster_changes) ... ok
+test_exposes_pick_owner_tier_exact_slot_and_saved_offer_changes (tests.test_home_visit_review.HomeReviewEvidenceTests.test_exposes_pick_owner_tier_exact_slot_and_saved_offer_changes) ... ok
+test_loaded_transaction_feed_qualifies_duplicates_conflicts_and_missing_periods (tests.test_home_visit_review.HomeReviewEvidenceTests.test_loaded_transaction_feed_qualifies_duplicates_conflicts_and_missing_periods) ... ok
+test_market_basis_and_time_limit_inference (tests.test_home_visit_review.HomeReviewEvidenceTests.test_market_basis_and_time_limit_inference) ... ok
+test_market_capture_uses_published_neutral_quote_without_a_global_generation_date (tests.test_home_visit_review.HomeReviewEvidenceTests.test_market_capture_uses_published_neutral_quote_without_a_global_generation_date) ... ok
+test_partial_publication_keeps_last_comparable_values (tests.test_home_visit_review.HomeReviewEvidenceTests.test_partial_publication_keeps_last_comparable_values) ... ok
+test_playoff_matchup_and_confirmed_trade_window_change_are_actionable (tests.test_home_visit_review.HomeReviewEvidenceTests.test_playoff_matchup_and_confirmed_trade_window_change_are_actionable) ... ok
+test_positive_historical_trade_count_and_zero_loaded_feed_are_distinct (tests.test_home_visit_review.HomeReviewEvidenceTests.test_positive_historical_trade_count_and_zero_loaded_feed_are_distinct) ... ok
+test_week_rollover_withholds_incomparable_lineup_and_season_rollover (tests.test_home_visit_review.HomeReviewEvidenceTests.test_week_rollover_withholds_incomparable_lineup_and_season_rollover) ... ok
+test_zero_projection_price_and_unchanged_evidence (tests.test_home_visit_review.HomeReviewEvidenceTests.test_zero_projection_price_and_unchanged_evidence) ... ok
+test_concurrent_acknowledgements_are_compare_and_swap (tests.test_home_visit_review.HomeVisitReviewTests.test_concurrent_acknowledgements_are_compare_and_swap) ... {"timestamp":"2026-12-18T09:21:29.053412+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.059724+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.065988+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_csrf_and_stale_published_state_do_not_replace_review (tests.test_home_visit_review.HomeVisitReviewTests.test_csrf_and_stale_published_state_do_not_replace_review) ... {"timestamp":"2026-12-18T09:21:29.256686+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.262133+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.268608+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.270555+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.274887+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.278330+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.284171+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.288645+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+ok
+test_first_visit_is_read_only_and_stays_stable_across_refresh (tests.test_home_visit_review.HomeVisitReviewTests.test_first_visit_is_read_only_and_stays_stable_across_refresh) ... {"timestamp":"2026-12-18T09:21:29.473861+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.479800+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.487207+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.493599+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.499645+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.507231+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.514960+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.522235+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.527557+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.533737+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_multiple_devices_accounts_leagues_and_franchise_switch (tests.test_home_visit_review.HomeVisitReviewTests.test_multiple_devices_accounts_leagues_and_franchise_switch) ... {"timestamp":"2026-12-18T09:21:29.819886+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.825948+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.832094+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.837292+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.842416+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.844528+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.847989+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.856134+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.860029+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:29.862560+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+ok
+test_out_of_order_form_keeps_newer_evidence_unread (tests.test_home_visit_review.HomeVisitReviewTests.test_out_of_order_form_keeps_newer_evidence_unread) ... {"timestamp":"2026-12-18T09:21:30.036427+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.042588+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.047711+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.054640+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.058403+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.062964+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.067074+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.070616+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 409 Conflict\"","request_id":"system"}
+ok
+test_responsive_review_flows_through_the_actual_form (tests.test_home_visit_review.HomeVisitReviewTests.test_responsive_review_flows_through_the_actual_form) ... {"timestamp":"2026-12-18T09:21:30.248597+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:30.257865+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 151.0.7922.173
+{"timestamp":"2026-12-18T09:21:31.547939+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.632242+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.633874+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.634346+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.634720+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.638021+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.641309+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:31.876043+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.197268+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.258261+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.258921+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.267379+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.268356+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.278704+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.279573+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.303674+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.700521+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.767303+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.769816+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.771209+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.774460+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.774911+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.776680+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:32.869690+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.049835+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/101?from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.097694+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.098275+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.127453+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.158715+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.166924+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.167283+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.167630+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.167846+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.173253+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.192210+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.214748+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.251244+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.253667+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.255184+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.255804+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.256904+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.259535+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.278563+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.478606+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.541250+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.542752+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.545051+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.546321+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.546676+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.548793+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.645409+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.788680+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/home/review-changes \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.805194+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/ \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.898336+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.924377+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/home-opportunities.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.926729+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.928035+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/matchups.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.930946+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.932927+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:33.978632+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/home-opportunities?front_office=1&protected=%5B%5D&excluded=%5B%5D \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+ok
+test_available_zero_evidence_is_preserved_not_reclassified_missing (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_available_zero_evidence_is_preserved_not_reclassified_missing) ... ok
+test_known_bye_and_missing_bye_are_not_interchanged (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_known_bye_and_missing_bye_are_not_interchanged) ... {"timestamp":"2026-12-18T09:21:34.598128+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:34.605463+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_missing_age_differs_from_observed_age_or_injury_concerns (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_missing_age_differs_from_observed_age_or_injury_concerns) ... {"timestamp":"2026-12-18T09:21:34.732438+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:34.765250+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_missing_outlook_is_not_a_negative_grade_on_real_html (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_missing_outlook_is_not_a_negative_grade_on_real_html) ... {"timestamp":"2026-12-18T09:21:34.829820+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_present_but_unverified_age_does_not_claim_missing_birth_evidence (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_present_but_unverified_age_does_not_claim_missing_birth_evidence) ... ok
+test_rendering_does_not_mutate_numbers_identity_or_call_expensive_services (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_rendering_does_not_mutate_numbers_identity_or_call_expensive_services) ... ok
+test_saved_trending_list_distinguishes_absent_counts_and_confirmed_zero (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_saved_trending_list_distinguishes_absent_counts_and_confirmed_zero) ... {"timestamp":"2026-12-18T09:21:35.048612+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-18T09:21:35.055607+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+test_supported_buy_and_hold_keep_actions_and_report_unchanged (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_supported_buy_and_hold_keep_actions_and_report_unchanged) ... ok
+test_supported_strength_is_not_replaced_by_missing_evidence_fallback (tests.test_dossier_plain_english.DossierPlainEnglishTests.test_supported_strength_is_not_replaced_by_missing_evidence_fallback) ... {"timestamp":"2026-12-18T09:21:35.163551+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/players/player%20one?front_office=1&from_team=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+ok
+
+----------------------------------------------------------------------
+Ran 73 tests in 11.658s
+
+OK

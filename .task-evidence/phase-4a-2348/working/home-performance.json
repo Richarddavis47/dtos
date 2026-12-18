@@ -6,8 +6,8 @@
     "build": 2348,
     "repository": "Richarddavis47/dtos",
     "branch": "feature/home-last-visit",
-    "candidate": "8a07e23da1b8dafd5d4503ab3a553884daef8392",
-    "tree": "f6ba913c9915653dc975875903b93912b1f70470",
+    "candidate": "498fb5db48bb97e4be98ddf59ef403faae2015a1",
+    "tree": "c83817fef206dffe00ec023d4c61d9e0a2f8e624",
     "expected_test_count": 5008,
     "pr": 437
   },
@@ -17,24 +17,24 @@
       "fixture": "One tracked roster player.",
       "rounds": 4,
       "warm_requests_per_round": 31,
-      "original_sha256": "176863cd9c603777cca8b03955fc2f6ef992cb6dc1c09f21248b4cc754ac01ba",
+      "original_sha256": "2b641a86891dbe93b2b449d25c779d940bcefb9372fecf6c8557aa8ee7a98658",
       "median": {
         "released": {
-          "first_ms": 10.4076555,
-          "warm_median_ms": 3.996551,
-          "warm_p95_ms": 6.2898306,
+          "first_ms": 7.690752,
+          "warm_median_ms": 3.726152,
+          "warm_p95_ms": 4.465577700000001,
           "response_bytes": 78743.0,
-          "python_traced_current": 466644.0,
-          "python_traced_peak": 1410151.5,
+          "python_traced_current": 385453.5,
+          "python_traced_peak": 1410868.5,
           "document_bytes": 0.0
         },
         "candidate": {
-          "first_ms": 6.89715,
-          "warm_median_ms": 6.134239,
-          "warm_p95_ms": 24.9625932,
+          "first_ms": 5.7074205,
+          "warm_median_ms": 4.6633045,
+          "warm_p95_ms": 6.0731643,
           "response_bytes": 80303.0,
-          "python_traced_current": 695997.5,
-          "python_traced_peak": 1502409.0,
+          "python_traced_current": 695736.5,
+          "python_traced_peak": 1501875.0,
           "document_bytes": 362.0
         }
       }
@@ -43,27 +43,41 @@
       "fixture": "64 roster players and 720 prepared league transactions, plus the duplicate active feed.",
       "rounds": 4,
       "warm_requests_per_round": 31,
-      "original_sha256": "bc9ef40fd0f3f9f940ded7c557dcc5bb62b55c42ab302cb8f8a706fc85f94fc6",
+      "original_sha256": "ef06dc221c5f5d578f32ee9ad14db0a8b6d144bf2e8989762d5d64dbf5120c58",
       "median": {
         "released": {
-          "first_ms": 19.7259965,
-          "warm_median_ms": 9.8788685,
-          "warm_p95_ms": 17.218420000000002,
+          "first_ms": 17.528984,
+          "warm_median_ms": 8.490355000000001,
+          "warm_p95_ms": 13.562359399999998,
           "response_bytes": 79015.0,
-          "python_traced_current": 107781.0,
-          "python_traced_peak": 895285.0,
+          "python_traced_current": 108074.0,
+          "python_traced_peak": 895478.0,
           "document_bytes": 0.0
         },
         "candidate": {
-          "first_ms": 22.837714,
-          "warm_median_ms": 11.798996,
-          "warm_p95_ms": 19.382180499999997,
+          "first_ms": 15.334799,
+          "warm_median_ms": 12.6709235,
+          "warm_p95_ms": 25.500450899999997,
           "response_bytes": 80575.0,
-          "python_traced_current": 122360.5,
-          "python_traced_peak": 934993.5,
+          "python_traced_current": 122116.5,
+          "python_traced_peak": 934774.5,
           "document_bytes": 4772.0
         }
       }
     }
+  },
+  "schema_overhead": {
+    "scope": "Same disposable account database compacted before and after additive migration. Checkpoint payloads are measured separately.",
+    "before": {
+      "pages": 40,
+      "page_bytes": 4096,
+      "compact_bytes": 163840
+    },
+    "after": {
+      "pages": 43,
+      "page_bytes": 4096,
+      "compact_bytes": 176128
+    },
+    "additional_compact_bytes": 12288
   }
 }
