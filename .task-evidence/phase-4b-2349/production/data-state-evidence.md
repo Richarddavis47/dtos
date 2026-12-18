@@ -1,0 +1,7 @@
+# Scope of the negotiation evidence
+
+The main Trade result, retained original, comparison and revision panels read the existing final assessment. Static presentation does not replay an offer. Manager prices are personal, while the other team sees Neutral Market terms. Missing evidence cannot produce an opening-offer endorsement by itself. An owner-side rejection or material package block cannot be reversed by history. The new positional comparison requires matching prepared current-week coverage and identified players. Numeric concessions require actual qualifying checks. First actionable week and eligibility come from the existing evaluator.
+
+The controlled original in phase-4b/examples.json has an owner gain of 15.10 and partner loss of 20.05 at equal Market totals. It yields no credible revision. The supported revision control explicitly changes the partner direction and player evidence. Its alternatives are separate from the original result. A third control with independent terms and protections tests additions at 211 and 800. No production price, intent or acceptance probability is inferred.
+
+The Phase 4A suite exercises checkpoint persistence, conflicts, source isolation and the difference between a completed historical trade and a transaction loaded for a single week. Production owner data is excluded. The pre-release authenticated inspection endpoints returned 401. Physical-device testing requires separate verification.
