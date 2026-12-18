@@ -122,6 +122,7 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
     before = sim.projection(sim.rid, sim.week)
     picks = set()
     steps = []
+    partners = {}
     for move in moves:
         action, *ids = move
         assets = sim.teams[sim.rid]['assets']
@@ -139,9 +140,13 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
                 raise Conflict('Choose incoming players from a single franchise.')
             change = dict(kind=action, give=['player:' + p for p in give],
                           get=['player:' + p for p in get], other=other.pop())
-            if not all(prepared_capacity(sim.league, row)['room'] is not None
-                       for row in data['teams'] if str(row['roster_id']) in {sim.rid, change['other']}):
+            peer = next(row for row in data['teams'] if str(row['roster_id']) == change['other'])
+            initial = prepared_capacity(sim.league, peer)
+            if initial['room'] is None:
                 raise Conflict('Check both teams’ assignments before modeling a trade.')
+            if change['other'] not in partners:
+                partners[change['other']] = (peer.get('team_name') or 'Trade partner', initial,
+                                             sim.projection(change['other'], sim.week))
         elif len(ids) == 1 and action in {'add', 'drop', 'activate', 'ir', 'taxi'}:
             if action == 'add' and ids[0] == str((model.get('pending_row') or {}).get('player_id')):
                 raise Conflict('This drafted player is already included in the planned arrivals.')
@@ -171,14 +176,13 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
     custom_change = (sum(custom_gained) - sum(custom_lost)
                      if None not in custom_lost + custom_gained else None)
     changed_teams = []
-    for team_id, t in sim.teams.items():
-        if team_id == sim.rid:
-            continue
-        peer = next(row for row in data['teams'] if str(row['roster_id']) == team_id)
-        previous = prepared_capacity(sim.league, peer)
-        updated = roster_counts(t['assets'], sim.league)
-        if None not in (previous['active'], updated['active']) and previous['active'] != updated['active']:
-            changed_teams.append((peer.get('team_name') or 'Trade partner', previous['active'], updated))
+    for team_id, (name, previous, earlier_lineup) in partners.items():
+        updated = roster_counts(sim.teams[team_id]['assets'], sim.league)
+        later_lineup = sim.projection(team_id, sim.week)
+        prior_points = (earlier_lineup or {}).get('points')
+        next_points = (later_lineup or {}).get('points')
+        changed_teams.append((name, previous['active'], updated,
+                              next_points - prior_points if None not in (prior_points, next_points) else None))
     return dict(capacity=capacity, retained=len(picks), steps=steps, before=before, after=after,
                 removed=[original[k]['name'] for k in sorted(gone)],
                 added=[assets[k]['name'] for k in sorted(joined)],

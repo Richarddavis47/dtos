@@ -63,7 +63,7 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
            warning, reserve, shop, peers, add_target=None):
     cap = model['slots']
     rid = team['roster_id']
-    heading = (f'<h1>Roster Space Planner</h1><p>{e(team.get("team_name") or "Your franchise")} · {season}'
+    heading = (f'<p>{e(team.get("team_name") or "Your franchise")} · {season}'
                f'{(" · " + e(goal.title())) if goal else ""}</p>')
     pending = model['pending']
     if pending:
@@ -102,8 +102,10 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
         unnamed = result['retained'] + (pending or 0)
         projected = proposed['room'] - unnamed if proposed['room'] is not None else None
         later = f'<p>With {unnamed} additional draft arrivals · <strong>{e(space_message(projected))}</strong>.</p>' if unnamed else ''
-        partners = ''.join(f'<li>{e(team_name)} · {before} → {after["active"]} active · {e(space_message(after["room"]))}</li>'
-                           for team_name, before, after in result['partners'])
+        partners = ''.join(f'<li>{e(team_name)} · {before} → {after["active"]} active · {e(space_message(after["room"]))}'
+                           + (f' · {delta:+.2f} projected starter points</li>' if delta is not None
+                              else ' · Their projected lineup change needs complete evidence.</li>')
+                           for team_name, before, after, delta in result['partners'])
         labels = ''.join(f'<li>{e(step)}</li>' for step in result['steps'])
         prices = ''.join(f'<p>{label} change · {value:+g}</p>' if value is not None
                          else f'<p>Some {label} prices could not be confirmed.</p>'

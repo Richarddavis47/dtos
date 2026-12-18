@@ -161,7 +161,7 @@ class PrivateRosterSpaceTests(unittest.TestCase):
                         started = perf_counter()
                         page.goto(self.helper.origin + planner.PATH)
                         opened = perf_counter()
-                        self.assertEqual(page.locator('.roster-space').get_by_role('heading', name='Roster Space Planner', exact=True).count(), 1)
+                        self.assertEqual(page.get_by_role('heading', name='Roster Space Planner', exact=True).count(), 1)
                         move = page.get_by_label('Move or selection')
                         move.select_option('drop:b')
                         button = page.get_by_role('button', name='Preview move')
