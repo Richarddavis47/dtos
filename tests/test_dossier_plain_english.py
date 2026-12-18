@@ -95,14 +95,14 @@ class DossierPlainEnglishTests(unittest.TestCase):
         data['trending_players'] = {'adds': [{'player_id': 'player one', 'count': 0}], 'drops': []}
         supported = self.page()
         self.assertIn('0 adds · Drops count not reported', supported)
-        self.assertIn('League transaction records are not loaded.', supported)
+        self.assertIn('This league’s transaction list has not been loaded.', supported)
         self.assertIn('DTOS has no validated score for how easily this asset can be traded.', supported)
         self.assertNotIn('Liquidity (0–100)', supported)
         data['trending_players']['adds'].append({'player_id': 'player one', 'count': 4})
         data['transactions'] = []
         incomplete = self.page()
         self.assertIn('Adds count not reported · Drops count not reported', incomplete)
-        self.assertIn('0 saved transaction records', incomplete)
+        self.assertIn('0 matching records in the loaded league transaction list', incomplete)
 
     def test_rendering_does_not_mutate_numbers_identity_or_call_expensive_services(self):
         report, team, teams = build_player_dossier(self.fixture.data, 'player one', 1)

@@ -546,9 +546,8 @@ def create_transactions_router(
             count = league_context[field]
             trends.append(f'{count} {label}' if count is not None else f'{label.capitalize()} count not reported')
         trending_text = ' · '.join(trends)
-        cached_transactions = league_context['transaction_count']
-        transaction_text = (f'{cached_transactions} saved transaction records involving this player'
-                            if cached_transactions is not None else 'League transaction records are not loaded.')
+        from src.ui.trading_ease import loaded_player_moves
+        transaction_text = loaded_player_moves(league_context['transaction_feed'])
         if usage.get('games'):
             reasons['usage'] = 'See Recent workload for the saved game-by-game carries and targets.'
         from routes.player_opportunities import player_outlook
@@ -568,7 +567,7 @@ def create_transactions_router(
 <div class="grid"><div><div class="muted">{escape(consensus["evidence_state"])} · 0–1000</div><div class="stat">{escape(str(consensus_value))}</div><p>Evidence confidence {consensus["confidence"]}/100 · Agreement {str(consensus["agreement"]) + "/100" if consensus["agreement"] is not None else "Not enough comparable sources to check agreement"}</p>{market_fact_html(live["market_fact"])}<p>FantasyCalc raw-price 30-day change (provider units): {escape(str(trend_label))}</p><p><a href="/market?{escape(urlencode({'selected': 'player:' + player_id}))}">Observed Market history</a> · Dated comparisons; separate from the provider's raw-price change.</p></div>
 <div><div class="muted">Player Context</div><p><b>{escape(str(normalized["position"]))}</b> · {escape(str(normalized["nfl_team"]))} · {escape(human_status(normalized["status"]))}</p><p>Age: {escape(available(metadata.get("age"), reason="Age is not supplied by the current source."))}</p><p>Depth chart: {escape(str(depth_role))} · Bye: {escape(str(bye_week))}</p></div></div>
 <div class="ds-table-wrap" tabindex="0" role="region" aria-label="Provider value evidence"><table><thead><tr><th>Provider</th><th>Raw provider value / State</th><th>Freshness</th><th>Confidence</th><th>Availability reason</th></tr></thead><tbody>{provider_values}</tbody></table></div>
-<h3>League Context</h3><div class="grid"><div><b>Trending</b><p>{escape(trending_text)} (Sleeper, last saved trending list)</p></div><div><b>Ownership</b><p class="player-ownership-label">{escape(ownership["label"])}</p></div><div><b>Transactions</b><p>{escape(transaction_text)}</p></div></div>
+<h3>League Context</h3><div class="grid"><div><b>Trending</b><p>{escape(trending_text)} (Sleeper, last saved trending list)</p></div><div><b>Ownership</b><p class="player-ownership-label">{escape(ownership["label"])}</p></div><div><b>Loaded transactions</b><p>{escape(transaction_text)}</p></div></div>
 <h3>Data Availability</h3><ul><li><b>ADP:</b> {escape(str(reasons["adp"]))}</li><li><b>Current projections:</b> {escape(str(projection_availability))}</li><li><b>Production:</b> {escape(str(reasons["production"]))}</li><li><b>Usage:</b> {escape(str(reasons["usage"]))}</li></ul>
 <p class="muted">Sources: {attribution} · Sleeper player, league, transaction, and trending metadata.</p></details>'''
         cards = "".join(

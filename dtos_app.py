@@ -1302,6 +1302,7 @@ app.include_router(create_home_router(
     require_data=require_data,
     page=page,
     generation_provider=home_presentation_generation,
+    review_store=lambda: account_store,
 ))
 
 app.include_router(create_history_router(

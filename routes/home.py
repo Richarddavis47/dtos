@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from html import escape
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hmac
 import json
 from pathlib import Path
+import sqlite3
 from typing import Any, Awaitable, Callable, Hashable
 
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from services.team_headquarters import build_team_directory
 from services.team_assessment_presentation import MODEL_NOTE
@@ -72,6 +74,7 @@ def _team_selector(data: dict[str, Any], selected: dict[str, Any] | None) -> str
 def create_home_router(
     *, ensure_fresh: EnsureFresh, require_data: RequireData, page: PageRenderer,
     generation_provider: GenerationProvider | None = None,
+    review_store=None,
 ) -> APIRouter:
     """Create the manager briefing and league-wide hub."""
     router = APIRouter(tags=["manager-experience"])
@@ -89,6 +92,83 @@ def create_home_router(
         # single-flight cache waits. Keep those off the HTTP event loop while
         # propagating the authenticated account/league context to the worker.
         return await run_manager_read(lambda: render_home(front_office))
+
+    def home_review(account, data, team, active, generation, now):
+        from services import home_changes as review
+        from services.attention_changes import instant
+        from src.core.accounts import home_review as store
+        from src.core.history_context.timestamps import canonical_utc_timestamp
+        from src.core.intelligence.league_clock import saved_week
+
+        scope = review.franchise_scope(data, account, team)
+        if not scope or active is None or active.state.get('data') is not data:
+            return None
+        revision, prior = store.read(review_store(), account, scope)
+        previous = prior['reviewed_at'] if prior else None
+        observed = canonical_utc_timestamp(active.state.get('last_sync'))
+        clock = instant(observed)
+        in_season = (data.get('league') or {}).get('status') in {'in_season', 'post_season'}
+        age_limit = timedelta(hours=36) if in_season else timedelta(days=7)
+        preparation = active.state.get('preparation_state') or getattr(getattr(active, 'runtime', None), 'lifecycle', {}).get('preparation_state')
+        if active.state.get('syncing') or preparation == 'waiting_for_capacity':
+            return dict(previous=previous, message='Your league is updating. You can review changes after the update finishes.')
+        if not clock or clock > now or now - clock > age_limit or active.state.get('last_error') or saved_week(data):
+            return dict(previous=previous, message='Your league needs a fresh update before you can review changes. Your earlier review is still saved.')
+        old = prior['evidence'] if prior else None
+        watch, offers = review.preferences(review_store(), account)
+        tracked = old.get('picks', ()) if old and old.get('season') == str((data.get('league') or {}).get('season')) else ()
+        evidence = review.prepared_review(data, team, active.projection, observed, watch, offers, tracked, generation)
+        items, limits = review.changes(data, team['roster_id'], old, evidence, evidence['targets'], account.franchise_goal, now)
+        if limits == ['older']:
+            return dict(previous=previous, message='This league update is older than your saved review. Update your league to compare again.')
+        messages = {
+            'first': 'Start with today’s league evidence. Future visits can compare changes against your saved review.',
+            'season': 'Sleeper is showing a different season. Start a new comparison with this season’s evidence.',
+        }
+        message = messages.get(limits[0], None) if limits else None
+        if not message and not items:
+            message = 'No meaningful changes found in the evidence we could compare.'
+        token = review.fingerprint([scope, revision, evidence, items, limits])
+        form = {'league_id': account.membership.league_id, 'roster_id': str(team['roster_id']),
+                'scope': scope, 'revision': revision, 'snapshot': token, 'csrf_token': account.csrf_token}
+        return dict(previous=previous, items=items, message=message, form=form,
+                    limitations=[] if limits in (['first'], ['season']) else limits,
+                    evidence=review.reviewed_evidence(old, evidence) if old else evidence)
+
+    @router.post('/api/home/review-changes')
+    async def acknowledge_changes(request: Request) -> Response:
+        from routes.accounts import _form, _safe_browser_post
+        from src.core.accounts.home_review import ReviewConflict, save
+
+        account = current_account()
+        if not account or not account.membership or review_store is None:
+            return Response(status_code=401, headers={'Cache-Control': 'no-store'})
+        if not _safe_browser_post(request) or len(await request.body()) > 4096:
+            return Response(status_code=422, headers={'Cache-Control': 'no-store'})
+        posted = await _form(request)
+        if not hmac.compare_digest(posted.get('csrf_token', '').encode(), account.csrf_token.encode()):
+            return Response(status_code=403, headers={'Cache-Control': 'no-store'})
+        if (posted.get('league_id'), posted.get('roster_id')) != (account.membership.league_id, str(account.membership.roster_id)):
+            return Response(status_code=403, headers={'Cache-Control': 'no-store'})
+
+        def acknowledge():
+            data = require_data()
+            team = _selected_team(data, account.membership.roster_id)
+            generation = generation_provider() if generation_provider else id(data)
+            now = datetime.now(timezone.utc)
+            try:
+                model = home_review(account, data, team, current_league_context(), generation, now)
+                if not model or posted != model.get('form'):
+                    raise ReviewConflict('Your league, evidence or earlier review changed. Open Home to see the current changes.')
+                save(review_store(), account, posted['scope'], posted['revision'], model['evidence'], now=now)
+            except (ReviewConflict, sqlite3.Error, PermissionError) as error:
+                text = str(error) if isinstance(error, ReviewConflict) else 'Your review could not be saved. Your earlier comparison is still available.'
+                response = page('Review not saved', f'<section class="card"><h2>Review not saved</h2><p>{escape(text)}</p><a href="/#home-what-changed">Return Home</a></section>')
+                response.status_code = 409
+                return response
+            return RedirectResponse('/#home-what-changed', status_code=303, headers={'Cache-Control': 'no-store'})
+
+        return await run_manager_read(acknowledge)
 
     @diagnosed('home_render')
     def render_home(front_office: int | None) -> HTMLResponse:
@@ -120,6 +200,15 @@ def create_home_router(
         active = current_league_context()
         rid = selected.get('roster_id') if selected else None
         now = datetime.now(timezone.utc)
+        if owner_home and review_store is not None:
+            from src.ui.home_changes import markup
+            try:
+                model = home_review(account, data, selected, active, retained_generation, now)
+            except (sqlite3.Error, PermissionError):
+                model = dict(message='Saved Home reviews are temporarily unavailable. You can still use your current league information.')
+            if model:
+                model.pop('evidence', None)
+                body = body.replace('<!--home-what-changed-->', markup(**model))
         if owner_home and active is not None:
             readiness = playoff_readiness(data, viewer, active.projection, now=now)
             body = body.replace('<!--home-playoff-readiness-->', render_playoff_readiness(readiness))
@@ -299,7 +388,7 @@ def create_home_router(
             movement = (f'<a class="ds-action" href="/front-offices/planning?view=value">Franchise Value · {change:+,} Neutral points since last update</a>' if change else '')
             return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
                     + '<!--home-league-update-->'
-                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-pick-movement--><!--home-trade-news-->' + movement
+                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-what-changed--><!--home-pick-movement--><!--home-trade-news-->' + movement
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'
                     + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion))

@@ -273,10 +273,15 @@ class PersonalRankingsStoreTests(unittest.TestCase):
 
     def test_restart_reopen_and_migration_are_idempotent(self):
         self.save()
+        previous = self.load()
+        with self.store.transaction() as connection:
+            connection.execute("DROP TABLE account_home_reviews")
+            connection.execute("DELETE FROM account_schema_migrations WHERE version=6")
         self.store = AccountStore(self.path)
-        self.assertEqual(self.load()["revision"], 1)
+        self.assertEqual(previous["revision"], 1)
+        self.assertEqual(self.load(), previous)
         with closing(self.store.connect()) as connection:
-            self.assertEqual([row[0] for row in connection.execute("SELECT version FROM account_schema_migrations ORDER BY version")], [1, 2, 3, 4, 5])
+            self.assertEqual([row[0] for row in connection.execute("SELECT version FROM account_schema_migrations ORDER BY version")], [1, 2, 3, 4, 5, 6])
             self.assertEqual(connection.execute("SELECT count(*) FROM account_personal_rankings").fetchone()[0], 1)
 
 

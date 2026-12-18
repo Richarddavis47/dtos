@@ -1,0 +1,26 @@
+# What’s changed on Home
+
+A meaningful visit begins when the manager opens their own Home in the selected league. The previous-visit date is the last explicit review, shared across signed-in devices. The first visit offers **Start tracking changes** with the current prepared evidence. **Mark changes reviewed** replaces that league and franchise's checkpoint with the evidence shown in the review. Reloads, other pages, league switches, tabs and background requests leave it alone. A different franchise owner or a new season gets a fresh comparison. If a newer update, an acknowledgement from another tab or a league change makes the form obsolete, Home asks the manager to open the current review.
+
+| Existing evidence | Home comparison |
+| --- | --- |
+| Sleeper roster membership, IR and taxi placement, catalog availability | Joined or departed players and supported availability and eligibility changes |
+| Matchups, Weekly Coaching and prepared lineup projections | Submitted starters and recommended starters reported independently for the same week, scoring and lineup rules. A week change explains the comparison gap. |
+| Neutral Market, canonical provider selection and dated observations | Dated roster and watched-target price changes from comparable provider formats. Custom prices stay in the manager's Custom tools. |
+| Pick Watch, projected ranges, exact draft ledger, original franchises | Confirmed positions, verified transfers and comparable projected tiers for exact picks |
+| Prepared Sleeper transaction buckets and existing Home trade news | Completed trades, waiver and free-agent moves involving the franchise or a watched player. Duplicate and conflicting copies are resolved using Sleeper IDs. |
+| Standings and Playoff Readiness | Standings movement, changes at the playoff cutoff and confirmed playoff progress |
+| Trade rules, saved offers, watchlist, player ownership | Confirmed trade window or deadline changes, and saved targets transferred away from the partner. Saved evaluation figures remain as recorded. |
+| Account membership and franchise goal | Separate private checkpoints and goal-sensitive ordering |
+
+Home reads data already prepared for the active league. The review adds no provider requests, Trade searches, FOIS evaluations or background jobs. Historical Franchise Value, FOIS grades and season analysis remain available on their existing pages. They have distinct source dates and assessment contexts. The review does not use their differences as evidence of a change in championship prospects. It does not predict injuries, infer trade willingness, re-evaluate a saved offer or claim changes in playoff odds without suitable historical evidence.
+
+Urgent verified changes to starter availability, playoffs or trade rules appear first. Win Now and unspecified goals otherwise emphasize lineups and standings. Retool and Rebuild emphasize draft capital and Market changes. A projection move requires 3 fantasy points to keep routine refresh noise out of the review, while a changed group of starters qualifies independently. Neutral Market movement requires both 40 points on the canonical 1,000-point scale and 8% of the previous price. This keeps small quotes and immaterial shifts from crowding out roster decisions. A newly observed price, including zero, can be shown when the previous review established that the relevant price was missing. Confirmed transaction IDs suppress duplicate roster and pick changes, and linked target transfers can be reviewed from the transaction. Beyond three items, details are expandable. Beyond twenty-four, lower priority changes are summarized with a link to the relevant team.
+
+Comparisons require a compatible publication. Home pauses review on a failed, stale or pending league update. In-season evidence older than 36 hours and offseason evidence older than seven days require a fresh league update. Limited categories are visible so that missing information cannot be read as inactivity. Comparable older roster, priced assets, exact picks and same-week lineup evidence survive a partially loaded review. League activity is limited to prepared current-season buckets and the last 42 days. Sleeper's completed status update provides the transaction date. Creation dates alone are insufficient.
+
+The account database stores one small comparison document per account, league and roster. It retains at most 64 checkpoints for an account. Each checkpoint is limited to 32 KiB, with at most 64 rostered players, 48 picks, 16 watch targets and eight saved-offer targets inspected. A 24-entry, 512 KiB cache holds derived prepared evidence. No full provider or roster payloads are saved. Membership and account deletion remove associated checkpoints.
+
+## Player Details transaction sources
+
+The valuation panel's completed trade count comes from distinct completed parent trades in saved ownership history. It can include several seasons. The Sources disclosure counts additions and removals in the separately prepared Sleeper league transaction list, naming its scoring week when verified. Zero describes the loaded scope. Missing, partial and retained lists are disclosed separately. The activity counts neither imply nor replace an ease-of-trading rating.

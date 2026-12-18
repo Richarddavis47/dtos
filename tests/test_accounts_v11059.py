@@ -124,10 +124,17 @@ class AccountFoundationTests(unittest.TestCase):
         league = {"league_id": "league", "name": "League", "season": "2026"}
         self.store.upsert_membership(account_id, league, "sleeper", 4, "Franchise", "active")
         self.store.activate(account_id, "league")
+        # Recreate the preceding account schema in this disposable database.
+        # The migration must add the review table while preserving the account.
+        with self.store.transaction() as connection:
+            connection.execute("DROP TABLE account_home_reviews")
+            connection.execute("DELETE FROM account_schema_migrations WHERE version=6")
         AccountStore(self.store.path)
         AccountStore(self.store.path)
         health = self.store.health()
-        self.assertEqual(health["schema_version"], 5)
+        self.assertEqual(health["schema_version"], 6)
+        with self.store.transaction() as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM account_home_reviews").fetchone()[0], 0)
         self.assertEqual(health["counts"]["accounts"], 1)
         self.assertEqual(health["counts"]["sleeper_links"], 1)
         self.assertEqual(health["counts"]["memberships"], 1)

@@ -258,7 +258,38 @@ def player_context(player_id: str, data: dict[str, Any]) -> dict[str, Any]:
     adds = trending_count('adds')
     drops = trending_count('drops')
     owners = [team for team in data.get("teams") or [] if any(str(row.get("id")) == player_id for row in team.get("players") or [])]
-    transactions = [row for row in data.get("transactions") or [] if player_id in {str(key) for key in (row.get("adds") or {})} or player_id in {str(key) for key in (row.get("drops") or {})}]
+    from src.core.history_context.transaction_periods import admitted_metadata
+
+    league = data.get('league') or {}
+    coverage = admitted_metadata(data, league.get('league_id'), league.get('season'))
+    week = coverage.get('through_week')
+    period = coverage.get('periods', {}).get(str(week), {})
+    rows = data.get('transactions')
+    matches = {}
+    conflicts = set()
+    partial = False
+    if isinstance(rows, list):
+        for row in rows:
+            if not isinstance(row, dict) or str(row.get('league_id') or league.get('league_id')) != str(league.get('league_id')):
+                partial = True
+                continue
+            moves = (row.get('adds'), row.get('drops'))
+            if any(value is not None and not isinstance(value, dict) for value in moves):
+                partial = True
+                continue
+            matched = any(any(str(key) == player_id for key in value or {}) for value in moves)
+            identity = str(row.get('transaction_id') or '')
+            if identity:
+                if identity in matches and matches[identity] != matched:
+                    conflicts.add(identity)
+                matches.setdefault(identity, matched)
+            elif matched:
+                partial = True
+    count = sum(matched for identity, matched in matches.items() if identity not in conflicts)
+    feed = {'count': count if isinstance(rows, list) else None,
+            'week': week if period.get('retrieved_at') else None,
+            'partial': partial or bool(conflicts) or (bool(period) and period.get('state') not in {'observed', 'observed_empty'}),
+            'retained': period.get('retained_last_valid') is True}
     role = player.get("depth_chart_position") or player.get("depth_chart_order")
     from .evidence_health import projection_evidence
     evidence = projection_evidence(player_id, data)
@@ -273,7 +304,7 @@ def player_context(player_id: str, data: dict[str, Any]) -> dict[str, Any]:
             "depth_chart_role": role,
             "depth_chart_order": player.get("depth_chart_order"),
         },
-        "league": {"trending_adds": adds, "trending_drops": drops, "owned_by": owners[0].get("team_name") if owners else None, "transaction_count": len(transactions) if isinstance(data.get("transactions"), list) else None, "source": "Sleeper"},
+        "league": {"trending_adds": adds, "trending_drops": drops, "owned_by": owners[0].get("team_name") if owners else None, "transaction_count": feed['count'], "transaction_feed": feed, "source": "Sleeper"},
         "projection_evidence": evidence,
         "availability": {
             "adp": "Sleeper and Underdog do not expose an approved public ADP feed to this deployment.",
