@@ -82,6 +82,8 @@ class RosterSpaceTests(unittest.TestCase):
         self.assertEqual((result['capacity']['active'], result['capacity']['room']), (21, 1))
         self.assertEqual(result['partners'][0][1], 1)
         self.assertEqual(result['partners'][0][2]['active'], 2)
+        self.assertEqual(result['offer'], {'active_roster_id': 1, 'partner_roster_id': 2,
+                                           'assets_sent': ['p1', 'p0'], 'assets_received': ['2a']})
         result = self.preview([['trade', '1b,1c', '2a']])
         self.assertEqual(result['capacity']['active'], 23)
         self.assertEqual(result['capacity']['reserves'], {'IR': (0, 3), 'Taxi': (0, 4)})
@@ -148,6 +150,32 @@ class PrivateRosterSpaceTests(unittest.TestCase):
         after = self.client.get(route)
         self.assertNotIn('Preview ·', after.text)
         self.assertNotIn('Removed b', after.text)
+
+    def test_modeled_trade_handoff_preserves_terms_and_is_explicit(self):
+        from playwright.sync_api import sync_playwright
+        from tools.validation.browser_runtime import launch_chromium
+
+        pw = self.enterContext(sync_playwright())
+        browser = launch_chromium(pw, headless=True)
+        self.addCleanup(browser.close)
+        page, requests, _, _, errors = self.helper.page(browser, self.fixture)
+        page.goto(self.helper.origin + planner.PATH)
+        basis = page.locator('input[name=basis]').first.get_attribute('value')
+        path = planner.PATH + '?basis=' + basis + '&move=trade:a,b:c'
+        page.goto(self.helper.origin + path)
+        preview = page.locator('#roster-preview')
+        preview.wait_for()
+        page.get_by_role('button', name='Load this offer into Calculator').click()
+        page.wait_for_url('**/trades/calculator?front_office=1')
+        page.wait_for_function("!document.querySelector('#trade-context').textContent.includes('Loading')")
+        draft = self.helper.draft(page)['currentProposal']
+        self.assertEqual(draft['partner'], 2)
+        self.assertEqual(draft['sent'], ['a', 'b'])
+        self.assertEqual(draft['received'], ['c'])
+        self.assertFalse([r for r in requests if r[0] == 'POST'])
+        self.assertFalse(errors)
+        page.go_back(wait_until='domcontentloaded')
+        preview.wait_for()
 
     def test_phone_and_desktop_exact_preview_visible(self):
         from playwright.sync_api import sync_playwright

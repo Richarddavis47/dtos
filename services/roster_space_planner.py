@@ -6,7 +6,7 @@ from math import isfinite
 from services.franchise_planning import draft_room
 from services.franchise_value import signature
 from services.offseason_plan import pending_draft_arrival
-from services.scenario_planner import Preview, price
+from services.scenario_planner import Preview, market_key, price
 from src.core.accounts.scenarios import Conflict
 from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.scenario_impact import reserve_check
@@ -120,25 +120,30 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
     original = sim.teams[sim.rid]['assets'].copy()
     before = sim.projection(sim.rid, sim.week)
     picks = set()
+    spent = set()
     steps = []
     partners = {}
+    offer = None
     for move in moves:
         action, *ids = move
         assets = sim.teams[sim.rid]['assets']
         if action == 'pick' and len(ids) == 1:
             pid = ids[0]
-            if pid not in model['future'] or pid in picks:
+            if pid not in model['future'] or pid in picks or market_key(pid) in spent:
                 raise Conflict('Choose a different exact pick your team still holds.')
             picks.add(pid)
             steps.append('Plan an active spot for ' + model['future'][pid])
             continue
         if action == 'trade' and len(ids) == 2:
             give, get = [side.split(',') for side in ids]
-            other = {sim.held.get('player:' + pid) for pid in get}
+            other = {sim.held.get(market_key(pid)) for pid in get}
             if len(other) != 1 or None in other:
                 raise Conflict('Choose incoming players from a single franchise.')
-            change = dict(kind=action, give=['player:' + p for p in give],
-                          get=['player:' + p for p in get], other=other.pop())
+            change = dict(kind=action, give=list(map(market_key, give)),
+                          get=list(map(market_key, get)), other=other.pop())
+            if len(moves) == 1 and set(give).isdisjoint(get):
+                offer = dict(active_roster_id=int(rid), partner_roster_id=int(change['other']),
+                             assets_sent=give, assets_received=get)
             peer = next(row for row in data['teams'] if str(row['roster_id']) == change['other'])
             initial = prepared_capacity(sim.league, peer)
             if initial['room'] is None:
@@ -164,6 +169,10 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
             steps.append(sim.apply(change, verified_taxi=role == 'Taxi')['label'])
         else:
             steps.append(sim.apply(change)['label'])
+            if action == 'trade':
+                spent.update(change['give'])
+                spent.difference_update(change['get'])
+                picks = {pick for pick in picks if market_key(pick) not in spent}
     assets = sim.teams[sim.rid]['assets']
     after = sim.projection(sim.rid, sim.week)
     capacity = roster_counts(assets, sim.league)
@@ -187,7 +196,7 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
                 added=[assets[k]['name'] for k in sorted(joined)],
                 depth=(depth(sim, original, before), depth(sim, assets, after)),
                 market=None if None in (lost, gained) else gained - lost,
-                custom=custom_change, partners=changed_teams)
+                custom=custom_change, partners=changed_teams, offer=offer)
 
 
 def depth(sim, assets, lineup):

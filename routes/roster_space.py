@@ -9,6 +9,7 @@ from components.roster_space_planner import address, render
 from services import roster_space_planner as planner
 from services.offseason_plan import asset_choices
 from services.personal_rankings import build_universe, personal_values, PersonalRankingError
+from services.scenario_planner import market_key
 from services.strategy_session import COOKIE, selected_strategy
 from services.trade_workspace_context import workspace_binding
 from src.core.accounts import offseason
@@ -45,13 +46,20 @@ def create_roster_space_router(*, store, page, require_data, market_reader):
             revision, choices = offseason.read(db, account, season)
             personal = load_personal(db, account.account_id, account.membership.league_id, rid)
             assets = {'player:' + str(p.get('id')) for t in data['teams'] for p in t.get('players') or []}
+            offered_picks = {}
+            for t in data['teams']:
+                owned = {}
+                for year in range(season, season + 5):
+                    owned.update(planner.own_picks(t, year))
+                offered_picks[t['roster_id']] = owned
+                assets.update(map(market_key, owned))
             protected = asset_choices(choices, personal, assets)
             binding = workspace_binding(account.membership.league_id, rid)
             model = planner.current(data, team, protected, binding)
             # Bind moves to the prepared franchise and both saved preference sources.
             # A Back link simply opens this same read-only URL.
             model['basis'] = planner.signature([model['basis'], revision, personal,
-                                               [(t['roster_id'], t.get('sleeper_membership_verified'),
+                                               offered_picks, [(t['roster_id'], t.get('sleeper_membership_verified'),
                                                  [(p.get('id'), p.get('roster_slot')) for p in t.get('players') or []])
                                                 for t in data['teams']]])
             reader = current_league_context()
@@ -109,6 +117,8 @@ def create_roster_space_router(*, store, page, require_data, market_reader):
                     if t['roster_id'] != rid and prepared_capacity(league, t)['room'] is not None:
                         peers.extend((str(p['id']), f'{p.get("name") or "Player"} · {t.get("team_name") or "Other franchise"}')
                                      for p in t['players'])
+                        peers.extend((key, label + ' · ' + (t.get('team_name') or 'Other franchise'))
+                                     for key, label in offered_picks[t['roster_id']].items())
             add_target = None
             if pid := params.get('add_player'):
                 if re.fullmatch(r'[a-zA-Z0-9_\-]{1,64}', pid):
@@ -121,6 +131,8 @@ def create_roster_space_router(*, store, page, require_data, market_reader):
             response = page('Roster Space Planner', render(
                 model, team, season, strategy, window, model['future'], moves, mode,
                 bool(personal), result, warning, reserve, shop, peers, add_target,
+                trade_picks={k: v for k, v in offered_picks[rid].items() if market_key(k) not in protected},
+                binding=binding,
             ))
             response.headers['Cache-Control'] = 'private, no-store'
             response.headers['Referrer-Policy'] = 'same-origin'

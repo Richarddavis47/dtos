@@ -1,5 +1,6 @@
 """Phone-first HTML for the roster space preview."""
 
+import json
 from html import escape
 from urllib.parse import quote, urlencode
 
@@ -65,7 +66,7 @@ def points(result):
 
 
 def render(model, team, season, goal, window, picks, moves, mode, custom_ready, result,
-           warning, reserve, shop, peers, add_target=None):
+           warning, reserve, shop, peers, add_target=None, *, trade_picks=None, binding=None):
     cap = model['slots']
     rid = team['roster_id']
     heading = (f'<p>{e(team.get("team_name") or "Your franchise")} · {season}'
@@ -116,12 +117,19 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
                          else f'<p>Some {label} prices could not be confirmed.</p>'
                          for label, value in [('Neutral Market', result['market'])]
                          + ([('Custom DTOS', result['custom'])] if mode == 'custom' else []))
+        handoff = ''
+        if result['offer'] and binding:
+            terms = e(json.dumps(result['offer'] | {'roster_plan_binding': binding, 'valuation_mode': mode, 'goal': goal}))
+            handoff = (f'<p>Loading this offer replaces your editable Trade draft in this tab.</p>'
+                       f'<button type="button" class="btn" data-trade-destination="calculator" '
+                       f'data-trade-proposal="{terms}">Load this offer into Calculator</button>'
+                       '<script defer src="/static/js/trade_workspace.js"></script>')
         body += (
             '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(proposed['room'])) + '</h2>'
             + counts(proposed) + later
             + f'<p>Added {e(", ".join(result["added"]) or "none")} · Removed {e(", ".join(result["removed"]) or "none")}</p>'
             + ('<ul>' + partners + '</ul>' if partners else '')
-            + prices + points(result)
+            + prices + points(result) + handoff
             + '<details><summary>Planned moves</summary><ol>' + labels + '</ol></details>'
             + '<div class="space-actions">' + link(address(model, moves[:-1], mode), 'Undo last move')
             + link(PATH, 'Reset preview') + '</div>'
@@ -144,6 +152,7 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             f'<input type="hidden" name="move" value="{e(":".join(m))}">' for m in moves)
         own = [(pid, p.get('name') or 'Player name missing') for pid, p in model['roster'].items()
                if not p.get('space_protected')]
+        own.extend((trade_picks or {}).items())
         mode_setting = ('<label>Prices <select name="mode">'
                         '<option value="neutral">Neutral Market</option>'
                         f'<option value="custom" {"selected" if mode == "custom" else ""}>Custom DTOS</option>'
@@ -155,9 +164,9 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
                      '<button type="submit" class="btn">Preview move</button></form>')
         if own and peers:
             body += (f'<details><summary>Model a trade for space</summary><form action="{PATH}" class="space-form">{hidden}'
-                     f'<label>Send <select name="give" required><option value="">Choose player</option>{options(own)}</select></label>'
-                     f'<label>Also send <select name="give"><option value="">No second player</option>{options(own)}</select></label>'
-                     f'<label>Receive <select name="get" required><option value="">Choose player</option>{options(peers)}</select></label>'
+                     f'<label>Send <select name="give" required><option value="">Choose asset</option>{options(own)}</select></label>'
+                     f'<label>Also send <select name="give"><option value="">No second asset</option>{options(own)}</select></label>'
+                     f'<label>Receive <select name="get" required><option value="">Choose asset</option>{options(peers)}</select></label>'
                      f'{mode_setting}<button type="submit" class="btn">Preview roster effects</button>'
                      '<p>This preview counts roster spots. Evaluate both teams in Trade Center before offering a package.</p>'
                      '</form></details>')

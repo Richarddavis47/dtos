@@ -12,7 +12,7 @@ Reserve moves need an open slot, fresh player evidence and applicable league rul
 
 ## Consequences and suggestions
 
-A consolidation preview updates both connected rosters using Scenario Planner. Trade Center remains the place for full bilateral evaluation. Closed windows remain visible. An available exchange depends on ownership, permissions and timing in Sleeper. No offer or search starts automatically.
+A consolidation preview updates both connected rosters using Scenario Planner. For a single modeled trade, Load this offer into Calculator carries the exact terms, selected goal and price mode into that tab’s editable Trade draft. Trade Center performs the full bilateral evaluation when requested. Closed windows remain visible. An available exchange depends on ownership, permissions and timing in Sleeper. No offer or search starts automatically.
 
 Explicit previews compare the same prepared projection week before and after. Complete inputs support optimal starters, points and backup options by eligible position. Missing coverage leaves the numerical comparison open. A player can appear in multiple backup categories. The underlying optimizer still assigns each starting player once. Neutral and Custom price changes use the same saved prices as Scenario Planner and keep incomplete totals separate from zero.
 
