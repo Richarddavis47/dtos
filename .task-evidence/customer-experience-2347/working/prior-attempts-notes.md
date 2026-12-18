@@ -1,0 +1,5 @@
+# Build 2347 validation attempts
+
+The first uncapped development tests exercised 70 cases and exposed two expected Market admission errors on the host cgroup. The capped development originals preserved Playwright's ambiguous text locator and the missing free-agent value-profile panel. The corrections add a dedicated disclosure locator and a rendering fallback. The capped successor passed 87 focused tests.
+
+The original hosted history job on `0ea83a54ca114fc387b33017a3dfdd3ff1fd2bfb` failed because the recorded ownership timestamp was replaced by a human-readable date in the HTML. The final source retains the exact recorded time in `datetime` and the readable date as its visible content. The original assertion was retained and extended. The local canonical preflight rejected the changed checkout during this correction. It never ran full validation against mixed source. The exact subsequent source has separate validation receipts. [Original hosted history job](https://github.com/Richarddavis47/dtos/actions/runs/50219077296/job/154881941456)
