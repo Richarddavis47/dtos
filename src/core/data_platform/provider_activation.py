@@ -250,8 +250,13 @@ def player_context(player_id: str, data: dict[str, Any]) -> dict[str, Any]:
     """Build transparent Sleeper-derived player context without invented metrics."""
     player = (data.get("players") or {}).get(player_id) or {}
     trending = data.get("trending_players") or {}
-    adds = next((row.get("count", 0) for row in trending.get("adds") or [] if str(row.get("player_id")) == player_id), 0)
-    drops = next((row.get("count", 0) for row in trending.get("drops") or [] if str(row.get("player_id")) == player_id), 0)
+    def trending_count(kind):
+        counts = {row.get('count') for row in trending.get(kind) or []
+                  if str(row.get('player_id')) == player_id and type(row.get('count')) is int and row['count'] >= 0}
+        return next(iter(counts)) if len(counts) == 1 else None
+
+    adds = trending_count('adds')
+    drops = trending_count('drops')
     owners = [team for team in data.get("teams") or [] if any(str(row.get("id")) == player_id for row in team.get("players") or [])]
     transactions = [row for row in data.get("transactions") or [] if player_id in {str(key) for key in (row.get("adds") or {})} or player_id in {str(key) for key in (row.get("drops") or {})}]
     role = player.get("depth_chart_position") or player.get("depth_chart_order")
@@ -268,7 +273,7 @@ def player_context(player_id: str, data: dict[str, Any]) -> dict[str, Any]:
             "depth_chart_role": role,
             "depth_chart_order": player.get("depth_chart_order"),
         },
-        "league": {"trending_adds": adds, "trending_drops": drops, "owned_by": owners[0].get("team_name") if owners else None, "transaction_count": len(transactions), "source": "Sleeper"},
+        "league": {"trending_adds": adds, "trending_drops": drops, "owned_by": owners[0].get("team_name") if owners else None, "transaction_count": len(transactions) if isinstance(data.get("transactions"), list) else None, "source": "Sleeper"},
         "projection_evidence": evidence,
         "availability": {
             "adp": "Sleeper and Underdog do not expose an approved public ADP feed to this deployment.",

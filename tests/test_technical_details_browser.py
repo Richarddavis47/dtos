@@ -1,5 +1,6 @@
 """Full technical evidence stays selectable and viewport-bounded in Chromium."""
 from pathlib import Path
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -87,6 +88,7 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
     def test_real_market_and_player_disclosures_closed_and_open(self):
         import dtos_app
         data = facts_fixture()
+        data['players']['11563'] = {'full_name': 'Bo Nix', 'position': 'QB', 'team': 'DEN', 'status': 'Active'}
         async def fresh():
             pass
         with tempfile.TemporaryDirectory() as folder:
@@ -109,7 +111,8 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
                     refresh_transactions=fresh, state={}, page=lambda title, body: dtos_app.page(title, body)))
                 with patch('routes.market.asset_market_cache', _Cache(market)), \
                         patch.object(data_platform, 'warehouse', SnapshotWarehouse()), TestClient(app) as client:
-                    paths = ('/market?selected=player:10225', '/market?selected=player:4984', '/players/10225')
+                    paths = ('/market?selected=player:10225', '/market?selected=player:4984', '/players/10225',
+                             '/players/11563', '/market?selected=player:11563&sort=liquidity')
                     pages = {}
                     for path in paths:
                         response = client.get(path)
@@ -125,6 +128,21 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
                     evidence_labels = (('Market and player sources',) if '/players/' in page.url
                                        else ('Saved evidence coverage', 'Full market evidence table'))
                     self.assert_bounded(page, width)
+                    ease = page.locator('[data-trading-ease]')
+                    self.assertTrue(ease.is_visible())
+                    self.assertIn('DTOS has no validated score for how easily this asset can be traded.', ease.inner_text())
+                    self.assertIn('No completed trade for this asset appears in saved league history', page.locator('body').inner_text())
+                    if 'sort=liquidity' in page.url:
+                        self.assertTrue(page.locator('option[value="liquidity"]').is_disabled())
+                        filters = page.get_by_text('Ownership and sorting', exact=False)
+                        filters.click()
+                        self.assertTrue(page.get_by_text('Ease of trading has no scores.', exact=False).is_visible())
+                    if (folder := os.getenv('DTOS_EASE_SCREENSHOTS')) and '11563' in page.url:
+                        directory = Path(folder)
+                        directory.mkdir(parents=True, exist_ok=True)
+                        ease.scroll_into_view_if_needed()
+                        label = 'player' if '/players/' in page.url else 'market'
+                        page.screenshot(path=directory / f'{label}-{width}.png')
                     for label in evidence_labels:
                         summary = page.locator('summary').filter(has_text=label)
                         self.assertEqual(summary.count(), 1)

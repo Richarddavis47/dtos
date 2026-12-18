@@ -169,7 +169,7 @@ def prepared_outlook(data, assessment, overview, players, *, strategy=''):
         limits.insert(0, 'Some current-week evidence is not fully verified; findings are provisional, not a fresh team verdict. Source and availability limitations follow.')
     details = [overview.get('standing_reason') or 'Standing basis unavailable.', capital_note,
                'Statistical record/PF standing is separate from official playoff qualification and final seeding.',
-               f"Projection coverage: {evidence.projection_covered}/{evidence.roster_count} rostered players. This counts player-week numbers, including reserve/taxi players; it is separate from playable starting-slot eligibility. Submitted starters remain separate from the optimal legal lineup.",
+               f"Projection coverage: {evidence.projection_covered}/{evidence.roster_count} rostered players. This counts player-week numbers, including reserve/taxi players; it is separate from playable starting-slot eligibility. The best projected lineup shows a suggested lineup under your league rules. Your submitted starters come from Sleeper.",
                'Current strength is not championship probability or future sustainability.', *limits]
     # TeamAssessment admits this prepared profile through compatible_profile;
     # consume its coverage without another preparation, solver or history read.

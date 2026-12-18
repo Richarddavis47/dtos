@@ -1,3 +1,9 @@
+## v1.22.132 / build 2347 — Clearer Data Gaps
+
+- See what DTOS knows about past league trades without treating a Market price as a score for ease of trading.
+- See recorded zeroes, missing trend counts, incomplete season records, and saved player workload with clearer context.
+- View a supported round price for an exact future pick even when its draft slot is still open.
+
 ## v1.22.131 / build 2346 — Clearer League Decisions
 
 - Return from franchise trade history to the same evaluation, with the original asset names, individual prices and package assessment.

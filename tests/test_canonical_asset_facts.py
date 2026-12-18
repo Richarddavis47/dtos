@@ -102,6 +102,30 @@ class CanonicalAssetFactTests(unittest.TestCase):
             self.assertIsNone(fact['value'])
             self.assertIn(reason, fact['unavailability_reason'])
 
+    def test_market_price_and_recorded_trade_activity_do_not_create_a_trading_ease_score(self):
+        from src.ui.trading_ease import trading_ease
+
+        data = facts_fixture()
+        data['pick_ledger'] = [{'season': 2027, 'round': 1, 'original_roster_id': 1, 'current_owner_id': 2}]
+        assets = list(ValuationUniverse.streaming(data, {}).iter_assets())
+        self.assertEqual({asset['asset_type'] for asset in assets}, {'player', 'pick'})
+        self.assertTrue(any(asset['layers']['market_value']['value'] is not None for asset in assets))
+        for asset in assets:
+            with self.subTest(asset=asset['asset_id']):
+                layer = asset['layers']['liquidity_score']
+                self.assertIsNone(layer['value'])
+                self.assertEqual(layer['confidence'], 0)
+                self.assertIn('no validated score', layer['reason'])
+        for events_key, kind in (('ownership_timeline', 'trade'), ('events', 'pick_transfer')):
+            complete = {'parent_id': 'TRADE-L-1', 'event_type': kind, 'event_status': 'complete'}
+            history = {events_key: [complete, dict(complete), dict(complete, parent_id='TRADE-L-2', event_status='failed'),
+                                    dict(complete, parent_id='TX-L-3')]}
+            html = trading_ease(None, history)
+            self.assertIn('1 completed trade', html)
+            self.assertIn('no validated score', html)
+        self.assertIn('Some records may be missing', trading_ease(None, {}))
+        self.assertIn('0/100', trading_ease(0, {}))
+
     def test_warming_last_valid_then_refreshed_and_cold(self):
         data = facts_fixture()
         old, _, _, _ = self.consumers(data, '4984')

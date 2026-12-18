@@ -21,6 +21,7 @@ from services.asset_intelligence import contextual_player_url, validated_trade_o
 from services.market_navigation import market_return
 from src.platform.account_context import current_account
 from src.ui.customer_experience import readable_time, source_details
+from src.ui.trading_ease import trading_ease
 
 
 RequireData = Callable[[], dict[str, Any]]
@@ -218,16 +219,16 @@ def create_historical_assets_router(
             else:
                 trade_action = '<a class="button" href="/trades">Choose a franchise to trade this pick</a>'
         current_valuation = ''
-        if current_position and not dossier.get('exercised') and current_position.get('pick_tier_label'):
+        if current_position and not dossier.get('exercised'):
             from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
             market = canonical_pick_market(current_position, facts.get('market_data') or {})
             value = market['normalized_market_price']
-            price = f'{value} Market points' if value is not None else 'Market price unavailable'
+            price = f'{value} Market points' if value is not None else 'No compatible Market price'
             estimate_context = ('<p><a class="ds-action" href="/matchups">Review upcoming matchups</a>. '
                                 'Projection changes are separate from the standings estimate.</p>'
                                 if current_position.get('range_supported') is True else '')
             current_valuation = (f'<div class="card"><h3>Current draft position and price</h3>'
-                                 f'<p>{escape(current_position["pick_tier_label"])}</p>'
+                                 f'<p>{escape(current_position.get("pick_tier_label") or "Draft position not confirmed")}</p>'
                                  f'<p><b>{escape(price)}</b> · {escape(pick_price_text(market))}</p>{estimate_context}</div>')
         holding = dossier.get('current_owner_observation') or {}
         observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
@@ -250,9 +251,12 @@ def create_historical_assets_router(
             owner_name, owner_label = 'No holder confirmed', 'Ownership'
         ownership_gap = '<p class="muted">Current ownership could not be confirmed.</p>' if not dossier.get('exercised') and not raw_owner else ''
         observed = ('<p class="muted">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''
-        draft_note = ("An estimated tier can change. Sleeper’s draft determines the actual slot." if current_valuation
-                      else "Future draft positions stay unknown until confirmed by draft results.")
-        context_details = source_details(history_explanation + observation_note + last_note + endpoint_note,
+        draft_note = ('Sleeper records this selection.' if dossier.get('exercised')
+                      else 'Sleeper confirms this draft slot.' if current_position and current_position.get('exact_slot_established')
+                      else 'An estimated tier can change. Sleeper’s draft determines the actual slot.'
+                      if current_position and current_position.get('range_supported') else 'No confirmed future draft slot is recorded.')
+        context_details = source_details(history_explanation + observation_note + last_note + endpoint_note
+                                         + trading_ease(None, dossier),
                                          summary='Ownership dates and sources')
         from components.decision_history import decision_link, decision_return
         decision = decision_link("Review decisions involving this pick", league=selected_league(), asset=pick_id)
