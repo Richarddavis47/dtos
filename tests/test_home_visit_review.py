@@ -1,6 +1,5 @@
 """Scoped, explicitly reviewed Home changes using prepared disposable evidence."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -355,6 +354,16 @@ class HomeReviewEvidenceTests(unittest.TestCase):
         self.after['season']='2027'
         self.assertEqual(self.compare(),([],['season']))
 
+    def test_playoff_matchup_and_confirmed_trade_window_change_are_actionable(self):
+        self.before['playoff'] = ['confirmed', 13, 'Prior playoff opponent']
+        self.after.update(playoff=['confirmed', 14, 'New playoff opponent'], window='future')
+        items, _ = self.compare('REBUILD')
+        self.assertTrue(all(item['urgent'] for item in items))
+        matchup = next(item for item in items if item['kind'] == 'standings')
+        self.assertIn('Week 14 opponent: New playoff opponent.', matchup['detail'])
+        self.assertEqual(matchup['href'], '/matchups?week=14')
+        self.assertTrue(any('future planning' in item['detail'] for item in items))
+
     def test_partial_publication_keeps_last_comparable_values(self):
         self.after.update(roster=None,market={},picks={},lineup={})
         self.assertIn('roster',self.compare()[1])
@@ -374,7 +383,9 @@ class HomeReviewEvidenceTests(unittest.TestCase):
         self.assertIn('Fixture player',items[0]['detail'])
 
     def test_positive_historical_trade_count_and_zero_loaded_feed_are_distinct(self):
-        event=lambda i: dict(parent_id=f'TRADE-L-{i}',event_type='trade',event_status='complete')
+        def event(index):
+            return dict(parent_id=f'TRADE-L-{index}', event_type='trade', event_status='complete')
+
         history={'ownership_timeline':[event(1),event(2),event(3),event(1),dict(event(4),event_status='failed')]}
         self.assertIn('3 completed trades involving this asset in saved league history',trading_ease(None,history))
         self.assertIn('0 matching records in the Week 5 transaction list',loaded_player_moves(

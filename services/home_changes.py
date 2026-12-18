@@ -245,7 +245,8 @@ def capture(data, team, reader, observed, watch, offers, tracked):
         'roster': owned, 'market': market, 'market_checked': checked, 'targets': sorted(targets - {''}),
         'picks': picks,
         'standings': [order['ranks'].get(roster), cutoff, roster in playoff['qualifiers'] if cutoff else None],
-        'playoff': readiness['state'] if readiness and readiness['state'] in {'confirmed', 'bye', 'eliminated'} else None,
+        'playoff': [readiness['state'], readiness['week'], label(readiness['opponent'])]
+        if readiness and readiness['state'] in {'confirmed', 'bye', 'eliminated'} else None,
         'lineup': (lineup_rows(data, reader, roster, week) if league.get('status') in {'in_season', 'post_season'} else {}),
         'window': window,
         'deadline': rules.get('trade_deadline') if type(rules.get('trade_deadline')) is int else None,
@@ -343,7 +344,9 @@ def changes(data, roster, old, new, targets, goal, now):
         added = sorted(set(current) - set(former) - affected)
         removed = sorted(set(former) - set(current) - affected)
         if added or removed:
-            names = lambda rows, ids: ', '.join(rows[pid][2] for pid in ids[:3]) + (f' and {len(ids)-3} more' if len(ids)>3 else '')
+            def names(rows, ids):
+                list_ = ', '.join(rows[pid][2] for pid in ids[:3])
+                return list_ + (f' and {len(ids) - 3} more' if len(ids) > 3 else '')
             detail = '. '.join(part for part in (
                 'Joined: ' + names(current, added) if added else '', 'Left: ' + names(former, removed) if removed else '') if part)
             items.append(change('activity', 'Your roster changed', detail + '.', f'/teams/{roster}#full-roster',
@@ -439,11 +442,15 @@ def changes(data, roster, old, new, targets, goal, now):
         items.append(change('standings', 'Your position at the playoff cutoff changed',
                             f'Current standings place your team {"inside" if cutoff else "outside"} the playoff field.',
                             '/league', 'Review the playoff race', date, urgent=True))
-    if new['playoff'] and old['playoff'] != new['playoff']:
+    previous_playoff, playoff = old['playoff'], new['playoff']
+    if playoff and (not previous_playoff or playoff[0] != previous_playoff[0]
+                    or playoff[0] == 'confirmed' and playoff[2] != previous_playoff[2]):
+        state, week, opponent = playoff
         title = {'confirmed': 'Sleeper confirmed your playoff matchup', 'bye': 'Sleeper confirmed a playoff bye',
-                 'eliminated': 'Sleeper results confirm playoff elimination'}[new['playoff']]
-        items.append(change('standings', title, 'Review the published playoff bracket.', '/league',
-                            'Open the playoff race', date, urgent=True))
+                 'eliminated': 'Sleeper results confirm playoff elimination'}[state]
+        detail = f'Week {week} opponent: {opponent}.' if opponent else 'Review the published playoff bracket.'
+        items.append(change('standings', title, detail, f'/matchups?week={week}' if opponent else '/league',
+                            'Review the playoff matchup' if opponent else 'Open the playoff race', date, urgent=True))
     if new['window'] != old['window'] and new['window'] in {'open', 'future'}:
         items.append(change('offers', 'Your trade window changed',
                             'League rules show trading is open.' if new['window'] == 'open' else 'Current offers can be reviewed for future planning.',
