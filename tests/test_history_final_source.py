@@ -42,6 +42,7 @@ class HistoryFinalSourceTests(unittest.TestCase):
             page = self.fixture.client.get('/players/13346')
             self.assertEqual(page.status_code, 200)
             self.assertIn('2026-10-13T02:00:00Z', page.text)
+            self.assertIn('<time datetime="2026-10-13T02:00:00Z">Oct 13, 2026 · 02:00 UTC</time>', page.text)
 
     def test_secondary_runtime_and_exact_active_and_consumed_pick_timing(self):
         import dtos_app

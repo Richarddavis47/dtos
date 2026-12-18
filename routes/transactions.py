@@ -592,9 +592,13 @@ def create_transactions_router(
                         if origin.get('event_type') == 'waiver_or_free_agency_or_unavailable'
                         else human_status(origin.get('event_type'), fallback='League origin not recorded'))
         current_observation = history.get('current_owner_observation') or {}
+        observed_at = current_observation.get('as_of')
+        observed_date = escape(readable_time(observed_at))
+        if observed_at:
+            observed_date = f'<time datetime="{escape(str(observed_at))}">{observed_date}</time>'
         current_observation_html = ('<p class="historical-current-owner" style="overflow-wrap:anywhere;min-width:0">Current owner observed: '
             + escape(str(current_observation.get('current_observed_owner_name') or 'Franchise name not recorded')) + ' · as of '
-            + escape(readable_time(current_observation.get('as_of')))
+            + observed_date
             + ' · DTOS Sleeper retrieval/sync observation, not acquisition or ownership-change time. Missing intervals do not establish uninterrupted ownership.</p>')
         historical_panel = f'''<details class="card cx-evidence" id="player-career-history"><summary>{history_league_name} Career History</summary><h2>Recorded seasons and ownership</h2><p><b>League origin:</b> {escape(origin_label)}</p><p><a href="/history/player/{escape(player_id)}{origin_query}">Open observed historical performance</a></p><p>Weeks with no recorded points are marked separately from a score of zero. An unknown lineup role does not establish that the player was on the bench.</p>
 <h3>Annual League History</h3><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Observed season production"><table><thead><tr><th>Season</th><th>Status</th><th>Scored observations</th><th>Known starts</th><th>Explicit bench</th><th>Unknown role</th><th>Observed points</th><th>Sample overall rank</th><th>Sample position rank</th><th>Scored-week coverage</th></tr></thead><tbody>{season_history}</tbody></table></div>
