@@ -500,7 +500,7 @@ def create_teams_router(
         team = view["team"]
         franchise_history_url = '/history/team/' + quote(str((data.get('league') or {}).get('league_id') or '') + ':franchise:' + str(roster_id), safe='')
         from services.roster_space_planner import PATH as SPACE_PATH, space_message
-        from src.core.trade_intelligence.roster_space import prepared_capacity
+        from src.core.intelligence import prepared_capacity
 
         space_link = ''
         if account and account.membership and editable and account.membership.league_id == league_id:

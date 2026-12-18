@@ -14,7 +14,7 @@ from services.value_movement import reconcile, recorded_moves
 from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.scenario_impact import reserve_check
-from src.core.trade_intelligence.roster_space import roster_capacity
+from src.core.intelligence import roster_capacity
 from src.core.intelligence.trade_window import planning_window
 from src.core.player_ownership import PlayerOwnershipIndex
 from src.ui.player_actions import player_action

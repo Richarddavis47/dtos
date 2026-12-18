@@ -240,7 +240,7 @@ def capture(data, team, reader, observed, watch, offers, tracked):
         if match:
             offered_picks.add(f'{match[1]}-ORIG{match[2]}')
     picks = pick_rows(data, roster, set(tracked) | offered_picks)
-    from src.core.trade_intelligence.roster_space import prepared_capacity
+    from src.core.intelligence import prepared_capacity
 
     room = prepared_capacity(league, team)['room']
     arrival = None

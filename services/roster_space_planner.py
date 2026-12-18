@@ -12,8 +12,7 @@ from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.scenario_impact import reserve_check
 from src.core.intelligence.trade_window import planning_window
 from src.core.projection_intelligence.sleeper_provider import freshness_state
-from src.core.trade_intelligence.lineup import eligible_positions
-from src.core.trade_intelligence.roster_space import prepared_capacity, roster_capacity
+from src.core.intelligence import lineup_eligible_positions, prepared_capacity, roster_capacity
 from src.core.valuation.calibration import cached_market_facts
 
 PATH = '/front-offices/roster-space'
@@ -202,7 +201,7 @@ def depth(sim, assets, lineup):
         if not key.startswith('player:') or a['role'] in ('IR', 'Taxi') or key[7:] in starters or key[7:] not in pool:
             continue
         row = sim.lookup(key[7:])
-        for pos in eligible_positions(row):
+        for pos in lineup_eligible_positions(row):
             counts[pos] += 1
     return dict(counts)
 
@@ -231,10 +230,10 @@ def advice(data, model, protected, reader, rid, custom=None):
     eligible = [p for pid, p in model['roster'].items() if p['roster_slot'] == 'Bench'
                 and 'player:' + pid not in protected and pid not in first['starter_ids']
                 and pid in first.get('eligible_ids', ())
-                and 'QB' not in eligible_positions(sim.lookup(pid))
+                and 'QB' not in lineup_eligible_positions(sim.lookup(pid))
                 and type(sim.lookup(pid).get('years_exp')) is int and sim.lookup(pid)['years_exp'] >= 2
-                and eligible_positions(sim.lookup(pid))
-                and all(coverage.get(pos, 0) > 1 for pos in eligible_positions(sim.lookup(pid)))]
+                and lineup_eligible_positions(sim.lookup(pid))
+                and all(coverage.get(pos, 0) > 1 for pos in lineup_eligible_positions(sim.lookup(pid)))]
     # Depth has particular scoring value in Best Ball. Avoid universal rank/cut
     # claims and keep the explicit preview available with the full lineup.
     if (data['league'].get('settings') or {}).get('best_ball') == 1:

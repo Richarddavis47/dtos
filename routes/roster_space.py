@@ -17,7 +17,7 @@ from src.core.accounts.scenarios import Conflict
 from src.core.intelligence.trade_window import planning_window
 from src.core.player_ownership import PlayerOwnershipIndex
 from src.core.request_execution import run_manager_read
-from src.core.trade_intelligence.roster_space import prepared_capacity
+from src.core.intelligence import prepared_capacity
 from src.platform.account_context import current_account
 from src.platform.league_context import current_league_context
 
