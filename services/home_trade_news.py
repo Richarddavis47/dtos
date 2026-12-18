@@ -55,7 +55,7 @@ def completion_clock(raw, now):
     )
 
 
-def recent_candidates(data, *, now=None):
+def recent_candidates(data, *, now=None, since=None, types=('trade',)):
     """Select time-qualified rows on EVERY read, including warm cached Home."""
     now = now or datetime.now(timezone.utc)
     league = str((data.get("league") or {}).get("league_id") or "")
@@ -87,7 +87,7 @@ def recent_candidates(data, *, now=None):
     by_id, conflicts = {}, set()
     untimed = 0
     for raw in rows[:ROW_LIMIT]:
-        if not isinstance(raw, dict) or raw.get("type") != "trade":
+        if not isinstance(raw, dict) or raw.get("type") not in types:
             continue
         if str(raw.get("league_id") or league) != league:
             continue
@@ -110,7 +110,7 @@ def recent_candidates(data, *, now=None):
             if str(raw.get("status") or "").casefold() in {"complete", "completed"}:
                 untimed += 1
             continue
-        if now - WINDOW < clock <= now:
+        if (since if since is not None else now - WINDOW) < clock <= now:
             candidates.append(
                 {
                     "raw": raw,

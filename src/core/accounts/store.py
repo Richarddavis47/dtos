@@ -12,7 +12,7 @@ from typing import Any, Iterator
 
 from .models import AccountContext, LeagueMembership
 
-ACCOUNT_SCHEMA_VERSION = 5
+ACCOUNT_SCHEMA_VERSION = 6
 
 
 def _now() -> str:
@@ -124,6 +124,15 @@ CREATE TABLE IF NOT EXISTS account_offseason_choices(
   revision INTEGER NOT NULL CHECK(revision>0),
   choices TEXT NOT NULL CHECK(length(CAST(choices AS BLOB))<=16384),
   PRIMARY KEY(account_id,league_id,roster_id,season),
+  FOREIGN KEY(account_id,league_id) REFERENCES account_league_memberships(account_id,league_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS account_home_reviews(
+  account_id TEXT NOT NULL, league_id TEXT NOT NULL,
+  roster_id INTEGER NOT NULL CHECK(roster_id>0),
+  franchise_scope TEXT NOT NULL, revision TEXT NOT NULL,
+  reviewed_at TEXT NOT NULL,
+  evidence TEXT NOT NULL CHECK(length(CAST(evidence AS BLOB))<=32768),
+  PRIMARY KEY(account_id,league_id,roster_id),
   FOREIGN KEY(account_id,league_id) REFERENCES account_league_memberships(account_id,league_id) ON DELETE CASCADE
 );
 """

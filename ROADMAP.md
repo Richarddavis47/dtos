@@ -1,3 +1,9 @@
+## v1.22.133 / build 2348 — Your League Since Last Visit
+
+- Review significant changes on Home using a private checkpoint for your active league and franchise. Choose when to start tracking or mark changes reviewed.
+- Compare supported lineup, Market, pick, standings, transaction, and saved-offer changes from existing league evidence.
+- See loaded Sleeper transactions separately from recorded completed trades in league history.
+
 ## v1.22.132 / build 2347 — Clearer Data Gaps
 
 - See what DTOS knows about past league trades without treating a Market price as a score for ease of trading.
