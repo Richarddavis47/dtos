@@ -167,6 +167,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
                     self.assertIn('When to stop', negotiation.inner_text())
                     self.assertIn('Confirm the projections', negotiation.inner_text())
                     self.assertIn('Joe Burrow', negotiation.inner_text())
+                    self.assertIn('Joe Burrow → Bo Nix', negotiation.inner_text())
                     self.assertIn('Best Ball', negotiation.inner_text())
                     self.assertIn('211', negotiation.inner_text())
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)

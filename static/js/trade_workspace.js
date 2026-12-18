@@ -727,7 +727,6 @@
     };
     if (recorded) line('Saved terms', 'Based on that evaluation only. Check current ownership and prices before negotiating.');
     line('When to stop', guide.stop);
-    if (d.final_decision.side_assessment) line('Your side', verdictLabel(d.final_decision.side_assessment));
     const price = e.market_evidence;
     if (guide.complete) {
       const gap = price.received.total - price.sent.total;
@@ -753,8 +752,22 @@
       if (picks?.availability === 'supported' && Number.isFinite(picks.net_market_value) && (picks.received_market_value || picks.sent_market_value))
         facts.push('draft value ' + (picks.net_market_value > 0 ? '+' : '') + displayMarket(picks.net_market_value));
       const survey = e.dimensions?.roster_diagnostics?.sides?.[side];
-      if (survey?.coverage === 'supported current week' && survey.availability_matches_canonical === true) {
+      const period = (side === 'active' ? d.lineup_comparisons : d.partner_lineup_comparisons)?.current_week;
+      const week = e.provenance?.inputs?.projection_evidence?.week;
+      if (survey?.coverage === 'supported current week' && survey.availability_matches_canonical === true
+          && Number.isInteger(week) && period?.weeks?.length === 1 && period.weeks[0] === week
+          && ['supported', 'provisional'].includes(period.state) && !survey.unknown_incoming_ids?.length
+          && !check?.spots_to_resolve) {
+        // Use only names from this assessment, including when a saved offer is reopened.
+        const names = new Map([...(survey.pre_eligibility || []), ...(survey.post_eligibility || [])]
+          .filter(player => player?.name && player.player_id).map(player => [player.player_id, player.name]));
         for (const [position, group] of Object.entries(survey.positions || {})) {
+          const prior = group.pre?.starting_ids, next = group.post_starters;
+          if (Array.isArray(prior) && Array.isArray(next)) {
+            const out = prior.filter(id => !next.includes(id)), into = next.filter(id => !prior.includes(id));
+            if (out.length === 1 && into.length === 1 && names.has(out[0]) && names.has(into[0]))
+              facts.push('projected ' + position + ' starter: ' + names.get(out[0]) + ' → ' + names.get(into[0]));
+          }
           const before = group.pre?.disjoint_reserve_ids, after = group.post_disjoint_reserves;
           if (Array.isArray(before) && Array.isArray(after) && before.length !== after.length)
             facts.push(position + ' backups ' + before.length + ' → ' + after.length);
