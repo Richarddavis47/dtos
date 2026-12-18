@@ -677,7 +677,50 @@
     refresh();
     return {add, refresh, open: openSelected, openRevision};
   }
-  const api = {recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+  // Interpret only the recorded admission. Never infer intent from prices or history.
+  function negotiation(e, d, closed = false) {
+    const final = d.final_decision;
+    if (!final?.classification) return null;
+    const state = final.classification, checks = e.package_adjustment || {};
+    const own = checks.active || {}, other = checks.partner || {};
+    const price = e.market_evidence;
+    const complete = price?.availability === 'full' && [price.sent?.total, price.received?.total].every(Number.isFinite);
+    const periods = [d.lineup_comparisons?.current_week, d.partner_lineup_comparisons?.current_week];
+    const usable = row => ['supported', 'provisional'].includes(row?.state) && Number.isFinite(row.delta);
+    const matched = periods.every(usable) && periods[0].weeks?.length === 1 &&
+      periods[1].weeks?.length === 1 && periods[0].weeks[0] === periods[1].weeks[0] &&
+      // Partner periods use the common evaluation season and omit the redundant field.
+      (periods[1].season == null || periods[0].season === periods[1].season);
+    const limited = other.blocks_recommendation || state === 'COUNTERPARTY LIMITED';
+    const result = (position, stop) => ({position, stop, complete,
+      coverage: !matched ? 'Both starting lineups could not be compared for the same week.'
+        : periods.some(row => row.state === 'provisional') ? 'Confirm the projections before relying on these gains or losses.'
+        : 'Both teams have projections for Week ' + periods[0].weeks[0] + '.'});
+    if (closed || Object.values(d.lineup_timing?.sides || {}).some(side => side.state === 'closed'))
+      return result('Future planning only', 'Wait for an open trade window and check the lineups again.');
+    if (own.spots_to_resolve > 0 || other.spots_to_resolve > 0)
+      return result('Resolve roster space first', 'Remove an extra player or identify a legal move before counting the return.');
+    if ((e.neutral_assessment || e).reason_codes?.includes('SEVERE_MARKET_LOSS'))
+      return result('Walk away at this price', 'You would receive less than half the Market value you give up. Ask for more before discussing an addition.');
+    if (state === 'HARD INVALID') return result('This package needs changes', 'Resolve the roster or ownership issue before offering more.');
+    if (final.side_assessment === 'REJECT' || final.side_assessment === 'NOT WORTH IT' || own.blocks_recommendation)
+      return result('Walk away at this price', 'Reduce what you send or ask for a stronger return. Do not add another asset.');
+    if (!complete || state === 'MISSING REQUIRED EVIDENCE')
+      return result('Hold off on concessions', complete ? 'Check the missing roster or projection evidence before adding value.' : 'Confirm the missing Market prices before you offer more.');
+    if (state === 'ANALYSIS GOAL REQUIRED') return result('Choose a goal first', 'Decide how much current production matters before spending picks.');
+    if (limited) {
+      if (usable(periods[1]) && periods[1].delta < 0)
+        return result('Their lineup is the obstacle', 'Try replacing the production they lose. Stop if that costs you the benefit of the trade.');
+      return result('Their incentive is unclear', 'Change what they get before increasing your offer. A closer price alone may not help them.');
+    }
+    if (final.qualified === true && state === 'CREDIBLE RECOMMENDATION') {
+      const gains = matched && periods.every(row => row.delta > 0);
+      return result(gains ? 'Both lineups project to improve' : 'Reasonable opening offer',
+        'Start with these terms. Stop if an addition loses your goal or leaves either roster short.');
+    }
+    return result('No clear case to offer more', 'Keep your assets unless a revised offer meets your goal and helps the other team.');
+  }
+  const api = {negotiation, recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.DTOSOfferComparison = api;
 })();

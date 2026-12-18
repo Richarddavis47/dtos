@@ -39,6 +39,7 @@ class TradeWalkAwayTests(unittest.TestCase):
         self.assertTrue(smaller['credible'])
         self.assertEqual(smaller['impact']['lineup']['delta'], 0)
         self.assertEqual(smaller['impact']['reserves']['delta'], 0)
+        self.assertEqual(smaller['impact']['partner']['delta'], 0)  # Future pick supplies no current points.
         self.assertEqual(larger['market_cost'], 800)
         self.assertFalse(larger['credible'])
         self.assertEqual(larger['owner_assessment'], 'NOT WORTH IT')
@@ -212,6 +213,8 @@ class TradeWalkAwayTests(unittest.TestCase):
                         self.assertEqual((pick['asset_id'], pick['original_franchise']), ('2028-R3-2', 2))
                         expect(panel).to_contain_text('Starting lineup: -3')
                         expect(panel).to_contain_text('Eligible backups: -10')
+                        expect(panel).to_contain_text('Highest extra Neutral Market cost that still fit among these tests: 211')
+                        expect(panel).to_contain_text('Their starting lineup: 0')
                         choices = panel.locator('article')
                         self.assertEqual(choices.count(), 2)
                         self.assertEqual(panel.get_by_role('button', name='Use this offer in my draft').count(), 0)

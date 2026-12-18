@@ -160,6 +160,23 @@ class TradePartnerHistoryBrowserTests(TestCase):
                         self.assertTrue(owner_side.is_visible())
                         self.assertIn(report['decision_context']['final_decision']['side_assessment'], owner_side.inner_text())
 
+                    negotiation = result.locator('.tw-evaluation-overview .tw-negotiation').first
+                    toggle = negotiation.locator('summary')
+                    self.assertIn('Their lineup is the obstacle', toggle.inner_text())
+                    toggle.press('Enter')
+                    self.assertIn('When to stop', negotiation.inner_text())
+                    self.assertIn('Confirm the projections', negotiation.inner_text())
+                    self.assertIn('Joe Burrow', negotiation.inner_text())
+                    self.assertIn('Joe Burrow → Bo Nix', negotiation.inner_text())
+                    self.assertIn('Best Ball', negotiation.inner_text())
+                    self.assertIn('211', negotiation.inner_text())
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                    if folder:
+                        toggle.evaluate('element => element.scrollIntoView({block: "start"})')
+                        page.screenshot(path=Path(folder) / f'negotiation-{width}.png')
+                        negotiation.locator('small').last.evaluate('element => element.scrollIntoView({block: "center"})')
+                        page.screenshot(path=Path(folder) / f'negotiation-costs-{width}.png')
+                    toggle.press('Enter')
                     before = price_rows()
                     self.assertIn('The tankers', before[2])
                     assert_visible_decisions(result)
