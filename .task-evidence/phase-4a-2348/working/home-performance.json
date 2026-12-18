@@ -1,0 +1,38 @@
+{
+  "source": {
+    "baseline": "4da85d2fde2af389d19c14f3830fc1d789a15192",
+    "baseline_tree": "883aa25dfe099c1f44620911a940866a150ddfa3",
+    "version": "1.22.133",
+    "build": 2348,
+    "repository": "Richarddavis47/dtos",
+    "branch": "feature/home-last-visit",
+    "candidate": "1033388cbe5b5b635513f781f4f705d11b84e2f8",
+    "tree": "d062455057ccdbfc1f99a9b52e25926d5f0a72a0",
+    "expected_test_count": 5008,
+    "pr": 437
+  },
+  "scope": "TestClient and disposable prepared fixture; same chrome and stored source data; no provider calls",
+  "paired_rounds": 4,
+  "warm_requests_per_round": 31,
+  "median": {
+    "released": {
+      "first_ms": 9.416284000000001,
+      "warm_median_ms": 4.493962,
+      "warm_p95_ms": 14.875876100000001,
+      "response_bytes": 78743.0,
+      "python_traced_current": 671365.0,
+      "python_traced_peak": 1452688.0,
+      "document_bytes": 0.0
+    },
+    "candidate": {
+      "first_ms": 7.4355,
+      "warm_median_ms": 5.839484,
+      "warm_p95_ms": 9.136199699999999,
+      "response_bytes": 80303.0,
+      "python_traced_current": 445713.0,
+      "python_traced_peak": 1414633.5,
+      "document_bytes": 362.0
+    }
+  },
+  "source_note": "Released Home route loaded from the baseline commit, with the same page chrome as the candidate. Python traced allocation is not cgroup memory. The checkpoint fixture has one player."
+}
