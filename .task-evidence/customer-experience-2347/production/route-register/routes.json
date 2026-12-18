@@ -1,0 +1,3215 @@
+[
+  {
+    "path": "/",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/home.py",
+    "source_line": 84,
+    "endpoint": "home",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/account",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 199,
+    "endpoint": "account_home",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/create",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 234,
+    "endpoint": "create_page",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/create",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 239,
+    "endpoint": "create_account",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/franchise-goal",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 117,
+    "endpoint": "save_franchise_goal",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/leagues",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 324,
+    "endpoint": "leagues_page",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/leagues/import",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 382,
+    "endpoint": "import_league",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/leagues/{league_id}",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 410,
+    "endpoint": "add_league",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/leagues/{league_id}/activate",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 443,
+    "endpoint": "activate_league",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/logout",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 285,
+    "endpoint": "logout",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/my-dtos",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/personal_rankings.py",
+    "source_line": 84,
+    "endpoint": "editor",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/account/recover",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 258,
+    "endpoint": "recover_page",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/recover",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 263,
+    "endpoint": "recover_account",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/sign-in",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 211,
+    "endpoint": "sign_in_page",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/sign-in",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 216,
+    "endpoint": "sign_in",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/sleeper",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 298,
+    "endpoint": "sleeper_page",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/account/sleeper",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 306,
+    "endpoint": "link_sleeper",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/api/account",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 458,
+    "endpoint": "account_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/account/active-league",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 489,
+    "endpoint": "active_league_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/account/active-league",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 500,
+    "endpoint": "set_active_league_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/account/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 466,
+    "endpoint": "account_health_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/account/leagues",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/accounts.py",
+    "source_line": 474,
+    "endpoint": "account_leagues_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/account/market-preparation",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market_preparation.py",
+    "source_line": 23,
+    "endpoint": "status",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/account/navigation-context",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/navigation.py",
+    "source_line": 30,
+    "endpoint": "context",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/audit/projections/current",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/audit.py",
+    "source_line": 43,
+    "endpoint": "projections_current",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/audit/projections/current.csv",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/audit.py",
+    "source_line": 52,
+    "endpoint": "projections_current_csv",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/brain",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 82,
+    "endpoint": "brain_index",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/brain/assets/{asset_id:path}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 98,
+    "endpoint": "brain_asset",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/brain/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 88,
+    "endpoint": "brain_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/brain/migration",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 93,
+    "endpoint": "brain_migration",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/brain/timeline/{asset_id:path}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 107,
+    "endpoint": "brain_timeline",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 63,
+    "endpoint": "crawl_index",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/front-offices",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 97,
+    "endpoint": "crawl_front_offices",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 156,
+    "endpoint": "crawl_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/completeness",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 241,
+    "endpoint": "crawl_import_completeness",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/data-quality",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 294,
+    "endpoint": "crawl_data_quality",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/drafts",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 184,
+    "endpoint": "crawl_history_drafts",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/import-status",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 233,
+    "endpoint": "crawl_import_status",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/matchups",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 164,
+    "endpoint": "crawl_history_matchups",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 192,
+    "endpoint": "crawl_player_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/aggregates",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 271,
+    "endpoint": "crawl_player_aggregates",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/availability",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 261,
+    "endpoint": "crawl_player_availability",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/data-quality",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 283,
+    "endpoint": "crawl_player_data_quality",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/fantasy",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 257,
+    "endpoint": "crawl_player_fantasy",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/signals",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 279,
+    "endpoint": "crawl_player_signals",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/stats",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 253,
+    "endpoint": "crawl_player_stats",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/usage",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 204,
+    "endpoint": "crawl_player_usage",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/values",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 215,
+    "endpoint": "crawl_player_values",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/player/{player_id}/weekly",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 200,
+    "endpoint": "crawl_player_weekly",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/players",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 188,
+    "endpoint": "crawl_history_players",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/playoffs",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 172,
+    "endpoint": "crawl_history_playoffs",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/providers",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 249,
+    "endpoint": "crawl_history_providers",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/seasons",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 160,
+    "endpoint": "crawl_history_seasons",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/standings",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 168,
+    "endpoint": "crawl_history_standings",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/teams",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 219,
+    "endpoint": "crawl_team_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/trades",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 180,
+    "endpoint": "crawl_history_trades",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/history/transactions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 176,
+    "endpoint": "crawl_history_transactions",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/matchups",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 116,
+    "endpoint": "crawl_matchups",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/picks",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 120,
+    "endpoint": "crawl_picks",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/snapshot",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 84,
+    "endpoint": "crawl_snapshot",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/standings",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 134,
+    "endpoint": "crawl_standings",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/teams",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 88,
+    "endpoint": "crawl_teams",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/trades",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 101,
+    "endpoint": "crawl_trades",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/crawl/transactions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 105,
+    "endpoint": "crawl_transactions",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/consensus/{category}/{key}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 99,
+    "endpoint": "data_consensus",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 84,
+    "endpoint": "data_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/history/{category}/{key}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 88,
+    "endpoint": "data_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/providers",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 78,
+    "endpoint": "data_providers",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/refresh/{category}",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 118,
+    "endpoint": "refresh_data",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/trend/{category}/{key}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 94,
+    "endpoint": "data_trend",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/data/{category}/{key}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 108,
+    "endpoint": "unified_data",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 164,
+    "endpoint": "root",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 205,
+    "endpoint": "league",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/calculate",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 181,
+    "endpoint": "calculate",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/compare",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 307,
+    "endpoint": "compare",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/completeness",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 341,
+    "endpoint": "completeness",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/franchises/{franchise_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 316,
+    "endpoint": "franchise",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/franchises/{franchise_id}/categories",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 323,
+    "endpoint": "categories",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/franchises/{franchise_id}/history",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 301,
+    "endpoint": "franchise_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/franchises/{franchise_id}/metrics",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 328,
+    "endpoint": "metrics",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/franchises/{franchise_id}/results",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 333,
+    "endpoint": "legacy_results",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 228,
+    "endpoint": "gms",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 232,
+    "endpoint": "gm",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/drafting",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 278,
+    "endpoint": "drafting",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/evidence",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 282,
+    "endpoint": "evidence",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/results",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 266,
+    "endpoint": "results",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/resume",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 288,
+    "endpoint": "resume",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/roster-construction",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 274,
+    "endpoint": "roster",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/timeline",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 236,
+    "endpoint": "timeline",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/gms/{gm_id}/trading",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 270,
+    "endpoint": "trading",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 248,
+    "endpoint": "league_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/leagues/{league_id}/rankings",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 212,
+    "endpoint": "rankings",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/model",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 175,
+    "endpoint": "model",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/fois/status",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 171,
+    "endpoint": "status",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/front-offices",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 258,
+    "endpoint": "front_offices_api",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/assets",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 49,
+    "endpoint": "asset_directory",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/assets/{asset_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 63,
+    "endpoint": "asset_identity",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/assets/{asset_id}/events",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 74,
+    "endpoint": "asset_events",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/assets/{asset_id}/ownership",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 92,
+    "endpoint": "ownership_intervals",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/coverage",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 394,
+    "endpoint": "historical_coverage",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/franchises/{roster_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 390,
+    "endpoint": "franchise_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/players/{player_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 97,
+    "endpoint": "player_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/players/{player_id}/seasons",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 101,
+    "endpoint": "player_seasons",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/players/{player_id}/trades",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 112,
+    "endpoint": "player_trades",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/players/{player_id}/transactions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 106,
+    "endpoint": "player_transactions",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 167,
+    "endpoint": "history_season_index",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 171,
+    "endpoint": "history_season_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}/draft",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 212,
+    "endpoint": "history_season_draft",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}/leaders",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 221,
+    "endpoint": "history_season_leaders",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}/playoffs",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 187,
+    "endpoint": "history_season_playoffs",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}/standings",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 179,
+    "endpoint": "history_season_standings",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}/transactions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 205,
+    "endpoint": "history_season_transactions",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/seasons/{season}/weeks",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 198,
+    "endpoint": "history_season_weeks",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/trades/coverage",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 284,
+    "endpoint": "historical_trade_coverage",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/history/transactions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 368,
+    "endpoint": "historical_transactions",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 97,
+    "endpoint": "inspection_index",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/brain",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 435,
+    "endpoint": "inspect_brain",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/fois",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 310,
+    "endpoint": "inspect_fois",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/front-office/{roster_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 299,
+    "endpoint": "inspect_front_office",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 475,
+    "endpoint": "inspection_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 105,
+    "endpoint": "live_root",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/apis",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 219,
+    "endpoint": "live_apis",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 112,
+    "endpoint": "live_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/matchups",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 145,
+    "endpoint": "live_matchups",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/matchups/{matchup_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 157,
+    "endpoint": "live_matchup",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/picks",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 188,
+    "endpoint": "live_picks",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/players",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 165,
+    "endpoint": "live_players",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/search",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 228,
+    "endpoint": "live_search",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/seasons",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 209,
+    "endpoint": "live_seasons",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/surfaces",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 116,
+    "endpoint": "live_surfaces",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/surfaces/{surface_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 124,
+    "endpoint": "live_surface",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/live/teams",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 133,
+    "endpoint": "live_teams",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/market",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 402,
+    "endpoint": "inspect_market",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/operations",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/operations_inspect.py",
+    "source_line": 63,
+    "endpoint": "catalog",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/operations/{operation}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/operations_inspect.py",
+    "source_line": 70,
+    "endpoint": "inspect",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/pages",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 101,
+    "endpoint": "inspect_pages",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/pages/{page_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 270,
+    "endpoint": "inspect_page",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/player/{player_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 292,
+    "endpoint": "inspect_player",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/schema",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 469,
+    "endpoint": "inspection_schema",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/site-map",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 450,
+    "endpoint": "inspection_site_map",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/team/{roster_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 285,
+    "endpoint": "inspect_team",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/trades",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 306,
+    "endpoint": "inspect_trades",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/inspect/valuation",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/inspect.py",
+    "source_line": 357,
+    "endpoint": "inspect_valuation",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 127,
+    "endpoint": "unified_intelligence",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence-memory/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/intelligence_memory.py",
+    "source_line": 26,
+    "endpoint": "health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence-memory/leagues/{league_id}/discover",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/intelligence_memory.py",
+    "source_line": 83,
+    "endpoint": "discover",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence-memory/leagues/{league_id}/seasons/{season}/cache",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/intelligence_memory.py",
+    "source_line": 99,
+    "endpoint": "cache_season",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence-memory/market/assets/{asset_id:path}/timeline",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/intelligence_memory.py",
+    "source_line": 69,
+    "endpoint": "market_timeline",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence-memory/market/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/intelligence_memory.py",
+    "source_line": 50,
+    "endpoint": "market_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/intelligence-memory/market/observations",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/intelligence_memory.py",
+    "source_line": 54,
+    "endpoint": "market_observations",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/league",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 145,
+    "endpoint": "api_league",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/leagues/resources",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/league_runtime.py",
+    "source_line": 42,
+    "endpoint": "resources",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/leagues/resources/measure",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/league_runtime.py",
+    "source_line": 46,
+    "endpoint": "measure_resources",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/leagues/runtime",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/league_runtime.py",
+    "source_line": 22,
+    "endpoint": "runtime_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/leagues/{league_id}/runtime",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/league_runtime.py",
+    "source_line": 54,
+    "endpoint": "league_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/leagues/{league_id}/runtime",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/league_runtime.py",
+    "source_line": 72,
+    "endpoint": "hydrate_league",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/market",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 274,
+    "endpoint": "market_index",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/market/assets",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 353,
+    "endpoint": "market_assets",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/market/assets/{asset_id:path}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 384,
+    "endpoint": "market_asset",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/market/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 288,
+    "endpoint": "market_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/market/search",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 409,
+    "endpoint": "market_search",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/market/trending",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 426,
+    "endpoint": "market_trending",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/my-dtos",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/personal_rankings.py",
+    "source_line": 147,
+    "endpoint": "state",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/my-dtos",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/personal_rankings.py",
+    "source_line": 163,
+    "endpoint": "command",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/offseason-plan/protections",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 233,
+    "endpoint": "offseason_protections",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/picks/{pick_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 117,
+    "endpoint": "pick_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/picks/{pick_id}/history",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 124,
+    "endpoint": "pick_history_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/platform/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 74,
+    "endpoint": "platform_health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/players",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 187,
+    "endpoint": "api_players",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/players/{player_id}/intelligence",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 194,
+    "endpoint": "api_player_intelligence",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/projections",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/projections.py",
+    "source_line": 24,
+    "endpoint": "projections",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/projections/accuracy",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/projections.py",
+    "source_line": 46,
+    "endpoint": "accuracy",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/projections/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/projections.py",
+    "source_line": 38,
+    "endpoint": "health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/projections/players/{player_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/projections.py",
+    "source_line": 50,
+    "endpoint": "player",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/projections/providers",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/projections.py",
+    "source_line": 42,
+    "endpoint": "providers",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/projections/weeks/{week}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/projections.py",
+    "source_line": 57,
+    "endpoint": "week",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/search",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 411,
+    "endpoint": "unified_search",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/status",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 69,
+    "endpoint": "api_status",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trade-shortlist",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trade_shortlist.py",
+    "source_line": 109,
+    "endpoint": "save_offer",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trade-shortlist/{offer_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trade_shortlist.py",
+    "source_line": 122,
+    "endpoint": "read_offer",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 406,
+    "endpoint": "trades_api",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/alternatives",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 607,
+    "endpoint": "trade_alternatives",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/assets",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 619,
+    "endpoint": "trade_assets",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/assist",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 595,
+    "endpoint": "assist_trade",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/balance",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 520,
+    "endpoint": "balance_trade",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/calculate",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 509,
+    "endpoint": "calculate_trade",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/compare",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 632,
+    "endpoint": "compare_trades",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/evaluate",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 531,
+    "endpoint": "evaluate_trade",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/generate",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 555,
+    "endpoint": "generate_trades",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/history/{transaction_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 275,
+    "endpoint": "historical_trade_api",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/home-opportunities",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 203,
+    "endpoint": "home_opportunities",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/trades/workspace",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 427,
+    "endpoint": "trade_workspace",
+    "response": "JSONResponse",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 34,
+    "endpoint": "valuation_index",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/agreement",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 141,
+    "endpoint": "valuation_agreement",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/assets",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 313,
+    "endpoint": "valuation_assets",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/assets/{asset_id:path}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 329,
+    "endpoint": "valuation_asset",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/calibration",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 218,
+    "endpoint": "valuation_calibration",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/calibration/categories",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 222,
+    "endpoint": "valuation_calibration_categories",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/calibration/history",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 232,
+    "endpoint": "valuation_calibration_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/calibration/recommendations",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 227,
+    "endpoint": "valuation_calibration_recommendations",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/confidence",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 131,
+    "endpoint": "valuation_confidence",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/coverage",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 136,
+    "endpoint": "valuation_coverage",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/diagnostics",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 163,
+    "endpoint": "valuation_diagnostics",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/evidence",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 117,
+    "endpoint": "valuation_evidence",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/evidence/{asset_id:path}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 123,
+    "endpoint": "valuation_asset_evidence",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/explanation",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 146,
+    "endpoint": "valuation_explanation",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/export.csv",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 324,
+    "endpoint": "valuation_csv_export",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/export.json",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 319,
+    "endpoint": "valuation_json_export",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/league-market",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 209,
+    "endpoint": "league_market",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/normalization-inputs",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 49,
+    "endpoint": "normalization_inputs",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/observed-market",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 204,
+    "endpoint": "observed_market",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/provider-agreement",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 199,
+    "endpoint": "provider_agreement",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/provider-consensus",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 194,
+    "endpoint": "provider_consensus",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/providers",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 43,
+    "endpoint": "valuation_providers",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/providers/{provider_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 189,
+    "endpoint": "provider_detail",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/providers/{provider_id}/coverage",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 173,
+    "endpoint": "provider_coverage",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/providers/{provider_id}/history",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 183,
+    "endpoint": "provider_history",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/providers/{provider_id}/reliability",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 178,
+    "endpoint": "provider_reliability",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/providers/{provider_id}/status",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 168,
+    "endpoint": "provider_status",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/status",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 39,
+    "endpoint": "valuation_status",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/api/valuation/timeline",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 156,
+    "endpoint": "valuation_timeline",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/brain",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 239,
+    "endpoint": "brain_dashboard",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/commissioner",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/hq.py",
+    "source_line": 29,
+    "endpoint": "commissioner_home",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/fois",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 449,
+    "endpoint": "fois_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/fois/gms/{gm_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/fois.py",
+    "source_line": 480,
+    "endpoint": "gm_profile_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 65,
+    "endpoint": "front_offices_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices/decisions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 81,
+    "endpoint": "decisions",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices/planning",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 124,
+    "endpoint": "planning",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices/planning/preferences",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 168,
+    "endpoint": "offseason_preference",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/front-offices/scenarios",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/scenarios.py",
+    "source_line": 401,
+    "endpoint": "open_planner",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices/scenarios",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/scenarios.py",
+    "source_line": 405,
+    "endpoint": "change_plan",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices/shortlist",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trade_shortlist.py",
+    "source_line": 95,
+    "endpoint": "shortlist_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/front-offices/shortlist/remove",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/trade_shortlist.py",
+    "source_line": 132,
+    "endpoint": "remove_offer",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/health",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 51,
+    "endpoint": "health",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/health/live",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 57,
+    "endpoint": "health_live",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/health/ready",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 61,
+    "endpoint": "health_ready",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/history",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 103,
+    "endpoint": "league_history_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/history/player/{player_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 315,
+    "endpoint": "player_history_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/history/team/{franchise_id:path}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 336,
+    "endpoint": "team_history_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/history/{season:int}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/history.py",
+    "source_line": 228,
+    "endpoint": "history_season_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/league",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/home.py",
+    "source_line": 323,
+    "endpoint": "league",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/market",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 558,
+    "endpoint": "market_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/market/opportunities",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/player_opportunities.py",
+    "source_line": 110,
+    "endpoint": "opportunities",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/market/opportunities/watch",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/player_opportunities.py",
+    "source_line": 175,
+    "endpoint": "watch_change",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/matchups",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/matchups.py",
+    "source_line": 215,
+    "endpoint": "matchups_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/matchups/{matchup_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/matchups.py",
+    "source_line": 220,
+    "endpoint": "matchup_detail_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/picks",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/draft.py",
+    "source_line": 28,
+    "endpoint": "picks_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/picks/{pick_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 131,
+    "endpoint": "pick_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/players/{player_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/transactions.py",
+    "source_line": 461,
+    "endpoint": "player_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/players/{player_id}/projections",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/transactions.py",
+    "source_line": 446,
+    "endpoint": "player_week_projection",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/reports/weekly",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/weekly_report.py",
+    "source_line": 16,
+    "endpoint": "report_page",
+    "response": "default",
+    "type": "customer page"
+  },
+  {
+    "path": "/robots.txt",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 302,
+    "endpoint": "robots",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/search",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 434,
+    "endpoint": "search_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/settings",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/settings.py",
+    "source_line": 83,
+    "endpoint": "settings_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/sitemap.xml",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/crawl.py",
+    "source_line": 307,
+    "endpoint": "sitemap",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/static/css/contextual_navigation.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/navigation.py",
+    "source_line": 22,
+    "endpoint": "stylesheet",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/franchise-planning.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/front_offices.py",
+    "source_line": 50,
+    "endpoint": "planning_styles",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/league_hub.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/home.py",
+    "source_line": 79,
+    "endpoint": "league_styles",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/market_directory.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market.py",
+    "source_line": 223,
+    "endpoint": "directory_stylesheet",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/matchups.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/matchups.py",
+    "source_line": 194,
+    "endpoint": "matchup_styles",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/my-team.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/teams.py",
+    "source_line": 438,
+    "endpoint": "my_team_styles",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/personal_rankings.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/personal_rankings.py",
+    "source_line": 79,
+    "endpoint": "stylesheet",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/css/trade_workspace.css",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 195,
+    "endpoint": "workspace_styles",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/contextual_navigation.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/navigation.py",
+    "source_line": 14,
+    "endpoint": "script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/history-production.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 39,
+    "endpoint": "production_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/home-opportunities.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 199,
+    "endpoint": "opportunity_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/market_preparation.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/market_preparation.py",
+    "source_line": 13,
+    "endpoint": "script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/my-team-sections.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/teams.py",
+    "source_line": 433,
+    "endpoint": "my_team_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/personal_rankings.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/personal_rankings.py",
+    "source_line": 74,
+    "endpoint": "script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/player-projections.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/transactions.py",
+    "source_line": 270,
+    "endpoint": "player_projection_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/strategy_session.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 183,
+    "endpoint": "strategy_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/trade_comparison.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 191,
+    "endpoint": "comparison_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/js/trade_workspace.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 187,
+    "endpoint": "workspace_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/static/lineup-review.js",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/matchups.py",
+    "source_line": 190,
+    "endpoint": "lineup_review_script",
+    "response": "default",
+    "type": "data, operation or static asset"
+  },
+  {
+    "path": "/sync",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/api.py",
+    "source_line": 221,
+    "endpoint": "manual_sync",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/teams",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/teams.py",
+    "source_line": 443,
+    "endpoint": "teams_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/teams/{roster_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/teams.py",
+    "source_line": 485,
+    "endpoint": "team_detail_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/teams/{roster_id}/playoff-lineup",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/teams.py",
+    "source_line": 470,
+    "endpoint": "team_playoff_lineup",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 315,
+    "endpoint": "trades_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/calculator",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 388,
+    "endpoint": "calculator_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/create",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 384,
+    "endpoint": "create_trade_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/history/{transaction_id}",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 288,
+    "endpoint": "historical_trade_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/history/{transaction_id}/production",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/historical_assets.py",
+    "source_line": 330,
+    "endpoint": "historical_trade_production",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/recommended",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 400,
+    "endpoint": "recommended_trades_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/shop",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 396,
+    "endpoint": "shop_asset_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/trades/trade-for",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/trades.py",
+    "source_line": 392,
+    "endpoint": "trade_for_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/transactions",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/transactions.py",
+    "source_line": 276,
+    "endpoint": "transactions_page",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/transactions/refresh",
+    "methods": [
+      "POST"
+    ],
+    "renderer": "routes/transactions.py",
+    "source_line": 427,
+    "endpoint": "transactions_refresh",
+    "response": "default",
+    "type": "navigation or operation"
+  },
+  {
+    "path": "/valuation/calibration",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/valuation.py",
+    "source_line": 255,
+    "endpoint": "valuation_calibration_dashboard",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/welcome",
+    "methods": [
+      "GET"
+    ],
+    "renderer": "routes/public_entry.py",
+    "source_line": 22,
+    "endpoint": "welcome",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/welcome",
+    "methods": [
+      "HEAD"
+    ],
+    "renderer": "routes/public_entry.py",
+    "source_line": 22,
+    "endpoint": "welcome",
+    "response": "HTMLResponse",
+    "type": "customer page"
+  },
+  {
+    "path": "/welcome/",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "renderer": "routes/public_entry.py",
+    "source_line": 27,
+    "endpoint": "canonical_welcome",
+    "response": "default",
+    "type": "navigation or operation"
+  }
+]
