@@ -1,9 +1,8 @@
 """Read-only hypothetical lineup and roster checks using the Trade adapters."""
 
-from collections import Counter
 from src.core.trade_intelligence.lineup import optimal_legal_lineup, eligible_positions
 from src.core.trade_intelligence.roster_space import (
-    configured_active_slots,
+    roster_capacity,
     _ir_designation,
     _IR_OPTIONS,
     _IR_ALWAYS,
@@ -28,18 +27,13 @@ def reserve_check(league, asset, row, fetched):
 
 
 def space(assets, league):
-    roles = Counter(a["role"] for a in assets.values() if a["id"].startswith("player:"))
-    slots = league.get("roster_positions") or []
-    known = set(roles) <= {"IR", "Taxi", "Bench", "Starter"}
-    room = (
-        configured_active_slots(slots) - roles["Starter"] - roles["Bench"]
-        if known and slots
-        else None
-    )
-    return dict(room=room, ir=roles["IR"], taxi=roles["Taxi"])
+    counts = roster_capacity(league, ((a["id"], a["role"]) for a in assets.values()
+                                      if a["id"].startswith("player:")))
+    return dict(room=counts["room"], ir=counts["reserves"]["IR"][0],
+                taxi=counts["reserves"]["Taxi"][0])
 
 
-def optimal(roster, slots, week, snapshot, bye, lookup):
+def optimal(roster, slots, week, snapshot, bye, lookup, *, include_pool=False):
     """No fallback to submitted points or replacement zeroes."""
     from services.player_week_evidence import player_projection
 
@@ -103,6 +97,8 @@ def optimal(roster, slots, week, snapshot, bye, lookup):
             result["age"] = round(sum(ages) / len(ages), 1)
         if not missing:
             result["points"] = best.projected_points
+            if include_pool:
+                result["eligible_ids"] = [p["id"] for p in pool]
         else:
             result["known"] = best.projected_points
     return result

@@ -499,6 +499,14 @@ def create_teams_router(
             raise HTTPException(404, "Team not found")
         team = view["team"]
         franchise_history_url = '/history/team/' + quote(str((data.get('league') or {}).get('league_id') or '') + ':franchise:' + str(roster_id), safe='')
+        from services.roster_space_planner import PATH as SPACE_PATH, space_message
+        from src.core.trade_intelligence.roster_space import prepared_capacity
+
+        space_link = ''
+        if account and account.membership and editable and account.membership.league_id == league_id:
+            source_team = next(t for t in data['teams'] if t.get('roster_id') == roster_id)
+            room = prepared_capacity(data['league'], source_team)['room']
+            space_link = f'<a class="thq-action" href="{SPACE_PATH}">Plan roster space</a> <span>{escape(space_message(room))}</span>'
         view['can_shop'] = editable
         watch_enabled = editable and (account is None or account.membership.league_id == league_id)
         from services.pick_watchlist import watchlist
@@ -704,6 +712,7 @@ def create_teams_router(
 {roster_shortcuts(has_targets=bool(target_panel))}
 {lineup_headline}
 <section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary><div class="thq-roster">{_roster_rooms(view)}</div></details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
+{space_link}
 {target_panel}
 {planning_navigation() if editable else ""}
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
@@ -721,7 +730,7 @@ def create_teams_router(
 <section id="team-byes" data-team-section aria-label="Byes">
 {upcoming_byes or '<section class="thq-section" id="upcoming-byes"><h2>Upcoming bye weeks</h2><p>A bye plan is available for your own team when upcoming weeks are prepared.</p></section>'}
 </section>
-<section id="team-picks" data-team-section aria-label="Picks">{'<a class="thq-action" href="/front-offices/planning?view=draft">Open Draft War Room</a>' if editable else ''}<section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>{picks_caption}</span></div><div class="thq-picks">{picks_html}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
+<section id="team-picks" data-team-section aria-label="Picks">{'<a class="thq-action" href="/front-offices/planning?view=draft">Open Draft War Room</a>' if editable else ''}{space_link}<section class="thq-section" id="draft-capital"><div class="thq-section-head"><h2>Draft Capital</h2><span>{picks_caption}</span></div><div class="thq-picks">{picks_html}</div><p class="muted">Pick details preserve the original franchise and current owner. A pick’s future draft position is unknown unless a supported range is shown.</p></section></section>
 </section><script src="/static/js/strategy_session.js" defer></script><script src="/static/js/my-team-sections.js" defer></script>
 """
         return page(f'{team["team_name"]} Headquarters', body)

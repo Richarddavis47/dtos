@@ -92,7 +92,7 @@ def selections(rows):
     ]
 
 
-def draft_room(data, personal):
+def draft_room(data, personal, *, include_rookies=True):
     league = data["league"]
     year = int(league["season"])
     drafts = [
@@ -164,6 +164,8 @@ def draft_room(data, personal):
         )
         taken = set()
     info["class_year"] = season
+    if not include_rookies:
+        return info
     catalog = data.get("players") or {}
     ids = (data.get("rookie_index") or {}).get(season, [])[:768]
     try:

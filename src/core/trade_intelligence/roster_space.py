@@ -160,3 +160,43 @@ def pickup_ir_evidence(league, team, ownership, *, roster_checked_at, players_fe
             continue
         result['blockers'].append(player_id)
     return result
+
+
+def roster_capacity(league, assignments):
+    """Count a complete roster by designation, independently of slot limits.
+
+    None denotes an unverified assignment list. Unknown or duplicated rows
+    withhold counts that could otherwise imply a falsely legal roster.
+    """
+    from collections import Counter
+
+    roles = None
+    if assignments is not None:
+        rows = list(assignments)
+        ids = _member_ids([pid for pid, _ in rows])
+        if ids is not None and all(role in {'Starter', 'Bench', 'IR', 'Taxi'} for _, role in rows):
+            roles = Counter(role for _, role in rows)
+    slots = league.get('roster_positions')
+    configured = (
+        isinstance(slots, list) and bool(slots)
+        and all(isinstance(slot, str) and slot.upper() in _SLEEPER_SLOTS for slot in slots)
+    )
+    settings = league.get('settings') or {}
+    active = roles['Starter'] + roles['Bench'] if roles is not None else None
+    limit = configured_active_slots(slots) if configured else None
+    room = limit - active if limit is not None and active is not None else None
+    bench = sum(s.upper() in {'BN', 'BENCH'} for s in slots) if configured else None
+    limit_by_reserve = {}
+    for role, field in (('IR', 'reserve_slots'), ('Taxi', 'taxi_slots')):
+        count = settings.get(field)
+        limit_by_reserve[role] = (roles[role] if roles is not None else None,
+                                  count if type(count) is int and count >= 0 else None)
+    return dict(active=active, limit=limit, room=room, bench=bench,
+                starters=limit - bench if configured else None, reserves=limit_by_reserve)
+
+
+def prepared_capacity(league, team):
+    rows = team.get('players')
+    valid = team.get('sleeper_membership_verified') is True and isinstance(rows, list)
+    return roster_capacity(league, ((p.get('id'), p.get('roster_slot')) for p in rows)
+                           if valid and all(isinstance(p, dict) for p in rows) else None)

@@ -13,7 +13,8 @@ from services.trade_capital_inventory import inventory_baseline
 from services.value_movement import reconcile, recorded_moves
 from src.core.intelligence.league_clock import saved_week
 from src.core.intelligence.lineup_review import lineup_format
-from src.core.intelligence.scenario_impact import reserve_check, space
+from src.core.intelligence.scenario_impact import reserve_check
+from src.core.trade_intelligence.roster_space import roster_capacity
 from src.core.intelligence.trade_window import planning_window
 from src.core.player_ownership import PlayerOwnershipIndex
 from src.ui.player_actions import player_action
@@ -109,14 +110,7 @@ def capacity(data, ctx, draft, assets):
         return dict(room=None, active=None, bench=None, reserves={}, draft_pending=None)
     by_id = {player_key(row["id"]): dict(id=player_key(row["id"]), role=row.get("roster_slot"))
              for row in roster}
-    settings = league.get("settings") or {}
-    result = space(by_id, league)
-    result["active"] = sum(a["role"] in {"Starter", "Bench"} for a in by_id.values()) if result["room"] is not None else None
-    result["bench"] = sum(isinstance(s, str) and s.upper() in {"BN", "BENCH"} for s in league.get("roster_positions") or ())
-    result["reserves"] = {
-        label: (result[label.lower()], settings.get(setting))
-        for label, setting in (("IR", "reserve_slots"), ("Taxi", "taxi_slots"))
-    }
+    result = roster_capacity(league, ((a["id"], a["role"]) for a in by_id.values()))
     result["draft_pending"] = pending_draft_arrival(data, ctx['rid'], draft, by_id)
     return result
 
@@ -202,7 +196,7 @@ def priorities(ctx, own, structure, cap, timing):
         count = -cap["room"]
         add("capacity", None, "Resolve active roster space",
             f"Your roster is {count} above the configured active limit. Check league exceptions before making a cut.",
-            "Review roster space", "#offseason-space", condition=str(count))
+            "Review roster space", "/front-offices/roster-space", condition=str(count))
     elif cap["room"] is not None:
         resolved.add("task:capacity")
     for p in own["needs"]:

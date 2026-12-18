@@ -618,6 +618,16 @@ def create_transactions_router(
         if workload_html:
             sections.append(("Workload", "#recent-workload-title"))
         sections.extend((("History", "#player-career-history"), ("Evidence", "#player-value-evidence")))
+        from src.platform.account_context import current_account
+
+        viewer = current_account()
+        space_link = ''
+        if viewer and viewer.membership and viewer.membership.league_id == selected_league:
+            if ownership.get('state') == 'FREE_AGENT':
+                space_link = ('<a class="btn" href="/front-offices/roster-space?' +
+                              escape(urlencode({'add_player': player_id})) + '">Preview adding this player</a>')
+            elif (ownership.get('owner') or {}).get('roster_id') == viewer.membership.roster_id:
+                space_link = '<a class="btn" href="/front-offices/roster-space">Plan roster space</a>'
         shortcuts = '<nav class="ds-actions player-section-links" aria-label="Player sections">' + ''.join(
             f'<a class="ds-action" href="{href}">{label}</a>' for label, href in sections) + '</nav>'
         body = f"""
@@ -625,7 +635,7 @@ def create_transactions_router(
 {decision_back or market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
 {player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity), history=history)}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
-{shortcuts}
+{shortcuts}{space_link}
 {opportunity}
 {f'<div id="player-results">{canonical_panel}</div>' if canonical_panel else ''}
 {workload_html}

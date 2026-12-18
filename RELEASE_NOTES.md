@@ -1,3 +1,9 @@
+## v1.22.135 / build 2350 — Roster Space Planner
+
+- See active, injured reserve and taxi space for your connected franchise.
+- Preview draft arrivals, reserve moves, player additions and consolidation without changing Sleeper.
+- Compare supported lineup, depth and price effects. Home flags confirmed changes to roster space.
+
 ## v1.22.134 / build 2349 — Trade Negotiation Breakdown
 
 - Open the negotiation details to see each team's incentive, the main obstacle and where to stop.

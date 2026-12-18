@@ -748,6 +748,11 @@
       const facts = [], cap = row?.roster_capacity, picks = row?.future_capital?.assessment;
       if ([cap?.post_active_players, cap?.configured_active_slots].every(Number.isFinite))
         facts.push(cap.post_active_players + ' players for ' + cap.configured_active_slots + ' active spots after the trade');
+      if ([cap?.pre_active_players, cap?.post_active_players].every(Number.isFinite)) {
+        const change = cap.pre_active_players - cap.post_active_players;
+        if (change) facts.push(Math.abs(change) + (Math.abs(change) === 1 ? ' active spot ' : ' active spots ')
+          + (change > 0 ? 'freed' : 'used'));
+      }
       if (check?.spots_to_resolve > 0) facts.push('extra spots needed: ' + check.spots_to_resolve);
       if (picks?.availability === 'supported' && Number.isFinite(picks.net_market_value) && (picks.received_market_value || picks.sent_market_value))
         facts.push('draft value ' + (picks.net_market_value > 0 ? '+' : '') + displayMarket(picks.net_market_value));

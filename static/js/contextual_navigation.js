@@ -20,6 +20,7 @@
   const byeWeekId = id => typeof id === 'string' && /^bye-week-(?:[1-9]|1[0-8])$/.test(id);
   const teamHash = hash => sections.has(hash) || byeWeekId(hash.slice(1));
   const decisions = '/front-offices/decisions';
+  const rosterSpace = '/front-offices/roster-space';
   const decisionFields = new Map([
     ['history_league', /^[a-zA-Z0-9_-]{1,40}$/],
     ['seasons', /^[0-9]{4}(,[0-9]{4}){0,2}$/],
@@ -40,7 +41,17 @@
       const outlook = decoded === '/front-offices/planning' && u.searchParams.get('view') === 'window';
       const decisionOrigin = completedTrade || /^\/(players|picks)\/[A-Za-z0-9_-]+$/.test(decoded);
       for (const [k,v] of u.searchParams) {
+        if (decoded === rosterSpace && k === 'move' && query.getAll(k).length < 12
+          && /^(?:pick|add|drop|activate|ir|taxi|trade)(?::[a-zA-Z0-9_,\-]{1,160}){1,2}$/.test(v)) {
+          query.append(k,v);
+          continue;
+        }
         if (v.length > 1600 || query.has(k)) continue;
+        if (decoded === rosterSpace && ((k === 'basis' && /^[0-9a-f]{24}$/.test(v))
+            || (k === 'mode' && ['neutral', 'custom'].includes(v)))) {
+          query.append(k,v);
+          continue;
+        }
         if (decoded === decisions && decisionFields.get(k)?.test(v)) {
           query.append(k,v);
           continue;
@@ -79,6 +90,7 @@
   function label(url) {
     const u = new URL(url, location.origin), first = u.pathname.split('/')[1];
     if (u.pathname === '/front-offices/scenarios') return 'Scenario Planner';
+    if (u.pathname === rosterSpace) return 'Roster Space Planner';
     if (u.pathname === decisions) return 'Decision History';
     if (u.pathname === '/front-offices/planning') return 'Franchise planning';
     if (u.pathname === '/account/my-dtos') return 'My DTOS';

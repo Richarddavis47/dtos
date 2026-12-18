@@ -250,7 +250,7 @@ def render_offseason(ctx, own, model, controls, query, evidence):
     ]) + "</nav>"
     search = link(f"/trades/recommended?front_office={rid}&offseason=1", "Set up a trade search") if timing != "saved" and model["window"][0] != "future" else ""
     tools = card("Test a move", search + link(f"/trades/calculator?front_office={rid}", "Open Calculator")
-                 + link(SCENARIO, "Scenario Planner") + link("/front-offices#potential-partners", "Explore trade partners")
+                 + link("/front-offices/roster-space", "Plan roster space") + link(SCENARIO, "Scenario Planner") + link("/front-offices#potential-partners", "Explore trade partners")
                  + link("/market/opportunities", "Market Opportunities"))
     focus = query.get("choice", "")
     if model["past_assets"] and controls:

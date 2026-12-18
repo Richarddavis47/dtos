@@ -108,6 +108,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 <section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-recommendation-partner="{int(scoped_partner or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
 {heading}
 {intent_nav}
+<p><a href="/front-offices/roster-space">Plan roster space</a></p>
 <p id="trade-context" class="muted">Loading current league assets…</p>
 {"" if is_discovery else intent_controls}
 {position_controls}
