@@ -232,7 +232,20 @@ def create_history_router(
             if row.get("rank") is not None:
                 return f'#{row["rank"]}'
             placement = row.get("placement")
-            return f'Tied {placement[0]}–{placement[1]}' if placement else "—"
+            return f'Tied {placement[0]}–{placement[1]}' if placement else "Rank not recorded"
+
+        def franchise_cell(row):
+            name = escape(row['team_name'])
+            identity = row.get('franchise_id')
+            return f'<a href="/history/team/{escape(str(identity))}">{name}</a>' if identity else name
+
+        def record_text(row):
+            wins, losses, ties = (row.get(key) for key in ('wins', 'losses', 'ties'))
+            if wins is None or losses is None:
+                parts = [f'{number} {label}' for number, label in ((wins, 'wins'), (losses, 'losses'), (ties, 'ties'))
+                         if number is not None]
+                return ' · '.join([*parts, 'Incomplete record'] if parts else ['Record not saved'])
+            return f'{wins}-{losses}' if ties is None else f'{wins}-{losses}-{ties}'
 
         standing_heading = "Recorded standings"
         if archive.get("standings_week"):
@@ -246,12 +259,12 @@ def create_history_router(
         standings = "".join(
             "<tr>"
             f'<td><span class="podium-rank">{rank_text(row)}</span></td>'
-            f'<td><a href="/history/team/{escape(str(row.get("franchise_id") or ""))}">{escape(row["team_name"])}</a></td>'
+            f'<td>{franchise_cell(row)}</td>'
             f'<td>{escape(row["gm_name"])}</td>'
-            f'<td>{row.get("wins") if row.get("wins") is not None else "—"}-{row.get("losses") if row.get("losses") is not None else "—"}{("-" + str(row["ties"])) if row.get("ties") is not None else ""}</td>'
+            f'<td>{escape(record_text(row))}</td>'
             f'<td>{row.get("points_for") if row.get("points_for") is not None else "Points not recorded"}</td>'
             f'<td>{row.get("points_against") if row.get("points_against") is not None else "Points not recorded"}</td>'
-            f'<td>{row.get("postseason_finish") or "—"}</td></tr>'
+            f'<td>{escape(str(row.get("postseason_finish") or "Playoff finish not recorded"))}</td></tr>'
             for row in archive["standings"]
         )
         weeks = "".join(

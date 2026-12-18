@@ -89,6 +89,21 @@ class DossierPlainEnglishTests(unittest.TestCase):
         self.assertIn('Bye: 14', supported)
         self.assertNotIn('His bye week is not confirmed', supported)
 
+    def test_saved_trending_list_distinguishes_absent_counts_and_confirmed_zero(self):
+        data = self.fixture.data
+        data.pop('transactions', None)
+        data['trending_players'] = {'adds': [{'player_id': 'player one', 'count': 0}], 'drops': []}
+        supported = self.page()
+        self.assertIn('0 adds · Drops count not reported', supported)
+        self.assertIn('League transaction records are not loaded.', supported)
+        self.assertIn('DTOS has no validated score for how easily this asset can be traded.', supported)
+        self.assertNotIn('Liquidity (0–100)', supported)
+        data['trending_players']['adds'].append({'player_id': 'player one', 'count': 4})
+        data['transactions'] = []
+        incomplete = self.page()
+        self.assertIn('Adds count not reported · Drops count not reported', incomplete)
+        self.assertIn('0 saved transaction records', incomplete)
+
     def test_rendering_does_not_mutate_numbers_identity_or_call_expensive_services(self):
         report, team, teams = build_player_dossier(self.fixture.data, 'player one', 1)
         before = deepcopy(asdict(report))

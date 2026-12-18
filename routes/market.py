@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from src.ui.market_facts import market_fact_html
+from src.ui.trading_ease import trading_ease
 from src.ui.market_directory import POSITIONS, mode_links, result_row, row_evidence
 from src.ui.customer_experience import plain_reason, readable_time
 
@@ -740,6 +741,7 @@ def create_market_router(
                     forward_html += '<details><summary>Projection sources</summary><p>Sleeper supplies this projection under the selected league’s scoring. A projection does not establish participation.</p>' + (f'<p>Evidence confidence: {confidence_html}.</p>' if confidence is not None else '') + '<p>' + escape(str(selected_projection.get('display_reason') or '')) + '</p></details></section>'
 
                 values = asset.get("values") or {}
+                ease = trading_ease(values.get("liquidity_score"), history)
                 values_available = any(values.get(name) is not None for name in ("market_value", "intrinsic_dtos_value", "contender_value", "rebuilder_value"))
                 value_html = (
                     f'<div class="summary-grid"><article class="metric"><b>{escape(_value(asset, "market_value", layers))}</b><span>Market</span></article><article class="metric"><b>{escape(_value(asset, "intrinsic_dtos_value", layers))}</b><span>Intrinsic</span></article><article class="metric"><b>{escape(_value(asset, "contender_value", layers))}</b><span>Contender</span></article><article class="metric"><b>{escape(_value(asset, "rebuilder_value", layers))}</b><span>Rebuilder</span></article></div>'
@@ -777,7 +779,7 @@ def create_market_router(
                     dossier_url += "?" + urlencode({"from_market": origin, "market_league": selected_league, **({"front_office": front_office} if front_office is not None else {})})
                 asset_label = 'Open player' if str(asset['asset_id']).startswith('player:') else 'Open pick'
                 market_value = available(values.get("market_value"), reason="No supported price is available for this asset.")
-                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}<p><b>DTOS view:</b> {escape(recommendation["primary_reason"])}</p><p>Decision confidence: {escape(available(recommendation.get("confidence"), reason="Not established"))}</p><p>Historical availability: {escape(asset["historical_availability"])}</p><p>Missing evidence: {escape(", ".join(recommendation["missing_evidence"]) or "None reported")}</p></details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
+                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}{ease}<p><b>DTOS view:</b> {escape(recommendation["primary_reason"])}</p><p>Decision confidence: {escape(available(recommendation.get("confidence"), reason="Not established"))}</p><p>Historical availability: {escape(asset["historical_availability"])}</p><p>Missing evidence: {escape(", ".join(recommendation["missing_evidence"]) or "None reported")}</p></details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
 
             def options(values: Any, selected_value: str) -> str:
                 return "".join(
@@ -825,12 +827,16 @@ def create_market_router(
                 choice = ' aria-current="true"' if position == value else ''
                 position_tabs.append(f'<a class="ds-action" href="/market?{escape(tab_query)}"{choice}>{label}</a>')
             controls_hint = " · filters applied" if availability or sort != "market" or direction != "desc" else ""
+            trading_sort = '<option value="liquidity" disabled' + (' selected' if sort == 'liquidity' else '') + '>Ease of trading (no scores)</option>'
+            trading_sort_note = ('<p role="status">Ease of trading has no scores. Choose another sort to compare assets.</p>'
+                                 if sort == 'liquidity' else '')
             form = f'''<form class="market-filters market-search-form" method="get" action="/market" aria-label="Asset Market filters">
                 <h3 class="market-visually-hidden">Find players or picks</h3>
                 <div class="market-search-row"><label for="market-search" class="market-visually-hidden">Player or pick</label>
                 <input type="search" id="market-search" name="q" value="{escape(q)}" placeholder="Search players or picks">
                 <button class="btn" type="submit">Search market</button></div>
                 <nav class="market-position-tabs" aria-label="Market positions">{"".join(position_tabs)}</nav>
+                {trading_sort_note}
                 <details class="market-filter-field market-more-filters"><summary>Ownership and sorting{controls_hint}</summary>
                   <div class="market-filter-controls">
                     <div><label for="market-position">Position</label><select id="market-position" name="position">
@@ -838,7 +844,7 @@ def create_market_router(
                     <div><label for="market-availability">Availability</label><select id="market-availability" name="availability">
                     <option value="">All</option>{options((("rostered","Rostered"),("day_traders_free_agent","Free Agents"),("taxi","Taxi"),("retired","Retired"),("owned_pick","Picks")), availability)}</select></div>
                     <div><label for="market-sort">Sort</label><select id="market-sort" name="sort">
-                    {options((("market", "Market value"), ("intrinsic", "DTOS value"), ("contender", "Win Now value"), ("rebuilder", "Rebuild value"), ("confidence", "Price confidence"), ("risk", "Risk"), ("liquidity", "Ease of trading")), sort)}</select></div>
+                    {options((("market", "Market value"), ("intrinsic", "DTOS value"), ("contender", "Win Now value"), ("rebuilder", "Rebuild value"), ("confidence", "Price confidence"), ("risk", "Risk")), sort)}{trading_sort}</select></div>
                     <div><label for="market-direction">Direction</label><select id="market-direction" name="direction">
                     {options((("desc","Highest first"),("asc","Lowest first")), direction)}</select></div>
                   </div>

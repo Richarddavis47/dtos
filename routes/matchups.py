@@ -22,6 +22,7 @@ from src.ui.intelligence_presentation import (
 from src.ui import player_summary
 from services.matchup_season import lineup_recheck_context, season_week_view
 from src.core.projection_intelligence import projection_service
+from src.core.player_value_projection.sleeper_actuals import score_number
 from src.platform.league_context import current_league_context
 from src.platform.account_context import current_account
 from src.ui.matchup_season import render_season_week
@@ -82,10 +83,12 @@ def _starter_projection_html(row: dict[str, Any] | None) -> str:
             'data-dtos-availability="unavailable"><span>Projection unavailable</span>'
             '<details><summary>Projection sources</summary><small>Sleeper has no supported projection for this starter in the selected league and week.</small></details></div>'
         )
+    confidence = projection.get("projection_confidence")
+    confidence_text = f"{confidence}%" if confidence is not None else "not measured"
     technical = (
         f'<details><summary>Projection sources</summary><small>Provider: Sleeper. '
         f'Availability: {escape(str(projection.get("projection_availability") or "projected"))}. '
-        f'Confidence: {escape(str(projection.get("projection_confidence") if projection.get("projection_confidence") is not None else "Unavailable"))}%. '
+        f'Confidence: {escape(confidence_text)}. '
         f'DTOS uses the unrounded league-scored total for intelligence; the displayed '
         f'player projection follows Sleeper web formatting where source-order evidence is available.</small></details>'
     )
@@ -109,8 +112,9 @@ def _production_ranks(data: dict[str, Any]) -> dict[str, str]:
                 for player in side.get(group) or []:
                     player_id = str(player.get("id") or "")
                     position = str(player.get("position") or "").upper()
-                    if player_id and position:
-                        by_position.setdefault(position, {})[player_id] = float(player.get("points") or 0)
+                    points = score_number(player.get("points"))
+                    if player_id and position and points is not None:
+                        by_position.setdefault(position, {})[player_id] = points
     result: dict[str, str] = {}
     for position, scores in by_position.items():
         ordered = sorted(scores.items(), key=lambda item: (-item[1], item[0]))

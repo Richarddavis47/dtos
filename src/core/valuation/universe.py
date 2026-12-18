@@ -13,6 +13,7 @@ from src.core.valuation.quote_eligibility import exclusion_reason
 from src.core.valuation.config import NORMALIZATION_VERSION, VALUATION_SCHEMA_VERSION
 from src.core.valuation.models import CalibrationStatus
 from src.core.valuation.normalization import normalize_cached_value, prepare_distribution
+from src.core.valuation.trading_ease import TRADING_EASE_LIMIT
 
 UNIVERSE_SCHEMA_VERSION = "1.0"
 PROVIDER_NAMES = ("DTOS", "KTC", "FantasyCalc", "DynastyProcess")
@@ -265,7 +266,6 @@ class ValuationUniverse:
         intrinsic = None
         contender = None
         rebuilder = None
-        liquidity = None
         risk_score = None
         age_curve = None
         if report is not None:
@@ -286,7 +286,7 @@ class ValuationUniverse:
             "league_adjusted_value": _layer(league_adjusted, "League-adjusted intrinsic utility", self.generated_at, reason="Requires a supported utility model; unavailable intrinsic value cannot be substituted."),
             "contender_value": _layer(contender, "DTOS Brain near-term championship utility model", self.generated_at, report.core_values.redraft.confidence if report is not None else 0, reason="Near-term production and active-career evidence are insufficient."),
             "rebuilder_value": _layer(rebuilder, "DTOS Brain long-horizon retention model", self.generated_at, report.core_values.dynasty.confidence if report is not None else 0, reason="Long-horizon active-career evidence is insufficient."),
-            "liquidity_score": _layer(liquidity, "DTOS evidence-backed tradability model", self.generated_at, market_confidence if market is not None else 40 if liquidity is not None else 0),
+            "liquidity_score": _layer(None, "DTOS trading ease", self.generated_at, reason=TRADING_EASE_LIMIT),
             "risk_score": _layer(risk_score, "DTOS canonical risk evidence", self.generated_at, report.core_values.dynasty.confidence if report is not None else 0),
             "age_curve_score": _layer(age_curve, "DTOS position-specific longevity curve", self.generated_at, 70 if age_curve is not None else 0),
             "future_value": _layer(rebuilder, "DTOS Brain long-horizon retention model", self.generated_at, report.core_values.dynasty.confidence if report is not None else 0),
@@ -359,6 +359,7 @@ class ValuationUniverse:
         layers = {name: _layer(None, "Unavailable", self.generated_at) for name in LAYER_NAMES}
         layers.update({
             "market_value": _layer(market, f"{quote.get('provider', 'Unavailable')} · {quote.get('pick_type', 'no quote')}", quote.get('source_updated_at'), confidence),
+            "liquidity_score": _layer(None, "DTOS trading ease", self.generated_at, reason=TRADING_EASE_LIMIT),
             "confidence_score": _layer(confidence, "Pick Market evidence support", self.generated_at, confidence),
         })
         provider_rows = _provider_rows(asset_id, {}, {}, {})

@@ -541,6 +541,16 @@ def create_transactions_router(
         from src.ui.recent_workload import workload_panel
         usage = await asyncio.to_thread(player_usage_evidence, player_id, data, expected_league_id=selected_league)
         workload_html = workload_panel(usage)
+        trends = []
+        for label, field in (('adds', 'trending_adds'), ('drops', 'trending_drops')):
+            count = league_context[field]
+            trends.append(f'{count} {label}' if count is not None else f'{label.capitalize()} count not reported')
+        trending_text = ' · '.join(trends)
+        cached_transactions = league_context['transaction_count']
+        transaction_text = (f'{cached_transactions} saved transaction records involving this player'
+                            if cached_transactions is not None else 'League transaction records are not loaded.')
+        if usage.get('games'):
+            reasons['usage'] = 'See Recent workload for the saved game-by-game carries and targets.'
         from routes.player_opportunities import player_outlook
         from services.strategy_session import COOKIE
         opportunity = await asyncio.to_thread(player_outlook, data, player_id, request.cookies.get(COOKIE), store)
@@ -558,7 +568,7 @@ def create_transactions_router(
 <div class="grid"><div><div class="muted">{escape(consensus["evidence_state"])} · 0–1000</div><div class="stat">{escape(str(consensus_value))}</div><p>Evidence confidence {consensus["confidence"]}/100 · Agreement {str(consensus["agreement"]) + "/100" if consensus["agreement"] is not None else "Not enough comparable sources to check agreement"}</p>{market_fact_html(live["market_fact"])}<p>FantasyCalc raw-price 30-day change (provider units): {escape(str(trend_label))}</p><p><a href="/market?{escape(urlencode({'selected': 'player:' + player_id}))}">Observed Market history</a> · Dated comparisons; separate from the provider's raw-price change.</p></div>
 <div><div class="muted">Player Context</div><p><b>{escape(str(normalized["position"]))}</b> · {escape(str(normalized["nfl_team"]))} · {escape(human_status(normalized["status"]))}</p><p>Age: {escape(available(metadata.get("age"), reason="Age is not supplied by the current source."))}</p><p>Depth chart: {escape(str(depth_role))} · Bye: {escape(str(bye_week))}</p></div></div>
 <div class="ds-table-wrap" tabindex="0" role="region" aria-label="Provider value evidence"><table><thead><tr><th>Provider</th><th>Raw provider value / State</th><th>Freshness</th><th>Confidence</th><th>Availability reason</th></tr></thead><tbody>{provider_values}</tbody></table></div>
-<h3>League Context</h3><div class="grid"><div><b>Trending</b><p>{league_context["trending_adds"]} adds · {league_context["trending_drops"]} drops (Sleeper, last cached window)</p></div><div><b>Ownership</b><p class="player-ownership-label">{escape(ownership["label"])}</p></div><div><b>Transactions</b><p>{league_context["transaction_count"]} cached league transactions</p></div></div>
+<h3>League Context</h3><div class="grid"><div><b>Trending</b><p>{escape(trending_text)} (Sleeper, last saved trending list)</p></div><div><b>Ownership</b><p class="player-ownership-label">{escape(ownership["label"])}</p></div><div><b>Transactions</b><p>{escape(transaction_text)}</p></div></div>
 <h3>Data Availability</h3><ul><li><b>ADP:</b> {escape(str(reasons["adp"]))}</li><li><b>Current projections:</b> {escape(str(projection_availability))}</li><li><b>Production:</b> {escape(str(reasons["production"]))}</li><li><b>Usage:</b> {escape(str(reasons["usage"]))}</li></ul>
 <p class="muted">Sources: {attribution} · Sleeper player, league, transaction, and trending metadata.</p></details>'''
         cards = "".join(
@@ -578,12 +588,19 @@ def create_transactions_router(
         origin_query = '?from_trade=' + quote(original['transaction_id'], safe='') if original else ''
         ownership_history = render_ownership_events(history['ownership_timeline'], graph=history_graph, from_trade=original['transaction_id'] if original else None) or f'<li>No verified {history_league_name} ownership event is available.</li>'
         origin = history["league_origin"]
+        origin_label = ('Draft selection not confirmed in saved history'
+                        if origin.get('event_type') == 'waiver_or_free_agency_or_unavailable'
+                        else human_status(origin.get('event_type'), fallback='League origin not recorded'))
         current_observation = history.get('current_owner_observation') or {}
+        observed_at = current_observation.get('as_of')
+        observed_date = escape(readable_time(observed_at))
+        if observed_at:
+            observed_date = f'<time datetime="{escape(str(observed_at))}">{observed_date}</time>'
         current_observation_html = ('<p class="historical-current-owner" style="overflow-wrap:anywhere;min-width:0">Current owner observed: '
-            + escape(str(current_observation.get('current_observed_owner_name') or 'Unavailable')) + ' · as of '
-            + escape(str(current_observation.get('as_of') or 'date unavailable'))
+            + escape(str(current_observation.get('current_observed_owner_name') or 'Franchise name not recorded')) + ' · as of '
+            + observed_date
             + ' · DTOS Sleeper retrieval/sync observation, not acquisition or ownership-change time. Missing intervals do not establish uninterrupted ownership.</p>')
-        historical_panel = f'''<details class="card cx-evidence" id="player-career-history"><summary>{history_league_name} Career History</summary><h2>Recorded seasons and ownership</h2><p><b>League origin:</b> {escape(human_status(origin.get("event_type")))}</p><p><a href="/history/player/{escape(player_id)}{origin_query}">Open observed historical performance</a></p><p>Weeks with no recorded points are marked separately from a score of zero. An unknown lineup role does not establish that the player was on the bench.</p>
+        historical_panel = f'''<details class="card cx-evidence" id="player-career-history"><summary>{history_league_name} Career History</summary><h2>Recorded seasons and ownership</h2><p><b>League origin:</b> {escape(origin_label)}</p><p><a href="/history/player/{escape(player_id)}{origin_query}">Open observed historical performance</a></p><p>Weeks with no recorded points are marked separately from a score of zero. An unknown lineup role does not establish that the player was on the bench.</p>
 <h3>Annual League History</h3><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Observed season production"><table><thead><tr><th>Season</th><th>Status</th><th>Scored observations</th><th>Known starts</th><th>Explicit bench</th><th>Unknown role</th><th>Observed points</th><th>Sample overall rank</th><th>Sample position rank</th><th>Scored-week coverage</th></tr></thead><tbody>{season_history}</tbody></table></div>
 <h3>Ownership Timeline</h3>{decision}{current_observation_html}<ul>{ownership_history}</ul><p class="muted">Failed transactions remain behavioral evidence and never modify ownership. Missing weeks are not converted to zero. Current values are never backdated.</p></details>'''
         trade_return = f'<a class="back" href="/trades/history/{quote(original["transaction_id"], safe="")}">← Back to original trade timeline</a>' if original else ''
@@ -607,7 +624,7 @@ def create_transactions_router(
         body = f"""
 {TRANSACTIONS_CSS}
 {decision_back or market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
-{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity))}
+{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity), history=history)}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
 {shortcuts}
 {opportunity}

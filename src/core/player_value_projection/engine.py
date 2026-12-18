@@ -9,6 +9,7 @@ from src.core.player_value_projection.canonical_production import prepared_produ
 from src.core.valuation import CalibrationStatus, PlayerIntelligenceCard
 from src.core.valuation.models import ConsensusProvider
 from src.core.valuation.ranking import current_global_player_ranks, rank_players
+from src.core.valuation.trading_ease import TRADING_EASE_LIMIT
 
 
 def evaluate_player_values(context: Any, decision: Any, reports: dict[str, Any], market: Any,
@@ -31,6 +32,7 @@ def evaluate_player_values(context: Any, decision: Any, reports: dict[str, Any],
         value_basis="intrinsic_dtos_value", methodology="intrinsic-unavailable-v1")
     unavailable = ValueMetric(None, "Unsupported scalar; see separate evidence", DataStatus.UNAVAILABLE, 0,
         None, ("No validated long-term intrinsic scalar or numeric substitute is published.",))
+    trading_ease = ValueMetric(None, "DTOS trading ease", DataStatus.UNAVAILABLE, 0, None, (TRADING_EASE_LIMIT,))
     profiles = {}
     global_ranks = current_global_player_ranks(context.cached_data)
     for key, report in reports.items():
@@ -69,7 +71,8 @@ def evaluate_player_values(context: Any, decision: Any, reports: dict[str, Any],
                           "roster_weekly": weekly_ranks[key]})
         evidence = (
             "Market price is external acquisition evidence, not DTOS intrinsic value.",
-            "Long-term intrinsic value, fit and liquidity scalars are unavailable.",
+            "DTOS has no validated long-term value or team-fit score for these records.",
+            TRADING_EASE_LIMIT,
             f"Weekly expectation uses the published week {week} horizon only; it is not annualized.",
             f"League {context.league_id}; evidence generation {context.evidence_generation}.",
             "Actual starter status is distinct from the team's optimal legal projected lineup.",
@@ -87,7 +90,7 @@ def evaluate_player_values(context: Any, decision: Any, reports: dict[str, Any],
             "available" if raw.get("portrait_url") or raw.get("headshot_url") else "fallback",
             "".join(p[:1] for p in report.profile.name.split()[:2]).upper() or "DT",
             unavailable, market_metric, (normalized[0], normalized[-1]) if normalized else None,
-            unavailable, unavailable, unavailable, unavailable, unavailable, unavailable,
+            unavailable, unavailable, unavailable, unavailable, unavailable, trading_ease,
             market_report.trend.direction if market_report else "Unavailable", None, "Review evidence",
             projection, production, lineup, positional, "Review evidence", evidence, limits, card)
     return profiles

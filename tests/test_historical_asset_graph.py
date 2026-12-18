@@ -172,6 +172,12 @@ class HistoricalAssetGraphTests(unittest.TestCase):
         self.assertEqual(targeted_events, full_events)
 
     def test_api_and_ui_share_canonical_ids_and_cross_links(self) -> None:
+        from tests.test_pick_page_prepared_evidence import PickPagePreparedEvidenceTests
+
+        future = PickPagePreparedEvidenceTests().data()
+        future['league']['league_id'] = self.league_id
+        future['pick_ledger'][0]['league_id'] = self.league_id
+        self.current_data.update(future)
         app = FastAPI()
         app.include_router(create_historical_assets_router(
             league_id=self.league_id,
@@ -190,6 +196,7 @@ class HistoricalAssetGraphTests(unittest.TestCase):
             player = client.get("/api/history/players/p1")
             pick = client.get("/api/picks/PICK-2025-R1-ORIG1")
             pick_page = client.get("/picks/PICK-2025-R1-ORIG1")
+            future_page = client.get('/picks/PICK-2027-R1-ORIG1')
             trade_page = client.get("/trades/history/trade-1")
             search = client.get("/api/search", params={"q": "Alpha Runner"})
             self.assertEqual(fois_read.call_args.args[0], self.league_id)
@@ -202,6 +209,10 @@ class HistoricalAssetGraphTests(unittest.TestCase):
             self.assertNotIn('front_office=1', pick_page.text)
         self.assertIn('/players/p1', trade_page.text)
         self.assertEqual(search.json()["records"][0]["canonical_id"], "DTOS-P-p1")
+        self.assertEqual(future_page.status_code, 200)
+        self.assertIn('414 Market points', future_page.text)
+        self.assertIn('Draft position not confirmed', future_page.text)
+        self.assertIn('FantasyCalc generic round price', future_page.text)
 
 
 if __name__ == "__main__":

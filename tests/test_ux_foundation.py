@@ -205,6 +205,17 @@ class UXFoundationTests(unittest.TestCase):
     def test_production_rank_is_derived_from_cached_actual_points(self) -> None:
         ranks = _production_ranks(_data())
         self.assertEqual(ranks, {"p1": "WR #1", "p2": "WR #2"})
+        data = _data()
+        side = next(iter(data['matchups'].values()))[0]
+        side.setdefault('bench', []).extend((
+            {'id': 'missing', 'position': 'WR'},
+            {'id': 'zero', 'position': 'WR', 'points': 0},
+            {'id': 'negative', 'position': 'WR', 'points': -1},
+        ))
+        ranks = _production_ranks(data)
+        self.assertNotIn('missing', ranks)
+        self.assertIn('zero', ranks)
+        self.assertIn('negative', ranks)
 
     def test_player_summary_uses_provider_headshot_and_safe_fallback(self) -> None:
         html = player_summary(
