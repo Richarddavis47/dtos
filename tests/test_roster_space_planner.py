@@ -130,6 +130,9 @@ class PrivateRosterSpaceTests(unittest.TestCase):
         self.data = self.ed.data
         for team in self.data['teams']:
             team['sleeper_membership_verified'] = True
+            for player in team['players']:
+                if player['id'] == 'b':
+                    player['name'] = 'Long Fixture Quarterback Surname'
 
     def test_account_and_stale_preview(self):
         original = self.client.get(planner.PATH)
@@ -182,7 +185,10 @@ class PrivateRosterSpaceTests(unittest.TestCase):
                         preview.wait_for()
                         print(f'Roster Space {width}px · initial {(opened-started)*1000:.1f} ms '
                               f'· update {(perf_counter()-opened)*1000:.1f} ms', flush=True)
-                        self.assertIn('Removed', preview.inner_text())
+                        self.assertIn('Removed Long Fixture Quarterback Surname', preview.inner_text())
+                        for label in ('Undo last move', 'Reset preview'):
+                            self.assertEqual(preview.get_by_role('link', name=label).evaluate(
+                                '(link) => link.getClientRects().length'), 1)
                         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                         if folder := os.getenv('DTOS_ROSTER_SPACE_EVIDENCE'):
                             Path(folder).mkdir(parents=True, exist_ok=True)

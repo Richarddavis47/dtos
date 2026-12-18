@@ -30,7 +30,12 @@ def counts(cap):
         f'<p>Active players <strong>{count(cap["active"])}</strong> of <strong>{count(cap["limit"])}</strong>'
         f' · {count(cap["starters"])} starter slots · {count(cap["bench"])} bench slots</p>'
         '<dl class="roster-space-counts">' + ''.join(
-            f'<div><dt>{name}</dt><dd>{count(used)} of {count(limit)}</dd></div>'
+            f'<div><dt>{name}</dt><dd>' + (
+                f'{used} of {limit}' if used is not None and limit is not None else
+                f'{used} assigned · limit needs confirmation' if used is not None else
+                f'Assignments need confirmation · {limit} slots' if limit is not None else
+                'Limit and assignments need confirmation'
+            ) + '</dd></div>'
             for name, (used, limit) in cap['reserves'].items()
         ) + '</dl>'
     )
@@ -39,7 +44,7 @@ def counts(cap):
 def points(result):
     first, next_row = result['before'], result['after']
     if not first or not next_row or any(r.get('points') is None for r in (first, next_row)):
-        return '<p>The same week needs complete projections and a full eligible lineup on both sides of the preview.</p>'
+        return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>'
     before, after = result['depth']
     positions = sorted(before.keys() | after.keys())
     changes = [f'{e(pos)} options {before.get(pos, 0)} → {after.get(pos, 0)}' for pos in positions
@@ -118,7 +123,8 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             + ('<ul>' + partners + '</ul>' if partners else '')
             + prices + points(result)
             + '<details><summary>Planned moves</summary><ol>' + labels + '</ol></details>'
-            + link(address(model, moves[:-1], mode), 'Undo last move') + ' ' + link(PATH, 'Reset preview')
+            + '<div class="space-actions">' + link(address(model, moves[:-1], mode), 'Undo last move')
+            + link(PATH, 'Reset preview') + '</div>'
             + '</section>'
         )
     if model['can_move'] and len(moves) < MAX_MOVES:
@@ -166,7 +172,8 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             body += f'<li>{e(p.get("name") or "Player name missing")} · {e(" ".join(lines))}</li>'
     body += f'</ul>{link("/front-offices/planning?view=plan#offseason-roster", "Review saved protections")}</details>'
     return ('<style>.roster-space{max-width:56rem;margin:0 auto;overflow-wrap:anywhere}'
-            '.roster-space-counts{display:flex;gap:2rem}.roster-space dd{margin:0}'
+            '.roster-space-counts{display:flex;flex-wrap:wrap;gap:1rem}.roster-space dd{margin:0}'
+            '.space-actions{display:flex;flex-wrap:wrap;gap:8px}'
             '.roster-space .card{margin-block:12px}.space-form{display:grid;gap:10px;margin-block:12px}'
             '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px}'
             '.roster-space .btn,.roster-space summary{min-height:44px;align-content:center;white-space:normal}'
