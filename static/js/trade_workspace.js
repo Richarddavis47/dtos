@@ -716,6 +716,57 @@
     }
     return gauge;
   }
+  function appendNegotiation(target, e, d, recorded = false, compact = false) {
+    const guide = window.DTOSOfferComparison.negotiation(e, d, !recorded && Boolean(workspace?.closed_trade_window));
+    if (!guide) return;
+    const body = node('div');
+    const line = (label, text) => {
+      const p = node('p');
+      p.append(node('strong', label + ' '), document.createTextNode(customerText(text)));
+      body.append(p);
+    };
+    if (recorded) line('Saved terms', 'Based on that evaluation only. Check current ownership and prices before negotiating.');
+    line('When to stop', guide.stop);
+    if (d.final_decision.side_assessment) line('Your side', verdictLabel(d.final_decision.side_assessment));
+    const price = e.market_evidence;
+    if (guide.complete) {
+      const gap = price.received.total - price.sent.total;
+      line('Neutral Market', 'You receive ' + displayMarket(price.received.total) + ' and give up ' + displayMarket(price.sent.total)
+        + ' (' + (gap > 0 ? '+' : '') + displayMarket(gap) + '). Their team gets the reverse.'
+        + (e.personalization?.mode === 'custom' ? ' Your Custom prices apply only to your side.' : ''));
+    }
+    const fit = e.dimensions?.strategic_fit;
+    const partner = e.package_adjustment?.partner;
+    const benefit = d.package_fairness?.partner_incentive;
+    if (benefit) line('Their incentive', benefit);
+    else if (fit?.partner?.future_capital?.assessment?.meaningful_gain)
+      line('Their incentive', 'They gain draft value. Picks cannot replace points in this week’s lineup.');
+    if (partner?.blocks_recommendation && partner.explanation) line('Their risk', partner.explanation);
+    else if (d.partner_cost) line('Their cost', d.partner_cost);
+    if (d.main_cost) line('Your cost', d.main_cost);
+    for (const [side, title] of [['active', 'Your roster'], ['partner', 'Their roster']]) {
+      const row = fit?.[side], check = e.package_adjustment?.[side];
+      const facts = [], cap = row?.roster_capacity, picks = row?.future_capital?.assessment;
+      if ([cap?.post_active_players, cap?.configured_active_slots].every(Number.isFinite))
+        facts.push(cap.post_active_players + ' players for ' + cap.configured_active_slots + ' active spots after the trade');
+      if (check?.spots_to_resolve > 0) facts.push('extra spots needed: ' + check.spots_to_resolve);
+      if (picks?.availability === 'supported' && Number.isFinite(picks.net_market_value) && (picks.received_market_value || picks.sent_market_value))
+        facts.push('draft value ' + (picks.net_market_value > 0 ? '+' : '') + displayMarket(picks.net_market_value));
+      const survey = e.dimensions?.roster_diagnostics?.sides?.[side];
+      if (survey?.coverage === 'supported current week' && survey.availability_matches_canonical === true) {
+        for (const [position, group] of Object.entries(survey.positions || {})) {
+          const before = group.pre?.disjoint_reserve_ids, after = group.post_disjoint_reserves;
+          if (Array.isArray(before) && Array.isArray(after) && before.length !== after.length)
+            facts.push(position + ' backups ' + before.length + ' → ' + after.length);
+        }
+      }
+      if (facts.length) line(title, facts.join(' · '));
+    }
+    if (partner?.best_ball) line('Best Ball', 'Keep enough scoring options for automatic substitutions during byes and injuries.');
+    if (partner?.extra_qb_slot) line('Quarterback depth', 'A second quarterback can start here. Check who fills that spot after the trade.');
+    body.append(node('small', guide.coverage + (partner?.counterparty_direction_unconfirmed && !partner.blocks_recommendation ? ' Their team’s goal is unconfirmed.' : '')));
+    target.append(disclosure((compact ? '' : 'Negotiation · ') + guide.position, body, 'tw-negotiation'));
+  }
   function appendTradeDecision(summary, e, decision, {retained = false, compact = false} = {}) {
     summary.classList.add('tw-decision-first');
     summary.setAttribute('aria-label', 'Trade decision at a glance');
@@ -743,6 +794,7 @@
     }
     summary.append(node('p', caption + ' · ' + result, compact ? 'tw-offer-market' : ''));
     appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
+    appendNegotiation(summary, e, decision, retained, compact);
   }
   function evaluationOverview(e, proposal, presentation, retained, betterOffer = null, walkAway = null) {
     const header = node('section', null, 'tw-evaluation-overview');
@@ -2073,6 +2125,11 @@
             '. Each preview adds one asset. Your draft is intact.');
           const cards = node('div', null, 'tw-revision-grid');
           for (const row of body.results) cards.append(walkAwayCard(row, body.cutoff_asset_id));
+          const passing = body.results.filter(row => row.credible && row.impact?.lineup && Number.isFinite(row.market_cost));
+          if (passing.length) {
+            const highest = Math.max(...passing.map(row => row.market_cost));
+            current.append(document.createTextNode(' Highest extra Neutral Market cost that still fit among these tests: ' + displayMarket(highest) + '. This applies only to the specific additions below.'));
+          }
           results.append(current, cards, node('small', 'Only these additions were checked. Other assets can change your lineup and depth differently.'));
           results.hidden = false;
           return;
@@ -2131,6 +2188,8 @@
       : 'Change not established');
     if (row.impact.week != null) card.append(node('small', 'Week ' + row.impact.week + ' compared with your current offer'));
     card.append(node('p', effect('Starting lineup', row.impact.lineup)), node('p', effect('Eligible backups', row.impact.reserves)));
+    const partner = row.impact.partner;
+    if (partner) card.append(node('p', effect('Their starting lineup', partner)));
     if (row.partner_limit) card.append(node('p', customerText(row.partner_limit)));
     if (row.reason) {
       const explanation = node('p', (row.partner_limit ? 'Your team: ' : '') + customerText(row.reason));
@@ -2151,6 +2210,7 @@
       if (text) card.append(node('p', 'Change: ' + text));
     }
     appendCurrentLineupSummary(card, d);
+    appendNegotiation(card, e, d);
     const adjustment = e.package_adjustment?.partner;
     const reason = e.dimensions?.counterparty_plausibility?.explanation || e.why_they_would_do_it;
     if (reason) card.append(node('p', 'Why it may help them: ' + customerText(reason)));
@@ -2254,6 +2314,7 @@
     if (context.exploration) card.append(node('p', 'Exploratory only · not a recommendation', 'tw-drawback'));
     card.append(node('p', (retained ? 'Saved decision: ' : e.personalization?.mode === 'custom' ? 'Trade decision using your Custom prices: ' : 'Trade decision: ') + verdictLabel(finalVerdict(e))));
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
+    appendNegotiation(card, e, decision, retained);
     appendDecisionSummary(card, decision);
     card.append(capitalDisclosure(context?.draft_capital_record || e.draft_capital_record, retained));
     const unfavorable = ['REJECT', 'NOT WORTH IT'].includes(e.recommendation);
@@ -2406,7 +2467,7 @@
     if (!preview && !balance) {
       // Keep the compact decision and the existing Review action in one
       // reading sequence. Exact packages and qualifications still follow.
-      appendTradeDecision(lead, e, decision, {compact: true});
+      appendTradeDecision(lead, e, decision, {compact: true, retained});
       card.append(lead);
     }
     if (!preview) card.append(node('p', 'You send: ' + packageText(row.proposal.assets_sent, (row.proposal_presentation || row.proposal.preview_presentation)?.send, retained), 'tw-offer-package'),
@@ -3305,6 +3366,7 @@
       selectedBasis: () => ({mode: valuationMode, goal: el('trade-strategy').value}),
       details: (entry, target) => {
         const e = entry.context?.evaluation || {}, d = decisionPresentation(e);
+        appendNegotiation(target, e, d, true);
         appendDecisionSummary(target, d);
         appendLineupComparisons(target, e, d.lineup_comparisons, 'Your team', true);
         appendLineupComparisons(target, e, d.partner_lineup_comparisons, 'Their team', true);

@@ -124,6 +124,21 @@ class TradePackageAdjustmentTests(unittest.TestCase):
         self.change_player('young', value=290)
         self.publish()
 
+    def test_equally_priced_revision_requires_both_sides_and_matching_coverage(self):
+        from copy import deepcopy
+        from services.trade_intelligence import _revision_dominates
+
+        self.prepare_rebuild_revision_control()
+        original = self.revise()['results'][0]
+        revised = deepcopy(original)
+        self.assertFalse(_revision_dominates(original, revised))
+        current = revised['evaluation']['decision_context']['partner_lineup_comparisons']['current_week']
+        current['delta'] += 2
+        self.assertTrue(_revision_dominates(revised, original))
+        self.assertFalse(_revision_dominates(original, revised))
+        current['weeks'] = [99]
+        self.assertFalse(_revision_dominates(revised, original))
+
     def test_published_burrow_revisions_need_supported_partner_compensation(self):
         original = self.evaluate()
         self.assertEqual(original['values'], {'sent': 1166, 'received': 1166, 'ratio': 1})

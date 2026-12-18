@@ -1,3 +1,9 @@
+## v1.22.134 / build 2349 — Trade Negotiation Breakdown
+
+- Open the negotiation details to see each team's incentive, the main obstacle and where to stop.
+- Compare roster pressure, draft value and backup changes alongside the original decision. Personal prices stay separate from Neutral Market.
+- Preview the effect of a tested addition on both lineups. The highest cost shown applies only to additions checked for this offer.
+
 ## v1.22.133 / build 2348 — Your League Since Last Visit
 
 - Review significant changes on Home using a private checkpoint for your active league and franchise. Choose when to start tracking or mark changes reviewed.

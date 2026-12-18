@@ -724,6 +724,46 @@ def _bounded_adjustment_candidates(
         tuple(a.asset_id for a in p.assets_sent), tuple(a.asset_id for a in p.assets_received))))[:REPAIR_EVALUATION_BUDGET]
 
 
+def _revision_dominates(left, right):
+    """Strict improvement for comparable terms only, never a cross-unit score."""
+    a, b = left['evaluation'], right['evaluation']
+    for key in ('market_evidence', 'personal_value_evidence'):
+        prices = [row.get(key) or {} for row in (a, b)]
+        if key == 'personal_value_evidence' and not any(prices):
+            continue
+        if any(price.get('availability') != 'full' for price in prices):
+            return False
+        for side in ('sent', 'received'):
+            x, y = [(price.get(side) or {}).get('total') for price in prices]
+            if x is None or x != y:
+                return False
+    if left.get('personal_preference_matches') != right.get('personal_preference_matches'):
+        return False
+    better = False
+    for side in ('active', 'partner'):
+        first, second = [row['dimensions']['strategic_fit'][side] for row in (a, b)]
+        if first.get('future_capital') != second.get('future_capital'):
+            return False
+        if first.get('roster_capacity') != second.get('roster_capacity'):
+            return False
+        for name in ('production_evidence', 'reserve_quality'):
+            x, y = first.get(name) or {}, second.get(name) or {}
+            weeks = x.get('weeks_counted_once')
+            if not weeks or weeks != y.get('weeks_counted_once'):
+                return False
+            before, after = y.get('mean_weekly_delta'), x.get('mean_weekly_delta')
+            if before is None or after is None or after < before:
+                return False
+            better |= after > before
+        period = 'lineup_comparisons' if side == 'active' else 'partner_lineup_comparisons'
+        new, old = [row['decision_context'][period].get('current_week') or {} for row in (a, b)]
+        if (not new.get('weeks') or new['weeks'] != old.get('weeks') or new.get('state') != old.get('state')
+                or new.get('delta') is None or old.get('delta') is None or new['delta'] < old['delta']):
+            return False
+        better |= new['delta'] > old['delta']
+    return better
+
+
 def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary):
     """Compare the exact starting package with small revisions to one negotiation."""
     from collections import Counter
@@ -838,6 +878,11 @@ def _better_offer_revisions(data, payload, workspace, evidence, reader, boundary
         difference = len(sent ^ outgoing) + len(received ^ incoming)
         key = (difference, personal_preference_key(row, preferences), rank_key(row))
         family = repair_family(revised, assets)
+        if any(_revision_dominates(prior_row, row) for _, prior_row in retained.values()):
+            continue
+        for other_family, (_, prior_row) in list(retained.items()):
+            if _revision_dominates(row, prior_row):
+                del retained[other_family]
         if family not in retained or key < retained[family][0]:
             retained[family] = (key, row)
             if len(retained) > 2:
@@ -869,15 +914,17 @@ def _walk_away_impact(before, after, week):
                 'provisional': any(row.get('state', row.get('conclusion_state')) == 'provisional'
                                    for row in (old, new))}
 
-    def lineup(evaluation):
-        row = evaluation['decision_context']['lineup_comparisons'].get('current_week') or {}
+    def lineup(evaluation, key='lineup_comparisons'):
+        row = (evaluation['decision_context'].get(key) or {}).get('current_week') or {}
         return row if row.get('weeks') == [week] and row.get('state') in ('supported', 'provisional') else {}
 
     def reserves(evaluation):
         rows = evaluation['dimensions']['strategic_fit']['active']['reserve_quality_by_week']
         return rows.get(week) or rows.get(str(week)) or {}
 
+    partner = 'partner_lineup_comparisons'
     return {'week': week, 'lineup': compare(lineup(before), lineup(after)),
+            'partner': compare(lineup(before, partner), lineup(after, partner)),
             'reserves': compare(reserves(before), reserves(after))}
 
 
