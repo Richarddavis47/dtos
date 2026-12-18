@@ -32,6 +32,20 @@ with tempfile.TemporaryDirectory() as tmp:
         with patch('tests.test_home_visit_review.create_home_router', router):
             fixture.setUp()
         try:
+            if os.getenv('DTOS_BENCHMARK_POPULATION') == 'large':
+                data = fixture.states['100']['data']
+                team = data['teams'][0]
+                for index in range(200, 263):
+                    asset = str(index)
+                    data['players'][asset] = {'full_name': 'Disposable production-like asset '+asset, 'status':'Active'}
+                    team['players'].append({'id':asset,'name':'Disposable production-like asset '+asset,'roster_slot':'Bench'})
+                from datetime import timedelta
+                from tests.test_home_visit_review import stamp
+                for week in range(0,6):
+                    data['season_transactions'][str(week)] = [dict(type='waiver',status='complete',
+                        roster_ids=[2],transaction_id=f'fixture-{week}-{i}',adds={str(300+i):2}, drops={},
+                        status_updated=stamp(fixture.now-timedelta(days=5-week, minutes=60))) for i in range(120)]
+                data['transactions'] = data['season_transactions']['5']
             if reviewed:
                 fixture.start()
             data = fixture.update()
@@ -70,5 +84,5 @@ with tempfile.TemporaryDirectory() as tmp:
             components.reverse()
         pairs.append({key: measure(router, reviewed) for key, router, reviewed in components})
     print(json.dumps(dict(scope='TestClient and disposable prepared fixture; same chrome and stored source data; no provider calls',
-        baseline=baseline, commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        population=os.getenv('DTOS_BENCHMARK_POPULATION','small'), baseline=baseline, commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],text=True).strip(), profile=pairs), indent=2))

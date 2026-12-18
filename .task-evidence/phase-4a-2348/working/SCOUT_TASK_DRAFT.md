@@ -1,16 +1,16 @@
 # Independent Scout acceptance prompt
 
-Verify DTOS Phase 4A against [v1.22.133 / build 2348](https://github.com/Richarddavis47/dtos/releases/tag/v1.22.133), [PR #437](https://github.com/Richarddavis47/dtos/pull/437) and [production readiness](https://dtos.onrender.com/health/ready). The candidate is `1033388cbe5b5b635513f781f4f705d11b84e2f8` and the application tree is `d062455057ccdbfc1f99a9b52e25926d5f0a72a0`. If the release is held, run the fixture and source checks against the PR and report production as still on its observed version.
+Verify DTOS Phase 4A against [v1.22.133 / build 2348](https://github.com/Richarddavis47/dtos/releases/tag/v1.22.133), [PR #437](https://github.com/Richarddavis47/dtos/pull/437) and [production readiness](https://dtos.onrender.com/health/ready). The candidate is `8a07e23da1b8dafd5d4503ab3a553884daef8392` and the application tree is `f6ba913c9915653dc975875903b93912b1f70470`. If the release is held, run the fixture and source checks against the PR and report production as still on its observed version.
 
 ## Source and evidence
 
 1. Resolve the immutable tag, its target commit and its tree. Verify that production readiness serves the release target. Check the release evidence digest manifest, `SHA256SUMS`, `VALIDATION.json`, `Customer-Experience.zip`, `SCOUT_HANDOFF.md` and `Prior-attempts.zip` with the published sizes and SHA-256 values. Inspect the original logs, source checkout receipts, bounded memory, provider-free routes and all required check results. [Release files](https://github.com/Richarddavis47/dtos/releases/tag/v1.22.133)
-2. Read the comparison semantics and evidence boundaries. The local and hosted test populations should match on the exact application tree. The process and cleanup evidence should show the 2,147,483,648-byte cgroup limit and leave the application safeguards in force. [Home review methodology](https://github.com/Richarddavis47/dtos/blob/1033388cbe5b5b635513f781f4f705d11b84e2f8/docs/HOME_CHANGE_REVIEW.md)
+2. Read the comparison semantics and evidence boundaries. The local and hosted test populations should match on the exact application tree. The process and cleanup evidence should show the 2,147,483,648-byte cgroup limit and leave the application safeguards in force. [Home review methodology](https://github.com/Richarddavis47/dtos/blob/8a07e23da1b8dafd5d4503ab3a553884daef8392/docs/HOME_CHANGE_REVIEW.md)
 
 ## Counts and data provenance
 
 3. With existing authorized read-only access, open Bo Nix in Day Traders. The valuation panel should describe three completed trades in saved league history, if the same historical evidence remains available. Sources should state the actual period of the separately loaded list and its matching additions and removals. A verified zero in that list should coexist with a positive historical count. Confirm the absence of a numeric ease-of-trading score. Use the public source independently to check Sleeper player ID `11563` and the live league's transaction periods and lineage. The read performed for 2348 found zero matching records in the four-record 2026 Week 15 list, two completed trades in the 2025 league and one in 2024. The current feed may have moved since that observation. [Day Traders public league and lineage](https://api.sleeper.app/v1/league/1313066632158924800)
-4. In fixtures, repeat with an observed empty feed, an absent feed, a retained or partial feed, duplicate matching IDs, conflicting copies and a failed trade. Verify the historical count comes from distinct completed parent trades and is independent of the current list count. No score, price or new valuation should appear because of the wording correction. [Permanent tests](https://github.com/Richarddavis47/dtos/blob/1033388cbe5b5b635513f781f4f705d11b84e2f8/tests/test_home_visit_review.py)
+4. In fixtures, repeat with an observed empty feed, an absent feed, a retained or partial feed, duplicate matching IDs, conflicting copies and a failed trade. Verify the historical count comes from distinct completed parent trades and is independent of the current list count. No score, price or new valuation should appear because of the wording correction. [Permanent tests](https://github.com/Richarddavis47/dtos/blob/8a07e23da1b8dafd5d4503ab3a553884daef8392/tests/test_home_visit_review.py)
 
 ## Durable review and account isolation
 
@@ -28,12 +28,12 @@ Verify DTOS Phase 4A against [v1.22.133 / build 2348](https://github.com/Richard
 ## Browser and established Trade protection
 
 12. Use 320, 375, 390 and desktop widths. Check no horizontal overflow, readable names, clear date and scope, keyboard focus, touch controls, disclosure behavior and Back/reload returning to the active franchise. Compare screenshot pixels with the original fixtures and record physical iPhone Safari separately. Day Traders public data is a Superflex comparison. Use authorized read-only Granite Gridiron, Arkham and Dynasty Best Ball if available, with disposable or prepared fixtures for mutations. Identify anything that cannot be observed live.
-13. Re-run the protected Trade package in the matched fixture. Check Nix 480, Young 475, exact The tankers’ 2028 third 211, Burrow 776, Skattebo 390. Independently calculate 480 + 475 + 211 = 776 + 390 = 1,166. Expand Individual asset prices and compare the restored values after contextual Back, failed Balance and an incomplete reevaluation. Confirm +15.10 and −20.05, the original owner verdict, separate partner warning and request counts. Verify the saved date, Custom pricing and exact pick context. Do not submit real trades. [Trade browser test](https://github.com/Richarddavis47/dtos/blob/1033388cbe5b5b635513f781f4f705d11b84e2f8/tests/test_trade_partner_history_browser.py)
+13. Re-run the protected Trade package in the matched fixture. Check Nix 480, Young 475, exact The tankers’ 2028 third 211, Burrow 776, Skattebo 390. Independently calculate 480 + 475 + 211 = 776 + 390 = 1,166. Expand Individual asset prices and compare the restored values after contextual Back, failed Balance and an incomplete reevaluation. Confirm +15.10 and −20.05, the original owner verdict, separate partner warning and request counts. Verify the saved date, Custom pricing and exact pick context. Do not submit real trades. [Trade browser test](https://github.com/Richarddavis47/dtos/blob/8a07e23da1b8dafd5d4503ab3a553884daef8392/tests/test_trade_partner_history_browser.py)
 14. Report PASS, PARTIAL, FAIL or BLOCKED for each item and state whether the evidence came from public production, owner read-only production, a disposable fixture or physical hardware. Include viewport, date, route, source and expected versus actual arithmetic for any discrepancy. Keep credentials and private account evidence out of the report.
 
 ### Original hosted runs
 
-- [Canonical release recovery](https://github.com/Richarddavis47/dtos/actions/runs/50258751136)
-- [Product browser journeys](https://github.com/Richarddavis47/dtos/actions/runs/50258751207)
-- [Linux Asset Market lifecycle](https://github.com/Richarddavis47/dtos/actions/runs/50258751228)
-- [Validation tooling](https://github.com/Richarddavis47/dtos/actions/runs/50258751248)
+- [Canonical release recovery](https://github.com/Richarddavis47/dtos/actions/runs/50261114126)
+- [Product browser journeys](https://github.com/Richarddavis47/dtos/actions/runs/50261114088)
+- [Linux Asset Market lifecycle](https://github.com/Richarddavis47/dtos/actions/runs/50261114089)
+- [Validation tooling](https://github.com/Richarddavis47/dtos/actions/runs/50261114028)

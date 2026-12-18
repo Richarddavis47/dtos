@@ -6,33 +6,64 @@
     "build": 2348,
     "repository": "Richarddavis47/dtos",
     "branch": "feature/home-last-visit",
-    "candidate": "1033388cbe5b5b635513f781f4f705d11b84e2f8",
-    "tree": "d062455057ccdbfc1f99a9b52e25926d5f0a72a0",
+    "candidate": "8a07e23da1b8dafd5d4503ab3a553884daef8392",
+    "tree": "f6ba913c9915653dc975875903b93912b1f70470",
     "expected_test_count": 5008,
     "pr": 437
   },
-  "scope": "TestClient and disposable prepared fixture; same chrome and stored source data; no provider calls",
-  "paired_rounds": 4,
-  "warm_requests_per_round": 31,
-  "median": {
-    "released": {
-      "first_ms": 9.416284000000001,
-      "warm_median_ms": 4.493962,
-      "warm_p95_ms": 14.875876100000001,
-      "response_bytes": 78743.0,
-      "python_traced_current": 671365.0,
-      "python_traced_peak": 1452688.0,
-      "document_bytes": 0.0
+  "scope": "Disposable TestClient and paired source routes; no provider work; Python traced allocations are separate from the actual canonical cgroup evidence.",
+  "fixtures": {
+    "small": {
+      "fixture": "One tracked roster player.",
+      "rounds": 4,
+      "warm_requests_per_round": 31,
+      "original_sha256": "176863cd9c603777cca8b03955fc2f6ef992cb6dc1c09f21248b4cc754ac01ba",
+      "median": {
+        "released": {
+          "first_ms": 10.4076555,
+          "warm_median_ms": 3.996551,
+          "warm_p95_ms": 6.2898306,
+          "response_bytes": 78743.0,
+          "python_traced_current": 466644.0,
+          "python_traced_peak": 1410151.5,
+          "document_bytes": 0.0
+        },
+        "candidate": {
+          "first_ms": 6.89715,
+          "warm_median_ms": 6.134239,
+          "warm_p95_ms": 24.9625932,
+          "response_bytes": 80303.0,
+          "python_traced_current": 695997.5,
+          "python_traced_peak": 1502409.0,
+          "document_bytes": 362.0
+        }
+      }
     },
-    "candidate": {
-      "first_ms": 7.4355,
-      "warm_median_ms": 5.839484,
-      "warm_p95_ms": 9.136199699999999,
-      "response_bytes": 80303.0,
-      "python_traced_current": 445713.0,
-      "python_traced_peak": 1414633.5,
-      "document_bytes": 362.0
+    "larger": {
+      "fixture": "64 roster players and 720 prepared league transactions, plus the duplicate active feed.",
+      "rounds": 4,
+      "warm_requests_per_round": 31,
+      "original_sha256": "bc9ef40fd0f3f9f940ded7c557dcc5bb62b55c42ab302cb8f8a706fc85f94fc6",
+      "median": {
+        "released": {
+          "first_ms": 19.7259965,
+          "warm_median_ms": 9.8788685,
+          "warm_p95_ms": 17.218420000000002,
+          "response_bytes": 79015.0,
+          "python_traced_current": 107781.0,
+          "python_traced_peak": 895285.0,
+          "document_bytes": 0.0
+        },
+        "candidate": {
+          "first_ms": 22.837714,
+          "warm_median_ms": 11.798996,
+          "warm_p95_ms": 19.382180499999997,
+          "response_bytes": 80575.0,
+          "python_traced_current": 122360.5,
+          "python_traced_peak": 934993.5,
+          "document_bytes": 4772.0
+        }
+      }
     }
-  },
-  "source_note": "Released Home route loaded from the baseline commit, with the same page chrome as the candidate. Python traced allocation is not cgroup memory. The checkpoint fixture has one player."
+  }
 }
