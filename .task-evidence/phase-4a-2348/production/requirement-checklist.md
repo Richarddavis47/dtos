@@ -1,0 +1,12 @@
+# Phase 4A acceptance checklist
+
+1. Transaction sources. Public Sleeper read confirms zero Week 15 matches and three separate historical completed trades. Controlled checks cover duplicates, conflicting rows, partial and missing feed, real zero and preserved lack of an ease score.
+2. Existing capabilities. `docs/HOME_CHANGE_REVIEW.md` maps account scope, prepared lineup/league data, Neutral Market, pick ledger, transactions, standings, playoff readiness, saved offers, watch targets and closed trade windows to the comparison.
+3. Last-visit semantics. Checkpoints originate only from explicit actions. CAS and eligibility checks prevent old or cross-account forms from replacing the correct review. Scope includes the recorded controller and primary franchise owner.
+4. Detection. Comparison uses explicit roster membership, availability, prepared lineup evidence, dated comparable Neutral prices, exact draft ownership and tier, relevant completed activity, supported standings and brackets, trade deadlines and transferred targets. Custom movement, inferred title odds and regenerated offer quality have insufficient comparable evidence for Home.
+5. Prioritization. Urgency, franchise goal, magnitude and deduplicated underlying transaction or exact asset identity. Materiality thresholds documented and tested. Source boundaries are visible.
+6. Experience. Home review follows time-sensitive content, displays three items with more behind a disclosure, links to existing evidence, and distinguishes first visit, partial coverage, stale preparation and comparable no-change states.
+7. Integrity and safety. Account-scoped reads and explicit CSRF-protected acknowledgement, no duplicate provider data or background Trade jobs, bounded checkpoints and cache. TestClient timing and bytes measured separately from actual cgroup resource evidence.
+8. Validation. Product unit and disposable browser coverage plus protected Trade regressions. Owner/signed-in verification and physical device acceptance require separately authorized access. Public Day Traders transaction facts and disposable product evidence are distinct.
+9. Release. Draft PR #437. Candidate and validation identities are recorded in `source.json`. Publication and deployment require all final source gates and the guarded release receipts.
+10. Handoff. `SCOUT_TASK_DRAFT.md`, source audit, public provider observations, performance, original failures and visual evidence are available in the evidence packet accompanying an approved release.
