@@ -2207,7 +2207,11 @@
   }
   function walkAwayCard(row, cutoff) {
     const card = node('article', null, 'tw-offer');
-    card.append(node('h4', 'Add ' + packageText([row.asset.asset_id], [row.asset], false)));
+    const addition = packageText([row.asset.asset_id], [row.asset], false);
+    card.append(node('h4', 'Add ' + addition));
+    if (row.asset.kind === 'pick' && addition.includes('(Unknown)')) {
+      card.append(node('small', '“Unknown” means the pick label lacked a team name. Check the original franchise separately.'));
+    }
     const verdict = row.asset.asset_id === cutoff ? 'Past your walk-away point'
       : row.credible ? 'Still fits both teams' : row.partner_limit ? 'It’s unclear how this helps the other team' : window.DTOSOfferComparison.verdictLabel(row.verdict);
     card.append(node('p', verdict, 'tw-offer-verdict'), node('p', 'Added Neutral Market cost: ' + displayMarket(row.market_cost)));
@@ -2410,10 +2414,7 @@
   function packageText(ids, presented, retained = false) {
     return ids.map(id => {
       const original = presented?.find(row => row.asset_id === id), current = retained ? null : asset(id);
-      const raw = original?.label || (current ? label(current) : 'Asset name not recorded');
-      // Preserve the assessment label verbatim, even when the separate origin field is more complete.
-      const name = (original || current)?.kind === 'pick' && raw.endsWith(' (Unknown)')
-        ? raw + ' · team name missing from pick label' : raw;
+      const name = original?.label || (current ? label(current) : 'Asset name not recorded');
       if (original?.kind === 'pick' && Object.hasOwn(original, 'original_franchise_name')) {
         return [name + ' · original franchise: ' + (original.original_franchise_name || 'Name not recorded'),
           original.exact_slot, original.pick_tier_label, original.pick_price_label].filter(Boolean).join(' · ');

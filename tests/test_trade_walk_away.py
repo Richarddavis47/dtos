@@ -208,6 +208,7 @@ class TradeWalkAwayTests(unittest.TestCase):
                         expect(panel).to_contain_text('Still fits both teams')
                         expect(panel.get_by_role('heading',
                             name='Add 2028 Round 3 (Unknown) · original franchise: Crayon Eaters', exact=True)).to_be_visible()
+                        expect(panel.get_by_text('the pick label lacked a team name', exact=False)).to_be_visible()
                         expect(panel).not_to_contain_text('(#2)')
                         pick = responses[0]['results'][0]['asset']
                         self.assertEqual((pick['asset_id'], pick['original_franchise']), ('2028-R3-2', 2))
