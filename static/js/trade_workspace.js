@@ -472,10 +472,11 @@
     }
     const position = node('span', a.position, 'ds-position'); position.dataset.position = a.position;
     const origin = a.kind === 'pick' ? team(a.original_roster_id)?.team_name : null;
-    const title = origin ? label(a).replace(/ \(Unknown\)$/, '') : label(a);
-    box.append(node('b', title), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, origin ? 'Original: ' + origin : 'Check the original franchise in Pick Details'].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
+    const title = a.kind === 'pick' ? label(a).replace(/ \(Unknown\)$/, '') : label(a);
+    box.append(node('b', title), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + (origin || (a.original_roster_id ? 'Franchise #' + a.original_roster_id + ' · name not recorded' : 'franchise not recorded'))].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
     if (a.kind === 'pick') {
-      const tier = a.pick_tier_label || (a.exact_slot ? 'Confirmed slot ' + a.exact_slot : null);
+      const estimate = /^(early|mid|late)$/i.test(a.projected_range) ? a.projected_range.toLowerCase() + ' estimate' : null;
+      const tier = a.exact_slot ? 'Confirmed slot ' + a.exact_slot : a.pick_tier_label || estimate;
       box.append(node('small', [!tier || /^unknown$/i.test(tier) ? 'No verified draft slot or early, middle or late estimate.' : tier,
         a.pick_price_label].filter(Boolean).join(' · ')));
     }
