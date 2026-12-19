@@ -63,7 +63,10 @@
       const response = await fetch('/api/trades/workspace?front_office=' + proposal.active_roster_id + (destination === 'calculator' ? '&mode=calculator' : ''), {credentials: 'same-origin'});
       if (!response.ok) throw new Error('Workspace unavailable');
       const w = await response.json();
-      if (w.active_front_office !== proposal.active_roster_id) throw new Error('Franchise changed');
+      if (w.active_front_office !== proposal.active_roster_id
+          || (proposal.roster_plan_binding && proposal.roster_plan_binding !== w.workspace_context.binding)) {
+        throw new Error('Franchise changed');
+      }
       for (const [owner, ids] of [[proposal.active_roster_id, proposal.assets_sent], [proposal.partner_roster_id, proposal.assets_received]]) {
         const assets = w.teams.find(t => t.roster_id === owner)?.assets || [];
         if (!Array.isArray(ids) || ids.some(id => !assets.some(a => a.asset_id === id))) throw new Error('Ownership changed');
@@ -74,7 +77,12 @@
       // A new explicit offer supersedes an ended or other-tab draft; its old
       // objective and proposal-specific constraints must not follow the import.
       const saved = retained && !retained.endedAtHome && (!retained.tabOwner || retained.tabOwner === owner) ? retained : {};
+      const fromRosterPlan = proposal.roster_plan_binding === w.workspace_context.binding;
+      const planningPrices = proposal.valuation_mode === 'custom' && w.personalization?.available === true
+        ? 'custom' : 'neutral';
+      const planningGoal = ['WIN NOW', 'RETOOL', 'REBUILD'].includes(proposal.goal) ? proposal.goal : '';
       sessionStorage.setItem(key, JSON.stringify({...saved, schema: 2, tabOwner: owner, endedAtHome: false,
+        ...(fromRosterPlan ? {valuationMode: planningPrices, draftGoal: planningGoal} : {}),
         resetGeneration: String(Date.now()) + ':' + Math.random().toString(36).slice(2),
         currentProposal: {partner: proposal.partner_roster_id, sent: proposal.assets_sent, received: proposal.assets_received},
         originalProposal: null, previewProposal: null, adoptedProposal: null, currentAssessment: null,
@@ -748,6 +756,11 @@
       const facts = [], cap = row?.roster_capacity, picks = row?.future_capital?.assessment;
       if ([cap?.post_active_players, cap?.configured_active_slots].every(Number.isFinite))
         facts.push(cap.post_active_players + ' players for ' + cap.configured_active_slots + ' active spots after the trade');
+      if ([cap?.pre_active_players, cap?.post_active_players].every(Number.isFinite)) {
+        const change = cap.pre_active_players - cap.post_active_players;
+        if (change) facts.push(Math.abs(change) + (Math.abs(change) === 1 ? ' active spot ' : ' active spots ')
+          + (change > 0 ? 'freed' : 'used'));
+      }
       if (check?.spots_to_resolve > 0) facts.push('extra spots needed: ' + check.spots_to_resolve);
       if (picks?.availability === 'supported' && Number.isFinite(picks.net_market_value) && (picks.received_market_value || picks.sent_market_value))
         facts.push('draft value ' + (picks.net_market_value > 0 ? '+' : '') + displayMarket(picks.net_market_value));

@@ -240,9 +240,19 @@ def capture(data, team, reader, observed, watch, offers, tracked):
         if match:
             offered_picks.add(f'{match[1]}-ORIG{match[2]}')
     picks = pick_rows(data, roster, set(tracked) | offered_picks)
+    from src.core.intelligence import prepared_capacity
+
+    room = prepared_capacity(league, team)['room']
+    arrival = None
+    if room is not None and data.get('draft_last_pick_evidence'):
+        from services.franchise_planning import draft_room
+        from services.offseason_plan import pending_draft_arrival
+
+        draft = draft_room(data, None, include_rookies=False)
+        arrival = pending_draft_arrival(data, roster, draft, {'player:' + pid for pid in owned or ()})
     return {
         'version': 1, 'season': season, 'week': week, 'basis': basis, 'observed': observed,
-        'roster': owned, 'market': market, 'market_checked': checked, 'targets': sorted(targets - {''}),
+        'roster': owned, 'space': [room, arrival], 'market': market, 'market_checked': checked, 'targets': sorted(targets - {''}),
         'picks': picks,
         'standings': [order['ranks'].get(roster), cutoff, roster in playoff['qualifiers'] if cutoff else None],
         'playoff': [readiness['state'], readiness['week'], label(readiness['opponent'])]
@@ -337,6 +347,24 @@ def changes(data, roster, old, new, targets, goal, now):
         return [], ['season']
     items, affected, moved, covered_transactions = transaction_items(data, roster, old, now, targets)
     limitations = []
+    previous_space, current_space = old.get('space'), new.get('space')
+    if previous_space and current_space:
+        before_room, before_arrival = previous_space
+        room, arrival = current_space
+        if before_room is not None and room is not None:
+            event = None
+            if room < 0 and room < before_room:
+                event = 'Your roster is over the active limit', f'{-room} active spots need attention.', True
+            elif before_room < 0 <= room:
+                event = 'Your active roster is back within the limit', f'{room} open active spots.', False
+            elif room > before_room and not affected:
+                event = 'Your roster gained active space', f'{room - before_room} more active spots are open.', False
+            elif arrival == 1 and before_arrival != 1 and room <= 0:
+                event = 'A completed draft selection may need space', 'The draft is newer than the last roster update.', False
+            if event:
+                title, explanation, urgent = event
+                items.append(change('activity', title, explanation, '/front-offices/roster-space',
+                                    'Plan roster space', date, urgent=urgent))
     former, current = old.get('roster'), new.get('roster')
     if former is None or current is None:
         limitations.append('roster')
@@ -486,6 +514,8 @@ def reviewed_evidence(previous, current):
     relevant_players = set(current.get('roster') or previous.get('roster') or {}) | set(current['targets'])
     result['market'] = {**{pid: value for pid, value in previous['market'].items() if pid in relevant_players},
                         **current['market']}
+    if not current.get('space') or current['space'][0] is None:
+        result['space'] = previous.get('space')
     if current['roster'] is None:
         result['roster'] = previous['roster']
     result['picks'] = dict(sorted({**previous['picks'], **current['picks']}.items())[:MAX_PICKS])

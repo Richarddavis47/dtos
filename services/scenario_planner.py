@@ -55,8 +55,9 @@ def diff(a, b):
 class Preview:
     """Each replay starts with a new owned-asset map, never a copy of the provider databases."""
 
-    def __init__(self, data, rid, service=None, custom=None, method="", at=None):
+    def __init__(self, data, rid, service=None, custom=None, method="", at=None, *, include_pool=False):
         self.data = data
+        self.include_pool = include_pool
         self.league = data["league"]
         self.rules = self.league.get("settings") or {}
         self.rid = str(rid)
@@ -236,6 +237,7 @@ class Preview:
             snap,
             set(known_byes(self.profile, week)),
             self.lookup,
+            include_pool=self.include_pool,
         )
         self.cache[key] = result
         return result
@@ -403,7 +405,7 @@ class Preview:
             return None, None
         return before, read()
 
-    def apply(self, m):
+    def apply(self, m, *, verified_taxi=False):
         """Check the whole move before mutating the overlay. Invalid rows stay in the plan."""
         team = self.teams[self.rid]["assets"]
         give = m.get("give", [])
@@ -517,7 +519,7 @@ class Preview:
                     if problem:
                         raise Conflict(problem)
                 else:
-                    if self.lookup(give[0][7:]).get("years_exp") != 0:
+                    if not verified_taxi and self.lookup(give[0][7:]).get("years_exp") != 0:
                         raise Conflict(
                             "Only a confirmed rookie can be tested for taxi here."
                         )

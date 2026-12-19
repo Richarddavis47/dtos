@@ -300,6 +300,18 @@ class HomeReviewEvidenceTests(unittest.TestCase):
     def compare(self, goal='WIN NOW'):
         return review.changes(self.data,1,self.before,self.after,['10'],goal,self.now)
 
+    def test_capacity_alert_uses_confirmed_checks(self):
+        self.before['space'] = [0, None]
+        self.after['space'] = [None, 1]
+        self.assertEqual(self.compare()[0], [])
+        self.after['space'] = [0, 1]
+        self.assertFalse(self.compare()[0][0]['urgent'])
+        self.after['space'] = [-1, None]
+        self.assertTrue(self.compare()[0][0]['urgent'])
+        self.before['space'] = [-1, None]
+        self.after['space'] = [0, None]
+        self.assertIn('back within the limit', self.compare()[0][0]['title'])
+
     def test_zero_projection_price_and_unchanged_evidence(self):
         self.assertEqual(self.compare()[0], [])
         self.after['market']['10']=[60,'2026-12-04T13:00:00Z','neutral-format']
