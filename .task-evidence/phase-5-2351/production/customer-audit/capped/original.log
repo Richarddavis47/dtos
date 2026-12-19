@@ -1,0 +1,303 @@
+/usr/local/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+INFO:httpx:HTTP Request: POST http://testserver/account/create "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/recover "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://testserver/account/sign-in "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: POST http://testserver/account/logout "HTTP/1.1 303 See Other"
+PASS accounts
+PASS trade
+{"timestamp":"2026-12-19T06:44:17.006056+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:17.020041+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:17.049019+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 8851599360, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-19T06:44:18.608234+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:18.726701+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:18.732991+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:18.941174+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.039715+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.045434+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.371021+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&append=pick%3A2027-R1-2&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.389670+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.445991+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.448224+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.685730+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&move=pick%3A2027-R1-2&append=drop%3Ab&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.702987+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.752014+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.757125+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+http://127.0.0.1:39637/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab Preview · 2 open active spots
+
+Active players 23 of 25 · 5 starter slots · 20 bench slots
+
+IR
+0 assigned · limit needs confirmation
+Taxi
+0 assigned · limit needs confirmation
+
+Includes 1 draft arrival in the active count. Before arrivals · 3 open active spots.
+
+Removed Long Fixture Quarterback Surname
+
+Neutral Market change · +0
+
+Comparing projected points requires complete projections and eligible starters before and after.
+
+Planned moves
+Undo last move
+Reset preview
+{"timestamp":"2026-12-19T06:44:19.904453+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.949124+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:19.950655+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.062809+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.117648+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.122204+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.182967+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.222010+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.223767+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.608849+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.729331+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:20.733156+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.049031+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.234477+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.239934+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.546002+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&append=pick%3A2027-R1-2&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.565382+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.621478+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.624158+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.867599+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&move=pick%3A2027-R1-2&append=drop%3Ab&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.887253+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.932150+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:21.935996+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+http://127.0.0.1:36533/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab Preview · 2 open active spots
+
+Active players 23 of 25 · 5 starter slots · 20 bench slots
+
+IR
+0 assigned · limit needs confirmation
+Taxi
+0 assigned · limit needs confirmation
+
+Includes 1 draft arrival in the active count. Before arrivals · 3 open active spots.
+
+Removed Long Fixture Quarterback Surname
+
+Neutral Market change · +0
+
+Comparing projected points requires complete projections and eligible starters before and after.
+
+Planned moves
+Undo last move
+Reset preview
+{"timestamp":"2026-12-19T06:44:22.087828+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.130253+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.132886+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.244655+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.292257+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.295620+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.357726+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.403304+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.406295+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.724667+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.841375+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:22.844338+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.038224+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.206162+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.208199+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.577723+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&append=pick%3A2027-R1-2&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.618037+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.665434+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.673717+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:23.980481+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&move=pick%3A2027-R1-2&append=drop%3Ab&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.001450+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.054765+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.056020+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+http://127.0.0.1:43155/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab Preview · 2 open active spots
+
+Active players 23 of 25 · 5 starter slots · 20 bench slots
+
+IR
+0 assigned · limit needs confirmation
+Taxi
+0 assigned · limit needs confirmation
+
+Includes 1 draft arrival in the active count. Before arrivals · 3 open active spots.
+
+Removed Long Fixture Quarterback Surname
+
+Neutral Market change · +0
+
+Comparing projected points requires complete projections and eligible starters before and after.
+
+Planned moves
+Undo last move
+Reset preview
+{"timestamp":"2026-12-19T06:44:24.218188+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.269448+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.271048+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.384965+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.430602+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.434255+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.506752+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.548704+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.549408+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:24.900019+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.001259+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.005041+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.140859+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.326239+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.328138+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.735783+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&append=pick%3A2027-R1-2&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.766531+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.922664+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:25.925262+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.234016+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&move=pick%3A2027-R1-2&append=drop%3Ab&mode=neutral \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.251334+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.306425+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.309109+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+http://127.0.0.1:44835/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2&move=drop%3Ab Preview · 2 open active spots
+
+Active players 23 of 25 · 5 starter slots · 20 bench slots
+
+IR
+0 assigned · limit needs confirmation
+Taxi
+0 assigned · limit needs confirmation
+
+Includes 1 draft arrival in the active count. Before arrivals · 3 open active spots.
+
+Removed Long Fixture Quarterback Surname
+
+Neutral Market change · +0
+
+Comparing projected points requires complete projections and eligible starters before and after.
+
+Planned moves
+Undo last move
+Reset preview
+{"timestamp":"2026-12-19T06:44:26.478549+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.527048+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.539623+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.649602+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.702669+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.706594+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.766608+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/roster-space?basis=a717040d1840b00bd5c53ec8&mode=neutral&move=pick%3A2027-R1-2 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.810204+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:44:26.812303+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+PASS planner
+test_authenticated_product_navigation_and_league_switching (__main__.navigation.<locals>.Acceptance.test_authenticated_product_navigation_and_league_switching) ... Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-19T06:44:34.525086+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":490565632,"limit_bytes":2147483648,"raw_headroom_bytes":1656918016,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1656928256,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:35.182091+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":501702656,"limit_bytes":2147483648,"raw_headroom_bytes":1645780992,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1645791232,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:35.649312+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":514797568,"limit_bytes":2147483648,"raw_headroom_bytes":1632686080,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1632696320,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:36.149375+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":537174016,"limit_bytes":2147483648,"raw_headroom_bytes":1610309632,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1610319872,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:41.865309+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":594042880,"limit_bytes":2147483648,"raw_headroom_bytes":1553440768,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1553448960,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:42.446019+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":597827584,"limit_bytes":2147483648,"raw_headroom_bytes":1549656064,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1549664256,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:42.875712+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":602640384,"limit_bytes":2147483648,"raw_headroom_bytes":1544843264,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1544851456,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:43.448992+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":605102080,"limit_bytes":2147483648,"raw_headroom_bytes":1542381568,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1542389760,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:49.937937+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":688635904,"limit_bytes":2147483648,"raw_headroom_bytes":1458847744,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1458855936,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:50.531896+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":689463296,"limit_bytes":2147483648,"raw_headroom_bytes":1458020352,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1458028544,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:51.118235+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":695320576,"limit_bytes":2147483648,"raw_headroom_bytes":1452163072,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1452171264,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:51.647925+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":702464000,"limit_bytes":2147483648,"raw_headroom_bytes":1445019648,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1445027840,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:58.497456+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":544129024,"limit_bytes":2147483648,"raw_headroom_bytes":1603354624,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1603362816,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:59.177390+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":550133760,"limit_bytes":2147483648,"raw_headroom_bytes":1597349888,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1597358080,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:44:59.572733+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":560173056,"limit_bytes":2147483648,"raw_headroom_bytes":1587310592,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1587318784,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:45:00.173950+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":575791104,"limit_bytes":2147483648,"raw_headroom_bytes":1571692544,"clean_inactive_file_bytes":16384,"conditional_file_credit_bytes":8192,"admission_headroom_bytes":1571700736,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 35.080s
+
+OK
+test_save_reopen_and_remove_across_sessions (tests.test_trade_shortlist.TradeShortlistTests.test_save_reopen_and_remove_across_sessions) ... {"timestamp":"2026-12-19T06:45:03.612625+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:03.624294+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:03.660544+00:00","level":"WARNING","logger":"dtos.storage","message":"storage_review {'kind': 'projection', 'database_bytes': 241664, 'rows': {'projection_snapshots': 7, 'projection_source_history': 5, 'projection_player_states': 140}, 'free_bytes': 8850890752, 'row_delta': {'projection_snapshots': 2, 'projection_source_history': 1, 'projection_player_states': 92}, 'reasons': ['ROW_GROWTH_ACCELERATION_REVIEW']}","request_id":"system"}
+Validation Chromium: /usr/bin/chromium
+Validation Chromium version: 156.0.8078.129
+{"timestamp":"2026-12-19T06:45:05.704935+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&asset_id=d&choose_target=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.014212+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.019274+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.031791+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.038965+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.045117+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.053357+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:06.480677+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":425259008,"limit_bytes":2147483648,"raw_headroom_bytes":1722224640,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1722234880,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:45:06.505719+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:07.616283+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":475377664,"limit_bytes":2147483648,"raw_headroom_bytes":1672105984,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1672116224,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-19T06:45:07.807461+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":248.417,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-19T06:45:07.810580+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.226554+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trade-shortlist \"HTTP/1.1 201 Created\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.436589+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.446754+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/shortlist \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.457792+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.469989+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.477900+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trade-shortlist \"HTTP/1.1 403 Forbidden\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.705695+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&shortlist=dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.801422+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.832784+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.906081+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.914705+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.923842+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:08.930604+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:09.314550+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":456327168,"limit_bytes":2147483648,"raw_headroom_bytes":1691156480,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1691166720,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:45:09.327609+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:09.401556+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:09.832690+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_admission","request_id":"system","event":"trade_admission","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":493420544,"limit_bytes":2147483648,"raw_headroom_bytes":1654063104,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1654073344,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"recovery":null}}
+{"timestamp":"2026-12-19T06:45:09.965434+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_execution_finished","request_id":"system","event":"trade_execution_finished","duration_ms":133.195,"diagnostic":{"schema":"trade-resource-v1","outcome":"complete"}}
+{"timestamp":"2026-12-19T06:45:09.968086+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/trades/evaluate \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.014538+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.042268+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.058281+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.109086+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&shortlist=dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.359812+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.373986+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.378512+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.389892+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.392093+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.401791+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.535514+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":512352256,"limit_bytes":2147483648,"raw_headroom_bytes":1635131392,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1635141632,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:45:10.541113+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.603341+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.775315+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:10.788602+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/api/my-dtos \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.074153+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/shortlist \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.174168+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.176908+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.335823+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/shortlist \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.392468+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.392851+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.631826+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&shortlist=dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.704596+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.709419+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.716005+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.717223+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.721555+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.737010+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.942267+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":558002176,"limit_bytes":2147483648,"raw_headroom_bytes":1589481472,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1589491712,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:45:11.947862+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:11.989983+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:12.853808+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/trades/trade-for?front_office=1&shortlist=dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.004175+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.006341+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/trade_workspace.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.010206+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.011371+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/strategy_session.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.021295+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_workspace.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.031230+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/trade_comparison.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.160295+00:00","level":"INFO","logger":"dtos.trade_resources","message":"trade_readiness","request_id":"system","event":"trade_readiness","diagnostic":{"schema":"trade-resource-v1","observation":{"admitted":true,"reason":"ready","current_bytes":581697536,"limit_bytes":2147483648,"raw_headroom_bytes":1565786112,"clean_inactive_file_bytes":20480,"conditional_file_credit_bytes":10240,"admission_headroom_bytes":1565796352,"working_bytes":268435456,"safety_bytes":134217728,"events":{"oom":0,"oom_kill":0}},"heavy_work_busy":false}}
+{"timestamp":"2026-12-19T06:45:13.178139+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trades/workspace?front_office=1 \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.231942+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.527653+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/shortlist \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.618100+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.619604+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.746215+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: POST http://testserver/front-offices/shortlist/remove \"HTTP/1.1 303 See Other\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.763821+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/front-offices/shortlist \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.817132+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/css/contextual_navigation.css \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.819360+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/static/js/contextual_navigation.js \"HTTP/1.1 200 OK\"","request_id":"system"}
+{"timestamp":"2026-12-19T06:45:13.854188+00:00","level":"INFO","logger":"httpx","message":"HTTP Request: GET http://testserver/api/trade-shortlist/dd4dbf8913ce4357a808b3a0d9a4d9be \"HTTP/1.1 404 Not Found\"","request_id":"system"}
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 11.189s
+
+OK
+PASS navigation

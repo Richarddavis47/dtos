@@ -1,0 +1,358 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e2366ef5..d993075b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.136 / build 2351 — Clearer Roster Previews
++
++- See which draft class can use rookie spots. Later picks stay available in trade previews.
++- Keep both players in two-for-one trades. Keep the next move and active count in sync with planned arrivals, departures and reserve assignments.
++- See the known projection and what needs checking when only one lineup can be scored.
++
+ ## v1.22.135 / build 2350 — Roster Space Planner
+ 
+ - See active, injured reserve and taxi space for your connected franchise.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 0778953f..b484afa4 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.136 / build 2351 — Clearer Roster Previews
++
++- See which draft class can use rookie spots. Later picks stay available in trade previews.
++- Keep both players in two-for-one trades. Keep the next move and active count in sync with planned arrivals, departures and reserve assignments.
++- See the known projection and what needs checking when only one lineup can be scored.
++
+ ## v1.22.135 / build 2350 — Roster Space Planner
+ 
+ - See active, injured reserve and taxi space for your connected franchise.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index f955e76f..4f33d458 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.136 / build 2351 — Clearer Roster Previews
++
++- See which draft class can use rookie spots. Later picks stay available in trade previews.
++- Keep both players in two-for-one trades. Keep the next move and active count in sync with planned arrivals, departures and reserve assignments.
++- See the known projection and what needs checking when only one lineup can be scored.
++
+ ## v1.22.135 / build 2350 — Roster Space Planner
+ 
+ - See active, injured reserve and taxi space for your connected franchise.
+diff --git a/app_metadata.py b/app_metadata.py
+index 05368b44..b30f3959 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.135"
+-PRODUCT_VERSION = "1.22.135"
+-BUILD_NUMBER = 2350
+-RELEASE_CODENAME = "Roster Space Planner"
++VERSION = "1.22.136"
++PRODUCT_VERSION = "1.22.136"
++BUILD_NUMBER = 2351
++RELEASE_CODENAME = "Clearer Roster Previews"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/roster_space_planner.py b/components/roster_space_planner.py
+index e91a896c..b5e34a87 100644
+--- a/components/roster_space_planner.py
++++ b/components/roster_space_planner.py
+@@ -5,6 +5,7 @@ from html import escape
+ from urllib.parse import quote, urlencode
+ 
+ from services.roster_space_planner import MAX_MOVES, PATH, space_message
++from services.scenario_planner import market_key
+ 
+ 
+ def e(value):
+@@ -45,7 +46,21 @@ def counts(cap):
+ def points(result):
+     first, next_row = result['before'], result['after']
+     if not first or not next_row or any(r.get('points') is None for r in (first, next_row)):
+-        return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>'
++        lines = []
++        for heading, row in (('Before', first), ('After', next_row)):
++            if not row:
++                continue
++            if row.get('points') is not None:
++                text = f"{row['points']:.2f} projected points"
++            elif row.get('count'):
++                count = row['count']
++                names = ', '.join(row['missing'])
++                text = (f"Check projections or eligibility for {count} "
++                        + ('player' if count == 1 else 'players') + (f" including {names}" if names else ''))
++            else:
++                text = 'A full eligible lineup could not be confirmed.'
++            lines.append(f'<p>{heading} · Week {row["week"]} · {e(text)}</p>')
++        return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>' + ''.join(lines)
+     before, after = result['depth']
+     positions = sorted(before.keys() | after.keys())
+     changes = [f'{e(pos)} options {before.get(pos, 0)} → {after.get(pos, 0)}' for pos in positions
+@@ -89,7 +104,18 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready,
+     if warning:
+         body += f'<p class="card" role="alert">{e(warning)} {link(PATH, "Start with the current roster")}</p>'
+     needed = (pending or 0) - (cap['room'] or 0)
+-    if reserve:
++    if result:
++        proposed = result['capacity']
++        unnamed = result['retained'] + (pending or 0)
++        projected = proposed['room'] - unnamed if proposed['room'] is not None else None
++        listing = ''
++        if projected is None:
++            note = 'Check active assignments in Sleeper before relying on this preview.'
++        elif projected < 0:
++            note = 'The plan still needs room. Check eligible reserve moves or preview a consolidation.'
++        else:
++            note = 'Your planned players fit. Check the lineup and backup options before acting.'
++    elif reserve:
+         note = 'Check these eligible moves first. Each uses an available reserve spot, so preview them one at a time.'
+         listing = ''.join(f'<li>{e(p["name"])} → {e(role)}</li>' for p, role in reserve)
+     elif shop:
+@@ -104,10 +130,12 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready,
+     body += f'<ul>{listing}</ul>' if listing else ''
+     body += f'<p>{e(window[1])}</p>{link(f"/trades/calculator?front_office={rid}", "Evaluate a consolidation")}</section>'
+     if result:
+-        proposed = result['capacity']
+-        unnamed = result['retained'] + (pending or 0)
+-        projected = proposed['room'] - unnamed if proposed['room'] is not None else None
+-        later = f'<p>With {unnamed} additional draft arrivals · <strong>{e(space_message(projected))}</strong>.</p>' if unnamed else ''
++        arrivals = 'draft arrival' if unnamed == 1 else 'draft arrivals'
++        later = (f'<p>Includes {unnamed} {arrivals} in the active count. '
++                 f'Before arrivals · {e(space_message(proposed["room"]))}.</p>' if unnamed else '')
++        projected_counts = dict(proposed, active=proposed['active'] + unnamed) if projected is not None else proposed
++        movement = ' · '.join(label + ' ' + e(', '.join(names)) for label, names in
++                              [('Added', result['added']), ('Removed', result['removed'])] if names)
+         partners = ''.join(f'<li>{e(team_name)} · {before} → {after["active"]} active · {e(space_message(after["room"]))}'
+                            + (f' · {delta:+.2f} projected starter points</li>' if delta is not None
+                               else ' · Their projected lineup change needs complete evidence.</li>')
+@@ -125,9 +153,9 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready,
+                        f'data-trade-proposal="{terms}">Load this offer into Calculator</button>'
+                        '<script defer src="/static/js/trade_workspace.js"></script>')
+         body += (
+-            '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(proposed['room'])) + '</h2>'
+-            + counts(proposed) + later
+-            + f'<p>Added {e(", ".join(result["added"]) or "none")} · Removed {e(", ".join(result["removed"]) or "none")}</p>'
++            '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(projected)) + '</h2>'
++            + counts(projected_counts) + later
++            + (f'<p>{movement}</p>' if movement else '')
+             + ('<ul>' + partners + '</ul>' if partners else '')
+             + prices + points(result) + handoff
+             + '<details><summary>Planned moves</summary><ol>' + labels + '</ol></details>'
+@@ -136,28 +164,40 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready,
+             + '</section>'
+         )
+     if model['can_move'] and len(moves) < MAX_MOVES:
+-        move_options = [('pick:' + key, 'Plan for ' + label) for key, label in picks.items()]
+-        for pid, p in model['roster'].items():
+-            name = p.get('name') or 'Player name missing'
+-            if p['roster_slot'] in ('IR', 'Taxi'):
++        planned = result['planned_picks'] if result else ()
++        spent = result['spent'] if result else ()
++        slots = result['capacity'] if result else cap
++        roles = (result['roles'] if result else
++                 {pid: (p.get('name'), p['roster_slot']) for pid, p in model['roster'].items()})
++        move_options = [('pick:' + key, 'Plan for ' + label) for key, label in picks.items()
++                        if key not in planned and market_key(key) not in spent]
++        own = []
++        for pid, (label, slot) in roles.items():
++            name = label or 'Player name missing'
++            if slot in ('IR', 'Taxi'):
+                 move_options.append(('activate:' + pid, 'Activate ' + name))
+             for role, op in [('IR', 'ir'), ('Taxi', 'taxi')]:
+-                if p['roster_slot'] != role and model['eligibility'][pid][role][0] == 'eligible':
++                used, limit = slots['reserves'][role]
++                if (slot != role and None not in (used, limit) and used < limit
++                        and model['eligibility'].get(pid, {}).get(role, ('unknown',))[0] == 'eligible'):
+                     move_options.append((op + ':' + pid, 'Move ' + name + ' to ' + role))
+-            if not p.get('space_protected'):
++            if not model['roster'].get(pid, {}).get('space_protected'):
+                 move_options.append(('drop:' + pid, 'Preview without ' + name))
+-        if add_target:
++                own.append((pid, name))
++        if add_target and add_target[0] not in roles:
+             move_options.insert(0, ('add:' + add_target[0], 'Add ' + add_target[1]))
+         hidden = f'<input type="hidden" name="basis" value="{model["basis"]}">' + ''.join(
+             f'<input type="hidden" name="move" value="{e(":".join(m))}">' for m in moves)
+-        own = [(pid, p.get('name') or 'Player name missing') for pid, p in model['roster'].items()
+-               if not p.get('space_protected')]
+-        own.extend((trade_picks or {}).items())
++        own.extend((key, label) for key, label in (trade_picks or {}).items() if market_key(key) not in spent)
++        if result:
++            peers = [(key, label) for key, label in peers if key not in roles and market_key(key) not in result['received']]
+         mode_setting = ('<label>Prices <select name="mode">'
+                         '<option value="neutral">Neutral Market</option>'
+                         f'<option value="custom" {"selected" if mode == "custom" else ""}>Custom DTOS</option>'
+                         '</select></label>') if custom_ready else ''
+         body += '<section class="card"><h2>Try a move</h2><p>Preview only. You can undo each move or reset the plan.</p>'
++        body += (f'<p>Plan rookie spots for the <strong>{e(model["class_year"])} draft</strong> only. '
++                 'Later picks can be traded in a preview without taking up roster space.</p>')
+         if move_options:
+             body += (f'<form action="{PATH}" class="space-form">{hidden}<label>Move or selection '
+                      f'<select name="append" required>{options(move_options)}</select></label>{mode_setting}'
+diff --git a/docs/ROSTER_SPACE_PLANNER.md b/docs/ROSTER_SPACE_PLANNER.md
+index d2b4abf9..922b37ae 100644
+--- a/docs/ROSTER_SPACE_PLANNER.md
++++ b/docs/ROSTER_SPACE_PLANNER.md
+@@ -23,3 +23,9 @@ Home can identify a newly over-limit team, restored legality, an opening without
+ ## Verification
+ 
+ See the roster space focused tests, browser evidence and exact-source release records. Browser emulation and signed-in production are reported separately. Protected owner data stays read-only.
++
++## Combining previews
++
++The draft year comes from the Draft War Room. Only that class can reserve a rookie spot. Exact later selections can still be traded. A preview includes each planned arrival once in the active count and shows the room before arrivals separately. Picks alone never consume spots. Projected points describe identified players only. No production is assigned to unnamed arrivals.
++
++The next move uses the simulated assignments. A sent player cannot be sent again, a filled reserve cannot accept another player, and a planned pick cannot reserve a second spot. Undo restores the earlier choices. An incomplete projection explains which side needs more evidence and retains a verified point total on the other side.
+diff --git a/services/roster_space_planner.py b/services/roster_space_planner.py
+index af9d041f..973a30c8 100644
+--- a/services/roster_space_planner.py
++++ b/services/roster_space_planner.py
+@@ -55,7 +55,8 @@ def own_picks(team, year):
+     found = {}
+     duplicate = set()
+     for row in (team.get('picks_owned') or ())[:1024]:
+-        if (str(row.get('season')) != str(year)
++        if (str(row.get('year', row.get('season'))) != str(year)
++                or str(row.get('season', year)) != str(year)
+                 or str(row.get('current_owner_id')) != str(team['roster_id'])):
+             continue
+         rnd, original = row.get('round'), row.get('original_roster_id')
+@@ -85,7 +86,7 @@ def current(data, team, protected, binding):
+                        data.get('roster_observed_ms'), data.get('players_fetched_at'),
+                        roster, future, pending, can_move, eligibility, sorted(protected),
+                        planning_window(league, data.get('week'))])
+-    return dict(slots=slots, roster=roster, future=future, pending=pending, eligibility=eligibility,
++    return dict(slots=slots, roster=roster, class_year=draft['class_year'], future=future, pending=pending, eligibility=eligibility,
+                 pending_row=draft['picks'][-1] if pending else None, basis=basis, can_move=can_move)
+ 
+ 
+@@ -191,7 +192,10 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
+         next_points = (later_lineup or {}).get('points')
+         changed_teams.append((name, previous['active'], updated,
+                               next_points - prior_points if None not in (prior_points, next_points) else None))
++    # Render subsequent choices from the same simulated assignments as the totals.
++    roles = {key[7:]: (a['name'], a['role']) for key, a in assets.items() if key.startswith('player:')}
+     return dict(capacity=capacity, retained=len(picks), steps=steps, before=before, after=after,
++                roles=roles, planned_picks=sorted(picks), spent=sorted(spent), received=sorted(joined),
+                 removed=[original[k]['name'] for k in sorted(gone)],
+                 added=[assets[k]['name'] for k in sorted(joined)],
+                 depth=(depth(sim, original, before), depth(sim, assets, after)),
+diff --git a/src/platform/account_context.py b/src/platform/account_context.py
+index a9c355f0..609939bb 100644
+--- a/src/platform/account_context.py
++++ b/src/platform/account_context.py
+@@ -197,13 +197,19 @@ class AccountContextMiddleware:
+                 response = JSONResponse({"status": "unauthorized_league"}, status_code=403, headers=denial_headers)
+                 await response(scope, receive, send)
+                 return
+-            query = dict(parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True))
++            pairs = parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True)
++            # Preserve ordered planner actions and both send fields (including
++            # an empty optional second asset). Scope keys remain single-valued
++            # and are always bound to the authenticated membership below.
++            repeated = {"move", "give", "get"} if path == "/front-offices/roster-space" else set()
++            query = {key: value for key, value in pairs if key not in repeated}
+             query["league"] = context.membership.league_id
+             if "league_id" in query:
+                 query["league_id"] = context.membership.league_id
+             if private_api or path.startswith(("/trades", "/front-offices", "/market", "/players")) or path in {"/", "/teams"}:
+                 query["front_office"] = str(context.membership.roster_id)
+-            scope["query_string"] = urlencode(query).encode()
++            ordered = [(key, value) for key, value in pairs if key in repeated]
++            scope["query_string"] = urlencode([*query.items(), *ordered]).encode()
+             scope["dtos_authorized_league"] = context.membership.league_id
+             if path == "/teams":
+                 scope["path"] = f"/teams/{context.membership.roster_id}"
+diff --git a/tests/test_roster_space_planner.py b/tests/test_roster_space_planner.py
+index a0a282e8..fa7ade61 100644
+--- a/tests/test_roster_space_planner.py
++++ b/tests/test_roster_space_planner.py
+@@ -136,6 +136,82 @@ class PrivateRosterSpaceTests(unittest.TestCase):
+                 if player['id'] == 'b':
+                     player['name'] = 'Long Fixture Quarterback Surname'
+ 
++    def test_upcoming_class_and_later_trade_choices_are_distinct(self):
++        team = self.data['teams'][0]
++        self.data['league'].update(season=2026, status='in_season')
++        first = dict(year=2027, round=1, original_roster_id=2, original_team='Visitors', current_owner_id=1)
++        later = dict(first, year=2029)
++        team['picks_owned'] = self.data['pick_ledger'] = [first, later]
++        response = self.client.get(planner.PATH)
++        form = response.text.split('Try a move</h2>')[1]
++        self.assertIn('2027 draft', form)
++        self.assertIn('Later picks', form)
++        self.assertIn('value="pick:2027-R1-2"', form)
++        self.assertNotIn('value="pick:2029-R1-2"', form)
++        self.assertIn('value="2029-R1-2">2029 Round 1 · Visitors', form)
++        basis = opportunities.Form(response.text).fields['basis']
++        preview = self.client.get(planner.PATH + '?basis=' + basis + '&move=pick:2027-R1-2')
++        self.assertIn('1 draft arrival', preview.text)
++        self.assertNotIn('<option value="pick:2027-R1-2"', preview.text)
++        self.assertIn('name="move" value="pick:2027-R1-2"', preview.text)
++        self.assertIn('value="2029-R1-2"', preview.text)
++        self.assertEqual(planner.own_picks(dict(team, picks_owned=[dict(first, season=2028)]), 2027), {})
++
++    def test_preview_choices_follow_the_simulated_team(self):
++        response = self.client.get(planner.PATH)
++        basis = opportunities.Form(response.text).fields['basis']
++        path = planner.PATH + '?basis=' + basis + '&move=trade:a,b:c'
++        preview = self.client.get(path)
++        self.assertIn('Preview ·', preview.text)
++        form = preview.text.split('Try a move</h2>')[1]
++        self.assertNotIn('value="drop:b"', form)
++        self.assertNotIn('value="drop:a"', form)
++        self.assertNotIn('value="c"', form.split('name="get"')[1].split('</select>')[0])
++        self.assertIn('value="drop:c"', form)
++        self.assertIn('value="drop:b"', self.client.get(planner.PATH).text)
++        self.assertNotIn('value="drop:c"', self.client.get(planner.PATH).text)
++
++    def test_incomplete_preview_explains_both_coverage_counts(self):
++        from components.roster_space_planner import points
++
++        before = dict(points=0, count=0, week=10)
++        after = dict(points=None, count=1, missing=['QB & RB'], week=10)
++        html = points(dict(before=before, after=after))
++        self.assertIn('Week 10', html)
++        self.assertIn('0.00', html)
++        self.assertIn('1 player', html)
++        self.assertIn('QB &amp; RB', html)
++        self.assertNotIn('+0.00', html)
++
++    def test_two_sent_players_survive_the_real_form_redirect(self):
++        blank = self.client.get(planner.PATH)
++        basis = opportunities.Form(blank.text).fields['basis']
++        url = planner.PATH + '?basis=' + basis
++        for second, sent in [('b', 'a,b'), ('', 'a')]:
++            with self.subTest(second=second):
++                response = self.client.get(url + '&give=a&give=' + second + '&get=c')
++                self.assertEqual(len(response.history), 1)
++                self.assertEqual(response.request.url.params.get_list('move'), ['trade:' + sent + ':c'])
++                self.assertIn('Load this offer into Calculator', response.text)
++                self.assertIn('value="trade:' + sent + ':c"', response.text)
++        invalid = self.client.get(url + '&give=a&give=b&give=e&get=c')
++        self.assertNotIn('Load this offer into Calculator', invalid.text)
++        self.assertNotIn('Preview ·', invalid.text)
++
++    def test_ordered_moves_survive_reload_and_undo_with_authorized_scope(self):
++        blank = self.client.get(planner.PATH)
++        basis = opportunities.Form(blank.text).fields['basis']
++        path = planner.PATH + '?basis=' + basis + '&move=drop:b&append=drop:e'
++        result = self.client.get(path)
++        self.assertEqual(result.request.url.params.get_list('move'), ['drop:b', 'drop:e'])
++        for query in ('', '&league=foreign&front_office=2&league_id=foreign'):
++            page = self.client.get(str(result.request.url) + query).text
++            choices = page.split('Try a move</h2>')[1]
++            for pid in ('b', 'e'):
++                self.assertIn('name="move" value="drop:' + pid + '"', choices)
++                self.assertNotIn('<option value="drop:' + pid + '"', choices)
++            self.assertIn('move=drop%3Ab">Undo last move', page)
++
+     def test_account_and_stale_preview(self):
+         original = self.client.get(planner.PATH)
+         self.assertEqual(original.status_code, 200, original.text)
