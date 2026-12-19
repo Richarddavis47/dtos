@@ -227,7 +227,7 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             '.space-form output:not([hidden]){display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:.95rem}'
             '.roster-space :is(select,summary,.btn){scroll-margin-block:72px 104px}'
             '.roster-space :focus-visible{outline:2px solid currentColor;outline-offset:3px}'
-            '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px}'
+            '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px;white-space:normal}'
             '.roster-space .btn,.roster-space summary{min-height:44px;align-content:center;white-space:normal}'
             '</style><div class="roster-space">' + heading + body + '</div>' + _SELECTIONS)
 

@@ -36,6 +36,8 @@ class LaunchReadinessTests(unittest.TestCase):
         send.last.select_option('b')
         form.locator('select[name=get]').select_option('c')
         for selection in form.locator('select[name=give],select[name=get]').all():
+            # Native WebKit can widen the page for a closed, single-line select.
+            self.assertEqual(selection.evaluate('el => getComputedStyle(el).whiteSpace'), 'normal')
             summary = form.locator('#' + selection.get_attribute('aria-describedby'))
             self.assertTrue(summary.is_visible())
             self.assertEqual(summary.inner_text(), selection.locator(':checked').inner_text())
@@ -45,6 +47,7 @@ class LaunchReadinessTests(unittest.TestCase):
         preview = page.locator('#roster-preview')
         for expected in ('21 of 22', 'First Outgoing Quarterback', 'Long Fixture Quarterback Surname'):
             self.assertIn(expected, preview.inner_text())
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
         page.reload()
         page.go_back()
         page.go_forward()
