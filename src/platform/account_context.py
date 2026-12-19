@@ -197,13 +197,19 @@ class AccountContextMiddleware:
                 response = JSONResponse({"status": "unauthorized_league"}, status_code=403, headers=denial_headers)
                 await response(scope, receive, send)
                 return
-            query = dict(parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True))
+            pairs = parse_qsl(scope.get("query_string", b"").decode("latin-1"), keep_blank_values=True)
+            # Preserve ordered planner actions and both send fields (including
+            # an empty optional second asset). Scope keys remain single-valued
+            # and are always bound to the authenticated membership below.
+            repeated = {"move", "give", "get"} if path == "/front-offices/roster-space" else set()
+            query = {key: value for key, value in pairs if key not in repeated}
             query["league"] = context.membership.league_id
             if "league_id" in query:
                 query["league_id"] = context.membership.league_id
             if private_api or path.startswith(("/trades", "/front-offices", "/market", "/players")) or path in {"/", "/teams"}:
                 query["front_office"] = str(context.membership.roster_id)
-            scope["query_string"] = urlencode(query).encode()
+            ordered = [(key, value) for key, value in pairs if key in repeated]
+            scope["query_string"] = urlencode([*query.items(), *ordered]).encode()
             scope["dtos_authorized_league"] = context.membership.league_id
             if path == "/teams":
                 scope["path"] = f"/teams/{context.membership.roster_id}"

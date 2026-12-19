@@ -136,6 +136,82 @@ class PrivateRosterSpaceTests(unittest.TestCase):
                 if player['id'] == 'b':
                     player['name'] = 'Long Fixture Quarterback Surname'
 
+    def test_upcoming_class_and_later_trade_choices_are_distinct(self):
+        team = self.data['teams'][0]
+        self.data['league'].update(season=2026, status='in_season')
+        first = dict(year=2027, round=1, original_roster_id=2, original_team='Visitors', current_owner_id=1)
+        later = dict(first, year=2029)
+        team['picks_owned'] = self.data['pick_ledger'] = [first, later]
+        response = self.client.get(planner.PATH)
+        form = response.text.split('Try a move</h2>')[1]
+        self.assertIn('2027 draft', form)
+        self.assertIn('Later picks', form)
+        self.assertIn('value="pick:2027-R1-2"', form)
+        self.assertNotIn('value="pick:2029-R1-2"', form)
+        self.assertIn('value="2029-R1-2">2029 Round 1 · Visitors', form)
+        basis = opportunities.Form(response.text).fields['basis']
+        preview = self.client.get(planner.PATH + '?basis=' + basis + '&move=pick:2027-R1-2')
+        self.assertIn('1 draft arrival', preview.text)
+        self.assertNotIn('<option value="pick:2027-R1-2"', preview.text)
+        self.assertIn('name="move" value="pick:2027-R1-2"', preview.text)
+        self.assertIn('value="2029-R1-2"', preview.text)
+        self.assertEqual(planner.own_picks(dict(team, picks_owned=[dict(first, season=2028)]), 2027), {})
+
+    def test_preview_choices_follow_the_simulated_team(self):
+        response = self.client.get(planner.PATH)
+        basis = opportunities.Form(response.text).fields['basis']
+        path = planner.PATH + '?basis=' + basis + '&move=trade:a,b:c'
+        preview = self.client.get(path)
+        self.assertIn('Preview ·', preview.text)
+        form = preview.text.split('Try a move</h2>')[1]
+        self.assertNotIn('value="drop:b"', form)
+        self.assertNotIn('value="drop:a"', form)
+        self.assertNotIn('value="c"', form.split('name="get"')[1].split('</select>')[0])
+        self.assertIn('value="drop:c"', form)
+        self.assertIn('value="drop:b"', self.client.get(planner.PATH).text)
+        self.assertNotIn('value="drop:c"', self.client.get(planner.PATH).text)
+
+    def test_incomplete_preview_explains_both_coverage_counts(self):
+        from components.roster_space_planner import points
+
+        before = dict(points=0, count=0, week=10)
+        after = dict(points=None, count=1, missing=['QB & RB'], week=10)
+        html = points(dict(before=before, after=after))
+        self.assertIn('Week 10', html)
+        self.assertIn('0.00', html)
+        self.assertIn('1 player', html)
+        self.assertIn('QB &amp; RB', html)
+        self.assertNotIn('+0.00', html)
+
+    def test_two_sent_players_survive_the_real_form_redirect(self):
+        blank = self.client.get(planner.PATH)
+        basis = opportunities.Form(blank.text).fields['basis']
+        url = planner.PATH + '?basis=' + basis
+        for second, sent in [('b', 'a,b'), ('', 'a')]:
+            with self.subTest(second=second):
+                response = self.client.get(url + '&give=a&give=' + second + '&get=c')
+                self.assertEqual(len(response.history), 1)
+                self.assertEqual(response.request.url.params.get_list('move'), ['trade:' + sent + ':c'])
+                self.assertIn('Load this offer into Calculator', response.text)
+                self.assertIn('value="trade:' + sent + ':c"', response.text)
+        invalid = self.client.get(url + '&give=a&give=b&give=e&get=c')
+        self.assertNotIn('Load this offer into Calculator', invalid.text)
+        self.assertNotIn('Preview ·', invalid.text)
+
+    def test_ordered_moves_survive_reload_and_undo_with_authorized_scope(self):
+        blank = self.client.get(planner.PATH)
+        basis = opportunities.Form(blank.text).fields['basis']
+        path = planner.PATH + '?basis=' + basis + '&move=drop:b&append=drop:e'
+        result = self.client.get(path)
+        self.assertEqual(result.request.url.params.get_list('move'), ['drop:b', 'drop:e'])
+        for query in ('', '&league=foreign&front_office=2&league_id=foreign'):
+            page = self.client.get(str(result.request.url) + query).text
+            choices = page.split('Try a move</h2>')[1]
+            for pid in ('b', 'e'):
+                self.assertIn('name="move" value="drop:' + pid + '"', choices)
+                self.assertNotIn('<option value="drop:' + pid + '"', choices)
+            self.assertIn('move=drop%3Ab">Undo last move', page)
+
     def test_account_and_stale_preview(self):
         original = self.client.get(planner.PATH)
         self.assertEqual(original.status_code, 200, original.text)

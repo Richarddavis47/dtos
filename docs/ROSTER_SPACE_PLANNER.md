@@ -23,3 +23,9 @@ Home can identify a newly over-limit team, restored legality, an opening without
 ## Verification
 
 See the roster space focused tests, browser evidence and exact-source release records. Browser emulation and signed-in production are reported separately. Protected owner data stays read-only.
+
+## Combining previews
+
+The draft year comes from the Draft War Room. Only that class can reserve a rookie spot. Exact later selections can still be traded. A preview includes each planned arrival once in the active count and shows the room before arrivals separately. Picks alone never consume spots. Projected points describe identified players only. No production is assigned to unnamed arrivals.
+
+The next move uses the simulated assignments. A sent player cannot be sent again, a filled reserve cannot accept another player, and a planned pick cannot reserve a second spot. Undo restores the earlier choices. An incomplete projection explains which side needs more evidence and retains a verified point total on the other side.

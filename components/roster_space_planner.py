@@ -5,6 +5,7 @@ from html import escape
 from urllib.parse import quote, urlencode
 
 from services.roster_space_planner import MAX_MOVES, PATH, space_message
+from services.scenario_planner import market_key
 
 
 def e(value):
@@ -45,7 +46,21 @@ def counts(cap):
 def points(result):
     first, next_row = result['before'], result['after']
     if not first or not next_row or any(r.get('points') is None for r in (first, next_row)):
-        return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>'
+        lines = []
+        for heading, row in (('Before', first), ('After', next_row)):
+            if not row:
+                continue
+            if row.get('points') is not None:
+                text = f"{row['points']:.2f} projected points"
+            elif row.get('count'):
+                count = row['count']
+                names = ', '.join(row['missing'])
+                text = (f"Check projections or eligibility for {count} "
+                        + ('player' if count == 1 else 'players') + (f" including {names}" if names else ''))
+            else:
+                text = 'A full eligible lineup could not be confirmed.'
+            lines.append(f'<p>{heading} · Week {row["week"]} · {e(text)}</p>')
+        return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>' + ''.join(lines)
     before, after = result['depth']
     positions = sorted(before.keys() | after.keys())
     changes = [f'{e(pos)} options {before.get(pos, 0)} → {after.get(pos, 0)}' for pos in positions
@@ -89,7 +104,18 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
     if warning:
         body += f'<p class="card" role="alert">{e(warning)} {link(PATH, "Start with the current roster")}</p>'
     needed = (pending or 0) - (cap['room'] or 0)
-    if reserve:
+    if result:
+        proposed = result['capacity']
+        unnamed = result['retained'] + (pending or 0)
+        projected = proposed['room'] - unnamed if proposed['room'] is not None else None
+        listing = ''
+        if projected is None:
+            note = 'Check active assignments in Sleeper before relying on this preview.'
+        elif projected < 0:
+            note = 'The plan still needs room. Check eligible reserve moves or preview a consolidation.'
+        else:
+            note = 'Your planned players fit. Check the lineup and backup options before acting.'
+    elif reserve:
         note = 'Check these eligible moves first. Each uses an available reserve spot, so preview them one at a time.'
         listing = ''.join(f'<li>{e(p["name"])} → {e(role)}</li>' for p, role in reserve)
     elif shop:
@@ -104,10 +130,12 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
     body += f'<ul>{listing}</ul>' if listing else ''
     body += f'<p>{e(window[1])}</p>{link(f"/trades/calculator?front_office={rid}", "Evaluate a consolidation")}</section>'
     if result:
-        proposed = result['capacity']
-        unnamed = result['retained'] + (pending or 0)
-        projected = proposed['room'] - unnamed if proposed['room'] is not None else None
-        later = f'<p>With {unnamed} additional draft arrivals · <strong>{e(space_message(projected))}</strong>.</p>' if unnamed else ''
+        arrivals = 'draft arrival' if unnamed == 1 else 'draft arrivals'
+        later = (f'<p>Includes {unnamed} {arrivals} in the active count. '
+                 f'Before arrivals · {e(space_message(proposed["room"]))}.</p>' if unnamed else '')
+        projected_counts = dict(proposed, active=proposed['active'] + unnamed) if projected is not None else proposed
+        movement = ' · '.join(label + ' ' + e(', '.join(names)) for label, names in
+                              [('Added', result['added']), ('Removed', result['removed'])] if names)
         partners = ''.join(f'<li>{e(team_name)} · {before} → {after["active"]} active · {e(space_message(after["room"]))}'
                            + (f' · {delta:+.2f} projected starter points</li>' if delta is not None
                               else ' · Their projected lineup change needs complete evidence.</li>')
@@ -125,9 +153,9 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
                        f'data-trade-proposal="{terms}">Load this offer into Calculator</button>'
                        '<script defer src="/static/js/trade_workspace.js"></script>')
         body += (
-            '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(proposed['room'])) + '</h2>'
-            + counts(proposed) + later
-            + f'<p>Added {e(", ".join(result["added"]) or "none")} · Removed {e(", ".join(result["removed"]) or "none")}</p>'
+            '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(projected)) + '</h2>'
+            + counts(projected_counts) + later
+            + (f'<p>{movement}</p>' if movement else '')
             + ('<ul>' + partners + '</ul>' if partners else '')
             + prices + points(result) + handoff
             + '<details><summary>Planned moves</summary><ol>' + labels + '</ol></details>'
@@ -136,28 +164,40 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             + '</section>'
         )
     if model['can_move'] and len(moves) < MAX_MOVES:
-        move_options = [('pick:' + key, 'Plan for ' + label) for key, label in picks.items()]
-        for pid, p in model['roster'].items():
-            name = p.get('name') or 'Player name missing'
-            if p['roster_slot'] in ('IR', 'Taxi'):
+        planned = result['planned_picks'] if result else ()
+        spent = result['spent'] if result else ()
+        slots = result['capacity'] if result else cap
+        roles = (result['roles'] if result else
+                 {pid: (p.get('name'), p['roster_slot']) for pid, p in model['roster'].items()})
+        move_options = [('pick:' + key, 'Plan for ' + label) for key, label in picks.items()
+                        if key not in planned and market_key(key) not in spent]
+        own = []
+        for pid, (label, slot) in roles.items():
+            name = label or 'Player name missing'
+            if slot in ('IR', 'Taxi'):
                 move_options.append(('activate:' + pid, 'Activate ' + name))
             for role, op in [('IR', 'ir'), ('Taxi', 'taxi')]:
-                if p['roster_slot'] != role and model['eligibility'][pid][role][0] == 'eligible':
+                used, limit = slots['reserves'][role]
+                if (slot != role and None not in (used, limit) and used < limit
+                        and model['eligibility'].get(pid, {}).get(role, ('unknown',))[0] == 'eligible'):
                     move_options.append((op + ':' + pid, 'Move ' + name + ' to ' + role))
-            if not p.get('space_protected'):
+            if not model['roster'].get(pid, {}).get('space_protected'):
                 move_options.append(('drop:' + pid, 'Preview without ' + name))
-        if add_target:
+                own.append((pid, name))
+        if add_target and add_target[0] not in roles:
             move_options.insert(0, ('add:' + add_target[0], 'Add ' + add_target[1]))
         hidden = f'<input type="hidden" name="basis" value="{model["basis"]}">' + ''.join(
             f'<input type="hidden" name="move" value="{e(":".join(m))}">' for m in moves)
-        own = [(pid, p.get('name') or 'Player name missing') for pid, p in model['roster'].items()
-               if not p.get('space_protected')]
-        own.extend((trade_picks or {}).items())
+        own.extend((key, label) for key, label in (trade_picks or {}).items() if market_key(key) not in spent)
+        if result:
+            peers = [(key, label) for key, label in peers if key not in roles and market_key(key) not in result['received']]
         mode_setting = ('<label>Prices <select name="mode">'
                         '<option value="neutral">Neutral Market</option>'
                         f'<option value="custom" {"selected" if mode == "custom" else ""}>Custom DTOS</option>'
                         '</select></label>') if custom_ready else ''
         body += '<section class="card"><h2>Try a move</h2><p>Preview only. You can undo each move or reset the plan.</p>'
+        body += (f'<p>Plan rookie spots for the <strong>{e(model["class_year"])} draft</strong> only. '
+                 'Later picks can be traded in a preview without taking up roster space.</p>')
         if move_options:
             body += (f'<form action="{PATH}" class="space-form">{hidden}<label>Move or selection '
                      f'<select name="append" required>{options(move_options)}</select></label>{mode_setting}'

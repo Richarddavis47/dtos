@@ -55,7 +55,8 @@ def own_picks(team, year):
     found = {}
     duplicate = set()
     for row in (team.get('picks_owned') or ())[:1024]:
-        if (str(row.get('season')) != str(year)
+        if (str(row.get('year', row.get('season'))) != str(year)
+                or str(row.get('season', year)) != str(year)
                 or str(row.get('current_owner_id')) != str(team['roster_id'])):
             continue
         rnd, original = row.get('round'), row.get('original_roster_id')
@@ -85,7 +86,7 @@ def current(data, team, protected, binding):
                        data.get('roster_observed_ms'), data.get('players_fetched_at'),
                        roster, future, pending, can_move, eligibility, sorted(protected),
                        planning_window(league, data.get('week'))])
-    return dict(slots=slots, roster=roster, future=future, pending=pending, eligibility=eligibility,
+    return dict(slots=slots, roster=roster, class_year=draft['class_year'], future=future, pending=pending, eligibility=eligibility,
                 pending_row=draft['picks'][-1] if pending else None, basis=basis, can_move=can_move)
 
 
@@ -191,7 +192,10 @@ def preview(data, rid, model, protected, moves, reader, custom=None):
         next_points = (later_lineup or {}).get('points')
         changed_teams.append((name, previous['active'], updated,
                               next_points - prior_points if None not in (prior_points, next_points) else None))
+    # Render subsequent choices from the same simulated assignments as the totals.
+    roles = {key[7:]: (a['name'], a['role']) for key, a in assets.items() if key.startswith('player:')}
     return dict(capacity=capacity, retained=len(picks), steps=steps, before=before, after=after,
+                roles=roles, planned_picks=sorted(picks), spent=sorted(spent), received=sorted(joined),
                 removed=[original[k]['name'] for k in sorted(gone)],
                 added=[assets[k]['name'] for k in sorted(joined)],
                 depth=(depth(sim, original, before), depth(sim, assets, after)),
