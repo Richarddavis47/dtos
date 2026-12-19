@@ -105,12 +105,13 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
         body += f'<p class="card" role="alert">{e(warning)} {link(PATH, "Start with the current roster")}</p>'
     needed = (pending or 0) - (cap['room'] or 0)
     if result:
-        room = result['capacity']['room']
-        remaining = room - result['retained'] - (pending or 0) if room is not None else None
+        proposed = result['capacity']
+        unnamed = result['retained'] + (pending or 0)
+        projected = proposed['room'] - unnamed if proposed['room'] is not None else None
         listing = ''
-        if remaining is None:
+        if projected is None:
             note = 'Check active assignments in Sleeper before relying on this preview.'
-        elif remaining < 0:
+        elif projected < 0:
             note = 'The plan still needs room. Check eligible reserve moves or preview a consolidation.'
         else:
             note = 'Your planned players fit. Check the lineup and backup options before acting.'
@@ -129,13 +130,12 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
     body += f'<ul>{listing}</ul>' if listing else ''
     body += f'<p>{e(window[1])}</p>{link(f"/trades/calculator?front_office={rid}", "Evaluate a consolidation")}</section>'
     if result:
-        proposed = result['capacity']
-        unnamed = result['retained'] + (pending or 0)
-        projected = proposed['room'] - unnamed if proposed['room'] is not None else None
         arrivals = 'draft arrival' if unnamed == 1 else 'draft arrivals'
-        later = (f'<p>Includes {unnamed} {arrivals} at one active spot each. '
+        later = (f'<p>Includes {unnamed} {arrivals} in the active count. '
                  f'Before arrivals · {e(space_message(proposed["room"]))}.</p>' if unnamed else '')
         projected_counts = dict(proposed, active=proposed['active'] + unnamed) if projected is not None else proposed
+        movement = ' · '.join(label + ' ' + e(', '.join(names)) for label, names in
+                              [('Added', result['added']), ('Removed', result['removed'])] if names)
         partners = ''.join(f'<li>{e(team_name)} · {before} → {after["active"]} active · {e(space_message(after["room"]))}'
                            + (f' · {delta:+.2f} projected starter points</li>' if delta is not None
                               else ' · Their projected lineup change needs complete evidence.</li>')
@@ -155,7 +155,7 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
         body += (
             '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(projected)) + '</h2>'
             + counts(projected_counts) + later
-            + f'<p>Added {e(", ".join(result["added"]) or "none")} · Removed {e(", ".join(result["removed"]) or "none")}</p>'
+            + (f'<p>{movement}</p>' if movement else '')
             + ('<ul>' + partners + '</ul>' if partners else '')
             + prices + points(result) + handoff
             + '<details><summary>Planned moves</summary><ol>' + labels + '</ol></details>'

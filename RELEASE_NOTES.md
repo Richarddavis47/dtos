@@ -1,7 +1,7 @@
 ## v1.22.136 / build 2351 — Clearer Roster Previews
 
 - See which draft class can use rookie spots. Later picks stay available in trade previews.
-- Keep the next move and active count in sync with planned arrivals, departures and reserve assignments.
+- Keep both players in two-for-one trades. Keep the next move and active count in sync with planned arrivals, departures and reserve assignments.
 - See the known projection and what needs checking when only one lineup can be scored.
 
 ## v1.22.135 / build 2350 — Roster Space Planner

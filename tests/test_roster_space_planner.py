@@ -183,6 +183,35 @@ class PrivateRosterSpaceTests(unittest.TestCase):
         self.assertIn('QB &amp; RB', html)
         self.assertNotIn('+0.00', html)
 
+    def test_two_sent_players_survive_the_real_form_redirect(self):
+        blank = self.client.get(planner.PATH)
+        basis = opportunities.Form(blank.text).fields['basis']
+        url = planner.PATH + '?basis=' + basis
+        for second, sent in [('b', 'a,b'), ('', 'a')]:
+            with self.subTest(second=second):
+                response = self.client.get(url + '&give=a&give=' + second + '&get=c')
+                self.assertEqual(len(response.history), 1)
+                self.assertEqual(response.request.url.params.get_list('move'), ['trade:' + sent + ':c'])
+                self.assertIn('Load this offer into Calculator', response.text)
+                self.assertIn('value="trade:' + sent + ':c"', response.text)
+        invalid = self.client.get(url + '&give=a&give=b&give=e&get=c')
+        self.assertNotIn('Load this offer into Calculator', invalid.text)
+        self.assertNotIn('Preview ·', invalid.text)
+
+    def test_ordered_moves_survive_reload_and_undo_with_authorized_scope(self):
+        blank = self.client.get(planner.PATH)
+        basis = opportunities.Form(blank.text).fields['basis']
+        path = planner.PATH + '?basis=' + basis + '&move=drop:b&append=drop:e'
+        result = self.client.get(path)
+        self.assertEqual(result.request.url.params.get_list('move'), ['drop:b', 'drop:e'])
+        for query in ('', '&league=foreign&front_office=2&league_id=foreign'):
+            page = self.client.get(str(result.request.url) + query).text
+            choices = page.split('Try a move</h2>')[1]
+            for pid in ('b', 'e'):
+                self.assertIn('name="move" value="drop:' + pid + '"', choices)
+                self.assertNotIn('<option value="drop:' + pid + '"', choices)
+            self.assertIn('move=drop%3Ab">Undo last move', page)
+
     def test_account_and_stale_preview(self):
         original = self.client.get(planner.PATH)
         self.assertEqual(original.status_code, 200, original.text)
