@@ -68,6 +68,29 @@ def _value(
     return str(layer.get("reason") or "Insufficient DTOS evidence")
 
 
+def _market_guidance(recommendation: dict[str, Any], historical_availability: str) -> str:
+    reason = recommendation["primary_reason"]
+    if reason == "Canonical Brain evidence is available for review; DTOS does not execute transactions.":
+        reason = "Review these details before deciding. DTOS never makes trades or roster moves for you."
+    confidence = recommendation.get("confidence")
+    explanation = (
+        f"DTOS rates its confidence in this advice {escape(str(confidence))}/100. "
+        "This reflects factors such as data coverage, agreement between sources when available and league context. "
+        "It doesn’t predict whether a trade will succeed."
+        if confidence is not None
+        else "DTOS has no confidence rating for this advice."
+    )
+    # This flag can come from a Sleeper ID alone. It does not count events.
+    history_note = (
+        "Linked for history lookup. Records may be incomplete."
+        if historical_availability == "available"
+        else "A history link couldn’t be verified for this asset."
+    )
+    gaps = ", ".join(recommendation["missing_evidence"])
+    limit = f"<p>Other gaps affecting this advice: {escape(gaps)}</p>" if gaps else ""
+    return f"<p><b>DTOS view:</b> {escape(reason)}</p><p>{explanation}</p><p>{history_note}</p>{limit}"
+
+
 def _trend_boundary_notice(trend: dict[str, Any]) -> str:
     reasons = trend.get("comparison_reasons") or ()
     if not reasons:
@@ -779,7 +802,7 @@ def create_market_router(
                     dossier_url += "?" + urlencode({"from_market": origin, "market_league": selected_league, **({"front_office": front_office} if front_office is not None else {})})
                 asset_label = 'Open player' if str(asset['asset_id']).startswith('player:') else 'Open pick'
                 market_value = available(values.get("market_value"), reason="No supported price is available for this asset.")
-                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}{ease}<p><b>DTOS view:</b> {escape(recommendation["primary_reason"])}</p><p>Decision confidence: {escape(available(recommendation.get("confidence"), reason="Not established"))}</p><p>Historical availability: {escape(asset["historical_availability"])}</p><p>Missing evidence: {escape(", ".join(recommendation["missing_evidence"]) or "None reported")}</p></details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
+                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}{ease}{_market_guidance(recommendation, asset["historical_availability"])}</details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
 
             def options(values: Any, selected_value: str) -> str:
                 return "".join(
