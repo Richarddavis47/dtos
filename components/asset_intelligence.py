@@ -58,7 +58,7 @@ def _evidence_rows(evidence, previous):
 
 def _evidence(evaluation: AssetEvaluation, *, previous=None) -> str:
     rows = "".join(
-        f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))} <small>Source: {escape(item.source)}</small></li>"
+        f"<li><b>{escape('Scoring history' if item.factor == 'Canonical production' else item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))} <small>Source: {escape('League scoring records' if item.factor == 'Canonical production' else item.source)}</small></li>"
         for item in _evidence_rows(evaluation.evidence, previous)
     )
     limits = "".join(f"<li>{escape(item)}</li>" for item in evaluation.limitations)
@@ -126,7 +126,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
         text = (f'{rank} among {market_position["priced"]} priced players at this position on league rosters'
                 if rank else market_position['reason'])
         market_rank = '<p class="ai-market-position"><b>League rostered Neutral Market rank</b> · ' + escape(text) + '</p>'
-    risk_evidence = "".join(f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in _evidence_rows(report.risk.evidence, previous))
+    risk_evidence = "".join(f"<li><b>{escape('Scoring history' if item.factor == 'Canonical production' else item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in _evidence_rows(report.risk.evidence, previous))
     supported_opportunity = [(label, value) for label, value in report.opportunity.items() if value.score is not None]
     opportunity = "".join(f"<li><b>{escape(label)}:</b> {_number(value.score)} — {escape(outlook_text(value.summary))}</li>" for label, value in supported_opportunity)
     forecast_limits = tuple(dict.fromkeys(outlook_text(value.summary) for value in report.opportunity.values() if value.score is None))

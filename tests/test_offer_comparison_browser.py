@@ -140,6 +140,12 @@ class OfferComparisonBrowserTests(unittest.TestCase):
             self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
                              ['2028-R1-3', 'a'])
             self.assertIn('Their case:', panel.inner_text())
+            jump = panel.get_by_role('group', name='Jump to an offer')
+            jump.get_by_role('button', name='Offer 2').press('Enter')
+            second_card = panel.locator('[data-comparison-slot="2"]')
+            self.assertTrue(second_card.evaluate('el => el.contains(document.activeElement)'))
+            second_card.get_by_role('button', name='Back to comparison').press('Enter')
+            self.assertTrue(panel.locator('h3').first.evaluate('el => el === document.activeElement'))
             disclosure = panel.locator('.tw-comparison-offer > details').first
             disclosure.locator('summary').first.press('Enter')
             self.assertTrue(disclosure.evaluate('e=>e.open'))

@@ -187,7 +187,7 @@
     const box = node('section', null, 'tw-draft-capital'); box.setAttribute('aria-label', 'Your draft capital after this trade');
     box.append(node('h5', keep ? 'Your draft capital · keep the roster' : 'Your draft capital after this trade'));
     const r = readCapital(record, scope);
-    if (!r) { box.append(node('p', 'Recorded compatible pick inventory was not retained. Remaining totals are unknown; today’s inventory is not substituted.')); return box; }
+    if (!r) { box.append(node('p', 'The saved offer lacks a matching list of picks. Remaining totals are unknown.')); return box; }
     box.append(node('small', retained ? 'Recorded ownership · NOT REVALIDATED. No current inventory is substituted.' : 'Ownership recorded with this assessment. Only retained seasons and configured rounds are covered.'));
     const pickRow = k => {
       const row = node('li', `${k[0]} round ${k[1]} · Original franchise: ${r.names?.[String(k[2])] || 'Name not recorded'}${k[2] === r.roster ? ' · Your own pick' : ' · Acquired franchise pick'}`);
@@ -279,7 +279,7 @@
     function price(side, label) {
       return label + ': ' + (side?.availability === 'full' && number(side.sent) && number(side.received)
         ? market(side.sent) + ' sent / ' + market(side.received) + ' received'
-        : 'Incomplete or unavailable; no complete package value inferred.');
+        : 'Incomplete. A price or package total couldn’t be verified.');
     }
     function partnerCase(entry) {
       const row = recordedPeriod(entry.context?.evaluation?.decision_context?.partner_lineup_comparisons?.current_week);
@@ -349,7 +349,7 @@
       if (prices.childElementCount > 1) out.append(prices);
       out.append(node('h5', 'Depth and roster consequences'));
       for (const side of ['active', 'partner']) {
-        out.append(node('p', (side === 'active' ? 'Your team: ' : 'Their team: ') + customerText(depth[side] || 'Reserve-depth evidence unavailable.')));
+        out.append(node('p', (side === 'active' ? 'Your team: ' : 'Their team: ') + customerText(depth[side] || 'Backup coverage couldn’t be confirmed.')));
         const spots = capacity[side];
         out.append(node('p', (side === 'active' ? 'Your' : 'Their') + ' additional configured roster spots to resolve: ' +
           (number(spots) ? spots + '. No cut is assumed.' : 'Unknown; roster feasibility is not inferred.')));
@@ -358,14 +358,21 @@
       const cautions = participationCautions(entry);
       if (cautions.length) out.append(node('p', 'Availability to review: ' + cautions.join(' '), 'tw-comparison-risk-summary tw-drawback'));
       const provisional = s.lineup?.state === 'provisional' || recordedPeriod(decision.lineup_comparisons?.current_week)?.state === 'provisional' || /\bprovisional\b/i.test(String(decision.qualification || ''));
-      if (s.limitation || provisional) out.append(node('p', (provisional ? 'Provisional assessment. ' : '') + 'Some availability or coverage remains unverified. Review the original assessment for the affected evidence.', 'tw-comparison-qualification tw-drawback'));
+      if (s.limitation || provisional) out.append(node('p', (provisional ? 'Early estimate. ' : '') + 'Some availability or coverage remains unverified. Review the original assessment for the affected evidence.', 'tw-comparison-qualification tw-drawback'));
       const disclosure = node('details'); disclosure.append(node('summary', 'Original assessment · both teams and evidence limits'));
       disclosure.append(node('small', 'Captured ' + (entry.context?.identity?.captured_at || 'time unavailable') + '. Values and conclusions belong to this offer’s original assessment.'));
       disclosure.append(node('p', 'Recorded cost: ' + s.cost), node('p', 'Their original case: ' + s.partnerReason));
       if (s.conditions !== entry.context?.evaluation?.decision_context?.decision_conditions)
         disclosure.append(node('p', 'Conditions: ' + s.conditions, 'tw-drawback'));
       if (s.limitation) disclosure.append(node('p', 'Evidence limit: ' + s.limitation, 'tw-drawback'));
-      details(entry, disclosure); out.append(disclosure);
+      details(entry, disclosure);
+      disclosure.append(button('Close assessment details', () => {
+        disclosure.open = false;
+        const summary = disclosure.querySelector('summary');
+        summary.focus({preventScroll: true});
+        summary.scrollIntoView({block: 'start'});
+      }));
+      out.append(disclosure);
       out.append(capital);
       if (!condensed) out.append(button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
       return out;
@@ -604,6 +611,11 @@
       detailsPanel.append(grid); panel.append(detailsPanel);
     }
 
+    function jumpTo(target) {
+      target.tabIndex = -1;
+      target.focus({preventScroll: true});
+      target.scrollIntoView({block: 'start'});
+    }
     function render() {
       panel.replaceChildren();
       if (revisionRows) { renderRevision(); return; }
@@ -612,19 +624,31 @@
       if (targetComparison(rows)) { renderTargets(rows, heading); return; }
       panel.append(heading, button('Return to my offer or draft', close), node('p', result.reason, result.supported ? '' : 'tw-drawback'));
       panel.dataset.comparisonState = result.state;
-      panel.append(node('p', 'No search, reevaluation or refresh runs here. Each original decision and counterparty case remains attached to its own offer.'));
-      panel.append(node('small', 'Analytical optimal lineups are separate from your submitted Sleeper lineup, which this view never changes.'));
+      panel.append(node('p', 'Each offer shows the original evaluation for both teams. Comparing offers won’t update them.'));
+      panel.append(node('small', 'Projected lineups leave your submitted Sleeper lineup unchanged.'));
       if (rows.length === 2 && (rows[0].summary.mode !== rows[1].summary.mode || rows[0].summary.method !== rows[1].summary.method))
         panel.append(node('p', 'Valuation modes or methods differ. Personal and Neutral values are separate; this view does not choose a preferred deal.'));
       appendPickChange(rows, result);
       const grid = node('div', null, 'tw-comparison-grid'), keep = node('section', null, 'tw-comparison-keep');
       keep.append(node('h4', 'Keep the roster · no trade'), node('p', 'No players or picks exchanged. Existing depth and roster spots are unchanged by a trade.'));
-      keep.append(node('p', result.supported ? 'Season ' + result.season + ' · week ' + result.week + ': ' + points(result.baseline) + ' recorded optimal-lineup points; 0.00 trade-related change.' : 'A shared supported lineup total is unavailable. No zero projection is inferred.'));
+      keep.append(node('p', result.supported ? 'Season ' + result.season + ' · week ' + result.week + ': ' + points(result.baseline) + ' recorded optimal-lineup points; 0.00 trade-related change.' : 'There’s no complete starting projection shared by these offers.'));
       const capitals = rows.map(row => readCapital(row.context?.draft_capital_record, environment().scope));
       if (capitals.length && capitals.every(c => c?.complete && c.generation === capitals[0].generation))
         { const capital = node('details'); capital.append(node('summary', 'Draft capital · keep the roster'), capitalView(rows[0].context.draft_capital_record, node, environment().scope, true, true)); keep.append(capital); }
-      else keep.append(node('p', 'A shared recorded draft-capital baseline is unavailable; each offer’s supported inventory stays separate.'));
+      else keep.append(node('p', 'The original pick lists don’t match or are incomplete. Check picks in each offer.'));
       grid.append(keep); rows.forEach((row, i) => grid.append(offer(row, i, result))); panel.append(grid);
+      if (rows.length) {
+        const shortcuts = node('div', null, 'tw-offer-links');
+        shortcuts.setAttribute('role', 'group');
+        shortcuts.setAttribute('aria-label', 'Jump to an offer');
+        [...grid.querySelectorAll('.tw-comparison-offer')].forEach((card, i) => {
+          const title = card.querySelector('h4');
+          if (!title) return;
+          shortcuts.append(button('Offer ' + (i + 1), () => jumpTo(title)));
+          card.append(button('Back to comparison', () => jumpTo(heading)));
+        });
+        heading.after(shortcuts);
+      }
       if (!rows.length) panel.append(node('p', 'Add a completed assessment from this Trade workspace. Your draft has not changed.'));
     }
     function open(source = document.activeElement) {
