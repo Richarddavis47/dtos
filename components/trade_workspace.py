@@ -108,7 +108,6 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 <section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-recommendation-partner="{int(scoped_partner or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
 {heading}
 {intent_nav}
-<p><a href="/front-offices/roster-space">Plan roster space</a></p>
 <p id="trade-context" class="muted">Loading current league assets…</p>
 {"" if is_discovery else intent_controls}
 {position_controls}
@@ -136,5 +135,5 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 <section id="trade-assist" class="tw-protection-controls" hidden><label for="trade-instruction">How should DTOS adjust it?</label><input id="trade-instruction" maxlength="300" placeholder="Make it cheaper, or name an asset to protect"><label for="trade-constraint-asset">Exact asset to keep or replace</label><select id="trade-constraint-asset"><option value="">Choose a specific owned asset</option></select>{protect_control}<button id="trade-release-lock" type="button">Remove selected adjustment lock</button><p>Keep and replace controls apply to this exact identity. Alternatives are previews; your proposal changes only when you adopt one.</p><details><summary>More adjustment options</summary><div class="ti-actions">{adjustments}</div></details><button id="trade-apply-adjust" type="button">Preview revised offers</button><button id="trade-alternatives" type="button">Preview alternatives</button></section>
 <button id="trade-build-own" type="button" {'hidden' if workflow == 'create' else ''}>Build My Own</button>
 {market_detail}{balance_controls if not market_editor else ""}
-<details id="trade-source-context"><summary>League and source details</summary><p id="trade-source-context-identity"></p></details>
+<details id="trade-source-context"><summary>League and source details</summary><p id="trade-source-context-identity"></p><p><a href="/front-offices/roster-space">Plan roster space</a></p></details>
 <p class="muted">Ownership is revalidated before evaluation. Market Balance is neutral market evidence, not the recommendation. DTOS evaluates proposals; it does not send trades to Sleeper.</p></section><p id="trade-operation-announcement" class="tw-announcement" role="status" aria-live="polite" aria-atomic="true"></p><script src="/static/js/strategy_session.js" defer></script><script src="/static/js/trade_comparison.js" defer></script><script src="/static/js/trade_workspace.js" defer></script>'''
