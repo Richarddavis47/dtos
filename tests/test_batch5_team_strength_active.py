@@ -16,14 +16,16 @@ class ActiveStrengthTests(unittest.TestCase):
     def test_real_consumer_chain_rejects_stale_profile(self):
         data = fixture_data()
         data['week'] = 2
-        data['league'].update(season='2026', sport='nfl', settings={
+        data['league'].update(season='2026', sport='nfl', scoring_settings={
+            'pass_yd': .04, 'rush_yd': .1, 'rec_yd': .1}, settings={
             'leg': 2, 'last_scored_leg': 1, 'start_week': 1, 'playoff_week_start': 4,
             'playoff_teams': 4, 'playoff_round_type': 0, 'playoff_type': 0})
         league_id = data['league']['league_id']
         players = [p for team in data['teams'] for p in team['players']]
         data['players'] = {p['id']: p for p in players}
         payloads = {w: [{'player_id': p['id'], 'season': 2026, 'week': w,
-                        'player': {'position': p['position']}, 'stats': {'pass_yd': 100}}
+                        'player': {'position': p['position']}, 'stats': {
+                            {'QB': 'pass_yd', 'RB': 'rush_yd'}.get(p['position'], 'rec_yd'): 100}}
                        for p in players] for w in range(2, 6)}
         with tempfile.TemporaryDirectory() as directory, patch('services.global_evidence.retained_global_evidence', return_value=None):
             service = ProjectionService(Path(directory) / 'projection.sqlite3')
@@ -79,6 +81,9 @@ class ActiveStrengthTests(unittest.TestCase):
                 self.assertIn('DTOS has not changed your Sleeper lineup', explained)
                 self.assertIn('Source evidence support:', explained)
                 current = assessment.multi_horizon_strength['weekly'][2]
+                self.assertEqual(len(current['optimal']['entries']), 7)
+                # One 4-point QB and six 10-point skill players including Superflex.
+                self.assertEqual(current['optimal']['projected_points'], 64)
                 for entry in current['optimal']['entries']:
                     self.assertIn(f'{entry["projected_points"]} projected points', explained)
                     self.assertIn(f'/players/{entry["asset_id"]}', explained)
