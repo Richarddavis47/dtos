@@ -154,6 +154,11 @@ class TradeRepairContractTests(unittest.TestCase):
         self.assertTrue(any('bounded search' in path for path in result['next_paths']))
         self.assertTrue(any('protected/excluded' in path for path in result['next_paths']))
         self.assertIn("No legitimate", result["quiet_state"])
+        self.assertIn("protected or excluded", result["quiet_state"])
+        self.assertNotIn("projections", result["quiet_state"])
+        self.assertEqual(result["search_guidance"]["status"], "no_packages")
+        self.assertEqual(result["search_guidance"]["evaluated"], 0)
+        self.assertIsNone(result["search_guidance"]["hold"])
         self.assertEqual(result["provider_requests"] if "provider_requests" in result else 0, 0)
 
 

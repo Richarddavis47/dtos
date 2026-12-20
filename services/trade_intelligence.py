@@ -1915,10 +1915,13 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
     limit = 5 if workflow in {"shop", "recommended"} else 3
     next_paths = []
     closest_path = None
+    locked_out = (workflow == 'trade_for' and not full_evaluations and bool(workspace['pools'][active_id])
+                  and all(a.asset_id in protected or a.asset_id in excluded for a in workspace['pools'][active_id]))
     if not generated and workflow == "trade_for" and target:
         target_asset = next(asset for asset in workspace["pools"][ownership[target]] if asset.asset_id == target)
         next_paths = [
-            "No candidate in this bounded search cleared the shared bilateral evaluator.",
+            ("No legitimate offer can be built in this bounded search. All your assets are protected or excluded."
+             if locked_out else "No candidate in this bounded search cleared the shared bilateral evaluator."),
             "Review protected/excluded assets or inspect a specific construction in Build a Trade.",
         ]
         closest_path = {
@@ -1934,7 +1937,11 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
     # Optional returns are still populated Trade For / Shop results. Keep
     # their own assessment and reserve empty-state guidance for empty lists.
     summary = None
-    if not shown:
+    if locked_out:
+        # Restoring projections cannot produce an offer from an empty outgoing pool.
+        summary = search_guidance(funnel, shown)
+        summary['action'] = 'Review your search protections only if you want to offer an asset.'
+    elif not shown:
         snapshot = projection_reader.snapshot()
         projection_available = bool(snapshot and str(snapshot.get('league_id')) == str(workspace['manager_context'].league_id))
         summary = search_guidance(funnel, shown, projection_available=projection_available)
@@ -1944,7 +1951,8 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
         "result_state": "HARD INVALID" if target in excluded or (workflow == "shop" and target in protected) else result_state(funnel, generated[:limit]), "near_misses": funnel.near(),
         "count": min(len(generated), limit), "results": generated[:limit],
         "exploratory_results": funnel.explore({a.asset_id: a for pool in workspace["pools"].values() for a in pool}) if workflow == "trade_for" else [],
-        "quiet_state": summary_text(summary) if summary else None,
+        "quiet_state": (next_paths[0] + ' ' + summary['action'] if locked_out
+                        else summary_text(summary) if summary else None),
         **({'shop_preference': shop_preference, 'markets': shop_markets, 'counterparty_discovery': shop_discovery} if workflow == 'shop' else {}),
         "next_paths": next_paths,
         "closest_path": closest_path,
