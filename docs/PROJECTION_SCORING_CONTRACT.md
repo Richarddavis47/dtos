@@ -65,7 +65,8 @@ defines the scoring groups, units and arithmetic. A rule in the client cannot
 establish that every weekly forecast includes the corresponding field.
 
 A usable observation has a finite statistic, the correct scoring role and a
-nonzero normalized league coefficient. Keep negative totals, cancellation and
+nonzero normalized league coefficient. An explicitly all-zero profile with a
+matching observation also proves zero. Keep negative totals, cancellation and
 explicit zeroes. An unrelated field or a displayed standard-format total
 cannot qualify a record. A missing statistic contributes no assertion of zero.
 The subtotal can only reflect reported events. For example, long-touchdown

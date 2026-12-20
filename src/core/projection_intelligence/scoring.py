@@ -129,12 +129,16 @@ def score_projection(stats: dict[str, Any], scoring: dict[str, Any], position: s
                 continue
             weight = _weight(scoring, key)
             if not weight:
-                continue
+                # A matching observation in an explicitly all-zero scoring
+                # profile proves a zero. One disabled category in a league
+                # with other scoring rules cannot qualify an empty subtotal.
+                if observed or any(_weight(scoring, rule) for rule in scoring):
+                    continue
             if isinstance(raw, bool) or not isfinite(float(raw)):
                 raise ValueError('Invalid projected statistic')
             observed = True
             total += Decimal(str(raw)) * weight
-            conditional |= key in _FIRST or key in _POSITION_FIRST
+            conditional |= bool(weight) and (key in _FIRST or key in _POSITION_FIRST)
         # These are linear position rules. An explicit bonus, even zero, wins.
         # Never derive an event probability or a yardage bucket from a mean.
         for key, (role, base) in _BONUS.items():

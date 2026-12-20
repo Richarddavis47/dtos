@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 from datetime import datetime, timezone
+import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 from tests import test_dynamic_needs as fixtures
@@ -155,6 +157,17 @@ class DiagnosticAdmissionTests(unittest.TestCase):
             season=2026,
             current_week=1,
         )
+        # With no league coefficients, 30 yards cannot establish a point
+        # total. Build 2352 published a false zero for this same input.
+        self.assertIsNone(self.snapshot["players"]["a"]["canonical_projection"])
+        self.assertEqual(self.snapshot["players"]["a"]["missing_projection_reason"], "UNSUPPORTED_SCORING")
+        self.assertIsNone(diagnostics.team_diagnostics(self.data, 1, self.snapshot)["optimal_points"])
+        # Separately retain the historical diagnostic guard for a recorded
+        # numeric zero arriving despite missing league scoring.
+        self.snapshot = json.loads(
+            (Path(__file__).parent / "fixtures/missing_scoring_build2352.json").read_text()
+        )
+        self.assertEqual(self.snapshot["scoring_settings"], {})
         self.assertEqual(self.snapshot["players"]["a"]["canonical_projection"], 0)
         row = diagnostics.team_diagnostics(self.data, 1, self.snapshot)
         self.assertIsNone(row["optimal_points"])
