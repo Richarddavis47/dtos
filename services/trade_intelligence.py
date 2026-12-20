@@ -1832,6 +1832,16 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
                 construction_preference=evidence_context.construction_preference(partner_id),
                 **({'return_preference': shop_preference} if workflow == 'shop' else {}),
             )
+            if phase == 2 and workflow == 'trade_for':
+                from services.trade_exchange_candidates import targeted_probes
+                intent = workspace.get('requested_strategy') or teams[active_id].get('strategy')
+                extra = targeted_probes(data, workspace, projection_reader, intent, target_asset,
+                                        partner_id, outgoing, incoming, diagnostics)
+                if extra:
+                    proposals = (*proposals, *extra)
+                    diagnostics['tier_down_probes'] = len(extra)
+                    diagnostics['cheap_package_pairs_inspected'] += len(extra)
+                    diagnostics['constructed_candidates'] = len(proposals)
             generation_seconds += perf_counter() - generation_started
             stage_counts.append({'partner_id': partner_id, 'initial_league_asset_universe': sum(len(p) for p in workspace['pools'].values()),
                                  'after_ownership': {'sent': len(workspace['pools'][active_id]), 'received': len(workspace['pools'][partner_id])},
