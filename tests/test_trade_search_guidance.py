@@ -113,23 +113,31 @@ class SearchGuidanceTests(unittest.TestCase):
 
         primary = option(2029, 1, 337)
         primary['variants'] = [option(2027, 2, 325)]
-        result = dict(workflow='recommended', count=1, results=[primary])
-        with fixture.page(320, api=lambda r, p: r.fulfill(json=result), workspace=workspace) as (page, requests):
-            fixture.ready(page, '/trades/recommended')
-            page.locator('#trade-find').click()
-            offered = page.locator('#trade-result')
-            label = offered.locator('.tw-pick-options')
-            label.wait_for()
-            self.assertIn('2027 Round 2', label.inner_text())
-            offered.get_by_text('1 related package option', exact=True).press('Enter')
-            detail = offered.locator('.tw-pick-choice')
-            self.assertIn('2029 Round 1 (Original Team)', detail.inner_text())
-            self.assertIn('337 → 325', detail.inner_text())
-            offered.locator('.tw-related-offers').get_by_text('Review trade', exact=True).click()
-            offered.get_by_text('Back to offers', exact=True).click()
-            detail.wait_for()
-            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
-            self.assertEqual([r[0] for r in requests], ['generate'])
+        # A Shop response can include the very same exact return as both
+        # a ranked row and a nested variant. Keep its rank and show it once.
+        repeated = deepcopy(primary['variants'][0])
+        repeated['proposal']['assets_received'].reverse()
+        shop = dict(workflow='shop', count=2, results=[primary, repeated],
+                      markets=[dict(counterparty_roster_id=2, returns=[primary, repeated])])
+        recommended = dict(workflow='recommended', count=1, results=[primary])
+        for route, result in [('/trades/recommended', recommended), ('/trades/shop?asset_id=player:a', shop)]:
+            with fixture.page(320, api=lambda r, p: r.fulfill(json=result), workspace=workspace) as (page, requests):
+                fixture.ready(page, route)
+                page.locator('#trade-find').click()
+                offered = page.locator('#trade-result')
+                label = offered.locator('.tw-pick-options')
+                label.wait_for()
+                self.assertIn('2027 Round 2', label.inner_text())
+                self.assertEqual(offered.locator('.tw-related-offers').locator('..').locator('summary').first.inner_text(), '1 related package option')
+                offered.get_by_text('1 related package option', exact=True).press('Enter')
+                detail = offered.locator('.tw-pick-choice')
+                self.assertIn('2029 Round 1 (Original Team)', detail.inner_text())
+                self.assertIn('337 → 325', detail.inner_text())
+                offered.locator('.tw-related-offers').get_by_text('Review trade', exact=True).click()
+                offered.get_by_text('Back to offers', exact=True).click()
+                detail.wait_for()
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
+                self.assertEqual([r[0] for r in requests], ['generate'])
 
     def test_visible_hold_and_no_new_request_when_checking_counts(self):
         fixture = browser.ScoutWorkspaceStateBrowserTests()

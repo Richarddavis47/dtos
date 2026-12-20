@@ -2774,12 +2774,20 @@
     if (!expandedTradeIdeas.has(originalOrder)) expandedTradeIdeas.set(originalOrder, new Set());
     const expanded = expandedTradeIdeas.get(originalOrder);
     const groups = new Map();
+    // A buyer's ranked returns may also be nested variants. Keep the
+    // original rank, and preserve distinct years, rounds and original clubs.
+    const exact = ({proposal: p}) => JSON.stringify([p.active_roster_id, p.partner_roster_id,
+      [...p.assets_sent].sort(), [...p.assets_received].sort()]);
+    const listed = new Set(rows.map(exact));
     rows.forEach((row, index) => {
       const key = window.DTOSOfferComparison.tradeIdeaKey(row, id => asset(id)?.kind);
       const entries = groups.get(key) || [];
       const rank = originalOrder.indexOf(row) + 1 || index + 1;
       entries.push({row, rank, variant: 0});
       for (const [variant, related] of (row.variants || []).entries()) {
+        const id = exact(related);
+        if (listed.has(id)) continue;
+        listed.add(id);
         entries.push({row: related, rank, variant: variant + 1});
       }
       groups.set(key, entries);
