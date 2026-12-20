@@ -1,0 +1,3 @@
+# Complete original failed attempts · 679bb00eb92721809b1ddb09a359f9c30e6965f9
+
+The initial publisher package exceeded its aggregate size gate. This separate evidence archive preserves every original, including superseded screenshots and the original failed hosted ZIP. Verify the four downloaded parts with `sha256sum -c SHA256SUMS`. Run `cat 2352-prior-*.part > prior-attempts.zip`. The joined SHA-256 is `91fc10d522e5c1bd64b96136b9f58ce6136d1ae7570389378cdb93cc70c5c445`. Verify the member hashes in prior-manifest.json. The release package keeps the failure logs and a pointer to this complete archive.
