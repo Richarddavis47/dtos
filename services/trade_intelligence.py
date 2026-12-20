@@ -1734,6 +1734,7 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
     workflow = str(payload.get("workflow") or "recommended")
     if workflow == 'recommended':
         return _generate_recommended(data, payload)
+    from services.trade_search_guidance import search_guidance, summary_text
     targeted_search = workflow in {'trade_for', 'shop'}
     if workflow not in {"trade_for", "shop", "recommended"}:
         raise ValueError("Generated workflow must be trade_for, shop, or recommended.")
@@ -1929,12 +1930,17 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
         }
     if targeted_search and _trade_search_boundary(data) != boundary:
         raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during trade search. Refresh and run the search again.')
+    shown = [row for market in shop_markets for row in market['returns']] if workflow == 'shop' else generated[:limit]
+    snapshot = projection_reader.snapshot()
+    projection_available = bool(snapshot and str(snapshot.get('league_id')) == str(workspace['manager_context'].league_id))
+    summary = search_guidance(funnel, shown, projection_available=projection_available)
     return _with_lineup_details(data, {
         "workflow": workflow, "target_asset_id": target or None,
+        'search_guidance': summary,
         "result_state": "HARD INVALID" if target in excluded or (workflow == "shop" and target in protected) else result_state(funnel, generated[:limit]), "near_misses": funnel.near(),
         "count": min(len(generated), limit), "results": generated[:limit],
         "exploratory_results": funnel.explore({a.asset_id: a for pool in workspace["pools"].values() for a in pool}) if workflow == "trade_for" else [],
-        "quiet_state": None if generated else (("The shopped asset is protected or excluded by this search's constraints." if target in protected | excluded else "No credible market in this bounded Shop search.") if workflow == 'shop' else "No legitimate bilateral construction clears the current constraints."),
+        "quiet_state": summary_text(summary) if summary else None,
         **({'shop_preference': shop_preference, 'markets': shop_markets, 'counterparty_discovery': shop_discovery} if workflow == 'shop' else {}),
         "next_paths": next_paths,
         "closest_path": closest_path,
@@ -2073,7 +2079,8 @@ def _generate_recommended(data, payload):
         funnel.near_misses = [row for row in funnel.near_misses if position_matches(row, assets, position)]
     # Optional rows remain inspectable, but do not suppress the explanation
     # for a completed search with no qualified bilateral recommendations.
-    guidance = None if any(r['evaluation'].get('generated_trade_eligible') is True for r in results) else zero_result_guidance(
+    guidance = None if any(r['evaluation'].get('generated_trade_eligible') is True
+                           for row in results for r in (row, *row.get('variants', []))) else zero_result_guidance(
         funnel, discoveries, workspace, projection_available=projection_available,
         optional_count=sum(r.get('search_result_type') == 'OPTIONAL / LOWER-RANKED TRADE' for r in evaluated))
     return _with_lineup_details(data, {'workflow': 'recommended', 'count': len(results), 'results': results,
@@ -2082,6 +2089,7 @@ def _generate_recommended(data, payload):
             'near_misses': funnel.near(),
             'quiet_state': guidance['message'] if guidance else None,
             'zero_result_guidance': guidance,
+            'search_guidance': guidance['summary'] if guidance else None,
             'recommendation_filter': selected_filter, 'recommendation_position': position,
             'recommendation_partner': partner, 'discovery': discovery,
             'has_more': bool(results and projection_available and (discovery.get('omitted_theses') or len(evaluated) > len(results) or phase < 2)),
