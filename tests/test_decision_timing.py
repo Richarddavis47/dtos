@@ -76,6 +76,10 @@ class DecisionTimingTests(unittest.TestCase):
             return prepared_first_action(data, 1, None, None, items)
         self.assertIn('Week 8', choose('need', 'offer')['reason'])
         self.assertEqual(choose('capital', 'need')['title'], 'capital')
+        league['settings']['trade_deadline'] = 10
+        self.assertEqual(choose('capital', 'offer')['title'], 'offer')
+        self.assertEqual(choose('need', 'offer')['title'], 'need')
+        league['settings']['trade_deadline'] = 8
         league['settings']['last_scored_leg'] = 8
         self.assertIsNone(choose('offer'))
         league['status'] = 'complete'

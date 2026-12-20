@@ -101,7 +101,12 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
         return dict(title=title, reason=reason,
                     action='Review bye plan', href=team_url + f'#bye-week-{week}')
 
-    for families in ({'need', 'offer', 'capital'}, {'goal'}):
+    # A pick review can lead a rebuild when there is no prepared offer.
+    # Keep an evaluated opportunity ahead of a general inventory review.
+    priorities = {'need', 'offer'}
+    if not any(item['family'] == 'offer' for item in items):
+        priorities.add('capital')
+    for families in (priorities, {'goal'}):
         chosen = next((item for item in items if item['family'] in families), None)
         if chosen:
             if chosen['family'] == 'goal':

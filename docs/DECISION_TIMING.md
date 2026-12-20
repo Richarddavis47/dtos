@@ -17,7 +17,8 @@ the first expiring usable plan wins. A confirmed gain wins a tie. Expiration
 of the evidence itself calls for a new check, never a claim about kickoff.
 A verified bye plan, then the manager's ordered needs, eligible offers and
 draft capital remain available when no timely lineup action qualifies.
-An admitted offer can lead these roster options during a verified deadline
+An evaluated offer takes precedence over a general pick inventory and
+can lead these roster options during a verified deadline
 week. There is no inferred trade hour or waiver processing promise.
 
 During preparation, find a legal chain from the uncertain starter's vacancy
