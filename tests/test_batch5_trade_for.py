@@ -30,6 +30,7 @@ class TradeForTests(unittest.TestCase):
             self.assertTrue(all(r['evaluation']['recommendation'] == 'FAIR / OPTIONAL' for r in result['results']))
             self.assertTrue(all(r['workflow_eligibility']['eligible'] for r in result['results']))
             self.assertIsNone(result['quiet_state'])
+            self.assertIsNone(result['search_guidance'])
 
     def test_wrong_league_runtime_rejected_before_construction(self):
         from types import SimpleNamespace

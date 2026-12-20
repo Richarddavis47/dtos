@@ -1931,9 +1931,13 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
     if targeted_search and _trade_search_boundary(data) != boundary:
         raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during trade search. Refresh and run the search again.')
     shown = [row for market in shop_markets for row in market['returns']] if workflow == 'shop' else generated[:limit]
-    snapshot = projection_reader.snapshot()
-    projection_available = bool(snapshot and str(snapshot.get('league_id')) == str(workspace['manager_context'].league_id))
-    summary = search_guidance(funnel, shown, projection_available=projection_available)
+    # Optional returns are still populated Trade For / Shop results. Keep
+    # their own assessment and reserve empty-state guidance for empty lists.
+    summary = None
+    if not shown:
+        snapshot = projection_reader.snapshot()
+        projection_available = bool(snapshot and str(snapshot.get('league_id')) == str(workspace['manager_context'].league_id))
+        summary = search_guidance(funnel, shown, projection_available=projection_available)
     return _with_lineup_details(data, {
         "workflow": workflow, "target_asset_id": target or None,
         'search_guidance': summary,
