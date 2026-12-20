@@ -135,8 +135,15 @@ class SearchGuidanceTests(unittest.TestCase):
         fixture = browser.ScoutWorkspaceStateBrowserTests()
         f = SearchFunnel(5)
         add(f, assessment())
+        crowded = assessment()
+        crowded['legality']['execution_status'] = 'REQUIRES ROSTER RESOLUTION'
+        crowded['dimensions']['strategic_fit']['active']['roster_capacity'] = {'additional_spots_to_resolve': 1}
+        add(f, crowded)
+        missing = assessment()
+        missing.update(recommendation=None, market_evidence={'availability': 'partial'})
+        add(f, missing)
         guide = search_guidance(f, [])
-        result = dict(workflow='shop', results=[], markets=[], count=0,
+        result = dict(search_evidence=f.result(0), workflow='shop', results=[], markets=[], count=0,
                       search_guidance=guide, quiet_state=summary_text(guide))
         with fixture.page(390, api=lambda r, p: r.fulfill(json=result)) as (page, requests):
             fixture.ready(page, '/trades/shop?asset_id=player:a')
@@ -144,6 +151,9 @@ class SearchGuidanceTests(unittest.TestCase):
             summary = page.locator('.tw-search-guidance')
             summary.wait_for()
             self.assertIn('Holding is better', summary.inner_text())
+            self.assertGreaterEqual(summary.locator('strong').bounding_box()['y'],
+                                    summary.locator('a').evaluate('e => e.getBoundingClientRect().bottom'))
+            self.assertIn('1 assessment needed', page.locator('#trade-result').inner_text())
             summary.locator('summary').press('Enter')
             self.assertIn('counts once', summary.inner_text())
             self.assertEqual(len(requests), 1)

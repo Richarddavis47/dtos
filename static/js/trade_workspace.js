@@ -2616,7 +2616,9 @@
       if (sides.active) {
         const planner = node('a', 'Plan roster space', 'ds-action');
         planner.href = '/front-offices/roster-space';
-        panel.append(planner);
+        const link = node('p');
+        link.append(planner);
+        panel.append(link);
       }
     }
     if (info.hold) {
@@ -2745,10 +2747,11 @@
     }
     const gaps = body.search_evidence?.evidence_limitations;
     if (gaps?.assessments) {
-      const detail = node('details'); detail.append(node('summary', `Why ${gaps.assessments} assessments needed more evidence`));
+      const assessments = n => n + (n === 1 ? ' assessment' : ' assessments');
+      const detail = node('details'); detail.append(node('summary', `Why ${assessments(gaps.assessments)} needed more evidence`));
       const labels = {exchanged_asset_market_price: 'Compatible Market prices for exchanged assets', projection_context: 'Matching league, week, scoring and publication', current_week_lineup: 'Current-week legal lineup evidence', future_week_lineup: 'Future-week legal lineup evidence', projection_horizon: 'Supported weekly horizon', future_capital_qualification: 'Exact future-capital evidence', future_capital_tradeoff: 'Future-capital strategy trade-off'};
-      for (const [cause, count] of Object.entries(gaps.blocking_requirement_counts || {})) detail.append(node('p', `${labels[cause] || 'Other recorded evidence requirement'}: ${count} assessments.`));
-      if (gaps.unknown_cause_count) detail.append(node('p', `Specific cause not established: ${gaps.unknown_cause_count} assessments.`));
+      for (const [cause, count] of Object.entries(gaps.blocking_requirement_counts || {})) detail.append(node('p', `${labels[cause] || 'Other recorded evidence requirement'}: ${assessments(count)}.`));
+      if (gaps.unknown_cause_count) detail.append(node('p', `Specific cause not established: ${assessments(gaps.unknown_cause_count)}.`));
       detail.append(node('small', 'Categories overlap. These are recorded evaluation gaps, not proof that Sleeper lacks the data. Availability, reserve and manager-history qualifications are recorded separately; changing a pick cannot supply missing projections.'));
       out.append(detail);
     }
