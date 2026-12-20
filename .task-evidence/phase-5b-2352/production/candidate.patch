@@ -1,0 +1,474 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d993075b..eb6fc7ca 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.137 / build 2352 — Roster Choices and Offer Review
++
++- Check the full player or pick name before previewing a move on a narrow phone.
++- Jump between offers and return from long explanations without changing your draft.
++- See why a Market price, draft estimate or scoring comparison may be missing.
++
+ ## v1.22.136 / build 2351 — Clearer Roster Previews
+ 
+ - See which draft class can use rookie spots. Later picks stay available in trade previews.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index b484afa4..c0cf0573 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.137 / build 2352 — Roster Choices and Offer Review
++
++- Check the full player or pick name before previewing a move on a narrow phone.
++- Jump between offers and return from long explanations without changing your draft.
++- See why a Market price, draft estimate or scoring comparison may be missing.
++
+ ## v1.22.136 / build 2351 — Clearer Roster Previews
+ 
+ - See which draft class can use rookie spots. Later picks stay available in trade previews.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index 4f33d458..7d62383b 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.137 / build 2352 — Roster Choices and Offer Review
++
++- Check the full player or pick name before previewing a move on a narrow phone.
++- Jump between offers and return from long explanations without changing your draft.
++- See why a Market price, draft estimate or scoring comparison may be missing.
++
+ ## v1.22.136 / build 2351 — Clearer Roster Previews
+ 
+ - See which draft class can use rookie spots. Later picks stay available in trade previews.
+diff --git a/app_metadata.py b/app_metadata.py
+index b30f3959..49024c9f 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.136"
+-PRODUCT_VERSION = "1.22.136"
+-BUILD_NUMBER = 2351
+-RELEASE_CODENAME = "Clearer Roster Previews"
++VERSION = "1.22.137"
++PRODUCT_VERSION = "1.22.137"
++BUILD_NUMBER = 2352
++RELEASE_CODENAME = "Roster Choices and Offer Review"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/asset_intelligence.py b/components/asset_intelligence.py
+index ae89e1ec..6406d058 100644
+--- a/components/asset_intelligence.py
++++ b/components/asset_intelligence.py
+@@ -58,7 +58,7 @@ def _evidence_rows(evidence, previous):
+ 
+ def _evidence(evaluation: AssetEvaluation, *, previous=None) -> str:
+     rows = "".join(
+-        f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))} <small>Source: {escape(item.source)}</small></li>"
++        f"<li><b>{escape('Scoring history' if item.factor == 'Canonical production' else item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))} <small>Source: {escape('League scoring records' if item.factor == 'Canonical production' else item.source)}</small></li>"
+         for item in _evidence_rows(evaluation.evidence, previous)
+     )
+     limits = "".join(f"<li>{escape(item)}</li>" for item in evaluation.limitations)
+@@ -126,7 +126,7 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
+         text = (f'{rank} among {market_position["priced"]} priced players at this position on league rosters'
+                 if rank else market_position['reason'])
+         market_rank = '<p class="ai-market-position"><b>League rostered Neutral Market rank</b> · ' + escape(text) + '</p>'
+-    risk_evidence = "".join(f"<li><b>{escape(item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in _evidence_rows(report.risk.evidence, previous))
++    risk_evidence = "".join(f"<li><b>{escape('Scoring history' if item.factor == 'Canonical production' else item.factor)}:</b> {escape(item.observed_value)} — {escape(evidence_text(item.explanation))}</li>" for item in _evidence_rows(report.risk.evidence, previous))
+     supported_opportunity = [(label, value) for label, value in report.opportunity.items() if value.score is not None]
+     opportunity = "".join(f"<li><b>{escape(label)}:</b> {_number(value.score)} — {escape(outlook_text(value.summary))}</li>" for label, value in supported_opportunity)
+     forecast_limits = tuple(dict.fromkeys(outlook_text(value.summary) for value in report.opportunity.values() if value.score is None))
+diff --git a/components/player_opportunities.py b/components/player_opportunities.py
+index 8771c8cd..90a91c7d 100644
+--- a/components/player_opportunities.py
++++ b/components/player_opportunities.py
+@@ -105,7 +105,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
+         if brief
+         else f'<a href="/players/{target}">{name}</a> · {position}'
+     )
+-    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><h2>{heading}</h2><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "Price missing"}</strong></div>'
++    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><h2>{heading}</h2><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "No matching Market price"}</strong></div>'
+     if brief:
+         body += f"<p>{e(ctx['name'])} · {e(ctx['goal'] or 'No saved goal')}</p>"
+     if not brief:
+diff --git a/components/roster_space_planner.py b/components/roster_space_planner.py
+index b5e34a87..e1a8e98a 100644
+--- a/components/roster_space_planner.py
++++ b/components/roster_space_planner.py
+@@ -224,6 +224,33 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready,
+             '.roster-space-counts{display:flex;flex-wrap:wrap;gap:1rem}.roster-space dd{margin:0}'
+             '.space-actions{display:flex;flex-wrap:wrap;gap:8px}'
+             '.roster-space .card{margin-block:12px}.space-form{display:grid;gap:10px;margin-block:12px}'
+-            '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px}'
++            '.space-form output:not([hidden]){display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:.95rem}'
++            '.roster-space :is(select,summary,.btn){scroll-margin-block:72px 104px}'
++            '.roster-space :focus-visible{outline:2px solid currentColor;outline-offset:3px}'
++            '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px;white-space:normal}'
+             '.roster-space .btn,.roster-space summary{min-height:44px;align-content:center;white-space:normal}'
+-            '</style><div class="roster-space">' + heading + body + '</div>')
++            '</style><div class="roster-space">' + heading + body + '</div>' + _SELECTIONS)
++
++
++_SELECTIONS = """<script>
++/* Native pickers truncate selected text on phones. Keep the full choice
++   beside the control, including after the browser restores form state. */
++(() => {
++  const refresh = [];
++  document.querySelectorAll('.space-form select:not([name="mode"])').forEach((select, index) => {
++    const output = document.createElement('output');
++    output.id = 'space-choice-' + index;
++    select.setAttribute('aria-describedby', output.id);
++    select.closest('label').after(output);
++    const show = () => {
++      const choice = select.value ? select.selectedOptions[0].textContent : '';
++      if (output.textContent !== choice) output.textContent = choice;
++      output.hidden = !choice;
++    };
++    select.addEventListener('change', show);
++    refresh.push(show);
++    show();
++  });
++  window.addEventListener('pageshow', () => requestAnimationFrame(() => refresh.forEach(show => show())));
++})();
++</script>"""
+diff --git a/routes/market.py b/routes/market.py
+index 0f183d35..2c583cce 100644
+--- a/routes/market.py
++++ b/routes/market.py
+@@ -68,6 +68,29 @@ def _value(
+     return str(layer.get("reason") or "Insufficient DTOS evidence")
+ 
+ 
++def _market_guidance(recommendation: dict[str, Any], historical_availability: str) -> str:
++    reason = recommendation["primary_reason"]
++    if reason == "Canonical Brain evidence is available for review; DTOS does not execute transactions.":
++        reason = "Review these details before deciding. DTOS never makes trades or roster moves for you."
++    confidence = recommendation.get("confidence")
++    explanation = (
++        f"DTOS rates its confidence in this advice {escape(str(confidence))}/100. "
++        "This reflects factors such as data coverage, agreement between sources when available and league context. "
++        "It doesn’t predict whether a trade will succeed."
++        if confidence is not None
++        else "DTOS has no confidence rating for this advice."
++    )
++    # This flag can come from a Sleeper ID alone. It does not count events.
++    history_note = (
++        "Linked for history lookup. Records may be incomplete."
++        if historical_availability == "available"
++        else "A history link couldn’t be verified for this asset."
++    )
++    gaps = ", ".join(recommendation["missing_evidence"])
++    limit = f"<p>Other gaps affecting this advice: {escape(gaps)}</p>" if gaps else ""
++    return f"<p><b>DTOS view:</b> {escape(reason)}</p><p>{explanation}</p><p>{history_note}</p>{limit}"
++
++
+ def _trend_boundary_notice(trend: dict[str, Any]) -> str:
+     reasons = trend.get("comparison_reasons") or ()
+     if not reasons:
+@@ -779,7 +802,7 @@ def create_market_router(
+                     dossier_url += "?" + urlencode({"from_market": origin, "market_league": selected_league, **({"front_office": front_office} if front_office is not None else {})})
+                 asset_label = 'Open player' if str(asset['asset_id']).startswith('player:') else 'Open pick'
+                 market_value = available(values.get("market_value"), reason="No supported price is available for this asset.")
+-                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}{ease}<p><b>DTOS view:</b> {escape(recommendation["primary_reason"])}</p><p>Decision confidence: {escape(available(recommendation.get("confidence"), reason="Not established"))}</p><p>Historical availability: {escape(asset["historical_availability"])}</p><p>Missing evidence: {escape(", ".join(recommendation["missing_evidence"]) or "None reported")}</p></details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
++                expanded = f'''<section class="card" id="selected-asset" tabindex="-1"><p class="eyebrow">Asset details</p><h2>{escape(asset["display_name"])}</h2><p>{escape(str(asset.get("position") or asset["asset_type"]))} · {escape(str(asset.get("nfl_team") or "No NFL team"))}</p>{ownership_html}<p><b>Market value:</b> {escape(market_value)}</p>{forward_html}{production_html}<p><a class="ds-action" href="{escape(dossier_url)}">{asset_label}</a> · <a class="ds-action" href="{trade_href}">Open Trade Center</a></p><details><summary>Valuation and source evidence</summary>{value_html}{market_fact_html(asset.get("market_fact"))}{ease}{_market_guidance(recommendation, asset["historical_availability"])}</details><details class="technical-details"><summary>Saved evidence coverage</summary><p>Historical evidence records: {len(history.get("events") or history.get("ownership_intervals") or [])}</p><p>Market prices and recorded outcomes use separate sources. See the date on each supported price.</p></details></section><details><summary>Observed trends and comparison details</summary>{trend_html}</details>'''
+ 
+             def options(values: Any, selected_value: str) -> str:
+                 return "".join(
+diff --git a/src/ui/player_dossier_text.py b/src/ui/player_dossier_text.py
+index 7bc4d34c..c1a34907 100644
+--- a/src/ui/player_dossier_text.py
++++ b/src/ui/player_dossier_text.py
+@@ -48,6 +48,8 @@ def weaknesses_text(report) -> tuple[str, ...]:
+ 
+ def evidence_text(text: str) -> str:
+     return {
++        "Canonical production has not been prepared for this context.":
++            "Scoring results for this league and period aren’t ready. No scoring trend can be inferred here.",
+         "Age is at or above the position-specific v1 risk threshold.":
+             "Age warrants caution for this position; it does not predict retirement or future points.",
+         "Age is below the position-specific v1 risk threshold.":
+diff --git a/static/css/trade_workspace.css b/static/css/trade_workspace.css
+index b4df4de9..1f7c87cd 100644
+--- a/static/css/trade_workspace.css
++++ b/static/css/trade_workspace.css
+@@ -221,3 +221,9 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
+   .tw-revision-table tbody th,.tw-revision-table td:last-child{grid-column:1/-1}
+   .tw-revision-column{display:block;color:var(--muted);font-size:.85em;margin-bottom:.15rem}
+ }
++
++/* Keep comparison navigation and expanded evidence clear of both bars. */
++.tw-offer-links {display:flex; flex-wrap:wrap; gap:8px}
++.tw-comparison :is(button,summary,h3,h4) {scroll-margin-block:76px 104px}
++.tw-comparison :is(button,summary) {min-height:44px; white-space:normal; overflow-wrap:anywhere}
++.tw-comparison :focus-visible {outline:2px solid currentColor; outline-offset:2px}
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index 4c626ff5..b9666be2 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -187,7 +187,7 @@
+     const box = node('section', null, 'tw-draft-capital'); box.setAttribute('aria-label', 'Your draft capital after this trade');
+     box.append(node('h5', keep ? 'Your draft capital · keep the roster' : 'Your draft capital after this trade'));
+     const r = readCapital(record, scope);
+-    if (!r) { box.append(node('p', 'Recorded compatible pick inventory was not retained. Remaining totals are unknown; today’s inventory is not substituted.')); return box; }
++    if (!r) { box.append(node('p', 'The saved offer lacks a matching list of picks. Remaining totals are unknown.')); return box; }
+     box.append(node('small', retained ? 'Recorded ownership · NOT REVALIDATED. No current inventory is substituted.' : 'Ownership recorded with this assessment. Only retained seasons and configured rounds are covered.'));
+     const pickRow = k => {
+       const row = node('li', `${k[0]} round ${k[1]} · Original franchise: ${r.names?.[String(k[2])] || 'Name not recorded'}${k[2] === r.roster ? ' · Your own pick' : ' · Acquired franchise pick'}`);
+@@ -279,7 +279,7 @@
+     function price(side, label) {
+       return label + ': ' + (side?.availability === 'full' && number(side.sent) && number(side.received)
+         ? market(side.sent) + ' sent / ' + market(side.received) + ' received'
+-        : 'Incomplete or unavailable; no complete package value inferred.');
++        : 'Incomplete. A price or package total couldn’t be verified.');
+     }
+     function partnerCase(entry) {
+       const row = recordedPeriod(entry.context?.evaluation?.decision_context?.partner_lineup_comparisons?.current_week);
+@@ -349,7 +349,7 @@
+       if (prices.childElementCount > 1) out.append(prices);
+       out.append(node('h5', 'Depth and roster consequences'));
+       for (const side of ['active', 'partner']) {
+-        out.append(node('p', (side === 'active' ? 'Your team: ' : 'Their team: ') + customerText(depth[side] || 'Reserve-depth evidence unavailable.')));
++        out.append(node('p', (side === 'active' ? 'Your team: ' : 'Their team: ') + customerText(depth[side] || 'Backup coverage couldn’t be confirmed.')));
+         const spots = capacity[side];
+         out.append(node('p', (side === 'active' ? 'Your' : 'Their') + ' additional configured roster spots to resolve: ' +
+           (number(spots) ? spots + '. No cut is assumed.' : 'Unknown; roster feasibility is not inferred.')));
+@@ -358,14 +358,21 @@
+       const cautions = participationCautions(entry);
+       if (cautions.length) out.append(node('p', 'Availability to review: ' + cautions.join(' '), 'tw-comparison-risk-summary tw-drawback'));
+       const provisional = s.lineup?.state === 'provisional' || recordedPeriod(decision.lineup_comparisons?.current_week)?.state === 'provisional' || /\bprovisional\b/i.test(String(decision.qualification || ''));
+-      if (s.limitation || provisional) out.append(node('p', (provisional ? 'Provisional assessment. ' : '') + 'Some availability or coverage remains unverified. Review the original assessment for the affected evidence.', 'tw-comparison-qualification tw-drawback'));
++      if (s.limitation || provisional) out.append(node('p', (provisional ? 'Provisional assessment. ' : '') + 'Player availability or projection coverage is still unverified. Check the original assessment before deciding.', 'tw-comparison-qualification tw-drawback'));
+       const disclosure = node('details'); disclosure.append(node('summary', 'Original assessment · both teams and evidence limits'));
+       disclosure.append(node('small', 'Captured ' + (entry.context?.identity?.captured_at || 'time unavailable') + '. Values and conclusions belong to this offer’s original assessment.'));
+       disclosure.append(node('p', 'Recorded cost: ' + s.cost), node('p', 'Their original case: ' + s.partnerReason));
+       if (s.conditions !== entry.context?.evaluation?.decision_context?.decision_conditions)
+         disclosure.append(node('p', 'Conditions: ' + s.conditions, 'tw-drawback'));
+       if (s.limitation) disclosure.append(node('p', 'Evidence limit: ' + s.limitation, 'tw-drawback'));
+-      details(entry, disclosure); out.append(disclosure);
++      details(entry, disclosure);
++      disclosure.append(button('Close assessment details', () => {
++        disclosure.open = false;
++        const summary = disclosure.querySelector('summary');
++        summary.focus({preventScroll: true});
++        summary.scrollIntoView({block: 'start'});
++      }));
++      out.append(disclosure);
+       out.append(capital);
+       if (!condensed) out.append(button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
+       return out;
+@@ -604,6 +611,11 @@
+       detailsPanel.append(grid); panel.append(detailsPanel);
+     }
+ 
++    function jumpTo(target) {
++      target.tabIndex = -1;
++      target.focus({preventScroll: true});
++      target.scrollIntoView({block: 'start'});
++    }
+     function render() {
+       panel.replaceChildren();
+       if (revisionRows) { renderRevision(); return; }
+@@ -612,19 +624,31 @@
+       if (targetComparison(rows)) { renderTargets(rows, heading); return; }
+       panel.append(heading, button('Return to my offer or draft', close), node('p', result.reason, result.supported ? '' : 'tw-drawback'));
+       panel.dataset.comparisonState = result.state;
+-      panel.append(node('p', 'No search, reevaluation or refresh runs here. Each original decision and counterparty case remains attached to its own offer.'));
+-      panel.append(node('small', 'Analytical optimal lineups are separate from your submitted Sleeper lineup, which this view never changes.'));
++      panel.append(node('p', 'Each offer shows the original evaluation for both teams. Comparing offers won’t update them.'));
++      panel.append(node('small', 'Projected lineups leave your submitted Sleeper lineup unchanged.'));
+       if (rows.length === 2 && (rows[0].summary.mode !== rows[1].summary.mode || rows[0].summary.method !== rows[1].summary.method))
+         panel.append(node('p', 'Valuation modes or methods differ. Personal and Neutral values are separate; this view does not choose a preferred deal.'));
+       appendPickChange(rows, result);
+       const grid = node('div', null, 'tw-comparison-grid'), keep = node('section', null, 'tw-comparison-keep');
+       keep.append(node('h4', 'Keep the roster · no trade'), node('p', 'No players or picks exchanged. Existing depth and roster spots are unchanged by a trade.'));
+-      keep.append(node('p', result.supported ? 'Season ' + result.season + ' · week ' + result.week + ': ' + points(result.baseline) + ' recorded optimal-lineup points; 0.00 trade-related change.' : 'A shared supported lineup total is unavailable. No zero projection is inferred.'));
++      keep.append(node('p', result.supported ? 'Season ' + result.season + ' · week ' + result.week + ': ' + points(result.baseline) + ' recorded optimal-lineup points; 0.00 trade-related change.' : 'There’s no complete starting projection shared by these offers.'));
+       const capitals = rows.map(row => readCapital(row.context?.draft_capital_record, environment().scope));
+       if (capitals.length && capitals.every(c => c?.complete && c.generation === capitals[0].generation))
+         { const capital = node('details'); capital.append(node('summary', 'Draft capital · keep the roster'), capitalView(rows[0].context.draft_capital_record, node, environment().scope, true, true)); keep.append(capital); }
+-      else keep.append(node('p', 'A shared recorded draft-capital baseline is unavailable; each offer’s supported inventory stays separate.'));
++      else keep.append(node('p', 'The original pick lists don’t match or are incomplete. Check picks in each offer.'));
+       grid.append(keep); rows.forEach((row, i) => grid.append(offer(row, i, result))); panel.append(grid);
++      if (rows.length) {
++        const shortcuts = node('div', null, 'tw-offer-links');
++        shortcuts.setAttribute('role', 'group');
++        shortcuts.setAttribute('aria-label', 'Jump to an offer');
++        [...grid.querySelectorAll('.tw-comparison-offer')].forEach((card, i) => {
++          const title = card.querySelector('h4');
++          if (!title) return;
++          shortcuts.append(button('Offer ' + (i + 1), () => jumpTo(title)));
++          card.append(button('Back to comparison', () => jumpTo(heading)));
++        });
++        heading.after(shortcuts);
++      }
+       if (!rows.length) panel.append(node('p', 'Add a completed assessment from this Trade workspace. Your draft has not changed.'));
+     }
+     function open(source = document.activeElement) {
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index 990b6d2f..c5fa2493 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -471,8 +471,15 @@
+       box.append(image);
+     }
+     const position = node('span', a.position, 'ds-position'); position.dataset.position = a.position;
+-    box.append(node('b', label(a)), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + label(a)].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
+-    if (a.kind === 'pick' && a.pick_tier_label) box.append(node('small', [a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
++    const origin = a.kind === 'pick' ? team(a.original_roster_id)?.team_name : null;
++    const title = a.kind === 'pick' ? label(a).replace(/ \(Unknown\)$/, '') : label(a);
++    box.append(node('b', title), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + (origin || (a.original_roster_id ? 'Franchise #' + a.original_roster_id + ' · name not recorded' : 'franchise not recorded'))].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
++    if (a.kind === 'pick') {
++      const estimate = /^(early|mid|late)$/i.test(a.projected_range) ? a.projected_range.toLowerCase() + ' estimate' : null;
++      const tier = a.exact_slot ? 'Confirmed slot ' + a.exact_slot : a.pick_tier_label || estimate;
++      box.append(node('small', [!tier || /^unknown$/i.test(tier) ? 'No verified draft slot or early, middle or late estimate.' : tier,
++        a.pick_price_label].filter(Boolean).join(' · ')));
++    }
+     const protection = lockDetail(a.asset_id);
+     if (protection) {
+       // Asset buttons keep the interactive disclosure beside, not inside, the action.
+@@ -960,10 +967,10 @@
+     return header;
+   }
+   function playerPrice(id, a) {
+-    const neutral = a?.trade_value == null ? 'Market price missing' : 'Market ' + displayMarket(a.trade_value);
++    const neutral = a?.trade_value == null ? 'Market price missing · excluded from priced totals' : 'Market ' + displayMarket(a.trade_value);
+     if (valuationMode !== 'custom') return neutral;
+     const personal = workspace.personalization?.values?.[id];
+-    return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'Custom price missing') + ' · ' + neutral;
++    return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'No matching Custom price') + ' · ' + neutral;
+   }
+   function paintCalculator() {
+     // Exact decimal arithmetic over the prepared canonical numbers, never
+@@ -2200,7 +2207,11 @@
+   }
+   function walkAwayCard(row, cutoff) {
+     const card = node('article', null, 'tw-offer');
+-    card.append(node('h4', 'Add ' + packageText([row.asset.asset_id], [row.asset], false)));
++    const addition = packageText([row.asset.asset_id], [row.asset], false);
++    card.append(node('h4', 'Add ' + addition));
++    if (row.asset.kind === 'pick' && addition.includes('(Unknown)')) {
++      card.append(node('small', '“Unknown” means the pick label lacked a team name. Check the original franchise separately.'));
++    }
+     const verdict = row.asset.asset_id === cutoff ? 'Past your walk-away point'
+       : row.credible ? 'Still fits both teams' : row.partner_limit ? 'It’s unclear how this helps the other team' : window.DTOSOfferComparison.verdictLabel(row.verdict);
+     card.append(node('p', verdict, 'tw-offer-verdict'), node('p', 'Added Neutral Market cost: ' + displayMarket(row.market_cost)));
+diff --git a/tests/test_launch_readiness.py b/tests/test_launch_readiness.py
+new file mode 100644
+index 00000000..61b72d51
+--- /dev/null
++++ b/tests/test_launch_readiness.py
+@@ -0,0 +1,63 @@
++"""Customer checks for long selections and narrow screens using a disposable league."""
++
++import unittest
++
++from tests import test_roster_space_planner as space
++
++
++class LaunchReadinessTests(unittest.TestCase):
++    def test_complete_choices_before_submit_and_both_departures_after_back(self):
++        from playwright.sync_api import sync_playwright
++        from tools.validation.browser_runtime import launch_chromium
++
++        case = space.PrivateRosterSpaceTests()
++        self.addCleanup(case.doCleanups)
++        case.setUp()
++        data = case.data
++        data['league']['roster_positions'] = data['league']['roster_positions'][:22]
++        data['league'].update(season=2026, status='in_season')
++        team = data['teams'][0]
++        team['players'].pop()
++        team['players'][0]['name'] = 'First Outgoing Quarterback'
++        first = dict(year=2027, round=1, original_roster_id=2,
++                     original_team='Visitors with a long franchise name', current_owner_id=1)
++        team['picks_owned'] = data['pick_ledger'] = [first, dict(first, year=2029)]
++        browser = launch_chromium(self.enterContext(sync_playwright()), headless=True)
++        self.addCleanup(browser.close)
++        page, requests, _, _, errors = case.helper.page(browser, case.fixture, 320, 432)
++        page.goto(case.helper.origin + space.planner.PATH)
++        self.assertIn('Active players 22 of 22', page.locator('.roster-space').inner_text())
++        page.get_by_text('Model a trade for space').click()
++        form = page.locator('form.space-form').last
++        send = form.locator('select[name=give]')
++        send.first.select_option('2029-R1-2')
++        self.assertIn('2029', form.locator('output').first.inner_text(timeout=2000))
++        send.first.select_option('a')
++        send.last.select_option('b')
++        form.locator('select[name=get]').select_option('c')
++        for selection in form.locator('select[name=give],select[name=get]').all():
++            # Native WebKit can widen the page for a closed, single-line select.
++            self.assertEqual(selection.evaluate('el => getComputedStyle(el).whiteSpace'), 'normal')
++            summary = form.locator('#' + selection.get_attribute('aria-describedby'))
++            self.assertTrue(summary.is_visible())
++            self.assertEqual(summary.inner_text(), selection.locator(':checked').inner_text())
++            self.assertTrue(summary.evaluate('el => el.scrollWidth <= el.clientWidth'))
++        submit = form.locator('button')
++        submit.press('Enter')
++        preview = page.locator('#roster-preview')
++        for expected in ('21 of 22', 'First Outgoing Quarterback', 'Long Fixture Quarterback Surname'):
++            self.assertIn(expected, preview.inner_text())
++        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
++        page.reload()
++        page.go_back()
++        page.go_forward()
++        self.assertIn('21 of 22', preview.inner_text())
++        self.assertFalse(errors)
++        self.assertFalse([r for r in requests if r[0] == 'POST'])
++
++    def test_missing_scoring_context_has_customer_explanation(self):
++        from src.ui.player_dossier_text import evidence_text
++
++        explanation = evidence_text('Canonical production has not been prepared for this context.')
++        self.assertNotIn('Canonical', explanation)
++        self.assertIn('scoring', explanation)
+diff --git a/tests/test_offer_comparison_browser.py b/tests/test_offer_comparison_browser.py
+index c3efaadf..d17e7ece 100644
+--- a/tests/test_offer_comparison_browser.py
++++ b/tests/test_offer_comparison_browser.py
+@@ -140,6 +140,12 @@ class OfferComparisonBrowserTests(unittest.TestCase):
+             self.assertEqual(panel.locator('[data-comparison-slot="2"] ol').first.locator('li').evaluate_all('rows => rows.map(row => row.dataset.assetId)'),
+                              ['2028-R1-3', 'a'])
+             self.assertIn('Their case:', panel.inner_text())
++            jump = panel.get_by_role('group', name='Jump to an offer')
++            jump.get_by_role('button', name='Offer 2').press('Enter')
++            second_card = panel.locator('[data-comparison-slot="2"]')
++            self.assertTrue(second_card.evaluate('el => el.contains(document.activeElement)'))
++            second_card.get_by_role('button', name='Back to comparison').press('Enter')
++            self.assertTrue(panel.locator('h3').first.evaluate('el => el === document.activeElement'))
+             disclosure = panel.locator('.tw-comparison-offer > details').first
+             disclosure.locator('summary').first.press('Enter')
+             self.assertTrue(disclosure.evaluate('e=>e.open'))
+diff --git a/tests/test_technical_details_browser.py b/tests/test_technical_details_browser.py
+index 2615dbd6..4db9eeb3 100644
+--- a/tests/test_technical_details_browser.py
++++ b/tests/test_technical_details_browser.py
+@@ -133,6 +133,14 @@ class TechnicalDetailsBrowserTests(unittest.TestCase):
+                     self.assertIn('DTOS has no validated score for how easily this asset can be traded.', ease.inner_text())
+                     self.assertIn('No completed trade for this asset appears in saved league history', page.locator('body').inner_text())
+                     if 'sort=liquidity' in page.url:
++                        evidence = page.locator('#selected-asset').inner_text()
++                        self.assertNotIn('Canonical Brain', evidence)
++                        self.assertNotIn('Missing evidence: None reported', evidence)
++                        self.assertIn('Linked for history lookup', evidence)
++                        self.assertIn('DTOS never makes trades or roster moves for you', evidence)
++                        self.assertRegex(evidence, r'confidence in this advice [0-9]+/100')
++                        self.assertIn('data coverage', evidence)
++                        self.assertIn('whether a trade will succeed', evidence)
+                         self.assertTrue(page.locator('option[value="liquidity"]').is_disabled())
+                         filters = page.get_by_text('Ownership and sorting', exact=False)
+                         filters.click()
+diff --git a/tests/test_trade_walk_away.py b/tests/test_trade_walk_away.py
+index 2d34b396..51d63edf 100644
+--- a/tests/test_trade_walk_away.py
++++ b/tests/test_trade_walk_away.py
+@@ -208,6 +208,7 @@ class TradeWalkAwayTests(unittest.TestCase):
+                         expect(panel).to_contain_text('Still fits both teams')
+                         expect(panel.get_by_role('heading',
+                             name='Add 2028 Round 3 (Unknown) · original franchise: Crayon Eaters', exact=True)).to_be_visible()
++                        expect(panel.get_by_text('the pick label lacked a team name', exact=False)).to_be_visible()
+                         expect(panel).not_to_contain_text('(#2)')
+                         pick = responses[0]['results'][0]['asset']
+                         self.assertEqual((pick['asset_id'], pick['original_franchise']), ('2028-R3-2', 2))

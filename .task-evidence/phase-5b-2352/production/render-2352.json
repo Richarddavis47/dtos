@@ -1,0 +1,227 @@
+{
+  "scope": "Sanitized Render service configuration and transition records. Memory metrics are samples. Status counts are buckets.",
+  "repo": "https://github.com/Richarddavis47/dtos",
+  "branch": "main",
+  "autoDeploy": "yes",
+  "service": {
+    "url": "https://dtos.onrender.com",
+    "plan": "standard",
+    "healthCheckPath": "",
+    "numInstances": 1,
+    "mount": "/var/data/dtos",
+    "diskGB": 2
+  },
+  "deploy": [
+    {
+      "status": "live",
+      "createdAt": "2026-12-20T01:00:26.733325Z",
+      "finishedAt": "2026-12-20T01:02:09.953496Z",
+      "id": "dep-dcjihanf3r2c738nfk5g",
+      "trigger": "new_commit",
+      "commit": "2db11854f15c2e770fa9a96709e5b8a4f2b494b7"
+    }
+  ],
+  "events": [
+    {
+      "timestamp": "2026-12-20T01:02:10.055872Z",
+      "type": "deploy_ended"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:22.032285Z",
+      "type": "build_ended"
+    }
+  ],
+  "log": [
+    {
+      "timestamp": "2026-12-20T01:01:23.161810383Z",
+      "message": "==> Deploying..."
+    },
+    {
+      "timestamp": "2026-12-20T01:01:28.046906286Z",
+      "message": "INFO:     Shutting down"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:28.147357251Z",
+      "message": "INFO:     Waiting for application shutdown."
+    },
+    {
+      "timestamp": "2026-12-20T01:01:28.188561757Z",
+      "message": "INFO:     Application shutdown complete."
+    },
+    {
+      "timestamp": "2026-12-20T01:01:28.188593058Z",
+      "message": "INFO:     Finished server process [24]"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:40.278155749Z",
+      "message": "==> Running 'uvicorn dtos_app:app --host 0.0.0.0 --port $PORT'"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.103053201Z",
+      "message": "INFO:     Started server process [24]"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.103077691Z",
+      "message": "INFO:     Waiting for application startup."
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.106857404Z",
+      "name": "fois_submission",
+      "boundary": "started"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.106889434Z",
+      "name": "fois_submission",
+      "boundary": "started"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.116582908Z",
+      "name": "memory_sample",
+      "boundary": "captured",
+      "memory": {
+        "cgroup_limit_bytes": 2147483648,
+        "cgroup_current_bytes": 139100160,
+        "rss_bytes": 104857600,
+        "cgroup_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.129476928Z",
+      "name": "fois_submission",
+      "boundary": "finished"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.662838604Z",
+      "name": "fois_submission",
+      "boundary": "finished"
+    },
+    {
+      "timestamp": "2026-12-20T01:01:45.673108803Z",
+      "name": "memory_sample",
+      "boundary": "captured",
+      "memory": {
+        "cgroup_limit_bytes": 2147483648,
+        "cgroup_current_bytes": 187998208,
+        "rss_bytes": 106180608,
+        "cgroup_memory_events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-20T01:02:09.018953437Z",
+      "message": "INFO:     Application startup complete."
+    },
+    {
+      "timestamp": "2026-12-20T01:02:09.029196436Z",
+      "message": "INFO:     Uvicorn running on http://0.0.0.0:10000 (Press CTRL+C to quit)"
+    },
+    {
+      "timestamp": "2026-12-20T01:02:10.182147702Z",
+      "message": "==> Your service is live 🎉"
+    }
+  ],
+  "metrics": [
+    {
+      "type": "memory_usage",
+      "samples": [
+        {
+          "values": [
+            {
+              "timestamp": "2026-12-20T01:01:10Z",
+              "value": 883728400
+            }
+          ],
+          "unit": "bytes"
+        }
+      ]
+    },
+    {
+      "type": "memory_limit",
+      "samples": [
+        {
+          "values": [
+            {
+              "timestamp": "2026-12-20T01:01:10Z",
+              "value": 2147483600
+            }
+          ],
+          "unit": "bytes"
+        }
+      ]
+    },
+    {
+      "type": "instance_count",
+      "samples": [
+        {
+          "values": [
+            {
+              "timestamp": "2026-12-20T01:01:10Z",
+              "value": 1
+            },
+            {
+              "timestamp": "2026-12-20T01:01:40Z",
+              "value": 1
+            },
+            {
+              "timestamp": "2026-12-20T01:02:10Z",
+              "value": 1
+            }
+          ],
+          "unit": "unitless"
+        }
+      ]
+    },
+    {
+      "type": "http_request_count",
+      "samples": [
+        {
+          "values": [
+            {
+              "timestamp": "2026-12-20T01:01:10Z",
+              "value": 2
+            },
+            {
+              "timestamp": "2026-12-20T01:01:40Z",
+              "value": 9
+            },
+            {
+              "timestamp": "2026-12-20T01:02:10Z",
+              "value": 9
+            }
+          ],
+          "unit": "unitless",
+          "label": "200"
+        },
+        {
+          "values": [
+            {
+              "timestamp": "2026-12-20T01:01:40Z",
+              "value": 1
+            },
+            {
+              "timestamp": "2026-12-20T01:02:10Z",
+              "value": 1
+            }
+          ],
+          "unit": "unitless",
+          "label": "502"
+        }
+      ]
+    }
+  ]
+}
