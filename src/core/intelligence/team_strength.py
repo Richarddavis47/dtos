@@ -201,6 +201,9 @@ def prepare_team_strength(service: Any, *, league_id: str, season: int, current_
                             not in {'active', *UNAVAILABLE_PLAYER_STATUSES}
                             for pid in ids if pid not in excluded)
             limitations = []
+            if any(rows.get(pid, {}).get('scoring_conditional') for pid in relevant_ids):
+                from src.core.projection_intelligence.scoring import FIRST_DOWN_NOTE
+                limitations.append(FIRST_DOWN_NOTE)
             if not supported:
                 limitations.append('Complete compatible reserve projection or eligibility evidence is unavailable; known subtotals are not complete replacement strength.')
             if uncertain:

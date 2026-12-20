@@ -1,3 +1,10 @@
+## v1.22.138 / build 2353 — League scoring and projection coverage
+
+- Count projected return yards for the right player or team defense under your league’s rules.
+- Apply the missed field goal penalty to the reported distance groups when Sleeper omits the total.
+- Keep genuine zero and negative scores. A record without usable scoring stats no longer fills a lineup slot with zero.
+- See when uncertain first-down estimates affect close decisions. Existing saved evaluations keep their original evidence.
+
 ## v1.22.137 / build 2352 — Roster Choices and Offer Review
 
 - Check the full player or pick name before previewing a move on a narrow phone.

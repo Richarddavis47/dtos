@@ -1074,6 +1074,16 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         else:
             error_html = notice
 
+    # One qualification for the league, not a warning repeated on each player.
+    if (not commissioner_chrome and not stale and (
+            shared_status or title.endswith((" Headquarters", " Player Intelligence", " Matchup", " Matchups"))
+            or title in {"Roster Space Planner", "Offseason Plan", "Front Office", "Scenario Planner",
+                         "Playoff lineup checklist", "Weekly Coaching"})):
+        from src.core.projection_intelligence.scoring import first_down_notice
+        scoring = league_data.get("scoring_settings") or league.get("scoring_settings") or {}
+        if note := first_down_notice(scoring):
+            error_html += f'<p class="muted" role="note">{escape(note)}</p>'
+
     tools = secondary_navigation()
     brand_mark = f'<a class="brand-mark" href="/" aria-label="DTOS Home">{APPLICATION_NAME}</a>'
     compact_variant = " market-top" if market_screen else ""

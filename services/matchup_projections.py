@@ -199,6 +199,6 @@ def lineup_gaps(lineup, expected):
         for player in lineup
     )
     return {'empty': counts['empty'], 'unprepared': counts['unprepared'], 'missing': sum(counts[key] for key in
-            ('missing', 'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'no_points')),
+            ('missing', 'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'MISSING_FIRST_DOWNS', 'no_points')),
             'bye': counts['bye'], 'absent': counts['absent'],
             'conflict': counts['conflict'] + counts['duplicate'], 'unrecorded': max(0, expected - len(lineup))}
