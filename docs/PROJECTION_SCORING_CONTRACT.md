@@ -95,3 +95,10 @@ Parser 3.4, policy 8 and scoring/display version 3 retire older projections
 through normal refresh. A change in method breaks Home production comparison
 continuity. Saved decisions retain their original evidence. Search thresholds,
 deadlines, valuation and qualification policy are unchanged.
+
+An older publication with exclusively unchanged linear rules can still serve
+as dated evidence if the original period, source fingerprint and clean source
+observations are available. Recompute each value before read access. Withhold
+every production alias for disagreements and preserve the prior display as
+provenance. This read-only check preserves the recorded identity. Leagues
+with potentially affected rules must refresh through normal preparation.

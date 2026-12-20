@@ -959,9 +959,65 @@ class ProjectionService:
                 connection.commit()
         return snapshot, normalization, published
 
+    @staticmethod
+    def _read_publication(connection, payload):
+        snapshot = qualify_retained_display(state_storage.decode(connection, payload))
+        if snapshot.get('semantic_policy_version') != '7':
+            return snapshot
+        # An old parser cannot prove absence of a field it did not retain.
+        # Only replay unchanged linear categories and require exact agreement
+        # for each retained value. Never write back to the historical publication.
+        rules = snapshot.get('scoring_settings') or {}
+        unchanged = {'rec', 'bonus_rec_te', 'rec_yd', 'rec_td', 'rec_2pt', 'pass_yd',
+                     'pass_td', 'pass_int', 'pass_cmp', 'pass_att', 'pass_2pt',
+                     'rush_yd', 'rush_td', 'rush_att', 'rush_2pt', 'fum', 'fum_lost'}
+        if not rules or any(key not in unchanged and rate for key, rate in rules.items()):
+            return snapshot
+        identity = snapshot.get('sleeper_evidence_snapshot_id')
+        raw = connection.execute(
+            'SELECT payload FROM sleeper_projection_snapshots WHERE fingerprint=? AND season=? AND week=?',
+            (identity, snapshot.get('season'), snapshot.get('week'))).fetchone()
+        if not raw:
+            return snapshot
+        feed = json.loads(raw[0])
+        counts = feed.get('normalization') or {}
+        if (feed.get('semantic_fingerprint') != identity or counts.get('malformed') != 0
+                or counts.get('duplicates') != 0):
+            return snapshot
+        verified = {}
+        for pid, row in snapshot['players'].items():
+            evidence = feed['players'].get(pid)
+            if (not evidence or row.get('sleeper_evidence_fingerprint') != identity
+                    or row.get('scoring_method_version') not in {
+                        'sleeper-coefficient-4dp-decimal-v1', 'sleeper-coefficient-4dp-decimal-v2'}
+                    or any(evidence.get(k) != row.get(k) for k in ('season', 'week', 'player_id'))):
+                return snapshot
+            score = score_projection(evidence.get('projected_stats') or {}, rules,
+                                     evidence.get('position') or row.get('position') or '')
+            if any(row.get(key) != score.value for key in
+                   ('canonical_projection', 'weekly_projected_points', 'sleeper_projection')):
+                # A legacy explicit bonus could have been applied to the wrong
+                # position. Keep the original in storage, without exposing any
+                # numeric alias as a current decision input.
+                verified[pid] = self_row = dict(row, retained_scoring_method=row['scoring_method_version'],
+                    scoring_method_version=SCORING_METHOD_VERSION, missing_projection_reason='UNSUPPORTED_SCORING',
+                    projection_coverage='unavailable', status='unavailable', sleeper_zero_state='missing',
+                    availability_state='unavailable', projection_confidence=None,
+                    limitations=['Update your league to refresh this player’s scoring.'])
+                for alias in ('canonical_projection', 'weekly_projected_points', 'sleeper_projection',
+                              'weekly_median', 'expected_points_per_game', 'dtos_projection',
+                              'calibrated_dtos_projection', 'raw_dtos_projection'):
+                    self_row[alias] = None
+                continue
+            verified[pid] = dict(row, retained_scoring_method=row['scoring_method_version'],
+                                 scoring_method_version=SCORING_METHOD_VERSION,
+                                 missing_projection_reason=score.reason)
+        return dict(snapshot, players=verified, retained_semantic_policy_version='7',
+                    semantic_policy_version=PROJECTION_SEMANTIC_POLICY_VERSION)
+
     def _decode_snapshot(self, payload: str) -> dict[str, Any]:
         with closing(self._connect()) as connection:
-            return qualify_retained_display(state_storage.decode(connection, payload))
+            return self._read_publication(connection, payload)
 
     def snapshot(self) -> dict[str, Any] | None:
         with self._lock:
@@ -1008,7 +1064,7 @@ class ProjectionService:
                 return None
             with closing(self._connect()) as connection:
                 row = connection.execute('SELECT payload FROM projection_snapshots WHERE snapshot_id=?', (identity,)).fetchone()
-                candidate = qualify_retained_display(state_storage.decode(connection, row['payload'])) if row else None
+                candidate = self._read_publication(connection, row['payload']) if row else None
             if (snapshot_compatibility(candidate)[0] != 'compatible'
                     or candidate.get('league_id') != snapshot.get('league_id')
                     or candidate.get('season') != snapshot.get('season')):

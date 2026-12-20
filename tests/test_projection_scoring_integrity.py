@@ -154,3 +154,30 @@ class ProjectionScoringIntegrityTests(unittest.TestCase):
         self.assertEqual(fantasy_points(dict(stats, bonus_fd_rb=0), rules, 'RB'), 1)
         self.assertEqual(score_projection(dict(stats, pass_cmp=3), rules, 'RB').reason,
                          'MISSING_FIRST_DOWNS')
+
+    def test_retained_linear_evidence_is_checked_per_player_without_mutation(self):
+        import json
+        from contextlib import closing
+
+        data = dict(week=12, league=dict(season=2026, scoring_settings=dict(rec=1, bonus_rec_te=.5)),
+                    players=[dict(id='a', position='TE'), dict(id='b', position='WR')])
+        feed = [record(dict(rec=5, bonus_rec_te=5), role, pid) for role, pid in [('TE', 'a'), ('WR', 'b')]]
+        with tempfile.TemporaryDirectory() as folder:
+            service = ProjectionService(Path(folder) / 'projection.sqlite3')
+            result = service.publish_horizon({12: feed}, data=data, league_id='x', season=2026, current_week=12)
+            prior = json.loads(json.dumps(result))
+            prior['semantic_policy_version'] = '7'
+            for row in prior['players'].values():
+                row.update(scoring_method_version='sleeper-coefficient-4dp-decimal-v1',
+                           display_method_version='sleeper-web-sequential-number-tofixed2-v1',
+                           canonical_projection=7.5, weekly_projected_points=7.5, sleeper_projection=7.5)
+            with closing(service._connect()) as db:
+                restored = service._read_publication(db, json.dumps(prior))
+                self.assertEqual(restored['players']['a']['canonical_projection'], 7.5)
+                self.assertIsNone(restored['players']['b']['canonical_projection'])
+                self.assertIsNone(restored['players']['b']['weekly_median'])
+                self.assertEqual(prior['players']['b']['canonical_projection'], 7.5)
+                prior['scoring_settings']['pr_yd'] = .025
+                rejected = service._read_publication(db, json.dumps(prior))
+                self.assertEqual(snapshot_compatibility(rejected)[0], 'incompatible_contract')
+                self.assertEqual(db.total_changes, 0)
