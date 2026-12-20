@@ -48,6 +48,8 @@ def weaknesses_text(report) -> tuple[str, ...]:
 
 def evidence_text(text: str) -> str:
     return {
+        "Canonical production has not been prepared for this context.":
+            "Scoring results for this league and period aren’t ready. No scoring trend can be inferred here.",
         "Age is at or above the position-specific v1 risk threshold.":
             "Age warrants caution for this position; it does not predict retirement or future points.",
         "Age is below the position-specific v1 risk threshold.":

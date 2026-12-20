@@ -221,3 +221,9 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
   .tw-revision-table tbody th,.tw-revision-table td:last-child{grid-column:1/-1}
   .tw-revision-column{display:block;color:var(--muted);font-size:.85em;margin-bottom:.15rem}
 }
+
+/* Keep comparison navigation and expanded evidence clear of both bars. */
+.tw-offer-links {display:flex; flex-wrap:wrap; gap:8px}
+.tw-comparison :is(button,summary,h3,h4) {scroll-margin-block:76px 104px}
+.tw-comparison :is(button,summary) {min-height:44px; white-space:normal; overflow-wrap:anywhere}
+.tw-comparison :focus-visible {outline:2px solid currentColor; outline-offset:2px}

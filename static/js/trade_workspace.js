@@ -471,8 +471,15 @@
       box.append(image);
     }
     const position = node('span', a.position, 'ds-position'); position.dataset.position = a.position;
-    box.append(node('b', label(a)), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + label(a)].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
-    if (a.kind === 'pick' && a.pick_tier_label) box.append(node('small', [a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
+    const origin = a.kind === 'pick' ? team(a.original_roster_id)?.team_name : null;
+    const title = a.kind === 'pick' ? label(a).replace(/ \(Unknown\)$/, '') : label(a);
+    box.append(node('b', title), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + (origin || (a.original_roster_id ? 'Franchise #' + a.original_roster_id + ' · name not recorded' : 'franchise not recorded'))].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
+    if (a.kind === 'pick') {
+      const estimate = /^(early|mid|late)$/i.test(a.projected_range) ? a.projected_range.toLowerCase() + ' estimate' : null;
+      const tier = a.exact_slot ? 'Confirmed slot ' + a.exact_slot : a.pick_tier_label || estimate;
+      box.append(node('small', [!tier || /^unknown$/i.test(tier) ? 'No verified draft slot or early, middle or late estimate.' : tier,
+        a.pick_price_label].filter(Boolean).join(' · ')));
+    }
     const protection = lockDetail(a.asset_id);
     if (protection) {
       // Asset buttons keep the interactive disclosure beside, not inside, the action.
@@ -960,10 +967,10 @@
     return header;
   }
   function playerPrice(id, a) {
-    const neutral = a?.trade_value == null ? 'Market price missing' : 'Market ' + displayMarket(a.trade_value);
+    const neutral = a?.trade_value == null ? 'Market price missing · excluded from priced totals' : 'Market ' + displayMarket(a.trade_value);
     if (valuationMode !== 'custom') return neutral;
     const personal = workspace.personalization?.values?.[id];
-    return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'Custom price missing') + ' · ' + neutral;
+    return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'No matching Custom price') + ' · ' + neutral;
   }
   function paintCalculator() {
     // Exact decimal arithmetic over the prepared canonical numbers, never
@@ -2200,7 +2207,11 @@
   }
   function walkAwayCard(row, cutoff) {
     const card = node('article', null, 'tw-offer');
-    card.append(node('h4', 'Add ' + packageText([row.asset.asset_id], [row.asset], false)));
+    const addition = packageText([row.asset.asset_id], [row.asset], false);
+    card.append(node('h4', 'Add ' + addition));
+    if (row.asset.kind === 'pick' && addition.includes('(Unknown)')) {
+      card.append(node('small', '“Unknown” means the pick label lacked a team name. Check the original franchise separately.'));
+    }
     const verdict = row.asset.asset_id === cutoff ? 'Past your walk-away point'
       : row.credible ? 'Still fits both teams' : row.partner_limit ? 'It’s unclear how this helps the other team' : window.DTOSOfferComparison.verdictLabel(row.verdict);
     card.append(node('p', verdict, 'tw-offer-verdict'), node('p', 'Added Neutral Market cost: ' + displayMarket(row.market_cost)));

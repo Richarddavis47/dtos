@@ -105,7 +105,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
         if brief
         else f'<a href="/players/{target}">{name}</a> · {position}'
     )
-    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><h2>{heading}</h2><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "Price missing"}</strong></div>'
+    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><h2>{heading}</h2><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "No matching Market price"}</strong></div>'
     if brief:
         body += f"<p>{e(ctx['name'])} · {e(ctx['goal'] or 'No saved goal')}</p>"
     if not brief:

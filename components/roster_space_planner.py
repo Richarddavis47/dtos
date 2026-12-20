@@ -224,6 +224,33 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             '.roster-space-counts{display:flex;flex-wrap:wrap;gap:1rem}.roster-space dd{margin:0}'
             '.space-actions{display:flex;flex-wrap:wrap;gap:8px}'
             '.roster-space .card{margin-block:12px}.space-form{display:grid;gap:10px;margin-block:12px}'
-            '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px}'
+            '.space-form output:not([hidden]){display:block;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:.95rem}'
+            '.roster-space :is(select,summary,.btn){scroll-margin-block:72px 104px}'
+            '.roster-space :focus-visible{outline:2px solid currentColor;outline-offset:3px}'
+            '.space-form label{min-width:0}.space-form select{display:block;width:100%;min-height:44px;white-space:normal}'
             '.roster-space .btn,.roster-space summary{min-height:44px;align-content:center;white-space:normal}'
-            '</style><div class="roster-space">' + heading + body + '</div>')
+            '</style><div class="roster-space">' + heading + body + '</div>' + _SELECTIONS)
+
+
+_SELECTIONS = """<script>
+/* Native pickers truncate selected text on phones. Keep the full choice
+   beside the control, including after the browser restores form state. */
+(() => {
+  const refresh = [];
+  document.querySelectorAll('.space-form select:not([name="mode"])').forEach((select, index) => {
+    const output = document.createElement('output');
+    output.id = 'space-choice-' + index;
+    select.setAttribute('aria-describedby', output.id);
+    select.closest('label').after(output);
+    const show = () => {
+      const choice = select.value ? select.selectedOptions[0].textContent : '';
+      if (output.textContent !== choice) output.textContent = choice;
+      output.hidden = !choice;
+    };
+    select.addEventListener('change', show);
+    refresh.push(show);
+    show();
+  });
+  window.addEventListener('pageshow', () => requestAnimationFrame(() => refresh.forEach(show => show())));
+})();
+</script>"""

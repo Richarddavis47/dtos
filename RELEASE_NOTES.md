@@ -1,3 +1,9 @@
+## v1.22.137 / build 2352 — Roster Choices and Offer Review
+
+- Check the full player or pick name before previewing a move on a narrow phone.
+- Jump between offers and return from long explanations without changing your draft.
+- See why a Market price, draft estimate or scoring comparison may be missing.
+
 ## v1.22.136 / build 2351 — Clearer Roster Previews
 
 - See which draft class can use rookie spots. Later picks stay available in trade previews.
