@@ -14,7 +14,7 @@ from src.core.projection_intelligence.scoring import STAT_KEYS, fantasy_points
 
 PROVIDER_ID = "sleeper_projections"
 SOURCE_CLASSIFICATION = "Sleeper Canonical Weekly Projection Evidence"
-PARSER_VERSION = "3.3"
+PARSER_VERSION = "3.4"
 TRANSPORT_VERSION = "1.0"
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 ALLOWED_PROJECTION_HOSTS = frozenset({"api.sleeper.app", "api.sleeper.com"})
@@ -59,6 +59,7 @@ def parse_projection_feed(
     if not isinstance(payload, list):
         raise SleeperProjectionSchemaError("Sleeper projection response must be a list.")
     rows: dict[str, dict[str, Any]] = {}
+    conflicts: set[str] = set()
     malformed = duplicates = 0
     for item in payload:
         if not isinstance(item, dict):
@@ -72,10 +73,13 @@ def parse_projection_feed(
         try:
             item_season = int(item.get("season"))
             item_week = int(item.get("week"))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             malformed += 1
             continue
-        if item_season != season or item_week != week:
+        if (item_season != season or item_week != week
+                or str(item.get("week")) != str(week) or str(item.get("season")) != str(season)
+                or item.get("sport", "nfl") != "nfl" or item.get("season_type", "regular") != "regular"
+                or not isinstance(item.get("player") or {}, dict)):
             malformed += 1
             continue
         normalized_stats: dict[str, float] = {}
@@ -88,7 +92,7 @@ def parse_projection_feed(
                 if isinstance(stats[key], bool) or not isfinite(normalized_stats[key]):
                     invalid = True
                     break
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 invalid = True
                 break
         if invalid:
@@ -112,12 +116,16 @@ def parse_projection_feed(
             "source_company": item.get("company"),
             "source_updated_at": source_update_time(item.get("updated_at") or item.get("last_modified")),
         }
-        if player_id in rows:
+        if player_id in conflicts or player_id in rows:
             duplicates += 1
+            if rows.get(player_id) != row:
+                conflicts.add(player_id)
+                rows.pop(player_id, None)
+            continue
         rows[player_id] = row
     if payload and not rows:
         raise SleeperProjectionSchemaError("Sleeper projection response contained no valid records.")
-    fingerprint = _digest({"season": season, "week": week, "players": {
+    fingerprint = _digest({"parser": PARSER_VERSION, "season": season, "week": week, "players": {
         player_id: {
             key: value for key, value in row.items()
             if key in {

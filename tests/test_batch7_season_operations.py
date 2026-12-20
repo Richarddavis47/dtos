@@ -96,7 +96,16 @@ class ProjectionTransitionTests(unittest.TestCase):
         source = league()
         data = data_for(source)
         service = self.service()
-        first = service.publish_horizon({1: feed(2026, 1)}, data=data, league_id='day', season=2026, current_week=1)
+        rows = feed(2026, 1)
+        # This league does not score rushing yards. The original fixture
+        # supplied only that stat for the running back.
+        sparse = service.publish_horizon({1: rows}, data=data, league_id='day', season=2026, current_week=1)
+        self.assertIsNone(sparse['players']['zero']['canonical_projection'])
+        self.assertEqual(sparse['players']['zero']['missing_projection_reason'], 'UNSUPPORTED_SCORING')
+        # A recorded zero receptions now supports the full rollover control.
+        next(row for row in rows if row['player_id'] == 'zero')['stats']['rec'] = 0
+        first = service.publish_horizon({1: rows}, data=data, league_id='day', season=2026, current_week=1)
+        self.assertNotEqual(first['horizon_generation'], sparse['horizon_generation'])
         players = first['players']
         self.assertEqual(players['zero']['canonical_projection'], 0)
         self.assertEqual(players['zero']['projection_coverage'], 'available')

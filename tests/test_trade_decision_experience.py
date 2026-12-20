@@ -374,11 +374,16 @@ class TradeDecisionExperienceTests(unittest.TestCase):
             report["player_facts"]["a"]["projection"]["availability"], "unavailable"
         )
         self.assertIsNone(report["player_facts"]["a"]["production"]["points_per_game"])
+        # Build 2352 withheld the fact but still published a false zero.
+        # An unknown rule cannot establish points even on the source row.
+        row = self.f.reader.week_snapshot(2)["players"]["a"]
+        self.assertIsNone(row["canonical_projection"])
+        self.assertEqual(row["missing_projection_reason"], "UNSUPPORTED_SCORING")
+        self.data["league"]["scoring_settings"] = {"pass_yd": 0}
+        self.f.publish()
         self.assertEqual(
             self.f.reader.week_snapshot(2)["players"]["a"]["canonical_projection"], 0
         )
-        self.data["league"]["scoring_settings"] = {"pass_yd": 0}
-        self.f.publish()
         report = self.evaluate(strategy="RETOOL")["evaluation"]
         self.assertEqual(report["player_facts"]["a"]["projection"]["value"], 0)
         self.assertEqual(

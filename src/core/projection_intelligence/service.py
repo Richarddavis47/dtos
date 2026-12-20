@@ -18,14 +18,14 @@ from src.core.projection_intelligence.sleeper_provider import (
     PARSER_VERSION, SOURCE_CLASSIFICATION, freshness_state, parse_projection_feed,
 )
 from src.core.projection_intelligence.scoring import (
-    fantasy_points, sleeper_web_display, SCORING_METHOD_VERSION, DISPLAY_METHOD_VERSION, STAT_KEYS,
+    score_projection, sleeper_web_display, SCORING_METHOD_VERSION, DISPLAY_METHOD_VERSION, FIRST_DOWN_NOTE,
 )
 from src.core.projection_intelligence.consumer_registry import projection_consumer_health
 
 PROJECTION_SCHEMA_VERSION = "2.0"
 PROJECTION_MODEL_VERSION = "sleeper-canonical-weekly-1"
 PROJECTION_CONTRACT_VERSION = "2"
-PROJECTION_SEMANTIC_POLICY_VERSION = "7"
+PROJECTION_SEMANTIC_POLICY_VERSION = "8"
 PROVIDER_CACHE_SEASONS = 6
 
 # One availability vocabulary for canonical publication and derived diagnostics.
@@ -135,7 +135,11 @@ def projection_row_compatible(snapshot: dict, player_id: str, row: dict) -> bool
     expected = {'player_id': str(player_id), 'season': snapshot.get('season'),
                 'week': snapshot.get('week'), 'scoring_profile_id': snapshot.get('scoring_profile_id'),
                 'projection_snapshot_id': leaf}
-    return isinstance(row, dict) and all(row.get(key) is None or (
+    if (not isinstance(row, dict)
+            or row.get('scoring_method_version') not in (None, SCORING_METHOD_VERSION)
+            or snapshot.get('semantic_policy_version') not in (None, PROJECTION_SEMANTIC_POLICY_VERSION)):
+        return False
+    return all(row.get(key) is None or (
         value is not None and str(row[key]) == str(value)) for key, value in expected.items())
 
 
@@ -147,6 +151,7 @@ def _projection_semantics(players: dict[str, dict[str, Any]]) -> dict[str, Any]:
         "availability", "availability_state", "projection_confidence",
         "source_freshness", "sleeper_evidence_fingerprint",
         "scoring_method_version", "display_method_version", "sleeper_web_display_projection",
+        "scoring_conditional", "missing_projection_reason", "projection_subtotal",
     )
     return {
         player_id: {field: row.get(field) for field in fields}
@@ -336,7 +341,9 @@ class ProjectionService:
                 row = connection.execute(
                     "SELECT payload FROM sleeper_projection_snapshots ORDER BY retrieved_at DESC LIMIT 1"
                 ).fetchone()
-        return json.loads(row["payload"]) if row else None
+        source = json.loads(row["payload"]) if row else None
+        # Older parsers dropped scoring fields. Only re-fetch via existing preparation.
+        return source if source and source.get("parser_version") == PARSER_VERSION else None
 
     def begin_external_refresh(self) -> bool:
         """Claim the single-flight refresh slot."""
@@ -753,13 +760,6 @@ class ProjectionService:
         scoring_settings: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         player_id = str(player.get("id") or player.get("player_id"))
-        value = (evidence or {}).get("league_projection")
-        # Older cached parser output could score an empty source record as zero.
-        # Explicitly empty raw evidence cannot become a canonical expectation.
-        if evidence is not None and 'projected_stats' in evidence:
-            if not any(key in STAT_KEYS for key in (evidence['projected_stats'] or {})):
-                value = None
-        projected = float(value) if value is not None else None
         availability = cls._availability(player, evidence)
         from src.core.trade_intelligence.lineup import eligible_positions
         position = str(player.get('position') or '').upper()
@@ -771,12 +771,15 @@ class ProjectionService:
         team = player.get('team') or player.get('nfl_team')
         if str(team or '').upper() in {'', '—', '-', 'UNKNOWN', 'VACANT'}:
             team = (evidence or {}).get('team') or None
-        missing_reason = (None if projected is not None else 'NO_PLAYER_RECORD'
-                          if evidence is None else 'NO_SCORING_STATISTICS'
-                          if not any(key in STAT_KEYS for key in (evidence.get('projected_stats') or {}))
-                          else 'UNSUPPORTED_SCORING')
+        # Re-score even a shared cached feed with this league's weights and
+        # the source's primary role. FLEX eligibility does not earn two bonuses.
+        role = str((evidence or {}).get('position') or position)
+        score = score_projection((evidence or {}).get('projected_stats') or {},
+                                 scoring_settings or {}, role)
+        projected = score.value
+        missing_reason = score.reason if evidence is not None else 'NO_PLAYER_RECORD'
         state = "projected_zero" if projected == 0 else "projected" if projected is not None else "unavailable"
-        confidence = (
+        confidence = None if score.conditional else (
             90 if projected is not None and sleeper_freshness == "Fresh" else
             70 if projected is not None and sleeper_freshness == "Aging" else
             45 if projected is not None else 0
@@ -794,10 +797,12 @@ class ProjectionService:
             "scoring_profile_id": scoring_profile_id,
             "canonical_projection": projected,
             "projection_concept": "source_stats_league_scored_decimal",
+            **({"scoring_conditional": True} if score.conditional else {}),
+            **({"projection_subtotal": score.subtotal} if score.subtotal is not None else {}),
             "scoring_method_version": SCORING_METHOD_VERSION,
             "sleeper_web_display_projection": (sleeper_web_display(
                 evidence.get('projected_stats') or {}, scoring_settings,
-                evidence.get('source_stat_order'), str(player.get('position') or evidence.get('position') or ''))
+                evidence.get('source_stat_order'), role)
                 if projected is not None and evidence is not None and scoring_settings is not None else None),
             "display_method_version": DISPLAY_METHOD_VERSION,
             "weekly_projected_points": projected,
@@ -822,7 +827,8 @@ class ProjectionService:
             "sleeper_evidence_fingerprint": evidence_fingerprint,
             "sources": ["sleeper_projections"],
             "legacy_projection_state": "non_canonical",
-            "limitations": [] if projected is not None else ["Sleeper projection evidence is unavailable; DTOS does not fabricate a fallback."],
+            "limitations": ([FIRST_DOWN_NOTE] if score.conditional else [] if projected is not None else
+                            ["Sleeper has no usable projection under these rules. DTOS does not fabricate a fallback."]),
         }
 
     def generate(
@@ -887,14 +893,6 @@ class ProjectionService:
         for player in players:
             player_id = str(player.get("id") or player.get("player_id"))
             evidence = external_players.get(player_id)
-            if evidence is not None:
-                evidence = {
-                    **evidence,
-                    "league_projection": fantasy_points(
-                        evidence.get("projected_stats") or {}, scoring,
-                        str(evidence.get("position") or player.get("position") or ""),
-                    ),
-                }
             projections[player_id] = self._canonical_projection(
                 player, evidence, season=season, week=week,
                 scoring_profile_id=scoring_profile_id,
@@ -961,9 +959,65 @@ class ProjectionService:
                 connection.commit()
         return snapshot, normalization, published
 
+    @staticmethod
+    def _read_publication(connection, payload):
+        snapshot = qualify_retained_display(state_storage.decode(connection, payload))
+        if snapshot.get('semantic_policy_version') != '7':
+            return snapshot
+        # An old parser cannot prove absence of a field it did not retain.
+        # Only replay unchanged linear categories and require exact agreement
+        # for each retained value. Never write back to the historical publication.
+        rules = snapshot.get('scoring_settings') or {}
+        unchanged = {'rec', 'bonus_rec_te', 'rec_yd', 'rec_td', 'rec_2pt', 'pass_yd',
+                     'pass_td', 'pass_int', 'pass_cmp', 'pass_att', 'pass_2pt',
+                     'rush_yd', 'rush_td', 'rush_att', 'rush_2pt', 'fum', 'fum_lost'}
+        if not rules or any(key not in unchanged and rate for key, rate in rules.items()):
+            return snapshot
+        identity = snapshot.get('sleeper_evidence_snapshot_id')
+        raw = connection.execute(
+            'SELECT payload FROM sleeper_projection_snapshots WHERE fingerprint=? AND season=? AND week=?',
+            (identity, snapshot.get('season'), snapshot.get('week'))).fetchone()
+        if not raw:
+            return snapshot
+        feed = json.loads(raw[0])
+        counts = feed.get('normalization') or {}
+        if (feed.get('semantic_fingerprint') != identity or counts.get('malformed') != 0
+                or counts.get('duplicates') != 0):
+            return snapshot
+        verified = {}
+        for pid, row in snapshot['players'].items():
+            evidence = feed['players'].get(pid)
+            if (not evidence or row.get('sleeper_evidence_fingerprint') != identity
+                    or row.get('scoring_method_version') not in {
+                        'sleeper-coefficient-4dp-decimal-v1', 'sleeper-coefficient-4dp-decimal-v2'}
+                    or any(evidence.get(k) != row.get(k) for k in ('season', 'week', 'player_id'))):
+                return snapshot
+            score = score_projection(evidence.get('projected_stats') or {}, rules,
+                                     evidence.get('position') or row.get('position') or '')
+            if any(row.get(key) != score.value for key in
+                   ('canonical_projection', 'weekly_projected_points', 'sleeper_projection')):
+                # A legacy explicit bonus could have been applied to the wrong
+                # position. Keep the original in storage, without exposing any
+                # numeric alias as a current decision input.
+                verified[pid] = self_row = dict(row, retained_scoring_method=row['scoring_method_version'],
+                    scoring_method_version=SCORING_METHOD_VERSION, missing_projection_reason='UNSUPPORTED_SCORING',
+                    projection_coverage='unavailable', status='unavailable', sleeper_zero_state='missing',
+                    availability_state='unavailable', projection_confidence=None,
+                    limitations=['Update your league to refresh this player’s scoring.'])
+                for alias in ('canonical_projection', 'weekly_projected_points', 'sleeper_projection',
+                              'weekly_median', 'expected_points_per_game', 'dtos_projection',
+                              'calibrated_dtos_projection', 'raw_dtos_projection'):
+                    self_row[alias] = None
+                continue
+            verified[pid] = dict(row, retained_scoring_method=row['scoring_method_version'],
+                                 scoring_method_version=SCORING_METHOD_VERSION,
+                                 missing_projection_reason=score.reason)
+        return dict(snapshot, players=verified, retained_semantic_policy_version='7',
+                    semantic_policy_version=PROJECTION_SEMANTIC_POLICY_VERSION)
+
     def _decode_snapshot(self, payload: str) -> dict[str, Any]:
         with closing(self._connect()) as connection:
-            return qualify_retained_display(state_storage.decode(connection, payload))
+            return self._read_publication(connection, payload)
 
     def snapshot(self) -> dict[str, Any] | None:
         with self._lock:
@@ -1010,7 +1064,7 @@ class ProjectionService:
                 return None
             with closing(self._connect()) as connection:
                 row = connection.execute('SELECT payload FROM projection_snapshots WHERE snapshot_id=?', (identity,)).fetchone()
-                candidate = qualify_retained_display(state_storage.decode(connection, row['payload'])) if row else None
+                candidate = self._read_publication(connection, row['payload']) if row else None
             if (snapshot_compatibility(candidate)[0] != 'compatible'
                     or candidate.get('league_id') != snapshot.get('league_id')
                     or candidate.get('season') != snapshot.get('season')):
@@ -1032,11 +1086,6 @@ class ProjectionService:
         players: dict[str, Any] = {}
         for player_id, prior in source_players.items():
             evidence = evidence_players.get(player_id)
-            if evidence is not None:
-                evidence = {**evidence, "league_projection": fantasy_points(
-                    evidence.get("projected_stats") or {}, scoring,
-                    str(evidence.get("position") or prior.get("position") or ""),
-                )}
             players[player_id] = self._canonical_projection(
                 prior, evidence, season=season, week=int(week),
                 scoring_profile_id=scoring_profile_id,

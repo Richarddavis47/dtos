@@ -19,6 +19,7 @@ from src.core.history_context.timestamps import canonical_utc_timestamp
 from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.trade_window import planning_window
 from src.core.player_value_projection.sleeper_actuals import scoring_identity
+from src.core.projection_intelligence.scoring import SCORING_METHOD_VERSION
 from src.core.valuation.calibration import cached_market_facts
 from src.core.valuation.config import NORMALIZATION_VERSION
 from src.core.valuation.consensus import MARKET_SELECTION_VERSION
@@ -224,7 +225,7 @@ def capture(data, team, reader, observed, watch, offers, tracked):
     week = week if type(week) is int and 1 <= week <= 18 else None
     rules = league.get('settings') or {}
     scoring = data.get('scoring_settings') or league.get('scoring_settings') or {}
-    basis = fingerprint([scoring_identity(scoring), league.get('roster_positions'), lineup_format(league)])
+    basis = fingerprint([SCORING_METHOD_VERSION, scoring_identity(scoring), league.get('roster_positions'), lineup_format(league)])
     owned = roster_rows(data, team)
     targets = {player_id(pid) for pid in watch} | {player_id(row['target']) for row in offers}
     ids = sorted((set(owned or {}) | targets) - {''})

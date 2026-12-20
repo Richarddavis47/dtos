@@ -26,7 +26,7 @@ class CanonicalDiagnosticTests(unittest.TestCase):
         self.service = ProjectionService(Path(self.folder.name) / "p.sqlite3")
 
     def publish(
-        self, teams, slots, *, statuses=None, league="1313066632158924800", scoring=None, observed_at=None
+        self, teams, slots, *, statuses=None, league="1313066632158924800", scoring=None, observed_at=None, first_downs=None
     ):
         self.data = {
             "league": {
@@ -66,7 +66,10 @@ class CanonicalDiagnosticTests(unittest.TestCase):
                             "season": 2026,
                             "week": 1,
                             "player": {"position": pos},
-                            "stats": {stat: value},
+                            "stats": {stat: value, **(
+                                {stat.removesuffix("_yd") + "_fd": first_downs}
+                                if first_downs is not None else {}
+                            )},
                             **({"updated_at": observed_at} if observed_at else {}),
                         }
                     )
@@ -416,6 +419,18 @@ class CanonicalDiagnosticTests(unittest.TestCase):
                 league=league["league_id"],
                 scoring=league["scoring_settings"],
             )
+            if league["scoring_settings"].get("pass_fd"):
+                # The original yard-only fixture omits scoring opportunities.
+                self.assertEqual(result["teams"]["1"]["coverage"], "partial / unavailable")
+                self.assertEqual(self.snapshot["players"]["1-QB-0"]["missing_projection_reason"],
+                                 "MISSING_FIRST_DOWNS")
+                # Keep the identical lineup and coefficients. An observed zero
+                # makes the complete-control yardage arithmetic unambiguous.
+                result = self.publish(
+                    teams, league["roster_positions"], league=league["league_id"],
+                    scoring=league["scoring_settings"], first_downs=0,
+                )
+                self.assertEqual(self.snapshot["players"]["1-QB-0"]["canonical_projection"], 4)
             self.assertEqual(result["teams"]["1"]["coverage"], "supported current week")
             self.assertEqual(
                 len(result["teams"]["1"]["optimal_ids"]),

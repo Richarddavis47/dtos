@@ -9,7 +9,8 @@ PROJECTION_GAPS = {
     'NO_PLAYER_RECORD': 'Sleeper did not supply a projection for this player and week.',
     'conflict': 'This projection does not match the selected player, week, season or league scoring.',
     'NO_SCORING_STATISTICS': 'In Sleeper, a player-week record exists, but contains no usable scoring statistics.',
-    'UNSUPPORTED_SCORING': 'The available Sleeper statistics cannot be scored under these league rules.',
+    'MISSING_FIRST_DOWNS': 'Your league scores first downs, but Sleeper did not project them for this player.',
+    'UNSUPPORTED_SCORING': 'Sleeper supplied no usable stats that score for this player in your league.',
     'no_points': 'No supported Sleeper projection is available for this player in the selected week. This is missing evidence, not a zero projection.',
 }
 
@@ -29,7 +30,7 @@ def player_projection(snapshot, player_id):
             or (row.get('league_id') is not None and str(row['league_id']) != str(snapshot.get('league_id')))):
         return None, {}, 'conflict'
     missing = row.get('missing_projection_reason')
-    if missing in {'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING'}:
+    if missing in {'NO_PLAYER_RECORD', 'NO_SCORING_STATISTICS', 'UNSUPPORTED_SCORING', 'MISSING_FIRST_DOWNS'}:
         return None, row, missing
     value = score_number(row.get('canonical_projection'))
     return value, row, 'no_points' if value is None else None

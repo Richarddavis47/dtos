@@ -7,7 +7,8 @@ from src.core.intelligence import lineup_eligible_positions, lineup_slot_eligibl
 _PROJECTION_GAPS = {
     'NO_PLAYER_RECORD': 'Sleeper supplied no projection for this player and week',
     'NO_SCORING_STATISTICS': 'Sleeper supplied no usable scoring statistics',
-    'UNSUPPORTED_SCORING': 'The retained statistics could not be scored under this league’s rules',
+    'MISSING_FIRST_DOWNS': 'Your league scores first downs, but Sleeper did not project them for this player.',
+    'UNSUPPORTED_SCORING': 'No reported stat scores for this player under your league’s rules',
 }
 
 
