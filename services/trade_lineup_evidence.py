@@ -270,6 +270,8 @@ def completed_lineup_evidence(result, side="active"):
             "post_total": row.get("post_total") if complete else None,
             "state": "incompatible"
             if conflict
+            else "not_applicable"
+            if row.get("availability") == "not_applicable" and row.get("weeks_requested") == [] and delta is None
             else "unavailable"
             if not complete
             else "provisional"

@@ -1750,6 +1750,10 @@
           ? assessedWeek ? 'Week ' + assessedWeek : 'First week assessed'
           : 'Current week';
         const label = {current_week: opening, next_n: 'Next-N', rest_of_regular_season: 'Rest of regular season', playoff_window: 'Playoff window'}[key] || key;
+        if (horizon.state === 'not_applicable' && horizon.weeks?.length === 0) {
+          out.append(node('p', title + ' · ' + label + ': No weeks remaining in this period.'));
+          continue;
+        }
         out.append(node('p', `${title} · ${label}: ${displayPoints(horizon.delta)}`),
           node('small', `Season ${e.provenance?.inputs?.projection_evidence?.season ?? 'not verified'} · weeks ${(horizon.weeks || []).join(', ') || 'not verified'}. ${['supported','provisional'].includes(horizon.state) ? 'Best projected lineup before and after. See the player availability notes.' : 'A full lineup comparison needs matching projections for those weeks.'}`));
         if (retained && horizon.pre_total != null && horizon.post_total != null)

@@ -198,6 +198,13 @@ def trade_explanation(result: dict, *, league_id: str, _admissions=None) -> Expl
             if horizon == 'current_week' and admitted.get('weeks') and admitted['weeks'] != [
                     (result.get('multi_horizon_impact') or {}).get('current_week')]:
                 title = 'Selected week'
+            if (row.get('availability') == 'not_applicable' and row.get('weeks_requested') == []
+                    and admitted.get('state') != 'incompatible'):
+                key = add(f'{side}.{horizon}', f'{label} · {title}', 'No weeks remaining in this period.')
+                if side == 'active':
+                    active_impact_keys.append(key)
+                    active_impacts.append(f'{title}: No weeks remaining')
+                continue
             value = admitted.get('delta')
             weeks = ', '.join(map(str, admitted.get('weeks') or []))
             title += (' · Season ' + str(admitted['season']) if admitted.get('season') else '') + (' · weeks ' + weeks if weeks else '')

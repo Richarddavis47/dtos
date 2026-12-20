@@ -137,7 +137,7 @@ def fallback_panel(fallback, *, heading="Lineup fallback"):
                         for slot, incoming, outgoing in moves) + "</ul>"
     if any(slot in {"SUPER_FLEX", "SUPERFLEX"} for slot, _, _ in moves):
         plan += "<p>A Superflex slot can start a QB, RB, WR, or TE if eligible under your league rules.</p>"
-    note = " A required game starts before the starter’s game." if fallback["earlier_game"] else ""
+    note = " A required game starts before the starter’s game. Waiting for final status could close this option." if fallback["earlier_game"] else ""
     return (
         f'<section class="lineup-review" data-lineup-review="fallback" data-review-until="{escape(fallback["valid_until"])}"'
         f' data-review-checked-at="{escape(fallback["verified_at"])}" aria-label="{escape(heading)}">'

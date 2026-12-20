@@ -109,6 +109,16 @@
       const html = body.brief_html ?? body.html;
       if (cards.innerHTML !== html) cards.innerHTML = html;
       showPriority(body.priority, body.priority_state, requestStartedAt, body.priority_limit);
+      // Keep the pick evidence in the brief, with a single route to the picks
+      // when that exact action has already been promoted to the top of Home.
+      const primary = priority?.querySelector('a');
+      if (primary?.getAttribute('href') === teamUrl + '#draft-capital') {
+        for (const action of cards.querySelectorAll('a.ds-action')) {
+          if (action.href === primary.href && action.textContent.replace(/→$/, '').trim() === primary.textContent.trim()) {
+            action.remove();
+          }
+        }
+      }
       displayedIdentity = identity(); // Escaped same-origin canonical presentation, no scoring here.
       status.textContent = body.count ? 'Recently completed search · matches the current team and data. These offers have not been submitted.' : body.retained ? (body.reason || 'No supported opportunities in this bounded search.') : 'No current matching search has been completed. Find Trade Ideas when ready.';
       if (!body.source_identity) status.textContent = 'Trade prices are unavailable or changing. Your roster facts are still shown separately. Review My Team or try again shortly.';

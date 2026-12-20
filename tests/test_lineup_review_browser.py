@@ -67,6 +67,8 @@ class LineupReviewBrowserTests(unittest.TestCase):
 
         fixture, data, service, _ = authenticated_prepared(
             self, empty=False, uncertain="r", separate_early_rb=True,
+            # In one-QB the late bench QB cannot cover a FLEX vacancy.
+            slots=["QB", "RB", "FLEX", "FLEX", "BN", "BN"],
             points=None if confirmed else {"bq": 1},
         )
         view = season_week_view(data, 8, service, review_roster_id=1)
@@ -87,6 +89,18 @@ class LineupReviewBrowserTests(unittest.TestCase):
                 if directory:
                     case = "confirmed" if confirmed else "conditional-only"
                     page.screenshot(path=str(Path(directory, f"home-early-backup-{case}-390.png")))
+                if confirmed:
+                    # The earlier contingency must surface even alongside a gain.
+                    self.assertEqual(action.get_attribute("href"), "/teams/1#lineup-recheck")
+                    self.assertIn("Waiting for final status", page.locator("#home-priority").inner_text())
+                    action.click()
+                    page.wait_for_url("**/teams/1#lineup-recheck")
+                    self.assertIn("Example R 1", page.locator("#lineup-recheck").inner_text())
+                    # With equal deadlines the confirmed gain still wins.
+                    game = data["team_strength"]["lineup_review_schedule"]["games"]["8:KC"]
+                    game["kickoff"] = review["kickoff_deadline"]
+                    page.goto("https://dtos.test/")
+                    action.wait_for()
                 fragment = "lineup-action" if confirmed else "lineup-recheck"
                 self.assertEqual(action.get_attribute("href"), "/teams/1#" + fragment)
                 copy = page.locator("#home-priority").inner_text()
@@ -128,7 +142,7 @@ class LineupReviewBrowserTests(unittest.TestCase):
             finally:
                 browser.close()
 
-    def test_home_prioritizes_confirmed_change_over_earlier_fallback(self):
+    def test_home_prioritizes_earlier_fallback_then_confirmed_change_on_tie(self):
         self._home_with_early_fallback(confirmed=True)
 
     def test_home_keeps_conditional_fallback_when_it_is_the_only_lineup_action(self):

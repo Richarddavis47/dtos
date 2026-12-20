@@ -18,7 +18,7 @@ from src.core.trade_intelligence.lineup import _eligible, eligible_positions, op
 from src.core.projection_intelligence.service import UNAVAILABLE_PLAYER_STATUSES, projection_row_compatible
 from src.core.projection_intelligence.sleeper_provider import freshness_state
 
-METHOD_VERSION = 'weekly-optimal-horizons-v5-reserve-slot-eligibility'
+METHOD_VERSION = 'weekly-optimal-horizons-v6-league-periods'
 
 
 def restore_cached_week_keys(data: dict[str, Any]) -> None:
@@ -71,7 +71,8 @@ def _horizon(requested: tuple[int, ...] | None, weekly: dict[int, dict]) -> dict
     missing = sorted(set(requested) - set(supported))
     subtotal = _sum([weekly[week]['optimal']['projected_points'] for week in supported]) if supported else None
     confidences = [value for week in supported for value in weekly[week].get('source_confidence', {}).values() if value is not None]
-    return {'availability': 'complete' if requested and not missing else 'partial' if supported else 'unavailable',
+    return {'availability': ('not_applicable' if not requested else 'complete' if not missing
+                             else 'partial' if supported else 'unavailable'),
             'weeks_requested': list(requested), 'weeks_supported': supported,
             'weeks_missing': missing, 'total': subtotal if requested and not missing else None,
             'supported_week_subtotal': subtotal,
@@ -83,6 +84,16 @@ def _horizon(requested: tuple[int, ...] | None, weekly: dict[int, dict]) -> dict
             'reason': 'INCOMPLETE_WEEKLY_LINEUPS' if missing else 'NO_REMAINING_WEEKS' if not requested else None,
             'weighting': 'equal_week_sum',
             'projection_coverage': {str(week): weekly.get(week, {}).get('coverage') for week in requested}}
+
+
+def next_weeks(start, count, regular, rounds):
+    """A verified competition ends with its final round, even during NFL play."""
+    end = 18
+    if rounds:
+        end = max((week for group in rounds for week in group), default=18)
+    elif rounds is not None and regular:
+        end = max(regular)
+    return tuple(range(start, min(end + 1, start + count)))
 
 
 def prepare_team_strength(service: Any, *, league_id: str, season: int, current_week: int,
@@ -125,7 +136,7 @@ def prepare_team_strength(service: Any, *, league_id: str, season: int, current_
         raise ValueError('Regular and playoff calendar weeks overlap')
     horizons = {
         'current_week': (current_week,),
-        'next_n': tuple(range(current_week, min(18, current_week + next_n - 1) + 1)),
+        'next_n': next_weeks(current_week, next_n, regular, rounds),
         'rest_of_regular_season': tuple(w for w in regular if w >= current_week) if regular is not None else None,
         'playoff_window': tuple(w for w in playoff if w >= current_week) if playoff is not None else None,
     }

@@ -46,6 +46,26 @@ def _replacement_path(slots, starters, target, positions, available):
     return None
 
 
+def _latest_path(slots, starters, index, positions, unlocked):
+    """Find the latest feasible first lock, then the shortest legal chain.
+
+    Feasibility decreases monotonically as earlier players become unavailable.
+    A direct swap wins ties over using additional FLEX or Superflex slots.
+    """
+    times = sorted(set(unlocked.values()))
+    lo, hi, best = 0, len(times), None
+    while lo < hi:
+        mid = (lo + hi) // 2
+        available = [pid for pid, when in unlocked.items() if when >= times[mid]]
+        path = _replacement_path(slots, starters, index, positions, available)
+        if path:
+            best = path
+            lo = mid + 1
+        else:
+            hi = mid
+    return best
+
+
 def prepare_fallbacks(data, snapshot, schedule, profile, *, now=None):
     """Bounded current-week preparation. No provider, persistence or solver calls."""
     now = now or datetime.now(timezone.utc)
@@ -88,7 +108,19 @@ def prepare_fallbacks(data, snapshot, schedule, profile, *, now=None):
             continue
         weekly = profile["teams"][rid]["weekly"].get(week) or {}
         byes = set(weekly.get("known_bye_player_ids") or [])
-        _prepare_plan(data, snapshot, schedule, now, owned, statuses, byes, result)
+        # A locked or uncovered starter must not mask a different live decision.
+        live = []
+        for starter in starters:
+            if statuses[starter] not in UNCERTAIN:
+                continue
+            candidate = dict(result, starter_id=starter)
+            deadline = _prepare_plan(data, snapshot, schedule, now, owned, statuses, byes, candidate)
+            if deadline:
+                live.append((deadline, candidate))
+            elif starter == pid:
+                plans[rid] = candidate
+        if live:
+            plans[rid] = min(live, key=lambda item: item[0])[1]
     return plans
 
 
@@ -130,7 +162,7 @@ def _prepare_plan(data, snapshot, schedule, now, owned, statuses, byes, result):
         for pid in sorted(allowed) if verified(pid)
     }
     unlocked = {pid: when for pid, when in kickoffs.items() if when and when > now}
-    path = _replacement_path(slots, starters, target_index, positions, unlocked)
+    path = _latest_path(slots, starters, target_index, positions, unlocked)
     if path is None:
         structurally_possible = _replacement_path(slots, starters, target_index, positions, sorted(allowed))
         if not structurally_possible and all(positions.values()):
@@ -142,6 +174,7 @@ def _prepare_plan(data, snapshot, schedule, now, owned, statuses, byes, result):
         return
     # The vacancy path changes only these slots and always terminates at a bench player.
     result["moves"] = [[index, pid] for index, pid in path]
+    return min(unlocked[pid] for index, incoming in path for pid in (starters[index], incoming))
 
 
 def read_fallback(data, side, snapshot, prepared, *, week, observed_at, retained_projection, now=None):

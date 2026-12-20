@@ -645,6 +645,11 @@ def trade_timing_evidence(data: dict, week: int, *, roster_id: int | None = None
     if roster_id is not None:
         if not any(week in group for group in calendar.get('playoff_rounds') or []):
             return {}
+        from services.playoff_readiness import _bracket_status
+        teams = {t['roster_id']: t.get('team_name') for t in data.get('teams') or []}
+        if (roster_id in teams and prepared.get('brackets')
+                and _bracket_status(prepared, calendar, week, roster_id, teams)[0] == 'eliminated'):
+            return {'postseason': 'eliminated'}
         locked = _postseason(prepared, calendar, week, completed if type(completed) is int else -1)
         if roster_id in locked['byes']:
             return {'postseason': 'bye'}

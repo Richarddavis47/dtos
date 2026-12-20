@@ -12,6 +12,7 @@ from services.playoff_readiness import playoff_week
 from services.trade_capital_inventory import inventory_baseline
 from services.value_movement import reconcile, recorded_moves
 from src.core.intelligence.league_clock import saved_week
+from src.core.intelligence.season_calendar import season_calendar
 from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.scenario_impact import reserve_check
 from src.core.intelligence import roster_capacity
@@ -62,15 +63,17 @@ def phase(data, ctx, draft):
         return "saved", f"Plan based on saved Week {stale.viewed}", None
     key = league.get("status")
     state = playoff_week(data, ctx["rid"])
-    pending = (key == "post_season" or ctx["playoffs"]["kind"] == "bracket")
-    if state and (pending or state["state"] == "confirmed"):
+    rounds = season_calendar(league, nfl_state=data.get("nfl_state")).get("playoff_rounds")
+    pending = (key == "post_season" or (key == "in_season" and rounds
+               and type(ctx["week"]) is int and ctx["week"] >= rounds[0][0]))
+    if state and (pending or ctx["playoffs"]["kind"] == "bracket" or state["state"] == "confirmed"):
         if state["state"] == "confirmed":
             return "playoffs", f'Playoffs · Week {state["week"]}', state.get("checklist_href") or state["href"]
         if state["state"] == "bye":
             return "playoff_bye", "Playoff bye", state["href"]
         if state["state"] == "eliminated":
             return "eliminated", "Outside the championship bracket", None
-    if key == "post_season":
+    if pending:
         from services.matchup_season import _prepared_schedule
         from src.core.history_context.playoffs import playoff_facts
 
