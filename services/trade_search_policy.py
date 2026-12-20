@@ -4,6 +4,8 @@ These policies never price assets, change a recommendation or infer acceptance.
 """
 from collections import Counter
 
+from services.trade_search_guidance import assessed_cost, record_outcome
+
 from src.core.intelligence import package_blocks_recommendation
 
 
@@ -116,6 +118,9 @@ class SearchFunnel:
     def __init__(self, budget, partners=(), pools=None):
         self.budget = budget
         self.counts = Counter()
+        self.outcomes = Counter()
+        self.space_sides = Counter()
+        self.hold_reasons = Counter()
         self.reasons = Counter()
         self.partners = set(partners)
         self.teams = set()
@@ -147,6 +152,7 @@ class SearchFunnel:
         if filtered and state in ELIGIBLE:
             field = 'filtered'
         self.counts[field] += 1
+        record_outcome(self, field, row, filtered)
         e = row['evaluation']
         if analysis_goal_required(e):
             self.analysis_goal_assessments += 1
@@ -208,9 +214,10 @@ class SearchFunnel:
         # Prefer a supported strategic near miss over absent evidence or invalidity.
         order = {'FILTERED': 0, 'COUNTERPARTY LIMITED': 0, 'STRATEGICALLY POOR': 1,
                  'MISSING REQUIRED EVIDENCE': 2, 'ANALYSIS GOAL REQUIRED': 2, 'HARD INVALID': 3}
-        return sorted(self.near_misses, key=lambda r: (order[r['blocker_type']],
+        selected = sorted(self.near_misses, key=lambda r: (order[r['blocker_type']],
             abs(1 - ((r['evaluation'].get('values') or {}).get('ratio', 1) or 1)),
             str(r['proposal'])))[:3]
+        return [dict(row, assessed_cost=assessed_cost(row['evaluation'], row['blocker_type'])) for row in selected]
 
 
 def result_state(funnel, results):

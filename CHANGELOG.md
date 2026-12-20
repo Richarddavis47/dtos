@@ -1,3 +1,9 @@
+## v1.22.140 / build 2355 — Trade search guidance and pick alternatives
+
+- See what stopped a trade from working for both teams, how many offers DTOS checked and which team needs roster space.
+- See when keeping your players beats specific offers. Missing projections and limited searches carry separate explanations.
+- Compare draft years and rounds on related offers without starting another search. Each offer keeps its own price and assessment.
+
 ## v1.22.139 / build 2354 — Lineup deadlines and playoff weeks
 
 - See when waiting for a starter’s status could cost you a backup. Check linked FLEX moves that can keep an option open longer.

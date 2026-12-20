@@ -742,6 +742,10 @@
     };
     if (recorded) line('Saved terms', 'Based on that evaluation only. Check current ownership and prices before negotiating.');
     line('When to stop', guide.stop);
+    if (!recorded && !compact && !workspace?.closed_trade_window && e.generated_trade_eligible === false
+        && e.legality?.execution_status === 'NO IDENTIFIED OWNERSHIP OR CAPACITY BLOCKER'
+        && e.dimensions?.counterparty_plausibility?.assessment === 'LOW')
+      line('Before offering', 'Do not send these terms. Test a different return for the other team and check both lineups again.');
     const price = e.market_evidence;
     if (guide.complete) {
       const gap = price.received.total - price.sent.total;
@@ -2172,6 +2176,7 @@
           return;
         }
         if (!body.results.length) return report(customerText(body.quiet_state) || 'No offer found that meets the trade checks.', body.state);
+        results.append(node('p', 'These revisions passed the trade checks. Compare what both teams give up before changing your draft.'));
         for (const [index, row] of body.results.entries()) {
           const card = revisionCard(row, original, index + 1);
           const use = node('button', 'Use revision ' + (index + 1) + ' in my draft', 'ds-action primary'); use.type = 'button';
@@ -2597,8 +2602,80 @@
     }
     return card;
   }
+  function explainSearch(body, out) {
+    const info = body.search_guidance;
+    if (!info || body.search_completed === false) return;
+    const panel = node('section', null, 'tw-search-guidance');
+    panel.setAttribute('aria-label', 'What to do next');
+    if (info.status === 'incomplete') panel.append(node('strong', 'Too little information to decide'));
+    if (body.quiet_state) panel.append(node('p', customerText(body.quiet_state)));
+    const sides = info.space_sides || {};
+    if (sides.active || sides.partner) {
+      const line = [sides.active && 'Your team in ' + sides.active, sides.partner && 'the other team in ' + sides.partner].filter(Boolean);
+      panel.append(node('p', 'Who needs space? ' + line.join(' · ') + (line.length > 1 ? '. Both can need space in the same offer.' : '.')));
+      if (sides.active) {
+        const planner = node('a', 'Plan roster space', 'ds-action');
+        planner.href = '/front-offices/roster-space';
+        const link = node('p');
+        link.append(planner);
+        panel.append(link);
+      }
+    }
+    if (info.hold) {
+      const n = info.hold.count;
+      panel.append(node('strong', 'Holding is better in ' + n + ' of the ' + info.evaluated + (info.evaluated === 1 ? ' offer checked' : ' offers checked')),
+        node('p', info.hold.explanation));
+    }
+    if (info.evaluated) {
+      const counts = node('div');
+      for (const item of info.limits) counts.append(node('p', item.count + ' · ' + item.reason));
+      counts.append(node('small', 'Each offer counts once here. An offer can have other drawbacks. Only the packages checked in this search are covered.'));
+      panel.append(disclosure('How the ' + info.evaluated + (info.evaluated === 1 ? ' offer was' : ' offers were') + ' assessed', counts));
+    }
+    out.append(panel);
+  }
+
+  // Compare only one exact pick substitution with all other terms held fixed.
+  // Saved or partial records must never borrow a pick label from today's roster.
+  function pickChoice(original, variant) {
+    if (!qualifiedOffer(original) || !qualifiedOffer(variant)) return null;
+    const a = original.proposal, b = variant.proposal;
+    if (a.partner_roster_id !== b.partner_roster_id || a.active_roster_id !== b.active_roster_id) return null;
+    const changed = [];
+    for (const [key, side] of [['assets_sent', 'send'], ['assets_received', 'receive']]) {
+      for (const [row, other] of [[original, b], [variant, a]]) {
+        for (const id of row.proposal[key]) if (!other[key].includes(id)) {
+          const item = row.proposal_presentation?.[side]?.find(x => x.asset_id === id);
+          if (item?.kind !== 'pick' || !item.year || !item.round || !item.label) return null;
+          changed.push({row, item, side});
+        }
+      }
+    }
+    if (changed.length !== 2 || changed[0].row === changed[1].row || changed[0].side !== changed[1].side) return null;
+    const [first, second] = changed.map(x => x.item);
+    if (first.year === second.year && first.round === second.round) return null;
+    return {first, second, receiving: changed[0].side === 'receive'};
+  }
+
+  function pickTradeoff(choice) {
+    const {first, second, receiving} = choice;
+    const later = Number(first.year) > Number(second.year) ? first : second;
+    const earlier = later === first ? second : first;
+    const detail = node('div', null, 'tw-pick-choice');
+    detail.append(node('strong', (receiving ? 'You receive ' : 'You give up ') + second.label + ' instead of ' + first.label + '.'));
+    if (Number(first.year) !== Number(second.year)) {
+      detail.append(node('p', (receiving ? 'You' : 'They') + ' can use the ' + earlier.year + ' pick sooner. The ' + later.year +
+        ' pick preserves a later draft option' + (Number(later.round) < Number(earlier.round) ? ' in an earlier round.' : '.')));
+    }
+    if (Number.isFinite(first.market_value) && Number.isFinite(second.market_value))
+      detail.append(node('p', 'Neutral Market for the pick only · ' + displayMarket(first.market_value) + ' → ' + displayMarket(second.market_value)
+        + (receiving ? ' paid by them.' : ' paid by you.')));
+    detail.append(node('small', 'Same players on both sides. Picks add no projected lineup points.'));
+    return detail;
+  }
+
   function searchDetails(body, out) {
-    if (body.zero_result_guidance?.analysis_goal?.selection_required) strategyAction(out, 'Choose temporary analysis goal');
+    if (body.zero_result_guidance?.analysis_goal?.selection_required || body.search_guidance?.limits?.some(item => item.kind === 'goal')) strategyAction(out, 'Choose temporary analysis goal');
     if (body.other_trade_ideas?.length) {
       const section = node('section'); section.setAttribute('aria-label', 'Other trade ideas');
       section.append(node('h3', 'Other trade ideas'), node('p', 'These change your requested incoming target. Your original trade stays intact unless you explicitly preview and adopt one.'));
@@ -2607,7 +2684,7 @@
     }
     if (body.exploratory_results?.length) {
       const section = node('section'); section.setAttribute('aria-label', 'Supported alternatives · not recommended');
-      section.append(node('h3', 'Supported alternatives · not recommended'), node('p', 'These evaluated offers have costs or unfavorable tradeoffs. Their original recommendation labels apply. Preview before deciding.'));
+      section.append(node('h3', 'Supported alternatives · not recommended'), node('p', 'Do not send these offers as shown. Review the drawback before testing different terms.'));
       for (const row of body.exploratory_results) section.append(offerCard(row));
       out.append(section);
     }
@@ -2626,14 +2703,19 @@
     }
     if (body.near_misses?.length) {
       const detail = node('details', null, 'tw-near-misses'); detail.append(node('summary', 'Other evaluated offers · not recommended'));
+      detail.append(node('p', 'Do not send these offers as shown. A suggested change still needs a fresh evaluation.'));
       for (const row of body.near_misses) {
         const p = row.proposal;
         if (!p || !row.evaluation) continue; // A near miss must be an assessed package.
         const names = (presented, ids) => presented?.length ? presented.map(a => a.label).join(' + ') : (ids || []).map(assetName).join(' + ');
         detail.append(node('p', names(row.proposal_presentation?.send, p.assets_sent) + ' → ' + names(row.proposal_presentation?.receive, p.assets_received)),
-          node('p', row.conflict_explanation || row.blocker_type + ': ' + (row.blockers || []).join(', ').replaceAll('_', ' ')));
+          node('p', row.conflict_explanation || row.assessed_cost || ({
+            'MISSING REQUIRED EVIDENCE': 'There isn’t enough information to judge this offer.',
+            'ANALYSIS GOAL REQUIRED': 'Choose a goal to assess this pick exchange.',
+            FILTERED: 'This offer falls outside the requested terms.',
+          })[row.blocker_type] || 'This offer didn’t meet the trade checks.'));
         for (const id of row.blocking_asset_ids || []) detail.append(node('p', 'Blocking asset: ' + assetName(id)));
-        if (row.smallest_optional_relaxation) detail.append(node('p', (row.blocker_type === 'MISSING REQUIRED EVIDENCE' ? 'Evidence limit: ' : row.blocker_type === 'ANALYSIS GOAL REQUIRED' ? 'Analysis choice: ' : 'Optional change: ') + row.smallest_optional_relaxation));
+        if (row.smallest_optional_relaxation && !row.assessed_cost) detail.append(node('p', (row.blocker_type === 'MISSING REQUIRED EVIDENCE' ? 'Evidence limit: ' : row.blocker_type === 'ANALYSIS GOAL REQUIRED' ? 'Analysis choice: ' : 'Optional change: ') + row.smallest_optional_relaxation));
         detail.append(node('p', 'Other franchise: ' + (team(p.partner_roster_id)?.team_name || 'selected counterparty')));
         const diagnosed = decisionPresentation(row.evaluation);
         for (const key of ['their_side_summary', 'decision_conditions', 'evidence_next_action']) if (diagnosed[key]) detail.append(node('p', diagnosed[key]));
@@ -2665,10 +2747,11 @@
     }
     const gaps = body.search_evidence?.evidence_limitations;
     if (gaps?.assessments) {
-      const detail = node('details'); detail.append(node('summary', `Why ${gaps.assessments} assessments needed more evidence`));
+      const assessments = n => n + (n === 1 ? ' assessment' : ' assessments');
+      const detail = node('details'); detail.append(node('summary', `Why ${assessments(gaps.assessments)} needed more evidence`));
       const labels = {exchanged_asset_market_price: 'Compatible Market prices for exchanged assets', projection_context: 'Matching league, week, scoring and publication', current_week_lineup: 'Current-week legal lineup evidence', future_week_lineup: 'Future-week legal lineup evidence', projection_horizon: 'Supported weekly horizon', future_capital_qualification: 'Exact future-capital evidence', future_capital_tradeoff: 'Future-capital strategy trade-off'};
-      for (const [cause, count] of Object.entries(gaps.blocking_requirement_counts || {})) detail.append(node('p', `${labels[cause] || 'Other recorded evidence requirement'}: ${count} assessments.`));
-      if (gaps.unknown_cause_count) detail.append(node('p', `Specific cause not established: ${gaps.unknown_cause_count} assessments.`));
+      for (const [cause, count] of Object.entries(gaps.blocking_requirement_counts || {})) detail.append(node('p', `${labels[cause] || 'Other recorded evidence requirement'}: ${assessments(count)}.`));
+      if (gaps.unknown_cause_count) detail.append(node('p', `Specific cause not established: ${assessments(gaps.unknown_cause_count)}.`));
       detail.append(node('small', 'Categories overlap. These are recorded evaluation gaps, not proof that Sleeper lacks the data. Availability, reserve and manager-history qualifications are recorded separately; changing a pick cannot supply missing projections.'));
       out.append(detail);
     }
@@ -2691,12 +2774,20 @@
     if (!expandedTradeIdeas.has(originalOrder)) expandedTradeIdeas.set(originalOrder, new Set());
     const expanded = expandedTradeIdeas.get(originalOrder);
     const groups = new Map();
+    // A buyer's ranked returns may also be nested variants. Keep the
+    // original rank, and preserve distinct years, rounds and original clubs.
+    const exact = ({proposal: p}) => JSON.stringify([p.active_roster_id, p.partner_roster_id,
+      [...p.assets_sent].sort(), [...p.assets_received].sort()]);
+    const listed = new Set(rows.map(exact));
     rows.forEach((row, index) => {
       const key = window.DTOSOfferComparison.tradeIdeaKey(row, id => asset(id)?.kind);
       const entries = groups.get(key) || [];
       const rank = originalOrder.indexOf(row) + 1 || index + 1;
       entries.push({row, rank, variant: 0});
       for (const [variant, related] of (row.variants || []).entries()) {
+        const id = exact(related);
+        if (listed.has(id)) continue;
+        listed.add(id);
         entries.push({row: related, rank, variant: variant + 1});
       }
       groups.set(key, entries);
@@ -2709,12 +2800,23 @@
     for (const [key, entries] of groups) {
       const first = view(entries[0]);
       if (entries.length > 1) {
+        const choice = entries.slice(1).map(entry => pickChoice(entries[0].row, entry.row)).find(Boolean);
+        if (choice) {
+          const brief = item => item.year + ' Round ' + item.round;
+          first.append(node('p', (choice.receiving ? 'Pick you receive' : 'Pick you send') + ' · ' +
+            brief(choice.first) + ' or ' + brief(choice.second), 'tw-pick-options'));
+        }
         const related = node('div', null, 'tw-related-offers');
         const detail = disclosure((entries.length - 1) + ' related package ' + (entries.length === 2 ? 'option' : 'options'), related);
         const sync = () => {
           if (!detail.open) { expanded.delete(key); return; }
           expanded.add(key);
-          if (!related.childElementCount) related.append(...entries.slice(1).map(view));
+          if (!related.childElementCount) for (const entry of entries.slice(1)) {
+            const swap = pickChoice(entries[0].row, entry.row);
+            if (swap) related.append(pickTradeoff(swap));
+            else if (!qualifiedOffer(entry.row)) related.append(node('strong', 'Review only · this alternative did not qualify.'));
+            related.append(view(entry));
+          }
         };
         detail.open = expanded.has(key);
         if (detail.open) sync();
@@ -2748,13 +2850,15 @@
       out.append(node('p', `Search position: ${body.recommendation_position || 'all positions'}. These results belong to this completed search.`));
       appliedProtections(out, session.recommendedSearch.protections);
       const qualified = (body.results || []).filter(qualifiedOffer);
+      const relatedOnly = !qualified.length && (body.results || []).some(row => row.variants?.some(qualifiedOffer));
       const other = (body.results || []).filter(row => !qualifiedOffer(row));
-      out.append(node('h3', qualified.length ? `Qualified recommendations · ${qualified.length}` : 'No qualified recommendations'));
-      if (!qualified.length) out.append(node('p', customerText(body.quiet_state) || 'No offer is endorsed as Worth Pursuing in this search. Optional or limited offers are shown separately.'));
+      out.append(node('h3', qualified.length ? `Qualified recommendations · ${qualified.length}` : relatedOnly ? 'A related package qualified' : 'No qualified recommendations'));
+      if (body.search_guidance) explainSearch(body, out);
+      else if (!qualified.length && !relatedOnly) out.append(node('p', customerText(body.quiet_state) || 'No offer is endorsed as Worth Pursuing in this search. Optional or limited offers are shown separately.'));
       appendRankedOffers(out, qualified, body.results);
       if (other.length) {
         const section = node('section'); section.setAttribute('aria-label', 'Other evaluated offers · not qualified');
-        section.append(node('h3', 'Other evaluated offers · not qualified'));
+        section.append(node('h3', relatedOnly ? 'Open the related packages to see the qualified option' : 'Other evaluated offers · not qualified'));
         appendRankedOffers(section, other, body.results);
         out.append(section);
       }
@@ -2770,13 +2874,21 @@
     if (flow === 'shop' && body.markets) {
       const out = el('trade-result'); out.hidden = false; out.replaceChildren();
       const refineLink = node('a', 'Refine returns · optional', 'ds-action'); refineLink.href = '#shop-refinements'; out.append(refineLink);
-      if (!body.markets.length) out.append(node('p', customerText(body.quiet_state) || 'No suitable returns came up for this asset.'));
+      if (body.search_guidance) explainSearch(body, out);
+      else if (!body.markets.length) out.append(node('p', customerText(body.quiet_state) || 'No suitable returns came up for this asset.'));
       for (const limitation of body.shop_preference?.limitations || []) out.append(node('p', limitation));
       for (const market of body.markets) {
         out.append(node('h3', team(market.counterparty_roster_id)?.team_name || 'Counterparty'),
           node('p', market.buyer_rationale?.explanation || 'Review the shared counterparty evidence.'));
         appendRankedOffers(out, market.returns);
       }
+      searchDetails(body, out);
+      return;
+    }
+    if (flow === 'trade_for' && body.search_guidance) {
+      const out = el('trade-result'); out.hidden = false; out.replaceChildren();
+      explainSearch(body, out);
+      appendRankedOffers(out, body.results);
       searchDetails(body, out);
       return;
     }
@@ -2905,7 +3017,16 @@
         el('trade-search-readiness').textContent = 'Review the result and its supporting details below.';
         el('trade-search-readiness').dataset.state = 'ready';
       }
-      if (path === 'generate') searchStatus(completedOffers.some(qualifiedOffer) ? 'Trade options ready. Search complete; review the qualified offers before adopting.' : 'Search complete. No qualified recommendations; any alternatives keep their own limitations.', 'complete', started, startedRun);
+      if (path === 'generate') {
+        const blocked = body.search_completed === false || body.result_state === 'UNSUPPORTED GOAL' || body.search_evidence?.missing_asset_ids?.length;
+        const incomplete = body.search_guidance?.status === 'incomplete';
+        const anyQualified = [...completedOffers, ...(body.markets || []).flatMap(m => m.returns || [])]
+          .some(row => qualifiedOffer(row) || row.variants?.some(qualifiedOffer));
+        searchStatus(blocked ? 'No offers evaluated. Review the issue below.'
+          : incomplete ? 'No qualified recommendations. More information is needed.'
+          : anyQualified ? 'Trade options ready. Search complete; review the qualified offers before adopting.'
+          : 'Search complete. No qualified recommendations. Review the limits below.', 'complete', started, startedRun);
+      }
       else if (path === 'balance') {
         const feedback = body.results?.length ? 'Balancing options ready. Preview before adopting.'
           : body.other_trade_ideas?.length ? 'We couldn’t find a better offer that keeps your target. See other trade ideas below.'
