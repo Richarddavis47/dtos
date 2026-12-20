@@ -72,8 +72,8 @@ def prepared_games(facts, season):
             team = normalize_team(team)
             key = f"{week}:{team}"
             entry = {"kickoff": kickoff.isoformat(), "reference": fact["fingerprint"]}
-            if values.get('game_status') == 'final':
-                entry['status'] = 'final'
+            if values.get('game_status'):
+                entry['status'] = str(values['game_status']).casefold()
             # Multiple conflicting games cannot establish a player's lock.
             games[key] = (entry if not fact.get('revision_conflict')
                           and (key not in games or games[key] == entry) else None)
@@ -129,6 +129,8 @@ def player_game(data, schedule, week, pid, row, roster_player):
 
 def player_kickoff(data, schedule, week, pid, row, roster_player):
     game, _ = player_game(data, schedule, week, pid, row, roster_player)
+    if game.get('status') not in (None, 'scheduled', 'pregame'):
+        return None
     return timestamp(game.get('kickoff'))
 
 

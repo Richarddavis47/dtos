@@ -3,7 +3,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from src.core.intelligence.team_strength import _horizon, compatible_profile, canonical_rosters, prepare_team_strength
+from src.core.intelligence.team_strength import _horizon, next_weeks, compatible_profile, canonical_rosters, prepare_team_strength
 from src.core.trade_intelligence.actionable_week import resolve_weeks
 from src.core.trade_intelligence.roster_space import capacity_evidence
 
@@ -102,7 +102,9 @@ def evaluate_horizon_impact(data, proposal, service):
                          for name, horizon in pre_horizons.items()}
             requested['current_week'] = (selected,) if selected is not None else None
             if selected is not None:
-                requested['next_n'] = tuple(range(selected, min(19, selected + prepared['next_n'])))
+                requested['next_n'] = next_weeks(selected, prepared['next_n'],
+                                                 prepared['calendar']['regular_season_weeks'],
+                                                 prepared['playoff_round_weeks'])
             pre_horizons = {name: _horizon(weeks, pre_team['weekly']) for name, weeks in requested.items()}
             post_horizons = {name: _horizon(weeks, post_team['weekly']) for name, weeks in requested.items()}
             weekly[label] = {week: row for week, row in weekly[label].items()
@@ -116,7 +118,8 @@ def evaluate_horizon_impact(data, proposal, service):
                 'weeks_requested': horizon['weeks_requested'],
                 'pre_supported_weeks': horizon['weeks_supported'],
                 'post_supported_weeks': post_horizons[name]['weeks_supported'],
-                'availability': ('not_applicable' if selected != prepared['current_week'] and horizon['weeks_requested'] == []
+                'availability': ('not_applicable' if horizon['availability'] == 'not_applicable'
+                                 and post_horizons[name]['availability'] == 'not_applicable'
                                  else 'complete' if horizon['availability'] == post_horizons[name]['availability'] == 'complete'
                                  else 'partial_or_unavailable'),
             } for name, horizon in pre_horizons.items()},

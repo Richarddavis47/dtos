@@ -106,6 +106,14 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
         if closed:
             side.update(week=None, state='closed', reason=closed)
             continue
+        rounds = calendar.get('playoff_rounds')
+        if league.get('status') == 'complete' or (rounds and current > rounds[-1][-1]):
+            side.update(week=None, state='no_week', reason='The fantasy season is over. Compare this offer for future planning.')
+            continue
+        if prepared_week(current, roster_id).get('postseason') == 'eliminated':
+            side.update(week=None, state='no_week',
+                        reason='This team is out of the title race. No championship lineup benefit is counted.')
+            continue
         if not assets:
             side.update(state='capital_only', reason='This picks-only offer does not move players or change the lineup.')
             continue

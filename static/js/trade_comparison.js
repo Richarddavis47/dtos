@@ -101,6 +101,8 @@
     if (window === null) return {supported: true, state: 'recorded'};
     const periods = entries.map(entry => selectedPeriod(entry, window) || {});
     const weeks = periods[0].weeks;
+    if (periods.every(row => row.state === 'not_applicable' && row.weeks?.length === 0))
+      return stop('not_applicable', 'No weeks remain in this period. Choose another projection window.');
     if (periods.some(row => JSON.stringify(row.weeks) !== JSON.stringify(weeks)))
       return stop('incompatible', 'The offers cover different weeks. Evaluate both for the same projection window.');
     if (periods.every(row => number(row.pre_total)) && periods.some(row => row.pre_total !== periods[0].pre_total))
@@ -463,7 +465,8 @@
         card.append(node('h4', targetLabel(row) || 'Offer ' + (index + 1)));
         // Partial or conditional figures describe only their original window.
         // They never drive the shared comparison or a claim about holding.
-        const impact = period?.state === 'provisional' && number(period.delta)
+        const impact = period?.state === 'not_applicable' ? 'No weeks remaining in this period.'
+          : period?.state === 'provisional' && number(period.delta)
             ? signed(period.delta) + ' projected points · provisional, recorded weeks ' + (period.weeks || []).join(', ')
             : number(period?.subtotal) && period.comparable_weeks?.length && !number(period?.delta)
               ? signed(period.subtotal) + ' projected points across recorded weeks ' + period.comparable_weeks.join(', ') + ' only'

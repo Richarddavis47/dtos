@@ -1,3 +1,9 @@
+## v1.22.139 / build 2354 — Lineup deadlines and playoff weeks
+
+- See when waiting for a starter’s status could cost you a backup. Check linked FLEX moves that can keep an option open longer.
+- Review playoff projections through your league’s final week. A finished regular season no longer reads as missing projections.
+- Distinguish an unconfirmed playoff matchup from a regular-season week in your offseason plan.
+
 ## v1.22.138 / build 2353 — League scoring and projection coverage
 
 - Count projected return yards for the right player or team defense under your league’s rules.

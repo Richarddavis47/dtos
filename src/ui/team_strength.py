@@ -32,6 +32,9 @@ def strength_panel(profile: dict | None, *, league_id: str | None = None, roster
     for key, label in labels.items():
         row = profile['horizons'][key]
         supported, requested = row['weeks_supported'], row['weeks_requested']
+        if row.get('availability') == 'not_applicable' and requested == []:
+            cards.append(f'<article class="thq-kpi"><span>{escape(label)}</span><b>No weeks remaining</b></article>')
+            continue
         total = row['total']
         value = 'Unavailable' if total is None else f'{total:.2f} points'
         coverage = f'{len(supported)}/{len(requested)} weeks' if requested is not None else 'Calendar unavailable'

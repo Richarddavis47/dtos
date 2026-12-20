@@ -10,6 +10,8 @@ from services.team_trade_need import prepared_need
 from services.team_assessment_presentation import positional_display_rows
 from src.core.intelligence import intelligence_orchestrator
 from src.core.intelligence.league_clock import saved_week
+from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES, season_calendar
+from src.core.intelligence.trade_window import planning_window
 from src.core.intelligence.lineup_review import lineup_format
 from src.core.intelligence.roster_diagnostics import prepared_diagnostics
 from src.core.intelligence.team_strength import compatible_profile
@@ -30,7 +32,7 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
         kickoff = timestamp(plan.get('kickoff_deadline'))
         expiry = timestamp(plan.get('valid_until'))
         if (kickoff is None or not now < kickoff <= now + timedelta(hours=48)
-                or expiry is None or expiry <= now):
+                or expiry is None or expiry <= now or plan.get('actionable') is False):
             continue
         if conditional and plan.get('starter'):
             title = 'Have a backup ready'
@@ -40,6 +42,8 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
                 slot = 'Superflex' if slot in {'SUPER_FLEX', 'SUPERFLEX'} else slot
                 move = f'{incoming} can cover {slot}.' if len(moves) == 1 else f'The linked moves start with {incoming} at {slot}.'
                 reason = f'If {plan["starter"]} can’t play in Week {week}, review the backup plan. {move}'
+            if plan.get('earlier_game'):
+                reason += ' Waiting for final status could cost you this backup.'
         elif not conditional and plan.get('actionable'):
             title = f'Check your Week {week} lineup'
             reason = ('A starting slot is empty and an eligible player can fill it.'
@@ -61,7 +65,10 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
                     reason = f"{change['in']['name']} in for {change['out']['name']} at {slot} could add projected points."
         else:
             continue
-        lineup.append(((conditional, kickoff), dict(
+        # A certain vacancy takes priority. Otherwise protect the first
+        # expiring option, with confirmed projected points breaking a tie.
+        vacancy = not conditional and bool(plan.get('empty_slots'))
+        lineup.append(((not vacancy, kickoff, conditional), dict(
             title=title, reason=reason, action='Review lineup', href=team_url + ('#lineup-recheck' if conditional else '#lineup-action'),
             valid_until=min(kickoff, expiry).isoformat(), verified_at=now.isoformat(), kickoff_at=kickoff.isoformat(),
         )))
@@ -71,7 +78,7 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
     # Account for an earlier bye first. A confirmed vacancy takes precedence
     # over a cover plan in the same week.
     for row in sorted(byes or (), key=lambda row: (row['week'], row['state'] != 'shortfall')):
-        if not row.get('bye_starters'):
+        if not row.get('bye_starters') or row['week'] < week:
             continue
         week = row['week']
         affected = {str(pid) for _, pid in row['bye_starters']}
@@ -94,7 +101,7 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
         return dict(title=title, reason=reason,
                     action='Review bye plan', href=team_url + f'#bye-week-{week}')
 
-    for families in ({'need', 'offer'}, {'goal'}):
+    for families in ({'need', 'offer', 'capital'}, {'goal'}):
         chosen = next((item for item in items if item['family'] in families), None)
         if chosen:
             if chosen['family'] == 'goal':
@@ -116,7 +123,21 @@ def prepared_first_action(data, roster_id, profile, reader, items):
         return None
     week = data.get('week')
     review, weeks, matchup = {}, None, None
-    if league.get('status') == 'in_season' and type(week) is int:
+    window, _ = planning_window(league, week)
+    if window == 'future':
+        items = [item for item in items if item['family'] != 'offer']
+    elif window == 'open' and league['settings']['trade_deadline'] == week:
+        # A configured last week is not a verified hour of acceptance.
+        offers = [dict(item, reason=f"Week {week} is the trade deadline. Check the cutoff in Sleeper. " + item['reason'])
+                  for item in items if item['family'] == 'offer']
+        items = offers + [item for item in items if item['family'] != 'offer']
+    if league.get('status') in ACTIVE_LEAGUE_STATES and type(week) is int:
+        from services.playoff_readiness import playoff_week
+        period = playoff_week(data, roster_id)
+        rounds = season_calendar(league, nfl_state=data.get('nfl_state')).get('playoff_rounds')
+        if ((period and period['week'] == week and period['state'] in {'bye', 'eliminated'})
+                or (rounds and week > rounds[-1][-1])):
+            return first_action(team, week, {}, [], items, format_=format_)
         from services.matchup_season import season_week_view
         from src.core.intelligence.upcoming_byes import read_upcoming_byes
         if profile:

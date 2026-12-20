@@ -58,6 +58,7 @@ def review_absence(data, side, snapshot, strength, *, week, observed_at, retaine
 
     context, issues = None, []
     assigned = set()
+    first = None
     if all_issues:
         absences.sort(key=lambda indexed: kickoff(indexed[1]) or datetime.max.replace(tzinfo=timezone.utc))
     for index, starter in absences:
@@ -109,7 +110,9 @@ def review_absence(data, side, snapshot, strength, *, week, observed_at, retaine
                     valid_until=min(deadline, *(at + MAX_REVIEW_AGE for at in check_times)).isoformat(),
                 )
                 if not all_issues:
-                    return action
+                    if first is None or deadline < timestamp(first['kickoff_deadline']):
+                        first = action
+                    continue
                 issues.append(action)
                 assigned.add(backup['player_id'])
                 continue
@@ -119,4 +122,4 @@ def review_absence(data, side, snapshot, strength, *, week, observed_at, retaine
         issues.append(issue)
         if context is None:
             context = issue
-    return issues if all_issues else context
+    return issues if all_issues else first or context
