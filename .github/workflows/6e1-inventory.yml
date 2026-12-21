@@ -1,0 +1,23 @@
+name: 6E1 inventory
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-inventory.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git ls-files | grep -Ei '(^.github/workflows|publisher|guarded|publish_release|canonical|visual|release_evidence|release_policy|release_process|release_guard)' | head -150
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50805460982 --jq '.path'
+          gh api repos/$GITHUB_REPOSITORY/branches/main/protection/required_status_checks --jq '.contexts' || true
