@@ -1,0 +1,45 @@
+name: Read-only original release receipts
+on:
+  push:
+    branches: [validation/2359-original-runtime]
+    paths: [.github/workflows/restore-receipts.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, zipfile, subprocess, re, textwrap
+          from pathlib import Path
+          flow=Path('.github/workflows/canonical-release-recovery.yml').read_text()
+          runner=textwrap.dedent(flow.split("cat > .validation/canonical-release/runner.py <<'PY'\n")[1].split('\n          PY\n')[0])+'\n'
+          sha=lambda x:hashlib.sha256(x).hexdigest()
+          print('2359 workflow runner',sha(runner.encode()))
+          for version,assets in [["1.22.143",[["Customer-Experience.zip","01d3d0f67b72ddd178f1647701cc849613258816207b5fa7524c0c0700fc8dfb"],["Prior-attempts.zip","09dc559a10ed749416db93c361ec612428575c2b6db9d6fa843ed767e19c3236"]]],["1.22.142",[["Customer-Experience.zip","845fdc28e64e8485b7d695b28bbf1fbb47f2bd3f7f002099b6ce95b501e80619"],["Prior-attempts.zip","d3ecdc23bd9102c16661b7af12d477c5f89b70806dff39e0f2d27aed607fc446"]]],["1.22.141",[["Customer-Experience.zip","38564ce2ddb7eb6a9c68ba3a22bd5a11a4b82ffe591308d716b388758810359d"],["Prior-attempts.zip","b9c465d80e84c157fbe4152ef961a6eb950abd2fabf50b4539ec9d9f9ccad741"]]]]:
+           for name,digest in assets:
+            subprocess.run(['gh','release','download','v'+version,'-R','Richarddavis47/dtos','-p',name,'-O','receipt.zip','--clobber'],check=True)
+            assert sha(Path("receipt.zip").read_bytes())==digest
+            print('MATCH',version,name,digest)
+            with zipfile.ZipFile('receipt.zip') as z:
+             print('FILES',[n for n in z.namelist() if re.search(r'(?i)(docker|local-.*(log|receipt|state|command|runner.py)|launch|invocation|\.sh$|container|environment|preflight|resource|cgroup|runtime)',n) and n.count('/')<3][:35])
+             if name.startswith('Customer'):
+              r=json.loads(z.read("local-canonical/result.json"))
+              print('RESULT', {k:r.get(k) for k in ['head','tree','python','cgroup_limit','kernel_peak','network','cpus','process_cleanup','passed']},r['final_memory']['cgroup_memory_events'])
+              print('RUNNER',sha(z.read("local-canonical/runner.py")), z.read("local-canonical/runner.py")==runner.encode())
+             for n in z.namelist():
+              if n.endswith(('.json','.log','.txt','.sh','.md')) and z.getinfo(n).file_size<2000000:
+               for line in z.read(n).decode(errors='ignore').splitlines():
+                if any(x in line for x in ('docker run ','--memory-swap','/var/run/docker.sock','Cgroup Driver','rootless','memory.swap.max','docker inspect','docker context')):
+                 print('EVIDENCE',n, re.findall('(?:docker run |--memory-swap|/var/run/docker.sock|Cgroup Driver|rootless|memory.swap.max|docker inspect|docker context)[a-zA-Z0-9 .:=-]{0,100}',line)[:2])
+          PY
