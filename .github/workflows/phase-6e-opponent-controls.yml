@@ -1,0 +1,86 @@
+name: DTOS Phase 6E direct-opponent application controls
+
+on:
+  push:
+    branches: [validation/2359-independent-evidence]
+    paths: ['.github/workflows/phase-6e-opponent-controls.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  matched-fixture-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '63264b390c6e7b5c311df91e001fb0c9945bf6f0'
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 'fde8fa781eacae33c7952dec3a6e17a6eaf7de34'
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: '5f3695205036c0e58a93f3c073e729f9b703be9e'
+          path: probe
+          sparse-checkout: .task-evidence/phase-6e-2359/replay
+          persist-credentials: false
+      - name: Establish exact source and scratch
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = "63264b390c6e7b5c311df91e001fb0c9945bf6f0"
+          test "$(git -C candidate rev-parse 'HEAD^{tree}')" = "77d11456501fc72f23019b1fad54afdd034a807f"
+          test "$(git -C baseline rev-parse HEAD)" = "fde8fa781eacae33c7952dec3a6e17a6eaf7de34"
+          test "$(git -C baseline rev-parse 'HEAD^{tree}')" = "d933c57582d6fb749902e3a0f74cef73d581b257"
+          for source in candidate baseline; do test -z "$(git -C "$source" status --porcelain)"; done
+          mkdir -p candidate/.validation/canonical-build candidate/.validation/canonical-release freeze results
+          cp candidate/requirements.txt candidate/requirements-validation.txt candidate/.validation/canonical-build/
+          df -h .
+      - name: Build production Python and browser validation image
+        working-directory: candidate
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2359-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2359-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+      - name: Run matched scheduled and missing-opponent fixture controls
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)
+          for source in baseline candidate; do
+            echo "TEST_SOURCE $source $(git -C "$source" rev-parse HEAD)"
+            docker run --rm --init --network none --memory 2g --memory-swap 2g --cpus 2 \
+              -e PYTHONPATH=/app -e DTOS_CONTROL_TIME="$stamp" -v "$PWD/$source:/app:ro" \
+              -v "$PWD/probe/.task-evidence/phase-6e-2359/replay:/bench:ro" \
+              dtos-2359-replay:validation python /bench/matchup-control.py 2>&1 | tee "results/$source.log"
+          done
+      - name: Preserve matched control evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dtos-2359-matchup-controls
+          path: results/
+          if-no-files-found: warn
+          retention-days: 14
