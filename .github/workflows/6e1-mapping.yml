@@ -1,0 +1,35 @@
+name: 6E1 mapping
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-mapping.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17445843673/zip > c.zip
+          echo 'e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91  c.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17413779334/zip > b.zip
+          echo 'ddd23fb834f8aef87af2c5c11ae589b87aa97684ba5ef026ef6632f2040b6fa0  b.zip' | sha256sum -c -
+          python - <<'PY'
+          import zipfile,json,struct
+          z=zipfile.ZipFile('c.zip')
+          print([json.loads(l)['step'] for l in z.read('canonical-trace.jsonl').splitlines() if b'validation_child_completed' in l])
+          for n in sorted(z.namelist()):
+           if n.endswith('.png') and struct.unpack('>I',z.read(n)[16:20])[0]==320:
+            print(n,struct.unpack('>I',z.read(n)[20:24])[0])
+          PY
+          gh api repos/$GITHUB_REPOSITORY/releases/tags/v1.22.143 --jq '.assets[]|select(.name|contains("Customer"))|[.name,.id,.digest]'
