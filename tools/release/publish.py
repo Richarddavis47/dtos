@@ -12,6 +12,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+from tools.release import independent
 import urllib.error
 import urllib.request
 import zipfile
@@ -21,6 +23,12 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, urlsplit
 
 ALLOWED_PATHS = {
+    ".github/workflows/independent-primary.yml",
+    ".github/workflows/independent-secondary.yml",
+    "tools/release/independent.py",
+    "tools/release/capsule.sh",
+    "tools/release/cgroup_witness.py",
+    "tests/test_independent_release.py",
     ".github/workflows/canonical-release-recovery.yml",
     ".github/release-plans/2358.json",
     ".github/release-plans/2358-recovery-001.part",
@@ -3369,21 +3377,32 @@ def collect(plan, root):
     require(roster_source_scope is not None, "Hosted roster source-scope proof absent")
     recovery = materialize_recovery(plan, root)
     require(digest(recovery) == plan["recovery_sha256"], "Recovery evidence changed")
-    local_canonical = verify_local_recovery(recovery, plan)
-    source_health_local = verify_source_health_tests(recovery, plan, prefix="local-canonical/")
     customer_experience = verify_customer_acceptance(recovery, plan)
+    alternate = independent.mode(plan) == "B"
+    if alternate:
+        with zipfile.ZipFile(recovery) as archive:
+            require(not any(n.startswith("local-canonical/") for n in archive.namelist()),
+                    "Mode B cannot relabel a hosted archive as local")
+        second_result = independent.collect(sys.modules[__name__], plan, assets, customer_experience)
+        secondary = assets / "independent-secondary.zip"
+        prefix = ""
+    else:
+        second_result = verify_local_recovery(recovery, plan)
+        secondary = recovery
+        prefix = "local-canonical/"
+    source_health_local = verify_source_health_tests(secondary, plan, prefix=prefix)
     customer_local_tests = verify_customer_experience_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     local_acquisition_tests = verify_acquisition_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     acquisition = verify_acquisition_recovery(recovery, plan)
     local_normal_execution_tests = verify_normal_execution_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     local_progress_tests = verify_franchise_progress_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     local_progress_browser = verify_franchise_progress_browser(
         recovery, plan, prefix="feature/"
@@ -3397,10 +3416,10 @@ def collect(plan, root):
         "the original full canonical manifest is unchanged."
     )
     local_market_roster = verify_market_roster(
-        recovery, plan, prefix="local-canonical/market-needs/"
+        secondary, plan, prefix=prefix + "market-needs/"
     )
     local_roster_source_scope = verify_roster_source_scope(
-        recovery, plan, prefix="local-canonical/roster-source-scope/"
+        secondary, plan, prefix=prefix + "roster-source-scope/"
     )
     partner_history_links = verify_partner_history_links(
         recovery, plan, prefix="partner-history/"
@@ -3410,10 +3429,10 @@ def collect(plan, root):
         recovery, plan, prefix="protections/"
     )
     activation_deferral = verify_activation_deferral(
-        recovery, plan, prefix="local-canonical/activation/"
+        secondary, plan, prefix=prefix + "activation/"
     )
     front_office_workflow = verify_front_office_workflow(
-        recovery, plan, prefix="local-canonical/front-office-workflow/"
+        secondary, plan, prefix=prefix + "front-office-workflow/"
     )
     completed_trade_observations = verify_completed_trade_browser(
         recovery, plan, prefix="feature/"
@@ -3536,30 +3555,31 @@ def collect(plan, root):
             "customer_experience": dict(
                 **customer_experience,
                 canonical_test_ids=customer_canonical_tests,
-                local_test_ids=customer_local_tests,
+                second_test_ids=customer_local_tests,
             ),
-            "local_canonical": local_canonical,
-            "source_health": {"passed": True, "canonical_test_ids": source_health_canonical, "local_test_ids": source_health_local},
+            "validation_mode": independent.mode(plan),
+            ("independent_canonical" if alternate else "local_canonical"): second_result,
+            "source_health": {"passed": True, "canonical_test_ids": source_health_canonical, "second_test_ids": source_health_local},
             "acquisition": dict(
                 **acquisition,
                 canonical_test_ids=acquisition_test_ids,
-                local_test_ids=local_acquisition_tests,
+                second_test_ids=local_acquisition_tests,
             ),
             "normal_execution_recovery": {
                 "canonical_test_ids": normal_execution_test_ids,
-                "local_test_ids": local_normal_execution_tests,
+                "second_test_ids": local_normal_execution_tests,
                 "scope": "Ten real browser controls completed under unchanged admission; deferral is not successful execution.",
             },
             "market_roster": market_roster,
-            "local_market_roster": local_market_roster,
+            "second_market_roster": local_market_roster,
             "roster_source_scope": roster_source_scope,
-            "local_roster_source_scope": local_roster_source_scope,
+            "second_roster_source_scope": local_roster_source_scope,
             "franchise_progress": {
                 "passed": True,
                 "candidate": plan["candidate"],
                 "tree": plan["tree"],
                 "canonical_test_ids": franchise_progress_test_ids,
-                "local_test_ids": local_progress_tests,
+                "second_test_ids": local_progress_tests,
                 "local_browser": local_progress_browser,
                 "matched_cases": franchise_progress_cases,
             },
@@ -4524,6 +4544,7 @@ def verify_customer_experience(path, plan):
 
 
 def verify_plan(plan):
+    independent.mode(plan)
     require(plan.get("finalized") is True, "Release plan is not finalized")
     require(
         plan.get("roster_source_scope_tests") == 20,
@@ -4559,7 +4580,7 @@ def verify_plan(plan):
         "draft_id",
         "canonical_tests",
         "canonical_entries",
-        "local_canonical_entries",
+        *(() if independent.mode(plan) == "B" else ("local_canonical_entries",)),
         "product_tests",
     ):
         require(

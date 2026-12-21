@@ -1,0 +1,21 @@
+name: Independent policy tests
+on:
+  pull_request:
+    branches: ['validation/independent/policy']
+  push:
+    branches: ['infrastructure/6e1-dual-canonical']
+permissions:
+  contents: read
+jobs:
+  publisher:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          bash -n tools/release/capsule.sh
+          python -m compileall -q tools/release tests/test_independent_release.py
+          sha256sum .github/local-enforcement.json
+          python -m unittest -v tests.test_release_publisher tests.test_independent_release
