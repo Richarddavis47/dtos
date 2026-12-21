@@ -1,0 +1,40 @@
+name: 6E1 inventory2
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-inventory2.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 004988cb002702b870cd05e102e514af078967d5
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17445843673/zip > c.zip
+          echo 'e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91  c.zip' | sha256sum -c -
+          PYTHONPATH="$GITHUB_WORKSPACE" python - <<'PY'
+          from tools.release import publish as p,independent as i
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+          req=json.loads((Path(p.__file__).parents[2]/i.REQUEST).read_bytes())
+          with ZipFile("c.zip") as z:
+              r=json.loads(z.read("result.json"))
+              print("archive",len(z.namelist()),r['python'],r['process_cleanup'],r['final_memory'].get('cgroup_memory_events'),r['kernel_peak'])
+              print("first",z.read("tests.jsonl").splitlines()[0][:160])
+              print("gates",[json.loads(l).get("step") for l in z.read("canonical-trace.jsonl").splitlines() if json.loads(l)["event"]=="validation_child_completed"])
+              req.update(canonical_entries=len(json.loads(z.read("manifest.json"))),python_version="3.14.3",canonical_tests=5087)
+              p.verify_canonical(Path("c.zip"),req)
+              i.inventory(z,req["inventory"],req["canonical_tests"])
+              print("ARCHIVE verified",req["inventory"],req["canonical_entries"])
+          PY
