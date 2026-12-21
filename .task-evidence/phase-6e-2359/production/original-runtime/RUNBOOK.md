@@ -1,0 +1,30 @@
+# Reproduce the original DTOS local release method
+
+The 2356, 2357 and 2358 immutable Customer-Experience.zip files contain canonical-invocation.json at the archive root. Their local-canonical/runner.py bytes match the 2359 workflow. See historical.json for the original argv, timestamps, image, test totals, cgroup readings and cleanup. This recovery utility stays outside application and publisher branches. PR 449 is suspended. No approval system or replacement validation mode is involved.
+
+## Which machine to use
+
+Use the original saved DTOS Cloud setup where available. In the same workspace open Settings → Codex Cloud → Environments. Check for the existing configuration used for DTOS. Select that existing environment in a fresh Cloud task if offered. Prefer a workspace with the recorded /workspace/dtos checkout and the existing dtos-canonical-release:validation image. A matching name or checkout does not prove memory support. Do not delete the old machine or publish over it. The diagnostic endpoint for the stalled task showed revision 788, configured and observed revisions equal, connectivity offline, no executor capabilities and no diagnostic capture. The version selected matched the latest published version. The task's management interface does not expose a Docker driver, privilege or cgroup setting, or a picker for another instance.
+
+The earlier machines used Docker with cgroup memory enforcement. The archived records do not name the Codex template, host image, daemon endpoint or rootless setting. Fresh Cloud machines can use rootless Docker. Rootless mode alone cannot diagnose a controller failure. Check both managed sockets with inherited Docker connection overrides cleared. Do not restart daemons or change host cgroups. If the instance never comes online, ask Cloud support to repair the executor attachment or reprovision a working copy from the saved source, preserving the workspace. If a running executor fails the probe, include the endpoint, Docker info, controller files and inside-container observations with the support request.
+
+## Recovery steps for Codex
+
+1. Preserve the original workspace. Inspect filesystem space and inodes, /dev/shm, active containers, git worktrees, HEAD and status. Avoid reusing an active canonical directory. Keep all receipts. Use a standalone clean disposable checkout of PR 448 with its actual .git directory and parent history. Confirm 63264b390c6e7b5c311df91e001fb0c9945bf6f0 and tree 77d11456501fc72f23019b1fad54afdd034a807f. Verify source and current main again before use.
+2. Copy restore-2359.sh outside the application checkout and run it from that checkout. It extracts the original runner and observer from the application workflow, verifies both historical hashes and selects a managed Docker socket. Default mode runs a disposable capability check only. The original image was built on December 7 and reused. If it is absent, DTOS_BUILD_PINNED=1 permits a fresh image from the same workflow bootstrap. Preserve the new ID independently. The script never starts a daemon.
+3. The previous runs used a 9 GiB tmpfs capacity for /fixture, actual two-CPU, 2 GiB memory, memory-swap 2g, network none, init, UID/GID 1000:1000 and HOME=/tmp. The utility runs with the current task UID/GID. Inspect mappings if a user namespace prevents writes. Staging an ordinary disk directory for /fixture can fail the unchanged free-space assertion of more than 8 GiB. The tmpfs size is a capacity limit, not reserved memory. Keep /output, /tmp and /app/.validation on separate fresh paths outside the checkout. Previous runs had 3.67–3.99 GB free scratch. DTOS_LOCAL_SCRATCH can point to an adequate approved writable scratch directory. Budget space for all evidence and preserve outputs promptly outside volatile storage.
+4. Check the reported memory.max of 2147483648, memory.swap.max of 0, CPU quota equal to two periods, matching process membership, memory.peak, memory.events and exited state. The probe runs Python subprocesses, Playwright and Chromium before a full launch. It cannot replace a canonical. The earlier actual cgroup evidence comes from the runner's kernel snapshot and memory.peak. The old CPU and network fields come from configuration. The old invocation requested zero swap through equal Docker memory and combined limits. No separate historical inside swap reading should be claimed.
+5. Use a durable shell session and log the entire launch. Run only once. Preserve the printed work path. If the console disconnects, recover the exact container using full.id, docker inspect, docker wait and docker logs on the same endpoint. Save state and exit before removing only that finished container. Reconcile PID cleanup, OOM, full 5,087-test inventory, ten gates, manifest, original observer output, checksum list and source. Archive the original work before scratch disappears.
+
+```bash
+# Run inside the clean disposable candidate checkout.
+bash /path/to/restore-2359.sh probe
+# Only if the matching cached image is missing, enable the workflow rebuild.
+# DTOS_BUILD_PINNED=1 bash /path/to/restore-2359.sh canonical
+# With the matching original image, the command below includes the probe.
+bash /path/to/restore-2359.sh canonical
+```
+
+6. Complete all ordinary local supplemental gates, collect original logs and recheck PR receipts for expiry. Reuse source-bound standing.zip and benchmarks if still applicable. Follow the trusted 2358 publisher pattern on a separate per-build tooling ref with the exact plan, regression checks, recovery and prior-attempt evidence. Use the original audit, guarded draft preparation and attachment readback before protected merge and immutable publication. Check deployment and rollback readiness, served source, checksums and signed-in read-only access. Never use PR 449 for this release.
+
+The capability probe passed on an isolated Actions runner. It used a rebuilt image and the hosted runner UID, with its own temporary path. That result tests helper portability only. The canonical branch of the script still requires a working local executor.
