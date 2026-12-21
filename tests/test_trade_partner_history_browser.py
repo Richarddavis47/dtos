@@ -146,6 +146,10 @@ class TradePartnerHistoryBrowserTests(TestCase):
 
                     def assert_visible_decisions(review):
                         overview = review.locator('.tw-evaluation-overview').first
+                        depth = overview.locator('.tw-decision-depth')
+                        self.assertEqual(depth.count(), 1)
+                        self.assertIn('Without Joe Burrow, Cam Skattebo enters (-25.10 points)', depth.text_content())
+                        self.assertIn('Bryce Young (15.00)', depth.text_content())
                         gauge = overview.locator('.tw-gauge-totals dd')
                         self.assertEqual(gauge.all_inner_texts(), ['1166', '1166'])
                         self.assertTrue(all(amount.is_visible() for amount in gauge.all()))

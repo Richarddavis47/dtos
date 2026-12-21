@@ -913,6 +913,7 @@
       }
       header.append(change ? disclosure('Full trade reasoning', summary) : summary);
     }
+    window.DTOSOfferComparison.depthView(header, e.decision_depth, node, retained);
     if (betterOffer && !change) header.append(betterOffer);
     if (walkAway) header.append(walkAway);
     const table = node('table', null, 'tw-projected-table');
@@ -1212,6 +1213,7 @@
     const saved = boundedEvidence(compact);
     // Independently bounded evidence families must not evict one another.
     // Keep tuple/dictionary reserve disclosures, never raw provider catalogs.
+    if (compact.decision_depth) saved.decision_depth = boundedEvidence(compact.decision_depth);
     saved.reserve_evidence = boundedEvidence(compact.reserve_evidence);
     saved.package_adjustment = boundedEvidence(compact.package_adjustment);
     return saved;
@@ -1562,7 +1564,7 @@
     if (assessedOfferContexts.has(row)) return assessedOfferContexts.get(row);
     if (row.proposal?.preview_context) return row.proposal.preview_context;
     const e = row.evaluation || row.proposal?.preview_assessment || {};
-    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts'];
+    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts', 'decision_depth'];
     // Independently bounded ownership evidence must survive even when the
     // existing 512-node analytical disclosure is full. The 64k context and
     // 100k offer limits remain unchanged; truncation never implies zero.

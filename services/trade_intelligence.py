@@ -553,7 +553,8 @@ def evaluate_trade_request(
     if not deferred_detail:
         from services.trade_lineup_detail import bind_lineup_details
         bind_lineup_details(data, evaluation, projections, proposal)
-    _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail)
+    _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail,
+        manual=None if deferred_detail else (data, payload, context))
     evaluation["actions"] = ["EDIT TRADE", "ADJUST OFFER"]
     if not evaluation["generated_trade_eligible"]:
         evaluation["repair_paths"] = ["MAKE THIS TRADE WORK", "ALTERNATIVE CONSTRUCTION", "ALTERNATIVE TARGET"]
@@ -1626,7 +1627,7 @@ def _trade_projection_service(data):
     return runtime.projection if runtime is not None else projection_service
 
 
-def _record_offer_evidence(evaluation, league_id, *, slot_details=True):
+def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=None):
     from services.trade_evidence_limits import evidence_limitations
     from services.trade_explanation import render_trade_explanation
     from services.trade_lineup_detail import lineup_detail_view, recorded_lineup_summary
@@ -1634,6 +1635,14 @@ def _record_offer_evidence(evaluation, league_id, *, slot_details=True):
     view = None
     if slot_details:
         view = lineup_detail_view(evaluation)
+        from services.trade_depth import decision_depth
+        data, protected = None, None
+        if manual:
+            data, payload, context = manual
+            protected = set(payload.get('protected_assets') or ())
+            protected.update(k for k, flags in (context.get('preferences') or {}).items() if flags.get('protect'))
+        if (depth := decision_depth(evaluation, view, data, protected)):
+            evaluation['decision_depth'] = depth
         evaluation['evidence_limitations'] = evidence_limitations(evaluation, lineup_view=view)
         if (summary := recorded_lineup_summary(evaluation, view)) is not None:
             evaluation['recorded_lineup_summary'] = summary

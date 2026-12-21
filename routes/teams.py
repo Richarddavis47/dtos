@@ -562,6 +562,7 @@ def create_teams_router(
         lineup_alert = ''
         lineup_fallback = ''
         playoff_link = ''
+        league_cover = ''
         upcoming_byes = ''
         target_panel = ''
         lineup_assets = ''
@@ -577,6 +578,15 @@ def create_teams_router(
             from src.core.intelligence.team_strength import compatible_profile
             from src.core.projection_intelligence.service import player_availability
             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
+            if prepared_strength and prepared_strength.get('current_week') == data.get('week'):
+                from src.core.intelligence.decision_depth import league_depth
+                peer_rows = {rid: row['weekly'][data['week']] for rid, row in prepared_strength['teams'].items()}
+                counts = league_depth(peer_rows, data['league'].get('total_rosters'))
+                if counts:
+                    league_cover = ('<details><summary>How much cover does this league have?</summary>'
+                                    f'<p>Week {data["week"]} · Projected starter and backup lineups use different players, including flex spots. '
+                                    'Missing projections can hide depth. These players are already rostered.</p><ul>'
+                                    + ''.join(f'<li>{escape(line)}</li>' for line in counts) + '</ul></details>')
             from src.core.intelligence.win_now_targets import targets
             from src.ui.win_now_targets import render_targets
             target_panel = await run_manager_read(
@@ -718,7 +728,7 @@ def create_teams_router(
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
 <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(view['last_updated'])}</small></div></section>
 {season_panel(data, roster_id)}
-<section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{_positional_depth(view)}</section>
+<section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{league_cover}{_positional_depth(view)}</section>
 <section class="thq-section">{team_observations(view.get("league_observations"), roster_id)}</section>
 <p><a class="thq-action" href="#my-team-activity">Activity and franchise history</a></p>
 <section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(view["last_updated"])}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View Sleeper starting slots</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><h3 id="my-team-activity">Activity</h3><div class="thq-timeline">{activity_html}</div><h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>

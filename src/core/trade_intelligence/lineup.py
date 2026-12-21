@@ -149,3 +149,44 @@ def apply_trade_players(
 ) -> tuple[dict[str, Any], ...]:
     retained = [player for player in players if str(player.get("id") or player.get("player_id")) not in sent_ids]
     return tuple(retained + list(received_players))
+
+
+def starter_absences(entries, pool):
+    """Sensitivity of one *complete optimal* assignment to each single absence.
+
+    Removing a starter opens one slot. In the symmetric difference with a
+    replacement lineup, only the alternating path to that vacancy can improve
+    on keeping the other starters. Any disjoint improvement would have improved
+    the original optimum too. Score belongs to the player, regardless of slot.
+    Traverse interchangeable slots once per absence, then take the best legal
+    entrant. The caller supplies only admitted, available players for this week.
+    """
+    if not entries or len(entries) > 24 or len(pool) > 96:
+        return {}
+    rows = {p['id']: p for p in pool}
+    slots = {e['asset_id']: e['slot'] for e in entries}
+    if len(rows) != len(pool) or len(slots) != len(entries) or not slots.keys() <= rows.keys():
+        return {}
+    eligible = {pid: eligible_positions(p) for pid, p in rows.items()}
+    points = {pid: _projection(p) for pid, p in rows.items()}
+    if any(points[e['asset_id']] is None or points[e['asset_id']] != e['projected_points']
+           or not any(_eligible(pos, e['slot']) for pos in eligible[e['asset_id']]) for e in entries):
+        return {}
+    fits = {slot: {pid for pid, positions in eligible.items()
+                   if points[pid] is not None and any(_eligible(pos, slot) for pos in positions)}
+            for slot in set(slots.values())}
+    result = {}
+    for lost, vacancy in slots.items():
+        queue, seen, candidates = [vacancy], {vacancy}, set()
+        for slot in queue:
+            for pid in fits[slot]:
+                if pid not in slots:
+                    candidates.add(pid)
+                elif pid != lost and slots[pid] not in seen:
+                    queue.append(slots[pid])
+                    seen.add(slots[pid])
+        ordered = sorted(candidates, key=lambda pid: (-points[pid], pid))
+        best = ordered[0] if ordered else None
+        result[lost] = dict(entrant=best, next_option=ordered[1] if len(ordered) > 1 else None,
+                            loss=round(points[lost] - points[best], 4) if best else None)
+    return result

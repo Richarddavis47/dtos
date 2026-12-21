@@ -43,6 +43,18 @@ def counts(cap):
     )
 
 
+def insurance(row):
+    if not row.get('insurance'):
+        return ''
+    lines = []
+    for player, entrant, loss in row['insurance']:
+        replacement = f'{e(entrant)} enters ({(-loss if round(loss, 2) else 0):+.2f} points)' if entrant else 'no full projected lineup confirmed'
+        lines.append(f'<li>Without {e(player)}, {replacement}.</li>')
+    return ('<details><summary>If one projected starter sits</summary>'
+            '<p>Separate examples using available projections and legal slot changes.</p><ul>'
+            + ''.join(lines) + '</ul></details>')
+
+
 def points(result):
     first, next_row = result['before'], result['after']
     if not first or not next_row or any(r.get('points') is None for r in (first, next_row)):
@@ -59,7 +71,7 @@ def points(result):
                         + ('player' if count == 1 else 'players') + (f" including {names}" if names else ''))
             else:
                 text = 'A full eligible lineup could not be confirmed.'
-            lines.append(f'<p>{heading} · Week {row["week"]} · {e(text)}</p>')
+            lines.append(f'<p>{heading} · Week {row["week"]} · {e(text)}</p>' + insurance(row))
         return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>' + ''.join(lines)
     before, after = result['depth']
     positions = sorted(before.keys() | after.keys())
@@ -67,7 +79,7 @@ def points(result):
                if before.get(pos, 0) != after.get(pos, 0)]
     teams = ''.join(
         f'<h3>{heading}</h3><ul>' + ''.join(f'<li>{e(slot)} · {e(name)} · {pts:.2f}</li>'
-                                            for slot, name, pts in row['starters']) + '</ul>'
+                                            for slot, name, pts in row['starters']) + '</ul>' + insurance(row)
         for heading, row in (('Before', first), ('After', next_row))
     )
     return (f'<p>Week {first["week"]} best projected lineup '
