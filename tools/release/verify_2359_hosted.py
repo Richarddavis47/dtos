@@ -1,6 +1,5 @@
 """Read back original build 2359 Actions evidence without production access."""
 
-import collections
 import hashlib
 import json
 from pathlib import Path
@@ -59,11 +58,23 @@ def main(root):
     with zipfile.ZipFile(path) as archive:
         state = json.loads(archive.read("container-state.json"))
         tests = [json.loads(row) for row in archive.read("tests.jsonl").splitlines()]
-        start = collections.Counter(row["test"] for row in tests if row["event"] == "start")
-        stop = collections.Counter(row["test"] for row in tests if row["event"] == "stop")
-        publish.require(start == stop and len(start) == 5087 and set(start.values()) == {1},
-                        "Canonical test identities are incomplete or duplicated")
-        inventory = hashlib.sha256(("\n".join(sorted(start)) + "\n").encode()).hexdigest()
+        starts = []
+        active = set()
+        for row in tests:
+            key = row["pid"], row["test"]
+            if row["event"] == "start":
+                publish.require(key not in active, "Concurrent duplicate canonical test")
+                active.add(key)
+                starts.append(row["test"])
+            else:
+                publish.require(row["event"] == "stop" and key in active, "Unmatched canonical test")
+                active.remove(key)
+        inventory = hashlib.sha256(json.dumps(sorted(starts)).encode()).hexdigest()
+        publish.require(
+            not active and len(starts) == 5087
+            and inventory == "6aca7d417dc71af38857fcb012df16bad22f64435b8be4353ee20f44fa228fcb",
+            "Canonical test identity inventory differs from the recovered original",
+        )
     events = result["final_memory"]["cgroup_memory_events"]
     publish.require(
         0 < result["kernel_peak"] <= 2147483648
@@ -75,7 +86,7 @@ def main(root):
     receipt = {
         "candidate": HEAD, "tree": TREE, "run": RUN, "job": JOB, "artifact": ARTIFACT,
         "artifact_sha256": DIGEST, "job_log_sha256": publish.digest(log),
-        "expires_at": artifact["expires_at"], "tests": len(start), "gates": 10,
+        "expires_at": artifact["expires_at"], "tests": len(starts), "gates": 10,
         "inventory_sha256": inventory, "memory_max": result["cgroup_limit"],
         "kernel_peak": result["kernel_peak"], "memory_events": events, "container_state": state,
         "cpu_and_swap_invocation": RESOURCE_ARGS.decode(),
