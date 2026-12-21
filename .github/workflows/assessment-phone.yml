@@ -1,0 +1,72 @@
+name: Dynasty evidence phone
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-phone.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2db11854f15c2e770fa9a96709e5b8a4f2b494b7
+          path: old
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17490810091/zip >current.zip
+          echo "92095b64d372ec8d80aabeeea6958c0a150c64866dcaeb799a3ec335f75fc005  current.zip" | sha256sum -c -
+          unzip -q current.zip -d current
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17490650079/zip >initial.zip
+          echo "20164a4dc7fc4ab620e90a35388c9d019220b1e37863427968b0bd3181ce1a10  initial.zip" | sha256sum -c -
+          unzip -q initial.zip -d initial
+          
+          python -m pip install -q pillow
+          mkdir -p results/shots
+          cp current/controls.log results/
+          cp initial/controls.log results/attempt1.log
+          ls current/shots
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import io
+          def emit(k,b):
+           import base64
+           s=base64.b64encode(b).decode()
+           for j in range(0,len(s),4000): print('PIX',k,s[j:j+4000])
+          for p in Path("current/shots").glob('*.png'):
+           if p.stem in ['manual-390-evaluated','manual-390-returned-prices','manual-390-failed-balance','day-traders-320','granite-gridiron-375','arkham-asylum-390','dynasty-best-ball-430','negotiation-costs-390','negotiation-390','manual-390-previous-after-incomplete'] or ('recommendation' in p.stem and '390' in p.stem and 'returned' in p.stem):
+              im=Image.open(p).convert('RGB')
+              if im.height>1800:im=im.crop((0,0,im.width,1800))
+              im.thumbnail((560,1550));b=io.BytesIO();im.save(b,format="JPEG",quality=85)
+              emit(p.stem,b.getvalue())
+              Path('results/shots/'+p.stem+'.jpg').write_bytes(b.getvalue())
+          PY
+          for d in candidate old;do
+           cd $d
+           git log -1 --format='%H %T'
+           git ls-files |grep -Ei 'independent.*dynasty|2352|2353|2354|2355|phase_6[abc]|draft.*(war|room)|weekly.*coach'|head -40 || true
+           git grep -n -E 'kr_yd|pr_yd|recognized|first.down' -- src/core/projection_intelligence/scoring.py |head -28 || true
+           cd ..
+          done
+          gh api repos/$GITHUB_REPOSITORY/releases?per_page=15 --jq '.[]|[.tag_name,([.assets[].name|select(test("report|DTOS|assessment|benchmark|funnel|analysis|decision";"i"))])]'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: phone
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
