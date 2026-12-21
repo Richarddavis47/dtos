@@ -1,0 +1,118 @@
+name: DTOS Phase 6E supplemental isolated application evidence
+
+on:
+  push:
+    branches: [validation/2359-independent-evidence]
+    paths: ['.github/workflows/phase-6e-supplemental-evidence.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  prepared-functional-and-screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '63264b390c6e7b5c311df91e001fb0c9945bf6f0'
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify exact application source and prepare scratch
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "63264b390c6e7b5c311df91e001fb0c9945bf6f0"
+          test "$(git rev-parse 'HEAD^{tree}')" = "77d11456501fc72f23019b1fad54afdd034a807f"
+          test -z "$(git status --porcelain)"
+          mkdir -p .validation/canonical-build .validation/canonical-release .validation/functional/{depth,trade,fixture}
+          cp requirements.txt requirements-validation.txt .validation/canonical-build/
+      - name: Build production Python and browser validation image
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2359-functional:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2359-functional:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+      - name: Run exact-source functional controls and capture disposable browser journeys
+        run: |
+          set -euo pipefail
+          cat > .validation/functional/run.py <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import time
+
+          root = Path("/sys/fs/cgroup")
+          cap = 2 * 1024**3
+          assert int((root / "memory.max").read_text()) == cap
+          assert (root / "memory.swap.max").read_text().strip() == "0"
+          before = (root / "memory.events").read_text()
+          for domain in ("CACHE", "PROJECTION_DB", "METADATA_DB", "INTELLIGENCE_CHECKPOINT",
+                         "FOIS_DB", "HISTORY_DB", "ACCOUNT_DB"):
+              suffix = "json" if domain == "CACHE" else "sqlite3"
+              os.environ["DTOS_" + domain + "_FILE"] = f"/output/fixture/{domain}.{suffix}"
+          os.environ.update(
+              NODE_OPTIONS="--max-old-space-size=256", DTOS_DURABLE_HISTORY_REQUIRED="0",
+              SLEEPER_BASE_URL="http://127.0.0.1:9/v1", DTOS_FIXTURE_ROOT="/output/fixture",
+              DTOS_HISTORY_STORAGE_ROOT="/output/fixture",
+              DTOS_SLEEPER_SEASON_CACHE_ROOT="/output/fixture/seasons",
+              DTOS_TRADE_RESTORATION_EVIDENCE="/output/trade",
+              DTOS_DEPTH_SCREENSHOTS="/output/depth")
+          start = time.perf_counter()
+          code = subprocess.call([sys.executable, "-m", "unittest", "-v",
+              "tests.test_trade_strategy_review",
+              "tests.test_trade_package_adjustment",
+              "tests.test_my_team_league_depth",
+              "tests.test_my_team_league_depth_browser",
+              "tests.test_trade_partner_history_browser"])
+          receipt = dict(head="63264b390c6e7b5c311df91e001fb0c9945bf6f0",
+              tree="77d11456501fc72f23019b1fad54afdd034a807f", returncode=code,
+              seconds=time.perf_counter()-start, memory_max=cap,
+              memory_swap_max=0, memory_peak=int((root / "memory.peak").read_text()),
+              memory_events_before=before, memory_events=(root / "memory.events").read_text(),
+              cpu=(root / "cpu.stat").read_text(),
+              scope="supplemental prepared functional and browser tests on a separate GitHub runner")
+          print(json.dumps(receipt), flush=True)
+          Path("/output/receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          sys.exit(code)
+          PY
+          set +e
+          docker run --name dtos-2359-functional --init --network none --memory 2g --memory-swap 2g --cpus 2 \
+            --workdir /app --volume "$PWD:/app:ro" --volume "$PWD/.validation/functional:/output" \
+            dtos-2359-functional:validation python /output/run.py 2>&1 | tee .validation/functional/console.log
+          result=${PIPESTATUS[0]}
+          docker inspect --format '{{json .State}}' dtos-2359-functional > .validation/functional/container-state.json
+          docker rm dtos-2359-functional
+          exit "$result"
+      - name: Preserve focused evidence and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dtos-2359-supplemental-disposable-evidence
+          path: |
+            .validation/functional/receipt.json
+            .validation/functional/container-state.json
+            .validation/functional/console.log
+            .validation/functional/depth/*.png
+            .validation/functional/trade/*.png
+          if-no-files-found: error
+          retention-days: 14
