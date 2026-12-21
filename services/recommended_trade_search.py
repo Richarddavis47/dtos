@@ -9,10 +9,11 @@ from hashlib import sha256
 import json
 from time import perf_counter
 
+from services.trade_exchange_candidates import capital_swaps, spare_weeks
 from src.core.intelligence.team_strength import compatible_profile
 from src.core.intelligence import lineup_slot_eligible as _eligible, TradeProposal, generate_proposals
 
-METHOD = 'recommended-opportunities-v4-roster-admission'
+METHOD = 'recommended-opportunities-v5-complementary-capital'
 FILTERS = {'all', 'win_now', 'value', 'roster_fit', 'future', 'sell_high'}
 
 
@@ -110,7 +111,9 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
             # This is a discovery tie-break, never a longevity forecast,
             # selling rule, personal price or acceptance estimate.
             age = own_assets[row['asset_id']].age
-            return (sum(w['donor_optimal_starter'] for w in row['weeks']),
+            # Reward repeat opportunities outside the donor's projected lineup.
+            # Missing donor weeks cannot establish spare production.
+            return (-spare_weeks(row, own), sum(w['donor_optimal_starter'] for w in row['weeks']),
                     -max(w['incoming_projection'] - w['baseline_projection'] for w in row['weeks']),
                     -len(row['weeks']), age is None, -age if age is not None else 0, row['asset_id'])
         # Position-diverse evidence shortlists, not dynasty/quality ranks.
@@ -170,6 +173,16 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
         # first slots on observed production-to-capital opportunities.
         if capital_pairs:
             pairs = capital_pairs + pairs[:1] if intent == 'REBUILD' else pairs[:1] + capital_pairs[:1] if pairs else capital_pairs[:2]
+        if search_phase == 2 and intent == 'WIN NOW':
+            for _, sale, buy, pick_id in capital_swaps(
+                    outgoing, incoming, own, other, own_assets,
+                    {a.asset_id: a for a in workspace['pools'][rid]}, priced_picks(active)):
+                pairs.append({'partner_id': rid, 'send': sale, 'receive': buy, 'pick_id': pick_id,
+                              'type': 'COMPLEMENTARY_SUPPORTED_SLOT_OPPORTUNITY',
+                              'league_id': profile['league_id'], 'season': profile['season'],
+                              'current_week': profile['current_week'], 'generation': profile['semantic_generation'],
+                              'projection_generation': profile['projection_generation'],
+                              'assessment': 'discovery_only_not_net_trade_impact'})
         if search_phase:
             # Slot-only theses miss reserve consolidation and intentional capital exchanges.
             # Price is a cheap construction ordering, never a bilateral benefit verdict.
@@ -228,6 +241,14 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
     sent = next(a for a in outgoing if a.asset_id == thesis['send']['asset_id'])
     received = next(a for a in incoming if a.asset_id == thesis['receive']['asset_id'])
     admission = workspace.get('candidate_admission')
+    if 'pick_id' in thesis:
+        pick = next((a for a in outgoing if a.asset_id == thesis['pick_id'] and a.kind == 'pick'), None)
+        valid = (pick and admission and admission.capacity_supported
+                 and admission.allows(active, partner, (sent, pick), (received,)))
+        if search_diagnostics is not None:
+            search_diagnostics.update(cheap_package_pairs_inspected=1, constructed_candidates=int(bool(valid)))
+        return ([TradeProposal(active, partner, (sent, pick), (received,), 'Player and draft compensation')]
+                if valid else [])
     rows = ([TradeProposal(active, partner, (sent,), (received,),
                           'Capital / production exchange' if sent.kind == 'pick' or received.kind == 'pick' else 'Complementary player exchange')]
             if admission is None or admission.allows(active, partner, (sent,), (received,)) else [])

@@ -1,3 +1,9 @@
+## v1.22.141 / build 2356 — Finding more ways to meet a roster need
+
+- Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
+- Win Now can consider a player and an exact pick when both teams could use different starters.
+- Rebuild gives more attention to players who could help another lineup in weeks when your team has cover. Every offer still needs to pass both teams’ checks.
+
 ## v1.22.140 / build 2355 — Trade search guidance and pick alternatives
 
 - See what stopped a trade from working for both teams, how many offers DTOS checked and which team needs roster space.

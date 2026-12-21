@@ -1,0 +1,129 @@
+"""Last-pass candidate construction using already prepared starter evidence.
+
+No scoring, optimizer, provider calls or qualification decisions. The gauge band
+prioritizes extra probes only. It never filters regular search results.
+"""
+from collections import Counter
+
+from src.core.intelligence import TradeProposal
+
+
+def _starts(team):
+    weeks = team.get('weekly') or {}
+    if not weeks or not all(row.get('available') for row in weeks.values()):
+        return None
+    return Counter(entry['asset_id'] for row in weeks.values() for entry in row['optimal']['entries'])
+
+
+def _compensation(need, total, picks):
+    """Nearest exact pick only where it narrows the gap into the raw 5% band."""
+    if need <= 0 or not picks:
+        return None
+    pick = min(picks, key=lambda a: (abs(a.trade_value - need), a.asset_id))
+    gap = abs(need - pick.trade_value)
+    if gap < need and gap * 20 <= max(total, total - need + pick.trade_value):
+        return pick, gap
+    return None
+
+
+def capital_swaps(outgoing, incoming, own_team, other_team, own_assets, other_assets, picks):
+    """Cross-position pairs with more recipient opportunities than donor starts."""
+    def spare(rows, team):
+        starts = _starts(team)
+        if starts is None:
+            return []
+        candidates = []
+        for row in rows:
+            if not row['position'] or len(row['weeks']) <= starts[row['asset_id']]:
+                continue
+            lift = sum(w['incoming_projection'] - w['baseline_projection'] for w in row['weeks'])
+            candidates.append((lift, row))
+        return sorted(candidates, key=lambda r: (-r[0], r[1]['asset_id']))[:12]
+
+    offers = []
+    sales, buys = spare(outgoing, own_team), spare(incoming, other_team)
+    for their_gain, sale in sales:
+        for our_gain, buy in buys:
+            if sale['position'] == buy['position']:
+                continue
+            cost = other_assets[buy['asset_id']].trade_value
+            give = own_assets[sale['asset_id']].trade_value
+            match = _compensation(cost - give, cost, picks[:24])
+            if match:
+                pick, gap = match
+                order = (-min(our_gain, their_gain), gap, sale['asset_id'], buy['asset_id'])
+                offers.append((order, sale, buy, pick.asset_id))
+    return sorted(offers, key=lambda r: r[0])[:2]
+
+
+def spare_weeks(row, team):
+    """Count demonstrated recipient gains on weeks the donor can sit this player."""
+    weekly = team['weekly']
+    return sum(not w['donor_optimal_starter'] and bool(
+        (weekly.get(w['week']) or weekly.get(str(w['week'])) or {}).get('available'))
+        for w in row['weeks'])
+
+
+def tier_down(active, partner, sent, received, target, profile, admission):
+    """Try two distinct depth positions within the final Trade For shortlists."""
+    if not admission.capacity_supported or not profile or target.kind != 'player' or not target.position:
+        return []
+    own = _starts(profile['teams'].get(str(active), {}))
+    other = _starts(profile['teams'].get(str(partner), {}))
+    if not own or not other or not other[target.asset_id]:
+        return []
+
+    def players(pool, rid):
+        return [a for a in pool if a.kind == 'player' and a.position and a.asset_id in admission.active[rid]]
+
+    sellers = [a for a in players(sent, active) if a.position == target.position
+               and own[a.asset_id] and a.trade_value > target.trade_value]
+    if not sellers:
+        return []
+    anchor = min(sellers, key=lambda a: (-own[a.asset_id], -a.trade_value, a.asset_id))
+    picks = [a for a in sent if a.kind == 'pick']
+    rows = []
+    for upgrade in players(received, partner):
+        if not other[upgrade.asset_id] or upgrade.position == target.position:
+            continue
+        total = target.trade_value + upgrade.trade_value
+        for spare in players(sent, active):
+            if spare.position == target.position or own[spare.asset_id] >= other[upgrade.asset_id]:
+                continue
+            match = _compensation(total - anchor.trade_value - spare.trade_value, total, picks)
+            if match:
+                pick, gap = match
+                order = (-other[upgrade.asset_id], -upgrade.trade_value, gap,
+                         spare.asset_id, pick.asset_id, upgrade.asset_id)
+                rows.append((order, spare, pick, upgrade))
+    selected = []
+    for _, spare, pick, upgrade in sorted(rows, key=lambda r: r[0]):
+        if selected and spare.position == selected[0].assets_sent[1].position:
+            continue
+        give, take = (anchor, spare, pick), (target, upgrade)
+        if admission.allows(active, partner, give, take):
+            selected.append(TradeProposal(active, partner, give, take, 'Starter exchange with draft compensation'))
+        if len(selected) == 2:
+            break
+    return selected
+
+
+def targeted_probes(data, workspace, reader, intent, target, partner, outgoing, incoming, diagnostics):
+    from services.trade_candidate_admission import CandidateAdmission
+    from src.core.intelligence import resolve_trade_strategy
+    from src.core.intelligence.team_strength import compatible_profile
+
+    if target.kind != 'player' or resolve_trade_strategy(intent)['strategy'] != 'WIN NOW':
+        return []
+    snapshot = reader.snapshot()
+    profile = compatible_profile(data, snapshot)
+    if not profile:
+        return []
+    admission = CandidateAdmission(data, workspace, snapshot)
+    active = workspace['active_roster_id']
+    ids = diagnostics.get('shortlisted_asset_ids', {})
+    sent = [a for a in outgoing if a.asset_id in ids.get('sent', ()) and admission.owned(a, active)]
+    received = [a for a in incoming if a.asset_id in ids.get('received', ()) and admission.owned(a, partner)]
+    if target not in received:
+        return []
+    return tier_down(active, partner, sent, received, target, profile, admission)
