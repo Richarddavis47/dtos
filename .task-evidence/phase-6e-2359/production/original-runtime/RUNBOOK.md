@@ -8,6 +8,12 @@ Use the original saved DTOS Cloud setup where available. In the same workspace o
 
 The earlier machines used Docker with cgroup memory enforcement. The archived records do not name the Codex template, host image, daemon endpoint or rootless setting. Fresh Cloud machines can use rootless Docker. Rootless mode alone cannot diagnose a controller failure. Check both managed sockets with inherited Docker connection overrides cleared. Do not restart daemons or change host cgroups. If the instance never comes online, ask Cloud support to repair the executor attachment or reprovision a working copy from the saved source, preserving the workspace. If a running executor fails the probe, include the endpoint, Docker info, controller files and inside-container observations with the support request.
 
+## If the task cannot attach
+
+In the same workspace, open Settings → Codex Cloud → Environments. Locate the existing saved environment used for the earlier DTOS work. Start a new Codex Cloud task with that environment selected and point it at PR 448, branch feature/2359-strategic-context. Use the helper here to test the managed sockets before any expensive work. If only the failed instance is available, or the fresh task also times out, use the platform support channel with the following request. Include the failed environment ID privately from the chat.
+
+> Please repair the managed Cloud executor connection or restore a working copy of the existing DTOS workspace without deleting the original. The execution service timed out waiting for readiness and could not query executor configuration capabilities. The separate status endpoint still reported starting and offline at revision 788, with no capabilities or retained diagnostic captures. Please preserve /workspace/dtos, /workspace/release2358, all recovery evidence and the existing local Docker images where possible. The original release job needs managed Docker with a delegated memory, swap and CPU controller. Please verify these work for descendant processes. Do not change production or billing.
+
 ## Recovery steps for Codex
 
 1. Preserve the original workspace. Inspect filesystem space and inodes, /dev/shm, active containers, git worktrees, HEAD and status. Avoid reusing an active canonical directory. Keep all receipts. Use a standalone clean disposable checkout of PR 448 with its actual .git directory and parent history. Confirm 63264b390c6e7b5c311df91e001fb0c9945bf6f0 and tree 77d11456501fc72f23019b1fad54afdd034a807f. Verify source and current main again before use.
