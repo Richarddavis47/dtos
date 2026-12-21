@@ -226,7 +226,7 @@ def advice(data, model, protected, reader, rid, custom=None):
         return [], []
     reserve = []
     for pid, p in model['roster'].items():
-        if p['roster_slot'] != 'Bench':
+        if p['roster_slot'] != 'Bench' or pid in protected or 'player:' + pid in protected:
             continue
         for role, (count, limit) in model['slots']['reserves'].items():
             if (role == 'IR' and None not in (count, limit) and count < limit

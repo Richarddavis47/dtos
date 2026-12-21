@@ -213,6 +213,10 @@
             end > start ? ' · Adds draft flexibility.' : end < start ? ' · Reduces draft flexibility.' : '';
           later.append(node('p', year + ' · First-round picks ' + start + ' → ' + end + change));
         }
+        for (const year of new Set(received.map(pick => pick[0]))) {
+          const count = after.filter(pick => pick[0] === year).length;
+          later.append(node('p', year + ' now accounts for ' + count + ' of your ' + after.length + ' recorded picks. Draft compensation cannot fill a starting spot this week.'));
+        }
         later.append(node('small', 'These are draft options. Use Scenario Planner to check how the roster could cover future departures. Future scoring is unknown.'));
         box.append(later);
       }
@@ -318,6 +322,7 @@
         node('p', 'With ' + s.partner), node('p', 'Goal: ' + (s.strategy || 'No selected goal')));
       if (entry.retained || entry.context?.restored) out.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
       if (entry.context?.exploration) out.append(node('p', 'Exploratory only · not a qualified recommendation', 'tw-drawback'));
+      depthView(out, entry.context?.evaluation?.decision_depth, node, true);
       const decision = entry.context?.evaluation?.decision_context || {};
       if (decision.package_fairness?.summary) out.append(node('p', customerText(decision.package_fairness.summary),
         decision.package_fairness.status === 'limited' ? 'tw-drawback' : 'tw-comparison-partner'));
@@ -747,7 +752,27 @@
     }
     return result('No clear case to offer more', 'Keep your assets unless a revised offer meets your goal and helps the other team.');
   }
-  const api = {negotiation, recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+  function depthView(out, evidence, node, retained) {
+    const notes = node('details', null, 'tw-decision-depth');
+    notes.append(node('summary', (retained ? 'Recorded' : 'Projected') + ' backup options for both teams'));
+    let shown = false;
+    for (const [side, name] of [['active', 'Your team'], ['partner', 'Their team']]) {
+      const facts = evidence?.[side];
+      if (!facts) continue;
+      if (typeof facts.alert === 'string' && facts.alert)
+        out.append(node('p', name + ' · ' + facts.alert, 'tw-drawback'));
+      if (!Array.isArray(facts.lines) || !facts.lines.length) continue;
+      const list = node('ul');
+      for (const line of facts.lines) if (typeof line === 'string') list.append(node('li', line));
+      notes.append(node('h4', name), list);
+      shown = true;
+    }
+    if (shown) {
+      notes.append(node('p', 'Each example removes one projected starter after the trade. Other starters can switch slots. These are separate scenarios using recorded projections. Missing projections can hide options. A projected QB may have a limited role or miss the game.'));
+      out.append(notes);
+    }
+  }
+  const api = {depthView, negotiation, recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.DTOSOfferComparison = api;
 })();

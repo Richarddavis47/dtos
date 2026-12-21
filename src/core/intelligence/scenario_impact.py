@@ -92,6 +92,17 @@ def optimal(roster, slots, week, snapshot, bye, lookup, *, include_pool=False):
             [p.slot, roster["player:" + p.asset_id]["name"], p.projected_points]
             for p in best.entries
         ]
+        if include_pool:
+            from src.core.intelligence.decision_depth import cover
+            entries = [vars(p) for p in best.entries]
+            depth = cover(entries, pool)
+            if depth:
+                result['insurance'] = [
+                    (roster['player:' + pid]['name'],
+                     roster['player:' + effect['entrant']]['name'] if effect['entrant'] else None,
+                     effect['loss'])
+                    for pid, effect in depth['effects'].items()
+                ]
         ages = [lookup(p.asset_id).get("age") for p in best.entries]
         if ages and all(type(n) in (float, int) and 15 <= n <= 65 for n in ages):
             result["age"] = round(sum(ages) / len(ages), 1)

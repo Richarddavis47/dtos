@@ -1,3 +1,9 @@
+## v1.22.142 / build 2357 — Who covers a missing starter?
+
+- Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
+- Check where other teams have depth in My Team. Compare one absence at a time in Roster Space Planner. A reserve move still needs your review before the trade can work.
+- Neutral Market prices, Custom rankings and the rules for recommending trades stay the same.
+
 ## v1.22.141 / build 2356 — Finding more ways to meet a roster need
 
 - Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
