@@ -1,0 +1,119 @@
+name: Dynasty evidence grouping
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-grouping.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17489414920/zip >raw.zip
+          echo "155a270936883fd74e66e9bd4a5e218112d97169096d717d7ffa0865f27f434a  raw.zip" | sha256sum -c -
+          unzip -q raw.zip -d raw
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17488794731/zip >ledger.zip
+          echo "035b1448469f3e9ec036ec5f867525cb1b77826921b0fbcdf576ad6cf7680bf6  ledger.zip" | sha256sum -c -
+          unzip -q ledger.zip -d ledger
+          mkdir results
+          cat >results/initial.py <<'PY'
+          from pathlib import Path
+          import json,csv,hashlib
+          from collections import Counter
+          def read(p):return json.loads(Path(p).read_text())
+          def save(n,rows):
+           if not rows:return
+           with open('results/'+n+'.csv','w') as f:
+              c=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for r in rows for k in r)));c.writeheader()
+              for r in rows:c.writerow({k:json.dumps(v,separators=(',',':')) if type(v) in [list,tuple,dict] else v for k,v in r.items()})
+          def dump(k,x):print("AUDIT",k,json.dumps(x,separators=(',',':')))
+          def key(i,r):return hashlib.sha256(str((i,*r['identity'])).encode()).hexdigest()[:12]
+          prior=[read(f'raw/prior{i}.json') for i in range(4)]
+          def name(i,ks):return '+'.join(prior[i]['names'].get(k,[k])[0] for k in ks)
+          reviews=["Negotiate|A needed QB scores immediately. A club with zero remaining firsts should value the future first but Slovis offers uncertain insurance. Prefer Henry if the seller needs TE scoring.","Negotiate|The seller may want Mayer's development. Buyer pays more than the Henry path for a similar QB return. Preserve Mayer if useful.","Consider|Henry gives a small immediate return to the deep QB club. Confirm the 2029 first is worth spending for an otherwise fringe contender.","Hold|A true premium QB can justify a 63-unit overpay for 18 weekly points. Club 4 stands 1–12 and the 12–1 seller loses five per week. Revisit for next year.","Negotiate|Two meaningful starters for a first and depth. Stronger structural retool than an expiring points chase. Seller needs a verified longer-term reason.","Hold|A very large projected gain on fringe profiles calls for confirmation of real playing roles. Do not act on a short QB projection alone.","Hold|Check actual QB status and future role before paying above Market for immediate help to a 1–12 roster.","Hold|Costs 153 units and an established WR plus a second. The receiving team’s horizon does not justify that cost.","Consider|A deep QB roster replenishes its near first without a modeled starting loss. Verify that Connors clears the reserve and succession test.","Negotiate|A potential long-term QB for unused depth is reasonable. A 2029 fourth adds little and Green cannot be counted as playable insurance.","Negotiate|A small TE improvement and new first diversify thin capital. Prefer the nearer first if obtainable without losing coverage.","Consider|Near first and an RB option without modeled starter loss. Compare Ott directly with Connors rather than counting two theses.","Negotiate|The first arrives a class later than the Connors route. Only prefer it if Brooks materially improves the RB outlook.","Hold|Gives up a second as well. Compare retaining the second in the other 2027 structures before advancing.","Negotiate|First plus a TE can replenish missing capital. Check Stowers’ lineup path and weigh the additional second against the simpler rebuild options.","Hold|Five points lost per week on the leading scoring club is a high cost for QB upside it may not use in a short retool.","Hold|Same timing as the Stowers route at a lower return. Losing QB insurance and a second requires a particular RB need.","Negotiate|A near first can contribute sooner. Do not treat Richardson as certain QB cover for the current leader.","Hold|Preserve the extra third if the fourth-round version passes. The return and measured lineup effect do not improve.","Hold|Selling a productive back and two picks for speculative QB upside and a first looks like a deeper rebuild than a one-year retool.","Hold|A near first alone costs 79 in price and 7.39 weekly. Require improved compensation before moving Watson.","Consider|Best near-class structure at approximate parity. A genuine reset can take the weekly cost. Do not rely on McCord as a one-QB starter.","Negotiate|Premium return if willing to wait. Verify room for two players and compare the earlier first.","Negotiate|Club 9 origin changes concentration only. Keep the same production caution and prefer the more diversified origin.","Hold|The seller gives up 62 Market and loses production. A fringe QB in Granite needs a better argument.","Negotiate|A smaller production hit and useful TE make this defensible for a specific need. Insist on an actual landing spot for both pieces.","Negotiate|Parity but no prompt replacement. Compare the near McCord first before waiting another season.","Negotiate|High quoted return, heavily dependent on two QBs in one-QB. Convert one into a usable starter before selling.","Hold|Earlier second has a shorter wait but is a lower round at the same weekly loss. Compare the simpler near first.","Negotiate|Same forecast cost as the Johnson version with less roster pressure. Prefer the larger package if room is real.","Hold|Two TEs and a distant second can consume flexibility. Prefer a first or an independently useful starter.","Hold|Giving away price and almost seven weekly points for a distant second and a TE needs a more compelling replacement.","Negotiate|Gains at two positions and both improve now. Partner loses weekly production and needs a use for the near first.","Negotiate|London is a desirable target. Seller gives up long-term WR talent for uncertain QB returns and a third. Verify its succession plan.","Consider|Small price edge, enough weekly gain and small partner benefit. Preserve Brown and compare the Higbee exit if the seller wants TE.","Negotiate|Attractive young WR, but the seller gets little compelling present return. Require credible QB utility before sending.","Hold|Same Young and same gain as the Kupp version for 201 more Market. No evidence the seller needs this much additional compensation.","Negotiate|Better partner production than the Kupp proposal. A reasonable fallback at a higher cost if TE demand is real.","Hold|An immediate WR windfall cannot justify a 297-unit gap plus an elite QB exit without checking availability and longer-term replacement.","Negotiate|Meaningful two-player gain but a material seller decline. Keep the second unless the QB change actually improves the team through playoffs.","Consider|The clearest Arkham discussion. Both improve immediately and per week, and club 7 has multiple QB routes. Check the buyer’s reserve loss.","Negotiate|The large buyer mean depends on QB production. The seller loses both a QB and over four weekly points. Prefer the simpler Smith route.","Consider|Both improve in the opening week. A modest overpay can buy a real QB solution. Confirm the seller tolerates the later loss.","Negotiate|An earlier third is a concrete concession. Same production. Offer only if the seller prefers prompt compensation.","Hold|Same football impact at a higher round cost. Try the third first.","Hold|Identical player changes to the cheaper third route for 134 more Market. Retain the first unless justified independently.","Negotiate|St. Brown is a credible rebuilding anchor. The 17-point immediate drop and partner boost are costly for a team still in the race.","Consider|Both weekly means rise. A credible Best Ball QB upgrade with modest price difference. Verify Goff seller insurance against other offers.","Negotiate|Daniels offers immediate quality. A nearer first may tempt the seller but leaves a three-point weekly loss. Preserve a credible QB alternative.","Consider|Slightly better immediate gain, less sustained partner benefit than the Metcalf path. Use when retaining WR depth matters.","Hold|Same Daniels result at higher cost and weaker partner production. Prefer the DeVito version if it is legal.","Hold|Price parity hides a 4.90 weekly seller loss. Check if the buyer is giving up a more durable QB and an early second for a temporary gain.","Negotiate|A nearby first is genuine compensation. The seller is giving up every week’s points and needs playable QB cover.","Consider|Tiny immediate gain but strong weekly average on both sides. Verify actual starts and avoid crediting an unconfirmed future job.","Hold|Price gap of 151 plus lost seller output. Compare the less costly Cousins acquisition for the same need.","Hold|Same Daniels and production for 119 more Market than the McCord path. Verify why Mayer must be included.","Negotiate|A first-round origin swap preserves the count. Seller gets useful TE support. Check fit without projecting draft order.","Hold|The first goes without an incoming first and production is identical to the origin-swap structure. Price that flexibility explicitly.","Negotiate|Two distant firsts from the same club expose correlated downside. Request a 2027 component before surrendering a core WR.","Hold|A bridge and one first rarely justify the core WR exit on this evidence. Seek a cornerstone.","Negotiate|Jeanty and Sadiq offer a credible youth thesis. A ten-point weekly sacrifice and a second outgoing young asset warrant a simpler comparison.","Hold|The opening gain hides a weekly collapse and huge partner gain. Goff plus a distant first does not establish a sustainable reset.","Hold|A short QB bridge may solve a week but is a weak reason for a rebuilding franchise to sell its core receiver.","Consider|An established young WR and an additional second are real long-term compensation. Prefer this timing for a deliberate rebuild only.","Negotiate|Same weekly loss for a later and lower-priced return. A fallback if the seller insists on retaining the earlier pick."]
+          known=[["0-club-3","Kedon Slovis+2029-R1-3","C.J. Stroud"],["0-club-3","2029-R1-3+Michael Mayer","C.J. Stroud"],["0-club-3","2029-R1-3+Hunter Henry","C.J. Stroud"],["0-club-4","Ty Simpson+2027-R1-4","Josh Allen"],["0-club-4","Jonathon Brooks+Dean Connors+2027-R1-1","Bo Nix+Kyle Pitts Sr."],["0-club-4","Jalen Milroe+Cade Klubnik+2029-R4-3","Tommy DeVito+Raheim Sanders"],["0-club-4","Dean Connors+2029-R1-2","J.J. McCarthy"],["0-club-4","Dean Connors+2029-R2-6+DeVonta Smith","Tony Pollard+Quentin Johnston"],["0-goal-rebuild","C.J. Stroud","Dean Connors+2027-R1-4"],["0-goal-rebuild","Emanuel Wilson","Taylen Green+2029-R4-3"],["0-goal-rebuild","C.J. Stroud","2029-R1-3+Hunter Henry"],["0-goal-rebuild","C.J. Stroud","Jaydn Ott+2027-R1-4"],["0-goal-rebuild","C.J. Stroud","Jonathon Brooks+2028-R1-1"],["0-goal-rebuild","2029-R2-2+C.J. Stroud","Jonathon Brooks+2027-R1-4"],["0-goal-retool","2029-R2-2+C.J. Stroud","Eli Stowers+2027-R1-4"],["0-goal-retool","2029-R3-2+2029-R4-2+Zay Flowers","Ty Simpson+2027-R1-4"],["0-goal-retool","2029-R2-2+C.J. Stroud","Jonathon Brooks+2027-R1-4"],["0-goal-retool","2028-R4-2+2029-R4-2+C.J. Stroud","2027-R1-4+Anthony Richardson Sr."],["0-goal-retool","2029-R3-2+2029-R4-2+C.J. Stroud","2027-R1-4+Anthony Richardson Sr."],["0-goal-retool","2028-R4-2+2029-R4-2+Jonathan Taylor","Ty Simpson+2027-R1-4"],["1-extra-1","Christian Watson","2027-R1-10"],["1-extra-1","Christian Watson","Kyle McCord+2027-R1-5"],["1-extra-1","Christian Watson","Kimani Vidal+Kyle McCord+2029-R1-4"],["1-extra-1","Christian Watson","Kimani Vidal+Kyle McCord+2029-R1-9"],["1-extra-1","Christian Watson","2028-R1-3+Justin Fields"],["1-extra-1","Christian Watson","Theo Johnson+2029-R2-5+Sean Tucker"],["1-extra-1","Christian Watson","2028-R1-4+Greg Dulcich"],["1-extra-1","Christian Watson","Carson Beck+2029-R1-3+Justin Fields"],["1-extra-1","Christian Watson","Carson Beck+2028-R2-3+Justin Fields"],["1-extra-1","Christian Watson","2029-R2-5+Sean Tucker"],["1-extra-1","Christian Watson","Theo Johnson+2029-R2-5+Jake Ferguson"],["1-extra-1","Christian Watson","2029-R2-5+Jake Ferguson"],["2-club-10","Woody Marks+Gunnar Helm+2028-R1-10","DJ Moore+Bryce Young"],["2-club-2","2028-R3-2+Anthony Richardson Sr.","Drake London"],["2-club-2","2028-R1-2+Cooper Kupp","Bryce Young"],["2-club-2","2029-R4-2+Anthony Richardson Sr.","Tetairoa McMillan"],["2-club-2","2028-R1-2+A.J. Brown","Bryce Young"],["2-club-2","2028-R1-2+Tyler Higbee","Bryce Young"],["2-club-7","2029-R1-7+Josh Allen","Jaxon Smith-Njigba"],["2-club-7","Nicholas Singleton+2027-R2-7+Bryce Young","Jayden Daniels+DeVonta Smith"],["2-club-7","Bryce Young","DeVonta Smith"],["2-club-9","Tetairoa McMillan+2027-R3-9+DeVonta Smith","Matthew Golden+Patrick Mahomes"],["2-club-9","2028-R3-9+DeVonta Smith","Patrick Mahomes"],["2-club-9","2027-R3-9+DeVonta Smith","Patrick Mahomes"],["2-club-9","2029-R2-9+DeVonta Smith","Patrick Mahomes"],["2-club-9","2029-R1-9+DeVonta Smith","Patrick Mahomes"],["2-main-10","Hunter Henry+Bijan Robinson","2027-R2-10+Amon-Ra St. Brown"],["3-club-2","2029-R3-2+DK Metcalf","Jared Goff"],["3-club-2","Tommy DeVito+2028-R1-2","Jayden Daniels"],["3-club-2","2027-R3-2+Sean Tucker","Jared Goff"],["3-club-2","Kedon Slovis+2028-R1-2","Jayden Daniels"],["3-club-5","2027-R2-5+Justin Herbert+Chig Okonkwo","Christian Watson+Bryce Young"],["3-club-8","Kyle McCord+2027-R1-8","Jayden Daniels"],["3-club-8","Kyle McCord+Elic Ayomanor","Kirk Cousins"],["3-club-8","Kyle McCord+2027-R1-8","Bo Nix"],["3-club-8","2027-R1-8+Michael Mayer","Jayden Daniels"],["3-club-8","2027-R1-8+2027-R2-8+Jake Ferguson","Jayden Daniels+2027-R1-7"],["3-club-8","2027-R1-8+Jake Ferguson","Jayden Daniels"],["3-main-10","Amon-Ra St. Brown","2028-R1-6+2029-R1-6"],["3-main-10","Amon-Ra St. Brown","2027-R1-5+Malik Willis"],["3-main-10","Jonah Coleman+Amon-Ra St. Brown","Ashton Jeanty+Kenyon Sadiq+2029-R2-1"],["3-main-10","Jonah Coleman+Amon-Ra St. Brown","2027-R2-6+2029-R1-6+Jared Goff"],["3-main-10","Amon-Ra St. Brown","Kirk Cousins+2028-R1-6"],["3-main-2","Jahmyr Gibbs","2028-R2-3+Amon-Ra St. Brown"],["3-main-2","Jahmyr Gibbs","2029-R2-3+Amon-Ra St. Brown"]]
+          lookup={(q,g,t):j for j,(q,g,t) in enumerate(known)}
+          inputs=dict(offers=[])
+          details={(a['key'],key(a['i'],a)):a for a in inputs['offers']}
+          pick={};rows=[];ordered={};seen={};full=[];out=[];strat=[];judged=[];changes=[]
+          for head in ['baseline','candidate']:
+           for f in sorted(Path("raw").glob(head+'-?-*.json')):
+              x=read(f);q=x['search'];i=int(q[0]);req=x['request'];y=x['funnel']
+              scope='repeat' if q.endswith('repeat') else 'holdout' if 'club' in q else 'goal' if 'goal' in q else 'main'
+              m=[r for a in x['markets'] for r in a]
+              a1=x['returned'];ordr=[];o=[];expl=[];sig=[]
+              n=dict(build=head,scope=scope,q=q,league=x['league'],workflow=req['workflow'],strategy=req.get('strategy') or 'unset',active=req['active_roster_id'],target=req.get('asset_id'),**{k:v for k,v in y.items() if type(v) in (bool,int,float)})
+              for K,L in [('primary',a1),('market',m),('exploration',x['exploratory'])]:
+               for r in L:
+                  for j,v in enumerate([r]+r['variants']):
+                      uid=key(i,v)
+                      if uid in ordr:continue
+                      ordr.append(uid)
+                      ident=v['identity'];a,b,g,t=ident
+                      row=dict(build=head,scope=scope,q=q,group=K,variant=j,id=uid,club=a,partner=b,give=name(i,g),get=name(i,t),out=g,received=t,price=v['values'],now=v['effects'],avg=v['weekly'],reserve=v['reserve'],eligibility=v['cls'],partnerAssessment=v['partner'],verdict=v['verdict'],basis=v['why'])
+                      if 'CREDIBLE' in v['cls'] or 'OPTIONAL' in v['cls']:
+                          o.append(uid)
+                          if head=='candidate':
+                              z=lookup[(q,row['give'],row['get'])]
+                              d=dict(same_points=None,same_price=None,depth=v.get('strategy'),sides={'active':{},'partner':{}})
+                              row['no']=z
+                              row['call'],row['rationale']=reviews[z].split('|')
+                              row['recheck_points']=d['same_points']
+                              row['recheck_price']=d['same_price']
+                              row['strategy_notes']=v.get('strategy')
+                              row['horizons']=[(d['sides'][k] or {}).get('horizons') for k in ['active','partner']]
+                              judged.append(row)
+                      else:expl.append(uid)
+                      rows.append(row)
+              ordered[head,q]=(o,expl)
+              seen[head,q]=[key(i,v) for v in x['assessment_records']]
+              n.update(primary=len(a1),qualified_visible=len(o),non_primary_qualified=len(o)-len(a1),no_primary=not a1,discussion_only=len(expl),qualified_ids=o,other_ids=expl,provider=x['provider_calls'],cpu=x['cpu'],seconds=x['elapsed'],rss=x['peak'],blocks=y.get('rejection_reason_counts'),missing=(y.get('evidence_limitations') or {}).get('blocking_requirement_counts'))
+              out.append(n)
+          for h,q in ordered:
+           if h!='candidate':continue
+           for k,kind in enumerate(('qualified','exploration')):
+              old,new=[ordered[z,q][k] for z in ['baseline','candidate']]
+              if old!=new:
+                  def describe(j):return next((r['give']+' > '+r['get'] for r in rows if r['id']==j),j)
+                  changes.append(dict(query=q,kind=kind,old=old,new=new,lost=[describe(n) for n in old if n not in new],added=[describe(n) for n in new if n not in old],same_candidate_order=seen[h,q]==seen['baseline',q]))
+          for scope in ('main','goal','holdout','repeat'):
+           rs=[r for r in out if r['build']=='candidate' and r['scope']==scope]
+           dump(scope,[len(rs),sum(r['no_primary'] for r in rs),sum(r['primary'] for r in rs),sum(r['qualified_visible'] for r in rs),sum(r['discussion_only'] for r in rs),sum(r.get('analysis_goal_required',0) for r in rs),sum(r.get('filtered',0) for r in rs),sum(r.get('teams_searched',0) for r in rs),Counter(r['call'] for r in judged if r['scope']==scope)])
+           for mode in ('recommended','shop','trade_for'):
+              subset=[r for r in rs if r['workflow']==mode and r['strategy']=='WIN NOW']
+              if subset:dump(scope+mode,[len(subset),{k:sum(r.get(k,0) for r in subset) for k in ('evaluated','eligible','primary','missing_evidence','hard_invalid','counterparty_limited','strategically_rejected','teams_searched','budget_reached')}])
+          dump("changes",[(r['kind'],r['query'],r['lost'],r['added']) for r in changes])
+          dump("calls",Counter(r['call'] for r in judged))
+          dump("first",str(judged[0]['horizons'])[:700])
+          for r in judged:
+           print("SIDE",r['no'],str(r.get('strategy_notes') or '')[:230])
+          for i in range(4):
+           t=prior[i]['teams'];print('SUBMITTED',i,[len(z["submitted"]) for z in t.values()])
+          a=[x for x in out if x['build']=='candidate' and x['scope']=='main']
+          dump("mainsearch",[(r['q'],r['primary'],r['qualified_visible']) for r in a if r['primary']])
+          for x in list(csv.DictReader(open("ledger/cases.csv"))):
+           if x['head']!='candidate':continue
+           print("TRACE",x['id'],[k for (b,k),ids in seen.items() if b=='candidate' and x['id'] in ids],[k for (b,k),v in ordered.items() if b=='candidate' and x['id'] in v[0]])
+          save("all-results",rows);save("calls",judged);save("order",changes);save("complete",out);save("original-56",[r for r in out if r['scope']=='main']);save("win-now-24",[r for r in out if r['scope']=='main' and r['strategy']=='WIN NOW'])
+          
+          PY
+          python results/initial.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: grouping
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
