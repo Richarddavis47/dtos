@@ -1,0 +1,575 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fa66c86c..9e0070ce 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,8 @@
++## v1.22.143 / build 2358 — Restore My Team access
++
++- My Team opens when a prepared starting lineup has no eligible projected backups.
++- League-wide depth requires comparable starter and reserve evidence from every team. Roster, submitted lineup and picks stay accessible when that comparison needs more evidence.
++
+ ## v1.22.142 / build 2357 — Who covers a missing starter?
+ 
+ - Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index ea5b5cc1..a6d79c77 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,8 @@
++## v1.22.143 / build 2358 — Restore My Team access
++
++- My Team opens when a prepared starting lineup has no eligible projected backups.
++- League-wide depth requires comparable starter and reserve evidence from every team. Roster, submitted lineup and picks stay accessible when that comparison needs more evidence.
++
+ ## v1.22.142 / build 2357 — Who covers a missing starter?
+ 
+ - Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index 1b3d24fa..4110e295 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,8 @@
++## v1.22.143 / build 2358 — Restore My Team access
++
++- My Team opens when a prepared starting lineup has no eligible projected backups.
++- League-wide depth requires comparable starter and reserve evidence from every team. Roster, submitted lineup and picks stay accessible when that comparison needs more evidence.
++
+ ## v1.22.142 / build 2357 — Who covers a missing starter?
+ 
+ - Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
+diff --git a/app_metadata.py b/app_metadata.py
+index c31a1ec2..934d1b15 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.142"
+-PRODUCT_VERSION = "1.22.142"
+-BUILD_NUMBER = 2357
+-RELEASE_CODENAME = "Lineup and Backup Decisions"
++VERSION = "1.22.143"
++PRODUCT_VERSION = "1.22.143"
++BUILD_NUMBER = 2358
++RELEASE_CODENAME = "My Team Access"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/routes/teams.py b/routes/teams.py
+index 9832d77a..7e126faf 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -3,6 +3,7 @@ from __future__ import annotations
+ 
+ from html import escape
+ import json
++import logging
+ from pathlib import Path
+ from types import SimpleNamespace
+ from typing import Any, Awaitable, Callable
+@@ -34,8 +35,11 @@ from services.player_projection_view import player_projection_views
+ from src.core.history_context.results import number
+ from src.platform.account_context import current_account
+ from services.trade_workspace_context import workspace_context
++from src.core.intelligence.decision_depth import league_depth, weekly_rows
+ from services.strategy_session import COOKIE, selected_strategy
+ 
++logger = logging.getLogger(__name__)
++
+ EnsureFresh = Callable[[], Awaitable[None]]
+ RequireData = Callable[[], dict[str, Any]]
+ PageRenderer = Callable[[str, str], HTMLResponse]
+@@ -579,14 +583,18 @@ def create_teams_router(
+             from src.core.projection_intelligence.service import player_availability
+             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
+             if prepared_strength and prepared_strength.get('current_week') == data.get('week'):
+-                from src.core.intelligence.decision_depth import league_depth
+-                peer_rows = {rid: row['weekly'][data['week']] for rid, row in prepared_strength['teams'].items()}
+-                counts = league_depth(peer_rows, data['league'].get('total_rosters'))
++                peer_rows = weekly_rows(prepared_strength, data['week'])
++                expected = data['league'].get('total_rosters')
++                counts = league_depth(peer_rows, expected)
+                 if counts:
+                     league_cover = ('<details><summary>How much cover does this league have?</summary>'
+                                     f'<p>Week {data["week"]} · Projected starter and backup lineups use different players, including flex spots. '
+                                     'Missing projections can hide depth. These players are already rostered.</p><ul>'
+                                     + ''.join(f'<li>{escape(line)}</li>' for line in counts) + '</ul></details>')
++                else:
++                    logger.debug('League depth comparison unavailable for week %s (%d prepared team records)',
++                                 data['week'], len(peer_rows))
++                    league_cover = '<p>League-wide backup counts need comparable projections for every team.</p>'
+             from src.core.intelligence.win_now_targets import targets
+             from src.ui.win_now_targets import render_targets
+             target_panel = await run_manager_read(
+@@ -684,15 +692,16 @@ def create_teams_router(
+             profile = compatible_profile(data, view['projection_snapshot'])
+             if profile:
+                 week = profile['current_week']
+-                weekly = {key: team['weekly'][week] for key, team in profile['teams'].items()}
++                weekly = weekly_rows(profile, week)
+                 own = weekly.get(str(roster_id), {})
+-                points = (own.get('optimal') or {}).get('projected_points')
+-                if points is not None and own.get('available'):
+-                    peers = [row['optimal']['projected_points'] for row in weekly.values()
+-                             if row['available'] and row['optimal']['projected_points'] is not None]
++                points = number((own.get('optimal') or {}).get('projected_points'))
++                slots = (profile.get('current_week_comparison') or {}).get('required_slots')
++                count = (own.get('coverage') or {}).get('supported_slots')
++                if points is not None and own.get('available') and isinstance(slots, (list, tuple)) and type(count) is int:
++                    peers = [value for row in weekly.values() if row.get('available')
++                             if (value := number((row.get('optimal') or {}).get('projected_points'))) is not None]
+                     rank = 1 + sum(value > points for value in peers)
+-                    required = len(profile['current_week_comparison']['required_slots'])
+-                    count = own['coverage']['supported_slots']
++                    required = len(slots)
+                     source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
+                     lineup_headline = (
+                         f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2><p><b>Provisional · Week {week} · '
+diff --git a/src/core/intelligence/decision_depth.py b/src/core/intelligence/decision_depth.py
+index 6eccad84..777430bc 100644
+--- a/src/core/intelligence/decision_depth.py
++++ b/src/core/intelligence/decision_depth.py
+@@ -1,6 +1,8 @@
+ """Week-specific internal coverage. No prices, likelihoods or assumed pickups."""
+ from collections import Counter
++from itertools import chain
+ from math import isfinite
++from statistics import median
+ 
+ from src.core.trade_intelligence.lineup import eligible_positions, starter_absences
+ 
+@@ -17,33 +19,63 @@ def cover(entries, pool):
+                 starting_qbs=[e['asset_id'] for e in entries if e['position'] == 'QB'])
+ 
+ 
++def weekly_rows(profile, week):
++    """Select present team-week records from an already admitted profile."""
++    teams = profile.get('teams')
++    if not isinstance(teams, dict):
++        return {}
++    rows = {}
++    for roster_id, team in teams.items():
++        weeks = team.get('weekly') if isinstance(team, dict) else None
++        row = weeks.get(week) if isinstance(weeks, dict) else None
++        if isinstance(row, dict):
++            rows[roster_id] = row
++    return rows
++
++
+ def league_depth(weekly, expected):
+     """Count distinct assignment slots, never projecting availability from ownership."""
+-    if not expected or len(weekly) != expected:
++    if type(expected) is not int or expected < 1 or len(weekly) != expected:
+         return []
+     starts, cover_counts, backup_clubs = Counter(), Counter(), Counter()
+     by_position = {}
+     starters_by_position = {}
+-    clubs = 0
++    assigned = set()
+     for team in weekly.values():
+-        if not team.get('available'):
+-            continue
+-        lineup = team.get('optimal') or {}
+-        reserves = team.get('reserve_capacity') or {}
+-        starters = lineup.get('entries') or []
+-        backups = reserves.get('entries') or []
+-        if not starters or len({e['asset_id'] for e in starters + backups}) != len(starters) + len(backups):
++        if not isinstance(team, dict) or team.get('available') is not True:
+             return []
+-        clubs += 1
++        lineup = team.get('optimal')
++        reserves = team.get('reserve_capacity')
++        if not isinstance(lineup, dict) or not isinstance(reserves, dict):
++            return []
++        starters = lineup.get('entries')
++        backups = reserves.get('entries')
++        qualification = reserves.get('qualification')
++        # The producer can prove zero backups. Missing entries or incomplete
++        # reserve evidence cannot establish zero, even with a full starter lineup.
++        if (not isinstance(starters, (tuple, list)) or not starters
++                or not isinstance(backups, (tuple, list))
++                or reserves.get('supported_slots') != len(backups)
++                or not isinstance(qualification, dict)
++                or qualification.get('calculation_supported') is not True):
++            return []
++        for entry in chain(starters, backups):
++            if not isinstance(entry, dict):
++                return []
++            asset_id = entry.get('asset_id')
++            position = entry.get('position')
++            points = entry.get('projected_points')
++            if (not isinstance(asset_id, str) or not asset_id.strip() or asset_id in assigned
++                    or not isinstance(position, str) or not position
++                    or type(points) not in (int, float) or not isfinite(points)):
++                return []
++            assigned.add(asset_id)
+         starts.update(e['position'] for e in starters)
+         cover_counts.update(e['position'] for e in backups)
+         backup_clubs.update({e['position'] for e in backups})
+         for entries, values in ((starters, starters_by_position), (backups, by_position)):
+             for entry in entries:
+                 values.setdefault(entry['position'], []).append(entry['projected_points'])
+-    if clubs != expected:
+-        return []
+-    from statistics import median
+     lines = []
+     for pos in sorted(starts):
+         if not pos.isalpha() or len(pos) > 5:
+diff --git a/src/core/intelligence/win_now_targets.py b/src/core/intelligence/win_now_targets.py
+index e9eb974a..c8f4d4e6 100644
+--- a/src/core/intelligence/win_now_targets.py
++++ b/src/core/intelligence/win_now_targets.py
+@@ -3,6 +3,7 @@ from dataclasses import asdict
+ from datetime import datetime, timezone
+ from types import SimpleNamespace
+ 
++from src.core.intelligence.decision_depth import weekly_rows
+ from src.core.intelligence.lineup_review import METHOD, player_kickoff
+ from src.core.intelligence.roster_diagnostics import _bounded, _qualification
+ from src.core.player_ownership import PlayerOwnershipIndex
+@@ -82,12 +83,16 @@ def targets(data, rid, profile, service, *, now=None):
+                 publication.get(k) != pinned.get(k) for k in ('league_id', 'season', 'scoring_profile_id', 'horizon_generation')):
+             missing_projections = True
+             continue
++        prepared = weekly_rows(profile, w)
++        if not pools.keys() <= prepared.keys():
++            missing_projections = True
++            continue
+         rows = publication['players']
+-        before = mine['weekly'].get(w) or {}
++        before = prepared[str(rid)]
+         base = (before.get('optimal') or {}).get('projected_points')
+         owned, options = [], []
+         for owner, players in pools.items():
+-            byes = profile['teams'][owner]['weekly'].get(w, {}).get('known_bye_player_ids') or ()
++            byes = prepared[owner].get('known_bye_player_ids') or ()
+             for player in players:
+                 pid = str(player['id'])
+                 row = rows.get(pid) or {}
+diff --git a/src/ui/team_strength.py b/src/ui/team_strength.py
+index 323cbd6d..0d46ab00 100644
+--- a/src/ui/team_strength.py
++++ b/src/ui/team_strength.py
+@@ -96,10 +96,20 @@ def strength_panel(profile: dict | None, *, league_id: str | None = None, roster
+     if len(pressure) > 3:
+         depth += f'<p>{len(pressure) - 3} additional supported transitions appear in weekly detail.</p>'
+     depth = '<div class="thq-depth">' + depth + '</div>'
+-    weeks = ''.join(f'<tr><td>{week}</td><td>{"Unavailable" if row["optimal"]["projected_points"] is None else format(row["optimal"]["projected_points"], ".2f")}</td>'
+-                    f'<td>{len(row["known_bye_player_ids"]) if row["bye_evidence_availability"] == "supported" else "Unavailable"}</td>'
+-                    f'<td>{row["reserve_capacity"]["supported_slots"]} supported reserve slots</td></tr>'
+-                    for week, row in sorted(profile['weekly'].items(), key=lambda item: int(item[0])))
++    week_rows = []
++    for week, row in sorted(weekly.items(), key=lambda item: int(item[0])):
++        reserves = row.get('reserve_capacity') or {}
++        reserve = reserves.get('supported_slots')
++        partial = (reserves.get('qualification') or {}).get('calculation_supported') is False
++        if reserve is None or (reserve == 0 and partial):
++            reserve_text = 'Backup comparison needs projections'
++        else:
++            reserve_text = f'{reserve} supported reserve slots'
++        points = (row.get('optimal') or {}).get('projected_points')
++        byes = row.get('known_bye_player_ids') if row.get('bye_evidence_availability') == 'supported' else None
++        week_rows.append(f'<tr><td>{week}</td><td>{"Unavailable" if points is None else format(points, ".2f")}</td>'
++                         f'<td>{"Unavailable" if byes is None else len(byes)}</td><td>{reserve_text}</td></tr>')
++    weeks = ''.join(week_rows)
+     return ('<section class="thq-section"><h2>Projected Team Strength</h2><p>Optimal supported lineups, not submitted starters. '
+             'Playoff window is opponent-independent and does not imply qualification.</p>' + lineup_html
+             + '<div class="thq-intel">' + ''.join(cards) + '</div>' + depth + explanation
+diff --git a/tests/test_decision_depth.py b/tests/test_decision_depth.py
+index 9bd55132..04c60494 100644
+--- a/tests/test_decision_depth.py
++++ b/tests/test_decision_depth.py
+@@ -78,7 +78,8 @@ class DecisionDepthTests(unittest.TestCase):
+ 
+     def test_no_simultaneous_flex_credit_or_free_agent_inference(self):
+         row = dict(available=True, optimal=dict(entries=[dict(asset_id='a', position='K', projected_points=7)]),
+-                   reserve_capacity=dict(entries=[dict(asset_id='b', position='K', projected_points=-1)]))
++                   reserve_capacity=dict(entries=[dict(asset_id='b', position='K', projected_points=-1)],
++                                         supported_slots=1, qualification=dict(calculation_supported=True)))
+         self.assertEqual(league_depth({1: row}, 2), [])
+         self.assertIn('-1.00', league_depth({1: row}, 1)[0])
+         row['reserve_capacity']['entries'][0]['asset_id'] = 'a'
+diff --git a/tests/test_my_team_league_depth.py b/tests/test_my_team_league_depth.py
+new file mode 100644
+index 00000000..5fa89133
+--- /dev/null
++++ b/tests/test_my_team_league_depth.py
+@@ -0,0 +1,179 @@
++"""Regression for My Team with live-shaped, prepared lineup collections."""
++from copy import deepcopy
++from types import SimpleNamespace
++import unittest
++from unittest.mock import AsyncMock, patch
++
++from fastapi.testclient import TestClient
++from routes.roster_space import create_roster_space_router
++from routes.teams import create_teams_router
++from src.core.intelligence.decision_depth import league_depth, weekly_rows
++from tests import test_trade_workspace_batch1 as boundary
++from tests.lineup_review_fixture import prepared
++from tests.test_upcoming_bye_moves import install_schedule
++
++
++def depth_row(starters=tuple, backups=tuple, *, points=(0, -2)):
++    starting = starters([dict(asset_id='qb', slot='QB', position='QB', projected_points=14),
++                         dict(asset_id='wr', slot='SUPER_FLEX', position='WR', projected_points=18)])
++    reserve = backups(dict(asset_id=f'reserve-{index}', slot='SUPER_FLEX', position='QB', projected_points=score)
++                      for index, score in enumerate(points))
++    return dict(available=True, optimal=dict(entries=starting),
++                reserve_capacity=dict(entries=reserve, supported_slots=len(reserve),
++                                      qualification=dict(calculation_supported=True)))
++
++
++def authenticated_depth(owner, *, empty_reserve=False, format_name='Day Traders'):
++    import dtos_app
++
++    fixture = boundary.AuthenticatedTradeBoundaryTests()
++    fixture.setUp()
++    owner.addCleanup(fixture.doCleanups)
++    owner.addCleanup(fixture.client.close)
++    data, reader, now = prepared(owner, league_id='league-1')
++    data['league'].update(name=f'Disposable {format_name}', total_rosters=2)
++    if format_name == 'Dynasty Best Ball':
++        data['league']['settings']['best_ball'] = 1
++    if format_name == 'Arkham Asylum':
++        data['league']['roster_positions'][2] = 'WRRB_FLEX'
++    if format_name == 'Granite Gridiron':
++        data['league']['roster_positions'][:] = ['QB', 'RB', 'WR', 'K', 'DEF', 'BN']
++        data['league']['scoring_settings'].update(fgm=3, def_td=6)
++        slots = ('QB', 'QB', 'RB', 'WR', 'K', 'DEF')
++        payloads = {8: [], 9: []}
++        for team in data['teams']:
++            kicker = team['players'][-1]
++            defense = dict(kicker, id=f"{team['roster_id']}-def", starter_index=4,
++                           player_id=f"{team['roster_id']}-def", name='Fixture Defense')
++            team['players'].append(defense)
++            for player, position in zip(team['players'], slots):
++                player.update(position=position, fantasy_positions=[position])
++                if position == 'K':
++                    player['name'] = 'Fixture Kicker'
++                data['players'][player['id']] = deepcopy(player)
++                stats = {'QB': {'pass_yd': 200}, 'RB': {'rush_yd': 100}, 'WR': {'rush_yd': 30},
++                         'K': {'fgm': 2}, 'DEF': {'def_td': 1}}
++                for week, rows in payloads.items():
++                    rows.append(dict(player_id=player['id'], week=week, season=2026, team=player['team'],
++                                     player=dict(position=position, fantasy_positions=[position]),
++                                     updated_at=now.isoformat(), stats=stats[position]))
++        reader.publish_horizon(payloads, data=data, league_id='league-1', season=2026, current_week=8)
++    if empty_reserve:
++        for team in data['teams']:
++            for player in team['players']:
++                if player['roster_slot'] == 'Bench':
++                    player['roster_slot'] = 'Taxi'
++    # Copy the roster details that the real rendering paths share with the dashboard.
++    template = deepcopy(fixture.data['teams'][0])
++    data['teams'] = [{**deepcopy(template), **team} for team in data['teams']]
++    fixture.data.update(data)
++    profile = install_schedule(reader, fixture.data, now, byes=set())
++    owner.enterContext(patch('src.core.projection_intelligence.projection_service', reader))
++    owner.enterContext(patch.object(dtos_app, 'account_store', fixture.store))
++    owner.enterContext(patch('routes.teams.current_league_context', return_value=SimpleNamespace(projection=reader)))
++    fixture.client.app.include_router(create_teams_router(
++        ensure_fresh=AsyncMock(), require_data=lambda: fixture.data,
++        state={'data': fixture.data}, page=dtos_app.page))
++    fixture.client.app.include_router(create_roster_space_router(
++        store=lambda: fixture.store, page=dtos_app.page,
++        require_data=lambda: fixture.data, market_reader=lambda **kw: {}))
++    return fixture, profile
++
++
++class MyTeamLeagueDepthTests(unittest.TestCase):
++    def test_tuple_starters_with_verified_empty_reserve(self):
++        for representation in (tuple, list):
++            with self.subTest(reserves=representation):
++                self.assertIn('0 backups across 0 of 1 teams.',
++                              league_depth({'1': depth_row(backups=representation, points=())}, 1)[0])
++
++    def test_collection_types_preserve_flex_assignments_medians_and_inputs(self):
++        for starters in (tuple, list):
++            for backups in (tuple, list):
++                with self.subTest(starters=starters, backups=backups):
++                    first = depth_row(starters, backups)
++                    second = depth_row(starters, backups)
++                    for entry in (*second['optimal']['entries'], *second['reserve_capacity']['entries']):
++                        entry['asset_id'] += '-second'
++                    evidence = {'1': first, '2': second}
++                    before = deepcopy(evidence)
++                    self.assertEqual(league_depth(evidence, 2), [
++                        'QB · 2 starting, 4 backups across 2 of 2 teams. Median points: 14.00 starting, -1.00 in reserve.',
++                        'WR · 2 starting, 0 backups across 0 of 2 teams.',
++                    ])
++                    self.assertEqual(evidence, before)
++
++    def test_missing_or_unqualified_evidence_cannot_establish_zero_backups(self):
++        for path in ('reserve_capacity', 'optimal', 'entries', 'qualification', 'partial', 'empty',
++                     'unavailable', 'duplicate', 'invalid', 'unknown_points'):
++            row = depth_row()
++            with self.subTest(path=path):
++                if path in ('reserve_capacity', 'optimal'):
++                    del row[path]
++                elif path in ('entries', 'qualification'):
++                    del row['reserve_capacity'][path]
++                elif path == 'partial':
++                    row['reserve_capacity']['qualification']['calculation_supported'] = False
++                elif path == 'empty':
++                    row['optimal']['entries'] = ()
++                elif path == 'unavailable':
++                    row['available'] = False
++                elif path == 'duplicate':
++                    row['reserve_capacity']['entries'][0]['asset_id'] = 'qb'
++                elif path == 'invalid':
++                    del row['reserve_capacity']['entries'][0]['asset_id']
++                elif path == 'unknown_points':
++                    row['reserve_capacity']['entries'][0]['projected_points'] = None
++                self.assertEqual(league_depth({'1': row}, 1), [])
++        profile = {'teams': {'1': {'weekly': {8: depth_row()}}, '2': {'weekly': {}}, '3': {}}}
++        self.assertEqual(list(weekly_rows(profile, 8)), ['1'])
++        self.assertEqual(league_depth(weekly_rows(profile, 8), 3), [])
++
++    def test_authenticated_empty_depth_keeps_roster_and_lineup(self):
++        fixture, profile = authenticated_depth(self, empty_reserve=True)
++        for row in profile['teams'].values():
++            week = row['weekly'][8]
++            self.assertIsInstance(week['optimal']['entries'], tuple)
++            self.assertTrue(week['optimal']['entries'])
++            self.assertEqual(week['reserve_capacity']['entries'], [])
++            self.assertTrue(week['reserve_capacity']['qualification']['calculation_supported'])
++        with patch('routes.trades.evaluate_trade_request') as evaluate, patch('routes.trades.generate_trade_workflow') as search:
++            response = fixture.client.get('/teams/1')
++            evaluate.assert_not_called()
++            search.assert_not_called()
++        self.assertEqual(response.status_code, 200)
++        self.assertIn('id="full-roster"', response.text)
++        self.assertIn('Submitted Starting Lineup', response.text)
++        self.assertIn('Current-week optimal lineup · compare submitted starters', response.text)
++        self.assertIn('How much cover does this league have?', response.text)
++        self.assertIn('0 backups across 0 of 2 teams', response.text)
++        other_team = fixture.client.get('/teams/2')
++        self.assertEqual(other_team.status_code, 200)
++        self.assertNotIn('How much cover does this league have?', other_team.text)
++        self.assertNotIn('id="my-team-goal-form"', other_team.text)
++        anonymous = TestClient(fixture.client.app)
++        self.addCleanup(anonymous.close)
++        denied = anonymous.get('/teams/1', follow_redirects=False)
++        self.assertIn(denied.status_code, (303, 307, 401, 403))
++        self.assertNotIn('Example Q 1', denied.text)
++
++    def test_authenticated_missing_peer_week_or_owner_reserve_preserves_my_team(self):
++        fixture, profile = authenticated_depth(self)
++        # The higher-projected bench QB enters the analytical lineup only.
++        response = fixture.client.get('/teams/1')
++        self.assertIn('In the supported optimal lineup, not submitted:', response.text)
++        peer = profile['teams']['2']['weekly'].pop(8)
++        for variant in ('missing peer week', 'missing owner reserve', 'incompatible generation'):
++            with self.subTest(variant=variant):
++                if variant == 'missing owner reserve':
++                    profile['teams']['2']['weekly'][8] = peer
++                    del profile['teams']['1']['weekly'][8]['reserve_capacity']
++                if variant == 'incompatible generation':
++                    profile['projection_generation'] = 'old'
++                response = fixture.client.get('/teams/1')
++                self.assertEqual(response.status_code, 200, response.text[:300])
++                self.assertIn('id="draft-capital"', response.text)
++                self.assertIn('Example Q 1', response.text)
++                self.assertNotIn('How much cover does this league have?', response.text)
++                if variant == 'missing owner reserve':
++                    self.assertIn('Backup comparison needs projections', response.text)
+diff --git a/tests/test_my_team_league_depth_browser.py b/tests/test_my_team_league_depth_browser.py
+new file mode 100644
+index 00000000..76e25807
+--- /dev/null
++++ b/tests/test_my_team_league_depth_browser.py
+@@ -0,0 +1,92 @@
++"""Authenticated My Team navigation with prepared depth evidence at phone widths."""
++from contextlib import closing
++from pathlib import Path
++import os
++import unittest
++from urllib.parse import urlsplit
++
++from fastapi.testclient import TestClient
++from playwright.sync_api import sync_playwright
++
++from tests.test_my_team_league_depth import authenticated_depth
++from tools.validation.browser_runtime import launch_chromium
++
++
++class MyTeamLeagueDepthBrowserTests(unittest.TestCase):
++    def check_league(self, fixture, browser, name, depth, widths):
++        import dtos_app
++
++        with closing(TestClient(dtos_app.app)) as static:
++            page = browser.new_page(has_touch=True)
++            requests = []
++            failures = []
++
++            def transport(route):
++                url = urlsplit(route.request.url)
++                if url.hostname != 'dtos.test':
++                    route.fulfill(status=200, body='')
++                    return
++                path = url.path + (f'?{url.query}' if url.query else '')
++                requests.append((route.request.method, url.path))
++                response = (static if url.path.startswith('/static/') else fixture.client).get(path)
++                route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
++
++            page.route('**/*', transport)
++            page.on('pageerror', lambda error: failures.append(str(error)))
++            page.set_default_timeout(9000)
++            try:
++                for width, height in widths:
++                    with self.subTest(format=name, width=width):
++                        page.set_viewport_size(dict(width=width, height=height))
++                        response = page.goto('https://dtos.test/teams/1')
++                        self.assertEqual(response.status, 200)
++                        page.locator('#full-roster .thq-player').first.wait_for(state='visible')
++                        tabs = page.get_by_role('navigation', name='My Team sections')
++                        tabs.get_by_role('link', name='Lineup').tap()
++                        label = 'Sleeper Starting Slots' if name == 'Dynasty Best Ball' else 'Submitted Starting Lineup'
++                        self.assertIn(label, page.locator('#my-team-submitted').inner_text())
++                        panel = page.locator('#positional-depth')
++                        details = panel.get_by_text('How much cover does this league have?')
++                        if depth == 'missing':
++                            self.assertEqual(details.count(), 0)
++                            self.assertIn('comparable projections for every team', panel.text_content())
++                        else:
++                            # DOM open is necessary because the other tab contains this disclosure.
++                            details.locator('xpath=..').evaluate('e => e.open = true')
++                            self.assertIn('0 backups across 0 of 2 teams' if depth == 'empty' else 'backups across', panel.text_content())
++                            if name == 'Granite Gridiron':
++                                self.assertIn('K · 2 starting', panel.text_content())
++                                self.assertIn('DEF · 2 starting', panel.text_content())
++                        picks = tabs.get_by_role('link', name='Picks')
++                        picks.press('Enter')
++                        self.assertTrue(page.locator('#draft-capital').is_visible())
++                        page.reload()
++                        self.assertEqual(tabs.locator('[aria-current]').inner_text(), 'Picks')
++                        tabs.get_by_role('link', name='Roster').tap()
++                        optional = os.environ.get('DTOS_DEPTH_SCREENSHOTS')
++                        if optional:
++                            page.screenshot(path=Path(optional, f'{name.lower().replace(" ", "-")}-{width}.png'))
++                        page.get_by_role('link', name='Plan roster space').first.tap()
++                        page.locator('.roster-space').wait_for()
++                        page.go_back()
++                        page.locator('#full-roster .thq-player').first.wait_for(state='visible')
++                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
++                self.assertEqual(failures, [])
++                self.assertFalse(any(method != 'GET' or path in ('/api/trades/evaluate', '/api/trades/generate')
++                                     for method, path in requests), requests)
++            finally:
++                page.context.close()
++
++    def test_my_team_and_roster_planner_across_supported_formats(self):
++        widths = [(320, 432), (375, 667), (390, 844), (430, 932), (1280, 900)]
++        for name, depth in [('Day Traders', 'empty'), ('Arkham Asylum', 'missing'),
++                            ('Granite Gridiron', 'complete'), ('Dynasty Best Ball', 'complete')]:
++            fixture, profile = authenticated_depth(self, empty_reserve=depth == 'empty', format_name=name)
++            if depth == 'missing':
++                profile['teams']['2']['weekly'].pop(8)
++            with sync_playwright() as playwright:
++                browser = launch_chromium(playwright, headless=True)
++                try:
++                    self.check_league(fixture, browser, name, depth, widths)
++                finally:
++                    browser.close()
