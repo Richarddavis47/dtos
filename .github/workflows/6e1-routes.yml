@@ -1,0 +1,23 @@
+name: 6E1 routes
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-routes.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git grep -n -E '@.*get\("/(welcome|my-dtos|custom|weekly|report|history|franchise|roster-space|scenario)' -- routes | head -60
+          git grep -n -E 'create_.*(rank|personal|weekly|history|welcome|scenario|space|report).*router' -- dtos_app.py
+          git grep -n 'native-cost-fit' |cut -c1-100|head
