@@ -1,5 +1,7 @@
 """Compare preserved actual application outputs and the archived reference universe."""
 import csv
+import gzip
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -37,11 +39,12 @@ reasons=[]
 full_old=set()
 full_new=set()
 covered={}
-for index in range(4):
-    for line in (archive/f"ref{index}.jsonl").read_text().splitlines():
+with gzip.open(archive.parent/"inputs/reference.jsonl.gz", mode="rt", encoding="utf-8") as records:
+    for line in records:
         r=json.loads(line)
-        key=(index,r["a"],r["b"],tuple(sorted(r["give"])),tuple(sorted(r["take"])))
-        covered[key]=dict(key=r["key"],holdout=r["holdout"],old=set(),new=set())
+        key=r["key"]
+        covered[key]=dict(key=key, status=r.get("status"), old=set(),new=set())
+assert len(covered)==3518
 
 for b in sorted(root.glob(f"{base}-*.json")):
     key=b.stem[len(base)+1:]
@@ -58,7 +61,8 @@ for b in sorted(root.glob(f"{base}-*.json")):
         for ident,row in a.items():
             stage=(index,*ident)
             seen.add(stage)
-            if stage in covered: covered[stage][dst].add(row.get("status"))
+            key_hash=hashlib.sha256(repr((stage[0],stage[1],stage[2],list(stage[3]),list(stage[4]))).encode()).hexdigest()[:12]
+            if key_hash in covered: covered[key_hash][dst].add(row.get("status"))
     left,right=offered(old),offered(new)
     before_set,after_set=set(left),set(right)
     changes=[p for p in bd.keys() & ad.keys() if bd[p]!=ad[p]]
@@ -89,3 +93,14 @@ if results:
 print("REFERENCE_OVERLAP "+json.dumps(reference))
 (path/"reference-overlap.json").write_text(json.dumps(reference,indent=2)+"\n")
 (path/"visible-evaluations.json").write_text(json.dumps(reasons,indent=2)+"\n")
+
+fields=("key","status","baseline_statuses","candidate_statuses")
+with (path/"reference-cases.csv").open("w",newline="") as out:
+    wr=csv.DictWriter(out,fieldnames=fields)
+    wr.writeheader()
+    for r in covered.values():
+        wr.writerow(dict(key=r["key"],status=r["status"],
+            baseline_statuses="|".join(sorted(str(x) for x in r["old"])),
+            candidate_statuses="|".join(sorted(str(x) for x in r["new"]))))
+print("REFERENCE_MATCHED " + json.dumps([dict(key=r["key"],historical=r["status"],baseline=sorted(r["old"]),candidate=sorted(r["new"]))
+                                      for r in covered.values() if r["old"] or r["new"]]))
