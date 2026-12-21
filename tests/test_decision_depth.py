@@ -78,7 +78,8 @@ class DecisionDepthTests(unittest.TestCase):
 
     def test_no_simultaneous_flex_credit_or_free_agent_inference(self):
         row = dict(available=True, optimal=dict(entries=[dict(asset_id='a', position='K', projected_points=7)]),
-                   reserve_capacity=dict(entries=[dict(asset_id='b', position='K', projected_points=-1)]))
+                   reserve_capacity=dict(entries=[dict(asset_id='b', position='K', projected_points=-1)],
+                                         supported_slots=1, qualification=dict(calculation_supported=True)))
         self.assertEqual(league_depth({1: row}, 2), [])
         self.assertIn('-1.00', league_depth({1: row}, 1)[0])
         row['reserve_capacity']['entries'][0]['asset_id'] = 'a'

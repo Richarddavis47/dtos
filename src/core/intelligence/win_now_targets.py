@@ -3,6 +3,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+from src.core.intelligence.decision_depth import weekly_rows
 from src.core.intelligence.lineup_review import METHOD, player_kickoff
 from src.core.intelligence.roster_diagnostics import _bounded, _qualification
 from src.core.player_ownership import PlayerOwnershipIndex
@@ -82,12 +83,16 @@ def targets(data, rid, profile, service, *, now=None):
                 publication.get(k) != pinned.get(k) for k in ('league_id', 'season', 'scoring_profile_id', 'horizon_generation')):
             missing_projections = True
             continue
+        prepared = weekly_rows(profile, w)
+        if not pools.keys() <= prepared.keys():
+            missing_projections = True
+            continue
         rows = publication['players']
-        before = mine['weekly'].get(w) or {}
+        before = prepared[str(rid)]
         base = (before.get('optimal') or {}).get('projected_points')
         owned, options = [], []
         for owner, players in pools.items():
-            byes = profile['teams'][owner]['weekly'].get(w, {}).get('known_bye_player_ids') or ()
+            byes = prepared[owner].get('known_bye_player_ids') or ()
             for player in players:
                 pid = str(player['id'])
                 row = rows.get(pid) or {}

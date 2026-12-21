@@ -96,10 +96,20 @@ def strength_panel(profile: dict | None, *, league_id: str | None = None, roster
     if len(pressure) > 3:
         depth += f'<p>{len(pressure) - 3} additional supported transitions appear in weekly detail.</p>'
     depth = '<div class="thq-depth">' + depth + '</div>'
-    weeks = ''.join(f'<tr><td>{week}</td><td>{"Unavailable" if row["optimal"]["projected_points"] is None else format(row["optimal"]["projected_points"], ".2f")}</td>'
-                    f'<td>{len(row["known_bye_player_ids"]) if row["bye_evidence_availability"] == "supported" else "Unavailable"}</td>'
-                    f'<td>{row["reserve_capacity"]["supported_slots"]} supported reserve slots</td></tr>'
-                    for week, row in sorted(profile['weekly'].items(), key=lambda item: int(item[0])))
+    week_rows = []
+    for week, row in sorted(weekly.items(), key=lambda item: int(item[0])):
+        reserves = row.get('reserve_capacity') or {}
+        reserve = reserves.get('supported_slots')
+        partial = (reserves.get('qualification') or {}).get('calculation_supported') is False
+        if reserve is None or (reserve == 0 and partial):
+            reserve_text = 'Backup comparison needs projections'
+        else:
+            reserve_text = f'{reserve} supported reserve slots'
+        points = (row.get('optimal') or {}).get('projected_points')
+        byes = row.get('known_bye_player_ids') if row.get('bye_evidence_availability') == 'supported' else None
+        week_rows.append(f'<tr><td>{week}</td><td>{"Unavailable" if points is None else format(points, ".2f")}</td>'
+                         f'<td>{"Unavailable" if byes is None else len(byes)}</td><td>{reserve_text}</td></tr>')
+    weeks = ''.join(week_rows)
     return ('<section class="thq-section"><h2>Projected Team Strength</h2><p>Optimal supported lineups, not submitted starters. '
             'Playoff window is opponent-independent and does not imply qualification.</p>' + lineup_html
             + '<div class="thq-intel">' + ''.join(cards) + '</div>' + depth + explanation

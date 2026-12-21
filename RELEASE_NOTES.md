@@ -1,3 +1,8 @@
+## v1.22.143 / build 2358 — Restore My Team access
+
+- My Team opens when a prepared starting lineup has no eligible projected backups.
+- League-wide depth requires comparable starter and reserve evidence from every team. Roster, submitted lineup and picks stay accessible when that comparison needs more evidence.
+
 ## v1.22.142 / build 2357 — Who covers a missing starter?
 
 - Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
