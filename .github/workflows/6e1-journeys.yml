@@ -1,0 +1,31 @@
+name: 6E1 journeys
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-journeys.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          gh api -H 'Accept: application/octet-stream' repos/$GITHUB_REPOSITORY/releases/assets/914612005 > old.zip
+          echo '01d3d0f67b72ddd178f1647701cc849613258816207b5fa7524c0c0700fc8dfb  old.zip' | sha256sum -c -
+          python - <<'PY'
+          import zipfile
+          z=zipfile.ZipFile('old.zip')
+          print([p for p in z.namelist() if not p.startswith("local-canonical/") and p.endswith('.py')][:110])
+          PY
+          cd "$GITHUB_WORKSPACE"
+          git ls-files | grep -Ei 'customer|acceptance|followup' |grep -E 'py$'|head -80
