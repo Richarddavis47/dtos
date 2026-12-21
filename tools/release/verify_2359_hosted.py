@@ -88,4 +88,11 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    root = Path(sys.argv[1])
+    try:
+        main(root)
+    except Exception as exc:
+        reason = str(exc) if isinstance(exc, (RuntimeError, KeyError)) else type(exc).__name__
+        print("::error title=DTOS canonical evidence readback::" + reason)
+        publish.write_json(root / "receipt.json", {"passed": False, "reason": reason})
+        raise
