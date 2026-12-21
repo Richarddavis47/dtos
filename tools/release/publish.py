@@ -12,6 +12,8 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+from tools.release import independent
 import urllib.error
 import urllib.request
 import zipfile
@@ -21,6 +23,12 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, urlsplit
 
 ALLOWED_PATHS = {
+    ".github/workflows/independent-primary.yml",
+    ".github/workflows/independent-secondary.yml",
+    "tools/release/independent.py",
+    "tools/release/capsule.sh",
+    "tools/release/cgroup_witness.py",
+    "tests/test_independent_release.py",
     ".github/workflows/canonical-release-recovery.yml",
     ".github/release-plans/2358.json",
     ".github/release-plans/2358-recovery-001.part",
@@ -845,6 +853,8 @@ def verify_resident_refresh(path, plan):
 def verify_local_recovery(path, plan):
     verify_zip(path)
     with zipfile.ZipFile(path) as archive:
+        require("local-canonical/execution.json" not in archive.namelist(),
+                "Independent hosted evidence mislabeled as local")
         result = json.loads(archive.read("local-canonical/result.json"))
         require(
             result["head"] == plan["candidate"] and result["tree"] == plan["tree"],
@@ -2694,7 +2704,8 @@ def verify_context(plan, operation):
     changed = set(
         command("git", "diff", "--name-only", plan["baseline"], sha).splitlines()
     )
-    require(changed <= ALLOWED_PATHS, "Publisher contains application changes")
+    allowed = {name.replace("/2358", "/" + str(plan["build"])) for name in ALLOWED_PATHS}
+    require(changed <= allowed, "Publisher contains application changes")
     run = api(repo + "/actions/runs/" + os.environ["GITHUB_RUN_ID"])
     require(
         run["head_sha"] == sha
@@ -3192,7 +3203,7 @@ def validate_recovery_parts(plan, family="recovery"):
     file_key = "recovery_file" if family == "recovery" else "prior_evidence_file"
     parts_key = "recovery_parts" if family == "recovery" else "prior_evidence_parts"
     require(
-        plan.get(file_key) == ".github/release-plans/2358-" + family + ".zip",
+        plan.get(file_key) == f".github/release-plans/{plan.get('build', 2358)}-" + family + ".zip",
         "Unexpected recovery archive identity",
     )
     parts = plan.get(parts_key)
@@ -3208,7 +3219,7 @@ def validate_recovery_parts(plan, family="recovery"):
         )
         require(
             item["path"]
-            == ".github/release-plans/2358-"
+            == f".github/release-plans/{plan.get('build', 2358)}-"
             + family
             + "-"
             + str(index).zfill(3)
@@ -3267,7 +3278,7 @@ def materialize_recovery(plan, root, repository=None, family="recovery"):
 
 def materialize_prior_evidence(plan, root, repository=None):
     require(
-        plan.get("prior_evidence_file") == ".github/release-plans/2358-prior.zip",
+        plan.get("prior_evidence_file") == f".github/release-plans/{plan.get('build', 2358)}-prior.zip",
         "Unexpected prior archive identity",
     )
     if "prior_evidence_parts" in plan:
@@ -3369,38 +3380,52 @@ def collect(plan, root):
     require(roster_source_scope is not None, "Hosted roster source-scope proof absent")
     recovery = materialize_recovery(plan, root)
     require(digest(recovery) == plan["recovery_sha256"], "Recovery evidence changed")
-    local_canonical = verify_local_recovery(recovery, plan)
-    source_health_local = verify_source_health_tests(recovery, plan, prefix="local-canonical/")
-    customer_experience = verify_customer_acceptance(recovery, plan)
+    alternate = independent.mode(plan) == "B"
+    if alternate:
+        with zipfile.ZipFile(recovery) as archive:
+            require(not any(n.startswith("local-canonical/") for n in archive.namelist()),
+                    "Mode B cannot relabel a hosted archive as local")
+        customer_experience = verify_customer_acceptance(recovery, plan)
+        second_result = independent.collect(sys.modules[__name__], plan, assets, customer_experience)
+        secondary = assets / "independent-secondary.zip"
+        prefix = ""
+    else:
+        second_result = verify_local_recovery(recovery, plan)
+        independent.distinguish_local(recovery, assets / "canonical-original.zip")
+        customer_experience = verify_customer_acceptance(recovery, plan)
+        secondary = recovery
+        prefix = "local-canonical/"
+    source_health_local = verify_source_health_tests(secondary, plan, prefix=prefix)
     customer_local_tests = verify_customer_experience_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     local_acquisition_tests = verify_acquisition_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     acquisition = verify_acquisition_recovery(recovery, plan)
     local_normal_execution_tests = verify_normal_execution_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     local_progress_tests = verify_franchise_progress_tests(
-        recovery, plan, prefix="local-canonical/"
+        secondary, plan, prefix=prefix
     )
     local_progress_browser = verify_franchise_progress_browser(
         recovery, plan, prefix="feature/"
     )
     franchise_progress_cases = verify_franchise_progress_cases(recovery, plan)
+    supplement = "supplemental-" if alternate else "local-"
     local_draft_capital = verify_draft_capital(
-        recovery, plan, prefix="local-capital-capture/"
+        recovery, plan, prefix=supplement + "capital-capture/"
     )
     local_draft_capital["evidence_origin"] = (
-        "Supplemental two-method local browser capture on the final source under enforced 2 GiB; "
+        "Supplemental two-method browser capture on the final source under enforced 2 GiB; "
         "the original full canonical manifest is unchanged."
     )
     local_market_roster = verify_market_roster(
-        recovery, plan, prefix="local-canonical/market-needs/"
+        secondary, plan, prefix=prefix + "market-needs/"
     )
     local_roster_source_scope = verify_roster_source_scope(
-        recovery, plan, prefix="local-canonical/roster-source-scope/"
+        secondary, plan, prefix=prefix + "roster-source-scope/"
     )
     partner_history_links = verify_partner_history_links(
         recovery, plan, prefix="partner-history/"
@@ -3410,10 +3435,10 @@ def collect(plan, root):
         recovery, plan, prefix="protections/"
     )
     activation_deferral = verify_activation_deferral(
-        recovery, plan, prefix="local-canonical/activation/"
+        secondary, plan, prefix=prefix + "activation/"
     )
     front_office_workflow = verify_front_office_workflow(
-        recovery, plan, prefix="local-canonical/front-office-workflow/"
+        secondary, plan, prefix=prefix + "front-office-workflow/"
     )
     completed_trade_observations = verify_completed_trade_browser(
         recovery, plan, prefix="feature/"
@@ -3426,7 +3451,7 @@ def collect(plan, root):
         make_zip(
             local_preflight,
             {
-                name: archive.read("local-preflight/" + name)
+                name: archive.read(supplement + "preflight/" + name)
                 for name in ("result.json", "raw.log", "SHA256SUMS")
             },
         )
@@ -3437,7 +3462,7 @@ def collect(plan, root):
         make_zip(
             local_unused,
             {
-                name: archive.read("local-restoration-unused/" + name)
+                name: archive.read(supplement + "restoration-unused/" + name)
                 for name in (
                     "evidence/result.json",
                     "raw.log",
@@ -3453,7 +3478,7 @@ def collect(plan, root):
         make_zip(
             local_resident,
             {
-                name: archive.read("local-resident-refresh/" + name)
+                name: archive.read(supplement + "resident-refresh/" + name)
                 for name in ("evidence/result.json", "raw.log", "SHA256SUMS")
             },
         )
@@ -3482,7 +3507,7 @@ def collect(plan, root):
     shutil.copyfile(recovery, assets / "Customer-Experience.zip")
     prior_evidence = materialize_prior_evidence(plan, root)
     require(
-        plan["prior_evidence_file"] == ".github/release-plans/2358-prior.zip",
+        plan["prior_evidence_file"] == f".github/release-plans/{plan.get('build', 2358)}-prior.zip",
         "Unexpected prior archive path",
     )
     verify_prior_evidence(prior_evidence, plan)
@@ -3536,35 +3561,36 @@ def collect(plan, root):
             "customer_experience": dict(
                 **customer_experience,
                 canonical_test_ids=customer_canonical_tests,
-                local_test_ids=customer_local_tests,
+                second_test_ids=customer_local_tests,
             ),
-            "local_canonical": local_canonical,
-            "source_health": {"passed": True, "canonical_test_ids": source_health_canonical, "local_test_ids": source_health_local},
+            "validation_mode": independent.mode(plan),
+            ("independent_canonical" if alternate else "local_canonical"): second_result,
+            "source_health": {"passed": True, "canonical_test_ids": source_health_canonical, "second_test_ids": source_health_local},
             "acquisition": dict(
                 **acquisition,
                 canonical_test_ids=acquisition_test_ids,
-                local_test_ids=local_acquisition_tests,
+                second_test_ids=local_acquisition_tests,
             ),
             "normal_execution_recovery": {
                 "canonical_test_ids": normal_execution_test_ids,
-                "local_test_ids": local_normal_execution_tests,
+                "second_test_ids": local_normal_execution_tests,
                 "scope": "Ten real browser controls completed under unchanged admission; deferral is not successful execution.",
             },
             "market_roster": market_roster,
-            "local_market_roster": local_market_roster,
+            "second_market_roster": local_market_roster,
             "roster_source_scope": roster_source_scope,
-            "local_roster_source_scope": local_roster_source_scope,
+            "second_roster_source_scope": local_roster_source_scope,
             "franchise_progress": {
                 "passed": True,
                 "candidate": plan["candidate"],
                 "tree": plan["tree"],
                 "canonical_test_ids": franchise_progress_test_ids,
-                "local_test_ids": local_progress_tests,
-                "local_browser": local_progress_browser,
+                "second_test_ids": local_progress_tests,
+                ("supplemental_browser" if alternate else "local_browser"): local_progress_browser,
                 "matched_cases": franchise_progress_cases,
             },
             "draft_capital": draft_capital,
-            "local_draft_capital": local_draft_capital,
+            ("supplemental_draft_capital" if alternate else "local_draft_capital"): local_draft_capital,
             "activation_deferral": activation_deferral,
             "front_office_workflow": front_office_workflow,
             "partner_history_links": partner_history_links,
@@ -3572,9 +3598,9 @@ def collect(plan, root):
             "offer_comparison": offer_comparison,
             "recommended_protections": recommended_protections,
             "completed_trade_observations": completed_trade_observations,
-            "local_preflight": local_preflight_result,
-            "local_restoration_unused": local_unused_result,
-            "local_resident_refresh": local_resident_result,
+            ("supplemental_preflight" if alternate else "local_preflight"): local_preflight_result,
+            ("supplemental_restoration_unused" if alternate else "local_restoration_unused"): local_unused_result,
+            ("supplemental_resident_refresh" if alternate else "local_resident_refresh"): local_resident_result,
             "required_jobs": records,
             "product_test_executions": sum(counts),
             "original_artifacts": plan["artifacts"],
@@ -3707,7 +3733,7 @@ def verify_preparation(plan, root, expected, run_id):
     found = [
         x
         for x in artifacts
-        if x["name"] == "guarded-release-2358-prepare-" + str(run_id)
+        if x["name"] == f"guarded-release-{plan['build']}-prepare-" + str(run_id)
         and not x["expired"]
     ]
     require(len(found) == 1, "Preparation certificate missing")
@@ -4524,6 +4550,7 @@ def verify_customer_experience(path, plan):
 
 
 def verify_plan(plan):
+    independent.mode(plan)
     require(plan.get("finalized") is True, "Release plan is not finalized")
     require(
         plan.get("roster_source_scope_tests") == 20,
@@ -4559,7 +4586,7 @@ def verify_plan(plan):
         "draft_id",
         "canonical_tests",
         "canonical_entries",
-        "local_canonical_entries",
+        *(() if independent.mode(plan) == "B" else ("local_canonical_entries",)),
         "product_tests",
     ):
         require(

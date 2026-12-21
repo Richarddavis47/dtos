@@ -1,0 +1,41 @@
+name: Independent canonical secondary
+on:
+  push:
+    branches: ['validation/independent/policy']
+    paths: ['.github/independent-request.json']
+permissions:
+  contents: read
+jobs:
+  canonical-secondary:
+    if: github.ref_protected && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 175
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: policy
+          persist-credentials: false
+      - id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          sha=$(jq -er '.candidate|select(test("^[a-f0-9]{40}$"))' policy/.github/independent-request.json)
+          echo "candidate=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: app
+          ref: ${{ steps.source.outputs.candidate }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Complete isolated validation
+        working-directory: app
+        run: bash ../policy/tools/release/capsule.sh secondary
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: canonical-secondary-${{ github.run_id }}
+          path: app/.validation/canonical-release/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30

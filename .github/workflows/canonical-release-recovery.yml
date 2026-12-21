@@ -391,7 +391,7 @@ jobs:
           python-version: '3.12'
       - name: Publisher guard regression and compilation
         run: |
-          python -m unittest -v tests.test_release_publisher
+          python -m unittest -v tests.test_release_publisher tests.test_independent_release
           python -m compileall -q tools/release tests/test_release_publisher.py
           git diff --check
       - name: Verify pinned evidence and execute the authorized release phase
