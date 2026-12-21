@@ -23,6 +23,16 @@ from urllib.parse import parse_qs, urlsplit
 ALLOWED_PATHS = {
     ".github/workflows/canonical-release-recovery.yml",
     ".github/release-plans/2358.json",
+    ".github/release-plans/2359.json",
+    ".github/release-plans/2359-recovery-001.part",
+    ".github/release-plans/2359-recovery-002.part",
+    ".github/release-plans/2359-recovery-003.part",
+    ".github/release-plans/2359-recovery-004.part",
+    ".github/release-plans/2359-prior-001.part",
+    ".github/release-plans/2359-prior-002.part",
+    ".github/release-plans/2359-prior-003.part",
+    ".github/release-plans/2359-prior-004.part",
+    "tools/release/verify_2359_hosted.py",
     ".github/release-plans/2358-recovery-001.part",
     ".github/release-plans/2358-recovery-002.part",
     ".github/release-plans/2358-recovery-003.part",
@@ -37,6 +47,33 @@ ALLOWED_PATHS = {
     "tools/release/publish.py",
     "tests/test_release_publisher.py",
 }
+EXCEPTION_2359 = "owner-authorized-hosted-only-2359"
+EXCEPTION_2359_IDENTITY = {
+    "repository": "Richarddavis47/dtos",
+    "actor": "Richarddavis47",
+    "publisher_ref": "refs/heads/release/2359-actions-publisher",
+    "pr": 448,
+    "source_branch": "feature/2359-strategic-context",
+    "build": 2359,
+    "version": "1.22.144",
+    "candidate": "63264b390c6e7b5c311df91e001fb0c9945bf6f0",
+    "tree": "77d11456501fc72f23019b1fad54afdd034a807f",
+    "baseline": "fde8fa781eacae33c7952dec3a6e17a6eaf7de34",
+    "baseline_tree": "d933c57582d6fb749902e3a0f74cef73d581b257",
+    "prior_immutable_tag": "v1.22.143",
+    "canonical_tests": 5087,
+    "canonical_entries": 954,
+}
+EXCEPTION_2359_CANONICAL = {
+    "id": 17445843673,
+    "name": "canonical-release-2g-python314",
+    "run": 50805460982,
+    "file": "canonical-original.zip",
+    "sha256": "e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91",
+}
+EXCEPTION_2359_JOB = {"id": 156789957194, "name": "canonical-release",
+                      "run": 50805460982, "conclusion": "success"}
+
 TOKEN = re.compile(
     rb"(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{60,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)"
 )
@@ -3191,8 +3228,9 @@ def validate_recovery_parts(plan, family="recovery"):
     require(family in ("recovery", "prior"), "Unknown bounded evidence family")
     file_key = "recovery_file" if family == "recovery" else "prior_evidence_file"
     parts_key = "recovery_parts" if family == "recovery" else "prior_evidence_parts"
+    build = "2359" if authorized_2359_exception(plan) else "2358"
     require(
-        plan.get(file_key) == ".github/release-plans/2358-" + family + ".zip",
+        plan.get(file_key) == f".github/release-plans/{build}-{family}.zip",
         "Unexpected recovery archive identity",
     )
     parts = plan.get(parts_key)
@@ -3208,11 +3246,7 @@ def validate_recovery_parts(plan, family="recovery"):
         )
         require(
             item["path"]
-            == ".github/release-plans/2358-"
-            + family
-            + "-"
-            + str(index).zfill(3)
-            + ".part",
+            == f".github/release-plans/{build}-{family}-{index:03d}.part",
             "Unexpected or unordered recovery part",
         )
         require(
@@ -3266,8 +3300,9 @@ def materialize_recovery(plan, root, repository=None, family="recovery"):
 
 
 def materialize_prior_evidence(plan, root, repository=None):
+    build = "2359" if authorized_2359_exception(plan) else "2358"
     require(
-        plan.get("prior_evidence_file") == ".github/release-plans/2358-prior.zip",
+        plan.get("prior_evidence_file") == f".github/release-plans/{build}-prior.zip",
         "Unexpected prior archive identity",
     )
     if "prior_evidence_parts" in plan:
@@ -3276,10 +3311,60 @@ def materialize_prior_evidence(plan, root, repository=None):
     return repository / plan["prior_evidence_file"]
 
 
+def authorized_2359_exception(plan):
+    if "canonical_exception" not in plan:
+        return False
+    require(
+        plan["canonical_exception"] == EXCEPTION_2359
+        and all(plan.get(key) == value for key, value in EXCEPTION_2359_IDENTITY.items()),
+        "Canonical exception is authorized only for exact build 2359, version and source",
+    )
+    originals = [item for item in plan.get("artifacts", []) if item.get("file") == "canonical-original.zip"]
+    require(
+        len(originals) == 1
+        and all(originals[0].get(key) == value for key, value in EXCEPTION_2359_CANONICAL.items()),
+        "The original approved hosted canonical artifact is required",
+    )
+    return True
+
+
+def verify_2359_exception_evidence(canonical, records, visual):
+    require(EXCEPTION_2359_JOB in records and len(records) == 13,
+            "Approved original hosted job and all 13 jobs are required")
+    require(
+        canonical is not None
+        and canonical.get("head") == EXCEPTION_2359_IDENTITY["candidate"]
+        and canonical.get("tree") == EXCEPTION_2359_IDENTITY["tree"]
+        and canonical.get("passed") is True
+        and canonical.get("exit_code") == 0
+        and canonical.get("cgroup_limit") == 2147483648
+        and canonical.get("cpus") == 2 and canonical.get("network") == "none"
+        and type(canonical.get("kernel_peak")) is int
+        and 0 < canonical["kernel_peak"] <= 2147483648
+        and canonical.get("final_memory", {}).get("cgroup_limit_bytes") == 2147483648
+        and canonical.get("process_cleanup", {}).get("validator_reaped") is True,
+        "Verified original hosted canonical source, cap and cleanup are required",
+    )
+    events = canonical.get("final_memory", {}).get("cgroup_memory_events", {})
+    require(type(events.get("oom")) is int and events["oom"] == 0
+            and type(events.get("oom_kill")) is int and events["oom_kill"] == 0,
+            "Canonical OOM, OOM kill or missing kernel event record")
+    require(visual and visual.get("passed") is True and visual.get("screenshots", 0) >= 76,
+            "Verified customer visual acceptance is required")
+    return {
+        "authorization": EXCEPTION_2359,
+        "canonical_execution_count": 1,
+        "hosted": EXCEPTION_2359_JOB,
+        "local_canonical_executed": False,
+        "reason": "Owner accepted loss of the independent local execution for this source only after Cloud Docker failed kernel cgroup enforcement.",
+    }
+
+
 def collect(plan, root):
     repo = "repos/" + plan["repository"]
     assets = root / "assets"
     assets.mkdir(parents=True, exist_ok=True)
+    exception_2359 = authorized_2359_exception(plan)
     records, product_job = verify_runs(plan)
     verify_baseline_snapshot_aliases(plan)
     canonical = None
@@ -3312,6 +3397,19 @@ def collect(plan, root):
         verify_zip(path)
         if expected["file"] == "canonical-original.zip":
             canonical = verify_canonical(path, plan)
+            if exception_2359:
+                from tools.release.verify_2359_hosted import verify_inventory
+                with zipfile.ZipFile(path) as archive:
+                    verify_inventory(archive)
+                canonical_log = root / f"{EXCEPTION_2359_JOB['id']}.log"
+                download(repo + f"/actions/jobs/{EXCEPTION_2359_JOB['id']}/logs", canonical_log)
+                require(
+                    b"--memory 2g --memory-swap 2g --cpus 2 --network none" in canonical_log.read_bytes()
+                    and not TOKEN.search(canonical_log.read_bytes()),
+                    "Original canonical invocation is missing or unsafe",
+                )
+                make_zip(assets / "canonical-original-job-log.zip",
+                         {"canonical-job.log": canonical_log.read_bytes()})
             source_health_canonical = verify_source_health_tests(path, plan)
             customer_canonical_tests = verify_customer_experience_tests(path, plan)
             verify_capital_test_execution(path, plan)
@@ -3331,8 +3429,8 @@ def collect(plan, root):
             verify_team_need_handoff(path, plan)
             offer_comparison = verify_offer_comparison(path, plan)
             verify_recommended_protections(path, plan)
-            verify_activation_deferral(path, plan)
-            verify_front_office_workflow(path, plan)
+            hosted_activation_deferral = verify_activation_deferral(path, plan)
+            hosted_front_office_workflow = verify_front_office_workflow(path, plan)
             draft_capital = verify_draft_capital(path, plan)
             market_roster = verify_market_roster(path, plan)
             roster_source_scope = verify_roster_source_scope(path, plan)
@@ -3369,22 +3467,25 @@ def collect(plan, root):
     require(roster_source_scope is not None, "Hosted roster source-scope proof absent")
     recovery = materialize_recovery(plan, root)
     require(digest(recovery) == plan["recovery_sha256"], "Recovery evidence changed")
-    local_canonical = verify_local_recovery(recovery, plan)
-    source_health_local = verify_source_health_tests(recovery, plan, prefix="local-canonical/")
-    customer_experience = verify_customer_acceptance(recovery, plan)
-    customer_local_tests = verify_customer_experience_tests(
-        recovery, plan, prefix="local-canonical/"
-    )
-    local_acquisition_tests = verify_acquisition_tests(
-        recovery, plan, prefix="local-canonical/"
-    )
+    if exception_2359:
+        customer_experience = verify_customer_acceptance(recovery, plan)
+        arrangement = verify_2359_exception_evidence(canonical, records, customer_experience)
+        with zipfile.ZipFile(recovery) as archive:
+            require(not any(name.startswith("local-canonical/") for name in archive.namelist()),
+                    "2359 hosted-only recovery cannot contain local canonical evidence")
+        local_canonical = None
+        source_health_local = customer_local_tests = local_acquisition_tests = None
+        local_normal_execution_tests = local_progress_tests = None
+    else:
+        local_canonical = verify_local_recovery(recovery, plan)
+        source_health_local = verify_source_health_tests(recovery, plan, prefix="local-canonical/")
+        customer_experience = verify_customer_acceptance(recovery, plan)
+        customer_local_tests = verify_customer_experience_tests(recovery, plan, prefix="local-canonical/")
+        local_acquisition_tests = verify_acquisition_tests(recovery, plan, prefix="local-canonical/")
+        local_normal_execution_tests = verify_normal_execution_tests(recovery, plan, prefix="local-canonical/")
+        local_progress_tests = verify_franchise_progress_tests(recovery, plan, prefix="local-canonical/")
+        arrangement = {"canonical_execution_count": 2, "local_canonical_executed": True}
     acquisition = verify_acquisition_recovery(recovery, plan)
-    local_normal_execution_tests = verify_normal_execution_tests(
-        recovery, plan, prefix="local-canonical/"
-    )
-    local_progress_tests = verify_franchise_progress_tests(
-        recovery, plan, prefix="local-canonical/"
-    )
     local_progress_browser = verify_franchise_progress_browser(
         recovery, plan, prefix="feature/"
     )
@@ -3396,10 +3497,10 @@ def collect(plan, root):
         "Supplemental two-method local browser capture on the final source under enforced 2 GiB; "
         "the original full canonical manifest is unchanged."
     )
-    local_market_roster = verify_market_roster(
+    local_market_roster = None if exception_2359 else verify_market_roster(
         recovery, plan, prefix="local-canonical/market-needs/"
     )
-    local_roster_source_scope = verify_roster_source_scope(
+    local_roster_source_scope = None if exception_2359 else verify_roster_source_scope(
         recovery, plan, prefix="local-canonical/roster-source-scope/"
     )
     partner_history_links = verify_partner_history_links(
@@ -3409,10 +3510,10 @@ def collect(plan, root):
     recommended_protections = verify_recommended_protections(
         recovery, plan, prefix="protections/"
     )
-    activation_deferral = verify_activation_deferral(
+    activation_deferral = hosted_activation_deferral if exception_2359 else verify_activation_deferral(
         recovery, plan, prefix="local-canonical/activation/"
     )
-    front_office_workflow = verify_front_office_workflow(
+    front_office_workflow = hosted_front_office_workflow if exception_2359 else verify_front_office_workflow(
         recovery, plan, prefix="local-canonical/front-office-workflow/"
     )
     completed_trade_observations = verify_completed_trade_browser(
@@ -3481,10 +3582,6 @@ def collect(plan, root):
     )
     shutil.copyfile(recovery, assets / "Customer-Experience.zip")
     prior_evidence = materialize_prior_evidence(plan, root)
-    require(
-        plan["prior_evidence_file"] == ".github/release-plans/2358-prior.zip",
-        "Unexpected prior archive path",
-    )
     verify_prior_evidence(prior_evidence, plan)
     shutil.copyfile(prior_evidence, assets / "Prior-attempts.zip")
     logs = {}
@@ -3539,6 +3636,7 @@ def collect(plan, root):
                 local_test_ids=customer_local_tests,
             ),
             "local_canonical": local_canonical,
+            "canonical_arrangement": arrangement,
             "source_health": {"passed": True, "canonical_test_ids": source_health_canonical, "local_test_ids": source_health_local},
             "acquisition": dict(
                 **acquisition,
@@ -3707,7 +3805,7 @@ def verify_preparation(plan, root, expected, run_id):
     found = [
         x
         for x in artifacts
-        if x["name"] == "guarded-release-2358-prepare-" + str(run_id)
+        if x["name"] == f"guarded-release-{'2359' if authorized_2359_exception(plan) else '2358'}-prepare-{run_id}"
         and not x["expired"]
     ]
     require(len(found) == 1, "Preparation certificate missing")
@@ -3801,6 +3899,13 @@ def prepare_or_publish(plan, root, operation, prepared_run=None):
                 + str(plan["product_tests"])
                 + " Product tests. Prior failures and resource qualifications remain in attached evidence.\n"
             )
+            if authorized_2359_exception(plan):
+                notes += (
+                    "\nOwner-authorized exception for build 2359 and the exact validated source. "
+                    "One complete GitHub-hosted canonical ran. The independent local canonical "
+                    "was unavailable because Cloud Docker did not enforce kernel cgroup limits. "
+                    "Future builds retain the normal local and hosted requirement.\n"
+                )
             api(
                 release_path,
                 {
@@ -4555,11 +4660,15 @@ def verify_plan(plan):
     validate_recovery_parts(plan)
     if "prior_evidence_parts" in plan:
         validate_recovery_parts(plan, family="prior")
+    if not authorized_2359_exception(plan):
+        require(
+            type(plan.get("local_canonical_entries")) is int and plan["local_canonical_entries"] > 0,
+            "Missing final release evidence: local_canonical_entries",
+        )
     for field in (
         "draft_id",
         "canonical_tests",
         "canonical_entries",
-        "local_canonical_entries",
         "product_tests",
     ):
         require(

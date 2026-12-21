@@ -379,6 +379,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Run inherited publisher regression and compilation
+        run: |
+          python -m unittest -v tests.test_release_publisher
+          python -m compileall -q tools/release tests/test_release_publisher.py
       - name: Verify original hosted canonical artifact and job log
         env:
           GH_TOKEN: ${{ github.token }}
@@ -430,9 +434,29 @@ jobs:
             test -n "$PREPARATION_RUN_ID"
             arguments+=(--prepared-run "$PREPARATION_RUN_ID")
           fi
-          python -m tools.release.publish --plan .github/release-plans/2358.json --operation "$RELEASE_OPERATION" "${arguments[@]}"
+          if [ "$GITHUB_REF" = refs/heads/release/2359-actions-publisher ]; then
+            python -m tools.release.publish --plan .github/release-plans/2359.json --operation "$RELEASE_OPERATION" "${arguments[@]}"
+          else
+            python -m tools.release.publish --plan .github/release-plans/2358.json --operation "$RELEASE_OPERATION" "${arguments[@]}"
+          fi
+      - name: Preserve build 2359 admission and outcome
+        if: always() && github.ref == 'refs/heads/release/2359-actions-publisher'
+        uses: actions/upload-artifact@v4
+        with:
+          name: guarded-release-2359-${{ inputs.release_operation }}-${{ github.run_id }}
+          path: |
+            .validation/guarded-release/outcome.json
+            .validation/guarded-release/publication.json
+            .validation/guarded-release/readiness.json
+            .validation/guarded-release/production-smoke.json
+            .validation/guarded-release/assets/VALIDATION.json
+            .validation/guarded-release/assets/evidence-manifest.json
+            .validation/guarded-release/assets/SHA256SUMS
+            .validation/guarded-release/assets/prior-attempts.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Preserve release admission and outcome
-        if: always()
+        if: always() && github.ref != 'refs/heads/release/2359-actions-publisher'
         uses: actions/upload-artifact@v4
         with:
           name: guarded-release-2358-${{ inputs.release_operation }}-${{ github.run_id }}

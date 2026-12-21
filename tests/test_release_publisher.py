@@ -4951,3 +4951,87 @@ class SourceHealthExecutionTests(unittest.TestCase):
         self.plan = {"source_health_test_ids": self.ids[:-1]}
         with self.assertRaisesRegex(RuntimeError, "selector inventory"):
             self.verify(self.rows)
+
+
+class Build2359ExceptionTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = dict(
+            p.EXCEPTION_2359_IDENTITY,
+            canonical_exception=p.EXCEPTION_2359,
+            artifacts=[dict(p.EXCEPTION_2359_CANONICAL)],
+        )
+        self.hosted = {
+            "head": self.plan["candidate"], "tree": self.plan["tree"],
+            "passed": True, "exit_code": 0, "cgroup_limit": 2147483648,
+            "cpus": 2, "network": "none", "kernel_peak": 1772052480,
+            "final_memory": {"cgroup_limit_bytes": 2147483648,
+                             "cgroup_memory_events": {"oom": 0, "oom_kill": 0}},
+            "process_cleanup": {"validator_reaped": True},
+        }
+        self.records = [p.EXCEPTION_2359_JOB] + [{"id": i} for i in range(12)]
+        self.visual = {"passed": True, "screenshots": 76}
+
+    def test_approved_arrangement_records_one_execution_without_local_receipt(self):
+        self.assertTrue(p.authorized_2359_exception(self.plan))
+        receipt = p.verify_2359_exception_evidence(self.hosted, self.records, self.visual)
+        self.assertEqual(receipt["canonical_execution_count"], 1)
+        self.assertFalse(receipt["local_canonical_executed"])
+
+    def test_other_build_version_commit_tree_and_future_reuse_fail(self):
+        for field, value in {
+            "build": 2360, "version": "1.22.145", "candidate": "a" * 40,
+            "tree": "b" * 40, "pr": 449, "repository": "other/dtos",
+        }.items():
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "exact build 2359"):
+                p.authorized_2359_exception(self.plan | {field: value})
+        future = self.plan | {"build": 2360, "version": "1.22.145"}
+        future.pop("canonical_exception")
+        self.assertFalse(p.authorized_2359_exception(future))
+        prior = json.loads(Path(".github/release-plans/2358.json").read_text())
+        prior.pop("local_canonical_entries")
+        with self.assertRaisesRegex(RuntimeError, "local_canonical_entries"):
+            p.verify_plan(prior)
+
+    def test_missing_wrong_or_unverified_canonical_is_rejected(self):
+        for artifacts in ([], [p.EXCEPTION_2359_CANONICAL | {"id": 1}],
+                          [p.EXCEPTION_2359_CANONICAL | {"sha256": "0" * 64}]):
+            with self.subTest(artifacts=artifacts), self.assertRaisesRegex(RuntimeError, "approved hosted"):
+                p.authorized_2359_exception(self.plan | {"artifacts": artifacts})
+        with self.assertRaisesRegex(RuntimeError, "Verified original hosted"):
+            p.verify_2359_exception_evidence(None, self.records, self.visual)
+
+    def test_memory_and_oom_kernel_records_are_required(self):
+        for field, value in (
+            ("cgroup_limit", None), ("cgroup_limit", 4294967296), ("cpus", 4),
+            ("kernel_peak", 2147483649), ("final_memory", {}),
+            ("process_cleanup", {}), ("passed", False),
+        ):
+            with self.subTest(field=field, value=value), self.assertRaises(RuntimeError):
+                p.verify_2359_exception_evidence(self.hosted | {field: value}, self.records, self.visual)
+        for events in ({"oom": 1, "oom_kill": 0}, {"oom": 0, "oom_kill": 1}, {"oom_kill": 0}):
+            bad = copy.deepcopy(self.hosted)
+            bad["final_memory"]["cgroup_memory_events"] = events
+            with self.subTest(events=events), self.assertRaisesRegex(RuntimeError, "OOM"):
+                p.verify_2359_exception_evidence(bad, self.records, self.visual)
+
+    def test_missing_required_jobs_and_missing_visual_review_fail(self):
+        for records in (self.records[:-1], self.records[1:] + [{"id": 100}]):
+            with self.subTest(records=records), self.assertRaisesRegex(RuntimeError, "all 13 jobs"):
+                p.verify_2359_exception_evidence(self.hosted, records, self.visual)
+        for visual in (None, {"passed": False, "screenshots": 76}, {"passed": True, "screenshots": 75}):
+            with self.subTest(visual=visual), self.assertRaisesRegex(RuntimeError, "visual acceptance"):
+                p.verify_2359_exception_evidence(self.hosted, self.records, visual)
+
+    def test_full_canonical_validator_keeps_original_inventory_and_checksums(self):
+        helper = ArchiveIntegrityTests()
+        helper.setUp()
+        self.addCleanup(helper.doCleanups)
+        for rows in (
+            [{"event": "start"}, {"event": "stop"}],
+            [{"event": "start"}, {"event": "stop"}] * 2 + [{"event": "failure"}],
+        ):
+            def alter(files):
+                files["tests.jsonl"] = "\n".join(map(json.dumps, rows)).encode()
+            with self.subTest(rows=rows), self.assertRaisesRegex(RuntimeError, "Incomplete/failed"):
+                p.verify_canonical(helper.archive(alter), helper.plan)
+        helper.test_canonical_checksum_sidecar_cannot_disagree_with_manifest()
