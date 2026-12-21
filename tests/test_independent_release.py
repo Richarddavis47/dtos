@@ -147,3 +147,14 @@ class IndependentPublisherTests(unittest.TestCase):
                 f.write(b"changed")
             self.assertRaises(RuntimeError,gate.verify_original,publish,path,self.plan,self.config,
                               "primary",dict(sha256=expected),{},1)
+
+    def test_repacked_hosted_receipt_is_not_local(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            a, b = root / "hosted.zip", root / "recovery.zip"
+            payload = {n:b"repeat" for n in ("tests.jsonl","canonical-trace.jsonl","result.json")}
+            publish.make_zip(a,payload)
+            publish.make_zip(b,{"local-canonical/"+k:v for k,v in payload.items()})
+            self.assertRaises(RuntimeError,gate.distinguish_local,b,a)
+            publish.make_zip(b,{"local-canonical/execution.json":b"{}"})
+            self.assertRaises(RuntimeError,publish.verify_local_recovery,b,self.plan)

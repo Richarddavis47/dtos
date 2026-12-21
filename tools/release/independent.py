@@ -175,11 +175,11 @@ def verify_original(pub, path, plan, cfg, role, row, job, workflow):
 def collect(pub, plan, root, visual):
     cfg = plan["independent"]
     repo = "repos/" + plan["repository"]
+    check(visual["passed"] is True and visual["screenshots"] >= 76,
+          "Mandatory visual review absent")
     source = cfg["source"]
     check(re.fullmatch("[0-9a-f]{40}", source) and source != plan["candidate"],
           "Expected separate tooling SHA")
-    check(visual["passed"] is True and visual["screenshots"] >= 76,
-          "Mandatory visual review absent")
     # One isolated, reviewed request. Never run a command supplied in its JSON.
     pr = pub.api(repo + "/pulls/" + str(cfg["review_pr"]))
     reviews = pub.api(repo + "/pulls/" + str(cfg["review_pr"]) + "/reviews?per_page=100")
@@ -225,3 +225,10 @@ def collect(pub, plan, root, visual):
     independent(*evidence)
     return dict(mode="B", policy=source, review=pr["number"],
                 local_unavailable=request["local_unavailable"], executions=evidence)
+
+
+def distinguish_local(recovery, hosted):
+    with ZipFile(recovery) as local, ZipFile(hosted) as primary:
+        for name in ("tests.jsonl", "canonical-trace.jsonl", "result.json"):
+            check(sha(local.read("local-canonical/" + name)) != sha(primary.read(name)),
+                  "Reused hosted canonical as local: " + name)

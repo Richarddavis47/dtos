@@ -853,6 +853,8 @@ def verify_resident_refresh(path, plan):
 def verify_local_recovery(path, plan):
     verify_zip(path)
     with zipfile.ZipFile(path) as archive:
+        require("local-canonical/execution.json" not in archive.namelist(),
+                "Independent hosted evidence mislabeled as local")
         result = json.loads(archive.read("local-canonical/result.json"))
         require(
             result["head"] == plan["candidate"] and result["tree"] == plan["tree"],
@@ -3377,17 +3379,19 @@ def collect(plan, root):
     require(roster_source_scope is not None, "Hosted roster source-scope proof absent")
     recovery = materialize_recovery(plan, root)
     require(digest(recovery) == plan["recovery_sha256"], "Recovery evidence changed")
-    customer_experience = verify_customer_acceptance(recovery, plan)
     alternate = independent.mode(plan) == "B"
     if alternate:
         with zipfile.ZipFile(recovery) as archive:
             require(not any(n.startswith("local-canonical/") for n in archive.namelist()),
                     "Mode B cannot relabel a hosted archive as local")
+        customer_experience = verify_customer_acceptance(recovery, plan)
         second_result = independent.collect(sys.modules[__name__], plan, assets, customer_experience)
         secondary = assets / "independent-secondary.zip"
         prefix = ""
     else:
         second_result = verify_local_recovery(recovery, plan)
+        independent.distinguish_local(recovery, assets / "canonical-original.zip")
+        customer_experience = verify_customer_acceptance(recovery, plan)
         secondary = recovery
         prefix = "local-canonical/"
     source_health_local = verify_source_health_tests(secondary, plan, prefix=prefix)

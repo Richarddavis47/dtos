@@ -17,5 +17,42 @@ jobs:
           set -euo pipefail
           bash -n tools/release/capsule.sh
           python -m compileall -q tools/release tests/test_independent_release.py
-          sha256sum .github/local-enforcement.json
+          sha256sum .github/local-enforcement.json .github/independent-request.json
           python -m unittest -v tests.test_release_publisher tests.test_independent_release
+  isolation:
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [first, second]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise real cgroup witness with a disposable browser, outside canonical
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/proof"
+          cd "$RUNNER_TEMP/proof"
+          cp "$GITHUB_WORKSPACE/tools/release/cgroup_witness.py" .
+          cat > runner.py <<'PY'
+          import subprocess, sys, time
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as engine:
+              browser=engine.chromium.launch(headless=True)
+              page=browser.new_page()
+              page.set_content('<h1>Disposable process test</h1>')
+              assert page.title() == ""
+              subprocess.run([sys.executable, "-c", "import time; time.sleep(1)"], check=True)
+              browser.close()
+          PY
+          cat > Dockerfile <<'DOCKER'
+          FROM mcr.microsoft.com/playwright/python:v1.56.0-noble
+          RUN python -m pip install playwright==1.56.0
+          DOCKER
+          docker build -t isolation-probe .
+          docker run --rm --init --memory 2g --memory-swap 2g --network none --cpus 2 --cgroupns private -v "$PWD:/output" isolation-probe python /output/cgroup_witness.py
+          cat cgroup-proof.json
+          sha256sum /proc/sys/kernel/random/boot_id
+          jq -e '.residual==[] and .members.chromium and .members.node and (.python_pids|length)>=2' cgroup-proof.json
