@@ -8,6 +8,7 @@ from hashlib import sha256
 import json
 from time import perf_counter
 from src.platform.trade_execution import trade_checkpoint
+from services.trade_search_policy import package_identity_order
 
 from src.core.intelligence import AssetContext, TradeAsset, TradeEvidenceContext, TradeProposal, apply_positional_ranks, build_asset_pool, build_league_model, build_trade_evidence_context, evaluate_bilateral, generate_proposals, package_blocks_recommendation
 from src.core.valuation.calibration import cached_market_facts
@@ -1399,7 +1400,7 @@ def assist_trade_request(data: dict[str, Any], payload: dict[str, Any]) -> dict[
             comparison = (row[3].get('adjustment_evidence') or {}).get('reserve_quality_comparison') or {}
             mean = comparison.get('candidate_mean_weekly_delta') if comparison.get('availability') == 'supported' else None
             return (mean is None, bool(comparison.get('material_regression')), -mean if mean is not None else 0)
-        candidates.sort(key=lambda row: (row[0], row[2], reserve_order(row), row[3]["evaluation"]["provenance"]["evaluation_id"]))
+        candidates.sort(key=lambda row: (row[0], row[2], reserve_order(row), package_identity_order(row[3])))
     target_preserving = [row for row in candidates if not row[1]]
     closest_rows = candidates if younger_target_change else target_preserving
     closest = closest_rows[0][3] if closest_rows else None
@@ -1538,7 +1539,7 @@ def create_trade_alternatives(data: dict[str, Any], payload: dict[str, Any]) -> 
             result = deepcopy(assessed_packages[key])
             if _trade_for_eligible(result['evaluation']):
                 rows.append(result)
-        rows.sort(key=lambda row: (abs(1 - row["evaluation"]["values"]["ratio"]), row["evaluation"]["provenance"]["evaluation_id"]))
+        rows.sort(key=lambda row: (abs(1 - row["evaluation"]["values"]["ratio"]), package_identity_order(row)))
         return rows
 
     all_rows = evaluated(payload)
@@ -1627,7 +1628,7 @@ def _trade_projection_service(data):
     return runtime.projection if runtime is not None else projection_service
 
 
-def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=None):
+def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=None, prepared=None):
     from services.trade_evidence_limits import evidence_limitations
     from services.trade_explanation import render_trade_explanation
     from services.trade_lineup_detail import lineup_detail_view, recorded_lineup_summary
@@ -1641,7 +1642,12 @@ def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=N
             data, payload, context = manual
             protected = set(payload.get('protected_assets') or ())
             protected.update(k for k, flags in (context.get('preferences') or {}).items() if flags.get('protect'))
-        if (depth := decision_depth(evaluation, view, data, protected)):
+        from services.trade_strategy_review import review
+        depth = decision_depth(evaluation, view, data, protected)
+        guidance = review(evaluation, view, data or prepared or {}, depth)
+        if guidance.get('lead') or guidance.get('lines'):
+            depth['strategy'] = guidance
+        if depth:
             evaluation['decision_depth'] = depth
         evaluation['evidence_limitations'] = evidence_limitations(evaluation, lineup_view=view)
         if (summary := recorded_lineup_summary(evaluation, view)) is not None:
@@ -1682,7 +1688,7 @@ def _with_lineup_details(data, response, reader):
                     assets_sent=tuple(SimpleNamespace(asset_id=pid, kind=kinds[pid]) for pid in proposal['assets_sent']),
                     assets_received=tuple(SimpleNamespace(asset_id=pid, kind=kinds[pid]) for pid in proposal['assets_received']))
                 bind_lineup_details(data, e, reader, p)
-            _record_offer_evidence(e, lid)
+            _record_offer_evidence(e, lid, prepared=data)
         for key in ('results', 'near_misses', 'exploratory_results', 'other_trade_ideas', 'variants', 'markets', 'returns'):
             pending.extend(row.get(key) or [])
     return response
@@ -1925,7 +1931,7 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
             -int(row["evaluation"]["dimensions"]["historical_counterparty_evidence"]["score"]),
             abs(1 - row["evaluation"]["values"]["ratio"]),
             -int(row['evaluation']['dimensions'].get('league_partner_context', {}).get('soft_tie_break') or 0),
-            row["evaluation"]["provenance"]["evaluation_id"],
+            package_identity_order(row),
         ))
     if workflow != 'trade_for':
         generated = personal_order(generated, personal_context(payload))

@@ -106,7 +106,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
         browser = launch_chromium(engine, headless=True)
         self.addCleanup(browser.close)
         folder = os.environ.get('DTOS_TRADE_RESTORATION_EVIDENCE')
-        for width, height in ((320, 560), (375, 667), (390, 844), (1280, 900)):
+        for width, height in ((320, 560), (375, 667), (390, 844), (430, 932), (1280, 900)):
             with self.subTest(width=width):
                 page, requests, _, _, errors = helper.page(browser, fixture, width, height)
                 try:
@@ -148,6 +148,12 @@ class TradePartnerHistoryBrowserTests(TestCase):
                         overview = review.locator('.tw-evaluation-overview').first
                         depth = overview.locator('.tw-decision-depth')
                         self.assertEqual(depth.count(), 1)
+                        plan = overview.locator('.tw-strategy-review')
+                        self.assertEqual(plan.count(), 1)
+                        if not plan.evaluate('element => element.open'):
+                            plan.locator('summary').press('Enter')
+                        self.assertIn('future choices', plan.inner_text())
+                        plan.locator('summary').press('Enter')
                         self.assertIn('Without Joe Burrow, Cam Skattebo enters (-25.10 points)', depth.text_content())
                         self.assertIn('Bryce Young (15.00)', depth.text_content())
                         gauge = overview.locator('.tw-gauge-totals dd')

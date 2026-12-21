@@ -2516,6 +2516,8 @@
       // Keep the compact decision and the existing Review action in one
       // reading sequence. Exact packages and qualifications still follow.
       appendTradeDecision(lead, e, decision, {compact: true, retained});
+      const caution = e.decision_depth?.strategy?.lead;
+      if (typeof caution === 'string' && caution) lead.append(node('p', caution, 'tw-drawback'));
       card.append(lead);
     }
     if (!preview) card.append(node('p', 'You send: ' + packageText(row.proposal.assets_sent, (row.proposal_presentation || row.proposal.preview_presentation)?.send, retained), 'tw-offer-package'),
@@ -2655,7 +2657,8 @@
     }
     if (changed.length !== 2 || changed[0].row === changed[1].row || changed[0].side !== changed[1].side) return null;
     const [first, second] = changed.map(x => x.item);
-    if (first.year === second.year && first.round === second.round) return null;
+    if (first.year === second.year && first.round === second.round &&
+        (!first.original_franchise || !second.original_franchise || first.original_franchise === second.original_franchise)) return null;
     return {first, second, receiving: changed[0].side === 'receive'};
   }
 
@@ -2804,7 +2807,9 @@
       if (entries.length > 1) {
         const choice = entries.slice(1).map(entry => pickChoice(entries[0].row, entry.row)).find(Boolean);
         if (choice) {
-          const brief = item => item.year + ' Round ' + item.round;
+          const brief = item => item.year + ' Round ' + item.round +
+            (choice.first.year === choice.second.year && choice.first.round === choice.second.round
+              ? ' · ' + (item.original_franchise_name || 'Original team') + ' #' + item.original_franchise : '');
           first.append(node('p', (choice.receiving ? 'Pick you receive' : 'Pick you send') + ' · ' +
             brief(choice.first) + ' or ' + brief(choice.second), 'tw-pick-options'));
         }

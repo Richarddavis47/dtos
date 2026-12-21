@@ -240,6 +240,33 @@ def manager_match_order(history):
     return match_priority(terms) if terms else 2
 
 
+def package_identity_order(row):
+    """Final display tie only. Provenance digests can change between captures."""
+    proposal = row.get('proposal') or {}
+    presentation = row.get('proposal_presentation') or {}
+
+    def positive(value):
+        text = str(value)
+        return int(text) if 0 < len(text) <= 9 and text.isascii() and text.isdigit() else 0
+
+    def assets(field, side):
+        slots = {p['asset_id']: positive(p.get('exact_slot')) for p in presentation.get(side) or ()
+                 if isinstance(p, dict) and p.get('kind') == 'pick' and p.get('asset_id')}
+        def key(value):
+            identity = str(value)
+            parts = identity.split('-')
+            if len(parts) == 3 and parts[1].startswith('R'):
+                year, round_no, origin = positive(parts[0]), positive(parts[1][1:]), positive(parts[2])
+                if year and round_no and origin:
+                    slot = slots.get(identity, 0)
+                    return (1, year, round_no, not slot, slot, origin, identity)
+            return (0, identity)
+        return tuple(sorted(key(value) for value in proposal.get(field) or ()))
+
+    return (positive(proposal.get('partner_roster_id')), assets('assets_sent', 'send'),
+            assets('assets_received', 'receive'))
+
+
 def rank_key(row):
     """Lexicographic evidence, not one blended score or overlapping horizon sum."""
     e = row['evaluation']
@@ -274,7 +301,7 @@ def rank_key(row):
             -int((dimensions.get('league_partner_context') or {}).get('soft_tie_break') or 0),
             {'HIGH': 0, 'MEDIUM': 1}.get((dimensions.get('confidence') or {}).get('assessment'), 2),
             manager_match_order(dimensions.get('league_partner_context') or {}),
-            (e.get('provenance') or {}).get('evaluation_id', str(row.get('proposal'))))
+            package_identity_order(row))
 
 
 def exploration_key(row):

@@ -222,6 +222,10 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
   .tw-revision-column{display:block;color:var(--muted);font-size:.85em;margin-bottom:.15rem}
 }
 
+@media(max-width:375px) {
+  .tw-comparison :is(h3,h4) {font-size:1rem; word-break:normal; overflow-wrap:break-word; min-width:0}
+}
+.tw-strategy-review summary {min-height:44px; padding-block:10px; cursor:pointer}
 /* Keep comparison navigation and expanded evidence clear of both bars. */
 .tw-offer-links {display:flex; flex-wrap:wrap; gap:8px}
 .tw-comparison :is(button,summary,h3,h4) {scroll-margin-block:76px 104px}

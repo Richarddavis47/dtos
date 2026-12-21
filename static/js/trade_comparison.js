@@ -753,6 +753,16 @@
     return result('No clear case to offer more', 'Keep your assets unless a revised offer meets your goal and helps the other team.');
   }
   function depthView(out, evidence, node, retained) {
+    const strategy = evidence?.strategy;
+    if (typeof strategy?.lead === 'string' && strategy.lead)
+      out.append(node('p', strategy.lead, 'tw-drawback tw-strategic-caution'));
+    const lines = Array.isArray(strategy?.lines) ? strategy.lines.filter(x => typeof x === 'string' && x) : [];
+    if (lines.length) {
+      const plan = node('details', null, 'tw-strategy-review'), list = node('ul');
+      plan.append(node('summary', (retained ? 'Recorded strategy' : 'Strategy') + ' and trade-offs'), list);
+      for (const line of lines) list.append(node('li', line));
+      out.append(plan);
+    }
     const notes = node('details', null, 'tw-decision-depth');
     notes.append(node('summary', (retained ? 'Recorded' : 'Projected') + ' backup options for both teams'));
     let shown = false;
