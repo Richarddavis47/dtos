@@ -1,0 +1,46 @@
+50884156964
+ERROR: test_complete_source_bound_native_controls (tests.test_release_publisher.OfferComparisonEvidenceTests.test_complete_source_bound_native_controls) (native_comparison='complete')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/dtos/dtos/tests/test_release_publisher.py", line 2306, in test_complete_source_bound_native_controls
+    self.assert_native_collection_boundary(mode)
+  File "/home/runner/work/dtos/dtos/tests/test_release_publisher.py", line 2409, in assert_native_collection_boundary
+    p.collect(plan, root / "output")
+  File "/home/runner/work/dtos/dtos/tools/release/publish.py", line 3380, in collect
+    customer_experience = verify_customer_acceptance(recovery, plan)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/dtos/dtos/tools/release/publish.py", line 4645, in verify_customer_acceptance
+    data = json.loads(archive.read("customer-acceptance/evidence.json"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/zipfile/__init__.py", line 1580, in read
+    with self.open(name, "r", pwd) as fp:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/zipfile/__init__.py", line 1617, in open
+    zinfo = self.getinfo(name)
+            ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/zipfile/__init__.py", line 1545, in getinfo
+    raise KeyError(
+KeyError: "There is no item named 'customer-acceptance/evidence.json' in the archive"
+
+======================================================================
+ERROR: test_no_visual_no_mode_b (tests.test_independent_release.IndependentPublisherTests.test_no_visual_no_mode_b)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/dtos/dtos/tests/test_independent_release.py", line 138, in test_no_visual_no_mode_b
+    self.assertRaises(RuntimeError,gate.collect,publish,self.plan,None,dict(passed=False))
+  File "/usr/lib/python3.12/unittest/case.py", line 778, in assertRaises
+    return context.handle('assertRaises', args, kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/case.py", line 238, in handle
+    callable_obj(*args, **kwargs)
+  File "/home/runner/work/dtos/dtos/tools/release/independent.py", line 178, in collect
+    source = cfg["source"]
+             ~~~^^^^^^^^^^
+KeyError: 'source'
+
+----------------------------------------------------------------------
+Ran 194 tests in 2.122s
+
+FAILED (errors=2)
+50884427890
+{"start": {"time": 1797882549.128685, "limit": 2147483648, "swap": 0, "cpu": 200000, "period": 100000, "peak": 7049216, "events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0}}, "finish": {"time": 1797882550.8850245, "limit": 2147483648, "swap": 0, "cpu": 200000, "period": 100000, "peak": 124690432, "events": {"low": 0, "high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0, "sock_throttled": 0}}, "group": "0::/", "members": {"python": 8, "docker-init": 1, "node": 9, "headless_shell": 97}, "python_pids": [7, 8, 130], "samples": 8, "residual": [], "runner": 8, "exit_code": 0}
