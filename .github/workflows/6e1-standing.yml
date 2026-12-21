@@ -1,0 +1,44 @@
+name: 6E1 standing
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-standing.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17445843673/zip > c.zip
+          echo 'e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91  c.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17413779334/zip > b.zip
+          echo 'ddd23fb834f8aef87af2c5c11ae589b87aa97684ba5ef026ef6632f2040b6fa0  b.zip' | sha256sum -c -
+          gh api -H 'Accept: application/octet-stream' repos/$GITHUB_REPOSITORY/releases/assets/914612005 > old.zip
+          echo '01d3d0f67b72ddd178f1647701cc849613258816207b5fa7524c0c0700fc8dfb  old.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile,hashlib
+          z=zipfile.ZipFile('old.zip')
+          b=zipfile.ZipFile('b.zip')
+          c=zipfile.ZipFile('c.zip')
+          m={hashlib.sha256(b.read(n)).hexdigest():n for n in b.namelist() if n.endswith('.png')}
+          print([a for a in z.namelist() if 'customer-acceptance/evidence' in a])
+          a=json.loads(z.read('customer-acceptance/evidence.json'))
+          for r in a['screenshots']:
+           n=m.get(r['image']['sha256'])
+           print(r['family'],r['mode'],r['width'],n, n in c.namelist() and b.read(n)==c.read(n))
+           if not n and r['width']==320:print(r['image'],z.read(r['record']['path'])[:225])
+          print(a['issues'])
+          print(a['comprehension'][:1])
+          PY
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50805460996/artifacts --jq '.artifacts[]|[.id,.name]'
