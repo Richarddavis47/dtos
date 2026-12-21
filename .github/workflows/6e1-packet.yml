@@ -1,0 +1,78 @@
+name: 6E1 packet
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-packet.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9d4876dff06e18b9b202f714c56702e4978b55d6
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet reportlab Pillow
+          cd '.task-evidence/phase-6e-2359/production/validation-policy/'
+          python - <<'PY'
+          import hashlib,zipfile,base64,os,json,re,io
+          from pathlib import Path
+          from reportlab.lib.pagesizes import letter
+          from reportlab.lib.styles import getSampleStyleSheet
+          from reportlab.platypus import SimpleDocTemplate, Paragraph,Spacer, PageBreak
+          from reportlab.pdfbase.ttfonts import TTFont
+          from reportlab.pdfbase import pdfmetrics
+          from xml.sax.saxutils import escape
+          from PIL import Image
+          raw=lambda path:Path(path).read_bytes()
+          sha=lambda data:hashlib.sha256(data).hexdigest()
+          assert sha(raw("standing.zip"))=="4ffb9cfd95a99bdeb379598f023e85167f1f5686d945856281dbddff0379e959"
+          for jpg in Path("sheets").glob("*.jpg"):
+           with Image.open(jpg) as im: im.load()
+          print('SHEETS',len(list(Path('sheets').glob('*.jpg'))))
+          pdfmetrics.registerFont(TTFont("DejaVu","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+          pdfmetrics.registerFont(TTFont("Strong","/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+          styles=getSampleStyleSheet()
+          for k in ('BodyText','Heading1','Heading2','Heading3'):
+           s=styles[k];s.fontName="DejaVu" if k=="BodyText" else "Strong"
+           s.textColor="#152b41" if k=="BodyText" else "#09504a"
+           if k=="BodyText":s.fontSize=9.3;s.leading=13.7
+          def foot(c,d):
+           c.setFont('Strong',9);c.setFillColorRGB(.04,.31,.28);c.drawString(40,757,'DTOS   /   PHASE 6E.1                                       RELEASE ASSURANCE')
+           c.line(40,745,570,745);c.setFont('DejaVu',8);c.drawString(40,27,'PR 448   •   Application 2359     /     PR 449   •   Review pending');c.drawRightString(570,27,'Page '+str(d.page))
+          flow=[]
+          for name in ('final-report.md','SCOUT_HANDOFF.md'):
+           if flow:flow.append(PageBreak())
+           for line in Path(name).read_text().splitlines():
+            if not line.strip():continue
+            s='Heading1' if line.startswith('# ') else 'Heading2' if line.startswith('## ') else 'BodyText'
+            l=escape(line.lstrip('# ').replace('**','').replace(chr(96),''))
+            l=re.sub(r'\[(.*?)\]\((https://[^)]+)\)',r'<a color="#007467" href="\2">\1</a>',l)
+            flow.append(Paragraph(l,styles[s]))
+          pdf='DTOS-6E1.pdf'
+          SimpleDocTemplate(pdf,pagesize=letter,title='DTOS 6E.1 validation and decision report',leftMargin=42,rightMargin=42,topMargin=60,bottomMargin=49).build(flow,onFirstPage=foot,onLaterPages=foot)
+          paths={str(p):p.read_bytes() for p in sorted(Path('.').rglob('*')) if p.is_file()}
+          for f in Path('../completion').rglob('*.csv'):
+           paths["comparison/"+f.name]=f.read_bytes()
+          assert 'comparison/matched-56.csv' in paths
+          def sums(d):return ''.join(f"{sha(data)}  {k}\n" for k,data in sorted(d.items())).encode()
+          def pack(name,d):
+           with zipfile.ZipFile(name,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+            for k,data in sorted(d.items()):z.writestr(k,data)
+            z.writestr("MANIFEST.sha256",sums(d))
+           with zipfile.ZipFile(name) as z: assert z.testzip()==None
+          pack("DTOS-6E1-evidence.zip",{k:v for k,v in paths.items() if not k.startswith('sheets/') and k!="standing.zip"})
+          export={k:raw(k) for k in [pdf,"DTOS-6E1-evidence.zip"]}
+          export["SHA256SUMS"]=sums({**{k:v for k,v in paths.items() if not k.startswith('comparison/')},**export})
+          for idx,(k,v) in enumerate(export.items()):
+           print("CHECK",k,sha(v),len(v))
+           data=base64.b64encode(v).decode()
+           for i in range(0,len(data),4000):print('PIX',idx,data[i:i+4000])
+          PY
