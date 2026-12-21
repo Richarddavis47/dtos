@@ -1,0 +1,74 @@
+name: Dynasty evidence document
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-document.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 74e7d1c359b762f0e348c1a76cda1c2cc89bdf31
+          path: docs
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C candidate rev-parse HEAD)" = 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          test "$(git -C candidate rev-parse 'HEAD^{tree}')" = 77d11456501fc72f23019b1fad54afdd034a807f
+          diff -u <(git -C candidate ls-tree HEAD |grep -v '\.task-evidence') <(git -C docs ls-tree HEAD |grep -v '\.task-evidence')
+          mkdir results
+          dest=$PWD/results
+          python -m pip install -q reportlab pypdf pymupdf
+          cd docs/.task-evidence/phase-6f-2359/production/
+          cat >/tmp/original <<'SHA'
+          99287522f798afef3eeaff6ea1c4679e3b13008021a869bdb0d3b23f2ecc282d  DTOS-6F-Evidence.zip
+          84ebe936564847277ee7d70f7c25ed6aee0dd5e9905855f915adc9176105be0d  original-56.csv
+          d42725bacf666baca2f329b44d6e134b5abfbf0bac567367b2a340fe3f88380e  win-now-24.csv
+          90e11e0a764382592ff118020b3f1a89a0c026814fea84cc23d389ef2758c9f0  calls.csv
+          00878cde96fb883d3fdb46c2ef6f6226e5bcb94576fad2fd681ecc323ad4fe6e  coverage.csv
+          1b00eeb97b83d4e6ef1a1880139ef1a1c414d0b71a371230459c9b44bfd1a4bc  clubs.csv
+          31eab50c768d312815d56422275ad0c8ca05f112b5a53f415b4cc783dc245c20  independent.csv
+          da39d06903fd38ce92e01e8756ff76abd1f56b95eb2f54022a2e93abab0a68ef  verified-lineups.csv
+          SHA
+          sha256sum -c /tmp/original
+          unzip -q DTOS-6F-Evidence.zip -d /tmp/dtosdata
+          (cd /tmp/dtosdata;sha256sum -c SHA256SUMS|tail -4)
+          cp -r /tmp/dtosdata/shots .
+          python method/pdf.py
+          sha256sum *.csv *.md *.zip *.pdf > SHA256SUMS
+          cat SHA256SUMS
+          cp DTOS-6F.pdf SHA256SUMS "$dest/"
+          python - <<'PY'
+          import fitz,io
+          from pathlib import Path
+          def emit(k,b):
+           import base64
+           s=base64.b64encode(b).decode()
+           for j in range(0,len(s),4000): print('PIX',k,s[j:j+4000])
+          p=fitz.open("DTOS-6F.pdf")
+          print("PAGES",len(p),[len(x.get_text()) for x in p])
+          print('HEADS',[x.get_text().splitlines()[4][:22] for x in p])
+          assert len(p)>12
+          for i in (0,len(p)-1,next(x.number for x in p if 'All 56 matched searches' in x.get_text())):emit('page'+str(i),p[i].get_pixmap(matrix=fitz.Matrix(.85,.85)).tobytes('jpg'))
+          for k in ('DTOS-6F.pdf','SHA256SUMS'):emit(k,Path(k).read_bytes())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: document
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
