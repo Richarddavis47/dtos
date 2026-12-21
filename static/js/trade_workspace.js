@@ -2516,8 +2516,6 @@
       // Keep the compact decision and the existing Review action in one
       // reading sequence. Exact packages and qualifications still follow.
       appendTradeDecision(lead, e, decision, {compact: true, retained});
-      const caution = e.decision_depth?.strategy?.lead;
-      if (typeof caution === 'string' && caution) lead.append(node('p', caution, 'tw-drawback'));
       card.append(lead);
     }
     if (!preview) card.append(node('p', 'You send: ' + packageText(row.proposal.assets_sent, (row.proposal_presentation || row.proposal.preview_presentation)?.send, retained), 'tw-offer-package'),
@@ -2529,7 +2527,13 @@
     if (!preview && historyFit) lead.append(node('p', 'Similar past deals: ' + historyFit));
     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')
       || e.major_limitations?.join('; ').replaceAll('_', ' ') || 'The principal cost is not established in this assessment.';
-    if (!preview || !(decision.main_cost || e.major_drawback)) lead.append(node('p', 'Main cost or risk: ' + customerText(mainCost), 'tw-drawback'));
+    if (!preview || !(decision.main_cost || e.major_drawback)) {
+      // One primary risk on the compact card. Full original costs remain in Review.
+      const caution = !preview && !balance && !row.exploration && e.generated_trade_eligible === true
+        ? e.decision_depth?.strategy?.lead : null;
+      const risk = typeof caution === 'string' && caution ? caution : customerText(mainCost);
+      lead.append(node('p', 'Main cost or risk: ' + risk, 'tw-drawback'));
+    }
     const cautions = availabilityCautions(e);
     if (cautions.length) {
       const material = cautions.filter(line => /\b(?:OUT|IR|PUP|SUSPENDED|INACTIVE|RETIRED)\b|Bye \/ no scheduled game/.test(line)).filter(line => {
