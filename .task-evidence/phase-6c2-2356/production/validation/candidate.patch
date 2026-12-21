@@ -1,0 +1,421 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 57320b4a..39041b1f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.141 / build 2356 — Finding more ways to meet a roster need
++
++- Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
++- Win Now can consider a player and an exact pick when both teams could use different starters.
++- Rebuild gives more attention to players who could help another lineup in weeks when your team has cover. Every offer still needs to pass both teams’ checks.
++
+ ## v1.22.140 / build 2355 — Trade search guidance and pick alternatives
+ 
+ - See what stopped a trade from working for both teams, how many offers DTOS checked and which team needs roster space.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 78d8392a..6a86c448 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.141 / build 2356 — Finding more ways to meet a roster need
++
++- Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
++- Win Now can consider a player and an exact pick when both teams could use different starters.
++- Rebuild gives more attention to players who could help another lineup in weeks when your team has cover. Every offer still needs to pass both teams’ checks.
++
+ ## v1.22.140 / build 2355 — Trade search guidance and pick alternatives
+ 
+ - See what stopped a trade from working for both teams, how many offers DTOS checked and which team needs roster space.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index a3299636..b964990b 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.141 / build 2356 — Finding more ways to meet a roster need
++
++- Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
++- Win Now can consider a player and an exact pick when both teams could use different starters.
++- Rebuild gives more attention to players who could help another lineup in weeks when your team has cover. Every offer still needs to pass both teams’ checks.
++
+ ## v1.22.140 / build 2355 — Trade search guidance and pick alternatives
+ 
+ - See what stopped a trade from working for both teams, how many offers DTOS checked and which team needs roster space.
+diff --git a/app_metadata.py b/app_metadata.py
+index ff96af61..e8e90473 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.140"
+-PRODUCT_VERSION = "1.22.140"
+-BUILD_NUMBER = 2355
+-RELEASE_CODENAME = "Trade Search Guidance and Pick Alternatives"
++VERSION = "1.22.141"
++PRODUCT_VERSION = "1.22.141"
++BUILD_NUMBER = 2356
++RELEASE_CODENAME = "Complementary Trade Discovery"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/docs/TRADE_SEARCH_GUIDANCE.md b/docs/TRADE_SEARCH_GUIDANCE.md
+index 5cafe193..323fbe60 100644
+--- a/docs/TRADE_SEARCH_GUIDANCE.md
++++ b/docs/TRADE_SEARCH_GUIDANCE.md
+@@ -15,3 +15,13 @@ A scoped hold counts only unfiltered, executable owner rejections with complete
+ A rejected package remains educational. Explore an explicit revision in Better Offer or Calculator. No rejected row becomes an opening offer without independent evaluation of changed terms. An expandable pick comparison requires two qualified offers with the same partner and the same other assets. It uses the recorded pick identity and Neutral price for each offer, never an inferred price or current label for an archived evaluation. Different years and rounds can represent different timing and opportunity costs. No comparison assumes an opponent shares the user's rankings or plans.
+ 
+ These changes use request-local counters and existing assessments. They add no persistent search records, provider calls or candidate generation. Opening a disclosure does not run a search. Existing saved evaluations and comparisons retain their original scope.
++
++## Finding complementary exchanges
++
++Build 2356 changes which complete offers reach review. The bilateral evaluator, final ranking, session exclusions and search limits are unchanged.
++
++* Rebuild orders sales within each position by the number of supported weeks in which the buyer could gain a starter without taking one from the seller’s projected lineup. The previous starter cost, best improvement, frequency, age and exact ID remain tie-breakers. A week missing the seller's lineup cannot count as surplus.
++* In the last Recommended pass, Win Now can use two existing opportunities per partner for different-position exchanges with a pick. Both players must beat a recipient slot in more weeks than they start for their current team. Among at most twelve candidates per side, order by the smaller of the two gross projected improvements, then price gap and identity. These are screening comparisons. They ignore removal costs until the bilateral evaluation.
++* In the last Trade For pass, Win Now can try up to two additional constructions within the 240 evaluation cap. Use only the final 24-asset lists, with confirmed active players and full baseline weeks. Consider the most frequently starting higher-priced player at the target position, breaking ties by price and ID. Look for a second player at another position who starts more often than the outgoing supporting player. Prefer frequent starters, then value and price proximity. Try a different outgoing depth position on the second probe.
++* For both new patterns, choose the closest exact pick from the bounded pool only when it narrows the difference and brings total prices inside the existing five percent display band. This focuses the few additional checks on close prices. Price proximity cannot qualify a trade. Other searches and manual evaluation can still consider unequal totals. Candidate observations count package constructions, including repeated phases. The evaluation count deduplicates directed exact packages.
++* In each case the players may still fail the net lineup, evidence, compensation or partner checks. Reserve slots never grant an implicit cut. No search starts on navigation.
+diff --git a/services/recommended_trade_search.py b/services/recommended_trade_search.py
+index c119893a..ac6e033a 100644
+--- a/services/recommended_trade_search.py
++++ b/services/recommended_trade_search.py
+@@ -9,10 +9,11 @@ from hashlib import sha256
+ import json
+ from time import perf_counter
+ 
++from services.trade_exchange_candidates import capital_swaps, spare_weeks
+ from src.core.intelligence.team_strength import compatible_profile
+ from src.core.intelligence import lineup_slot_eligible as _eligible, TradeProposal, generate_proposals
+ 
+-METHOD = 'recommended-opportunities-v4-roster-admission'
++METHOD = 'recommended-opportunities-v5-complementary-capital'
+ FILTERS = {'all', 'win_now', 'value', 'roster_fit', 'future', 'sell_high'}
+ 
+ 
+@@ -110,7 +111,9 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
+             # This is a discovery tie-break, never a longevity forecast,
+             # selling rule, personal price or acceptance estimate.
+             age = own_assets[row['asset_id']].age
+-            return (sum(w['donor_optimal_starter'] for w in row['weeks']),
++            # Reward repeat opportunities outside the donor's projected lineup.
++            # Missing donor weeks cannot establish spare production.
++            return (-spare_weeks(row, own), sum(w['donor_optimal_starter'] for w in row['weeks']),
+                     -max(w['incoming_projection'] - w['baseline_projection'] for w in row['weeks']),
+                     -len(row['weeks']), age is None, -age if age is not None else 0, row['asset_id'])
+         # Position-diverse evidence shortlists, not dynasty/quality ranks.
+@@ -170,6 +173,16 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
+         # first slots on observed production-to-capital opportunities.
+         if capital_pairs:
+             pairs = capital_pairs + pairs[:1] if intent == 'REBUILD' else pairs[:1] + capital_pairs[:1] if pairs else capital_pairs[:2]
++        if search_phase == 2 and intent == 'WIN NOW':
++            for _, sale, buy, pick_id in capital_swaps(
++                    outgoing, incoming, own, other, own_assets,
++                    {a.asset_id: a for a in workspace['pools'][rid]}, priced_picks(active)):
++                pairs.append({'partner_id': rid, 'send': sale, 'receive': buy, 'pick_id': pick_id,
++                              'type': 'COMPLEMENTARY_SUPPORTED_SLOT_OPPORTUNITY',
++                              'league_id': profile['league_id'], 'season': profile['season'],
++                              'current_week': profile['current_week'], 'generation': profile['semantic_generation'],
++                              'projection_generation': profile['projection_generation'],
++                              'assessment': 'discovery_only_not_net_trade_impact'})
+         if search_phase:
+             # Slot-only theses miss reserve consolidation and intentional capital exchanges.
+             # Price is a cheap construction ordering, never a bilateral benefit verdict.
+@@ -228,6 +241,14 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
+     sent = next(a for a in outgoing if a.asset_id == thesis['send']['asset_id'])
+     received = next(a for a in incoming if a.asset_id == thesis['receive']['asset_id'])
+     admission = workspace.get('candidate_admission')
++    if 'pick_id' in thesis:
++        pick = next((a for a in outgoing if a.asset_id == thesis['pick_id'] and a.kind == 'pick'), None)
++        valid = (pick and admission and admission.capacity_supported
++                 and admission.allows(active, partner, (sent, pick), (received,)))
++        if search_diagnostics is not None:
++            search_diagnostics.update(cheap_package_pairs_inspected=1, constructed_candidates=int(bool(valid)))
++        return ([TradeProposal(active, partner, (sent, pick), (received,), 'Player and draft compensation')]
++                if valid else [])
+     rows = ([TradeProposal(active, partner, (sent,), (received,),
+                           'Capital / production exchange' if sent.kind == 'pick' or received.kind == 'pick' else 'Complementary player exchange')]
+             if admission is None or admission.allows(active, partner, (sent,), (received,)) else [])
+diff --git a/services/trade_exchange_candidates.py b/services/trade_exchange_candidates.py
+new file mode 100644
+index 00000000..e42fd8bd
+--- /dev/null
++++ b/services/trade_exchange_candidates.py
+@@ -0,0 +1,129 @@
++"""Last-pass candidate construction using already prepared starter evidence.
++
++No scoring, optimizer, provider calls or qualification decisions. The gauge band
++prioritizes extra probes only. It never filters regular search results.
++"""
++from collections import Counter
++
++from src.core.intelligence import TradeProposal
++
++
++def _starts(team):
++    weeks = team.get('weekly') or {}
++    if not weeks or not all(row.get('available') for row in weeks.values()):
++        return None
++    return Counter(entry['asset_id'] for row in weeks.values() for entry in row['optimal']['entries'])
++
++
++def _compensation(need, total, picks):
++    """Nearest exact pick only where it narrows the gap into the raw 5% band."""
++    if need <= 0 or not picks:
++        return None
++    pick = min(picks, key=lambda a: (abs(a.trade_value - need), a.asset_id))
++    gap = abs(need - pick.trade_value)
++    if gap < need and gap * 20 <= max(total, total - need + pick.trade_value):
++        return pick, gap
++    return None
++
++
++def capital_swaps(outgoing, incoming, own_team, other_team, own_assets, other_assets, picks):
++    """Cross-position pairs with more recipient opportunities than donor starts."""
++    def spare(rows, team):
++        starts = _starts(team)
++        if starts is None:
++            return []
++        candidates = []
++        for row in rows:
++            if not row['position'] or len(row['weeks']) <= starts[row['asset_id']]:
++                continue
++            lift = sum(w['incoming_projection'] - w['baseline_projection'] for w in row['weeks'])
++            candidates.append((lift, row))
++        return sorted(candidates, key=lambda r: (-r[0], r[1]['asset_id']))[:12]
++
++    offers = []
++    sales, buys = spare(outgoing, own_team), spare(incoming, other_team)
++    for their_gain, sale in sales:
++        for our_gain, buy in buys:
++            if sale['position'] == buy['position']:
++                continue
++            cost = other_assets[buy['asset_id']].trade_value
++            give = own_assets[sale['asset_id']].trade_value
++            match = _compensation(cost - give, cost, picks[:24])
++            if match:
++                pick, gap = match
++                order = (-min(our_gain, their_gain), gap, sale['asset_id'], buy['asset_id'])
++                offers.append((order, sale, buy, pick.asset_id))
++    return sorted(offers, key=lambda r: r[0])[:2]
++
++
++def spare_weeks(row, team):
++    """Count demonstrated recipient gains on weeks the donor can sit this player."""
++    weekly = team['weekly']
++    return sum(not w['donor_optimal_starter'] and bool(
++        (weekly.get(w['week']) or weekly.get(str(w['week'])) or {}).get('available'))
++        for w in row['weeks'])
++
++
++def tier_down(active, partner, sent, received, target, profile, admission):
++    """Try two distinct depth positions within the final Trade For shortlists."""
++    if not admission.capacity_supported or not profile or target.kind != 'player' or not target.position:
++        return []
++    own = _starts(profile['teams'].get(str(active), {}))
++    other = _starts(profile['teams'].get(str(partner), {}))
++    if not own or not other or not other[target.asset_id]:
++        return []
++
++    def players(pool, rid):
++        return [a for a in pool if a.kind == 'player' and a.position and a.asset_id in admission.active[rid]]
++
++    sellers = [a for a in players(sent, active) if a.position == target.position
++               and own[a.asset_id] and a.trade_value > target.trade_value]
++    if not sellers:
++        return []
++    anchor = min(sellers, key=lambda a: (-own[a.asset_id], -a.trade_value, a.asset_id))
++    picks = [a for a in sent if a.kind == 'pick']
++    rows = []
++    for upgrade in players(received, partner):
++        if not other[upgrade.asset_id] or upgrade.position == target.position:
++            continue
++        total = target.trade_value + upgrade.trade_value
++        for spare in players(sent, active):
++            if spare.position == target.position or own[spare.asset_id] >= other[upgrade.asset_id]:
++                continue
++            match = _compensation(total - anchor.trade_value - spare.trade_value, total, picks)
++            if match:
++                pick, gap = match
++                order = (-other[upgrade.asset_id], -upgrade.trade_value, gap,
++                         spare.asset_id, pick.asset_id, upgrade.asset_id)
++                rows.append((order, spare, pick, upgrade))
++    selected = []
++    for _, spare, pick, upgrade in sorted(rows, key=lambda r: r[0]):
++        if selected and spare.position == selected[0].assets_sent[1].position:
++            continue
++        give, take = (anchor, spare, pick), (target, upgrade)
++        if admission.allows(active, partner, give, take):
++            selected.append(TradeProposal(active, partner, give, take, 'Starter exchange with draft compensation'))
++        if len(selected) == 2:
++            break
++    return selected
++
++
++def targeted_probes(data, workspace, reader, intent, target, partner, outgoing, incoming, diagnostics):
++    from services.trade_candidate_admission import CandidateAdmission
++    from src.core.intelligence import resolve_trade_strategy
++    from src.core.intelligence.team_strength import compatible_profile
++
++    if target.kind != 'player' or resolve_trade_strategy(intent)['strategy'] != 'WIN NOW':
++        return []
++    snapshot = reader.snapshot()
++    profile = compatible_profile(data, snapshot)
++    if not profile:
++        return []
++    admission = CandidateAdmission(data, workspace, snapshot)
++    active = workspace['active_roster_id']
++    ids = diagnostics.get('shortlisted_asset_ids', {})
++    sent = [a for a in outgoing if a.asset_id in ids.get('sent', ()) and admission.owned(a, active)]
++    received = [a for a in incoming if a.asset_id in ids.get('received', ()) and admission.owned(a, partner)]
++    if target not in received:
++        return []
++    return tier_down(active, partner, sent, received, target, profile, admission)
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index 23719581..d1b7caa4 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -1832,6 +1832,16 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
+                 construction_preference=evidence_context.construction_preference(partner_id),
+                 **({'return_preference': shop_preference} if workflow == 'shop' else {}),
+             )
++            if phase == 2 and workflow == 'trade_for':
++                from services.trade_exchange_candidates import targeted_probes
++                intent = workspace.get('requested_strategy') or teams[active_id].get('strategy')
++                extra = targeted_probes(data, workspace, projection_reader, intent, target_asset,
++                                        partner_id, outgoing, incoming, diagnostics)
++                if extra:
++                    proposals = (*proposals, *extra)
++                    diagnostics['tier_down_probes'] = len(extra)
++                    diagnostics['cheap_package_pairs_inspected'] += len(extra)
++                    diagnostics['constructed_candidates'] = len(proposals)
+             generation_seconds += perf_counter() - generation_started
+             stage_counts.append({'partner_id': partner_id, 'initial_league_asset_universe': sum(len(p) for p in workspace['pools'].values()),
+                                  'after_ownership': {'sent': len(workspace['pools'][active_id]), 'received': len(workspace['pools'][partner_id])},
+diff --git a/tests/test_trade_exchange_candidates.py b/tests/test_trade_exchange_candidates.py
+new file mode 100644
+index 00000000..eb8a6419
+--- /dev/null
++++ b/tests/test_trade_exchange_candidates.py
+@@ -0,0 +1,120 @@
++"""Regression cases for late-phase discovery. No recommendation mocks."""
++from dataclasses import replace
++from types import SimpleNamespace
++import unittest
++
++from services.trade_exchange_candidates import capital_swaps, tier_down
++from services.recommended_trade_search import construct
++from src.core.intelligence import TradeAsset
++
++
++def player(pid, position, price, owner=1):
++    return TradeAsset(pid, 'player', pid, position, None, None, price, None, 0, owner, trade_value=price)
++
++
++def selection(pid='2029-R2-3', price=100):
++    return replace(player(pid, None, price), kind='pick', original_roster_id=3,
++                   current_owner_id=1, season=2029, round=2)
++
++
++def team(*weeks):
++    return {'weekly': {str(i): {'available': True, 'optimal': {'entries': [
++        {'asset_id': asset} for asset in starters]}} for i, starters in enumerate(weeks)}}
++
++
++class ExchangeCandidateTests(unittest.TestCase):
++    def setUp(self):
++        self.sent = [player('star', 'QB', 700), player('bench', 'TE', 105),
++                     player('flex', 'RB', 100), player('backup', 'RB', 101), selection()]
++        self.target = player('target', 'QB', 400, 2)
++        self.incoming = [self.target, player('upgrade', 'WR', 500, 2)]
++        self.teams = {'1': team(['star', 'flex'], ['star', 'other']),
++                      '2': team(['target', 'upgrade'], ['target', 'upgrade'])}
++        self.admission = SimpleNamespace(capacity_supported=True, active={
++            1: {'star', 'flex', 'bench', 'backup'}, 2: {'target', 'upgrade'}},
++            allows=lambda a, b, g, h: True)
++
++    def options(self):
++        return tier_down(1, 2, self.sent, self.incoming, self.target, {'teams': self.teams}, self.admission)
++
++    def test_trade_for_diversifies_secondary_positions_at_the_same_anchors(self):
++        before = self.options()
++        self.sent.reverse()
++        self.assertEqual(self.options(), before)
++        self.assertEqual([[a.asset_id for a in p.assets_sent] for p in before],
++                         [['star', 'flex', '2029-R2-3'], ['star', 'bench', '2029-R2-3']])
++        for p in before:
++            self.assertEqual(list(p.assets_received), self.incoming)
++            self.assertEqual(p.assets_sent[-1].original_roster_id, 3)
++
++    def test_tier_down_requires_supported_weeks_and_real_active_capacity(self):
++        self.teams['2']['weekly']['0']['available'] = False
++        self.assertEqual(self.options(), [])
++        self.teams['2']['weekly']['0']['available'] = True
++        self.admission.active[1].remove('star')
++        self.assertEqual(self.options(), [])
++        self.admission.active[1].add('star')
++        self.admission.allows = lambda *args: False
++        self.assertEqual(self.options(), [])
++
++    def test_no_tier_down_from_unsupported_or_excessive_pick(self):
++        for picks in [[], [selection(price=0)], [selection(price=400)]]:
++            self.sent = self.sent[:4] + picks
++            self.assertEqual(self.options(), [])
++
++    def test_complementary_capital_needs_both_donors_and_keeps_locks(self):
++        def opportunity(pid, pos):
++            return {'asset_id': pid, 'position': pos,
++                    'weeks': [{'incoming_projection': 14, 'baseline_projection': 9}]*2}
++        give, take = opportunity('receiver', 'WR'), opportunity('passer', 'QB')
++        ours = {'receiver': player('receiver', 'WR', 310)}
++        theirs = {'passer': player('passer', 'QB', 400, 2)}
++        def options(weeks):
++            return capital_swaps([give], [take], weeks, team(['other'], ['passer']),
++                                 ours, theirs, [selection()])
++        self.assertFalse(options(team(['receiver'], ['receiver'])))
++        self.assertEqual(len(options(team(['other'], ['receiver']))), 1)
++        thesis = dict(partner_id=2, send=give, receive=take, pick_id='2029-R2-3')
++        ws = dict(active_roster_id=1, pools={1: [*ours.values(), selection()], 2: list(theirs.values())},
++                  candidate_admission=self.admission)
++        self.assertEqual(len(construct(ws, thesis, set(), set(), search_phase=2)), 1)
++        for protected, excluded in [({'2029-R2-3'}, set()), (set(), {'2029-R2-3'})]:
++            self.assertFalse(construct(ws, thesis, protected, excluded, search_phase=2))
++
++    def test_rebuild_spare_weeks_reject_unproven_donor_availability(self):
++        from services.trade_exchange_candidates import spare_weeks
++        donor = team(['other'], ['other'], ['starter'])
++        donor['weekly']['1']['available'] = False
++        witnessed = {'weeks': [{'week': n, 'donor_optimal_starter': n == 2} for n in range(4)]}
++        self.assertEqual(spare_weeks(witnessed, donor), 1)
++        donor['weekly']['1']['available'] = True
++        self.assertEqual(spare_weeks(witnessed, donor), 2)
++
++    def test_rebuild_shortlist_retains_repeat_recipient_opportunity(self):
++        from unittest.mock import patch
++        from services import trade_intelligence as trade
++        from services.recommended_trade_search import discover
++        from src.core.intelligence.team_strength import prepare_for_data
++        from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
++
++        fixture = CapitalStrategyTests()
++        fixture.setUp()
++        self.addCleanup(fixture.doCleanups)
++        # A one-week reserve edges the buyer's starter once. The second reserve
++        # would help four times and starts for the seller only in the last week.
++        for week, rows in fixture.payloads.items():
++            for row in rows:
++                if row['player_id'] in ('a', 'b', 'e'):
++                    row['stats']['pass_yd'] = {'a': 16 if week < 5 else 5,
++                                               'b': 9 if week == 2 else 4, 'e': 12}[row['player_id']]
++        data = fixture.data
++        fixture.reader.publish_horizon(fixture.payloads, data=data, league_id='league-1', season=2026, current_week=2)
++        with patch('services.global_evidence.retained_global_evidence', return_value=None):
++            prepare_for_data(fixture.reader, data)
++        workspace = trade.build_trade_workspace(data, 1)
++        trade._requested_strategy(workspace, {'strategy': 'REBUILD'})
++        def lead(locks):
++            report = discover(data, workspace, fixture.reader, locks, set())
++            return report['theses'][0]['send']['asset_id']
++        self.assertEqual(lead(set()), 'e')
++        self.assertEqual(lead({'e'}), 'b')
