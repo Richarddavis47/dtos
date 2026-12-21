@@ -1,0 +1,58 @@
+name: Dynasty evidence look
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-look.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17489414920/zip >raw.zip
+          echo "155a270936883fd74e66e9bd4a5e218112d97169096d717d7ffa0865f27f434a  raw.zip" | sha256sum -c -
+          unzip -q raw.zip -d raw
+          
+          python - <<'PY'
+          import json,statistics
+          from pathlib import Path
+          from collections import Counter
+          def p(k,v):print(k,json.dumps(v,separators=(',',':')))
+          def read(path):return json.loads(Path('raw',path).read_text())
+          prior=[read(f'prior{i}.json') for i in range(4)]
+          def fmt(i,r):
+           a,b,g,t=r['identity'];d=prior[i]
+           def nm(k):return d['names'].get(k,[k])[0]
+           out=[i,a,b,'+'.join(map(nm,g)),'+'.join(map(nm,t)),r['values'].get('sent'),r['values'].get('received'),*r['effects'].values(),*r['weekly'],*r['reserve'],r['partner'],r['verdict']]
+           return [round(x,2) if type(x)==float else x for x in out]
+          for i in range(4):
+           for t in prior[i]['teams'].values():p('TEAM',[i,t['club'],t['pf_rank'],t['wins'],t['losses'],t['qbs'],t['firsts'],len(t['picks']),round(statistics.mean(x for x in t['age'] if x),1),t['lineup'][1]])
+           for r in read(f'candidate-independent{i}.json'):
+              if 'CREDIBLE' in r.get("cls",""):p('BEST',[r['tag'],r['goal'],fmt(i,r),r['why']])
+          for path in sorted(Path('raw').glob('candidate-?-*.json')):
+           x=read(path.name);i=int(x['search'][0]);seen=set()
+           for r in x['returned']+[r for rows in x['markets'] for r in rows]+x['exploratory']:
+              for j,o in enumerate([r]+r['variants']):
+                  z=str(o['identity'])
+                  if z in seen:continue
+                  seen.add(z)
+                  p("VIS",[x["search"],j,o['cls'],fmt(i,o)])
+           if seen:p("COUNT",[x["search"],x["count"],len(x["returned"]),[len(m) for m in x['markets']],len(seen)])
+           if x['search'] in ('0-main-6','0-main-8','0-main-0','1-extra-1'):p('GATE',[x['search'],{k:v for k,v in x['funnel'].items() if type(v) in [int,bool] or k=='rejection_reason_counts'}])
+          for f in sorted(Path("raw").glob("candidate-case-*.json")):
+           r=read(f.name);print('CASE',f.stem,r['cls'],r['values'].get('sent'),r['values'].get('received'),r['effects'],r['weekly'],r['why'])
+           if f.stem.endswith("7d548c646349"):p('ALLEN',r.get('depth',{}).get('strategy') if r.get('depth') else None)
+          
+          PY
