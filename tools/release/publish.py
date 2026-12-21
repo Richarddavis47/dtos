@@ -73,6 +73,19 @@ EXCEPTION_2359_CANONICAL = {
 }
 EXCEPTION_2359_JOB = {"id": 156789957194, "name": "canonical-release",
                       "run": 50805460982, "conclusion": "success"}
+EXCEPTION_2359_REQUIRED_JOBS = {
+    50805460982: {"canonical-release"},
+    50805460996: {
+        "product-browser", "my-team-browser", "beginner-navigation",
+        "public-welcome-browser", "historical-trade-timeline",
+        "projection-display-cross-version", "resident-refresh-memory",
+    },
+    50805460983: {"tooling (ubuntu-24.04)", "tooling (windows-latest)"},
+    50805460958: {
+        "cgroup-lifecycle (ordinary)", "cgroup-lifecycle (archive-warmed)",
+        "cgroup-lifecycle (combined-read)",
+    },
+}
 
 TOKEN = re.compile(
     rb"(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{60,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)"
@@ -3325,11 +3338,17 @@ def authorized_2359_exception(plan):
         and all(originals[0].get(key) == value for key, value in EXCEPTION_2359_CANONICAL.items()),
         "The original approved hosted canonical artifact is required",
     )
+    jobs = [(run["id"], job) for run in plan.get("runs", []) for job in run["jobs"]]
+    expected = {(run, job) for run, names in EXCEPTION_2359_REQUIRED_JOBS.items() for job in names}
+    require(len(jobs) == len(expected) and set(jobs) == expected,
+            "The exact 13 mandatory 2359 hosted jobs are required")
     return True
 
 
 def verify_2359_exception_evidence(canonical, records, visual):
-    require(EXCEPTION_2359_JOB in records and len(records) == 13,
+    jobs = {(row.get("run"), row.get("name")) for row in records if row.get("conclusion") == "success"}
+    expected = {(run, job) for run, names in EXCEPTION_2359_REQUIRED_JOBS.items() for job in names}
+    require(EXCEPTION_2359_JOB in records and len(records) == len(expected) and jobs == expected,
             "Approved original hosted job and all 13 jobs are required")
     require(
         canonical is not None

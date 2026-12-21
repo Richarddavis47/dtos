@@ -4959,6 +4959,7 @@ class Build2359ExceptionTests(unittest.TestCase):
             p.EXCEPTION_2359_IDENTITY,
             canonical_exception=p.EXCEPTION_2359,
             artifacts=[dict(p.EXCEPTION_2359_CANONICAL)],
+            runs=[{"id": run, "jobs": sorted(names)} for run, names in p.EXCEPTION_2359_REQUIRED_JOBS.items()],
         )
         self.hosted = {
             "head": self.plan["candidate"], "tree": self.plan["tree"],
@@ -4968,7 +4969,11 @@ class Build2359ExceptionTests(unittest.TestCase):
                              "cgroup_memory_events": {"oom": 0, "oom_kill": 0}},
             "process_cleanup": {"validator_reaped": True},
         }
-        self.records = [p.EXCEPTION_2359_JOB] + [{"id": i} for i in range(12)]
+        self.records = [p.EXCEPTION_2359_JOB] + [
+            {"run": run, "name": name, "conclusion": "success"}
+            for run, names in p.EXCEPTION_2359_REQUIRED_JOBS.items()
+            for name in names if name != "canonical-release"
+        ]
         self.visual = {"passed": True, "screenshots": 76}
 
     def test_approved_arrangement_records_one_execution_without_local_receipt(self):
@@ -5015,6 +5020,8 @@ class Build2359ExceptionTests(unittest.TestCase):
                 p.verify_2359_exception_evidence(bad, self.records, self.visual)
 
     def test_missing_required_jobs_and_missing_visual_review_fail(self):
+        with self.assertRaisesRegex(RuntimeError, "exact 13 mandatory"):
+            p.authorized_2359_exception(self.plan | {"runs": self.plan["runs"][:-1]})
         for records in (self.records[:-1], self.records[1:] + [{"id": 100}]):
             with self.subTest(records=records), self.assertRaisesRegex(RuntimeError, "all 13 jobs"):
                 p.verify_2359_exception_evidence(self.hosted, records, self.visual)
