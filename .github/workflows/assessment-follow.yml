@@ -1,0 +1,323 @@
+name: Dynasty evidence follow
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-follow.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          path: archive
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17489414920/zip >raw.zip
+          echo "155a270936883fd74e66e9bd4a5e218112d97169096d717d7ffa0865f27f434a  raw.zip" | sha256sum -c -
+          unzip -q raw.zip -d raw
+          
+          set -euo pipefail
+          mkdir -p candidate/.validation/canonical-build candidate/.validation/canonical-release freeze results bench
+          cp candidate/requirements*.txt candidate/.validation/canonical-build/
+          test "$(git -C candidate rev-parse 'HEAD^{tree}')" = 77d11456501fc72f23019b1fad54afdd034a807f
+          (cd candidate
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2359-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2359-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          )
+          docker image inspect dtos-2359-replay:validation -f '{{.Id}}' > results/image.txt
+          docker run --rm --network none dtos-2359-replay:validation python -m pip freeze > results/dependencies.txt
+          cp archive/.task-evidence/phase-6d-2357/production/method/study.py bench/
+          cat > bench/tie.py <<'PY'
+          """Read-only four-format replay. Provider retrieval and application execution are separate."""
+          from collections import Counter, defaultdict
+          from contextlib import ExitStack
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from time import perf_counter, process_time
+          from unittest.mock import patch
+          import asyncio
+          import csv
+          import hashlib
+          import json
+          import os
+          import resource
+          import sys
+          import tempfile
+          
+          import httpx
+          
+          ARCHIVE = Path("/archive/.task-evidence/phase-6d-2357/production")
+          FROZEN = Path("/freeze")
+          OUT = Path("/output")
+          HEAD = os.environ.get("DTOS_BENCH_HEAD", "")
+          
+          
+          def read(path):
+              return json.loads(path.read_text(encoding="utf-8"))
+          
+          
+          def write(path, data):
+              path.write_text(json.dumps(data, sort_keys=True, default=str) + "\n", encoding="utf-8")
+          
+          
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          
+          
+          def configs():
+              with (ARCHIVE / "method/funnel.csv").open(newline="", encoding="utf-8") as stream:
+                  rows = list(csv.DictReader(stream))
+              assert len(rows) == 56
+              assert sum(r["strategy"] == "WIN NOW" for r in rows) == 24
+              return rows
+          
+          
+          def views():
+              return [read(ARCHIVE / f"inputs/occupancy{i}.json") for i in range(4)]
+          
+          
+          async def capture():
+              # Existing public provider clients. This is the only network-enabled step.
+              from src.core.data_platform.provider_activation import refresh_public_market
+              from src.core.projection_intelligence.sleeper_provider import SleeperProjectionClient
+          
+              clubs = views()
+              owned = {pid for rs in teams.values() for r in rs for pid in r["players"]}
+              existing = read(ARCHIVE / "inputs/configurations.json")
+              season, = {int(x["season"]) for x in existing}
+              minimum_week = min(x["settings"]["trade_deadline"] for x in existing)
+              FROZEN.mkdir(exist_ok=True)
+              calls = Counter()
+              failure = {}
+              at = datetime.now(timezone.utc).isoformat()
+              async with httpx.AsyncClient(timeout=35, follow_redirects=False, event_hooks={
+                  "request": [lambda _: count(calls)]}) as client:
+                  response = await client.get("https://api.sleeper.app/v1/players/nfl")
+                  response.raise_for_status()
+                  all_players = response.json()
+                  players = {i: all_players[i] for i in sorted(owned) if i in all_players}
+                  # Exclude private sleeper resources. Retain only fields used by DTOS.
+                  keys = {"first_name", "last_name", "full_name", "position", "fantasy_positions", "team",
+                          "age", "status", "injury_status", "years_exp", "player_id"}
+                  players = {i: {k: p[k] for k in keys if k in p} for i, p in players.items()}
+                  source = SleeperProjectionClient()
+                  rows = {}
+                  for week in range(minimum_week, 19):
+                      try:
+                          payload, _, _ = await source.fetch(client, season=season, week=week)
+                          if not isinstance(payload, list):
+                              raise ValueError("Expected Sleeper's bulk row array")
+                          rows[week] = [r for r in payload if isinstance(r, dict) and str(r.get("player_id")) in owned]
+                      except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+                          failure[week] = type(exc).__name__
+                  market = await refresh_public_market(client)
+              # Canonical normalization needs the provider's entire cohort. The full
+              # feed lives only in runner scratch and is never published as evidence.
+              coverage = {p: sum(str(k) in owned for k in quote_rows)
+                          for p, quote_rows in market.get("providers", {}).items()}
+              # Require genuinely usable live evidence. Empty payloads cannot prove 56 conclusions.
+              receipt = dict(captured_at=at, season=season, source="Sleeper observations and fresh public feeds",
+                  owned=len(owned), players_matched=len(players), week_rows={w: len(r) for w, r in rows.items()},
+                  misses=failure, prices=coverage, provider_population={p: len(r) for p, r in market["providers"].items()}, provider_requests=sum(calls.values()),
+                  caveats=["deadline counterfactual using current roster, injuries and standings"])
+              write(OUT / "capture.json", receipt)
+              print("CAPTURE " + json.dumps(receipt), flush=True)
+              assert len(players) and any(rows.values()) and any(market["providers"].values()), "Capture lacks usable evidence"
+              for name, value in (("players", players), ("weeks", rows), ("market", market)):
+                  write(FROZEN / (name + ".json"), value)
+              receipt["sha256"] = {p.name: digest(p) for p in sorted(FROZEN.glob("*.json"))}
+              write(OUT / "capture.json", receipt)
+          
+          
+          async def count(calls):
+              calls["http"] += 1
+          
+          
+          def evidence_path(root):
+              for key in ("CACHE", "PROJECTION_DB", "METADATA_DB", "INTELLIGENCE_CHECKPOINT",
+                          "FOIS_DB", "HISTORY_DB", "ACCOUNT_DB"):
+                  name = key + (".json" if key == "CACHE" else ".sqlite3")
+                  os.environ[f"DTOS_{key}_FILE"] = str(root / name)
+              os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                                DTOS_FIXTURE_ROOT=str(root), DTOS_HISTORY_STORAGE_ROOT=str(root),
+                                DTOS_SLEEPER_SEASON_CACHE_ROOT=str(root / "seasons"))
+          
+          
+          import json,re,time,os,hashlib,urllib.request,urllib.error
+          from pathlib import Path
+          def get(path):
+           for attempt in range(3):
+            try:
+             with urllib.request.urlopen('https://api.sleeper.app/v1/'+path,timeout=18) as r:
+              return json.load(r)
+            except (OSError,ValueError) as e:
+             if attempt==2: print("upstream error",type(e).__name__,getattr(e,'code',''));return None
+             time.sleep(1)
+          def ids():
+           files=['tests/test_reserve_quality_browser.py','tests/test_current_production_coverage.py','tools/validation/audit_batch4_second_league.py']
+           return sorted({i for f in files for i in re.findall(r"\b131\d{16}\b",Path("/app",f).read_text())})
+          names=['Day Traders','Granite Gridiron','Arkham Asylum','Dynasty Best Ball']
+          def which(d):
+           s=(d.get("name") or "").lower().strip()
+           return next((i for i,n in enumerate(names) if n.lower() in s or (i==2 and 'arkham' in s) or (i==3 and 'best ball' in s)),None)
+          def resolve():
+           leagues={}
+           cfg=json.load(open("/archive/.task-evidence/phase-6d-2357/production/inputs/configurations.json"))
+           for lid in ids():
+            d=get('league/'+lid)
+            if not d:continue
+            i=which(d)
+            if i is None and d['settings'].get('best_ball')==1:i=3
+            print("SOURCE",i,d['season'],d['total_rosters'],d['settings'].get('best_ball'),flush=True)
+            if i is not None and d['season']=='2026' and d['scoring_settings']==cfg[i]['scoring'] and d['roster_positions']==cfg[i]['slots']:leagues[i]=d
+           return leagues
+          def resolve_all():
+           leagues=resolve()
+           roster={i:get("league/"+d["league_id"]+"/rosters") for i,d in leagues.items()}
+           if 3 not in leagues:
+              common=set.intersection(*({r["owner_id"] for r in rs if r.get("owner_id")} for rs in roster.values()))
+              print('COMMON',len(common))
+              cfg=json.load(open("/archive/.task-evidence/phase-6d-2357/production/inputs/configurations.json"))[3]
+              old=json.load(open("/archive/.task-evidence/phase-6d-2357/production/inputs/occupancy3.json"))["teams"]
+              for uid in sorted(common)[:3]:
+               for d in (get('user/'+uid+'/leagues/nfl/2026') or []):
+                if d["settings"].get("best_ball")!=1 or d["total_rosters"]!=10:continue
+                if d["scoring_settings"]!=cfg["scoring"] or d["roster_positions"]!=cfg["slots"]:continue
+                rs=get("league/"+d["league_id"]+"/rosters")
+                overlap=sum(len(set(t["players"])&set(old[str(t["roster_id"])])) for t in rs)
+                print("BEST",overlap,sum(len(v) for v in old.values()))
+                if overlap>=sum(len(v) for v in old.values())*.95:
+                 leagues[3]=d;roster[3]=rs;break
+               if 3 in leagues: break
+           return leagues,roster
+          def collect():
+           global teams
+           leagues,teams=resolve_all()
+           assert len(leagues)==4
+           from concurrent.futures import ThreadPoolExecutor
+           for i,d in sorted(leagues.items()):
+              parent="league/"+d["league_id"]+"/"
+              paths=["traded_picks","winners_bracket"]+[f"{k}/{w}" for k in ("matchups","transactions") for w in range(1,16)]
+              with ThreadPoolExecutor(4) as pool: a=dict(zip(paths,pool.map(get,[parent+p for p in paths])))
+              assert isinstance(a['traded_picks'],list)
+              tx=[r for k,v in a.items() if k.startswith("transactions") for r in v or [] if r.get("status")=="complete"]
+              weeks={str(w):a["matchups/"+str(w)] for w in range(1,16)}
+              old=views()[i]["teams"]
+              trades=[dict(week=t.get("leg"),adds=sorted((t.get("adds") or {}).items()),picks=[(x.get("season"),x.get("round"),x.get("roster_id"),x.get("owner_id")) for x in t.get("draft_picks") or []]) for t in tx if t['type']=='trade']
+              info=dict(teams=len(teams[i]),transfers=len(a['traded_picks']),bracket=len(a['winners_bracket'] or []),shared=sum(len(set(t["players"])&set(old[str(t["roster_id"])])) for t in teams[i]),players=sum(len(t["players"]) for t in teams[i]),settings={k:d["settings"].get(k) for k in ("leg","playoff_week_start","playoff_teams","draft_rounds","taxi_slots","reserve_slots","trade_deadline","best_ball")},matchups={w:len(v or []) for w,v in weeks.items()},missing=[k for k,v in a.items() if v is None],transactions=Counter(r["type"] for r in tx))
+              print("LEAGUE",i,info)
+              write(OUT/f"source{i}.json",dict(**info,trades=trades))
+              for k,v in dict(league=d,rosters=teams[i],picks=a['traded_picks'],weeks=weeks).items():write(FROZEN/f"{i}{k}",v)
+           asyncio.run(capture())
+           for k in ("market","players"):write(FROZEN/k,read(FROZEN/(k+".json")))
+           for w,rs in read(FROZEN/"weeks.json").items():write(FROZEN/("proj"+w),rs)
+           write(OUT/"freeze.json",{f.name:digest(f) for f in sorted(FROZEN.iterdir())})
+          def assembled(i):
+           import study
+           from services.matchup_season import METHOD,matchup_calendar,compact_week
+           d=study.load(i)
+           d['season_matchups']=dict(league_id=f'offline-{i}',season='2026',methodology=METHOD,calendar_reference=matchup_calendar(d['league'],d['week'],None)['reference'],weeks={w:dict(availability='available' if rs else 'unavailable',rows=compact_week(rs) or []) for w,rs in study.get(f'{i}weeks').items()})
+           return d
+          
+          import study
+          import runpy
+          from src.core.trade_intelligence.lineup import optimal_legal_lineup
+          old=Path('/old')
+          def replay():
+           dif=[k for k,v in read(old/'freeze.json').items() if digest(FROZEN/k)!=v]
+           print('DIFFER',dif)
+           scores=[];cases=[]
+           for i in range(4):
+              d=assembled(i);pub=study.prepare(i,d);previous=read(old/f'prior{i}.json')
+              print('starters',i,[len(x.get('starters') or []) for x in study.get(f"{i}rosters")])
+              for team in d['teams']:
+                  club=team['roster_id'];ref=previous['teams'][str(club)]
+                  pl=[dict(p,projected_points=previous['points'].get(p['id'])) for p in team['players']]
+                  z=optimal_legal_lineup(pl,previous['slots'])
+                  n=round(sum(e.projected_points for e in z.entries),4)
+                  A={p.asset_id for p in z.entries}
+                  B=set(ref['lineup'][2])-{None}
+                  scores.append(dict(i=i,club=club,reference=ref['lineup'][0],calculated=n,equal=abs(ref['lineup'][0]-n)<1e-4,distinct=len(A)==len(z.entries),diff=sorted(A^B),slots=len(z.entries),submitted=len(ref["submitted"]),active=sum(p['roster_slot'] in ['Bench','Starter'] for p in pl)))
+                  if i==3 and club==6:
+                      print('CONTROL',scores[-1],[(p['name'],p['roster_slot'],p['position'],p.get('fantasy_positions'),p['projected_points']) for p in pl if p['id'] in B or set(p.get('fantasy_positions') or [])!={p['position']}])
+              requests=[]
+              for f in sorted(old.glob(f'candidate-{i}-*.json')):
+                  x=read(f)
+                  ids=[]
+                  for r in x['returned']+[r for a in x['markets'] for r in a['returns']]+x['exploratory']:
+                      for j,v in enumerate([r]+r['variants']):
+                          if v['cls'] not in ('CREDIBLE RECOMMENDATION','OPTIONAL / LOWER-RANKED TRADE') or v["identity"] in ids:continue
+                          ids.append(v["identity"])
+                          requests.append((x['search'],x['request'].get('strategy'),v))
+              for v in read(old/f'candidate-independent{i}.json'):
+                  if v.get('cls')=='CREDIBLE RECOMMENDATION':requests.append(('independent',v['goal'],v))
+              for case in read(ARCHIVE/'method/targets.json'):
+                  if case['i']==i:requests.append((case['key'],case['strategy'],read(old/f"candidate-case-{case['key']}.json")))
+              with patch("services.trade_intelligence._trade_projection_service",return_value=pub):
+               for key,goal,v in requests:
+                  a,b,g,t=v['identity']
+                  req=dict(active_roster_id=a,partner_roster_id=b,assets_sent=g,assets_received=t,strategy=goal)
+                  result=study.evaluate_trade_request(d,req,projection_reader=pub)
+                  e=result['evaluation'];s=e['dimensions']['strategic_fit']
+                  from services.trade_search_policy import classify
+                  m=e.get('multi_horizon_impact') or {}
+                  delta=[e['lineup_impact'][side].get('delta') for side in ('active','partner')]
+                  avg=[s[side]['production_evidence'].get('mean_weekly_delta') for side in ('active','partner')]
+                  equal=all(x==y or (x!=None and y!=None and abs(x-y)<.0001) for x,y in zip(delta+avg,[v['effects'].get(k) for k in ('active','partner')]+v['weekly']))
+                  short=dict(i=i,key=key,identity=v['identity'],values=e['values'],same_price=e['values']==v['values'],same_points=equal,same_label=classify(e)==v['cls'],lineup=delta,mean=avg,depth=e.get('decision_depth'),sides=m.get('sides'),cover={k:s[k].get('reserve_quality') for k in ('active','partner')})
+                  cases.append(short)
+              print('CASE COUNT',i,len(cases))
+           print('ALIGNED',len(scores),sum(s['equal'] for s in scores),len(cases),sum(s['same_price'] for s in cases),sum(s['same_points'] for s in cases),sum(s['same_label'] for s in cases))
+           write(OUT/'compared.json',dict(scores=scores,offers=cases,drift=dif))
+           for a in cases:
+              if a['key'] in ('independent','3-club-2','7d548c646349'):print('REASON',a['key'],str((a['depth'] or {}).get('strategy'))[:430])
+           a=cases[0];print("KEYS",list(a["depth"] or {}),list(a['sides']['active']),str(a['sides']['active'].get('horizons'))[:600])
+          if sys.argv[1]=='collect':collect()
+          else:replay()
+          PY
+          cp bench/tie.py results/
+          for step in collect replay;do
+           limits=()
+           if [ "$step" = replay ]; then limits+=(--network none);fi
+           docker run --rm --init --cpus 2 --memory 2g --memory-swap 2g "${limits[@]}" -e PYTHONPATH=/app -v "$PWD/raw:/old:ro" -v "$PWD/candidate:/app:ro" -v "$PWD/archive:/archive:ro" -v "$PWD/freeze:/freeze" -v "$PWD/freeze:/scratch" -v "$PWD/results:/output" -v "$PWD/bench:/bench:ro" dtos-2359-replay:validation python /bench/tie.py "$step" |tee results/$step.log
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: follow
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
