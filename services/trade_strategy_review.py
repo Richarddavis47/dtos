@@ -18,7 +18,7 @@ def _pick(key):
             and all(type(n) is int and n > 0 for n in key))
 
 
-def portfolio(record, league_id, roster_id, season):
+def portfolio(record, league_id, roster_id, season, *, capacity=None, rookie_class=None):
     """Only infer absence from the complete, reconciled, same-team inventory."""
     parts = _map(record).get('parts')
     if not isinstance(parts, (list, tuple)) or not 1 <= len(parts) <= 8:
@@ -60,13 +60,29 @@ def portfolio(record, league_id, roster_id, season):
             notes.append(f'You give up your last {year} first. Check whether a later round would work instead.')
         else:
             notes.append(f'{year} picks: {len(old)} → {len(new)}. First round: {firsts[0]} → {firsts[1]}.')
-    if after and len({k[0] for k in after}) == 1 and len(after) > 1:
+    if len(after) > 1 and len({k[0] for k in after}) == 1:
         notes.append(f'All {len(after)} remaining picks in the recorded drafts fall in {min(after)[0]}.')
+    if any(k[0] == rookie_class for k in received):
+        limit = _map(capacity).get('configured_active_slots')
+        used = _map(capacity).get('post_active_players')
+        arrivals = sum(k[0] == rookie_class for k in after)
+        if type(limit) is int and type(used) is int and 0 <= used <= limit:
+            notes.append(f'{rookie_class} class · Picks held: {arrivals}. Open active spots after this deal: {limit - used}. '
+                         'Picks use no space yet. Model the rookies you expect to keep in Roster Space Planner.')
     origins = Counter(k[2] for k in after)
     if len(origins) == 1 and len(after) > 1:
         origin = next(iter(origins))
         notes.append(f'All remaining picks trace to franchise #{origin}. Their future slots are uncertain.')
     return notes
+
+
+def _class_year(data):
+    from services.franchise_planning import draft_room
+    try:
+        return int(draft_room(data, None, include_rookies=False)['class_year'])
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
+        _LOG.warning('Trade rookie class omitted (%s)', type(exc).__name__)
+        return None
 
 
 def _schedule(data, active, partner):
@@ -108,6 +124,8 @@ def matchup(view, week, kind):
     totals = []
     for side in ('active', 'partner'):
         row = _map(_map(_map(view.get('sides')).get(side)).get(week))
+        if row.get('state') not in ('supported', 'provisional'):
+            return None
         phases = _map(row.get('phases'))
         for key in ('pre', 'post'):
             phase = _map(phases.get(key))
@@ -125,11 +143,14 @@ def matchup(view, week, kind):
         text += ' They gain more in this matchup. Check the longer-term return.'
     elif revised > own and theirs > other and after > 0:
         text += ' Both improve and you keep a projected edge.'
+    if any(view['sides'][side][week].get('state') == 'provisional' for side in ('active', 'partner')):
+        text += ' This assumes projected starters can play.'
     return text, before > 0 >= after
 
 
-def review(result, view, data, depth):
+def review(result, view, data, depth, admissions):
     """Offer-specific trade-offs. Use the already qualified weekly and capital facts."""
+    result, view, depth = _map(result), _map(view), _map(depth)
     inputs = _map(_map(result.get('provenance')).get('inputs'))
     active, partner = (inputs.get(k + '_roster_id') for k in ('active', 'partner'))
     league = _map(_map(data).get('league'))
@@ -141,6 +162,8 @@ def review(result, view, data, depth):
             or _map(result.get('legality')).get('ownership_and_identity_valid') is not True):
         return {}
     bound = _map(result.get('lineup_detail_context'))
+    if view.get('league_id') != inputs['league_id']:
+        return {}
     if not all(view.get(k) is not None and str(bound.get(k)) == str(view[k])
                for k in ('league_id', 'season', 'projection_generation', 'scoring_profile_id')):
         return {}
@@ -151,11 +174,16 @@ def review(result, view, data, depth):
     window = _map(ours.get('competitive_window')).get('classification')
     contenders = ('Elite Contender', 'Contender', 'Playoff Team')
     notes, cautions = [], []
-    matches, eliminated = _schedule(data, active, partner)
+    from src.core.intelligence.trade_window import trade_window_reason
+    closed = (league.get('status') == 'complete' or
+              isinstance(league.get('settings'), dict) and trade_window_reason(league, data.get('week')))
+    matches, eliminated = ({}, set()) if closed else _schedule(data, active, partner)
+    if closed:
+        notes.append('Planning only. These lineup effects assume a hypothetical trade.')
     if active in eliminated:
         cautions.append('Your playoff run is over. Judge this for next season, even with a Win Now goal.'
                         if goal == 'WIN NOW' else 'Your playoff run is over. Weigh future value separately.')
-    if intent.get('source') == 'explicit_manager' and active not in eliminated:
+    if not closed and intent.get('source') == 'explicit_manager' and active not in eliminated:
         if goal == 'REBUILD' and window in contenders:
             notes.append('Your roster projects as competitive. Rebuilding may cost a chance to compete now.')
         elif goal == 'WIN NOW' and window in ('Rebuilding', 'Full Rebuild'):
@@ -168,14 +196,16 @@ def review(result, view, data, depth):
     if _map(ours.get('future_capital')).get('sent'):
         notes.append('The picks you send cost future choices. Only players can change this week’s projected lineup.')
     for side, team in [('active', ours), ('partner', theirs)]:
-        if team.get('projection_coverage_complete') is not True:
+        admitted = _map(_map(admissions).get(side))
+        if (closed or team.get('projection_coverage_complete') is not True
+                or admitted.get('identity_state') != 'compatible' or admitted.get('invalid_comparison') is not False):
             continue
         production = _map(team.get('production_evidence'))
-        mean = production.get('mean_weekly_delta')
+        mean = admitted.get('mean_weekly_delta')
         capital = _map(team.get('future_capital'))
         gain = _map(capital.get('assessment')).get('meaningful_gain') is True
-        playoff = _map(_map(team.get('horizons')).get('playoff_window'))
-        delta = playoff.get('delta') if playoff.get('availability') == 'complete' else None
+        playoff = _map(_map(admitted.get('horizons')).get('playoff_window'))
+        delta = playoff.get('delta') if playoff.get('state') in ('supported', 'provisional') else None
         if side == 'partner':
             if partner not in eliminated and number(delta) and delta < 0:
                 line = f'They lose {abs(delta):.2f} projected playoff points if competing.'
@@ -183,7 +213,9 @@ def review(result, view, data, depth):
                     line += ' They gain draft value, but a pick cannot replace those points.'
                 elif _map(theirs.get('competitive_window')).get('classification') in contenders:
                     line += ' Their roster looks competitive. Consider a playable replacement.'
-                (cautions if _map(theirs.get('competitive_window')).get('classification') in contenders else notes).append(line)
+                exposed = (_map(theirs.get('competitive_window')).get('classification') in contenders
+                           or production.get('material_loss') is True)
+                (cautions if exposed else notes).append(line)
             elif gain and number(mean) and mean < 0:
                 notes.append(f'They gain draft value at a cost of {abs(mean):.2f} points per week. Their priorities are unconfirmed.')
             continue
@@ -206,5 +238,14 @@ def review(result, view, data, depth):
                 notes.append('No substantial weekly gain is established. Compare keeping your picks.')
         if capital.get('received'):
             notes.append('Incoming picks provide future choices. They cannot cover a starter this week.')
-    inventory = portfolio(result.get('draft_capital_record'), inputs['league_id'], active, int(season))
-    return {'lead': cautions[0] if cautions else None, 'lines': (cautions[1:] + inventory + notes)[:10]}
+            years = [p.get('year') for p in capital['received'] if isinstance(p, dict)] if isinstance(
+                capital['received'], (list, tuple)) else []
+            if goal in ('REBUILD', 'RETOOL') and years and len(years) == len(capital['received']) and all(
+                    type(y) is int for y in years):
+                if min(years) > int(season) + 1:
+                    notes.append(f'The first incoming pick is in {min(years)}. If you need help sooner, compare an earlier pick or a player.')
+    rookie_class = _class_year(data) if _map(ours.get('future_capital')).get('received') else None
+    inventory = portfolio(result.get('draft_capital_record'), inputs['league_id'], active, int(season),
+                          capacity=ours.get('roster_capacity'), rookie_class=rookie_class)
+    return {'lead': cautions[0] if cautions else None, 'lines': (cautions[1:] + inventory + notes)[:10],
+            'inventory': bool(inventory)}

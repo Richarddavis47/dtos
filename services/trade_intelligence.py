@@ -1635,7 +1635,9 @@ def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=N
 
     view = None
     if slot_details:
-        view = lineup_detail_view(evaluation)
+        from services.trade_lineup_evidence import completed_lineup_admissions
+        admissions = completed_lineup_admissions(evaluation)
+        view = lineup_detail_view(evaluation, admissions=admissions)
         from services.trade_depth import decision_depth
         data, protected = None, None
         if manual:
@@ -1644,7 +1646,7 @@ def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=N
             protected.update(k for k, flags in (context.get('preferences') or {}).items() if flags.get('protect'))
         from services.trade_strategy_review import review
         depth = decision_depth(evaluation, view, data, protected)
-        guidance = review(evaluation, view, data or prepared or {}, depth)
+        guidance = review(evaluation, view, data or prepared or {}, depth, admissions)
         if guidance.get('lead') or guidance.get('lines'):
             depth['strategy'] = guidance
         if depth:

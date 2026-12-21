@@ -761,6 +761,11 @@
       const plan = node('details', null, 'tw-strategy-review'), list = node('ul');
       plan.append(node('summary', (retained ? 'Recorded strategy' : 'Strategy') + ' and trade-offs'), list);
       for (const line of lines) list.append(node('li', line));
+      if (!retained && strategy.inventory === true) {
+        const space = node('a', 'Plan roster space');
+        space.href = '/front-offices/roster-space';
+        plan.append(space);
+      }
       out.append(plan);
     }
     const notes = node('details', null, 'tw-decision-depth');
