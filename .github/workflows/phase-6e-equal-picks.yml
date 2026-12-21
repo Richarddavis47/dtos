@@ -68,13 +68,14 @@ jobs:
       - name: Run matched constrained search with two independent exact picks
         run: |
           set -euo pipefail
-          stamp=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)
+          for stamp in 2026-12-21T18:50:01+00:00 2026-12-21T18:52:10+00:00; do
           for source in baseline candidate; do
-            echo "TEST_SOURCE $source $(git -C "$source" rev-parse HEAD)"
+            echo "TEST_SOURCE $source $(git -C "$source" rev-parse HEAD) $stamp"
             docker run --rm --init --network none --memory 2g --memory-swap 2g --cpus 2 \
               -e PYTHONPATH=/app -e DTOS_CONTROL_TIME="$stamp" -v "$PWD/$source:/app:ro" \
               -v "$PWD/probe/.task-evidence/phase-6e-2359/replay:/bench:ro" \
-              dtos-2359-replay:validation python /bench/isolated-picks.py 2>&1 | tee "results/$source.log"
+              dtos-2359-replay:validation python /bench/isolated-picks.py 2>&1 | tee "results/$source-${stamp//:/}.log"
+          done
           done
       - name: Preserve matched control evidence
         if: always()
