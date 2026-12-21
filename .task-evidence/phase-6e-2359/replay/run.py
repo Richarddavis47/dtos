@@ -81,12 +81,14 @@ async def capture():
             except (httpx.HTTPError, RuntimeError, ValueError) as exc:
                 failure[week] = type(exc).__name__
         market = await refresh_public_market(client)
-    market["providers"] = {provider: {str(k): v for k, v in provider_rows.items() if str(k) in owned}
-                           for provider, provider_rows in market.get("providers", {}).items()}
+    # Canonical normalization needs the provider's entire cohort. The full
+    # feed lives only in runner scratch and is never published as evidence.
+    coverage = {p: sum(str(k) in owned for k in quote_rows)
+                for p, quote_rows in market.get("providers", {}).items()}
     # Require genuinely usable live evidence. Empty payloads cannot prove 56 conclusions.
     receipt = dict(captured_at=at, season=season, source="recovered historical rosters with one fresh public feed",
         owned=len(owned), players_matched=len(players), week_rows={w: len(r) for w, r in rows.items()},
-        misses=failure, prices={p: len(r) for p, r in market["providers"].items()}, provider_requests=sum(calls.values()),
+        misses=failure, prices=coverage, provider_population={p: len(r) for p, r in market["providers"].items()}, provider_requests=sum(calls.values()),
         caveats=["archived reserve designations", "partial pick ownership: exact recorded packages only",
                  "current player records on a historical simulated trade window",
                  "standings and schedule not reconstructed"])
@@ -129,8 +131,6 @@ def pick_claims(index):
 
 
 def prepared(index, root, roster_spec, config, players, projections, market):
-    from services.global_evidence import retained_global_evidence
-    from src.core.intelligence.pick_context import publish_pick_context
     from src.core.intelligence.team_strength import prepare_for_data
     from src.core.projection_intelligence.service import ProjectionService
     from src.core.valuation.normalization import prepare_market_normalization
