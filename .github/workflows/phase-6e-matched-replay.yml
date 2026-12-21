@@ -1,4 +1,4 @@
-name: DTOS Phase 6E matched replay and screenshot inspection evidence
+name: DTOS Phase 6E matched application replay
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 'bf91ebcbf0a964947b070d420803a42ca7945e92'
+          ref: 'cd7f258243b4512856659336a9e93274815ec29b'
           path: probe
           sparse-checkout: .task-evidence/phase-6e-2359/replay
           persist-credentials: false
@@ -133,41 +133,3 @@ jobs:
           path: results/
           if-no-files-found: warn
           retention-days: 14
-
-  archived-browser-pixels:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 9
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 50871821977
-          name: dtos-2359-supplemental-disposable-evidence
-          path: original-screens
-      - name: Decode and transmit disposable browser pixels for manual inspection
-        run: |
-          python -m pip install --quiet pillow
-          python - <<'PY'
-          import base64, hashlib, io
-          from pathlib import Path
-          from PIL import Image
-          paths = list(Path("original-screens/depth").glob("*.png"))
-          trade = Path("original-screens/trade")
-          paths += list(trade.glob("negotiation-costs-*.png"))
-          paths += list(trade.glob("manual-390-*.png"))
-          for path in sorted(paths):
-              raw = path.read_bytes()
-              image = Image.open(io.BytesIO(raw)).convert("RGB")
-              buf = io.BytesIO()
-              image.save(buf, format="JPEG", quality=73)
-              view = buf.getvalue()
-              data = base64.b64encode(view).decode()
-              print(f"PIXEL {path.name} {image.width}x{image.height} {hashlib.sha256(raw).hexdigest()} {hashlib.sha256(view).hexdigest()}")
-              for i in range(0,len(data),6000):
-                  print(f"PIXDATA {path.name} {data[i:i+6000]}")
-          print("PIXEL_COUNT",len(paths))
-          assert len(paths) >= 20
-          PY
