@@ -1,0 +1,43 @@
+name: Dynasty evidence sealed
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-sealed.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 36e6db113fcdcc2c73de0f0f06d8b11384bf9449
+          path: docs
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          diff -u <(git -C candidate ls-tree HEAD |grep -v '\.task-evidence') <(git -C docs ls-tree HEAD |grep -v '\.task-evidence')
+          mkdir results
+          dest=$PWD/results
+          cd docs/.task-evidence/phase-6f-2359/production/
+          sha256sum -c SHA256SUMS
+          unzip -q DTOS-6F-Evidence.zip -d /tmp/audit
+          (cd /tmp/audit;sha256sum -c SHA256SUMS > /tmp/recount;wc -l /tmp/recount)
+          cp -t "$dest" *.md *.zip *.pdf *.csv SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sealed
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
