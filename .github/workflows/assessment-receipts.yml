@@ -1,0 +1,62 @@
+name: Dynasty evidence receipts
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-receipts.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fde8fa781eacae33c7952dec3a6e17a6eaf7de34
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          path: archive
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2901b0077d9be78c2cb7958b8dbc1afb28da3a7e
+          path: prior
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 75ae286f5361669165c5d6878b9663dbe66009ea
+          path: early
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b2a63a03a443002058f89bada5363b269d05ab16
+          path: recovery
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for a in archive early prior recovery; do
+           cd $a/.task-evidence/*/production
+           echo $(pwd)
+           find . -name '*SUMS*' -type f |while read f; do (cd $(dirname "$f"); echo "$f"; sha256sum -c "$(basename "$f")" 2>&1 | awk '/: OK$/{ok++} !/: OK$/{n++;if(n<3)print}END{print ok,n}' || true);done
+           case $a in
+           early) find . -name '*.csv';;
+           prior) find . -name '*.zip' -o -name '*.jpg'|head -45;for f in completion/*screens.zip; do unzip -Z1 "$f"|sed -n '1,4p';done;;
+           esac
+           cd "$GITHUB_WORKSPACE"
+          done
+          cd candidate
+          ls tests |grep -Ei '6[a-f]|strateg|insurance|coaching|timing|release.*back|trade.*back|depth|negotiation|coverage|coach|my_team|projection.*scor|endgame|retention'
+          ls src/core/intelligence |grep -E 'trad|window|season|plan|draft|coach|strateg|manag'
+          for t in v1.22.137 v1.22.138 v1.22.139 v1.22.140;do gh api repos/$GITHUB_REPOSITORY/releases/tags/$t --jq '[.tag_name,.assets[].name]' | head -c 550; done
