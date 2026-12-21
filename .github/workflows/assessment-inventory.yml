@@ -1,0 +1,63 @@
+name: Dynasty evidence inventory
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-inventory.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: fde8fa781eacae33c7952dec3a6e17a6eaf7de34
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          path: archive
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2901b0077d9be78c2cb7958b8dbc1afb28da3a7e
+          path: prior
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 75ae286f5361669165c5d6878b9663dbe66009ea
+          path: early
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python - <<'PY'
+          import re,collections,pathlib
+          for name in ['candidate','archive','prior','early']:
+           root=pathlib.Path(name)
+           print("LOC",name)
+           for p in (root/'.task-evidence').glob('*'):print("PHASE",p.name)
+           hist=collections.Counter()
+           for p in root.rglob('*'):
+            if '.git' in p.parts or p.suffix not in ('.md','.json','.jsonl','.csv','.py','.txt','.sh','.yml') or not p.is_file() or p.stat().st_size>12_000_000:continue
+            s=p.read_text(errors='ignore')
+            ids=re.findall(r'(?i)(?:league.{0,24})\b(1\d{17,18})\b',s)
+            hist.update(ids)
+            if re.search('day traders|granite gridiron|arkham asylum|dynasty best ball',s,re.I) and ids:print("LINK",p,len(set(ids)))
+           print("FREQ",[(a[:4],len(a),b) for a,b in hist.most_common(14)])
+          PY
+          cd archive/.task-evidence/phase-6d-2357/production
+          ls inputs method results
+          cd "$GITHUB_WORKSPACE"
+          gh api repos/Richarddavis47/dtos/releases/tags/v1.22.137 --jq '[.assets[].name]'
+          git -C candidate grep -ilE 'SLEEPER_USERNAME|SLEEPER_USER_ID|[Dd]ay [Tt]raders|Granite Gridiron|Arkham Asylum' | head -60
