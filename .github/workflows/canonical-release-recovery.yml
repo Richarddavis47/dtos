@@ -371,7 +371,7 @@ jobs:
   verify-2359-hosted-evidence:
     if: github.event_name == 'workflow_dispatch' && inputs.release_operation == 'verify-2359' && github.actor == 'Richarddavis47' && github.ref == 'refs/heads/release/2359-actions-publisher'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     permissions:
       contents: read
       actions: read
@@ -389,11 +389,47 @@ jobs:
         run: |
           mkdir -p .validation/2359-readback
           python3 -m tools.release.verify_2359_hosted .validation/2359-readback
+      - name: Check the complete original hosted publisher inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.release import publish
+          plan = json.loads(Path(".github/release-plans/2359.json").read_bytes())
+          root = Path(".validation/2359-readback")
+          try:
+              records, product_job = publish.verify_runs(plan)
+              publish.write_json(root / "latest-checks.json", records)
+              log = root / "product-job.log"
+              repo = "repos/" + plan["repository"]
+              publish.download(f"{repo}/actions/jobs/{product_job}/logs", log)
+              counts = [int(n) for n in publish.re.findall(rb"Ran (\d+) tests? in", log.read_bytes())]
+              publish.require(counts and b"FAILED (" not in log.read_bytes(), "Product test counts missing or failed")
+              publish.write_json(root / "product-count.json", {
+                  "job": product_job, "counts": counts, "total": sum(counts), "sha256": publish.digest(log),
+              })
+              print("Verified product test populations", counts, "=", sum(counts))
+              plan["product_tests"] = sum(counts)
+              publish.collect(plan, root / "publisher-collection")
+          except (RuntimeError, KeyError) as exc:
+              reason = str(exc)
+              publish.write_json(root / "publisher-inputs.json", {"complete": False, "reason": reason})
+              print("::error title=DTOS 2359 publisher inputs::" + reason)
+              raise
+          else:
+              publish.write_json(root / "publisher-inputs.json", {"complete": True})
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: dtos-2359-original-canonical-readback
-          path: .validation/2359-readback/receipt.json
+          path: |
+            .validation/2359-readback/receipt.json
+            .validation/2359-readback/latest-checks.json
+            .validation/2359-readback/product-count.json
+            .validation/2359-readback/publisher-inputs.json
           if-no-files-found: error
           retention-days: 14
 
