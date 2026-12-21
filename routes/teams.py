@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from html import escape
 import json
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Awaitable, Callable
@@ -34,7 +35,10 @@ from services.player_projection_view import player_projection_views
 from src.core.history_context.results import number
 from src.platform.account_context import current_account
 from services.trade_workspace_context import workspace_context
+from src.core.intelligence.decision_depth import league_depth, weekly_rows
 from services.strategy_session import COOKIE, selected_strategy
+
+logger = logging.getLogger(__name__)
 
 EnsureFresh = Callable[[], Awaitable[None]]
 RequireData = Callable[[], dict[str, Any]]
@@ -579,14 +583,18 @@ def create_teams_router(
             from src.core.projection_intelligence.service import player_availability
             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
             if prepared_strength and prepared_strength.get('current_week') == data.get('week'):
-                from src.core.intelligence.decision_depth import league_depth
-                peer_rows = {rid: row['weekly'][data['week']] for rid, row in prepared_strength['teams'].items()}
-                counts = league_depth(peer_rows, data['league'].get('total_rosters'))
+                peer_rows = weekly_rows(prepared_strength, data['week'])
+                expected = data['league'].get('total_rosters')
+                counts = league_depth(peer_rows, expected)
                 if counts:
                     league_cover = ('<details><summary>How much cover does this league have?</summary>'
                                     f'<p>Week {data["week"]} · Projected starter and backup lineups use different players, including flex spots. '
                                     'Missing projections can hide depth. These players are already rostered.</p><ul>'
                                     + ''.join(f'<li>{escape(line)}</li>' for line in counts) + '</ul></details>')
+                else:
+                    logger.debug('League depth comparison unavailable for week %s (%d prepared team records)',
+                                 data['week'], len(peer_rows))
+                    league_cover = '<p>League-wide backup counts need comparable projections for every team.</p>'
             from src.core.intelligence.win_now_targets import targets
             from src.ui.win_now_targets import render_targets
             target_panel = await run_manager_read(
@@ -684,15 +692,16 @@ def create_teams_router(
             profile = compatible_profile(data, view['projection_snapshot'])
             if profile:
                 week = profile['current_week']
-                weekly = {key: team['weekly'][week] for key, team in profile['teams'].items()}
+                weekly = weekly_rows(profile, week)
                 own = weekly.get(str(roster_id), {})
-                points = (own.get('optimal') or {}).get('projected_points')
-                if points is not None and own.get('available'):
-                    peers = [row['optimal']['projected_points'] for row in weekly.values()
-                             if row['available'] and row['optimal']['projected_points'] is not None]
+                points = number((own.get('optimal') or {}).get('projected_points'))
+                slots = (profile.get('current_week_comparison') or {}).get('required_slots')
+                count = (own.get('coverage') or {}).get('supported_slots')
+                if points is not None and own.get('available') and isinstance(slots, (list, tuple)) and type(count) is int:
+                    peers = [value for row in weekly.values() if row.get('available')
+                             if (value := number((row.get('optimal') or {}).get('projected_points'))) is not None]
                     rank = 1 + sum(value > points for value in peers)
-                    required = len(profile['current_week_comparison']['required_slots'])
-                    count = own['coverage']['supported_slots']
+                    required = len(slots)
                     source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
                     lineup_headline = (
                         f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2><p><b>Provisional · Week {week} · '
