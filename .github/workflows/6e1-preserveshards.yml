@@ -1,0 +1,42 @@
+name: 6E1 preserveshards
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-preserveshards.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    strategy:
+      matrix:
+        slot: [0, 1, 2, 3, 4]
+    env:
+      PART: ${{ matrix.slot }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50884737819/jobs --jq '.jobs[] | {runner_id, name,run_attempt,labels,started_at,completed_at,steps:[.steps[].conclusion]}'
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17474138844/zip > standing-outer.zip
+          echo '44c8f02905ab9f432d1de25b42c4f03982bdf097d96b6f7e8182e2f14062a5c5  standing-outer.zip' | sha256sum -c -
+          unzip -q standing-outer.zip standing.zip
+          echo '4ffb9cfd95a99bdeb379598f023e85167f1f5686d945856281dbddff0379e959  standing.zip' | sha256sum -c -
+          python - <<'PY'
+          import base64,os
+          with open("standing.zip","rb") as f:
+           for n in range(100):
+            part=f.read(480000)
+            if not part: break
+            if n//4!=int(os.environ['PART']): continue
+            for i in range(0,len(part),3600):
+             print("PIX",n,base64.b64encode(part[i:i+3600]).decode())
+          PY
