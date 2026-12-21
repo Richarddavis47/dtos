@@ -1,0 +1,114 @@
+name: Dynasty evidence pack
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-pack.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17488794731/zip >calc.zip
+          echo "035b1448469f3e9ec036ec5f867525cb1b77826921b0fbcdf576ad6cf7680bf6  calc.zip" | sha256sum -c -
+          unzip -q calc.zip -d calc
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17492150051/zip >proof.zip
+          echo "89d839166135f971349a0c4f509e69b9ace63ad302d40fddeec4d4a0e81e6a5d  proof.zip" | sha256sum -c -
+          unzip -q proof.zip -d proof
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17489563959/zip >select.zip
+          echo "c07c5731431c7c5947719ea3a150bebe8944cc40691addd4a3e15e8d7440c332  select.zip" | sha256sum -c -
+          unzip -q select.zip -d select
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17488884356/zip >first.zip
+          echo "e1917a9af3eeb56b95d5811c9bc048c8a0ace9ed37387dc58b445cbe7ed0b590  first.zip" | sha256sum -c -
+          unzip -q first.zip -d first
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17491045063/zip >final.zip
+          echo "8b2de6913f2bd223bd4ac6ef4f00127b18b6c6c199f5615c50321edb10d7f249  final.zip" | sha256sum -c -
+          unzip -q final.zip -d final
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17490765695/zip >phone.zip
+          echo "4737421414c88b4a6bf4f24dc22d45505a95e989e200faff8f7fa750eb7b6351  phone.zip" | sha256sum -c -
+          unzip -q phone.zip -d phone
+          
+          mkdir -p results data/replication data/diagnostics
+          cp select/*.csv data/
+          cp calc/{cases,clubs,coverage,draft,evaluations,historical-14,historical-31,independent,reference,funnel,prior}.csv data/
+          cp calc/{configurations,targets,capture,freeze,prior*,source*,pool*,*summary}.json data/ 2>/dev/null || cp calc/{configurations,targets,capture,freeze,source*,pool*,*summary}.json data/
+          cp calc/{*.log,*.py,*.txt} select/*.py proof/tie.py data/replication/
+          cp phone/attempt1.log final/controls.log data/diagnostics/
+          cp phone/controls.log data/diagnostics/browser.log
+          cp final/points.csv data/
+          cp -r first data/diagnostics/first-arithmetic
+          cp final/corrected.py data/replication/
+          cp -r phone/shots data/
+          cp calc/lineup.csv data/diagnostics/reduced-eligibility.csv
+          cp proof/{replay.log,collect.log} data/diagnostics/
+          python - <<'PY'
+          import json,zipfile,csv,shutil,hashlib
+          from pathlib import Path
+          from collections import Counter
+          def emit(k,b):
+           import base64
+           s=base64.b64encode(b).decode()
+           for j in range(0,len(s),4000): print('PIX',k,s[j:j+4000])
+          d=json.load(open("proof/compared.json"))
+          for x in d['offers']:
+           if x['key']=='independent' and x['i']==2:
+              print("GOFF",str(x['sides']['partner']['weekly'])[:950])
+              print("ACT",str(x['depth'].get('active'))[:500])
+              print("THEM",str(x['depth'].get('partner'))[:500])
+          for i in range(4):
+           p=json.load(open(f"calc/pool{i}.json"))
+           print("PRICES",i,Counter(v[0] for t in p.values() for v in t.values() if v[1]==None))
+          for f in Path('calc').glob('*-stages.jsonl'):
+           with open('data/'+f.name,'w') as a:
+              for line in open(f):
+                  r=json.loads(line)
+                  print(json.dumps({k:r[k] for k in ('search','funnel','request','quiet')},separators=(',',':')),file=a)
+          with open('data/recheck.jsonl','w') as f:
+           for x in d['offers']:
+              for k,side in x['sides'].items():
+                  side['weekly']={w:{a:z for a,z in v.items() if type(z) not in (dict,list)} if type(v)==dict else None for w,v in (side.get("weekly") or {}).items()} if type(side.get("weekly"))==dict else None
+              print(json.dumps(x,separators=(',',':')),file=f)
+          print('status',len(d['offers']))
+          from collections import defaultdict
+          r=list(csv.DictReader(open("data/independent.csv")));print('MISSING',[(z['id'],z['give'],z['get'],z['status']) for z in r if z['head']=='candidate' and z["reached"]=='True'])
+          print('rows',len(list(csv.DictReader(open("data/evaluations.csv")))))
+          for r in csv.DictReader(open('data/evaluations.csv')):
+           if r['id']=='765bbcbc8f62':print('RECOVERED',r)
+          for q in ['0-main-6','3-club-2','3-main-9']:
+           y=next(json.loads(z) for z in open('data/candidate-stages.jsonl') if json.loads(z)['search']==q)['funnel']
+           print('INSPECT',q,str(y.get('construction_admission'))[:370],str(y.get('stages'))[:200])
+          def hashfile(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+          files=[f for f in sorted(Path("data").rglob('*')) if f.is_file()]
+          Path("data/SHA256SUMS").write_text(''.join(hashfile(f)+'  '+str(f.relative_to("data"))+'\n' for f in files))
+          with zipfile.ZipFile('results/DTOS-6F-Evidence.zip','w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+           for f in files+[Path("data/SHA256SUMS")]:z.write(f,f.relative_to('data'))
+          with zipfile.ZipFile('results/DTOS-6F-Evidence.zip') as z:
+           assert z.testzip()==None
+           print("SIZES",sorted([(i.compress_size,i.filename) for i in z.infolist()],reverse=True)[:14])
+          for k in ['DTOS-6F-Evidence.zip','original-56.csv','win-now-24.csv','calls.csv','coverage.csv','clubs.csv','independent.csv','verified-lineups.csv']:
+           f=Path('results' if k.endswith('.zip') else 'data',k);print('LEN',k,f.stat().st_size,hashfile(f));emit(k,f.read_bytes())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pack
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
