@@ -1,0 +1,778 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 39041b1f..fa66c86c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,9 @@
++## v1.22.142 / build 2357 — Who covers a missing starter?
++
++- Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
++- Check where other teams have depth in My Team. Compare one absence at a time in Roster Space Planner. A reserve move still needs your review before the trade can work.
++- Neutral Market prices, Custom rankings and the rules for recommending trades stay the same.
++
+ ## v1.22.141 / build 2356 — Finding more ways to meet a roster need
+ 
+ - Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
+diff --git a/RELEASE_NOTES.md b/RELEASE_NOTES.md
+index 6a86c448..ea5b5cc1 100644
+--- a/RELEASE_NOTES.md
++++ b/RELEASE_NOTES.md
+@@ -1,3 +1,9 @@
++## v1.22.142 / build 2357 — Who covers a missing starter?
++
++- Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
++- Check where other teams have depth in My Team. Compare one absence at a time in Roster Space Planner. A reserve move still needs your review before the trade can work.
++- Neutral Market prices, Custom rankings and the rules for recommending trades stay the same.
++
+ ## v1.22.141 / build 2356 — Finding more ways to meet a roster need
+ 
+ - Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
+diff --git a/ROADMAP.md b/ROADMAP.md
+index b964990b..1b3d24fa 100644
+--- a/ROADMAP.md
++++ b/ROADMAP.md
+@@ -1,3 +1,9 @@
++## v1.22.142 / build 2357 — Who covers a missing starter?
++
++- Trade reviews show which players enter the projected lineup and what each team could lose if a starter sits. See when a pick leaves you without a projected backup quarterback.
++- Check where other teams have depth in My Team. Compare one absence at a time in Roster Space Planner. A reserve move still needs your review before the trade can work.
++- Neutral Market prices, Custom rankings and the rules for recommending trades stay the same.
++
+ ## v1.22.141 / build 2356 — Finding more ways to meet a roster need
+ 
+ - Trade For can check a same-position replacement alongside a starter at another position. Each offer keeps the player you selected.
+diff --git a/app_metadata.py b/app_metadata.py
+index e8e90473..c31a1ec2 100644
+--- a/app_metadata.py
++++ b/app_metadata.py
+@@ -7,10 +7,10 @@ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ APPLICATION_NAME = "DTOS"
+-VERSION = "1.22.141"
+-PRODUCT_VERSION = "1.22.141"
+-BUILD_NUMBER = 2356
+-RELEASE_CODENAME = "Complementary Trade Discovery"
++VERSION = "1.22.142"
++PRODUCT_VERSION = "1.22.142"
++BUILD_NUMBER = 2357
++RELEASE_CODENAME = "Lineup and Backup Decisions"
+ APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
+ 
+ _REPOSITORY_ROOT = Path(__file__).resolve().parent
+diff --git a/components/roster_space_planner.py b/components/roster_space_planner.py
+index e1a8e98a..15e26e3c 100644
+--- a/components/roster_space_planner.py
++++ b/components/roster_space_planner.py
+@@ -43,6 +43,18 @@ def counts(cap):
+     )
+ 
+ 
++def insurance(row):
++    if not row.get('insurance'):
++        return ''
++    lines = []
++    for player, entrant, loss in row['insurance']:
++        replacement = f'{e(entrant)} enters ({(-loss if round(loss, 2) else 0):+.2f} points)' if entrant else 'no full projected lineup confirmed'
++        lines.append(f'<li>Without {e(player)}, {replacement}.</li>')
++    return ('<details><summary>If one projected starter sits</summary>'
++            '<p>Separate examples using available projections and legal slot changes.</p><ul>'
++            + ''.join(lines) + '</ul></details>')
++
++
+ def points(result):
+     first, next_row = result['before'], result['after']
+     if not first or not next_row or any(r.get('points') is None for r in (first, next_row)):
+@@ -59,7 +71,7 @@ def points(result):
+                         + ('player' if count == 1 else 'players') + (f" including {names}" if names else ''))
+             else:
+                 text = 'A full eligible lineup could not be confirmed.'
+-            lines.append(f'<p>{heading} · Week {row["week"]} · {e(text)}</p>')
++            lines.append(f'<p>{heading} · Week {row["week"]} · {e(text)}</p>' + insurance(row))
+         return '<p>Comparing projected points requires complete projections and eligible starters before and after.</p>' + ''.join(lines)
+     before, after = result['depth']
+     positions = sorted(before.keys() | after.keys())
+@@ -67,7 +79,7 @@ def points(result):
+                if before.get(pos, 0) != after.get(pos, 0)]
+     teams = ''.join(
+         f'<h3>{heading}</h3><ul>' + ''.join(f'<li>{e(slot)} · {e(name)} · {pts:.2f}</li>'
+-                                            for slot, name, pts in row['starters']) + '</ul>'
++                                            for slot, name, pts in row['starters']) + '</ul>' + insurance(row)
+         for heading, row in (('Before', first), ('After', next_row))
+     )
+     return (f'<p>Week {first["week"]} best projected lineup '
+diff --git a/docs/LEAGUE_DECISION_DEPTH.md b/docs/LEAGUE_DECISION_DEPTH.md
+new file mode 100644
+index 00000000..24f13685
+--- /dev/null
++++ b/docs/LEAGUE_DECISION_DEPTH.md
+@@ -0,0 +1,17 @@
++# League depth and replacement decisions
++
++The price of an asset, the lineup it helps field and a manager’s personal preferences answer different questions. Neither the Neutral price nor a Custom preference is a measure of backup production. A pick buys a future selection and cannot cover an active spot this week. An unavailable player can retain dynasty value.
++
++## What to read
++
++My Team compares projected starter usage and separate backup lineups for the same week and scoring rules. A player can occupy only one slot. The medians describe those assignments, including flex usage. Missing projections can hide alternatives. A low backup count is a reason to check the roster, not a sale price or evidence of a waiver opening. Front Office links to this section. For actual external options use the existing bye suggestions and Player Details ownership checks. Pickup eligibility, timing, open roster space and waiver priority can still affect acquisition.
++
++In Trade, use the backup disclosure on a reviewed package. Each side uses its own admitted pre/post lineups, exact ownership, league slots, role exclusions, byes and compatible weekly projections. Among projected starters, the largest supported loss or an unfilled lineup appears for each position. For a continuing starter whose cost changed, compare with the same absence before the trade. A non-QB can enter through Superflex after another quarterback moves to a mandatory slot. A projected backup is outside the optimal starters and has an active status and a finite projection. This does not establish an NFL starting job. Zeroes and negative projections are retained. Later weeks can assume returns, with availability qualified separately. The last-backup warning requires comparable lineups, QB usage and a change from one or more projected bench quarterbacks to none.
++
++Roster Space Planner shows separate one-absence examples before and after a hypothetical move. Multiple independent replacements cannot be added together. A manual trade requiring space can identify a reserve preview for an unprotected retained bench player with verified eligibility and room. The revised active count includes all player transfers. Review the combined moves in the planner before acting. No cut, reserve assignment or trade is applied. A partner’s resolution is theirs to decide.
++
++## Calculation and boundaries
++
++Start from a complete optimum among supported weekly projections. Removing one starter leaves a vacancy. Follow legal slot reassignments through remaining starters to each reachable bench player. Each player has the same projected points across eligible positions. In any alternative complete matching, components disjoint from the vacancy could already have been used in the original optimum and cannot raise its score. The highest reachable entrant therefore supplies the best supported total after one absence. With less certain bench players excluded, the result describes only that restricted alternative pool. The difference is the entrant’s points less the removed starter’s points. An unreachable vacancy has no numeric loss. This shortcut does not apply to multiple absences, slot-dependent scoring or submitted lineups.
++
++The calculations are bounded to 24 starting slots and 96 admitted players. Trade adds detail after candidate selection or on explicit evaluation. It makes no provider requests, adds no cache and never promotes an unresolved package. Original comparisons retain their recorded context. Earlier assessments without this analysis are left unchanged. Regression tests compare the shortcut with a full optimization, including multiple flex slots and negative points. The Allen control is a frozen arithmetic and candidate-construction test using the build 2356 independent starter changes. A later provider observation can legitimately change the projections.
+diff --git a/routes/teams.py b/routes/teams.py
+index baf446aa..9832d77a 100644
+--- a/routes/teams.py
++++ b/routes/teams.py
+@@ -562,6 +562,7 @@ def create_teams_router(
+         lineup_alert = ''
+         lineup_fallback = ''
+         playoff_link = ''
++        league_cover = ''
+         upcoming_byes = ''
+         target_panel = ''
+         lineup_assets = ''
+@@ -577,6 +578,15 @@ def create_teams_router(
+             from src.core.intelligence.team_strength import compatible_profile
+             from src.core.projection_intelligence.service import player_availability
+             prepared_strength = compatible_profile(data, view['projection_snapshot']) or {}
++            if prepared_strength and prepared_strength.get('current_week') == data.get('week'):
++                from src.core.intelligence.decision_depth import league_depth
++                peer_rows = {rid: row['weekly'][data['week']] for rid, row in prepared_strength['teams'].items()}
++                counts = league_depth(peer_rows, data['league'].get('total_rosters'))
++                if counts:
++                    league_cover = ('<details><summary>How much cover does this league have?</summary>'
++                                    f'<p>Week {data["week"]} · Projected starter and backup lineups use different players, including flex spots. '
++                                    'Missing projections can hide depth. These players are already rostered.</p><ul>'
++                                    + ''.join(f'<li>{escape(line)}</li>' for line in counts) + '</ul></details>')
+             from src.core.intelligence.win_now_targets import targets
+             from src.ui.win_now_targets import render_targets
+             target_panel = await run_manager_read(
+@@ -718,7 +728,7 @@ def create_teams_router(
+ {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
+ <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(view['last_updated'])}</small></div></section>
+ {season_panel(data, roster_id)}
+-<section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{_positional_depth(view)}</section>
++<section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{league_cover}{_positional_depth(view)}</section>
+ <section class="thq-section">{team_observations(view.get("league_observations"), roster_id)}</section>
+ <p><a class="thq-action" href="#my-team-activity">Activity and franchise history</a></p>
+ <section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(view["last_updated"])}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View Sleeper starting slots</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><h3 id="my-team-activity">Activity</h3><div class="thq-timeline">{activity_html}</div><h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
+diff --git a/services/roster_space_planner.py b/services/roster_space_planner.py
+index 973a30c8..88ff5bb7 100644
+--- a/services/roster_space_planner.py
++++ b/services/roster_space_planner.py
+@@ -226,7 +226,7 @@ def advice(data, model, protected, reader, rid, custom=None):
+         return [], []
+     reserve = []
+     for pid, p in model['roster'].items():
+-        if p['roster_slot'] != 'Bench':
++        if p['roster_slot'] != 'Bench' or pid in protected or 'player:' + pid in protected:
+             continue
+         for role, (count, limit) in model['slots']['reserves'].items():
+             if (role == 'IR' and None not in (count, limit) and count < limit
+diff --git a/services/trade_depth.py b/services/trade_depth.py
+new file mode 100644
+index 00000000..472297aa
+--- /dev/null
++++ b/services/trade_depth.py
+@@ -0,0 +1,193 @@
++"""Decision context over admitted Trade results only. Never changes prices or qualification."""
++from src.core.intelligence.decision_depth import cover
++from src.core.intelligence import prepared_capacity
++from services.trade_lineup_evidence import number
++
++
++def phase_depth(context, side, week, phase, validated, raw):
++    if validated['state'] != 'complete':
++        return None
++    entries = validated['entries']
++    starters = {e['asset_id'] for e in entries}
++    roster = context['rosters'][side][phase]
++    if len(roster) != len(set(roster)) or len(roster) > 96:
++        return None
++    coverage = raw.get('coverage') or {}
++    excluded = set(coverage.get('excluded_player_ids') or ()) | set(raw.get('known_bye_player_ids') or ())
++    rows = context['weeks'][str(week)]['players']
++    admitted = []
++    for pid in roster:
++        row = rows.get(pid) or {}
++        if pid in excluded or not row.get('compatible') or not number(row.get('canonical_projection')):
++            continue
++        # Projected starters may depend on a return. Bench insurance
++        # requires active status even when the forecast includes points.
++        if pid not in starters and row.get('availability') != 'active':
++            continue
++        admitted.append(dict(id=pid, position=row.get('position'), fantasy_positions=row.get('fantasy_positions'),
++                             projected_points=row['canonical_projection']))
++    if not starters.issubset({p['id'] for p in admitted}):
++        return None
++    depth = cover(entries, admitted)
++    if depth:
++        depth['conditional'] = any(rows[pid].get('availability') != 'active' for pid in starters)
++    return depth
++
++
++def _capacity_note(data, result, side, protected, context):
++    cap = result['multi_horizon_impact']['sides'][side].get('roster_capacity') or {}
++    shortage = cap.get('additional_spots_to_resolve')
++    if not shortage:
++        return None
++    if side == 'partner':
++        return f"They need {shortage} more active {'spot' if shortage == 1 else 'spots'}. Only they can decide how to make room."
++    fallback = 'Make room first or test a different package. No release is assumed.'
++    if not data or protected is None or not isinstance(data.get('players'), dict):
++        return fallback
++    from services.roster_space_planner import reserve_eligibility
++    from src.core.intelligence import roster_capacity
++    roster = context['rosters'][side]
++    team = next((t for t in data['teams'] if str(t['roster_id']) == roster['roster_id']), None)
++    if not team:
++        return fallback
++    capacity = prepared_capacity(data['league'], team)
++    if (capacity['room'] is None or capacity['active'] != cap.get('pre_active_players')
++            or capacity['limit'] != cap.get('configured_active_slots')):
++        return fallback
++    for role, (occupied, limit) in capacity['reserves'].items():
++        if None in (occupied, limit) or occupied >= limit:
++            continue
++        for player in team['players']:
++            pid = str(player['id'])
++            if (player['roster_slot'] != 'Bench' or pid not in roster['post'] or
++                    pid in protected or 'player:' + pid in protected or not player.get('name')):
++                continue
++            if any(pid == entry.get('asset_id')
++                   for week in result['multi_horizon_impact']['sides'][side].get('weekly', {}).values()
++                   for entry in ((week.get('post') or {}).get('optimal') or {}).get('entries', ())):
++                continue
++            if reserve_eligibility(data, pid, role)[0] == 'eligible':
++                assignments = {str(p['id']): p['roster_slot'] for p in team['players']}
++                assignments[pid] = role
++                revised = roster_capacity(data['league'], (
++                    (key, assignments.get(key, 'Bench')) for key in roster['post']))
++                if (revised['room'] != 1 - shortage or revised['reserves'][role][0] is None
++                        or revised['reserves'][role][0] > limit):
++                    continue
++                remaining = shortage - 1
++                status = f'{remaining} more needed' if remaining else 'active limit met'
++                return (f"Preview {player['name']} to {role} first. That frees one spot ({status}) "
++                        "but removes a bench option. Recheck depth and evaluate again before trading.")
++    return fallback
++
++
++def _impact_lines(entries, depth, names, before):
++    """One independent sensitivity per position. Never add these changes."""
++    risks = {}
++    for entry in entries:
++        pid, pos = entry['asset_id'], entry['position']
++        row = depth['effects'][pid]
++        loss = row['loss']
++        priority = (loss is None, loss or 0)
++        if not names.get(pid) or (pos in risks and risks[pos][0] >= priority):
++            continue
++        add = names.get(row['entrant'])
++        if loss is None:
++            impact = 'no full projected lineup confirmed'
++        elif not add:
++            continue
++        else:
++            impact = f'{add} enters ({(-loss if round(loss, 2) else 0):+.2f} points)'
++        original = before['effects'].get(pid)
++        if original and original['loss'] != loss:
++            impact += (f" vs {(-original['loss'] if round(original['loss'], 2) else 0):+.2f} before"
++                       if original['loss'] is not None else " vs no full projected lineup before")
++        risks[pos] = priority, f"Without {names[pid]}, {impact}."
++    return [risks[pos][1] for pos in sorted(risks, key=lambda p: (p != 'QB', p))]
++
++
++def decision_depth(result, view, data=None, protected=None):
++    context = result.get('lineup_detail_context')
++    if not context or not result.get('multi_horizon_impact') or not (result.get('legality') or {}).get('ownership_and_identity_valid'):
++        return {}
++    names = context['identities']
++    output = {}
++    for side in ('active', 'partner'):
++        subject = (result['multi_horizon_impact'].get('sides') or {}).get(side)
++        if not subject:
++            continue
++        roster = context['rosters'][side]
++        details = []
++        alert = _capacity_note(data, result, side, protected, context)
++        lost, uncertain, forced, byes = [], [], [], []
++        qb_format = any(s in ('QB', 'SUPER_FLEX', 'SF') for s in context['required_slots'])
++        periods = subject.get('horizons') or {}
++        opening = (periods.get('current_week') or {}).get('weeks_requested') or []
++        opening_qbs = set()
++        for w, row in sorted(view['sides'][side].items()):
++            weekly = subject['weekly'].get(w) or subject['weekly'].get(str(w))
++            pre, post = (phase_depth(context, side, w, phase, row['phases'][phase], weekly[phase])
++                         for phase in ('pre', 'post'))
++            if not post or not pre:
++                uncertain.append(w)
++                if w in opening:
++                    details.append(f"Week {w} · Check both starting lineups before relying on backup projections.")
++                continue
++            if pre['conditional'] or post['conditional']:
++                uncertain.append(w)
++            if qb_format:
++                if w in opening:
++                    opening_qbs.update(post['starting_qbs'])
++                if len(pre['starting_qbs']) > len(post['starting_qbs']):
++                    forced.append(w)
++                for pid in weekly['post'].get('known_bye_player_ids', []):
++                    if pid in roster['post'] and names.get(pid) and pid in opening_qbs:
++                        byes.append(f"{names[pid]} (Week {w})")
++            if qb_format and pre['quarterbacks'] and not post['quarterbacks'] and pre['starting_qbs'] and post['starting_qbs']:
++                lost.append(w)
++            if w not in opening:
++                continue
++            entries = row['phases']['post']['entries']
++            rows = context['weeks'][str(w)]['players']
++            for pid in sorted(set(roster['post']) - set(roster['pre'])):
++                player = rows.get(pid) or {}
++                if (names.get(pid) and player.get('compatible') and
++                        (player.get('availability') != 'active' or not number(player.get('canonical_projection'))
++                         or pid in weekly['post'].get('known_bye_player_ids', []))):
++                    if pid in weekly['post'].get('known_bye_player_ids', []):
++                        reason = 'on bye'
++                    elif pid in {e['asset_id'] for e in entries}:
++                        reason = 'lineup assumes participation'
++                    else:
++                        reason = 'listed out' if player.get('availability') == 'out' else 'no confirmed weekly cover'
++                    details.append(f"Week {w} · {names[pid]} — {reason}. Future value is separate.")
++            changes = [names[pid] for pid in row['entered'] if names.get(pid)]
++            if changes:
++                details.append(f"Week {w} · Entering the projected lineup: {', '.join(changes)}.")
++            if qb_format:
++                backups = post['quarterbacks']
++                options = [f"{names[p]} ({rows[p]['canonical_projection']:.2f})" for p in backups[:2] if names.get(p)]
++                details.append(f"Week {w} · QBs starting: {len(post['starting_qbs'])}. "
++                               f"Projected QB backups: {len(pre['quarterbacks'])} → {len(backups)}."
++                               + (' Next up: ' + ', '.join(options) + '.' if options else ''))
++                if backups and rows[backups[0]]['canonical_projection'] <= 0:
++                    details.append('No projected bench QB adds positive points. Check roles before relying on one.')
++            details.extend(_impact_lines(entries, post, names, pre))
++        if forced:
++            details.insert(0, 'Fewer QBs in the best projected lineup for ' + ', '.join(f'Week {w}' for w in forced) + '.')
++        if byes:
++            details.append('Projected starters with upcoming byes: ' + ', '.join(byes) + '.')
++        if lost:
++            warning = 'Last projected bench QB lost in Week' + ('s ' if len(lost) > 1 else ' ') + ', '.join(map(str, lost)) + '.'
++            if alert:
++                details.insert(0, warning)
++            else:
++                alert = warning
++        playoffs = periods.get('playoff_window') or {}
++        if details and playoffs.get('availability') == 'complete' and number(playoffs.get('delta')) and playoffs['delta'] < 0:
++            details.append(f"Projected playoff window: {playoffs['delta']:+.2f} points if competing.")
++        if details and uncertain:
++            details.append('Check availability and projection gaps for ' + ', '.join(f'Week {w}' for w in uncertain) + '.')
++        if details or alert:
++            output[side] = dict(alert=alert, lines=details)
++    return output
+diff --git a/services/trade_intelligence.py b/services/trade_intelligence.py
+index d1b7caa4..8bc5155b 100644
+--- a/services/trade_intelligence.py
++++ b/services/trade_intelligence.py
+@@ -553,7 +553,8 @@ def evaluate_trade_request(
+     if not deferred_detail:
+         from services.trade_lineup_detail import bind_lineup_details
+         bind_lineup_details(data, evaluation, projections, proposal)
+-    _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail)
++    _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail,
++        manual=None if deferred_detail else (data, payload, context))
+     evaluation["actions"] = ["EDIT TRADE", "ADJUST OFFER"]
+     if not evaluation["generated_trade_eligible"]:
+         evaluation["repair_paths"] = ["MAKE THIS TRADE WORK", "ALTERNATIVE CONSTRUCTION", "ALTERNATIVE TARGET"]
+@@ -1626,7 +1627,7 @@ def _trade_projection_service(data):
+     return runtime.projection if runtime is not None else projection_service
+ 
+ 
+-def _record_offer_evidence(evaluation, league_id, *, slot_details=True):
++def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=None):
+     from services.trade_evidence_limits import evidence_limitations
+     from services.trade_explanation import render_trade_explanation
+     from services.trade_lineup_detail import lineup_detail_view, recorded_lineup_summary
+@@ -1634,6 +1635,14 @@ def _record_offer_evidence(evaluation, league_id, *, slot_details=True):
+     view = None
+     if slot_details:
+         view = lineup_detail_view(evaluation)
++        from services.trade_depth import decision_depth
++        data, protected = None, None
++        if manual:
++            data, payload, context = manual
++            protected = set(payload.get('protected_assets') or ())
++            protected.update(k for k, flags in (context.get('preferences') or {}).items() if flags.get('protect'))
++        if (depth := decision_depth(evaluation, view, data, protected)):
++            evaluation['decision_depth'] = depth
+         evaluation['evidence_limitations'] = evidence_limitations(evaluation, lineup_view=view)
+         if (summary := recorded_lineup_summary(evaluation, view)) is not None:
+             evaluation['recorded_lineup_summary'] = summary
+diff --git a/src/core/intelligence/decision_depth.py b/src/core/intelligence/decision_depth.py
+new file mode 100644
+index 00000000..6eccad84
+--- /dev/null
++++ b/src/core/intelligence/decision_depth.py
+@@ -0,0 +1,57 @@
++"""Week-specific internal coverage. No prices, likelihoods or assumed pickups."""
++from collections import Counter
++from math import isfinite
++
++from src.core.trade_intelligence.lineup import eligible_positions, starter_absences
++
++
++def cover(entries, pool):
++    effects = starter_absences(entries, pool)
++    if not effects:
++        return None
++    used = {e['asset_id'] for e in entries}
++    backups = [p for p in pool if p['id'] not in used and 'QB' in eligible_positions(p)
++               and type(p.get('projected_points')) in (int, float) and isfinite(p['projected_points'])]
++    backups.sort(key=lambda p: (-p['projected_points'], p['id']))
++    return dict(effects=effects, quarterbacks=[p['id'] for p in backups],
++                starting_qbs=[e['asset_id'] for e in entries if e['position'] == 'QB'])
++
++
++def league_depth(weekly, expected):
++    """Count distinct assignment slots, never projecting availability from ownership."""
++    if not expected or len(weekly) != expected:
++        return []
++    starts, cover_counts, backup_clubs = Counter(), Counter(), Counter()
++    by_position = {}
++    starters_by_position = {}
++    clubs = 0
++    for team in weekly.values():
++        if not team.get('available'):
++            continue
++        lineup = team.get('optimal') or {}
++        reserves = team.get('reserve_capacity') or {}
++        starters = lineup.get('entries') or []
++        backups = reserves.get('entries') or []
++        if not starters or len({e['asset_id'] for e in starters + backups}) != len(starters) + len(backups):
++            return []
++        clubs += 1
++        starts.update(e['position'] for e in starters)
++        cover_counts.update(e['position'] for e in backups)
++        backup_clubs.update({e['position'] for e in backups})
++        for entries, values in ((starters, starters_by_position), (backups, by_position)):
++            for entry in entries:
++                values.setdefault(entry['position'], []).append(entry['projected_points'])
++    if clubs != expected:
++        return []
++    from statistics import median
++    lines = []
++    for pos in sorted(starts):
++        if not pos.isalpha() or len(pos) > 5:
++            continue
++        line = (f"{pos} · {starts[pos]} starting, {cover_counts[pos]} backups across "
++                f"{backup_clubs[pos]} of {expected} teams.")
++        if by_position.get(pos):
++            line += (f" Median points: {median(starters_by_position[pos]):.2f} starting, "
++                     f"{median(by_position[pos]):.2f} in reserve.")
++        lines.append(line)
++    return lines
+diff --git a/src/core/intelligence/scenario_impact.py b/src/core/intelligence/scenario_impact.py
+index 6baa23bc..25bdcf68 100644
+--- a/src/core/intelligence/scenario_impact.py
++++ b/src/core/intelligence/scenario_impact.py
+@@ -92,6 +92,17 @@ def optimal(roster, slots, week, snapshot, bye, lookup, *, include_pool=False):
+             [p.slot, roster["player:" + p.asset_id]["name"], p.projected_points]
+             for p in best.entries
+         ]
++        if include_pool:
++            from src.core.intelligence.decision_depth import cover
++            entries = [vars(p) for p in best.entries]
++            depth = cover(entries, pool)
++            if depth:
++                result['insurance'] = [
++                    (roster['player:' + pid]['name'],
++                     roster['player:' + effect['entrant']]['name'] if effect['entrant'] else None,
++                     effect['loss'])
++                    for pid, effect in depth['effects'].items()
++                ]
+         ages = [lookup(p.asset_id).get("age") for p in best.entries]
+         if ages and all(type(n) in (float, int) and 15 <= n <= 65 for n in ages):
+             result["age"] = round(sum(ages) / len(ages), 1)
+diff --git a/src/core/trade_intelligence/lineup.py b/src/core/trade_intelligence/lineup.py
+index 51dad03e..3aa3c502 100644
+--- a/src/core/trade_intelligence/lineup.py
++++ b/src/core/trade_intelligence/lineup.py
+@@ -149,3 +149,44 @@ def apply_trade_players(
+ ) -> tuple[dict[str, Any], ...]:
+     retained = [player for player in players if str(player.get("id") or player.get("player_id")) not in sent_ids]
+     return tuple(retained + list(received_players))
++
++
++def starter_absences(entries, pool):
++    """Sensitivity of one *complete optimal* assignment to each single absence.
++
++    Removing a starter opens one slot. In the symmetric difference with a
++    replacement lineup, only the alternating path to that vacancy can improve
++    on keeping the other starters. Any disjoint improvement would have improved
++    the original optimum too. Score belongs to the player, regardless of slot.
++    Traverse interchangeable slots once per absence, then take the best legal
++    entrant. The caller supplies only admitted, available players for this week.
++    """
++    if not entries or len(entries) > 24 or len(pool) > 96:
++        return {}
++    rows = {p['id']: p for p in pool}
++    slots = {e['asset_id']: e['slot'] for e in entries}
++    if len(rows) != len(pool) or len(slots) != len(entries) or not slots.keys() <= rows.keys():
++        return {}
++    eligible = {pid: eligible_positions(p) for pid, p in rows.items()}
++    points = {pid: _projection(p) for pid, p in rows.items()}
++    if any(points[e['asset_id']] is None or points[e['asset_id']] != e['projected_points']
++           or not any(_eligible(pos, e['slot']) for pos in eligible[e['asset_id']]) for e in entries):
++        return {}
++    fits = {slot: {pid for pid, positions in eligible.items()
++                   if points[pid] is not None and any(_eligible(pos, slot) for pos in positions)}
++            for slot in set(slots.values())}
++    result = {}
++    for lost, vacancy in slots.items():
++        queue, seen, candidates = [vacancy], {vacancy}, set()
++        for slot in queue:
++            for pid in fits[slot]:
++                if pid not in slots:
++                    candidates.add(pid)
++                elif pid != lost and slots[pid] not in seen:
++                    queue.append(slots[pid])
++                    seen.add(slots[pid])
++        ordered = sorted(candidates, key=lambda pid: (-points[pid], pid))
++        best = ordered[0] if ordered else None
++        result[lost] = dict(entrant=best, next_option=ordered[1] if len(ordered) > 1 else None,
++                            loss=round(points[lost] - points[best], 4) if best else None)
++    return result
+diff --git a/static/js/trade_comparison.js b/static/js/trade_comparison.js
+index 12bff28f..e3e71a79 100644
+--- a/static/js/trade_comparison.js
++++ b/static/js/trade_comparison.js
+@@ -213,6 +213,10 @@
+             end > start ? ' · Adds draft flexibility.' : end < start ? ' · Reduces draft flexibility.' : '';
+           later.append(node('p', year + ' · First-round picks ' + start + ' → ' + end + change));
+         }
++        for (const year of new Set(received.map(pick => pick[0]))) {
++          const count = after.filter(pick => pick[0] === year).length;
++          later.append(node('p', year + ' now accounts for ' + count + ' of your ' + after.length + ' recorded picks. Draft compensation cannot fill a starting spot this week.'));
++        }
+         later.append(node('small', 'These are draft options. Use Scenario Planner to check how the roster could cover future departures. Future scoring is unknown.'));
+         box.append(later);
+       }
+@@ -318,6 +322,7 @@
+         node('p', 'With ' + s.partner), node('p', 'Goal: ' + (s.strategy || 'No selected goal')));
+       if (entry.retained || entry.context?.restored) out.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
+       if (entry.context?.exploration) out.append(node('p', 'Exploratory only · not a qualified recommendation', 'tw-drawback'));
++      depthView(out, entry.context?.evaluation?.decision_depth, node, true);
+       const decision = entry.context?.evaluation?.decision_context || {};
+       if (decision.package_fairness?.summary) out.append(node('p', customerText(decision.package_fairness.summary),
+         decision.package_fairness.status === 'limited' ? 'tw-drawback' : 'tw-comparison-partner'));
+@@ -747,7 +752,27 @@
+     }
+     return result('No clear case to offer more', 'Keep your assets unless a revised offer meets your goal and helps the other team.');
+   }
+-  const api = {negotiation, recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
++  function depthView(out, evidence, node, retained) {
++    const notes = node('details', null, 'tw-decision-depth');
++    notes.append(node('summary', (retained ? 'Recorded' : 'Projected') + ' backup options for both teams'));
++    let shown = false;
++    for (const [side, name] of [['active', 'Your team'], ['partner', 'Their team']]) {
++      const facts = evidence?.[side];
++      if (!facts) continue;
++      if (typeof facts.alert === 'string' && facts.alert)
++        out.append(node('p', name + ' · ' + facts.alert, 'tw-drawback'));
++      if (!Array.isArray(facts.lines) || !facts.lines.length) continue;
++      const list = node('ul');
++      for (const line of facts.lines) if (typeof line === 'string') list.append(node('li', line));
++      notes.append(node('h4', name), list);
++      shown = true;
++    }
++    if (shown) {
++      notes.append(node('p', 'Each example removes one projected starter after the trade. Other starters can switch slots. These are separate scenarios using recorded projections. Missing projections can hide options. A projected QB may have a limited role or miss the game.'));
++      out.append(notes);
++    }
++  }
++  const api = {depthView, negotiation, recordedPeriod, tradeIdeaKey, addedPick, customerText, verdictLabel, recordedPriceLines, acquisitionView, compatibility, targetCompatibility, windows, sameScope, wellFormed, create, readCapital, capitalView};
+   if (typeof module !== 'undefined' && module.exports) module.exports = api;
+   else globalThis.DTOSOfferComparison = api;
+ })();
+diff --git a/static/js/trade_workspace.js b/static/js/trade_workspace.js
+index e412e97e..10fd8082 100644
+--- a/static/js/trade_workspace.js
++++ b/static/js/trade_workspace.js
+@@ -913,6 +913,7 @@
+       }
+       header.append(change ? disclosure('Full trade reasoning', summary) : summary);
+     }
++    window.DTOSOfferComparison.depthView(header, e.decision_depth, node, retained);
+     if (betterOffer && !change) header.append(betterOffer);
+     if (walkAway) header.append(walkAway);
+     const table = node('table', null, 'tw-projected-table');
+@@ -1212,6 +1213,7 @@
+     const saved = boundedEvidence(compact);
+     // Independently bounded evidence families must not evict one another.
+     // Keep tuple/dictionary reserve disclosures, never raw provider catalogs.
++    if (compact.decision_depth) saved.decision_depth = boundedEvidence(compact.decision_depth);
+     saved.reserve_evidence = boundedEvidence(compact.reserve_evidence);
+     saved.package_adjustment = boundedEvidence(compact.package_adjustment);
+     return saved;
+@@ -1562,7 +1564,7 @@
+     if (assessedOfferContexts.has(row)) return assessedOfferContexts.get(row);
+     if (row.proposal?.preview_context) return row.proposal.preview_context;
+     const e = row.evaluation || row.proposal?.preview_assessment || {};
+-    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts'];
++    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts', 'decision_depth'];
+     // Independently bounded ownership evidence must survive even when the
+     // existing 512-node analytical disclosure is full. The 64k context and
+     // 100k offer limits remain unchanged; truncation never implies zero.
+diff --git a/tests/test_decision_depth.py b/tests/test_decision_depth.py
+new file mode 100644
+index 00000000..9bd55132
+--- /dev/null
++++ b/tests/test_decision_depth.py
+@@ -0,0 +1,130 @@
++"""Replacement sensitivity versus an independent full re-solve and recorded Week 13 evidence."""
++import random
++import unittest
++from dataclasses import replace
++from types import SimpleNamespace
++
++from services.trade_depth import _capacity_note, phase_depth
++from services.trade_exchange_candidates import tier_down
++from src.core.intelligence.decision_depth import cover, league_depth
++from src.core.trade_intelligence.lineup import optimal_legal_lineup
++from tests import test_trade_exchange_candidates as exchange
++from tests import test_roster_space_planner as planner
++
++
++def player(pid, position, points, *also):
++    return dict(id=pid, position=position, projected_points=points,
++                fantasy_positions=[position, *also])
++
++
++class DecisionDepthTests(unittest.TestCase):
++    def coverage(self, slots, pool):
++        best = optimal_legal_lineup(pool, slots)
++        self.assertTrue(best.available)
++        result = cover([vars(e) for e in best.entries], pool)
++        self.assertIsNotNone(result)
++        for pid, effect in result['effects'].items():
++            redo = optimal_legal_lineup([p for p in pool if p['id'] != pid], slots)
++            if redo.available:
++                self.assertAlmostEqual(best.projected_points - redo.projected_points, effect['loss'], places=4)
++                self.assertNotIn(effect['entrant'], result['effects'])
++            else:
++                self.assertIsNone(effect['loss'])
++        return result
++
++    def test_superflex_uses_eligible_non_qb_and_distinct_starters(self):
++        pool = [player('elite', 'QB', 22), player('other', 'QB', 18), player('flex', 'TE', 14)]
++        after = self.coverage(['QB', 'SUPER_FLEX'], pool)
++        self.assertEqual(after['quarterbacks'], [])
++        self.assertEqual(after['effects']['elite']['loss'], 8)
++        self.assertEqual(self.coverage(['QB'], pool)['quarterbacks'], ['other'])
++        self.assertIsNone(self.coverage(['QB', 'QB'], pool)['effects']['elite']['entrant'])
++
++    def test_single_absence_matches_full_optimizer_including_flex_chains(self):
++        rng = random.Random(2357)
++        slots = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'SUPER_FLEX']
++        for _ in range(12):
++            pool = [player(str(i), pos, rng.randint(-3, 25)) for i, pos in
++                    enumerate(['QB', 'RB', 'WR', 'TE', 'QB', 'RB', 'WR', 'TE'])]
++            pool.append(player('shared', 'WR', 13, 'RB', 'TE'))
++            self.coverage(slots, pool)
++
++    def test_missing_zero_and_negative_never_equal_an_open_slot(self):
++        pool = [player('starter', 'QB', 20), player('unknown', 'QB', None)]
++        self.assertEqual(self.coverage(['QB'], pool)['quarterbacks'], [])
++        pool.extend([player('zero', 'QB', 0), player('negative', 'QB', -6)])
++        result = self.coverage(['QB'], pool)
++        self.assertEqual(result['quarterbacks'], ['zero', 'negative'])
++        self.assertEqual(result['effects']['starter']['loss'], 20)
++        self.assertEqual(self.coverage(['QB'], pool[:2] + pool[-1:])['effects']['starter']['loss'], 26)
++
++    def test_bye_reserves_injury_and_week_without_projection(self):
++        ids = ['one', 'two', 'out', 'bye', 'taxi', 'missing', 'stale']
++        rows = {pid: dict(position='QB', canonical_projection=15, compatible=True,
++                          availability='active') for pid in ids}
++        rows['out']['availability'] = 'out'
++        rows['missing']['canonical_projection'] = None
++        rows['stale']['compatible'] = False
++        source = dict(rosters={'active': {'post': ids}}, weeks={'4': dict(players=rows)})
++        raw = dict(coverage=dict(excluded_player_ids=['taxi']), known_bye_player_ids=['bye'])
++        view = dict(state='complete', entries=[dict(slot='QB', position='QB', asset_id='one', projected_points=15)])
++        def run():
++            return phase_depth(source, 'active', 4, 'post', view, raw)
++        self.assertEqual(run()['quarterbacks'], ['two'])
++        raw['known_bye_player_ids'].append('two')
++        self.assertEqual(run()['quarterbacks'], [])
++        view['state'] = 'partial'
++        self.assertIsNone(run())
++
++    def test_no_simultaneous_flex_credit_or_free_agent_inference(self):
++        row = dict(available=True, optimal=dict(entries=[dict(asset_id='a', position='K', projected_points=7)]),
++                   reserve_capacity=dict(entries=[dict(asset_id='b', position='K', projected_points=-1)]))
++        self.assertEqual(league_depth({1: row}, 2), [])
++        self.assertIn('-1.00', league_depth({1: row}, 1)[0])
++        row['reserve_capacity']['entries'][0]['asset_id'] = 'a'
++        self.assertEqual(league_depth({1: row}, 1), [])
++
++    def test_capacity_preview_needs_real_eligibility_and_respects_locks(self):
++        fixture = planner.RosterSpaceTests()
++        fixture.setUp()
++        data, team = fixture.data, fixture.team
++        ids = [p['id'] for p in team['players']]
++        c = dict(rosters=dict(active=dict(roster_id=str(team['roster_id']), post=ids + ['addition'])))
++        cap = dict(additional_spots_to_resolve=1, configured_active_slots=22, pre_active_players=22)
++        result = dict(multi_horizon_impact=dict(sides=dict(active=dict(roster_capacity=cap),
++                                                            partner=dict(roster_capacity=cap))))
++        def note(*protected):
++            return _capacity_note(data, result, 'active', set(protected), c)
++        self.assertIn('Player 1 to IR', note())
++        self.assertIn('Player 0 to Taxi', note('player:p1'))
++        self.assertNotIn('Preview', note('p1', 'p0'))
++        self.assertNotIn('Player', _capacity_note(data, result, 'partner', set(), c))
++        data['players_fetched_at'] = None
++        self.assertNotIn('Preview', note())
++
++    def test_frozen_allen_trade_for_and_recorded_production(self):
++        # Archive 75ae286f, independent.json. Only entering/leaving starters
++        # contribute to the delta. Week 13 Lawrence was out, Stroud entered.
++        asset = exchange.player
++        sent = [asset('4984', 'QB', 859, 2), asset('7694', 'TE', 198, 2),
++                replace(exchange.selection('2029-R2-2', 268), source_roster_id=2,
++                        original_roster_id=2, current_owner_id=2)]
++        target = asset('7523', 'QB', 597, 6)
++        receive = [target, asset('7547', 'WR', 719, 6)]
++        profile = dict(teams={'2': exchange.team(['4984'], ['4984'], ['4984', '7694'], ['4984'], ['4984']),
++                              '6': exchange.team(['7547'], ['7547', '7523'], ['7547'],
++                                                 ['7547', '7523'], ['7547', '7523'])})
++        admission = SimpleNamespace(capacity_supported=True, active={2: {'4984', '7694'}, 6: {'7523', '7547'}},
++                                    allows=lambda *args: True)
++        proposal, = tier_down(2, 6, sent, receive, target, profile, admission)
++        self.assertEqual(tuple(sent), proposal.assets_sent)
++        self.assertEqual(tuple(receive), proposal.assets_received)
++        self.assertEqual([sum(a.trade_value for a in side) for side in (sent, receive)], [1325, 1316])
++        ours = [21.345 + 16.7636 - 20.593 - 8.896, 19.011 + 23.034 - 10.055 - 19.9746,
++                18.682 + 16.4576 - 12.461 - 22.6396, 21.3696 + 19.201 - 12.977 - 21.0106,
++                19.7032 + 20.507 - 25.9376 - 13.049]
++        theirs = [20.593 - 21.345, 9.994 + 19.9746 - 23.034 - 17.2308,
++                  12.461 + 22.6396 - 18.682 - 12.9958, 21.0106 + 10.768 - 21.3696 - 19.201,
++                  25.9376 + 11.585 - 19.7032 - 20.507]
++        for values, expected in [(ours, [8.62, 5.70, 19.86]), (theirs, [-0.75, -3.82, -18.35])]:
++            self.assertEqual([round(x, 2) for x in (values[0], sum(values) / 5, sum(values[1:]))], expected)
+diff --git a/tests/test_trade_partner_history_browser.py b/tests/test_trade_partner_history_browser.py
+index 81c373ae..6b41e5b3 100644
+--- a/tests/test_trade_partner_history_browser.py
++++ b/tests/test_trade_partner_history_browser.py
+@@ -146,6 +146,10 @@ class TradePartnerHistoryBrowserTests(TestCase):
+ 
+                     def assert_visible_decisions(review):
+                         overview = review.locator('.tw-evaluation-overview').first
++                        depth = overview.locator('.tw-decision-depth')
++                        self.assertEqual(depth.count(), 1)
++                        self.assertIn('Without Joe Burrow, Cam Skattebo enters (-25.10 points)', depth.text_content())
++                        self.assertIn('Bryce Young (15.00)', depth.text_content())
+                         gauge = overview.locator('.tw-gauge-totals dd')
+                         self.assertEqual(gauge.all_inner_texts(), ['1166', '1166'])
+                         self.assertTrue(all(amount.is_visible() for amount in gauge.all()))
