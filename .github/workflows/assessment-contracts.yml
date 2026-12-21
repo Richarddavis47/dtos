@@ -1,0 +1,63 @@
+name: Dynasty evidence contracts
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-contracts.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          path: archive
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          python - <<'PY'
+          import json,re,time,os,hashlib,urllib.request,urllib.error
+          from pathlib import Path
+          def get(path):
+           for attempt in range(3):
+            try:
+             with urllib.request.urlopen('https://api.sleeper.app/v1/'+path,timeout=18) as r:
+              return json.load(r)
+            except (OSError,ValueError) as e:
+             if attempt==2: print("upstream error",type(e).__name__,getattr(e,'code',''));return None
+             time.sleep(1)
+          def ids():
+           files=['tests/test_reserve_quality_browser.py','tests/test_current_production_coverage.py','tools/validation/audit_batch4_second_league.py']
+           return sorted({i for f in files for i in re.findall(r"\b131\d{16}\b",Path("candidate",f).read_text())})
+          names=['Day Traders','Granite Gridiron','Arkham Asylum','Dynasty Best Ball']
+          def which(d):
+           s=(d.get("name") or "").lower().strip()
+           return next((i for i,n in enumerate(names) if n.lower() in s or (i==2 and 'arkham' in s) or (i==3 and 'best ball' in s)),None)
+          def resolve():
+           leagues={}
+           cfg=json.load(open("archive/.task-evidence/phase-6d-2357/production/inputs/configurations.json"))
+           for lid in ids():
+            d=get('league/'+lid)
+            if not d:continue
+            i=which(d)
+            if i is None and d['settings'].get('best_ball')==1:i=3
+            print("SOURCE",i,d['season'],d['total_rosters'],d['settings'].get('best_ball'),flush=True)
+            if i is not None and d['season']=='2026' and d['scoring_settings']==cfg[i]['scoring'] and d['roster_positions']==cfg[i]['slots']:leagues[i]=d
+           return leagues
+          for i,d in resolve().items():
+           rs=get("league/"+d["league_id"]+"/rosters")
+           old=json.load(open("archive/.task-evidence/phase-6d-2357/production/inputs/occupancy%d.json"%i))
+           print(i,"confirmed",sum(len(set(t["players"])&set(old["teams"][str(t["roster_id"])])) for t in rs),sum(len(t["players"]) for t in rs),d["settings"].get("leg"),d["status"],len(get("league/"+d["league_id"]+"/traded_picks")))
+          print("STATE", {k:v for k,v in get('state/nfl').items() if k in ('season','week','season_type')})
+          PY
