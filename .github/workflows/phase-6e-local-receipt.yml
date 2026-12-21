@@ -1,0 +1,38 @@
+name: DTOS historical local memory receipt inspection
+
+on:
+  push:
+    branches: [validation/2359-independent-evidence]
+    paths: ['.github/workflows/phase-6e-local-receipt.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-immutable-receipt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Read checksum-pinned release evidence in disposable scratch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d)
+          trap 'rm -f "$scratch/Customer-Experience.zip"; rmdir "$scratch"' EXIT
+          gh release download v1.22.143 --repo Richarddavis47/dtos --pattern Customer-Experience.zip --dir "$scratch"
+          printf '%s  %s\n' 01d3d0f67b72ddd178f1647701cc849613258816207b5fa7524c0c0700fc8dfb "$scratch/Customer-Experience.zip" | sha256sum --check
+          python - "$scratch/Customer-Experience.zip" <<'PY'
+          import json, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              result=json.loads(archive.read("local-canonical/result.json"))
+              keys=("head","tree","python","elapsed_seconds","exit_code","passed","cgroup_limit","kernel_peak",
+                  "final_memory","process_cleanup","cpus","network","fixture")
+              print("LOCAL_RESULT "+json.dumps({k:result[k] for k in keys if k in result}))
+              root=[n for n in archive.namelist() if n.startswith("local-canonical/") and n.count("/")==1]
+              print("LOCAL_ARTIFACTS "+json.dumps(root[:60]))
+              for n in root:
+                  if n!="local-canonical/container-state.json": continue
+                  value=json.loads(archive.read(n))
+                  print("LOCAL_CONTAINER "+json.dumps({k:value[k] for k in ("Status","ExitCode","OOMKilled") if k in value}))
+          PY
