@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -75,6 +76,13 @@ def _run_batch(directory, batch, receipt):
         errors=len(result.errors),
         skipped=len(result.skipped),
         successful=result.wasSuccessful(),
+        # The hosted summary retains only the tail of the final worker's log.
+        # Report test IDs and source locations without fixture or subtest data.
+        failed_cases=[
+            dict(test=case.id().split(' ', 1)[0][:220],
+                 locations=re.findall(r'File "[^"\n]*[/\\]([\w.-]+\.py)", line (\d+)', trace)[-4:])
+            for case, trace in (result.failures + result.errors)[:12]
+        ],
     )), encoding="utf-8")
     return int(not result.wasSuccessful())
 
@@ -92,6 +100,7 @@ def run_regressions(directory: str, *, batch_size: int = TESTS_PER_BATCH) -> int
         batches = json.loads(plan.read_text(encoding="utf-8"))
         totals = dict(tests=0, failures=0, errors=0, skipped=0)
         successful = True
+        failures = []
         for index, batch in enumerate(batches):
             print(f"Regression batch {index + 1}/{len(batches)} ({batch['count']} tests)", flush=True)
             child = subprocess.run((*COMMAND, "discover", "-s", directory,
@@ -106,10 +115,13 @@ def run_regressions(directory: str, *, batch_size: int = TESTS_PER_BATCH) -> int
             for key in totals:
                 totals[key] += result[key]
             successful &= result["successful"]
+            failures.extend(result.get("failed_cases", [])[:12 - len(failures)])
 
     print(f"\nRan {totals['tests']} tests in {time.monotonic() - started:.3f}s\n", flush=True)
     details = ", ".join(f"{key}={totals[key]}" for key in ("failures", "errors", "skipped") if totals[key])
     print(("OK" if successful else "FAILED") + (f" ({details})" if details else ""), flush=True)
+    if not successful:
+        print(json.dumps(dict(regression_totals=totals, failed_cases=failures)), file=sys.stderr, flush=True)
     return int(not successful)
 
 
