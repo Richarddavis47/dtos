@@ -1,0 +1,33 @@
+name: 6E1 coverage
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-coverage.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17445843673/zip > "$RUNNER_TEMP/c.zip"
+          python - "$RUNNER_TEMP/c.zip" <<'PY'
+          import sys,zipfile,json,hashlib,collections
+          z=zipfile.ZipFile(sys.argv[1])
+          print(collections.Counter(a.split('/')[0] for a in z.namelist()).most_common(100))
+          print([a for a in z.namelist() if 'customer' in a][:100])
+          print('result',z.read('result.json')[:1200])
+          print('gate',[json.loads(l) for l in z.read('canonical-trace.jsonl').splitlines() if b'validation_child_completed' in l][:1])
+          events=[json.loads(l) for l in z.read('tests.jsonl').splitlines()]
+          print('expected test inventory',hashlib.sha256(json.dumps(sorted(e['test'] for e in events if e['event']=='start')).encode()).hexdigest())
+          PY
+          git ls-files '*customer*browser*' '*customer*experience*' | head -55
