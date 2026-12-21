@@ -1,0 +1,51 @@
+name: Dynasty evidence sheets
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-sheets.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2901b0077d9be78c2cb7958b8dbc1afb28da3a7e
+          path: prior
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd prior/.task-evidence/phase-6e-2359/production
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          import zipfile,io
+          from pathlib import Path
+          from PIL import Image
+          def emit(k,b):
+           import base64
+           s=base64.b64encode(b).decode()
+           for j in range(0,len(s),4000): print('PIX',k,s[j:j+4000])
+          for i,n in enumerate(['pc-0','pc-4','pz-06','px-13']):
+           im=Image.open('validation-policy/sheets/'+n+'.jpg')
+           im.thumbnail((1040,1140));b=io.BytesIO();im.save(b,format='JPEG',quality=84);emit(n,b.getvalue())
+          for z in Path('completion').glob('*screens.zip'):
+           f=zipfile.ZipFile(z);print("FILES",f.namelist()[:14])
+           for name in f.namelist():
+              if not any(x in name for x in ('opponent-320.', 'manual-390-evaluated','day-traders-375','granite-gridiron-320','dynasty-best-ball-430','arkham-asylum-390')):continue
+              im=Image.open(io.BytesIO(f.read(name)))
+              if im.height>1400:im=im.crop((0,0,im.width,1400))
+              im.thumbnail((480,1250));b=io.BytesIO();im.save(b,format='JPEG',quality=86);emit(name,b.getvalue())
+          PY
+          cd "$GITHUB_WORKSPACE/candidate"
+          git ls-files services src/core |grep -E 'watchlist|opportun|decision_history|draft_war|scenario|priorit|competitiv|report_card|outlook|franchise_value|manager_grade|offseason|weekly_coach'|head -70
