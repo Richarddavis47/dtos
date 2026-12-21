@@ -38,6 +38,7 @@ class StrategyReviewTests(TestCase):
             return dict(proposal=dict(partner_roster_id=2, assets_sent=['a'],
                                       assets_received=['b', f'2029-R1-{origin}']),
                         evaluation=dict(provenance=dict(evaluation_id=digest)))
+        self.assertEqual(rank_key(offer(2, 'a')), rank_key(offer(2, 'z')))
         for ids in [('a', 'z'), ('z', 'a')]:
             a, b = offer(2, ids[0]), offer(10, ids[1])
             self.assertLess(rank_key(a), rank_key(b))

@@ -263,8 +263,15 @@ def package_identity_order(row):
             return (0, identity)
         return tuple(sorted(key(value) for value in proposal.get(field) or ()))
 
-    return (positive(proposal.get('partner_roster_id')), assets('assets_sent', 'send'),
-            assets('assets_received', 'receive'))
+    sent, received = assets('assets_sent', 'send'), assets('assets_received', 'receive')
+    partner = positive(proposal.get('partner_roster_id'))
+    # Older assessment rows can lack a proposal. Preserve their previous tie
+    # order without letting a capture-specific digest order identified offers.
+    fallback = ''
+    if not (partner and sent and received):
+        provenance = (row.get('evaluation') or {}).get('provenance') or {}
+        fallback = str(provenance.get('evaluation_id') or '')
+    return partner, sent, received, fallback
 
 
 def rank_key(row):
