@@ -1,0 +1,53 @@
+name: Read-only original release baseline
+on:
+  push:
+    branches: [validation/2359-original-runtime]
+    paths: [.github/workflows/restore-baseline.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, hashlib, os, urllib.request, urllib.error, datetime
+          def read(path):
+           try:
+            with urllib.request.urlopen(urllib.request.Request("https://dtos.onrender.com"+path,headers={"Cache-Control":"no-cache"}),timeout=25) as r:
+             return r.status,r.read()
+           except urllib.error.HTTPError as e:
+            return e.code,None
+          def github(endpoint):
+           req=urllib.request.Request("https://api.github.com/repos/Richarddavis47/dtos/"+endpoint,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})
+           with urllib.request.urlopen(req) as r:return json.load(r)
+          print("READ",datetime.datetime.now(datetime.timezone.utc))
+          status,raw=read('/health/ready')
+          print("READY",status)
+          m=json.loads(raw)
+          commit=m['deployment']['commit']
+          print("LIVE",m["status"],m["version"],m["build"],commit)
+          assert (m["status"],m["version"],m["build"],commit)==("ready","1.22.143",2358,"fde8fa781eacae33c7952dec3a6e17a6eaf7de34")
+          for path,expected in [('/health/live',200),('/welcome',200),('/account/sign-in',200),('/api/my-dtos',401),('/api/inspect/live/teams',401)]:
+           code,raw=read(path)
+           print('READ',path,code)
+           assert code==expected
+          for ref in [commit,'63264b390c6e7b5c311df91e001fb0c9945bf6f0']:
+           meta=github('git/commits/'+ref)
+           print('SOURCE',ref,meta['tree']['sha'])
+          r=github('releases/tags/v1.22.143')
+          print("RELEASE",r['id'],r['immutable'],len(r['assets']))
+          for name in ('static/js/trade_workspace.js','static/js/trade_comparison.js','static/css/trade_workspace.css'):
+           status,data=read('/'+name)
+           source=github('contents/'+name+'?ref='+commit)
+           print('FRONTEND',name,status,source['sha'],status==200 and hashlib.sha1(b'blob %d\0'%len(data)+data).hexdigest()==source['sha'])
+          PY
