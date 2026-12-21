@@ -1,0 +1,9 @@
+# Scout acceptance prompt for DTOS build 2359
+
+Independently verify release status for DTOS v1.22.144 / build 2359. Authorized source is commit `63264b390c6e7b5c311df91e001fb0c9945bf6f0`, tree `77d11456501fc72f23019b1fad54afdd034a807f`, from [PR #448](https://github.com/Richarddavis47/dtos/pull/448). Compare production to the previous verified release at `fde8fa781eacae33c7952dec3a6e17a6eaf7de34`, tree `d933c57582d6fb749902e3a0f74cef73d581b257`. Review the [release assessment](REPORT.md) and [trusted tooling](https://github.com/Richarddavis47/dtos/tree/release/2359-actions-publisher).
+
+Confirm the owner-authorized, one-time use of original hosted run 50805460982, job 156789957194 and artifact 17445843673. Recheck all 13 required checks, artifact digest and expiry, 5,087 matched test events, ten ordered gates, 2 GiB memory enforcement, 1,772,052,480-byte peak, zero OOM and cleanup. Record the distinction between measured memory and the CPU and swap invocation flags. Require original supplemental inputs and customer visual acceptance before accepting guarded preparation. Verify future releases still require independent local and hosted canonicals.
+
+If there is a later publication, independently reconcile the exact merge tree, release immutability, downloaded attachment hashes, Render deployment and served asset identity. Check readiness, liveness, public browser boundaries and relevant deploy exceptions. Report signed-in fixtures and live observations according to how each was obtained.
+
+Use read-only production actions. Preserve customer accounts, rankings, Home acknowledgements, lineups, reviews and Sleeper transactions. Do not initiate production Trade discovery. Leave PR #449 and the Phase 6F research untouched. Return PASS, FAIL, BLOCKED or NOT TESTED for each group with exact links and remaining limitations.
