@@ -1,0 +1,77 @@
+name: Dynasty evidence sources
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-sources.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          path: archive
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd candidate
+          python - <<'PY'
+          import json,re,time,os,hashlib,urllib.request,urllib.error
+          from pathlib import Path
+          def get(path):
+           for attempt in range(3):
+            try:
+             with urllib.request.urlopen('https://api.sleeper.app/v1/'+path,timeout=18) as r:
+              return json.load(r)
+            except (OSError,ValueError) as e:
+             if attempt==2: print("upstream error",type(e).__name__,getattr(e,'code',''));return None
+             time.sleep(1)
+          def ids():
+           files=['tests/test_reserve_quality_browser.py','tests/test_current_production_coverage.py','tools/validation/audit_batch4_second_league.py']
+           return sorted({i for f in files for i in re.findall(r"\b131\d{16}\b",Path(f).read_text())})
+          names=['Day Traders','Granite Gridiron','Arkham Asylum','Dynasty Best Ball']
+          def which(d):
+           s=(d.get("name") or "").lower().strip()
+           return next((i for i,n in enumerate(names) if n.lower() in s or (i==2 and 'arkham' in s) or (i==3 and 'best ball' in s)),None)
+          def resolve():
+           previous={}; leagues={}
+           for lid in ids():
+            d=get('league/'+lid)
+            if not d:continue
+            k=which(d)
+            print('LEGACY',k,d.get("season"),d.get("total_rosters"))
+            if k!=None:
+             if d['season']=='2026':leagues[k]=d
+             else: previous[lid]=k
+           if not previous:return leagues
+           owners=[]
+           for lid in previous:
+            owners.append({r['owner_id'] for r in (get('league/'+lid+'/rosters') or []) if r.get('owner_id')})
+           common=set.intersection(*owners)
+           print("LINKS",len(common))
+           if len(common)==1:
+            for d in get('user/'+next(iter(common))+'/leagues/nfl/2026') or []:
+             k=which(d)
+             if k==None:continue
+             print("CURRENT",k,d['season'],d['total_rosters'],d['status'],d.get("previous_league_id") in previous)
+             if d.get('previous_league_id') in previous or k not in previous.values():leagues[k]=d
+           return leagues
+          leagues=resolve()
+          print("matched",sorted(leagues))
+          for i,d in leagues.items():
+           l=d["league_id"];cfg=json.loads(Path("../archive/.task-evidence/phase-6d-2357/production/inputs/configurations.json").read_text())[i]
+           print("CONFIG",i,d["scoring_settings"]==cfg["scoring"],d["roster_positions"]==cfg["slots"],[(k,v,d["settings"].get(k)) for k,v in cfg["settings"].items() if v!=d["settings"].get(k)])
+          PY
+          for v in 138 139 140;do gh api repos/$GITHUB_REPOSITORY/releases/tags/v1.22.$v --jq '[.assets[].name]'; done
