@@ -1,0 +1,40 @@
+name: 6E1 verifyassets
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-verifyassets.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 57935d2eb4a6cff0a91b921bb4998fb0f502d9a7
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd .task-evidence/phase-6e-2359/production/validation-policy/
+          sha256sum -c SHA256SUMS
+          sha256sum SHA256SUMS
+          python - <<'PY'
+          import zipfile,hashlib,csv,io
+          with zipfile.ZipFile("DTOS-6E1-evidence.zip") as z:
+           assert z.testzip() is None
+           for row in z.read("MANIFEST.sha256").decode().splitlines():
+              h,n=row.split("  ",1)
+              assert hashlib.sha256(z.read(n)).hexdigest()==h
+           for name in z.namelist():
+              if 'matched-' in name and name.endswith('.csv'):
+                  print(name,len(list(csv.DictReader(io.StringIO(z.read(name).decode())))))
+          assert open("DTOS-6E1.pdf","rb").read(5)==b"%PDF-"
+          print("BUNDLE VERIFIED")
+          PY
+          gh api repos/$GITHUB_REPOSITORY/pulls/449 --jq '{merged,state,sha:.head.sha}'
+          gh api repos/$GITHUB_REPOSITORY/branches/validation%2Findependent%2Fpolicy --jq '{protected}'
+          gh api repos/$GITHUB_REPOSITORY/pulls/448 --jq '{merged,state,draft,sha:.head.sha,base:.base.sha}'
