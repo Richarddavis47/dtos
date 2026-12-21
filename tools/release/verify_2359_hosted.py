@@ -16,6 +16,12 @@ JOB = 156789957194
 ARTIFACT = 17445843673
 DIGEST = "e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91"
 RESOURCE_ARGS = b"--memory 2g --memory-swap 2g --cpus 2 --network none"
+GATES = (
+    "Committed whitespace", "Working-tree whitespace", "Staged whitespace",
+    "Python compilation", "Ruff", "Dependency integrity",
+    "Unit and regression tests", "Route and OpenAPI validation",
+    "Tracked HTTP smoke validation", "Process cleanup",
+)
 
 
 def verify_inventory(archive):
@@ -38,7 +44,25 @@ def verify_inventory(archive):
         "Canonical test identity inventory differs from the recovered original",
     )
 
+    trace = [json.loads(row) for row in archive.read("canonical-trace.jsonl").splitlines()]
+    completed = [row for row in trace if row["event"] == "validation_child_completed"]
+    publish.require(
+        tuple(row["step"] for row in completed) == GATES
+        and all(row["return_code"] == 0 for row in completed)
+        and [row["gates"] for row in trace if row["event"] == "validator_final_summary"] == [10],
+        "Original canonical gate sequence is incomplete or duplicated",
+    )
     return inventory
+
+
+def verify_exit_state(archive):
+    state = json.loads(archive.read("container-state.json"))
+    publish.require(
+        state["Status"] == "exited" and state["ExitCode"] == 0
+        and state["OOMKilled"] is False and state["Pid"] == 0,
+        "Original canonical container exit or OOM receipt did not pass",
+    )
+    return state
 
 
 def main(root):
@@ -79,13 +103,12 @@ def main(root):
     )
     publish.require(RESOURCE_ARGS in log.read_bytes(), "Original job resource invocation missing")
     with zipfile.ZipFile(path) as archive:
-        state = json.loads(archive.read("container-state.json"))
+        state = verify_exit_state(archive)
         inventory = verify_inventory(archive)
     events = result["final_memory"]["cgroup_memory_events"]
     publish.require(
         0 < result["kernel_peak"] <= 2147483648
         and events["oom"] == events["oom_kill"] == 0
-        and state["Status"] == "exited" and state["ExitCode"] == 0 and state["OOMKilled"] is False
         and result["process_cleanup"]["validator_reaped"] is True,
         "Canonical kernel, process, or container records did not pass",
     )

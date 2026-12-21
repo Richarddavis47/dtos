@@ -393,6 +393,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git fetch --no-tags --depth=1 origin fde8fa781eacae33c7952dec3a6e17a6eaf7de34
           python - <<'PY'
           import json
           from pathlib import Path

@@ -3398,18 +3398,18 @@ def collect(plan, root):
         if expected["file"] == "canonical-original.zip":
             canonical = verify_canonical(path, plan)
             if exception_2359:
-                from tools.release.verify_2359_hosted import verify_inventory
+                from tools.release.verify_2359_hosted import RESOURCE_ARGS, verify_exit_state, verify_inventory
                 with zipfile.ZipFile(path) as archive:
                     verify_inventory(archive)
+                    verify_exit_state(archive)
                 canonical_log = root / f"{EXCEPTION_2359_JOB['id']}.log"
                 download(repo + f"/actions/jobs/{EXCEPTION_2359_JOB['id']}/logs", canonical_log)
+                log_data = canonical_log.read_bytes()
                 require(
-                    b"--memory 2g --memory-swap 2g --cpus 2 --network none" in canonical_log.read_bytes()
-                    and not TOKEN.search(canonical_log.read_bytes()),
+                    RESOURCE_ARGS in log_data and not TOKEN.search(log_data),
                     "Original canonical invocation is missing or unsafe",
                 )
-                make_zip(assets / "canonical-original-job-log.zip",
-                         {"canonical-job.log": canonical_log.read_bytes()})
+                make_zip(assets / "canonical-original-job-log.zip", {"canonical-job.log": log_data})
             source_health_canonical = verify_source_health_tests(path, plan)
             customer_canonical_tests = verify_customer_experience_tests(path, plan)
             verify_capital_test_execution(path, plan)
