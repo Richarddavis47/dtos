@@ -18,7 +18,7 @@ class IndependentPublisherTests(unittest.TestCase):
         self.pr = dict(merged=True, number=449, merge_commit_sha="c"*40,
                        base=dict(ref=gate.POLICY_BASE, repo=dict(full_name="owner/app")),
                        head=dict(sha="d"*40), user=dict(login="author"))
-        self.review = dict(commit_id="d"*40, user=dict(login="second"),
+        self.review = dict(commit_id="d"*40, user=dict(login="second",type="User"),
                            author_association="COLLABORATOR", state="APPROVED")
         self.diag = json.dumps(dict(candidate="a"*40,tree="b"*40,executor="disposable",
                               reason="executor-offline",compliant=False,observed_at="2026-12-21",
@@ -33,12 +33,31 @@ class IndependentPublisherTests(unittest.TestCase):
 
     def test_policy_requires_independent_approval(self):
         self.auth()
+        self.review["user"]["type"]="Bot"
+        self.assertRaises(RuntimeError,self.auth)
+        self.review["user"]["type"]="User"
         self.review["user"]["login"]="author"
         self.assertRaises(RuntimeError,self.auth)
 
     def test_requires_original_outage(self):
         self.diag+=b" "
         self.assertRaises(RuntimeError,self.auth)
+
+    def test_wrong_tree_and_unmerged_policy(self):
+        self.pr["merged"]=False
+        self.assertRaises(RuntimeError,self.auth)
+        self.pr["merged"]=True
+        self.request["tree"]="e"*40
+        self.assertRaises(RuntimeError,self.auth)
+
+    def test_truncated_archive_without_receipts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"original.zip"
+            with zipfile.ZipFile(path,"w") as z:
+                z.writestr("tests.jsonl","")
+            with self.assertRaises((RuntimeError,KeyError)):
+                gate.verify_original(publish,path,self.plan,self.config,"primary",
+                                     dict(sha256=publish.digest(path),entries=1),{},1)
 
     def test_earlier_request(self):
         self.request["candidate"]="f"*40
@@ -93,7 +112,7 @@ class IndependentPublisherTests(unittest.TestCase):
                    members=dict(python=9,node=21,chromium=22))
         result=dict(process_cleanup=dict(validator_reaped=True,timeout_triggered=False,validator_pid=10),
                     started_at=2,finished_at=4,kernel_peak=50,
-                    final_memory=dict(cgroup_limit_bytes=2**31,cgroup_memory_events={"oom":0}))
+                    final_memory=dict(cgroup_limit_bytes=2**31,cgroup_memory_events={"oom":0,"oom_kill":0}))
         docker=dict(limits=dict(Memory=2**31,MemorySwap=2**31,NanoCpus=2000000000,NetworkMode="none",
                            CgroupnsMode="private"),State=dict(Status="exited",ExitCode=0,OOMKilled=False,
                            Running=False),Id="a"*64,Image="sha256:"+"b"*64)

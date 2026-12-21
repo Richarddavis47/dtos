@@ -3413,11 +3413,12 @@ def collect(plan, root):
         recovery, plan, prefix="feature/"
     )
     franchise_progress_cases = verify_franchise_progress_cases(recovery, plan)
+    supplement = "supplemental-" if alternate else "local-"
     local_draft_capital = verify_draft_capital(
-        recovery, plan, prefix="local-capital-capture/"
+        recovery, plan, prefix=supplement + "capital-capture/"
     )
     local_draft_capital["evidence_origin"] = (
-        "Supplemental two-method local browser capture on the final source under enforced 2 GiB; "
+        "Supplemental two-method browser capture on the final source under enforced 2 GiB; "
         "the original full canonical manifest is unchanged."
     )
     local_market_roster = verify_market_roster(
@@ -3450,7 +3451,7 @@ def collect(plan, root):
         make_zip(
             local_preflight,
             {
-                name: archive.read("local-preflight/" + name)
+                name: archive.read(supplement + "preflight/" + name)
                 for name in ("result.json", "raw.log", "SHA256SUMS")
             },
         )
@@ -3461,7 +3462,7 @@ def collect(plan, root):
         make_zip(
             local_unused,
             {
-                name: archive.read("local-restoration-unused/" + name)
+                name: archive.read(supplement + "restoration-unused/" + name)
                 for name in (
                     "evidence/result.json",
                     "raw.log",
@@ -3477,7 +3478,7 @@ def collect(plan, root):
         make_zip(
             local_resident,
             {
-                name: archive.read("local-resident-refresh/" + name)
+                name: archive.read(supplement + "resident-refresh/" + name)
                 for name in ("evidence/result.json", "raw.log", "SHA256SUMS")
             },
         )
@@ -3585,11 +3586,11 @@ def collect(plan, root):
                 "tree": plan["tree"],
                 "canonical_test_ids": franchise_progress_test_ids,
                 "second_test_ids": local_progress_tests,
-                "local_browser": local_progress_browser,
+                ("supplemental_browser" if alternate else "local_browser"): local_progress_browser,
                 "matched_cases": franchise_progress_cases,
             },
             "draft_capital": draft_capital,
-            "local_draft_capital": local_draft_capital,
+            ("supplemental_draft_capital" if alternate else "local_draft_capital"): local_draft_capital,
             "activation_deferral": activation_deferral,
             "front_office_workflow": front_office_workflow,
             "partner_history_links": partner_history_links,
@@ -3597,9 +3598,9 @@ def collect(plan, root):
             "offer_comparison": offer_comparison,
             "recommended_protections": recommended_protections,
             "completed_trade_observations": completed_trade_observations,
-            "local_preflight": local_preflight_result,
-            "local_restoration_unused": local_unused_result,
-            "local_resident_refresh": local_resident_result,
+            ("supplemental_preflight" if alternate else "local_preflight"): local_preflight_result,
+            ("supplemental_restoration_unused" if alternate else "local_restoration_unused"): local_unused_result,
+            ("supplemental_resident_refresh" if alternate else "local_resident_refresh"): local_resident_result,
             "required_jobs": records,
             "product_test_executions": sum(counts),
             "original_artifacts": plan["artifacts"],

@@ -47,6 +47,7 @@ def authorize(plan, cfg, pr, reviews, request, policy, diagnostic):
     for review in reviews:
         if (review["commit_id"] == pr["head"]["sha"]
                 and review["author_association"] in ("OWNER", "MEMBER", "COLLABORATOR")
+                and review["user"].get("type") == "User"
                 and review["user"]["login"] != pr["user"]["login"]
                 and review["state"] != "COMMENTED"):
             decisions[review["user"]["login"]] = review["state"]
@@ -93,6 +94,8 @@ def verify_proof(proof, docker, result, execution):
           and cleanup["validator_reaped"] is True and cleanup["timeout_triggered"] is False
           and {proof["runner"], cleanup["validator_pid"]} <= set(proof["python_pids"])
           and proof["runner"] != cleanup["validator_pid"], "Missing process or cleanup proof")
+    check(result["final_memory"]["cgroup_memory_events"]["oom_kill"] == 0,
+          "Runner reported an OOM kill")
     for prefix in ("python", "node", "chromium"):
         check(any(k.startswith(prefix) for k in proof["members"]), "Missing process " + prefix)
     for k in ("start", "finish"):
@@ -119,12 +122,14 @@ def verify_proof(proof, docker, result, execution):
 
 def inventory(archive, expected, count):
     events = [json.loads(line) for line in archive.read("tests.jsonl").splitlines()]
+    owners = set()
     starts = []
     active = set()
     for event in events:
         key = event["pid"], event["test"]
         if event["event"] == "start":
             check(key not in active, "Test started twice")
+            owners.add(key[0])
             starts.append(key[1])
             active.add(key)
         else:
@@ -137,6 +142,7 @@ def inventory(archive, expected, count):
     check([e["step"] for e in completed] == GATES and all(e["return_code"] == 0 for e in completed)
           and [e["gates"] for e in trace if e["event"] == "validator_final_summary"] == [10],
           "Ten ordered gates required")
+    return owners
 
 
 def independent(a, b):
@@ -165,7 +171,8 @@ def verify_original(pub, path, plan, cfg, role, row, job, workflow):
               and receipt["retired"] <= datetime.fromisoformat(job["completed_at"]).timestamp() + 5,
               "Stale execution interval")
         verify_proof(proof, docker, result, receipt)
-        inventory(z, cfg["inventory"], plan["canonical_tests"])
+        owners = inventory(z, cfg["inventory"], plan["canonical_tests"])
+        check(owners and owners <= set(proof["python_pids"]), "Test PID outside witness")
         return dict(**row, role=role, workflow=workflow, runner=job["runner_id"],
                     machine=receipt["machine"], container=docker["Id"], events=files["tests.jsonl"],
                     trace=files["canonical-trace.jsonl"], dependencies=files["dependencies.txt"],
@@ -231,6 +238,11 @@ def collect(pub, plan, root, visual):
         check(archive.stat().st_size == artifact["size_in_bytes"], "Archive truncated")
         evidence.append(verify_original(pub, archive, plan, cfg, role, row, job, run["workflow_id"]))
     independent(*evidence)
+    # Neither archived PR output nor a relabelled copy of it may count again.
+    with ZipFile(root / "canonical-original.zip") as original:
+        for key, name in (("events", "tests.jsonl"), ("trace", "canonical-trace.jsonl")):
+            check(all(item[key] != sha(original.read(name)) for item in evidence),
+                  "PR canonical execution reused")
     return dict(mode="B", policy=source, review=pr["number"],
                 local_unavailable=request["local_unavailable"], executions=evidence)
 

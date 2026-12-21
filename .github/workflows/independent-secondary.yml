@@ -1,12 +1,13 @@
 name: Independent canonical secondary
 on:
   push:
-    branches: ['validation/independent/**']
+    branches: ['validation/independent/policy']
     paths: ['.github/independent-request.json']
 permissions:
   contents: read
 jobs:
   canonical-secondary:
+    if: github.ref_protected && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 175
     steps:
