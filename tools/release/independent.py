@@ -181,6 +181,9 @@ def collect(pub, plan, root, visual):
     check(re.fullmatch("[0-9a-f]{40}", source) and source != plan["candidate"],
           "Expected separate tooling SHA")
     # One isolated, reviewed request. Never run a command supplied in its JSON.
+    # A workflow revision is reviewed outside the application and must stay fixed.
+    check(pub.api(repo + "/branches/" + POLICY_BASE.replace("/", "%2F"))["protected"] is True,
+          "Validation policy branch protection required")
     pr = pub.api(repo + "/pulls/" + str(cfg["review_pr"]))
     reviews = pub.api(repo + "/pulls/" + str(cfg["review_pr"]) + "/reviews?per_page=100")
     check(len(reviews) < 100, "Review pagination requires reconciliation")
@@ -206,6 +209,11 @@ def collect(pub, plan, root, visual):
                  ".github/workflows/independent-primary.yml",
                  ".github/workflows/independent-secondary.yml"):
         check(read(name) == pub.Path(name).read_bytes(), "Publisher outside reviewed policy")
+    reviewed = read(".github/workflows/canonical-release-recovery.yml")
+    expected = reviewed.replace(b"/2358.json", f"/{plan['build']}.json".encode()).replace(
+        b"guarded-release-2358-", f"guarded-release-{plan['build']}-".encode())
+    check(expected == pub.Path(".github/workflows/canonical-release-recovery.yml").read_bytes(),
+          "Only the reviewed per-build workflow substitutions are allowed")
     with ZipFile(root / "canonical-original.zip") as archive:
         inventory(archive, cfg["inventory"], plan["canonical_tests"])
     evidence = []

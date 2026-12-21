@@ -20,6 +20,7 @@ jobs:
           sha256sum .github/local-enforcement.json .github/independent-request.json
           python -m unittest -v tests.test_release_publisher tests.test_independent_release
   isolation:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +41,7 @@ jobs:
           import subprocess, sys, time
           from playwright.sync_api import sync_playwright
           with sync_playwright() as engine:
-              browser=engine.chromium.launch(headless=True)
+              browser=engine.chromium.launch(headless=True, executable_path="/usr/bin/chromium")
               page=browser.new_page()
               page.set_content('<h1>Disposable process test</h1>')
               assert page.title() == ""
@@ -48,11 +49,12 @@ jobs:
               browser.close()
           PY
           cat > Dockerfile <<'DOCKER'
-          FROM mcr.microsoft.com/playwright/python:v1.56.0-noble
+          FROM docker.io/library/python@sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium
           RUN python -m pip install playwright==1.56.0
           DOCKER
           docker build -t isolation-probe .
           docker run --rm --init --memory 2g --memory-swap 2g --network none --cpus 2 --cgroupns private -v "$PWD:/output" isolation-probe python /output/cgroup_witness.py
-          cat cgroup-proof.json
+          cat cgroup-proof.json; echo
           sha256sum /proc/sys/kernel/random/boot_id
           jq -e '.residual==[] and .members.chromium and .members.node and (.python_pids|length)>=2' cgroup-proof.json
