@@ -1,0 +1,45 @@
+name: 6E1 readback
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-readback.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4b044f3688963f9fe9962963fcaf4f49eee89fb0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export ROOT='.task-evidence/phase-6e-2359/production/validation-policy/'
+          echo '4ffb9cfd95a99bdeb379598f023e85167f1f5686d945856281dbddff0379e959  .task-evidence/phase-6e-2359/production/validation-policy/standing.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/branches/validation%2Findependent%2Fpolicy --jq '{name,protected,sha:.commit.sha}'
+          gh api repos/$GITHUB_REPOSITORY/pulls/449 --jq '{state,merged,head:.head.sha,base:.base.ref}'
+          for run in 50885874248 50885920334; do
+           gh api repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs --jq '.jobs[] | {id,runner_id, name,run_attempt,labels,started_at,completed_at,steps:[.steps[].conclusion]}'
+          done
+          python -m pip install -q Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import os,zipfile,json,hashlib
+          p=Path(os.environ['ROOT'])
+          for f in sorted((p/'sheets').glob('*.jpg')):
+           with Image.open(f) as im: im.load()
+          print("sheets",len(list((p/'sheets').glob('*.jpg'))))
+          with zipfile.ZipFile(p/'standing.zip') as z:
+           assert z.testzip() is None
+           data=json.loads(z.read('customer-acceptance/evidence.json'))
+           for r in data['screenshots']:
+            assert hashlib.sha256(z.read(r['image']['path'])).hexdigest()==r['image']['sha256']
+           print("screens",len(data['screenshots']))
+          print("CSVs",[x.name for x in (p.parent/'completion').rglob('*.csv')])
+          PY
