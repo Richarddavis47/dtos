@@ -1,0 +1,200 @@
+name: Dynasty evidence outcomes
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-outcomes.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          path: archive
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17489414920/zip >raw.zip
+          echo "155a270936883fd74e66e9bd4a5e218112d97169096d717d7ffa0865f27f434a  raw.zip" | sha256sum -c -
+          unzip -q raw.zip -d raw
+          cp archive/.task-evidence/phase-6d-2357/production/method/targets.json raw/
+          mkdir results
+          cat > results/check.py <<'PY'
+          import json,sys,csv
+          from pathlib import Path
+          sys.path.insert(0,'candidate')
+          from src.core.trade_intelligence.lineup import optimal_legal_lineup
+          from itertools import product
+          import random
+          random.seed(2359)
+          rows=[]
+          for i in range(4):
+            archive=Path('archive/.task-evidence/phase-6d-2357/production/inputs')
+            a=json.loads((archive/f'occupancy{i}.json').read_text())['teams']
+            pr=json.loads(Path(f'raw/prior{i}.json').read_text())
+            for rid,t in pr['teams'].items():
+              valid=[k for k,slot in a[rid].items() if slot not in ('IR','Taxi') and k in pr['names']]
+              data=[dict(id=k,projected_points=pr['points'].get(k),position=pr['names'][k][1]) for k in valid]
+              z=optimal_legal_lineup(data,pr['slots'])
+              expected=t['lineup'];observed=round(sum(e.projected_points for e in z.entries),4)
+              ids={e.asset_id for e in z.entries}
+              rows.append([i,rid,len(data)==t['active'],expected[1],len(z.entries),z.available,expected[0],observed,abs(expected[0]-observed)<.00011,len(ids)==len(z.entries),len(set(expected[2])-{None}-ids),len(set(t['submitted'])-ids)])
+          print('OPTIMAL',len(rows),sum(x[8] for x in rows),[r for r in rows if not r[8] or not r[2]][:5])
+          with open('results/lineup.csv','w') as f:
+           c=csv.writer(f);c.writerow('league club sizes_agree reference_coverage dtos_coverage available reference_subtotal dtos_subtotal same no_duplicate changed_from_reference submitted_outside_optimum'.split());c.writerows(rows)
+          for slots in [['QB','RB','WR','SUPER_FLEX'],['QB','FLEX','REC_FLEX','TE'],['QB','QB','WRRB_FLEX','FLEX'],['K','DEF','WR','TE']]:
+           for j in range(60):
+              from itertools import permutations
+              pl=[dict(id=str(n),position=random.choice(['QB','RB','WR','TE','K','DEF']),projected_points=random.choice([None,-1.4,0,2,4,7.75,14.25])) for n in range(7)]
+              if j%2==0:pl[0]['fantasy_positions']=['WR','TE'];pl[0]['position']='WR'
+              def fits(k,s):
+                  p=pl[k]
+                  return p['projected_points']!=None and bool(set(p.get('fantasy_positions',[p['position']]))&set({'FLEX':'WR RB TE','SUPER_FLEX':'QB WR RB TE','WRRB_FLEX':'WR RB','REC_FLEX':'WR TE'}.get(s,s).split()))
+              best=max((sum(k>=0 for k in perm),sum(pl[k]['projected_points'] for k in perm if k>=0)) for perm in product(*[[-1]+[k for k in range(7) if fits(k,s)] for s in slots]) if len(set(perm)-{-1})==sum(k>=0 for k in perm))
+              z=optimal_legal_lineup(pl,slots)
+              obs=(len(z.entries),round(sum(x.projected_points for x in z.entries),5))
+              if obs[0]!=best[0] or abs(obs[1]-best[1])>1e-5:print("MISMATCH",slots,j,best,obs)
+          print("LEGAL",240)
+          PY
+          python results/check.py
+          cat >results/study-results.py <<'PY'
+          from pathlib import Path
+          import json,csv,statistics,sys,hashlib,itertools,zipfile,shutil
+          from collections import Counter,defaultdict
+          from src.core.trade_intelligence.lineup import optimal_legal_lineup
+          p=Path('raw')
+          out=Path('results')
+          out.mkdir(exist_ok=True)
+          def read(f):return json.loads((p/f).read_text())
+          def save(f,rows):
+           if not rows:return
+           with (out/(f+'.csv')).open('w') as s:
+              c=csv.DictWriter(s,fieldnames=list(dict.fromkeys(k for r in rows for k in r)));c.writeheader()
+              for r in rows:c.writerow({k:json.dumps(v,separators=(',',':')) if isinstance(v,(dict,list,tuple)) else v for k,v in r.items()})
+          def show(k,v):print("FACT",k,json.dumps(v,default=str,separators=(',',':')))
+          def key(i,r):
+           return hashlib.sha256(str((int(i),*r['identity'])).encode()).hexdigest()[:12]
+          def asset(i,k):return prior[i]['names'].get(k,[k])[0]
+          def shr(i,r):
+           if 'identity' not in r:return r
+           a,b,g,t=r['identity'];e=r.get("effects") or {}
+           return dict(i=i,id=key(i,r),a=a,b=b,give=' + '.join(asset(i,k) for k in g),get=' + '.join(asset(i,k) for k in t),send=g,take=t,now=e.get('active'),them=e.get('partner'),avg=r['weekly'][0],their_avg=r['weekly'][1],insurance=r['reserve'],status=r['cls'],partner=r['partner'],verdict=r['verdict'],reason=r['why'],values=r['values'])
+          prior=[read(f'prior{i}.json') for i in range(4)]
+          coverage=[];clubs=[];ledger=[]
+          for i,d in enumerate(prior):
+           s=read(f'source{i}.json')
+           pools=read(f'candidate-pools{i}.json')
+           for a,t in d['teams'].items():
+              entries=[dict(id=k,position=d['names'][k][1],projected_points=d['points'].get(k)) for k,v in pools[a].items() if v[2]=='player']
+              # The lineup control must match active membership exactly. Discard reserves.
+              ids=[k for k in d['names'] if k in pools[a] and pools[a][k][2]=='player']
+              lineup=t['lineup']
+              subs=set(t['submitted']);best=set(lineup[2])-{None}
+              known=sum(d['points'].get(k)!=None for k in subs)
+              picks=t['picks']
+              for y,b,o in picks:ledger.append(dict(league=i,owner=a,year=y,round=b,origin=o,asset=f'{y}-R{b}-{o}',pool=pools[a].get(f'{y}-R{b}-{o}')))
+              clubs.append(dict(i=i,**t,mean_age=round(statistics.mean([age for age in t['age'] if age] or [0]),2),submitted_supported=known,enter=sorted(best-subs),exit=sorted(subs-best),screen_total=lineup[0],filled=lineup[1]))
+           rows=[t for t in clubs if t['i']==i]
+           coverage.append(dict(i=i,**{k:v for k,v in s.items() if k!='trades'},wins_known=sum(x['wins']!=None for x in rows),picks=sum(len(x['picks']) for x in rows),current_active=sum(x['active'] for x in rows),signal=sum(x['supported'] for x in rows),priced=sum(int(v[1]!=None) for ps in pools.values() for v in ps.values() if v[2]=='player'),lineups=sum(x['filled']==x['slots'] for x in rows),submitted=sum(x['submitted_supported']==x['slots'] for x in rows),bilateral=len(d['screen'])))
+           show('coverage',coverage[-1])
+          save('clubs',clubs);save('draft',ledger);save('coverage',coverage)
+          allrows=[];ass=[];vis=[];ind=[];cases=[];additional=[];variants=[]
+          ordered={};main_cfg=list(csv.DictReader(open('archive/.task-evidence/phase-6d-2357/production/method/funnel.csv')))
+          mainkeys={r['search'] for r in main_cfg}
+          for head in ['candidate','baseline']:
+           for f in sorted(p.glob(head+'-?-*.json')):
+              x=json.loads(f.read_text());k=x["search"];i=int(k[0]);req=x["request"];funnel=x["funnel"];scope="main" if k in mainkeys else "repeat" if k.endswith("-repeat") else "holdout" if "-club-" in k else "strategy"
+              attr=dict(head=head,scope=scope,query=k,league=x['league'],mode=req['workflow'],strategy=req.get('strategy'),club=req['active_roster_id'],target=req.get('asset_id'))
+              for r in x['assessment_records']:ass.append(dict(**attr,**shr(i,r)))
+              offers=x['returned'] or [r for rows in x['markets'] for r in rows]
+              ids=[]
+              for kind,rows in [('primary',offers),('explore',x['exploratory'])]:
+                  for row in rows:
+                      for j,r in enumerate([row]+row['variants']):
+                          z=dict(**attr,kind=kind if not j else kind+'-variant',**shr(i,r));vis.append(z);ids.append(z["id"])
+                          if head=='candidate' and r.get("depth"):variants.append([k,z['id'],r['depth']])
+              ordered[head,k]=ids
+              rec=dict(**attr,**{s:t for s,t in funnel.items() if type(t) in (str,int,bool,float)},measured=len(x['assessment_records']),primary=len(offers),variants=sum(len(r['variants']) for r in offers),explore=len(x['exploratory']),ids=ids,calls=x['provider_calls'],seconds=x['elapsed'],cpu=x['cpu'],rss=x['peak'],reasons=funnel.get('rejection_reason_counts'),gaps=(funnel.get("evidence_limitations") or {}).get("blocking_requirement_counts"),quiet=x["quiet"])
+              allrows.append(rec)
+           for i in range(4):
+              for r in read(f'{head}-independent{i}.json'):
+                  ind.append(dict(head=head,family=r['tag'],goal=r['goal'],screen=r['screen'],**shr(i,r)))
+           for f in sorted(p.glob(head+'-case-*.json')):
+              case=f.stem.split('-')[-1];i=next(t['i'] for t in json.load(open('raw/targets.json')) if t['key']==case)
+              r=json.loads(f.read_text());cases.append(dict(head=head,original=case,**shr(i,r)))
+           show(head+'resources',{k:v for k,v in read(head+'-summary.json').items() if k not in ('files','input_sha','preparation')})
+           for scope in ['main','strategy','holdout','repeat','win']:
+              rs=[r for r in allrows if r['head']==head and (r['scope']==scope or scope=='win' and r['scope']=='main' and r['strategy']=='WIN NOW')]
+              if not rs:continue
+              show(head+scope,[len(rs),sum(not x['ids'] for x in rs),{k:round(sum(r.get(k,0) or 0 for r in rs),3) for k in ('constructions_generated','constructions_pruned','evaluated','measured','hard_invalid','strategically_rejected','counterparty_limited','missing_evidence','eligible','primary','variants','explore','calls','seconds','cpu','budget_reached')},Counter(k for r in rs for k in (r['gaps'] or {}))])
+          show('changed',[k for h,k in ordered if h=='candidate' and ordered[h,k]!=ordered.get(('baseline',k))])
+          show('repeatcheck',[k for h,k in ordered if k.endswith('-repeat') and ordered[h,k]!=ordered.get((h,k[:-7]))])
+          save("searches",allrows);save('matched56',[r for r in allrows if r['scope']=='main']);save("win24",[r for r in allrows if r['scope']=='main' and r['strategy']=='WIN NOW']);save('evaluations',ass);save('visible',vis);save('cases',cases)
+          (out/'explanations.json').write_text(json.dumps(variants))
+          seen={(r['head'],r['id']) for r in ass};returned={(r['head'],r['id']) for r in vis}
+          for r in ind:
+           r.update(reached=(r['head'],r.get("id")) in seen,visible=(r['head'],r.get("id")) in returned)
+          save("independent",ind)
+          for name,rows in [('ind',ind),('vis',vis),('cases',cases)]:
+           rr=[r for r in rows if r['head']=='candidate'];show(name,Counter((str(r.get('family',''))+str(r.get('scope',''))+'_'+str(r.get('status'))) for r in rr))
+           if rr:show(name+'sample',rr[0])
+          for r in allrows:
+           if r['head']=='candidate' and r['scope']=='main':continue
+          show("unique",len({r['id'] for r in ass if r['head']=='candidate' and r['scope']=='main'}))
+          for f in p.glob('*'):
+           if f.suffix in ['.log','.py','.txt'] or f.name.startswith(('source','capture','freeze','candidate-case')) or f.name.endswith('-summary.json'):shutil.copyfile(f,out/f.name)
+          archive=Path('archive/.task-evidence/phase-6d-2357/production')
+          hist=[r for r in csv.DictReader(open(archive/'results/visible.csv')) if r['stage']=='new']
+          for r,n in zip(hist,["Negotiate | A QB anchor and a distant first can fit a QB-poor Superflex build. Selling a core young WR at an 8.48 weekly cost needs a documented QB plan.","Hold | Allen is a plausible centerpiece but both established WRs leave. A late-year second does little to diversify that concentration.","Negotiate | The WR and existing QB create the gain. The buyer loses protection and the seller has a serious playoff objection.","Hold | Earliest replenishment but lose 80 Market and seven weekly points. Ask for another asset.","Consider | Straight 2027 first at price parity can fund a reset if the owner can bear the points. Do not rely on McCord.","Negotiate | Giving up a first as well moves exposure between origins. Compare the simpler club 4 return before committing.","Negotiate | Better price for accepting a long wait. Vidal is a possible bridge only. Check 2027 alternatives.","Negotiate | Same choice with club 9 origin. Prefer the less concentrated portfolio if all else is equal.","Hold | Fields does not establish a durable starter in one-QB and the package loses 59 Market.","Negotiate | Prefer this year to the later Milton option at these prices. Require independent QB utility before agreeing.","Hold | Delays the second while giving up 14 versus the same partner's earlier version.","Negotiate | Tucker and Johnson soften the immediate loss. Two incoming players require a bench plan before accepting a distant second.","Negotiate | A first is credible. Test the earlier first before relying on Dulcich for replacement.","Negotiate | Highest quoted return among these Watson examples but redundant QB exposure in a one-QB format. Try converting one to an earlier pick.","Hold | Also sells the 2028 first. A bridge QB and timing swap leave the young asset undercompensated strategically.","Hold | Same modeled weekly cost as the larger Tucker return. Prefer simplicity only if bench space binds.","Negotiate | Two TEs diversify availability but may compete for one role. Verify a use before paying in WR production.","Hold | Inferior price to the two-TE alternative at the same supported loss. Compare simpler first-round compensation.","Hold | Bowers is a real foundation. Moving both cornerstone RB and QB for him plus uncertain QB cover and a distant first gives up too much immediate optionality.","Hold | Switching the first to club 1 changes exposure only. It provides no reason to waive the QB succession problem.","Negotiate | Near first and useful veterans help maintain flexibility. Price Mendoza separately before surrendering a foundational receiver.","Negotiate | A real two-first rebuild thesis with no near class and both from one original franchise. Seek one earlier or different origin.","Hold | A near first helps but a complementary TE is a weak replacement for this scale of weekly WR loss.","Hold | Require proof Willis solves a persistent football need. One near first by itself is thin for a proven core player.","Negotiate | A young back plus a distant first trades secure WR output for positional and development risk. Prefer nearer capital.","Consider | Smaller weekly hit than the other one-for-two RB return. Credible for an RB need with a long runway if availability holds.","Hold | A short QB bridge does not establish a rebuild return. Ask for insulation beyond the single first.","Negotiate | Purdy can change a Superflex foundation. Value the TE separately and protect a second route to replenishment.","Consider | Better round and price plus a small weekly gain. Ask first if comfortable waiting and if partner can justify paying a first.","Consider | Same football outcome with earlier access. Reasonable fallback if the partner prefers retaining the distant first.","Negotiate | Future second is the case to sell. Verify QB cover and compare both Higgins offers before accepting."],strict=True):
+           r['judgment'],r['assessment']=n.split(" | ")
+          save("historical-31",hist)
+          refs=list(csv.DictReader(open(archive/'results/review.csv')))
+          for r,n in zip(refs[:10],["Pursue conditionally. Usable Superflex points on each side. Keep the other second if its origin better diversifies. Goff seller needs sustainable QB coverage.","Negotiate. Collins drives the upgrade. Richardson has no guaranteed starting job. Buyer loses final bench cover in weeks 11 and 13. Seller loses weekly points in six of seven.","Pursue conditionally. Preserve the better pick round but sacrifice an established WR. Partner gives up QB upside for WR production with a negative second week.","Negotiate. Strong later-week deal for buyer even with no immediate help. Seller needs to value the nearer first more than lost WR production.","Hold for comparison. Same buyer gain as Reed option. The identical lineup effects when Hurts moves require checking real availability and dynasty opportunity cost.","Negotiate only after mapping partner QB cover. Two lineup additions and a late first going away. Partner loses over five in each of the first two weeks.","Hold pending better terms. A five-week forecast is inadequate justification to tier down an established QB for two short-window contributors.","Pursue conditionally. Best first-week partner gain of the four. Preserves buyer picks but uses the other side’s last active opening. Verify bye insurance.","Pursue conditionally. Identical Vele production with origin 7. Compare exposure to that franchise without predicting draft position.","Negotiate. QB and TE add immediate quality. Partner loses every week. A first can matter to a seller but do not assume the seller has that goal."],strict=True):r['assessment']=n
+          save("historical-14",refs)
+          r=[x for x in hist if x['id']!='7d548c646349' and float(x['owner_mean'])<0]
+          show("sacrifice",[len(r),len(set((x['search'],x['partner'],tuple(t for t in x['give'].split(' + ') if '-R' not in t),tuple(sorted(t for t in x['take'].split(' + ') if '-R' not in t))) for x in r)),len(set(x['search'] for x in r)),statistics.median(float(x['owner_mean']) for x in r),Counter(x['judgment'] for x in r)])
+          for name,rs in [('main',[r for r in allrows if r['scope']=='main' and r['head']=='candidate']),('win',[r for r in allrows if r['scope']=='main' and r['head']=='candidate' and r['strategy']=='WIN NOW'])]:
+           for k in ('reasons','gaps'):
+              c=Counter()
+              for r in rs:c.update(r.get(k) or {})
+              show(name+k,c.most_common(10))
+          def iterrows(head,rows):
+           return {(r['query'],r['id']):r for r in rows if r['head']==head}
+          for section,rows in [('visible',vis),('assessed',ass)]:
+           a=iterrows('baseline',rows);b=iterrows('candidate',rows)
+           show(section+'diff',[len(a),len(b),len(a.keys()-b.keys()),len(b.keys()-a.keys()),Counter(y for key in a.keys()&b.keys() for y in a[key] if y!='head' and a[key][y]!=b[key].get(y))])
+          for i in range(4):
+           rs=[x for x in ind if x.get("i")==i and x["head"]=="candidate"]
+           show("stratum",[i,len(rs),sum(x['reached'] for x in rs),Counter(x.get('status') for x in rs)])
+          for r in ind:
+           if r["head"]=="candidate" and (r.get("status") in ["CREDIBLE RECOMMENDATION","OPTIONAL"] or r["family"]=="both" and r.get("now") and r.get("them") and r["now"]>0 and r["them"]>0):show("probe",[r.get(k) for k in "id i a b give get now them avg their_avg partner status reached reason".split()])
+          for f in ("method/funnel.csv","results/reference.csv","inputs/prior.csv","inputs/configurations.json","method/targets.json"):shutil.copyfile(archive/f,out/Path(f).name)
+          for i in range(4):shutil.copyfile(p/f'candidate-pools{i}.json',out/f'pool{i}.json')
+          for k in ('candidate','baseline'):
+           for f in sorted(p.glob(k+'-?-*.json')):
+              r=json.loads(f.read_text())
+              r.pop("assessment_records",None)
+              if r['search']=="0-main-8":show("funnelkeys",list(r['funnel']))
+              with open(out/(k+'-stages.jsonl'),'a') as fd:print(json.dumps(r,separators=(',',':')),file=fd)
+          
+          PY
+          PYTHONPATH=candidate python results/study-results.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: outcomes
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
