@@ -1,0 +1,73 @@
+name: 6E1 pixels
+on:
+  push:
+    branches: [validation/6e1-acceptance]
+    paths: [.github/workflows/6e1-pixels.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17445843673/zip > c.zip
+          echo 'e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91  c.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17413779334/zip > b.zip
+          echo 'ddd23fb834f8aef87af2c5c11ae589b87aa97684ba5ef026ef6632f2040b6fa0  b.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17473896176/zip > a.zip
+          echo '5bf181a310c09487dd41c5fb77871de2a94f1fa13028bd543071ced185d217d2  a.zip' | sha256sum -c -
+          python -m pip install -q Pillow
+          python - <<'PY'
+          import io,base64,json,hashlib,zipfile
+          from PIL import Image,ImageDraw
+          views=[]
+          def view(name,raw,cap=None,top=0,scale=1.0):
+           im=Image.open(io.BytesIO(raw)).convert('RGB')
+           width,height=im.size
+           if cap: im=im.crop((0,top,width,min(height,top+cap)))
+           factor=min(scale,510/im.width)
+           im=im.resize((int(im.width*factor),int(im.height*factor)),Image.Resampling.LANCZOS)
+           views.append((name,im))
+           print('REVIEW',name,hashlib.sha256(raw).hexdigest(),width,height,top,cap)
+          c=zipfile.ZipFile('c.zip')
+          b=zipfile.ZipFile('b.zip')
+          widths={320:432,375:667,390:844,1280:900}
+          for family in 'fois front-offices home league market matchups teams-1 picks players-1-QB-0 settings transactions commissioner'.split():
+           for w,h in widths.items():
+              n=f'customer-experience/{family}-{w}.png'
+              rec=json.loads(c.read(n[:-3]+'json'))
+              assert rec["no_overflow"] and float(rec['body_font'][:-2])>=14
+              view(f'{family}-{w}',c.read(n),h,scale=.80)
+              print('MATCH',n,c.read(n)==b.read(n))
+          a=zipfile.ZipFile('a.zip')
+          for f in ['trade','trade-expanded','rebuild','rebuild-expanded','weekly_report','custom_rankings','welcome']:
+           for w,h in widths.items():
+              view(f'{f}-{w}',a.read(f'{f}-{w}.png'),h,scale=.9)
+          for f in ['trade-expanded','rebuild-expanded','x_teams_1','x_trades_recommended']:
+           view(f+'430',a.read(f+'-430.png'),932,scale=.85)
+          import io,base64
+          from PIL import Image,ImageDraw
+          for i in range(0,len(views),4):
+              chunk=views[i:i+4]
+              sheet=Image.new('RGB',(sum(im.width+6 for name,im in chunk),max(im.height for name,im in chunk)+22),'#303030')
+              draw=ImageDraw.Draw(sheet)
+              x=0
+              for name,im in chunk:
+                  draw.text((x,1),name,fill='white')
+                  sheet.paste(im,(x,22))
+                  x+=im.width+6
+              buf=io.BytesIO()
+              sheet.save(buf,format='JPEG',quality=81)
+              data=base64.b64encode(buf.getvalue()).decode()
+              for j in range(0,len(data),5600):print('PIX',i//4,data[j:j+5600])
+          PY
