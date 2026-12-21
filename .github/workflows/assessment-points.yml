@@ -1,0 +1,52 @@
+name: Dynasty evidence points
+on:
+  push:
+    branches: [research/6f-assessment-2359]
+    paths: [.github/workflows/assessment-points.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2db11854f15c2e770fa9a96709e5b8a4f2b494b7
+          path: old
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          cat > results/arithmetic.py <<'PY'
+          from pathlib import Path
+          import csv,runpy
+          controls=[("Arkham WR",dict(kr_yd=20,pr_yd=4,rec=3,rec_yd=40),dict(kr_yd=.025,pr_yd=.025,rec=1,rec_yd=.1),"WR",7.6),("TE premium",dict(rec=3,rec_yd=40),dict(rec=1,bonus_rec_te=1,rec_yd=.1),"TE",10),("Arkham RB",dict(rec=3,rec_yd=40),dict(rec=1,bonus_rec_rb=.5,rec_yd=.1),"RB",8.5),("Granite sparse QB",dict(def_kr_yd=12),dict(pass_yd=.04),"QB",None),("Zero",dict(pass_yd=0),dict(pass_yd=.04),"QB",0),("Negative",dict(pass_int=1),dict(pass_int=-2),"QB",-2),("D/ST only",dict(def_kr_yd=10,kr_yd=20),dict(def_kr_yd=.2,kr_yd=.02),"DEF",2),("Missed kicks",dict(fga=2,fgm=1),dict(fgmiss=-1,fgm=3),"K",2)]
+          with open('results/points.csv','w') as f:
+           c=csv.writer(f);c.writerow(['case','inputs','settings','role','expected','2352','2359'])
+           models=[runpy.run_path(d+'/src/core/projection_intelligence/scoring.py')['fantasy_points'] for d in ['old','candidate']]
+           for name,s,r,p,y in controls:
+              vals=[m(s,r,p) for m in models];c.writerow([name,s,r,p,y,*vals]);print("SCORE",name,y,vals)
+          
+          PY
+          python results/arithmetic.py
+          cd candidate
+          git grep -nE '995([., ]|$)' -- 'tests/*trade*.py' |cut -c1-130 |head -30 || true
+          git grep -il 'draft war room\|weekly coaching\|report card' -- services src/core |head -30 || true
+          git grep -nE '995([., ]|$)' -- 'tests/*negoti*.py' |cut -c1-130 |head -12 || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: points
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
