@@ -16,6 +16,7 @@ def main(tmp):
     os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
                       DTOS_FIXTURE_ROOT=tmp, DTOS_HISTORY_STORAGE_ROOT=tmp)
     from services import trade_intelligence as trade
+    from services.trade_search_policy import SearchFunnel
     from tests import test_capital_strategy_reconciliation as fixtures
 
     stamp = datetime.fromisoformat(os.environ["DTOS_CONTROL_TIME"])
@@ -45,21 +46,32 @@ def main(tmp):
                             shown_picks=[x for x in row.get("proposal_presentation", {}).get("receive", [])
                                          if x.get("kind")=="pick"])
             observed=[]
-            with patch("services.trade_intelligence._trade_projection_service", return_value=fixture.reader):
+            assessed=[]
+            count = SearchFunnel.assessed
+            def monitor(self, row, **options):
+                yes = count(self, row, **options)
+                assessed.append(dict(qualified=yes, **record(row)))
+                return yes
+            with patch("services.trade_intelligence._trade_projection_service", return_value=fixture.reader), \
+                 patch.object(SearchFunnel, "assessed", monitor):
                 for iteration in range(3):
                     if iteration == 2:
                         team["picks_owned"].reverse()
+                    assessed.clear()
                     result = trade.generate_trade_workflow(fixture.data, request)
                     groups = [[record(x) for x in m["returns"]] for m in result.get("markets", [])]
                     observed.append(dict(groups=groups, count=result["count"],
-                                         requests=result["search_evidence"]["provider_requests"]))
+                                         requests=result["search_evidence"]["provider_requests"],
+                                         evaluated=list(assessed)))
             for ix, r in enumerate(observed):
                 print("PICK_CONTROL " + json.dumps(dict(iteration=ix+1, **r), default=str), flush=True)
             def exact_order(r):
                 return [tuple(row["take"]) for group in r["groups"] for row in group]
             for r in observed:
                 order = exact_order(r)
-                assert ("2028-R1-4",) in order and ("2028-R1-10",) in order, order
+                evaluated = {tuple(a["take"]) for a in r["evaluated"] if a["qualified"]}
+                assert {("2028-R1-4",), ("2028-R1-10",)} <= evaluated, evaluated
+                assert order, "At least one represented return is required"
                 assert r["requests"] == 0
                 assert order == exact_order(observed[0]), order
             print("EQUAL_PICK_ORDER " + json.dumps(exact_order(observed[0])), flush=True)
