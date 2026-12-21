@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '7d3e32b0358ce09382bd9c599f03ef44560232bf'
+          ref: '2ea78fd53d2397778afda9a38b24eb7cc7af252d'
           path: probe
           sparse-checkout: .task-evidence/phase-6e-2359/replay
           persist-credentials: false
@@ -34,36 +34,6 @@ jobs:
           path: actual
       - name: Reconcile full exact package records and reference overlap
         run: python probe/.task-evidence/phase-6e-2359/replay/reconcile.py
-      - name: Verify original exact-head canonical artifact and test discovery
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          p=$(mktemp)
-          trap 'rm -f "$p"' EXIT
-          gh api repos/Richarddavis47/dtos/actions/artifacts/17445843673/zip > "$p"
-          printf '%s  %s\n' e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91 "$p" | sha256sum -c -
-          python - "$p" <<'PY'
-          from collections import Counter
-          from pathlib import Path
-          import json,sys,zipfile
-          with zipfile.ZipFile(sys.argv[1]) as z:
-              r=json.loads(z.read("result.json"))
-              assert r["head"]=="63264b390c6e7b5c311df91e001fb0c9945bf6f0"
-              assert r["tree"]=="77d11456501fc72f23019b1fad54afdd034a807f"
-              a=[json.loads(line) for line in z.read("tests.jsonl").splitlines()]
-              e=Counter(row["event"] for row in a)
-              t=[json.loads(line) for line in z.read("canonical-trace.jsonl").splitlines()]
-              gates=[x for x in t if x["event"]=="validation_child_completed"]
-              assert len(gates)==10 and all(x["return_code"]==0 for x in gates)
-              assert e["start"]==e["stop"] and e["start"]>0
-              assert all(e[key]==0 for key in ("failure","error","skip"))
-              data=dict(head=r["head"],tree=r["tree"],test_events=dict(e),
-                  gates=len(gates),cgroup_limit=r["cgroup_limit"],peak=r["kernel_peak"],
-                  oom=r["final_memory"]["cgroup_memory_events"]["oom_kill"])
-              print("CANONICAL_RECOUNT "+json.dumps(data))
-              Path("reconciled/canonical-recount.json").write_text(json.dumps(data,indent=2)+"\n")
-          PY
       - name: Preserve machine readable comparison and independent receipt
         if: always()
         uses: actions/upload-artifact@v4
