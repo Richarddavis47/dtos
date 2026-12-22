@@ -1,0 +1,163 @@
+name: DTOS 2360 verify original canonical archives and collect standing views
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-inventory.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e1e171f12427dae0cb4993f97042b7ca247b79a1
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e14787f1800951739863dc7477277c69010f83b3
+          path: pub
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools/release
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17533620258/zip > primary.zip
+          echo 'dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912  primary.zip' | sha256sum -c -
+          test "$(stat -c%s primary.zip)" = 104087567
+          unzip -tq primary.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17535146595/zip > independent.zip
+          echo '4ce392ee62e530ba2158c19fa367a1ffa59cbc235b39013b92b8ff98b149ebdb  independent.zip' | sha256sum -c -
+          test "$(stat -c%s independent.zip)" = 104518849
+          unzip -tq independent.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17445843673/zip > baseline.zip
+          echo 'e3eae470a06ac92bc6c54f3b4c522c3b1fb6d42cf03ca6b5315a14c857caff91  baseline.zip' | sha256sum -c -
+          test "$(stat -c%s baseline.zip)" = 104448552
+          unzip -tq baseline.zip
+          python -m pip install -q "Pillow>=11,<13"
+          export PYTHONPATH=$PWD/pub
+          python -u - <<'PY'
+          import zipfile,json,hashlib,os,re
+          from pathlib import Path
+          from tools.release import publish as p,guard_2360 as g
+          from tools.release.verify_2359_hosted import verify_exit_state
+          from collections import Counter
+          import traceback
+          out=Path("results")
+          errors=[]
+          runs=[]
+          for name,identity in [("primary",g.PRIMARY),("independent",g.SECOND)]:
+              c=Path(name+".zip")
+              p.verify_zip(c)
+              with zipfile.ZipFile(c) as z:
+                  k=json.loads(z.read("kernel.json"))
+                  events=[json.loads(s) for s in z.read("tests.jsonl").splitlines()]
+                  trace=[json.loads(s) for s in z.read("canonical-trace.jsonl").splitlines()]
+                  ids=sorted(d['test'] for d in events if d['event']=='start')
+                  new=[i for i in ids if 'test_trade_franchise.' in i]
+                  manifest=json.loads(z.read('manifest.json'))
+                  print("TESTS",name,len(ids),new,"MANIFEST",len(manifest))
+                  counts=Counter(d['event'] for d in events)
+                  state=verify_exit_state(z)
+                  result=json.loads(z.read("result.json"))
+                  print("KERNEL",name,k)
+                  print("CLEANUP",name,result.get("process_cleanup"))
+                  record=dict(source=result['head'],tree=result['tree'],entries=len(manifest),counts=dict(counts),peak=result['kernel_peak'],
+                      cleanup=result.get('process_cleanup'),gates=[(r["step"],r["return_code"]) for r in trace if r["event"]=="validation_child_completed"],
+                      kernel=k,image=z.read("image-id.txt").decode().strip(),deps=hashlib.sha256(z.read('dependencies.txt')).hexdigest(),container=state)
+                  try:
+                      p.verify_canonical(c,dict(g.IDENTITY,python_version="3.14.3",canonical_entries=len(manifest)))
+                      g.kernel(k,identity)
+                      record['inventory']=g.census(events,trace)
+                  except Exception as exc:
+                      traceback.print_exc()
+                      errors.append(str(exc))
+                  runs.append(record)
+                  p.write_json(out/(name+".json"),record)
+                  (out/(name+"-inventory.txt")).write_text("\n".join(ids)+"\n")
+                  if name=="primary":
+                      routes={'my_team':'teams-1','front_office':'front-offices','player':'players-1-QB-0'}
+                      comparison={}
+                      with zipfile.ZipFile('baseline.zip') as b:
+                          for family in sorted(p.CUSTOMER_FAMILIES-{'trade','weekly_report','welcome','custom_rankings','account','history'}):
+                              for w in p.CUSTOMER_WIDTHS:
+                                  stem=routes.get(family,family)+'-'+str(w)
+                                  path='customer-experience/'+stem
+                                  raw=z.read(path+'.png')
+                                  (out/(stem+'.png')).write_bytes(raw)
+                                  (out/(stem+'.json')).write_bytes(z.read(path+'.json'))
+                                  comparison[stem]=raw==b.read(path+'.png')
+                      p.write_json(out/'standing-comparison.json',comparison)
+                      print('BASELINE BYTE IDENTITY',Counter(comparison.values()),[s for s,t in comparison.items() if not t])
+          assert runs[0]['source']==runs[1]['source']==g.IDENTITY['candidate']
+          assert runs[0]['tree']==runs[1]['tree']==g.IDENTITY['tree']
+          assert runs[0]['deps']==runs[1]['deps']
+          assert runs[0]['kernel']['boot']!=runs[1]['kernel']['boot']
+          print("ERR",errors)
+
+          from pathlib import Path
+          from PIL import Image,ImageDraw,ImageFont
+          import math,hashlib,json,sys
+          root=Path('results')
+          imgs=sorted(root.glob('*.png'))
+          assert imgs
+          font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',15)
+          rows=[]
+          for mode in ('mobile','desktop'):
+           bucket=[p for p in imgs if (Image.open(p).width>=1000)==(mode=='desktop')]
+           width=620 if mode=='desktop' else 286
+           height=450 if mode=='desktop' else 566
+           cols=2 if mode=='desktop' else 5
+           n=cols*2
+           for j in range(0,len(bucket),n):
+              group=bucket[j:j+n]
+              out=Image.new('RGB',(cols*(width+6),math.ceil(len(group)/cols)*(height+32)),'#eeeeee')
+              for i,p in enumerate(group):
+                 pic=Image.open(p).convert("RGB")
+                 orig=pic.size
+                 limit=900 if mode=='desktop' else {320:432,375:667,390:844,430:932}.get(pic.width,932)
+                 if pic.height>limit:pic=pic.crop((0,0,pic.width,limit))
+                 pic.thumbnail((width,height))
+                 x=(i%cols)*(width+6)
+                 y=(i//cols)*(height+32)
+                 out.paste(pic,(x,y+27))
+                 ImageDraw.Draw(out).text((x+4,y+3),p.stem,font=font,fill='black')
+                 rows.append((p.name,orig,hashlib.sha256(p.read_bytes()).hexdigest(),mode,j//n))
+              out.save(root/f'{mode}-{j//n:02d}.jpg',quality=90)
+          print('IMAGES',len(rows),len(list(root.glob('*.jpg'))))
+          (root/'review-index.json').write_text(json.dumps(rows,indent=2))
+
+          PY
+          (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = e1e171f12427dae0cb4993f97042b7ca247b79a1
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7a-2360/production/canonical"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve canonical evidence on exact 2360 source'
+          branch="evidence/2360-canonical-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2360-inventory
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
