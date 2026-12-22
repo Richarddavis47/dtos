@@ -556,7 +556,7 @@ def moves(ctx, doc, stale):
                 text += f"<p>{e(r['partner'])} · Starting points {signed(r['partner_delta'])} · {num(r['partner_room'])} open spots</p>"
             text += details("Team after this move", numbers(r["after"]))
         if m.get("original"):
-            text += "<p>Original review only · " + e(m["original"]) + "</p>"
+            text += "<p>Original review only · " + e(m["original"]) + "</p>" + original_advice(m)
         if r.get("assessment"):
             x = r["assessment"]
             text += (
@@ -805,6 +805,22 @@ def editor(ctx, p, sim, q, index, shortlist):
     )
 
 
+def original_advice(move):
+    review = move.get("original_advice")
+    if not review:
+        return ""
+    plan = review.get("decision") or {}
+    terms = review.get("offer_comparison") or {}
+    lines = [plan.get("headline") or terms.get("title"), plan.get("reason") or terms.get("reason"),
+             plan.get("next_step") or terms.get("stop"), review.get("partner")]
+    depth = review.get("decision_depth") or {}
+    for side, label in [("active", "Your team"), ("partner", "Their team")]:
+        facts = depth.get(side)
+        if facts:
+            lines.extend([label, facts.get("alert"), *facts.get("lines", [])])
+    return details("Recorded trade advice", "".join("<p>" + e(line) + "</p>" for line in lines if line))
+
+
 def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
     def names(keys):
         return ", ".join(sim.initial.get(k, "Ownership needs review") for k in keys)
@@ -816,7 +832,8 @@ def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
         + e(names(m["get"]))
         + "</p><p>Original review · "
         + e(m["original"])
-        + "</p><p>Ownership and prices will be checked again. The original verdict applies only to the reviewed offer.</p>"
+        + "</p>" + original_advice(m)
+        + "<p>Ownership and prices will be checked again. The original verdict applies only to the reviewed offer.</p>"
     )
     if not doc:
         text += scenario_changes(*sim.offer_structure(m))

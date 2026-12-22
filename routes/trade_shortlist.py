@@ -57,6 +57,12 @@ def _card(record, account):
             f"<li data-asset-id=\"{escape(a['id'])}\">{escape(a['label']) if a['label'] != a['id'] else 'Asset name not recorded'}</li>" for a in entry['assets'][side]
         ) + "</ul>" for side, title in (('sent', 'You send'), ('received', 'You receive'))
     )
+    evaluation = entry['context']['evaluation']
+    plan = (evaluation.get('decision_context') or {}).get('franchise_decision') or {}
+    terms = evaluation.get('offer_comparison') or {}
+    title = trade_verdict(plan['headline']) if plan else terms.get('title') or trade_verdict(s['verdict'])
+    advice = ''.join(f'<p>{escape(line)}</p>' for line in (
+        plan.get('reason') or terms.get('reason'), plan.get('next_step') or terms.get('stop')) if line)
     mode = 'Custom DTOS' if s['mode'] == 'custom' else 'Neutral Market'
     quote = s.get('personal' if s['mode'] == 'custom' else 'neutral') or {}
     prices = "The saved evaluation has no complete price totals."
@@ -69,10 +75,10 @@ def _card(record, account):
     target = entry['target']
     label = target['label'] if target['label'] != target['id'] else 'Saved trade offer'
     return (f'<article class="card shortlist-offer"><h2>{escape(label)}</h2>'
-            f'<p><strong>{escape(trade_verdict(s["verdict"]))}</strong> · {escape(s["partner"])}</p>'
+            f'<p><strong>{escape(title)}</strong> · {escape(s["partner"])}</p>'
             f'<p>{escape(impact)}</p><p>{escape(plain_reason(s.get("cost") or "The main risk could not be verified."))}</p>'
             f'<p>Saved evaluation from <time datetime="{escape(when)}">{escape(readable_time(when))}</time></p>'
-            f'{assets}<details><summary>Original evaluation details</summary>'
+            f'{assets}<details><summary>Original evaluation details</summary>{advice}'
             f'<p>{mode} · {escape(prices)}</p>'
             f'<p>{escape(plain_reason(s.get("partnerReason") or "It’s unclear how this helps the other team."))}</p></details>'
             f'<a class="ds-action" href="{escape(url)}">Open in Trade For comparison</a>'

@@ -70,12 +70,16 @@ def incoming(entry, m, year):
             original += (
                 f" · {str(title)[:50]} sent {row['sent']}, received {row['received']}"
             )
+    advice = trade_shortlist.recorded_advice(
+        entry.get("evaluation") or {}, p["assets_sent"], summary
+    )
     return dict(
         kind="trade",
         give=list(map(market_key, p["assets_sent"])),
         get=list(map(market_key, p["assets_received"])),
         other=str(int(p["partner_roster_id"])),
         original=original,
+        **({'original_advice': advice} if advice else {}),
     )
 
 
@@ -243,7 +247,14 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
                     if not saved:
                         raise PermissionError
                     entry = saved[0]["snapshot"]
+                    evaluation = entry["context"]["evaluation"]
                     entry = dict(
+                        evaluation={
+                            "provenance": {"evaluation_id": evaluation["provenance"]["evaluation_id"]},
+                            "decision_context": {"franchise_decision": (evaluation.get("decision_context") or {}).get("franchise_decision")},
+                            "decision_depth": evaluation.get("decision_depth"),
+                            "offer_comparison": evaluation.get("offer_comparison"),
+                        },
                         proposal=entry["proposal"],
                         summary={
                             k: entry["summary"].get(k)
@@ -254,6 +265,7 @@ def create_scenario_router(*, storage, page, require_data, market_reader):
                                 "neutral",
                                 "personal",
                                 "methodLabel",
+                                "partnerReason",
                             ]
                         },
                         baseline=entry["baseline"],

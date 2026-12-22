@@ -1548,11 +1548,18 @@
           return;
         }
         const {proposal, baseline, summary} = entry;
-        const {mode, strategy, verdict, neutral, personal, methodLabel} = summary;
+        const {mode, strategy, verdict, neutral, personal, methodLabel, partnerReason} = summary;
+        const recorded = entry.context?.evaluation;
+        const evaluation = {
+          provenance: {evaluation_id: recorded?.provenance?.evaluation_id},
+          offer_comparison: recorded?.offer_comparison,
+          decision_depth: recorded?.decision_depth,
+          decision_context: {franchise_decision: recorded?.decision_context?.franchise_decision}
+        };
         const form = document.createElement('form');
         form.method = 'post'; form.action = '/front-offices/scenarios';
         const fields = {op:'offer', binding:workspace.workspace_context.binding, csrf_token:workspace.csrf_token,
-          season:baseline.season, packed:JSON.stringify({proposal,baseline,summary:{mode,strategy,verdict,neutral,personal,methodLabel},when:context?.identity?.captured_at})};
+          season:baseline.season, packed:JSON.stringify({proposal,baseline,evaluation,summary:{mode,strategy,verdict,neutral,personal,methodLabel,partnerReason},when:context?.identity?.captured_at})};
         for (const [name,value] of Object.entries(fields)) {
           const el = document.createElement('input');
           el.type = 'hidden'; el.name = name; el.value = value; form.append(el);

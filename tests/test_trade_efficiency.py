@@ -204,3 +204,158 @@ class PackageEfficiencyTests(unittest.TestCase):
         self.assertEqual(grouped[0]['variants'], [first])
         self.assertFalse(first.get('variants'))
         self.assertEqual(json.loads(json.dumps(grouped))[0]['offer_comparison']['title'], 'Start here')
+
+    def test_durable_terms_are_bounded_and_source_scoped(self):
+        from src.core.accounts.trade_shortlist import recorded_terms, recorded_depth
+        source, other = 'a' * 24, 'b' * 24
+        good = dict(version='offer_terms_v1', source_id=source, alternative_id=other,
+                    retained=['2028-R4-3'], mode='neutral', alternative_extra_cost=20,
+                    title='Start here', reason='Keep the pick.', stop='Protect the return.')
+        def check(value):
+            return recorded_terms(value, source, ['2028-R1-3'], 'neutral')
+        self.assertEqual(check(good), good)
+        for invalid in [dict(version='future'), dict(source_id=other), dict(alternative_id=source),
+                        dict(alternative_id=None), dict(retained=['2028-R1-3']), dict(mode='custom'),
+                        dict(alternative_extra_cost=float('inf')), dict(retained=['a', 'a']),
+                        dict(reason='<b>raw markup</b>'), dict(reason='x'*1601), dict(stop=''),
+                        dict(binding='session'), dict(metadata={}), dict(title=['title']),
+                        dict(retained=['x'*257]), dict(alternative_extra_cost=True)]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                check(dict(good, **invalid))
+        mapping = dict(active=dict(lines=['Without the starter, depth is unconfirmed.'],
+                                   alert='Last backup lost.', raw_data='discard'),
+                       partner=dict(lines=['Replacement available.']), binding='discard')
+        clean = recorded_depth(mapping)
+        self.assertEqual(clean['active']['alert'], mapping['active']['alert'])
+        self.assertEqual(clean['partner']['lines'], mapping['partner']['lines'])
+        self.assertNotIn('discard', str(clean))
+        for bad in [[], dict(active=dict(lines=['a']*33)), dict(partner=dict(lines=['<a>link']))]:
+            with self.assertRaises(ValueError):
+                recorded_depth(bad)
+
+    def test_qualified_terms_across_saved_sessions(self):
+        import dtos_app
+        import routes.trades as routes
+        from playwright.sync_api import sync_playwright
+        from routes.trade_shortlist import create_trade_shortlist_router
+        from services.trade_intelligence import compare_trade_requests
+        from tests.test_contextual_back import ContextualBackTests
+        from tools.validation.browser_runtime import launch_chromium
+        from unittest.mock import patch
+
+        helper = ContextualBackTests()
+        self.addCleanup(helper.doCleanups)
+        f = helper.fixture()
+        editor = f.editor
+        editor.app.include_router(create_trade_shortlist_router(store=lambda: editor.store, page=dtos_app.page))
+        from routes.scenarios import create_scenario_router
+        editor.app.include_router(create_scenario_router(storage=lambda: editor.store,
+            page=dtos_app.page, require_data=lambda: editor.data, market_reader=None))
+        data = editor.data
+        data['league'].update(status='in_season')
+        data['league']['settings'].update(trade_deadline=7, disable_trades=0)
+        for player in data['players'].values():
+            player.update(status='Active')
+        data['teams'][0]['strategy'] = 'WIN NOW'
+        data['teams'][1]['strategy'] = 'REBUILD'
+        f.capital.prices()
+        f.capital.points.update(a=8, c=10)
+        f.capital.publish()
+        generate = routes.generate_trade_workflow
+
+        def matched(*args, **kwargs):
+            result = generate(*args, **kwargs)
+            offers = [dict(active_roster_id=1, partner_roster_id=2, strategy='WIN NOW',
+                           assets_sent=['2028-R1-3', *extra], assets_received=['c'])
+                      for extra in [('2028-R4-3',), ()]]
+            choices = compare_trade_requests(data, offers)['comparisons']
+            for row in choices:
+                self.assertTrue(row['evaluation']['generated_trade_eligible'])
+                row.update(workflow='trade_for', family_id=row['evaluation']['provenance']['evaluation_id'],
+                           workflow_eligibility=dict(workflow='trade_for', eligible=True))
+            return dict(result, results=choices, count=2, exploratory_results=[], has_more=False)
+
+        self.enterContext(patch.object(routes, 'generate_trade_workflow', side_effect=matched))
+        pw = self.enterContext(sync_playwright())
+        browser = launch_chromium(pw, headless=True)
+        self.addCleanup(browser.close)
+        page, requests, _, _, errors = helper.page(browser, f, 390, 844)
+        helper.ready(page, '/trades/trade-for?front_office=1&asset_id=c&choose_target=1')
+        page.select_option('#trade-valuation-mode', 'neutral')
+        page.select_option('#trade-strategy', 'WIN NOW')
+        with page.expect_response(lambda r: r.url.endswith('/api/trades/generate')) as search:
+            page.locator('#trade-find').click()
+        self.assertEqual(search.value.status, 200)
+        choices = search.value.json()['results']
+        terms = choices[0]['offer_comparison']
+        self.assertEqual(terms['title'], 'Start here')
+        self.assertEqual(terms['alternative_id'], choices[1]['evaluation']['provenance']['evaluation_id'])
+        card = page.locator('.tw-offer-summary').first
+        self.assertIn('20 less', card.inner_text())
+        card.get_by_role('button', name='Review trade').first.click()
+        with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as saved:
+            page.get_by_role('button', name='Save to Trade shortlist').first.click()
+        self.assertEqual(saved.value.status, 201, saved.value.text())
+        request = saved.value.request.post_data_json
+        self.assertEqual(request['context']['evaluation']['offer_comparison'], terms)
+        record = editor.client.get('/api/trade-shortlist/' + saved.value.json()['offer_id']).json()['snapshot']
+        self.assertEqual(record['context']['evaluation']['offer_comparison'], terms)
+        self.assertEqual(terms['retained'], ['2028-R4-3'])
+        self.assertEqual(terms['alternative_extra_cost'], 20)
+        self.assertEqual(record['summary']['partnerReason'], request['summary']['partnerReason'])
+        self.assertEqual(record['context']['evaluation']['decision_depth']['active']['lines'],
+                         request['context']['evaluation']['decision_depth']['active']['lines'])
+        self.assertNotIn('binding', record['context']['identity'])
+        self.assertFalse(errors)
+        first = saved.value.json()['offer_id']
+        page.get_by_role('button', name='Back to offers').first.click()
+        page.locator('.tw-offer-summary').nth(1).get_by_role('button', name='Review trade').click()
+        with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as second:
+            page.get_by_role('button', name='Save to Trade shortlist').first.click()
+        self.assertEqual(second.value.status, 201)
+        second_id = second.value.json()['offer_id']
+        self.assertNotEqual(first, second_id)
+        self.assertEqual([r[1] for r in requests if r[0] == 'POST' and r[1].startswith('/api/trades/')],
+                         ['/api/trades/generate'])
+        page.get_by_role('button', name='Add to scenario').first.click()
+        page.get_by_text('Recorded trade advice', exact=True).first.click()
+        self.assertIn(choices[1]['offer_comparison']['stop'], page.locator('body').inner_text())
+        page.get_by_role('button', name='Start new scenario').click()
+        page.locator('.sp-step').first.wait_for()
+        self.assertIn(choices[1]['offer_comparison']['reason'], page.locator('.sp-step').first.text_content())
+        plan_url = page.url
+        helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + second_id)
+        panel.get_by_text('Exact offer and original assessment', exact=True).nth(1).wait_for()
+        for row in choices:
+            self.assertIn(row['offer_comparison']['stop'], panel.text_content())
+        self.assertFalse(any(r[0] == 'POST' for r in requests))
+        page.goto(helper.origin + '/front-offices/scenarios?' + plan_url.split('?', 1)[1] + '&kind=trade&other=2')
+        page.get_by_text('Use a saved Trade For offer', exact=True).first.click()
+        page.select_option('select[name=offer]', first)
+        page.get_by_role('button', name='Preview offer').click()
+        page.get_by_text('Recorded trade advice', exact=True).first.click()
+        self.assertIn(terms['reason'], page.locator('body').inner_text())
+        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
+        self.assertFalse(errors)
+        page.close()
+
+        editor.use_account('account-b')
+        self.assertEqual(editor.client.get('/api/trade-shortlist/' + first).status_code, 404)
+        editor.tokens['account-a'] = editor.service.new_session('account-a')
+        editor.use_account('account-a')
+        page, requests, _, _, errors = helper.page(browser, f, 320, 432)
+        helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + first)
+        panel = page.locator('#trade-comparison')
+        panel.get_by_text('Exact offer and original assessment', exact=True).first.click()
+        self.assertIn(terms['reason'], panel.inner_text())
+        self.assertIn(terms['stop'], panel.inner_text())
+        self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        page.goto(helper.origin + '/front-offices/shortlist')
+        page.get_by_text('Original evaluation details', exact=True).first.click()
+        self.assertIn(terms['stop'], page.locator('body').inner_text())
+        page.go_back()
+        panel.get_by_text('Exact offer and original assessment', exact=True).first.wait_for()
+        self.assertIn(terms['reason'], panel.text_content())
+        self.assertFalse(any(r[0] == 'POST' for r in requests), requests)
+        self.assertFalse(errors)
+        page.close()

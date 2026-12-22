@@ -192,7 +192,11 @@ def _label(terms, ids):
 def _note(t, title, reason, stop, other=None):
     # Preserve the decision beside this precise search context, outside the grade.
     t.row['offer_comparison'] = dict(version=VERSION, title=title, reason=reason, stop=stop,
-        alternative_id=other.row['evaluation']['provenance']['evaluation_id'] if other else None)
+        source_id=t.row['evaluation']['provenance']['evaluation_id'],
+        alternative_id=other.row['evaluation']['provenance']['evaluation_id'] if other else None,
+        retained=sorted(other.sent - t.sent) if other else [],
+        alternative_extra_cost=other.price - t.price if other else None,
+        mode='custom' if t.custom else 'neutral')
 
 
 def _group(offers, timing, order):

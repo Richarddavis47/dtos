@@ -2,6 +2,7 @@
 from contextlib import closing
 from datetime import datetime, timezone
 import json
+import re
 from math import isfinite
 from uuid import uuid4
 
@@ -70,6 +71,84 @@ def _scope(db, account):
     return scope
 
 
+def _plain(value, limit):
+    if (not isinstance(value, str) or not value.strip() or len(value) > limit
+            or '<' in value or '>' in value or any(ord(c) < 32 for c in value)):
+        raise ValueError
+    return value
+
+
+def recorded_terms(value, evaluation_id, sent, mode):
+    """One versioned comparison, bound to its recorded assessment. No live quotes."""
+    fields = {'version', 'title', 'reason', 'stop', 'source_id', 'alternative_id',
+              'retained', 'alternative_extra_cost', 'mode'}
+    if (not isinstance(value, dict) or set(value) != fields or value['version'] != 'offer_terms_v1'
+            or not isinstance(evaluation_id, str) or not re.fullmatch('[a-f0-9]{24}', evaluation_id)
+            or value['source_id'] != evaluation_id or mode not in ('neutral', 'custom') or value['mode'] != mode):
+        raise ValueError
+    for key, limit in [('title', 96), ('reason', 1600), ('stop', 512)]:
+        _plain(value[key], limit)
+    keep, cost, other = value['retained'], value['alternative_extra_cost'], value['alternative_id']
+    if (not isinstance(keep, list) or len(keep) > 32
+            or any(not isinstance(k, str) or not re.fullmatch(r'[\w.:-]{1,256}', k) for k in keep)
+            or keep != sorted(set(keep)) or set(keep).intersection(sent)):
+        raise ValueError
+    if other is None:
+        if keep or cost is not None:
+            raise ValueError
+    elif (not isinstance(other, str) or not re.fullmatch('[a-f0-9]{24}', other) or other == evaluation_id
+          or type(cost) not in (float, int) or abs(cost) > 1e308 or not isfinite(cost)):
+        raise ValueError
+    if len(json.dumps(value, ensure_ascii=False).encode()) > 4096:
+        raise ValueError
+    return value
+
+
+def recorded_depth(value):
+    """Only customer-readable conditional evidence, never raw rosters or session state."""
+    if not isinstance(value, dict):
+        raise ValueError
+    result = {}
+    for side in ('active', 'partner', 'strategy'):
+        block = value.get(side)
+        if block is None:
+            continue
+        if not isinstance(block, dict):
+            raise ValueError
+        key = 'lead' if side == 'strategy' else 'alert'
+        lines = block.get('lines', [])
+        if not isinstance(lines, list) or len(lines) > 32:
+            raise ValueError
+        cleaned = {'lines': [_plain(line, 1600) for line in lines]}
+        if block.get(key):
+            cleaned[key] = _plain(block[key], 1600)
+        if lines or key in cleaned:
+            result[side] = cleaned
+    if len(json.dumps(result, ensure_ascii=False).encode()) > 12000:
+        raise ValueError
+    return result
+
+
+def recorded_advice(evaluation, sent, summary):
+    """Project just the original negotiation and risk facts for a scenario move."""
+    terms = evaluation.get('offer_comparison')
+    plan = (evaluation.get('decision_context') or {}).get('franchise_decision')
+    depth = recorded_depth(evaluation.get('decision_depth') or {})
+    if not (terms or plan or depth):
+        return {}
+    source = evaluation['provenance']['evaluation_id']
+    if not isinstance(source, str) or not re.fullmatch('[a-f0-9]{24}', source):
+        raise ValueError
+    review = {'source_id': source, 'decision_depth': depth}
+    if terms is not None:
+        review['offer_comparison'] = recorded_terms(terms, source, sent, summary['mode'])
+    if plan:
+        review['decision'] = {key: _plain(plan[key], 1600) for key in ('headline', 'reason', 'next_step')}
+    if summary.get('partnerReason'):
+        review['partner'] = _plain(' '.join(summary['partnerReason'].split()), 1600)
+    return review
+
+
 def _snapshot(entry, scope):
     assets, proposal = entry["assets"], entry["proposal"]
     target, summary, context = entry["target"], entry["summary"], entry["context"]
@@ -131,6 +210,12 @@ def _snapshot(entry, scope):
     # session-bound metadata never become part of the durable record.
     clean["context"]["evaluation"] = {k: evaluation[k] for k in ("provenance", "decision_context",
         "dimensions", "major_risks", "major_limitations", "package_adjustment") if k in evaluation}
+    recorded = clean['context']['evaluation']
+    if 'offer_comparison' in evaluation:
+        recorded['offer_comparison'] = recorded_terms(
+            evaluation['offer_comparison'], evaluation_id, proposal['assets_sent'], summary['mode'])
+    if evaluation.get('decision_depth') is not None:
+        recorded['decision_depth'] = recorded_depth(evaluation['decision_depth'])
     raw = json.dumps(clean, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     if len(raw.encode()) > MAX_BYTES:
         raise ValueError
