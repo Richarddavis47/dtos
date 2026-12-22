@@ -1,0 +1,71 @@
+name: DTOS 2359 staged-readback
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-staged-readback.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a590831626b5edb80d4f6221f76f0b074b1d08e0
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17500434197/zip > "staged.zip"
+          echo "1e545fa324d5131ced85ca5a9a29039ef58607692f49e7bc8e342a4269da2036  staged.zip" | sha256sum -c -
+          mkdir -p "staged"
+          unzip -q "staged.zip" -d "staged"
+          
+          cd tooling
+          python - <<'PY'
+          import json,pathlib
+          from tools.release import publish as p
+          repo='repos/Richarddavis47/dtos'
+          out=pathlib.Path('../results')
+          plan=json.load(open('.github/release-plans/2359.json'))
+          p.verify_plan(plan)
+          r=p.materialize_recovery(plan,pathlib.Path('../readback'))
+          prior=p.materialize_prior_evidence(plan,pathlib.Path('../readback'))
+          p.verify_prior_evidence(prior,plan)
+          assert p.digest(r)==plan["recovery_sha256"]
+          assert pathlib.Path('.github/release-plans/2359.json').read_bytes()==pathlib.Path('../staged/finalized-2359.json').read_bytes()
+          pr=p.api(repo+'/pulls/448')
+          main=p.api(repo+'/git/ref/heads/main')['object']['sha']
+          draft=p.api(repo+'/releases/'+str(plan['draft_id']))
+          publisher=p.api(repo+'/git/ref/heads/release/2359-actions-publisher')['object']['sha']
+          assert publisher==p.command('git','rev-parse','HEAD')
+          assert pr['head']['sha']==plan['candidate'] and main==plan['baseline'] and pr['draft']
+          assert draft['draft'] is True and not draft['immutable'] and not draft['assets']
+          assert draft['target_commitish']==plan['candidate']
+          result=dict(source=plan['candidate'],tree=plan['tree'],publisher=publisher,draft=draft['id'],
+                      draft_empty=True,recovery_sha256=p.digest(r),parts=plan['recovery_parts'],
+                      stage='awaiting owner workflow dispatch for prepare',passed=True)
+          p.write_json(out/'readback.json',result)
+          print('STAGING',json.dumps(result))
+          PY
+          
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-staged-readback
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
