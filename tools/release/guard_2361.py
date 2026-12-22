@@ -14,17 +14,17 @@ IDENTITY = {
     "publisher_ref": "refs/heads/release/2361-actions-publisher",
     "build": 2361,
     "version": "1.22.146",
-    "candidate": "1334e13435999fa73478b4103a6385f4af7c663d",
-    "tree": "5e35295fd366f2751a1ca21396acad7c1938df0a",
+    "candidate": "bfb309ae4081bd82e3a625fc52c0548962ff9f2d",
+    "tree": "f56da755373ba2e70a401e4e77ab4842fe0f48d7",
     "baseline": "1e1a1862e0d35551df16eccabd0028a27df8325f",
     "baseline_tree": "1c9016e13f802752065fc57b5eca32eb21276730",
     "prior_immutable_tag": "v1.22.145",
-    "canonical_tests": 5117,
+    "canonical_tests": 5120,
     "canonical_exception": "owner-authorized-independent-hosted-2361"
 }
 RUNS = [
     {
-        "id": 51183289556,
+        "id": 51189414852,
         "jobs": [
             "canonical-release"
         ],
@@ -32,7 +32,7 @@ RUNS = [
         "path": ".github/workflows/canonical-release-recovery.yml"
     },
     {
-        "id": 51183289534,
+        "id": 51189414758,
         "jobs": [
             "product-browser",
             "my-team-browser",
@@ -46,7 +46,7 @@ RUNS = [
         "path": ".github/workflows/product-browser.yml"
     },
     {
-        "id": 51183289515,
+        "id": 51189414625,
         "jobs": [
             "tooling (ubuntu-24.04)",
             "tooling (windows-latest)"
@@ -55,7 +55,7 @@ RUNS = [
         "path": ".github/workflows/validation-tooling.yml"
     },
     {
-        "id": 51183289499,
+        "id": 51189414656,
         "jobs": [
             "cgroup-lifecycle (ordinary)",
             "cgroup-lifecycle (archive-warmed)",
@@ -82,6 +82,7 @@ NEW_TESTS = [
 EFFICIENCY_TESTS = [
     "test_conditional_cost_is_not_a_prediction",
     "test_custom_cost_and_preferences",
+    "test_durable_terms_are_bounded_and_source_scoped",
     "test_equal_prices_do_not_reassign_owner",
     "test_expensive_improvement_and_partner_incentive",
     "test_identical_spend_with_different_partners",
@@ -90,9 +91,11 @@ EFFICIENCY_TESTS = [
     "test_no_price_penalty_for_equal_cost_safer_cover",
     "test_preferred_package_and_separate_facts",
     "test_protect_insurance_on_either_side",
+    "test_qualified_terms_across_saved_sessions",
     "test_real_two_sided_comparison",
     "test_regrouping_a_preferred_variant_keeps_results_serializable",
     "test_relevant_premium_and_no_invented_cover",
+    "test_scenario_terms_respect_origin_and_legacy_absence",
     "test_scope_and_stale_evidence",
     "test_timing_choice_keeps_exact_original",
     "test_timing_replacement_must_earn_premium",
@@ -101,8 +104,8 @@ EFFICIENCY_TESTS = [
 ]
 ORIGINAL = "6aca7d417dc71af38857fcb012df16bad22f64435b8be4353ee20f44fa228fcb"
 SEAL = "PENDING"
-PRIMARY = (51183289556, 158083281156, "canonical-release", IDENTITY["candidate"])
-SECOND = (51183298800, 158083115966, "canonical-independent", "f358c890774c3b7eb104656288255a88ecca1e1d")
+PRIMARY = (51189414852, 158104513308, "canonical-release", IDENTITY["candidate"])
+SECOND = (51189422875, 158104341331, "canonical-independent", "153b642a29a5f5fa4b7aaedf4329e8c84a47d72a")
 
 
 def check(ok, label):
