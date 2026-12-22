@@ -1,0 +1,64 @@
+name: DTOS 2359 runtime-audit
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-runtime-audit.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f010f112cb49f2ae8b083b941bb449536ca2c9f5
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17500501969/zip > "runtime.zip"
+          echo "b73037110bff1ab876eaad362923449b9ee7d46432e4cde2d5b5cd2a0729e2be  runtime.zip" | sha256sum -c -
+          mkdir -p "runtime"
+          unzip -q "runtime.zip" -d "runtime"
+          
+          mkdir results
+          cd tooling
+          python - <<'PY'
+          import json,pathlib,zipfile
+          from tools.release import publish as p
+          plan=json.load(open(".github/release-plans/2359.json"))
+          root=pathlib.Path("../runtime")
+          for folder,check,files in (
+           ("preflight",p.verify_preflight,["result.json"]),
+           ("actuals-restoration",p.verify_actuals_restoration,["evidence/result.json","prior-study.zip"]),
+           ("restoration-unused",p.verify_restoration_unused,["evidence/result.json","prior-study.zip"]),
+           ("resident-refresh",p.verify_resident_refresh,["evidence/result.json"]),
+          ):
+           path=pathlib.Path("../results")/(folder+".zip")
+           p.make_zip(path,{n:(root/folder/n).read_bytes() for n in files+["raw.log","SHA256SUMS"]})
+           result=check(path,plan)
+           r=json.loads((root/folder/"resource.json").read_bytes())
+           p.verify_2359_supplement_record(r,json.loads((root/folder/"container-state.json").read_bytes()),(root/folder/"container-limits.txt").read_text(),plan,dict(run=50945321012,attempt=1,workflow_commit="1c91a752d8703546ff6fc2ed1cc5d2181c8a2357"))
+           print("RUNTIME",folder,result["passed"],r["after"]["memory.peak"],r["remaining"])
+           p.write_json(path.with_suffix(".verified.json"),{"passed":True,"source":result["head"],"tree":result["tree"],"run":r["run"],"peak":r["after"]["memory.peak"]})
+          PY
+          
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-runtime-audit
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
