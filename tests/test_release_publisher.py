@@ -5106,3 +5106,68 @@ class Hosted2359SupplementTests(unittest.TestCase):
             with self.subTest(key=key), patch.dict(self.plan,{key:wrong}):
                 with self.assertRaisesRegex(RuntimeError,"exact build 2359"):
                     p.verify_2359_supplements(Path("absent.zip"),self.plan,Path("."))
+
+    def collection(self, root, *, remove=None, alter=None, job_change=None, checksum=None):
+        group = "runtime"
+        entries = {
+            "preflight/resource.json": json.dumps(self.receipt).encode(),
+            "preflight/container-state.json": json.dumps(self.state).encode(),
+            "preflight/container-limits.txt": self.limits.encode(),
+            "preflight/raw.log": b"original output\n",
+        }
+        original = root / "original.zip"
+        p.make_zip(original, entries)
+        recovery = root / "recovery.zip"
+        copy_entries = {name.replace("preflight/", "local-preflight/", 1): value
+                        for name, value in entries.items()}
+        if remove:
+            copy_entries.pop(remove)
+        if alter:
+            copy_entries[alter] = b"changed"
+        p.make_zip(recovery, copy_entries)
+        run = self.info["run"]
+        head = self.info["workflow_commit"]
+        sha = checksum or p.digest(original)
+        self.plan["hosted_supplements"] = {group: dict(**self.info, job_id=222,
+                                                       artifact=444, sha256=sha)}
+        metadata = {
+            "/actions/runs/2000": dict(head_sha=head,
+                head_repository={"full_name":self.plan["repository"]},
+                path=".github/workflows/2359-runtime.yml",
+                head_branch="release/2359-supplemental-execution", event="push",
+                run_attempt=1, status="completed", conclusion="success"),
+            "/actions/jobs/222": dict(head_sha=head, run_id=run, name="supplement",
+                status="completed", conclusion="success", labels=["ubuntu-24.04"]),
+            "/actions/artifacts/444": dict(expired=False, name="2359-runtime",
+                workflow_run={"id":run,"head_sha":head}, digest="sha256:"+sha,
+                size_in_bytes=original.stat().st_size),
+        }
+        metadata["/actions/jobs/222"].update(job_change or {})
+        def api(path):
+            return metadata[path.removeprefix("repos/" + self.plan["repository"])]
+        with patch.object(p,"HOSTED_2359_GROUPS", {group:{"preflight":"local-preflight"}}), \
+             patch.object(p,"api",side_effect=api), \
+             patch.object(p,"download",side_effect=lambda _, target: target.write_bytes(original.read_bytes())):
+            return p.verify_2359_supplements(recovery,self.plan,root)
+
+    def test_original_archive_and_recovery_accept_complete_hosted_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows=self.collection(Path(folder))
+            self.assertEqual(rows["local-preflight"]["location"],"github-hosted")
+
+    def test_recovery_part_members_cannot_be_omitted_or_altered(self):
+        for kwargs in ({"remove":"local-preflight/raw.log"}, {"alter":"local-preflight/raw.log"}):
+            with self.subTest(kwargs=kwargs), tempfile.TemporaryDirectory() as folder:
+                with self.assertRaisesRegex(RuntimeError,"Missing or changed"):
+                    self.collection(Path(folder),**kwargs)
+
+    def test_hosted_artifact_bytes_must_match_api_and_plan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(RuntimeError,"archive changed"):
+                self.collection(Path(folder),checksum="a"*64)
+
+    def test_cancelled_or_different_hosted_job_rejected(self):
+        for change in ({"conclusion":"cancelled"},{"run_id":1999},{"head_sha":"d"*40}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as folder:
+                with self.assertRaisesRegex(RuntimeError,"GitHub metadata"):
+                    self.collection(Path(folder),job_change=change)
