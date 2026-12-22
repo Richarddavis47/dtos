@@ -1,0 +1,95 @@
+name: DTOS 2360 retain superseded kernel reports and test traces
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-prior.yml]
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e14787f1800951739863dc7477277c69010f83b3
+          path: publisher
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools/release
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17528060168/zip > original.zip
+          echo '4e390cda31236fa2c4aabf2899e37ed55e5cee2ba808c0da83327a271ad3acb3  original.zip' | sha256sum -c -
+          test "$(stat -c%s original.zip)" = 50408160
+          unzip -tq original.zip
+          unzip -q original.zip -d source
+          cp -r source/. results/
+          cat >completion-prior.json <<'DATA'
+          [{"run":51004032308,"job":157463756671,"head":"8714370bd43ba967f60dc31455af2b7b0ad7060c","outcome":"failure","archive":{"id":17529415682,"bytes":94322331,"name":"independent-2360-2g-python314","run":51004032308,"sha256":"56935745d6184cbcac08e224c40c94ca8b284d37c9ec2526dc1b75f5ee202711"}},{"run":51006459608,"job":157471795868,"head":"86512b2c5c71713f31a78c0447778b4caab786ba","outcome":"success","archive":{"id":17529238717,"bytes":104053663,"name":"independent-2360-2g-python314","run":51006459608,"sha256":"8a424af63a0b36f06531bef703a2a72b12bdfa734b8e178f4d55f6b8fdafda1e"}}]
+          DATA
+          cd publisher
+          export PYTHONPATH=.
+          python - <<'EXTRA'
+          from tools.release import publish as p
+          import json, os, zipfile, hashlib
+          from pathlib import Path
+          prior=Path('../source/prior.zip')
+          p.verify_zip(prior)
+          with zipfile.ZipFile(prior) as z:
+              items={k:z.read(k) for k in z.namelist() if k!='prior-manifest.json'}
+              meta=json.loads(z.read("prior-manifest.json"))
+          jobs=json.loads(items['runs.json'])
+          repo='repos/'+os.environ['GITHUB_REPOSITORY']
+          for row in json.loads(Path('../completion-prior.json').read_text()):
+              run,job=row['run'],row['job']
+              info=p.api(repo+f'/actions/jobs/{job}')
+              assert (info['run_id'],info['conclusion'],info['head_sha'])==(run,row['outcome'],row['head'])
+              jobs.append({k:info[k] for k in jobs[0]})
+              name=f'{job}.log'
+              log=Path('../'+name)
+              p.download(repo+f'/actions/jobs/{job}/logs',log)
+              raw=log.read_bytes()
+              assert raw and not p.TOKEN.search(raw)
+              items[name]=raw
+              assert 'archive' in row
+              a=row['archive']
+              path=Path('../prior-'+str(run)+'.zip')
+              p.download(repo+f"/actions/artifacts/{a['id']}/zip",path)
+              assert a['sha256']==p.digest(path) and a['bytes']==path.stat().st_size
+              p.verify_zip(path)
+              with zipfile.ZipFile(path) as z:
+                  assert z.testzip() is None
+                  for k in ['result.json','kernel.json','canonical-trace.jsonl','tests.jsonl','manifest.json','dependencies.txt','image-id.txt','environment.txt','raw.log','validator.log']:
+                      if k in z.namelist():
+                          data=z.read(k)
+                          assert not p.TOKEN.search(data),k
+                          items[str(run)+'/'+k]=data
+                  print('PRIOR',run,info['conclusion'],a['sha256'],[k for k in items if k.startswith(str(run))])
+          items['runs.json']=json.dumps(jobs,indent=2).encode()
+          items['completion-prior.json']=Path('../completion-prior.json').read_bytes()
+          meta['files']=[dict(name=k,sha256=hashlib.sha256(v).hexdigest(),bytes=len(v)) for k,v in items.items()]
+          items['prior-manifest.json']=json.dumps(meta,indent=2).encode()
+          prior.unlink()
+          p.make_zip(prior,items)
+          p.write_json(Path('../results/prior-jobs.json'),jobs)
+          p.write_json(Path('../results/earlier-canonical.json'),json.loads(items['completion-prior.json']))
+          p.verify_prior_evidence(prior,meta|dict(prior_evidence_sha256=p.digest(prior)))
+
+          EXTRA
+          cp ../source/prior.zip ../results/
+          (cd ../results; rm -f SHA256SUMS; sha256sum * > SHA256SUMS; du -h *.zip)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2360-prior
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
