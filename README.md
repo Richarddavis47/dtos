@@ -14,7 +14,7 @@ This archive preserves the original Phase 8A investigation and the Phase 8A.1 re
 | Pending decisions | [Outstanding decisions](phase-8a.1/DECISIONS.md) · [Player comparison](phase-8a.1/PLAYER-COMPARISON.md) · [Custom Rankings](phase-8a.1/CUSTOM-RANKINGS.md) |
 | Intelligence dependencies and integration | [7B and later releases](phase-8a.1/INTELLIGENCE-DEPENDENCIES.md) · [Integration plan](phase-8a.1/INTEGRATION.md) · [Review-only AGENTS patch](phase-8a/AGENTS.patch) |
 | Independent review | [Copy-and-paste Scout prompt](phase-8a.1/SCOUT-PROMPT.txt) · [Original Scout handoff](phase-8a/SCOUT.md) |
-| Scope and initial instructions | [Final assessment](phase-8a.1/ASSESSMENT.md) · [Original package](original-package/START-HERE.md) · [Checksums](SHA256SUMS) |
+| Scope and initial instructions | [Final assessment](phase-8a.1/ASSESSMENT.md) · [GitHub retrieval receipt](VERIFICATION.md) · [Original package](original-package/START-HERE.md) · [Checksums](SHA256SUMS) |
 
 ## Recover the entire archive
 

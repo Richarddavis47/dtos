@@ -1,6 +1,6 @@
 # General two-player comparison
 
-**Decision for mockup 06**  
+**Decision for mockup 06**
 A read-only comparison can reuse individually supported results, prices and projections. Build 2360 has no registered general player comparison or compatible paired result contract. The preferred layout stays a design reference. Implementation depends on a product decision about the displayed comparison period and approval of its prepared data contract.
 
 Source baseline is [build 2360](https://github.com/Richarddavis47/dtos/tree/1e1a1862e0d35551df16eccabd0028a27df8325f). See the [original screen](../phase-8a/docs/design/phase-8a/SCREENS.md), [dispatch inventory](../phase-8a/audit/dispatch.csv) and [offline test output](contract-tests.txt).

@@ -1,6 +1,6 @@
 # Custom Rankings with automatic saving
 
-**Proposed behavior for mockup 07**  
+**Proposed behavior for mockup 07**
 Keep the compact board, overall ranks, position filters and rank movement. Replace the draft counter and Save rankings button in the illustration with “Changes save automatically.” Keep the activity status close to the order. Preserve Neutral and the active valuation method. Add Undo only after deciding which operation it covers and verifying how it handles competing edits.
 
 ## What build 2360 does
