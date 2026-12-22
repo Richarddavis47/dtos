@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 1ed7274ff4d6209fe32e0b26e64764dea3dc8ae3
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
           path: candidate
           fetch-depth: 1
           persist-credentials: false
@@ -71,8 +71,8 @@ jobs:
 
           PY
           cp harness/observe.py results/
-          export DTOS_EXPECTED_HEAD=1ed7274ff4d6209fe32e0b26e64764dea3dc8ae3
-          export DTOS_EXPECTED_TREE=03c062e226db1f23b74c2f201262586455561e31
+          export DTOS_EXPECTED_HEAD=b717a4cd7c40e667306d8e95d353fce49a022a80
+          export DTOS_EXPECTED_TREE=39f2a3f243f85b78fe97834b4993581c677317c3
           result_dir="$PWD/results"
           harness_dir="$PWD/harness"
           df -h . /tmp /dev/shm "$RUNNER_TEMP" | tee results/space.txt
