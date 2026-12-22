@@ -1,3 +1,8 @@
+## v1.22.144 / build 2359 — Strategy and draft flexibility
+
+- Trade reviews compare supported head-to-head lineup effects, quarterback cover and remaining draft options without changing asset prices.
+- Equally ranked packages use exact asset identities for a consistent order across refreshes.
+
 ## v1.22.143 / build 2358 — Restore My Team access
 
 - My Team opens when a prepared starting lineup has no eligible projected backups.

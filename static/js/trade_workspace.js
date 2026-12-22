@@ -2527,7 +2527,13 @@
     if (!preview && historyFit) lead.append(node('p', 'Similar past deals: ' + historyFit));
     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')
       || e.major_limitations?.join('; ').replaceAll('_', ' ') || 'The principal cost is not established in this assessment.';
-    if (!preview || !(decision.main_cost || e.major_drawback)) lead.append(node('p', 'Main cost or risk: ' + customerText(mainCost), 'tw-drawback'));
+    if (!preview || !(decision.main_cost || e.major_drawback)) {
+      // One primary risk on the compact card. Full original costs remain in Review.
+      const caution = !preview && !balance && !row.exploration && e.generated_trade_eligible === true
+        ? e.decision_depth?.strategy?.lead : null;
+      const risk = typeof caution === 'string' && caution ? caution : customerText(mainCost);
+      lead.append(node('p', 'Main cost or risk: ' + risk, 'tw-drawback'));
+    }
     const cautions = availabilityCautions(e);
     if (cautions.length) {
       const material = cautions.filter(line => /\b(?:OUT|IR|PUP|SUSPENDED|INACTIVE|RETIRED)\b|Bye \/ no scheduled game/.test(line)).filter(line => {
@@ -2655,7 +2661,8 @@
     }
     if (changed.length !== 2 || changed[0].row === changed[1].row || changed[0].side !== changed[1].side) return null;
     const [first, second] = changed.map(x => x.item);
-    if (first.year === second.year && first.round === second.round) return null;
+    if (first.year === second.year && first.round === second.round &&
+        (!first.original_franchise || !second.original_franchise || first.original_franchise === second.original_franchise)) return null;
     return {first, second, receiving: changed[0].side === 'receive'};
   }
 
@@ -2804,7 +2811,9 @@
       if (entries.length > 1) {
         const choice = entries.slice(1).map(entry => pickChoice(entries[0].row, entry.row)).find(Boolean);
         if (choice) {
-          const brief = item => item.year + ' Round ' + item.round;
+          const brief = item => item.year + ' Round ' + item.round +
+            (choice.first.year === choice.second.year && choice.first.round === choice.second.round
+              ? ' · ' + (item.original_franchise_name || 'Original team') + ' #' + item.original_franchise : '');
           first.append(node('p', (choice.receiving ? 'Pick you receive' : 'Pick you send') + ' · ' +
             brief(choice.first) + ' or ' + brief(choice.second), 'tw-pick-options'));
         }

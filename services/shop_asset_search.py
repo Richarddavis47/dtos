@@ -70,7 +70,7 @@ def ranking_evidence(row, assets):
 
 def rank_returns(rows, assets, pref):
     """Explicit lexicographic preference ordering; shared assessment unchanged."""
-    from services.trade_search_policy import manager_match_order
+    from services.trade_search_policy import manager_match_order, package_identity_order
 
     decorated = []
     def descending(value):
@@ -115,7 +115,7 @@ def rank_returns(rows, assets, pref):
         key = (*key, not supported_need, -int(history.get('soft_tie_break') or 0),
                {'HIGH': 0, 'MEDIUM': 1}.get(evidence['confidence'], 2),
                manager_match_order(history))
-        decorated.append((key, row['evaluation']['provenance']['evaluation_id'], row, evidence))
+        decorated.append((key, package_identity_order(row), row, evidence))
     decorated.sort(key=lambda item: (item[0], item[1]))
     return [(row, evidence) for _, _, row, evidence in decorated]
 

@@ -190,4 +190,6 @@ def decision_depth(result, view, data=None, protected=None):
             details.append('Check availability and projection gaps for ' + ', '.join(f'Week {w}' for w in uncertain) + '.')
         if details or alert:
             output[side] = dict(alert=alert, lines=details)
+            if lost:
+                output[side]['lost_qb_weeks'] = lost
     return output

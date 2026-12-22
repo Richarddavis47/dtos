@@ -71,10 +71,13 @@ def playoff_week(data, roster_id):
     if prepared.get('scoring_fingerprint') != scoring_identity(scoring):
         prepared = {}
     week = min(weeks)
-    state, opponent = _bracket_status(prepared, calendar, week, roster_id, teams)
+    state, opponent_id = _bracket_status(prepared, calendar, week, roster_id, {rid: rid for rid in teams})
+    opponent = teams.get(opponent_id)
     format_ = lineup_format(league)
     result = dict(week=week, state=state, opponent=opponent, href=f'/matchups?week={week}',
                   evidence=bool(prepared), lineup_format=format_)
+    if state == 'confirmed':
+        result['opponent_roster_id'] = opponent_id
     if week == current and state not in {'bye', 'eliminated'} and format_ == 'manual':
         result['checklist_href'] = f'/teams/{roster_id}/playoff-lineup'
     return result
