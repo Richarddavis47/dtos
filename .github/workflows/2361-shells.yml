@@ -1,0 +1,91 @@
+name: DTOS 2361 full page valuation mode review
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-shells.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1334e13435999fa73478b4103a6385f4af7c663d
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          python -m pip install -q "Pillow>=11,<13"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17601161255/zip > shell.zip
+          echo 'eaecaa380caa2ab9b8a60a4c13171d38bab59744e748f8307586e4d42518f8b1  shell.zip' | sha256sum -c -
+          test "$(stat -c%s shell.zip)" = 652553
+          unzip -tq shell.zip
+          unzip -q shell.zip -d results/shell
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw,ImageFont
+          import math,hashlib,json,sys
+          root=Path('results/shell')
+          imgs=sorted(root.glob('*.png'))
+          assert imgs
+          font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',15)
+          rows=[]
+          for mode in ('mobile','desktop'):
+           bucket=[p for p in imgs if (Image.open(p).width>=1000)==(mode=='desktop')]
+           width=620 if mode=='desktop' else 286
+           height=450 if mode=='desktop' else 566
+           cols=2 if mode=='desktop' else 5
+           n=cols*2
+           for j in range(0,len(bucket),n):
+              group=bucket[j:j+n]
+              out=Image.new('RGB',(cols*(width+6),math.ceil(len(group)/cols)*(height+32)),'#eeeeee')
+              for i,p in enumerate(group):
+                 pic=Image.open(p).convert("RGB")
+                 orig=pic.size
+                 limit=900 if mode=='desktop' else {320:432,375:667,390:844,430:932}.get(pic.width,932)
+                 if pic.height>limit:pic=pic.crop((0,0,pic.width,limit))
+                 pic.thumbnail((width,height))
+                 x=(i%cols)*(width+6)
+                 y=(i//cols)*(height+32)
+                 out.paste(pic,(x,y+27))
+                 ImageDraw.Draw(out).text((x+4,y+3),p.stem,font=font,fill='black')
+                 rows.append((p.name,orig,hashlib.sha256(p.read_bytes()).hexdigest(),mode,j//n))
+              out.save(root/f'{mode}-{j//n:02d}.jpg',quality=90)
+          print('IMAGES',len(rows),len(list(root.glob('*.jpg'))))
+          (root/'review-index.json').write_text(json.dumps(rows,indent=2))
+
+          PY
+
+          (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = 1334e13435999fa73478b4103a6385f4af7c663d
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7b-2361/production/shells"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve full page evidence on exact 2361 source'
+          branch="evidence/2361-shells-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-shells
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
