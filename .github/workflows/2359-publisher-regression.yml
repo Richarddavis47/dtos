@@ -1,0 +1,44 @@
+name: DTOS 2359 publisher-regression
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-publisher-regression.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 43016d67a5b37ca953dee2beb45a6f5eb4ae8016
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          cd tooling
+          python -m unittest -v tests.test_release_publisher 2>&1 |tee ../results/publisher-regression.log
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          git diff --check
+          git -C ../candidate rev-parse HEAD HEAD^{tree}
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-publisher-regression
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
