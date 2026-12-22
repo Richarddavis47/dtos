@@ -1,0 +1,44 @@
+name: DTOS 2361 publisher-final
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-publisher-final.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 5a7d7f67f6c81755828980bdc619f5e106daf142
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          cd tooling
+          python -m unittest -v tests.test_release_publisher tests.test_publisher_2361 2>&1 |tee ../results/publisher-regression.log
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          git diff --check
+          git -C ../candidate rev-parse HEAD HEAD^{tree}
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-publisher-final
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
