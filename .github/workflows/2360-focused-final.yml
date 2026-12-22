@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: bfba444c9df31943ed7dfcf4c996890b3de26a57
+          ref: 0bb9a098bebd4d29fa303a19bb506db98f1d5bda
           path: candidate
           fetch-depth: 1
           persist-credentials: false
@@ -66,8 +66,8 @@ jobs:
           
           PY
           cp harness/observe.py results/
-          export DTOS_EXPECTED_HEAD=bfba444c9df31943ed7dfcf4c996890b3de26a57
-          export DTOS_EXPECTED_TREE=61879daadb673a0805454a1f8e79d21f7faeff21
+          export DTOS_EXPECTED_HEAD=0bb9a098bebd4d29fa303a19bb506db98f1d5bda
+          export DTOS_EXPECTED_TREE=391ef9b878a31856461c1c0e628de93b704c91c7
           result_dir="$PWD/results"
           harness_dir="$PWD/harness"
           cd candidate
