@@ -1,0 +1,177 @@
+name: DTOS 2359 assemble
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-assemble.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7e9316c1c5fe5cf3818b6caac22bd6bf352a8cd2
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 57935d2eb4a6cff0a91b921bb4998fb0f502d9a7
+          path: visual
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17500501969/zip > "runtime.zip"
+          echo "b73037110bff1ab876eaad362923449b9ee7d46432e4cde2d5b5cd2a0729e2be  runtime.zip" | sha256sum -c -
+          mkdir -p "runtime"
+          unzip -q "runtime.zip" -d "runtime"
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17499747796/zip > "focused.zip"
+          echo "b334c677325fe87ca05736fcd8aa6da1f9e7f3ccf3bc700a2641d654a4678b55  focused.zip" | sha256sum -c -
+          mkdir -p "focused"
+          unzip -q "focused.zip" -d "focused"
+          
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17499324677/zip > "source-preservation.zip"
+          echo "aa923457f56f2409a3244ec5b88c7e8fb09ab3b99c53ed9708eb85b7fe90b66d  source-preservation.zip" | sha256sum -c -
+          mkdir -p "source-preservation"
+          unzip -q "source-preservation.zip" -d "source-preservation"
+          
+          mkdir results
+          cat >SCOUT_HANDOFF.md <<'MARKDOWN'
+          # Scout handoff for DTOS v1.22.144 / build 2359
+          
+          1. Start from the release completion report and checksum manifest. Confirm PR #448 has candidate 63264b390c6e7b5c311df91e001fb0c9945bf6f0 and application tree 77d11456501fc72f23019b1fad54afdd034a807f. Compare the actual production merge tree separately. PR #449 is outside the release.
+          2. Check the original canonical artifact for 5,087 starts and completions, 10 gates, a 2,147,483,648-byte kernel cap, 1,772,052,480-byte peak, zero OOM events and reaped validator. Check all 13 required hosted jobs and the 76 screenshots across 18 families.
+          3. Verify each supplemental artifact's run, job, attempt, source, tree, digest, original results and test census. Within the measured containers verify memory.max 2147483648, memory.swap.max 0, two CPUs, loopback-only network, included descendants and clean exit. Compare the reconstructed recovery ZIP against the ordered parts, their individual hashes, and the finalized plan. Treat build 2358 files used to select tests or supply input fixtures as reference inputs only.
+          4. Verify the trusted prepare receipt before checking for a merge. If publication has occurred, download and rehash every attachment, verify the tag is immutable, compare Render's live commit with main and check /health/ready, /health/live, /account/sign-in, /api/my-dtos and the served JavaScript hashes.
+          5. If authorized signed-in access is available, open Day Traders → My Team, refresh, navigate to Lineup and Picks, and return. Review Roster Space Planner without saving. Inspect existing Trade details without initiating discovery. Check the distinct partner obstacle, exact Tankers third and all five historical prices. Check additional accessible leagues and the post-deploy Render exception window.
+          6. Report deployment, disposable Chromium, signed-in production and physical Safari separately. Do not change any owner data, lineups, rankings or settings. Keep production Trade searches and Sleeper transactions out of this verification.
+          
+          MARKDOWN
+          cat >artifact-receipts.json <<'JSON'
+          {
+            "runtime": {
+              "run": 50945321012,
+              "attempt": 1,
+              "job_id": 157271215373,
+              "workflow_commit": "1c91a752d8703546ff6fc2ed1cc5d2181c8a2357",
+              "artifact": 17500501969,
+              "sha256": "b73037110bff1ab876eaad362923449b9ee7d46432e4cde2d5b5cd2a0729e2be"
+            },
+            "focused": {
+              "run": 50945975184,
+              "attempt": 1,
+              "job_id": 157273388695,
+              "workflow_commit": "d55153e36022b49780c8ca5303de40370c4a38e2",
+              "artifact": 17499747796,
+              "sha256": "b334c677325fe87ca05736fcd8aa6da1f9e7f3ccf3bc700a2641d654a4678b55"
+            },
+            "source-preservation": {
+              "run": 50947068759,
+              "attempt": 1,
+              "job_id": 157277049124,
+              "workflow_commit": "f09bc433ee4ce8c2808de33392c9e6219758be43",
+              "artifact": 17499324677,
+              "sha256": "aa923457f56f2409a3244ec5b88c7e8fb09ab3b99c53ed9708eb85b7fe90b66d"
+            }
+          }
+          JSON
+          cat >assemble.py <<'PY'
+          import hashlib, json, os, shutil, zipfile
+          from pathlib import Path
+          from tools.release import publish as p
+          
+          root=Path.cwd().parent
+          work=root/"results"
+          mapdirs=p.HOSTED_2359_GROUPS
+          plan=json.load(open(".github/release-plans/2359.json"))
+          staged=work/"assembled"
+          staged.mkdir()
+          visual=next((root/"visual").rglob("standing.zip"))
+          checks=dict((n,h) for h,n in (r.split("  ",1) for r in visual.with_name("SHA256SUMS").read_text().splitlines()))
+          assert p.digest(visual)==checks["standing.zip"]
+          p.verify_zip(visual)
+          with zipfile.ZipFile(visual) as z:
+           for entry in z.namelist():
+              if entry.startswith("customer-acceptance/") and not entry.endswith("/"):
+                  q=staged/entry;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(z.read(entry))
+          assert (staged/"customer-acceptance/evidence.json").is_file()
+          for group,dirs in mapdirs.items():
+           src=root/group
+           for name,target in dirs.items():
+              assert (src/name/"resource.json").is_file(),name
+              shutil.copytree(src/name,staged/target)
+           # The new artifacts record test code, selection inventory, dependencies and image ID.
+           for f in src.iterdir():
+              if f.suffix in (".py",".log",".txt",".json") and f.is_file():
+                  q=staged/"hosted-harness"/group/f.name
+                  q.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copyfile(f,q)
+          shutil.copyfile(root/"SCOUT_HANDOFF.md",staged/"SCOUT_HANDOFF.md")
+          target=work/"2359-recovery.zip"
+          with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+           for f in sorted(staged.rglob("*")):
+              if f.is_file():z.write(f,f.relative_to(staged))
+          p.verify_zip(target)
+          with zipfile.ZipFile(target) as z:assert z.testzip() is None
+          out=work/"parts";out.mkdir()
+          rows=[]
+          with target.open("rb") as data:
+           length=(target.stat().st_size+3)//4
+           for k in range(1,5):
+              raw=data.read(length)
+              if not raw:break
+              n=f"2359-recovery-{k:03d}.part"
+              (out/n).write_bytes(raw)
+              rows.append(dict(path=".github/release-plans/"+n,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
+          assert not data.closed or sum(r["bytes"] for r in rows)==target.stat().st_size
+          plan.update(hosted_supplements=json.loads((root/"artifact-receipts.json").read_text()),recovery_parts=rows,
+                      recovery_sha256=p.digest(target))
+          legacy=Path(".github/release-plans")
+          for row in rows:shutil.copyfile(out/Path(row["path"]).name,Path(row["path"]))
+          p.write_json(work/"2359.json",plan)
+          audit=work/"pre-audit"
+          audit.mkdir()
+          recovered=p.materialize_recovery(plan,audit)
+          p.verify_acquisition_recovery(recovered,plan)
+          p.verify_franchise_progress_browser(recovered,plan,prefix="feature/")
+          p.verify_franchise_progress_cases(recovered,plan)
+          p.verify_draft_capital(recovered,plan,prefix="local-capital-capture/")
+          p.verify_partner_history_links(recovered,plan,prefix="partner-history/")
+          p.verify_team_need_handoff(recovered,plan,prefix="team-need/")
+          p.verify_recommended_protections(recovered,plan,prefix="protections/")
+          p.verify_normal_execution_tests(recovered,plan,prefix="fixture-isolation/")
+          p.verify_customer_acceptance(recovered,plan)
+          recs=p.verify_2359_supplements(recovered,plan,audit)
+          p.write_json(work/"verified-supplementals.json",recs)
+          p.write_json(work/"recovery-receipt.json",dict(candidate=plan["candidate"],tree=plan["tree"],parts=rows,
+              bytes=target.stat().st_size,sha256=p.digest(target),verified_groups=list(recs),passed=True))
+          print("RECOVERY",json.dumps(json.load(open(work/"recovery-receipt.json"))))
+          shutil.rmtree(staged)
+          shutil.rmtree(audit)
+          
+          PY
+          cd tooling
+          PYTHONPATH=. python ../assemble.py
+          printf '%s\n' "$GITHUB_SHA" > ../results/assembler-workflow.txt
+          
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-assemble
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
