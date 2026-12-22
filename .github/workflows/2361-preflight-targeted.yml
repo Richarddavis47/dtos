@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          ref: 827e872e3cef6e72f58d839913a8ef8d0e95359f
           path: candidate
           fetch-depth: 1
           persist-credentials: false
@@ -71,8 +71,8 @@ jobs:
 
           PY
           cp harness/observe.py results/
-          export DTOS_EXPECTED_HEAD=f992b529ba020181b1ee6e0416a79b5783ddc605
-          export DTOS_EXPECTED_TREE=dae2ee1bed12c47e7ad3973252c34c9dd7e525b0
+          export DTOS_EXPECTED_HEAD=827e872e3cef6e72f58d839913a8ef8d0e95359f
+          export DTOS_EXPECTED_TREE=e65d20eddd54f26d159dc1b237e6cdb573cc78fb
           result_dir="$PWD/results"
           harness_dir="$PWD/harness"
           df -h . /tmp /dev/shm "$RUNNER_TEMP" | tee results/space.txt
@@ -134,8 +134,9 @@ jobs:
           }
 
           run_bounded lint "$result_dir/lint" python -m ruff check --no-cache .
-          run_bounded targeted "$result_dir/targeted" python -m unittest -v tests.test_trade_efficiency tests.test_trade_franchise tests.test_personal_trade_workflows tests.test_trade_search_guidance tests.test_trade_decision_experience tests.test_trade_strategy_review tests.test_trade_strategy_review tests.test_capital_strategy_reconciliation tests.test_rebuild_discovery_integrity tests.test_canonical_harness_lifecycle
+          run_bounded targeted "$result_dir/targeted" python -m unittest -v tests.test_trade_efficiency tests.test_trade_franchise tests.test_personal_trade_workflows tests.test_trade_search_guidance tests.test_trade_decision_experience tests.test_trade_strategy_review tests.test_trade_resource_admission tests.test_capital_strategy_reconciliation tests.test_rebuild_discovery_integrity tests.test_canonical_harness_lifecycle
           node --check static/js/trade_workspace.js
+          node --check static/js/trade_comparison.js
           git diff --check
           test -z "$(git status --porcelain)"
           cd ..
