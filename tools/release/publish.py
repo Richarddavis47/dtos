@@ -3388,6 +3388,7 @@ HOSTED_2359_GROUPS = {
         "actuals-restoration": "local-restoration-unused",
         "resident-refresh": "local-resident-refresh",
     },
+    "source-preservation": {"source-preservation": "source-preservation"},
     "focused": {
         "focused-exact": "focused-exact",
         "capital": "local-capital-capture",
@@ -3514,7 +3515,7 @@ def verify_2359_supplements(path, plan, root):
                         receipt, json.loads(archive.read(prefix + "container-state.json")),
                         archive.read(prefix + "container-limits.txt").decode(), plan, info,
                     )
-                    if group == "focused":
+                    if group != "runtime":
                         result = json.loads(archive.read(prefix + "result.json"))
                         expected = json.loads(archive.read(prefix + "inventory.json"))
                         rows = [json.loads(x) for x in archive.read(prefix + "tests.jsonl").splitlines()]
@@ -3664,6 +3665,9 @@ def collect(plan, root):
         local_normal_execution_tests = verify_normal_execution_tests(recovery, plan, prefix="local-canonical/")
         local_progress_tests = verify_franchise_progress_tests(recovery, plan, prefix="local-canonical/")
         arrangement = {"canonical_execution_count": 2, "local_canonical_executed": True}
+    if exception_2359:
+        verify_source_health_tests(recovery, plan, prefix="source-preservation/")
+        verify_normal_execution_tests(recovery, plan, prefix="fixture-isolation/")
     acquisition = verify_acquisition_recovery(recovery, plan)
     local_progress_browser = verify_franchise_progress_browser(
         recovery, plan, prefix="feature/"
