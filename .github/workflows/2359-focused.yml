@@ -1,0 +1,213 @@
+name: DTOS 2359 focused
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-focused.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results harness
+          cat >harness/observe.py <<'PY'
+          import json, os, subprocess, sys, time, pathlib
+          from datetime import datetime, timezone
+          path=pathlib.Path("/sys/fs/cgroup")
+          def value(k): return (path/k).read_text().strip()
+          def stamp(): return datetime.now(timezone.utc).isoformat()
+          def snapshot():
+           result={k:value(k) for k in ["memory.max","memory.swap.max","memory.peak","cpu.max","memory.events","memory.swap.current"]}
+           quota,period=map(int,result["cpu.max"].split())
+           ev=dict(line.split() for line in result["memory.events"].splitlines())
+           assert quota==2*period and period>0 and result["memory.max"]=="2147483648" and result["memory.swap.max"]=="0" and result["memory.swap.current"]=="0",result
+           assert 0 < int(result["memory.peak"])<=2147483648 and int(ev["oom"])==int(ev["oom_kill"])==0,result
+           assert set(os.listdir("/sys/class/net"))=={"lo"}
+           return result
+          initial=snapshot()
+          start=stamp()
+          members={}
+          process=subprocess.Popen(sys.argv[1:])
+          def observe():
+           group=pathlib.Path("/proc/self/cgroup").read_text()
+           for pid in value("cgroup.procs").split():
+              proc=pathlib.Path("/proc")/pid
+              try:
+                 kind=(proc/"comm").read_text().strip()
+                 actual=(proc/"cgroup").read_text()
+              except (FileNotFoundError,ProcessLookupError):continue
+              assert actual==group
+              members.setdefault(kind,[]); bucket=members[kind]
+              if pid not in bucket and len(bucket)<50:bucket.append(pid)
+          while process.poll() is None:
+           observe()
+           time.sleep(.045)
+          end=stamp()
+          observed=snapshot()
+          others=set(value("cgroup.procs").split())-{str(os.getpid()),"1"}
+          p=pathlib.Path(os.environ["DTOS_RECEIPT"])
+          r=dict(schema=1,location="github-hosted",repository=os.environ["RECEIPT_REPO"],run=int(os.environ["RECEIPT_RUN"]),attempt=int(os.environ["RECEIPT_ATTEMPT"]),job=os.environ["RECEIPT_JOB"],workflow_commit=os.environ["RECEIPT_SHA"],source=os.environ["DTOS_EXPECTED_HEAD"],tree=os.environ["DTOS_EXPECTED_TREE"],started=start,finished=end,before=initial,after=observed,cgroup=pathlib.Path("/proc/self/cgroup").read_text(),members=members,remaining=sorted(others),command=sys.argv[1:],exit_code=process.returncode,passed=process.returncode==0 and not others)
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          print("DTOS_SUPPLEMENT",r,flush=True)
+          assert r["passed"],r
+          
+          PY
+          cp harness/observe.py results/
+          export DTOS_EXPECTED_HEAD=63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          export DTOS_EXPECTED_TREE=77d11456501fc72f23019b1fad54afdd034a807f
+          result_dir="$PWD/results"
+          harness_dir="$PWD/harness"
+          cd candidate
+          test "$(git rev-parse HEAD)" = "$DTOS_EXPECTED_HEAD"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$DTOS_EXPECTED_TREE"
+          test -z "$(git status --porcelain)"
+          docker build -f tools/validation/containers/browser.Dockerfile -t dtos-browser-validation . 2>&1 |tee "$result_dir/image.log"
+          docker image inspect --format '{{.Id}}' dtos-browser-validation >"$result_dir/image-id.txt"
+          printf '%s %s\n' "$DTOS_EXPECTED_HEAD" "$DTOS_EXPECTED_TREE" >"$result_dir/source.txt"
+          docker run --rm --network none dtos-browser-validation python -m pip freeze >"$result_dir/dependencies.txt"
+          export NODE_OPTIONS=--max-old-space-size=256
+          run_bounded() {
+            local name="$1" output="$2"
+            shift 2
+            mkdir -p "$output"
+            local id code=0
+            id=$(docker create --init --memory=2g --memory-swap=2g --cpus=2 --network=none \
+              -v "$PWD:$PWD:${APP_MOUNT_MODE:-ro}" -v "$harness_dir:/harness:ro" -v "$output:/proof" -w "$PWD" \
+              -e DTOS_EXPECTED_HEAD -e DTOS_EXPECTED_TREE -e NODE_OPTIONS -e DTOS_RECEIPT=/proof/resource.json \
+              -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0="$PWD" \
+              -e RECEIPT_REPO="$GITHUB_REPOSITORY" -e RECEIPT_RUN="$GITHUB_RUN_ID" -e RECEIPT_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              -e RECEIPT_JOB="$GITHUB_JOB" -e RECEIPT_SHA="$GITHUB_SHA" \
+              dtos-browser-validation python /harness/observe.py "$@")
+            docker start -a "$id" 2>&1 | tee "$output/raw.log" || code=$?
+            docker inspect --format '{{json .State}}' "$id" > "$output/container-state.json"
+            docker inspect --format '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.NanoCpus}} {{.HostConfig.NetworkMode}}' "$id" > "$output/container-limits.txt"
+            docker rm "$id"
+            test "$code" = 0
+            python - "$output/container-state.json" <<'PY'
+          import json,sys
+          state=json.load(open(sys.argv[1]))
+          assert state["ExitCode"]==0 and state["Pid"]==0 and not state["OOMKilled"] and not state["Running"] and not state["Error"],state
+          PY
+            test -z "$(git status --porcelain)"
+          }
+          
+          cat > "$harness_dir/focused.py" <<'PY'
+          import json,os,sys,re,hashlib,subprocess,unittest
+          from pathlib import Path
+          from collections import Counter
+          from datetime import datetime,timezone
+          
+          out=Path("/proof")
+          sets=json.loads(Path("/harness/populations.json").read_text())
+          mode=sys.argv[1]
+          root=Path.cwd()
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          tree=subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip()
+          status=lambda:subprocess.check_output(["git","status","--porcelain"],text=True).splitlines()
+          assert not status() and head==os.environ["DTOS_EXPECTED_HEAD"] and tree==os.environ["DTOS_EXPECTED_TREE"]
+          os.environ.update({
+           "DTOS_ACQUISITION_EVIDENCE":str(out/"acquisition"),
+           "DTOS_COMPARE_EVIDENCE":str(out if mode=="capital" else out/"comparison"),
+           "DTOS_PARTNER_HISTORY_EVIDENCE":str(out if mode=="partner-history" else out/"partner-history"),
+           "DTOS_TRADE_RESTORATION_EVIDENCE":str(out/"restoration"),
+           "DTOS_TEAM_NEED_EVIDENCE":str(out if mode=="team-need" else out/"team-need"),
+           "DTOS_PROTECTIONS_EVIDENCE":str(out if mode=="protections" else out/"protections"),
+           "DTOS_COMPLETED_TRADE_OBSERVATIONS_EVIDENCE":str(out if mode=="feature" else out/"feature"),
+           "PYTHONDONTWRITEBYTECODE":"1",
+          })
+          sys.path.insert(0,str(root))
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+           os.environ["DTOS_"+key+"_FILE"]="/tmp/dtos-2359-"+key.lower()+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0",SLEEPER_BASE_URL="http://127.0.0.1:9/v1",DTOS_FIXTURE_ROOT="/tmp",DTOS_SLEEPER_SEASON_CACHE_ROOT="/tmp/season-cache",DTOS_HISTORY_STORAGE_ROOT="/tmp/dtos-history")
+          expected=sets[mode]
+          loader=unittest.TestLoader()
+          suite=loader.loadTestsFromNames(expected)
+          assert not loader.errors,loader.errors
+          def tests(s):
+           for t in s:
+              if isinstance(t,unittest.TestSuite):yield from tests(t)
+              else:yield t.id()
+          ids=list(tests(suite))
+          assert len(set(ids))==len(ids)
+          if mode=="focused-exact":assert len(ids)==126 and ids==expected
+          (out/"inventory.json").write_text(json.dumps(ids,indent=2))
+          with (out/"tests.jsonl").open("w") as events:
+           class Result(unittest.TextTestResult):
+              def record(self,event,test):print(json.dumps(dict(event=event,test=test.id().removeprefix("tests."))),file=events,flush=True)
+              def startTest(self,test):self.record("start",test);super().startTest(test)
+              def stopTest(self,test):self.record("stop",test);super().stopTest(test)
+              def addError(self,test,err):self.record("error",test);super().addError(test,err)
+              def addFailure(self,test,err):self.record("failure",test);super().addFailure(test,err)
+              def addSkip(self,test,reason):self.record("skip",test);super().addSkip(test,reason)
+           result=unittest.TextTestRunner(verbosity=2,resultclass=Result).run(suite)
+          rootcg=Path("/sys/fs/cgroup")
+          event=dict(row.split() for row in (rootcg/"memory.events").read_text().splitlines())
+          d=dict(commit=head,tree=tree,dirty=status(),observed_at=datetime.now(timezone.utc).isoformat(),tests=result.testsRun,
+                 failures=len(result.failures),errors=len(result.errors),skipped=len(result.skipped),
+                 passed=result.wasSuccessful() and not result.skipped and not status(),memory_limit=int((rootcg/"memory.max").read_text()),peak=int((rootcg/"memory.peak").read_text()),events=event,location="github-hosted")
+          (out/"result.json").write_text(json.dumps(d,indent=2)+"\n")
+          print("DTOS_TESTS",mode,d,flush=True)
+          assert d["passed"] and result.testsRun==len(ids)
+          
+          PY
+          gh release download v1.22.143 --repo "$GITHUB_REPOSITORY" -p 'Customer-Experience.zip' -D "$RUNNER_TEMP"
+          python - "$RUNNER_TEMP/Customer-Experience.zip" "$harness_dir/populations.json" <<'PY'
+          from zipfile import ZipFile
+          import re,json,sys
+          from pathlib import Path
+          z=ZipFile(sys.argv[1])
+          def inventory(raw):
+           return [f"{module}.{method}" for method,module in re.findall(r"(?m)^(test_\w+) \((tests\.\w+\.\w+)\).*?\.\.\. ok\s*$",raw)]
+          names=z.namelist()
+          selectors=inventory(z.read('focused-exact/original-console.log').decode())
+          assert len(selectors)==126,len(selectors)
+          spec={"focused-exact":selectors,"capital":["tests.test_trade_capital_browser"],"feature":["tests.test_franchise_trade_progress","tests.test_completed_trade_observations","tests.test_completed_trade_observations_browser"],"partner-history":["tests.test_trade_partner_history","tests.test_trade_partner_history_browser"],"team-need":["tests.test_team_trade_need","tests.test_team_trade_need_browser"],"protections":["tests.test_recommended_protections_browser"],"fixture-isolation":["tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_"+n for n in ("initial_reads_never_discover_and_intent_routes_are_distinct","unseeded_goals_and_exact_pick_exclusions_are_request_only","progress_duplicate_cancel_strategy_and_late_response","failure_retry_is_safe_and_does_not_reset_inputs","targeted_shop_entry_keeps_context_but_explicit_search_focuses_result","preparation_failure_retry_and_ready_controls","custom_neutral_modes_and_saved_rankings_survive_discovery","four_viewports_controls_results_disclosures_and_focus")]+["tests.test_rebuild_discovery_browser.RebuildDiscoveryBrowserTests.test_real_unseeded_generation_and_zero_results_at_four_viewports","tests.test_rebuild_roster_space_browser.RebuildRosterSpaceBrowserTests.test_full_rosters_unseeded_strategies_and_qualified_zero_states_at_four_sizes"]}
+          for k in ['data-focus-exact','preservation-exact','harness-contract-exact']:
+           for n in names:
+              if n.startswith(k+'/') and n.endswith('original-console.log'):
+                 original=z.read(n).decode()
+                 ids=inventory(original)
+                 if not ids:
+                    print("ORIGINAL GATE",n,original[:6500])
+                 else:
+                    spec[k]=ids
+                 print('legacy',k,len(ids))
+          Path(sys.argv[2]).write_text(json.dumps(spec,indent=2))
+          for n in ['feature/feature.json','feature/result.json','harness-contract-ready.json','data-focus-ready.json','preservation-exact/result.json']:
+           if n in names:
+              d=json.loads(z.read(n))
+              print("PRIOR_SPEC", n, {k:({x:y for x,y in v.items() if x!='summary'} if isinstance(v,dict) else v) for k,v in d.items() if k!='cases'},[(c['case'],list(c['summary'])) for c in d.get('cases',[])])
+          PY
+          cp "$harness_dir/"{focused.py,populations.json} "$result_dir/"
+          export APP_MOUNT_MODE=rw
+          rc=0
+          for mode in $(python -c 'import sys,json;print(*json.load(open(sys.argv[1])))' "$harness_dir/populations.json");do
+           echo "RUNNING $mode"
+           (
+             set -e
+             run_bounded "$mode" "$result_dir/$mode" python /harness/focused.py "$mode"
+             cp "$result_dir/$mode/raw.log" "$result_dir/$mode/original-console.log"
+           ) || rc=1
+          done
+          test "$rc" = 0
+          
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-focused
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
