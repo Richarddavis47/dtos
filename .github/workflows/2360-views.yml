@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0bb9a098bebd4d29fa303a19bb506db98f1d5bda
+          ref: e1e171f12427dae0cb4993f97042b7ca247b79a1
           path: base
           fetch-depth: 1
           persist-credentials: true
@@ -26,9 +26,9 @@ jobs:
           set -euo pipefail
           mkdir results
           python -m pip install -q "Pillow>=11,<13"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17524632116/zip > journeys.zip
-          echo '597341523a24615d62f9bf9f86655f045e9927d15b7f775dd8b6477749b2cb86  journeys.zip' | sha256sum -c -
-          test "$(stat -c%s journeys.zip)" = 6033095
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17527610524/zip > journeys.zip
+          echo '4d37149e4acf9ab2c571e48521d2dde63afd4204c384997e75eca3cb67f3c176  journeys.zip' | sha256sum -c -
+          test "$(stat -c%s journeys.zip)" = 6031000
           unzip -tq journeys.zip
           unzip -q journeys.zip -d results/journeys
           python - <<'PY'
@@ -65,9 +65,9 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17524833791/zip > additional.zip
-          echo '42eed91ac627a0b3c0bb24d53d5d2d24a40a94c510afa0617369bd83bf25b106  additional.zip' | sha256sum -c -
-          test "$(stat -c%s additional.zip)" = 2115208
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17526781632/zip > additional.zip
+          echo 'adb288e1f08f8b28cfadf12bb70f1ff400a94be0879d18afca62ceaf7cf89121  additional.zip' | sha256sum -c -
+          test "$(stat -c%s additional.zip)" = 2115215
           unzip -tq additional.zip
           unzip -q additional.zip -d results/additional
           python - <<'PY'
@@ -107,7 +107,7 @@ jobs:
           (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           (
           cd base
-          test "$(git rev-parse HEAD)" = 0bb9a098bebd4d29fa303a19bb506db98f1d5bda
+          test "$(git rev-parse HEAD)" = e1e171f12427dae0cb4993f97042b7ca247b79a1
           test -z "$(git status --porcelain)"
           folder=".task-evidence/phase-7a-2360/production/views"
           mkdir -p "$folder"
