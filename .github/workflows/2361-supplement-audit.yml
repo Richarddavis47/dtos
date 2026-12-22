@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 5a7d7f67f6c81755828980bdc619f5e106daf142
+          ref: 56befb9c08e49e50d2a01a1d4ce01ed5f0000a4a
           path: publisher
           fetch-depth: 1
           persist-credentials: false
@@ -26,17 +26,17 @@ jobs:
           set -euo pipefail
           mkdir results
           export PYTHONDONTWRITEBYTECODE=1
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17597882595/zip > source-preservation.zip
-          echo '6e47d6b078a03ae9c827f78e79601df89cee3d3d33878ef882a8fc1beccf5476  source-preservation.zip' | sha256sum -c -
-          test "$(stat -c%s source-preservation.zip)" = 19974
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17600391343/zip > source-preservation.zip
+          echo '03efabea2baaea267bf9f6d118c4e035da30bccadf89f46e746c0daa089781b2  source-preservation.zip' | sha256sum -c -
+          test "$(stat -c%s source-preservation.zip)" = 19884
           unzip -tq source-preservation.zip
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17600021084/zip > runtime.zip
-          echo 'fc92a5c0180d36f281d47295d18abdf3ad7bfaf9f8c491e3b0bcc842bd32a70b  runtime.zip' | sha256sum -c -
-          test "$(stat -c%s runtime.zip)" = 22071613
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17600417251/zip > runtime.zip
+          echo '3823e37c4d68fc196bcf9eac07adb62d09eeb2d5215ebbe2182d96081a924bd4  runtime.zip' | sha256sum -c -
+          test "$(stat -c%s runtime.zip)" = 22071603
           unzip -tq runtime.zip
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17598173585/zip > focused.zip
-          echo '3272d5bdac03bbdaea064ec7d9547519d3dd53457ee18dac7a1d01f8d5736221  focused.zip' | sha256sum -c -
-          test "$(stat -c%s focused.zip)" = 29495791
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17600618803/zip > focused.zip
+          echo '007de092e1c7823721f975c0f395b010981bcae37413edf66aac4787d0b782ba  focused.zip' | sha256sum -c -
+          test "$(stat -c%s focused.zip)" = 29492276
           unzip -tq focused.zip
           cat > template.json <<'JSON'
           {
@@ -51,10 +51,10 @@ jobs:
             "baseline_version": "v1.22.145",
             "branch": "feat/trade-efficiency-2361",
             "build": 2361,
-            "candidate": "f992b529ba020181b1ee6e0416a79b5783ddc605",
+            "candidate": "1334e13435999fa73478b4103a6385f4af7c663d",
             "canonical_entries": 957,
             "canonical_exception": "owner-authorized-independent-hosted-2361",
-            "canonical_tests": 5116,
+            "canonical_tests": 5117,
             "capital_tests": 14,
             "customer_experience_test_ids": [
               "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_backup_points_translation_preserves_qualification",
@@ -109,44 +109,82 @@ jobs:
               "test_customer_trade_experience.CustomerTradePresentationTests.test_missing_def_remains_incomplete_in_rendered_lineups"
             ],
             "draft_id": null,
-            "expected_test_count": 5116,
+            "expected_test_count": 5117,
             "finalized": false,
             "fixture_isolation_tests": 10,
             "franchise_progress_tests": 16,
             "hosted_supplements": {
               "source-preservation": {
-                "artifact": 17597882595,
+                "artifact": 17600391343,
                 "attempt": 1,
-                "job_id": 158071855736,
-                "run": 51180038911,
-                "sha256": "6e47d6b078a03ae9c827f78e79601df89cee3d3d33878ef882a8fc1beccf5476",
-                "workflow_commit": "25f85e3f1cf7dd23c5192ac86c89355943db3b2a"
+                "job_id": 158083115514,
+                "run": 51183298758,
+                "sha256": "03efabea2baaea267bf9f6d118c4e035da30bccadf89f46e746c0daa089781b2",
+                "workflow_commit": "f358c890774c3b7eb104656288255a88ecca1e1d"
               },
               "runtime": {
-                "artifact": 17600021084,
+                "artifact": 17600417251,
                 "attempt": 1,
-                "job_id": 158071855177,
-                "run": 51180038896,
-                "sha256": "fc92a5c0180d36f281d47295d18abdf3ad7bfaf9f8c491e3b0bcc842bd32a70b",
-                "workflow_commit": "25f85e3f1cf7dd23c5192ac86c89355943db3b2a"
+                "job_id": 158083115751,
+                "run": 51183298745,
+                "sha256": "3823e37c4d68fc196bcf9eac07adb62d09eeb2d5215ebbe2182d96081a924bd4",
+                "workflow_commit": "f358c890774c3b7eb104656288255a88ecca1e1d"
               },
               "focused": {
-                "artifact": 17598173585,
+                "artifact": 17600618803,
                 "attempt": 1,
-                "job_id": 158071855604,
-                "run": 51180038821,
-                "sha256": "3272d5bdac03bbdaea064ec7d9547519d3dd53457ee18dac7a1d01f8d5736221",
-                "workflow_commit": "25f85e3f1cf7dd23c5192ac86c89355943db3b2a"
+                "job_id": 158083116081,
+                "run": 51183298752,
+                "sha256": "007de092e1c7823721f975c0f395b010981bcae37413edf66aac4787d0b782ba",
+                "workflow_commit": "f358c890774c3b7eb104656288255a88ecca1e1d"
               }
             },
             "market_roster_tests": 21,
             "pr": 451,
             "previous_release_build": 2360,
-            "prior_attempts": [],
+            "prior_attempts": [
+              {
+                "id": 51180013249,
+                "attempt": 1
+              },
+              {
+                "id": 51180039121,
+                "attempt": 1
+              },
+              {
+                "id": 51180013314,
+                "attempt": 1
+              },
+              {
+                "id": 51180088337,
+                "attempt": 1
+              },
+              {
+                "id": 51181791436,
+                "attempt": 1
+              },
+              {
+                "id": 51181857934,
+                "attempt": 1
+              },
+              {
+                "id": 51181791383,
+                "attempt": 1
+              },
+              {
+                "id": 51181933597,
+                "attempt": 1
+              }
+            ],
             "prior_evidence_file": ".github/release-plans/2361-prior.zip",
             "prior_immutable_tag": "v1.22.145",
             "prior_jobs": [
-              157920667391
+              157920667391,
+              158076662802,
+              158078398173,
+              158089813780,
+              158078105670,
+              158071764820
             ],
             "prior_runs": [
               51135707975,
@@ -158,7 +196,18 @@ jobs:
               51179658188,
               51179992027,
               51180249344,
-              51180463339
+              51180463339,
+              51180038821,
+              51181428413,
+              51181933668,
+              51182250429,
+              51182865668,
+              51183404549,
+              51181857890,
+              51182250716,
+              51185211513,
+              51181791436,
+              51180013249
             ],
             "product_tests": 1110,
             "publisher_ref": "refs/heads/release/2361-actions-publisher",
@@ -168,7 +217,7 @@ jobs:
             "roster_source_scope_tests": 20,
             "runs": [
               {
-                "id": 51180013249,
+                "id": 51183289556,
                 "jobs": [
                   "canonical-release"
                 ],
@@ -176,7 +225,7 @@ jobs:
                 "path": ".github/workflows/canonical-release-recovery.yml"
               },
               {
-                "id": 51180013314,
+                "id": 51183289534,
                 "jobs": [
                   "product-browser",
                   "my-team-browser",
@@ -190,7 +239,7 @@ jobs:
                 "path": ".github/workflows/product-browser.yml"
               },
               {
-                "id": 51180013269,
+                "id": 51183289515,
                 "jobs": [
                   "tooling (ubuntu-24.04)",
                   "tooling (windows-latest)"
@@ -199,7 +248,7 @@ jobs:
                 "path": ".github/workflows/validation-tooling.yml"
               },
               {
-                "id": 51180013240,
+                "id": 51183289499,
                 "jobs": [
                   "cgroup-lifecycle (ordinary)",
                   "cgroup-lifecycle (archive-warmed)",
@@ -233,7 +282,7 @@ jobs:
               "test_scoped_source_health.ScopedSourceHealthTests.test_zero_negative_missing_and_placeholder_only_projection_remain_distinct"
             ],
             "template_scope": "Single exact owner-authorized 2361 execution-location exception. Both complete canonical runs and the entire supplemental suite executed on GitHub. All subsequent releases use the original policy.",
-            "tree": "dae2ee1bed12c47e7ad3973252c34c9dd7e525b0",
+            "tree": "5e35295fd366f2751a1ca21396acad7c1938df0a",
             "version": "1.22.146",
             "independent": {}
           }
@@ -276,10 +325,10 @@ jobs:
           print("CONTROLS",z.stat().st_size,p.digest(z))
           p.write_json(out/"resources.json",details)
           print('SUBSETS',[(d["subset"], d["tests"],d["resource"]["after"]["memory.peak"]) for d in details])
-          p.write_json(out/"earlier-canonical.json",[])
+          p.write_json(out/"earlier-canonical.json",[dict(run=run,reason="Superseded regrouping defect, never counted",candidate="f992b529ba020181b1ee6e0416a79b5783ddc605") for run in [51180013249,51180039121]]+[dict(run=run,reason="Test fixture lacked asset_id, never counted",candidate="827e872e3cef6e72f58d839913a8ef8d0e95359f") for run in [51181791436,51181857934]])
           prior={}
           jobs=[]
-          for run,job,outcome in [[51135707975,157917881289,"success"],[51136502011,157920667391,"failure"],[51136615265,157921066212,"success"],[51177816735,158064158712,"success"],[51178712463,158067251624,"success"],[51178712514,158067252311,"success"],[51179658188,158070523891,"success"],[51179992027,158071687387,"success"],[51180249344,158072591410,"success"],[51180463339,158073352648,"success"]]:
+          for run,job,outcome in [[51135707975,157917881289,"success"],[51136502011,157920667391,"failure"],[51136615265,157921066212,"success"],[51177816735,158064158712,"success"],[51178712463,158067251624,"success"],[51178712514,158067252311,"success"],[51179658188,158070523891,"success"],[51179992027,158071687387,"success"],[51180249344,158072591410,"success"],[51180463339,158073352648,"success"],[51180038821,158071855604,"success"],[51181428413,158076662802,"failure"],[51181933668,158078398173,"failure"],[51182250429,158079479518,"success"],[51182865668,158081641549,"success"],[51183404549,158083481375,"success"],[51181857890,158078150868,"success"],[51182250716,158079480779,"success"],[51185211513,158089813780,"failure"],[51181791436,158078105670,"cancelled"],[51180013249,158071764820,"cancelled"]]:
               api=p.api(repo+f"/actions/jobs/{job}")
               assert api["run_id"]==run and api["conclusion"]==outcome
               jobs.append({k:api[k] for k in ("id","run_id","head_sha","name","run_attempt","status","conclusion","runner_name","started_at","completed_at")})
