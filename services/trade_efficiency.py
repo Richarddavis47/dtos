@@ -20,8 +20,8 @@ def record_week(pre, post, delta, players):
     retained = set(pre['starting_qbs']).intersection(post['starting_qbs'])
     costs = {}
     for pid in sorted(retained):
-        a, b = pre['effects'][pid]['loss'], post['effects'][pid]['loss']
-        if number(a) and number(b) and players[pid].get('availability') == 'active':
+        a, b = ((s.get('effects', {}).get(pid) or {}).get('loss') for s in (pre, post))
+        if number(a) and number(b) and (players.get(pid) or {}).get('availability') == 'active':
             costs[pid] = b - a
     return dict(delta=delta, conditional=pre['conditional'] or post['conditional'],
                 lost=bool(pre['quarterbacks'] and not post['quarterbacks'] and retained),
@@ -212,9 +212,13 @@ def _group(offers, timing, order):
             if old:
                 gap = a.market - old.market
                 keep = _label(old, old.sent - a.sent)
+                extra = a.active[1] - old.active[1]
+                change = (f"Your weekly change versus those terms is {extra:+.2f}."
+                          if abs(extra) >= .005 else "No extra weekly gain at this precision.")
                 _note(a, 'Negotiate the premium',
                       f"Keeping {keep} avoids the projected lead reversal but costs {gap:g} more in Market value. "
-                      f"Their weekly change is {a.partner[1]:+.2f}.",
+                      f"{change} Their weekly change is {a.partner[1]:+.2f}."
+                      + (' Check their QB cover.' if exposed else ''),
                       'Try different terms. Wait only if the deadline allows, otherwise keep your assets.', old)
                 continue
         for b in offers[i+1:]:
@@ -253,7 +257,7 @@ def _group(offers, timing, order):
                           'Only add value if it addresses an identified need on their side.', b)
                 if not b.row.get('offer_comparison'):
                     _note(b, 'Try the lower-cost terms',
-                          f"Offer {_label(a, a.sent)} instead. Keep {retain} without reducing either team’s projected lineup gains.",
+                          f"Offer {_label(a, a.sent)} instead. Keep {retain} without worsening either team’s projected production.",
                           'Hold the extra value unless it solves a specific objection.', a)
             elif (not a.row.get('offer_comparison') and a.price < b.price
                   and _at_least(a.active, b.active) and not _safe_cover(a, b)):
@@ -263,6 +267,20 @@ def _group(offers, timing, order):
                               f"Lower cost puts {who} last projected backup QB at risk. Compare {_label(b, b.sent)}.",
                               'Protect both teams’ cover before adding assets.', b)
                         break
+
+
+        if not a.row.get('offer_comparison'):
+            for b in offers[:i]:
+                if (a.price <= b.price or a.players != b.players or b.row['evaluation'].get('franchise_decision')
+                        or not _at_least(a.active, b.active) or not _safe_cover(a, b)
+                        or not _at_least(a.partner, b.partner) or a.active[1] - b.active[1] < .005):
+                    continue
+                unit = 'Custom' if a.custom else 'Market'
+                _note(a, 'What the premium buys',
+                      f"Compared with sending {_label(b, b.sent)}, you pay {a.price-b.price:g} more "
+                      f"in {unit} value and gain {a.active[1]-b.active[1]:.2f} more points per week.",
+                      'Pay more only if the extra production matters in your window.', b)
+                break
 
 
 def _alternatives(all_terms):
@@ -285,6 +303,7 @@ def _alternatives(all_terms):
         if len(terms) < 2:
             continue
         for a, players, picks in terms:
+            trade_checkpoint()
             if a.row.get('offer_comparison'):
                 continue
             for b, other, alternatives in terms:

@@ -179,3 +179,10 @@ class PackageEfficiencyTests(unittest.TestCase):
         self.assertEqual([t['evaluation']['market_evidence']['sent']['total'] for t in terms], [250,270])
         self.assertEqual(result['preferred_evaluation_id'], terms[0]['evaluation']['provenance']['evaluation_id'])
         self.assertIn('round 4', terms[0]['offer_comparison']['reason'])
+
+    def test_relevant_premium_and_no_invented_cover(self):
+        self.large = offer(self.reader, 'premium', 450, benefit=9)
+        self.assertIs(self.compare()[0], self.large)
+        self.assertIn('3.00 more points', self.large['offer_comparison']['reason'])
+        snapshot = dict(starting_qbs=['absent'], effects={}, conditional=True, quarterbacks=[])
+        self.assertEqual(record_week(snapshot, snapshot, 5, {})['costs'], {})

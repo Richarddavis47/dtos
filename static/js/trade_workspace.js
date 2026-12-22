@@ -740,7 +740,6 @@
       p.append(node('strong', label + ' '), document.createTextNode(customerText(text)));
       body.append(p);
     };
-    if (e.offer_comparison?.version === 'offer_terms_v1') line('Offer assessment', verdictLabel(finalVerdict(e)));
     if (recorded) line('Saved terms', 'Based on that evaluation only. Check current ownership and prices before negotiating.');
     line('When to stop', guide.stop);
     if (!recorded && !compact && !workspace?.closed_trade_window && e.generated_trade_eligible === false
@@ -1694,7 +1693,7 @@
     // Older cached HTML must follow the same recorded bilateral admission in
     // expanded cards and previews as in the main result. No re-evaluation.
     if (primary && primary.firstChild?.textContent.trim() === e.recommendation && finalVerdict(e) !== e.recommendation) {
-      primary.replaceChildren(node('span', finalVerdict(e)), node('span', 'The offer still needs to pass checks for both teams.', 'tw-verdict-qualification'));
+      primary.replaceChildren(node('span', verdictLabel(finalVerdict(e))), node('span', e.decision_context?.final_decision?.qualified ? e.decision_context?.franchise_decision?.reason || '' : 'The offer still needs to pass checks for both teams.', 'tw-verdict-qualification'));
     }
     const text = parsed.createTreeWalker(parsed.body, NodeFilter.SHOW_TEXT);
     while (text.nextNode()) text.currentNode.textContent = customerText(text.currentNode.textContent);
@@ -1882,7 +1881,7 @@
       if (e.legality?.execution_status && !retained && (!incomplete || e.legal === false || e.legality.execution_status === 'REQUIRES ROSTER RESOLUTION')) out.append(node('p', e.legality.execution_status));
     } else {
     out.append(node('h3', retained ? 'Saved decision: ' + (verdictLabel(finalVerdict(e)) || 'No recommendation recorded') : incomplete && e.assessment_state?.recommendation_supported !== true ? 'More information needed' : verdictLabel(finalVerdict(e))), node('p', customerText(e.dominant_reason || '')));
-    if (retained && ['SMASH ACCEPT', 'WORTH PURSUING'].includes(e.recommendation) && e.recommendation !== finalVerdict(e)) {
+    if (retained && !decision.final_decision?.qualified && ['SMASH ACCEPT', 'WORTH PURSUING'].includes(e.recommendation) && e.recommendation !== finalVerdict(e)) {
       out.append(node('p', 'Your side of the saved evaluation: ' + e.recommendation + '. The offer still needed to pass checks for both teams.', 'tw-side-assessment'));
     }
     if (previousContainer && e.market_evidence) {
@@ -2919,7 +2918,8 @@
   }
   function qualifiedOffer(row) {
     const e = row.evaluation || {};
-    return row.exploration !== true && e.generated_trade_eligible === true && ['SMASH ACCEPT', 'WORTH PURSUING'].includes(finalVerdict(e));
+    return row.exploration !== true && e.generated_trade_eligible === true && (['SMASH ACCEPT', 'WORTH PURSUING'].includes(finalVerdict(e))
+      || (finalVerdict(e) === 'SECURE QB COVER FIRST' && e.decision_context?.final_decision?.qualified === true));
   }
   async function run(path, extra = {}, options = {}) {
     interruptedNavigation = false;
