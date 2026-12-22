@@ -1,0 +1,187 @@
+name: DTOS 2361 fresh strategic holdouts
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-strategic-holdouts.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1e1a1862e0d35551df16eccabd0028a27df8325f
+          path: release
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          test "$(git -C base rev-parse HEAD^{tree})" = dae2ee1bed12c47e7ad3973252c34c9dd7e525b0
+          test "$(git -C release rev-parse HEAD^{tree})" = 1c9016e13f802752065fc57b5eca32eb21276730
+          cp base/requirements*.txt .
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2361-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2361-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+
+          cat > results/holdouts.py <<'PY'
+          """Invented clubs only. Pre-registered football considerations are independent of the DTOS result."""
+          from pathlib import Path
+          import os, json, time, csv
+          import tempfile
+          from unittest.mock import patch
+          from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+          from services.trade_search_policy import classify
+          from services.trade_intelligence import _trade_for_eligible
+          from tools.validation.public_demo_fixture import generate
+          import httpx
+          from contextlib import ExitStack
+
+          fixtures=[
+           ("managed sale","protect",{}),
+           ("two mandatory QBs","protect",dict(two=True)),
+           ("best ball","protect",dict(auto=True)),
+           ("near premium","price and verify succession",dict(round=1,year=2027)),
+           ("distant premium","compare earlier alternative",dict(round=1,year=2029)),
+           ("healthy reserve","consider if cover retained",dict(cover=True)),
+           ("single QB","avoid multi-slot veto",dict(one=True)),
+           ("projected successor","compare production with successor",dict(quality=25)),
+           ("inactive prospect","no immediate credit",dict(out=True)),
+           ("win now","do not endorse material weekly loss",dict(strategy="WIN NOW")),
+           ("retool","protect readiness",dict(strategy="RETOOL")),
+           ("extra veteran cover","consider with retained cover",dict(cover=True,round=2)),
+           ("permitted planning","no immediate timing promise",dict(closed=True)),
+           ("missing projection","do not invent replacement points",dict(missing=True)),
+           ("price loss","reject",dict(expensive=True)),
+           ("new starter plus second","review as a credible long-term reset",dict(round=2,quality=22)),
+           ("limited incumbent role","do not pay for name",dict(quality=5,round=2)),
+          ]
+          block=0
+          def blocked(*a,**kw):
+              global block
+              block+=1
+              raise RuntimeError("Unexpected request")
+          def run(name,expect,opt):
+              f=CapitalStrategyTests()
+              f.setUp()
+              try:
+                  data=f.data
+                  slots=['QB','BN' if opt.get('one') else 'QB' if opt.get('two') else 'SUPER_FLEX','BN','BN','BN']
+                  data['league'].update(status="in_season", roster_positions=slots)
+                  data['league']['settings'].update(trade_deadline=1 if opt.get('closed') else 7,disable_trades=0,best_ball=int(bool(opt.get("auto"))))
+                  f.points.update(a=28,b=21,e=9,c=opt.get('quality',14),d=18,f=12)
+                  if opt.get('cover'):
+                      data['players']['z']=dict(data['players']['b'],full_name="Backup", age=26)
+                      data['teams'][0]['players'].append(dict(id="z",position="QB",name="Backup",roster_slot="Bench"))
+                      f.points['z']=11
+                  for p in data["players"].values():p["status"]="Active"
+                  if opt.get('out'):data['players']['c']['injury_status']='Out'
+                  rd=opt.get('round',3);year=opt.get('year',2027)
+                  f.prices(a=965 if opt.get('expensive') else (450 if rd==1 else 300),e=50)
+                  idx=0 if rd==1 else 1
+                  data['teams'][1]['picks_owned'][idx].update(year=year,round=rd)
+                  data['market_data']['pick_quotes']['FantasyCalc'][idx].update(year=year,round=rd)
+                  if opt.get("missing"): del f.points["c"]
+                  f.publish()
+                  start=time.perf_counter()
+                  r=f.evaluate(["a","e"],["c",f"{year}-R{rd}-4"],intent=opt.get("strategy","REBUILD"))
+                  elapsed=time.perf_counter()-start
+                  fit=r['dimensions']['strategic_fit']['active']
+                  return dict(case=name,expectation=expect,inputs=opt,slots=slots,prices=r["values"],legal=r["legal"],
+                        effects=[r['lineup_impact'][s].get("delta") for s in ('active','partner')],
+                        weekly=fit.get("production_evidence",{}).get("mean_weekly_delta"), 
+                        class_label=classify(r),trade_for=_trade_for_eligible(r),verdict=r['recommendation'],
+                        headline=(r.get('decision_context') or {}).get('verdict'),plan=r.get('franchise_decision'),
+                        depth=(r.get('decision_depth') or {}).get('active'),elapsed=elapsed)
+              finally:f.doCleanups()
+          with patch.object(httpx.Client,"send",blocked),patch.object(httpx.AsyncClient,"send",blocked):
+              rows=[]
+              for item in fixtures:
+                  try: row=run(*item)
+                  except (ValueError,RuntimeError) as exc:
+                      row=dict(case=item[0],inputs=item[2],expectation=item[1],error=str(exc)[:200])
+                  rows.append(row)
+                  print(item[0],row.get("effects"),row.get("class_label"),row.get("verdict"),row.get("error"))
+              public=generate()["trade"]
+          assert block==0
+          base=Path('/output')
+          k=Path('/sys/fs/cgroup')
+          resource={x:(k/x).read_text().strip() for x in ('memory.peak','cpu.max','memory.events','memory.max','memory.swap.max')}
+          assert resource['memory.max']=='2147483648' and resource['memory.swap.max']=='0' and resource['cpu.max']=='200000 100000'
+          assert 'oom 0' in resource['memory.events'] and 'oom_kill 0' in resource['memory.events']
+          (base/(os.environ['TAG']+'-holdout.json')).write_text(json.dumps(dict(items=rows,example=public,resource=resource,blocked=block),indent=2))
+
+          PY
+          for src in release base;do
+           docker run --rm --network none --init --memory 2g --memory-swap 2g --cpus 2 -v "$PWD/$src:/app:ro" -v "$PWD/results:/output" -e PYTHONPATH=/app -e TAG=$src dtos-2361-replay:validation python /output/holdouts.py
+          done
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          r=Path('results')
+          a,b=[json.loads((r/(src+'-holdout.json')).read_text()) for src in ('release','base')]
+          assert a['example']==b['example']
+          table=[]
+          for x,y in zip(a['items'],b['items'],strict=True):
+              assert x['case']==y['case'] and x.get('prices')==y.get('prices') and x.get('effects')==y.get('effects')
+              table.append(dict(case=x["case"],expected=x["expectation"],before=x.get("verdict"),after=y.get("verdict"),eligible_before=x.get('trade_for'),eligible_after=y.get("trade_for"),effects=x.get("effects"),price=x.get("prices"),reason=(y.get('plan') or {}).get("reason"),error=y.get("error")))
+          with open(r/'holdouts.csv','w',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=table[0].keys());w.writeheader();w.writerows(table)
+          PY
+          (cd results; sha256sum *.csv *.py *.json > SHA256SUMS)
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = f992b529ba020181b1ee6e0416a79b5783ddc605
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7b-2361/production/holdouts"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve holdouts evidence on exact 2361 source'
+          branch="evidence/2361-holdouts-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-strategic-holdouts
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30

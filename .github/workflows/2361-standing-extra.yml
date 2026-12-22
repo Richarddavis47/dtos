@@ -1,0 +1,273 @@
+name: 2361 standing supplemental screens
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-standing-extra.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'dae2ee1bed12c47e7ad3973252c34c9dd7e525b0'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2361-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2361-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          
+          class Extra(CustomerExperienceJourneyTests):
+              viewports=CustomerExperienceJourneyTests.viewports + (dict(width=430,height=932),)
+              def configure_app(self,app,common):
+                  import dtos_app
+                  service=inspect.currentframe().f_back.f_locals['service']
+                  app.include_router(create_public_entry_router())
+                  args=dict(require_data=common['require_data'],page=common['page'])
+                  app.include_router(create_weekly_report_router(**args))
+                  app.include_router(create_history_router(**args,league_id="100"))
+                  app.include_router(create_personal_rankings_router(**args,service=service,market_model=dtos_app.current_personal_market))
+                  from routes.roster_space import create_roster_space_router
+                  from routes.scenarios import create_scenario_router
+                  store=inspect.currentframe().f_back.f_locals['store']
+                  app.include_router(create_roster_space_router(store=lambda:store,market_reader=None,**args))
+                  app.include_router(create_scenario_router(storage=lambda:store,market_reader=None,**args))
+                  super().configure_app(app,common)
+              def audit_page(self,page,path,viewport):
+                  w=viewport['width']
+                  if path=='/commissioner' and not (out/f'account-{w}.png').exists():
+                      from components.scenarios import PATH
+                      base=page.url.split('/commissioner')[0]
+                      extra=page.context.new_page()
+                      try:
+                          for family,p in [('account','/account'),('history','/history/team/100:franchise:1'),('weekly_report','/reports/weekly'),('custom_rankings','/account/my-dtos'),('welcome','/welcome')]:
+                              res=extra.goto(base+p,wait_until='domcontentloaded')
+                              print('HTTP',family,res.status)
+                              assert res.status==200,(family,res.status)
+                              if res.status==200:snap(extra,family,w,True)
+                      finally:extra.close()
+                  if False and path in ('/teams/1','/picks','/front-offices','/market','/trades/recommended') and not (out/f'x{path.replace("/","_")}-{w}.png').exists():snap(page,'x'+path.replace('/','_'),w)
+          
+          def browser_review(fixture,kind):
+              from contextlib import ExitStack
+              from playwright.sync_api import sync_playwright
+              from tools.validation.browser_runtime import launch_chromium
+              from tests.test_trade_partner_history_browser import TradePartnerHistoryBrowserTests
+          
+              harness=TradePartnerHistoryBrowserTests()
+              out=Path("/output")
+              out.mkdir(exist_ok=True,parents=True)
+              try:
+                  helper,bound=harness.fixture()
+                  bound.editor.data.clear()
+                  bound.editor.data.update(fixture.data)
+                  bound.capital.reader=fixture.reader
+                  with ExitStack() as stack:
+                      stack.enter_context(patch("services.trade_intelligence._trade_projection_service",return_value=fixture.reader))
+                      stack.enter_context(patch("src.core.projection_intelligence.projection_service",fixture.reader))
+                      stack.enter_context(patch("services.sleeper.sleeper_get",side_effect=AssertionError("provider request on prepared route")))
+                      engine=stack.enter_context(sync_playwright())
+                      browser=launch_chromium(engine,headless=True)
+                      stack.callback(browser.close)
+                      for w,h in ((320,432),(375,667),(390,844),(430,932),(1280,900)):
+                          page,requests,_,_,errors=helper.page(browser,bound,w,h)
+                          try:
+                              helper.ready(page)
+                              page.locator("#trade-partner").select_option("2")
+                              page.select_option("#trade-strategy","REBUILD" if kind in ("rebuild","sale") else "WIN NOW")
+                              for side,pid in ((("sent","b"),("received","f")) if kind in ("retain","unknown","reversal") else (("sent","a"),("sent","e"),("received","c"),("received","2028-R3-4")) if kind=="sale" else (("sent","a"),("received","2028-R1-2")) if kind=="rebuild" else (("sent","nix"),("sent","young"),("sent","2028-R3-1"),("received","burrow"),("received","skattebo"))):
+                                  tab=page.locator(f"[data-side={side}]")
+                                  if tab.is_visible():
+                                      tab.click()
+                                  page.locator(f'#trade-{side}-board button[data-asset-id="{pid}"]').click()
+                              with page.expect_response(lambda response:response.url.endswith("/api/trades/evaluate")) as evaluated:
+                                  page.locator("#trade-run").click()
+                              assert evaluated.value.status==200
+                              print("STRATEGIC",evaluated.value.json()["evaluation"].get("decision_depth",{}).get("strategy"))
+                              panel=page.locator("#trade-result .tw-evaluation-overview").first
+                              panel.wait_for(state='visible')
+                              panel.evaluate("e=>e.scrollIntoView({block:'start'})")
+                              snap(page,kind,w)
+                              ev=evaluated.value.json()["evaluation"]
+                              print('VERDICT',kind,w,ev.get('recommendation'),ev.get('franchise_decision'))
+                              assert panel.locator('.tw-offer-verdict').first.inner_text()==page.evaluate('v=>window.DTOSOfferComparison.verdictLabel(v)',ev['decision_context']['verdict'])
+                              if kind in ('sale','reversal'):
+                                  assert not ev['generated_trade_eligible'] and ev['franchise_decision']['withhold']
+                              if kind=='trade':
+                                  for text in ['Individual asset prices']:
+                                      page.locator('#trade-result').get_by_text(text,exact=True).first.press("Enter")
+                              plan=panel.locator('.tw-strategy-review summary').first
+                              if plan.count():plan.press('Enter')
+                              if plan.count():plan.evaluate("e=>e.scrollIntoView({block:'center'})")
+                              snap(page,kind+'-expanded',w)
+                              assert not errors,errors
+                              assert [r[1] for r in requests if r[0]=='POST']==['/api/trades/evaluate']
+                          finally: page.close()
+              finally:harness.doCleanups()
+          
+          if sys.argv[1]=='formats':
+              import tests.test_my_team_league_depth_browser as depth
+              os.environ['DTOS_DEPTH_SCREENSHOTS']='/output'
+              assert unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromModule(depth)).wasSuccessful()
+          elif sys.argv[1] in ('reversal','retain','unknown','sale'):
+              from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+              import asyncio
+              from services.matchup_season import prepare_season_matchups
+              from src.core.intelligence.team_strength import prepare_for_data
+              from datetime import timezone
+              fixture=CapitalStrategyTests()
+              fixture.setUp()
+              kind=sys.argv[1]
+              try:
+                  if kind=='sale':
+                      d=fixture.data
+                      d['league'].update(status='in_season', roster_positions=['QB', 'SUPER_FLEX', 'BN', 'BN', 'BN'])
+                      d['league']['settings'].update(trade_deadline=8, disable_trades=0,draft_rounds=3)
+                      fixture.points.update(a=30, b=23, c=10, d=15, f=17, e=1)
+                      for player in d['players'].values():
+                          player.update(status='Active')
+                      fixture.prices(a=300,e=50)
+                      d['teams'][1]['picks_owned'][1]['round']=3
+                      d['market_data']['pick_quotes']['FantasyCalc'][1]['round']=3
+                      fixture.publish()
+                  else:
+                      stamp=datetime.now(timezone.utc)
+                      data=fixture.data
+                      data["league"].update(status="in_season",roster_positions=["QB","RB","BN","BN","BN"],
+                                            scoring_settings={"pass_yd":1,"rush_yd":1})
+                      data["league"]["settings"].update(trade_deadline=8,disable_trades=0)
+                      stats={"a":18,"b":17,"e":5,"c":7,"d":15,"f":8}
+                      roles={"a":"QB","b":"QB","e":"RB","c":"QB","d":"RB","f":"RB"}
+                      for t in data["teams"]:
+                          for p in t["players"]:
+                              pid=p["id"]
+                              p.update(position=roles[pid],fantasy_positions=[roles[pid]],
+                                       roster_slot="Starter" if pid in ("a","e","c","d") else "Bench")
+                              data["players"][pid].update(position=roles[pid],fantasy_positions=[roles[pid]])
+                      schedule_rows=[dict(roster_id=rid,matchup_id=1,starters=ids,players=[p["id"]
+                                            for p in data["teams"][rid-1]["players"]],points=0,starters_points=[0,0])
+                                     for rid,ids in [(1,["a","e"]),(2,["c","d"])]]
+                      async def read_fixture(path):
+                          return schedule_rows if "/matchups/" in path else []
+                      data["season_matchups"]=asyncio.run(prepare_season_matchups(data["league"], 2, schedule_rows,
+                                                                  read_fixture, observed_at=stamp.isoformat()))
+                      request=dict(active_roster_id=1,partner_roster_id=2,assets_sent=["b"],assets_received=["f"],strategy="WIN NOW")
+                      if True:
+                          stats["a"]=18 if kind=="reversal" else 25
+                          if kind=="unknown":
+                              data.pop("season_matchups")
+                          weeks={week:[dict(player_id=pid,season=2026,week=week,
+                                            player={"position":roles[pid]},updated_at=stamp.isoformat(),
+                                            stats={"pass_yd" if roles[pid]=="QB" else "rush_yd":1.0*score})
+                                       for pid,score in stats.items()] for week in (2,3,4,5)}
+                          fixture.reader.publish_horizon(weeks,data=data,league_id="league-1",season=2026,current_week=2)
+                          with patch("services.global_evidence.retained_global_evidence",return_value=None):
+                              prepare_for_data(fixture.reader,data)
+                  browser_review(fixture,kind)
+              finally:fixture.doCleanups()
+          elif sys.argv[1]=='extra':
+              from src.core.accounts import AccountStore
+              original=AccountStore.upsert_membership
+              def joined(self,identity,league,account,*args,**kwargs):
+                  self.link_sleeper(identity,sleeper_user_id=account,username=account,display_name='Example Manager')
+                  return original(self,identity,league,account,*args,**kwargs)
+              def history(league,category,**kwargs):
+                  rows=[dict(season=2026,payload=dict(dtos_display_name='Franchise 100'))] if category=='franchise_identity' else []
+                  return dict(count=len(rows),records=rows)
+              with patch.object(AccountStore,'upsert_membership',joined),patch('routes.history.history_records',side_effect=history):
+                  assert unittest.TextTestRunner().run(Extra('test_authenticated_product_navigation_and_league_switching')).wasSuccessful()
+          elif sys.argv[1]=='trade':
+              from tests.test_trade_package_adjustment import TradePackageAdjustmentTests
+              fixture=TradePackageAdjustmentTests()
+              fixture.setUp()
+              fixture.reader=fixture.projections
+              try:browser_review(fixture,'trade')
+              finally:fixture.doCleanups()
+          else:
+              from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+              fixture=CapitalStrategyTests()
+              fixture.setUp()
+              fixture.data["league"]["settings"]["draft_rounds"]=1
+              fixture.data["traded_picks"]=[]
+              fixture.data["pick_ledger"]=[]
+              for i,t in enumerate(fixture.data["teams"],1):
+                  t["picks_owned"]=[dict(year=2028,round=1,original_roster_id=i,current_owner_id=i)]
+                  fixture.data["pick_ledger"].extend(t["picks_owned"])
+              fixture.publish()
+              try:browser_review(fixture,'rebuild')
+              finally:fixture.doCleanups()
+          
+          PY
+          failed=0
+          for kind in extra;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2361-replay:validation python /view.py "$kind" || failed=1
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7b-more
+          path: ${{ runner.temp }}/shots
+          retention-days: 30
+          if-no-files-found: error
