@@ -1,0 +1,206 @@
+name: DTOS 2361 independent capability only on released 2360
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-independent-probe.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1e1a1862e0d35551df16eccabd0028a27df8325f
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3fe1ad5c5cc029e2934889910a11aff69248d863
+          path: publisher
+          sparse-checkout: tools/release
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results harness
+          cat >harness/observe.py <<'PY'
+          import json, os, subprocess, sys, time, pathlib
+          from datetime import datetime, timezone
+          path=pathlib.Path("/sys/fs/cgroup")
+          def value(k): return (path/k).read_text().strip()
+          def stamp(): return datetime.now(timezone.utc).isoformat()
+          def snapshot():
+           result={k:value(k) for k in ["memory.max","memory.swap.max","memory.peak","cpu.max","memory.events","memory.swap.current"]}
+           quota,period=map(int,result["cpu.max"].split())
+           ev=dict(line.split() for line in result["memory.events"].splitlines())
+           assert quota==2*period and period>0 and result["memory.max"]=="2147483648" and result["memory.swap.max"]=="0" and result["memory.swap.current"]=="0",result
+           assert 0 < int(result["memory.peak"])<=2147483648 and int(ev["oom"])==int(ev["oom_kill"])==0,result
+           assert set(os.listdir("/sys/class/net"))=={"lo"}
+           return result
+          initial=snapshot()
+          start=stamp()
+          members={}
+          process=subprocess.Popen(sys.argv[1:])
+          def observe():
+           group=pathlib.Path("/proc/self/cgroup").read_text()
+           for pid in value("cgroup.procs").split():
+              proc=pathlib.Path("/proc")/pid
+              try:
+                 kind=(proc/"comm").read_text().strip()
+                 if (proc/'exe').resolve(strict=True).name=='node':kind='node'
+                 actual=(proc/"cgroup").read_text()
+              except (FileNotFoundError,ProcessLookupError):continue
+              assert actual==group
+              members.setdefault(kind,[]); bucket=members[kind]
+              if pid not in bucket and len(bucket)<50:bucket.append(pid)
+          while process.poll() is None:
+           observe()
+           time.sleep(.045)
+          end=stamp()
+          observed=snapshot()
+          others=set(value("cgroup.procs").split())-{str(os.getpid()),"1"}
+          p=pathlib.Path(os.environ["DTOS_RECEIPT"])
+          r=dict(schema=1,location="github-hosted",repository=os.environ["RECEIPT_REPO"],run=int(os.environ["RECEIPT_RUN"]),attempt=int(os.environ["RECEIPT_ATTEMPT"]),job=os.environ["RECEIPT_JOB"],workflow_commit=os.environ["RECEIPT_SHA"],source=os.environ["DTOS_EXPECTED_HEAD"],tree=os.environ["DTOS_EXPECTED_TREE"],started=start,finished=end,before=initial,after=observed,cgroup=pathlib.Path("/proc/self/cgroup").read_text(),members=members,remaining=sorted(others),command=sys.argv[1:],exit_code=process.returncode,passed=process.returncode==0 and not others)
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          print("DTOS_SUPPLEMENT",r,flush=True)
+          assert r["passed"],r
+
+          PY
+          cp harness/observe.py results/
+          export DTOS_EXPECTED_HEAD=1e1a1862e0d35551df16eccabd0028a27df8325f
+          export DTOS_EXPECTED_TREE=1c9016e13f802752065fc57b5eca32eb21276730
+          result_dir="$PWD/results"
+          harness_dir="$PWD/harness"
+          df -h . /tmp /dev/shm "$RUNNER_TEMP" | tee results/space.txt
+          df -i . /tmp /dev/shm "$RUNNER_TEMP" | tee results/inodes.txt
+          sha256sum /proc/sys/kernel/random/boot_id | cut -d' ' -f1 >results/boot-sha256
+          cd candidate
+          test "$(git rev-parse HEAD)" = "$DTOS_EXPECTED_HEAD"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$DTOS_EXPECTED_TREE"
+          test -z "$(git status --porcelain)"
+          mkdir -p .validation/canonical-build .validation/canonical-release
+          cp requirements*.txt .validation/canonical-build/
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          docker image inspect --format '{{.Id}}' dtos-canonical-release:validation >"$result_dir/image-id.txt"
+          printf '%s %s\n' "$DTOS_EXPECTED_HEAD" "$DTOS_EXPECTED_TREE" >"$result_dir/source.txt"
+          docker run --rm --network none dtos-canonical-release:validation python -m pip freeze >"$result_dir/dependencies.txt"
+          export NODE_OPTIONS=--max-old-space-size=256
+          run_bounded() {
+            local name="$1" output="$2"
+            shift 2
+            mkdir -p "$output"
+            local id code=0
+            id=$(docker create --init --memory=2g --memory-swap=2g --cpus=2 --network=none \
+              -v "$PWD:$PWD:${APP_MOUNT_MODE:-ro}" -v "$harness_dir:/harness:ro" -v "$output:/proof" -w "$PWD" \
+              -e DTOS_EXPECTED_HEAD -e DTOS_EXPECTED_TREE -e NODE_OPTIONS -e DTOS_RECEIPT=/proof/resource.json \
+              -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0="$PWD" \
+              -e RECEIPT_REPO="$GITHUB_REPOSITORY" -e RECEIPT_RUN="$GITHUB_RUN_ID" -e RECEIPT_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              -e RECEIPT_JOB="$GITHUB_JOB" -e RECEIPT_SHA="$GITHUB_SHA" \
+              dtos-canonical-release:validation python /harness/observe.py "$@")
+            docker start -a "$id" 2>&1 | tee "$output/raw.log" || code=$?
+            docker inspect --format '{{json .State}}' "$id" > "$output/container-state.json"
+            docker inspect --format '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.NanoCpus}} {{.HostConfig.NetworkMode}}' "$id" > "$output/container-limits.txt"
+            docker rm "$id"
+            test "$code" = 0
+            python - "$output/container-state.json" <<'PY'
+          import json,sys
+          state=json.load(open(sys.argv[1]))
+          assert state["ExitCode"]==0 and state["Pid"]==0 and not state["OOMKilled"] and not state["Running"] and not state["Error"],state
+          PY
+            test -z "$(git status --porcelain)"
+          }
+
+          cat > "$harness_dir/probe.py" <<'PY'
+          import json, subprocess, sys, os, time, pathlib
+          from playwright.sync_api import sync_playwright
+          import psutil
+          import sqlite3
+          db=sqlite3.connect('/tmp/disposable.db')
+          db.execute('create table preflight(probe integer)')
+          db.close()
+          with sync_playwright() as pw:
+              with pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']) as browser:
+                  page=browser.new_page(viewport={'width':320,'height':432})
+                  page.set_content('<main>DTOS resource probe</main>')
+                  assert page.locator('main').inner_text()=='DTOS resource probe'
+                  page.screenshot(path='/proof/probe.png')
+                  me=pathlib.Path('/proc/self/cgroup').read_text()
+                  child=psutil.Process().children(recursive=True)
+                  assert all(pathlib.Path(f'/proc/{p.pid}/cgroup').read_text()==me for p in child)
+                  names=[pathlib.Path(p.exe()).name for p in child]
+                  drivers=[p for p in child if pathlib.Path(p.exe()).name=='node']
+                  assert any('playwright' in p.exe() and 'run-driver' in p.cmdline() for p in drivers)
+                  assert os.statvfs('/sys/fs/cgroup').f_flag & os.ST_RDONLY
+                  assert 'chromium' in names and 'node' in names,names
+                  print('BROWSER_TREE',me,names,sys.version,browser.version)
+                  time.sleep(.4)
+          time.sleep(.6)
+          PY
+          run_bounded browser "$result_dir/browser" python /harness/probe.py
+          cd ..
+          cp candidate/.validation/canonical-release/* results/
+          PYTHONPATH=publisher python - <<'PY'
+          import os,json,hashlib,pathlib,zipfile,tempfile
+          from tools.release import publish
+          p=pathlib.Path('results/browser')
+          r=json.loads((p/'resource.json').read_text())
+          state=json.loads((p/'container-state.json').read_text())
+          env=os.environ
+          publish.verify_2359_supplement_record(r,state,(p/'container-limits.txt').read_text(),
+             dict(candidate=env['DTOS_EXPECTED_HEAD'],tree=env['DTOS_EXPECTED_TREE'],repository=env['GITHUB_REPOSITORY']),
+             dict(run=int(env['GITHUB_RUN_ID']),attempt=int(env['GITHUB_RUN_ATTEMPT']),workflow_commit=env['GITHUB_SHA']))
+          assert r['members']['chromium'] and r['members']['node']
+          with tempfile.TemporaryDirectory() as tmp:
+              root=pathlib.Path(tmp)
+              # Exercise the historical transport parser on dummy data, outside release validation, in an isolated scratch directory.
+              pack=root/'sample.zip'
+              with zipfile.ZipFile(pack,'w') as z:
+                  for x in p.iterdir(): z.write(x,x.name)
+              size=pack.stat().st_size
+              parts=[]
+              for i in range(4):
+                  path=f'.github/release-plans/2358-recovery-{i+1:03d}.part'
+                  target=root/path
+                  target.parent.mkdir(parents=True,exist_ok=True)
+                  target.write_bytes(pack.read_bytes()[i*size//4:(i+1)*size//4])
+                  parts.append(dict(path=path,bytes=target.stat().st_size,sha256=publish.digest(target)))
+              spec=dict(recovery_file='.github/release-plans/2358-recovery.zip',recovery_parts=parts,recovery_sha256=publish.digest(pack))
+              out=publish.materialize_recovery(spec,root/'verified',root)
+              assert out.read_bytes()==pack.read_bytes()
+              target.write_bytes(b'X'+target.read_bytes()[1:])
+              try: publish.materialize_recovery(spec,root/'tampered',root)
+              except RuntimeError as ex: assert 'checksum mismatch' in str(ex)
+              else: raise AssertionError('modified part accepted')
+              print('PREFLIGHT_ONLY',publish.digest(out),'corruption rejected')
+          PY
+          (cd results; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-independent-capacity
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
