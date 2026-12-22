@@ -1,0 +1,53 @@
+name: DTOS 2359 inventory
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-inventory.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2901b0077d9be78c2cb7958b8dbc1afb28da3a7e
+          path: prior
+          
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b3a519718931bc8c996a6c7a8c81d8df94b46af7
+          path: tooling
+          
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh release download v1.22.143 --repo "$GITHUB_REPOSITORY" -p 'Customer-Experience.zip' -p 'Prior-attempts.zip' -p 'SHA256SUMS' -D results
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          for f in Path('results').glob('*.zip'):
+           z=zipfile.ZipFile(f)
+           print("ARCHIVE",f.name,len(z.namelist()))
+           for name in z.namelist():
+              if name.startswith('local-canonical/') or name.endswith('.png'):continue
+              print(name,z.getinfo(name).file_size)
+          PY
+          git -C candidate ls-files | rg 'restoration|resident_refresh|source_preserv|fixture_isol|acquisition|franchise_progress|trade_partner_history|trade_offer_comparison|team_need|protection|draft_capital|completed_trade|publisher'
+          git -C prior ls-files .task-evidence |rg '2358/|2359/.*(\.py$|\.sh$|\.zip$|\.json$)'|tail -115
+          ls -lh tooling/.github/release-plans/2359*
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[]|[.id,.tag_name,.draft,.immutable]'
+          
