@@ -115,6 +115,50 @@ jobs:
           assert shutil.disk_usage(FIXTURE).free > 8 * 1024**3, "Need 8 GiB diagnostic scratch space."
           started = time.time()
           stop = threading.Event()
+          # Capture the enclosing kernel boundary for the entire validator tree.
+          CG = Path("/sys/fs/cgroup")
+          group = Path("/proc/self/cgroup").read_text().strip()
+          def kernel_receipt():
+              raw = {k: (CG / k).read_text().strip() for k in (
+                  "memory.max", "memory.swap.max", "memory.swap.current", "memory.events",
+                  "memory.peak", "cpu.max")}
+              quota, period = map(int, raw["cpu.max"].split())
+              events = dict(line.split() for line in raw["memory.events"].splitlines())
+              assert raw["memory.max"] == "2147483648" and raw["memory.swap.max"] == raw["memory.swap.current"] == "0"
+              assert 0 < int(raw["memory.peak"]) <= 2147483648 and quota == 2 * period and period > 0
+              assert events["oom"] == events["oom_kill"] == "0"
+              assert group.startswith("0::") and os.statvfs(CG).f_flag & os.ST_RDONLY
+              assert set(os.listdir("/sys/class/net")) == {"lo"}
+              return raw
+
+          evidence = dict(before=kernel_receipt(), group=group, members={}, samples=0,
+                          boot=hashlib.sha256(Path("/proc/sys/kernel/random/boot_id").read_bytes()).hexdigest(),
+                          run=os.environ["GITHUB_RUN_ID"], job=os.environ["GITHUB_JOB"],
+                          attempt=os.environ["GITHUB_RUN_ATTEMPT"], workflow_sha=os.environ["GITHUB_SHA"],
+                          location="github-hosted", started=time.time())
+          def audit_members():
+              while True:
+                  try:
+                      ids = set((CG / "cgroup.procs").read_text().split())
+                      for pid in ids:
+                          path = Path("/proc") / pid
+                          try:
+                              comm = (path / "comm").read_text().strip()
+                              if comm == "MainThread" and (path / "exe").resolve(strict=True).name == "node":
+                                  comm = "node"
+                              actual = (path / "cgroup").read_text().strip()
+                          except (ProcessLookupError, FileNotFoundError):
+                              continue
+                          assert actual == group
+                          evidence["members"].setdefault(comm, pid)
+                      evidence["samples"] += 1
+                  except Exception as exc:
+                      evidence["failure"] = repr(exc)
+                      return
+                  if stop.wait(1):
+                      return
+          membership = threading.Thread(target=audit_members, daemon=True)
+          membership.start()
           parent = psutil.Process()
 
           def watch():
@@ -222,6 +266,13 @@ jobs:
           finally:
               stop.set()
               watcher.join(3)
+              membership.join(3)
+              evidence.update(after=kernel_receipt(), finished=time.time(),
+                              remaining=sorted(set((CG / "cgroup.procs").read_text().split()) - {str(os.getpid()), "1"}))
+              (OUTPUT / "kernel.json").write_text(json.dumps(evidence, sort_keys=True))
+              if code == 0:
+                  assert not membership.is_alive() and "failure" not in evidence and not evidence["remaining"]
+                  assert evidence["samples"] and {"python", "node", "chromium"} <= evidence["members"].keys()
               trace = ROOT / ".validation" / "validator_trace.jsonl"
               if trace.exists():
                   shutil.copy2(trace, OUTPUT / "canonical-trace.jsonl")
@@ -326,6 +377,8 @@ jobs:
           DOCKER
           docker build --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
           docker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          docker image inspect --format '{{.Id}}' dtos-canonical-release:validation >.validation/canonical-release/image-id.txt
+          docker run --rm --network none dtos-canonical-release:validation python -m pip freeze >.validation/canonical-release/dependencies.txt
       - name: Run unchanged ten-gate validator under actual 2 GiB
         timeout-minutes: 152
         env:
@@ -336,6 +389,7 @@ jobs:
             --volume "$PWD/.validation/canonical-release:/output" \
             --volume "$PWD/.validation/canonical-fixture:/fixture" \
             --env DTOS_EXPECTED_HEAD="$DTOS_EXPECTED_HEAD" \
+            --env GITHUB_RUN_ID --env GITHUB_JOB --env GITHUB_RUN_ATTEMPT --env GITHUB_SHA \
             --workdir /app dtos-canonical-release:validation python /output/runner.py
       - name: Preserve container outcome
         if: always()

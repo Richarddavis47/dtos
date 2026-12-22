@@ -537,21 +537,29 @@ def evaluate_trade_request(
         "projection_generation": projection_identity['generation'],
         "projection_evidence": projection_identity,
         "historical_generation": evaluation.get("provenance", {}).get("historical_context_generation"),
-        "result_digest": sha256(json.dumps(evaluation, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest(),
         "evaluator": "bilateral_trade_v3",
     }
-    evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
-    evaluation["provenance"]["inputs"] = identity_input
     from services.trade_decision import assessment_state, decision_context, selected_player_facts
     from services.trade_capital_inventory import capital_record, inventory_baseline
+    from services.trade_franchise import VERSION, protect
     evaluation['draft_capital_record'] = capital_record(workspace.get('capital_inventory') or inventory_baseline(data, active_id), proposal)
+    identity_input["decision_version"] = VERSION
+    detail = protect(data, evaluation, proposal, projections, identity_input)
+    identity_input["result_digest"] = sha256(json.dumps(evaluation, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+    evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
+    evaluation["provenance"]["inputs"] = identity_input
     evaluation['decision_context'] = decision_context(evaluation, incoming=proposal.assets_received, outgoing=proposal.assets_sent)
     evaluation['assessment_state'] = assessment_state(evaluation)
     player_facts = selected_player_facts(data, (*proposal.assets_sent, *proposal.assets_received), projections,
         scoring_supported=active_diagnostic.get('evidence', {}).get('scoring') == 'supported')
     evaluation['player_facts'] = player_facts
     deferred_detail = getattr(projections, 'defer_lineup_details', False)
-    if not deferred_detail:
+    if detail:
+        if detail[0]:
+            evaluation["decision_depth"] = detail[0]
+        if not projections.defer_lineup_details:
+            evaluation["lineup_detail_context"] = detail[1]
+    if not deferred_detail and not detail:
         from services.trade_lineup_detail import bind_lineup_details
         bind_lineup_details(data, evaluation, projections, proposal)
     _record_offer_evidence(evaluation, identity_input['league_id'], slot_details=not deferred_detail,
@@ -1603,7 +1611,7 @@ def _distinct_trade_for_offers(rows, by_id):
 
 def _trade_for_eligible(evaluation: dict[str, Any]) -> bool:
     """Target acquisition may be optional; never reinterpret the shared judgment."""
-    if package_blocks_recommendation(evaluation):
+    if package_blocks_recommendation(evaluation) or (evaluation.get('franchise_decision') or {}).get('withhold'):
         return False
     if evaluation.get('generated_trade_eligible'):
         return True
@@ -1645,7 +1653,7 @@ def _record_offer_evidence(evaluation, league_id, *, slot_details=True, manual=N
             protected = set(payload.get('protected_assets') or ())
             protected.update(k for k, flags in (context.get('preferences') or {}).items() if flags.get('protect'))
         from services.trade_strategy_review import review
-        depth = decision_depth(evaluation, view, data, protected)
+        depth = evaluation.get('decision_depth') or decision_depth(evaluation, view, data, protected)
         guidance = review(evaluation, view, data or prepared or {}, depth, admissions)
         if guidance.get('lead') or guidance.get('lines'):
             depth['strategy'] = guidance

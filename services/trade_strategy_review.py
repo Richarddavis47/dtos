@@ -18,7 +18,7 @@ def _pick(key):
             and all(type(n) is int and n > 0 for n in key))
 
 
-def portfolio(record, league_id, roster_id, season, *, capacity=None, rookie_class=None):
+def portfolio(record, league_id, roster_id, season, *, capacity=None, rookie_class=None, facts=None):
     """Only infer absence from the complete, reconciled, same-team inventory."""
     parts = _map(record).get('parts')
     if not isinstance(parts, (list, tuple)) or not 1 <= len(parts) <= 8:
@@ -61,6 +61,8 @@ def portfolio(record, league_id, roster_id, season, *, capacity=None, rookie_cla
         else:
             notes.append(f'{year} picks: {len(old)} → {len(new)}. First round: {firsts[0]} → {firsts[1]}.')
     if len(after) > 1 and len({k[0] for k in after}) == 1:
+        if facts is not None:
+            facts['concentrated'] = True
         notes.append(f'All {len(after)} remaining picks in the recorded drafts fall in {min(after)[0]}.')
     if any(k[0] == rookie_class for k in received):
         limit = _map(capacity).get('configured_active_slots')
@@ -148,7 +150,7 @@ def matchup(view, week, kind):
     return text, before > 0 >= after
 
 
-def review(result, view, data, depth, admissions):
+def review(result, view, data, depth, admissions, *, facts=None):
     """Offer-specific trade-offs. Use the already qualified weekly and capital facts."""
     result, view, depth = _map(result), _map(view), _map(depth)
     inputs = _map(_map(result.get('provenance')).get('inputs'))
@@ -178,6 +180,8 @@ def review(result, view, data, depth, admissions):
     closed = (league.get('status') == 'complete' or
               isinstance(league.get('settings'), dict) and trade_window_reason(league, data.get('week')))
     matches, eliminated = ({}, set()) if closed else _schedule(data, active, partner)
+    if facts is not None:
+        facts.update(current=not closed, eliminated=active in eliminated, contender=window in contenders)
     if closed:
         notes.append('Planning only. These lineup effects assume a hypothetical trade.')
     if active in eliminated:
@@ -192,6 +196,8 @@ def review(result, view, data, depth, admissions):
         comparison = matchup(view, week, kind)
         if comparison:
             text, reversal = comparison
+            if facts is not None and reversal and week == data.get('week'):
+                facts['reversal'] = text
             (cautions if reversal else notes).append(text)
     if _map(ours.get('future_capital')).get('sent'):
         notes.append('The picks you send cost future choices. Only players can change this week’s projected lineup.')
@@ -215,6 +221,8 @@ def review(result, view, data, depth, admissions):
                     line += ' Their roster looks competitive. Consider a playable replacement.'
                 exposed = (_map(theirs.get('competitive_window')).get('classification') in contenders
                            or production.get('material_loss') is True)
+                if facts is not None and not gain and _map(theirs.get('competitive_window')).get('classification') in contenders:
+                    facts['partner_exposed'] = True
                 (cautions if exposed else notes).append(line)
             elif gain and number(mean) and mean < 0:
                 notes.append(f'They gain draft value at a cost of {abs(mean):.2f} points per week. Their priorities are unconfirmed.')
@@ -246,6 +254,6 @@ def review(result, view, data, depth, admissions):
                     notes.append(f'The first incoming pick is in {min(years)}. If you need help sooner, compare an earlier pick or a player.')
     rookie_class = _class_year(data) if _map(ours.get('future_capital')).get('received') else None
     inventory = portfolio(result.get('draft_capital_record'), inputs['league_id'], active, int(season),
-                          capacity=ours.get('roster_capacity'), rookie_class=rookie_class)
+                          capacity=ours.get('roster_capacity'), rookie_class=rookie_class, facts=facts)
     return {'lead': cautions[0] if cautions else None, 'lines': (cautions[1:] + inventory + notes)[:10],
             'inventory': bool(inventory)}

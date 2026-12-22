@@ -106,7 +106,7 @@ def _impact_lines(entries, depth, names, before):
     return [risks[pos][1] for pos in sorted(risks, key=lambda p: (p != 'QB', p))]
 
 
-def decision_depth(result, view, data=None, protected=None):
+def decision_depth(result, view, data=None, protected=None, *, observations=None):
     context = result.get('lineup_detail_context')
     if not context or not result.get('multi_horizon_impact') or not (result.get('legality') or {}).get('ownership_and_identity_valid'):
         return {}
@@ -133,6 +133,8 @@ def decision_depth(result, view, data=None, protected=None):
                 if w in opening:
                     details.append(f"Week {w} · Check both starting lineups before relying on backup projections.")
                 continue
+            if observations is not None and side == 'active':
+                observations[w] = (pre, post, weekly.get('delta'))
             if pre['conditional'] or post['conditional']:
                 uncertain.append(w)
             if qb_format:

@@ -1,3 +1,8 @@
+## v1.22.145 / build 2360 — Protecting the franchise
+
+- Trade decisions weigh lost quarterback cover, draft timing and weekly production against your chosen goal.
+- Check the timing before helping a scheduled opponent erase your projected lead. Existing saved assessments keep their original verdicts.
+
 ## v1.22.144 / build 2359 — Strategy and draft flexibility
 
 - Trade reviews compare supported head-to-head lineup effects, quarterback cover and remaining draft options without changing asset prices.

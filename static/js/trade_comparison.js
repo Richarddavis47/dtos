@@ -740,11 +740,14 @@
     if (!complete || state === 'MISSING REQUIRED EVIDENCE')
       return result('Hold off on concessions', complete ? 'Check the missing roster or projection evidence before adding value.' : 'Confirm the missing Market prices before you offer more.');
     if (state === 'ANALYSIS GOAL REQUIRED') return result('Choose a goal first', 'Decide how much current production matters before spending picks.');
+    const plan = d.franchise_decision;
+    if (plan?.withhold) return result(plan.headline, plan.next_step);
     if (limited) {
       if (usable(periods[1]) && periods[1].delta < 0)
         return result('Their lineup is the obstacle', 'Try replacing the production they lose. Stop if that costs you the benefit of the trade.');
       return result('Their incentive is unclear', 'Change what they get before increasing your offer. A closer price alone may not help them.');
     }
+    if (plan && final.qualified) return result(plan.headline, plan.next_step);
     if (final.qualified === true && state === 'CREDIBLE RECOMMENDATION') {
       const gains = matched && periods.every(row => row.delta > 0);
       return result(gains ? 'Both lineups project to improve' : 'Reasonable opening offer',

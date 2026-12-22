@@ -253,7 +253,13 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
     from services.trade_verdict_explanation import verdict_explanation
     lead = decision_lead(result, final, admissions)
     change = verdict_explanation(result, final, lead, goal=resolved, goal_needed=needs_strategy, blockers=blockers)
+    protection = result.get('franchise_decision') or {}
+    if protection.get('withhold') and final['classification'] in ('STRATEGICALLY POOR', 'COUNTERPARTY LIMITED'):
+        context = protection['reason']
+        two_sided['evidence_next_action'] = protection['next_step']
+        change = dict(issue=context, change=protection['next_step'], action='strategy')
     return {
+        **({'franchise_decision': protection} if protection else {}),
         **two_sided,
         **lead,
         "package_fairness": package_fairness(result),
@@ -291,7 +297,7 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
         "main_cost": cost,
         "limitation": limitation,
         "conditional": conditional,
-        "next_action": "Choose strategy and reevaluate"
+        "next_action": protection["next_step"] if protection else "Choose strategy and reevaluate"
         if needs_strategy
         else "Restore current Market pricing and reevaluate; supported lineup findings remain available."
         if market_incomplete
