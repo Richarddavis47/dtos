@@ -1,3 +1,9 @@
+## v1.22.146 / build 2361 — Comparing trade offers
+
+- Compare tested packages for the same return and see which player or pick you could keep.
+- Check quarterback cover on both rosters before offering more. A conditional absence stays separate from the normal forecast.
+- Review the extra price of avoiding a matchup problem. Saved assessments keep their recorded advice.
+
 ## v1.22.145 / build 2360 — Protecting the franchise
 
 - Trade decisions weigh lost quarterback cover, draft timing and weekly production against your chosen goal.

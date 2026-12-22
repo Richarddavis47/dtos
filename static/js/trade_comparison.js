@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const verdictLabel = value => ({
+    'SECURE QB COVER FIRST': 'Secure QB cover first',
     'COUNTERPARTY LIMITED': 'Difficult sell',
     'HARD INVALID': 'Offer needs changes',
     'NOT EXECUTABLE': 'This trade can’t go through',
@@ -747,7 +748,9 @@
         return result('Their lineup is the obstacle', 'Try replacing the production they lose. Stop if that costs you the benefit of the trade.');
       return result('Their incentive is unclear', 'Change what they get before increasing your offer. A closer price alone may not help them.');
     }
-    if (plan && final.qualified) return result(plan.headline, plan.next_step);
+    if (plan && final.qualified) return result(verdictLabel(plan.headline), plan.next_step);
+    if (final.qualified && e.offer_comparison?.version === 'offer_terms_v1' && e.offer_comparison.stop)
+      return result('How to negotiate', e.offer_comparison.stop);
     if (final.qualified === true && state === 'CREDIBLE RECOMMENDATION') {
       const gains = matched && periods.every(row => row.delta > 0);
       return result(gains ? 'Both lineups project to improve' : 'Reasonable opening offer',

@@ -740,6 +740,7 @@
       p.append(node('strong', label + ' '), document.createTextNode(customerText(text)));
       body.append(p);
     };
+    if (e.offer_comparison?.version === 'offer_terms_v1') line('Offer assessment', verdictLabel(finalVerdict(e)));
     if (recorded) line('Saved terms', 'Based on that evaluation only. Check current ownership and prices before negotiating.');
     line('When to stop', guide.stop);
     if (!recorded && !compact && !workspace?.closed_trade_window && e.generated_trade_eligible === false
@@ -820,10 +821,13 @@
       : direction;
     const goal = decision.strategy?.resolved;
     const verdict = node('p');
-    verdict.append(node('strong', verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
+    const terms = e.offer_comparison?.version === 'offer_terms_v1' && decision.final_decision?.qualified
+      && !decision.franchise_decision && (retained || !workspace?.closed_trade_window) ? e.offer_comparison : null;
+    verdict.append(node('strong', terms?.title || verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
     verdict.append(document.createTextNode(goal ? ' · ' + (goalLabels[goal] || customerText(goal)) : ' · Goal fit not established'));
     if (retained) verdict.append(document.createTextNode(' · Saved decision'));
     summary.append(verdict);
+    if (terms?.reason) summary.append(node('p', terms.reason, 'tw-offer-comparison'));
     if (decision.package_fairness?.summary && (!compact || decision.package_fairness.status === 'limited')) {
       const fairness = node('p', customerText(decision.package_fairness.summary), 'tw-package-fairness');
       fairness.dataset.state = decision.package_fairness.status;
@@ -1213,6 +1217,7 @@
     const saved = boundedEvidence(compact);
     // Independently bounded evidence families must not evict one another.
     // Keep tuple/dictionary reserve disclosures, never raw provider catalogs.
+    if (compact.offer_comparison) saved.offer_comparison = boundedEvidence(compact.offer_comparison);
     if (compact.decision_depth) saved.decision_depth = boundedEvidence(compact.decision_depth);
     saved.reserve_evidence = boundedEvidence(compact.reserve_evidence);
     saved.package_adjustment = boundedEvidence(compact.package_adjustment);
@@ -1564,12 +1569,13 @@
     if (assessedOfferContexts.has(row)) return assessedOfferContexts.get(row);
     if (row.proposal?.preview_context) return row.proposal.preview_context;
     const e = row.evaluation || row.proposal?.preview_assessment || {};
-    const keys = ['personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts', 'decision_depth'];
+    const keys = ['offer_comparison', 'personalization', 'personal_value_evidence', 'neutral_assessment', 'recommendation', 'dominant_reason', 'major_drawback', 'why_you_would_do_it', 'why_they_would_do_it', 'counterparty_summary', 'provenance', 'major_risks', 'major_limitations', 'recommendation_trace', 'legality', 'decision_context', 'market_evidence', 'dimensions', 'assessment_state', 'reserve_evidence', 'package_adjustment', 'neutral_values', 'personal_preference_warnings', 'personal_preference_conflicts', 'decision_depth'];
     // Independently bounded ownership evidence must survive even when the
     // existing 512-node analytical disclosure is full. The 64k context and
     // 100k offer limits remain unchanged; truncation never implies zero.
     const lineupSummary = boundedLineupSummary(e.recorded_lineup_summary);
-    const context = {schema: 1, recorded_lineup_summary: lineupSummary, recorded_lineup_text: lineupSummary ? null : boundedEvidence(recordedLineupText(e)), acquisition_comparison: boundedEvidence(row.acquisition_comparison), draft_capital_record: boundedEvidence(e.draft_capital_record), evaluation: recordedEvaluation(Object.fromEntries(keys.filter(key => key in e).map(key => [key, e[key]]))),
+    const context = {schema: 1, recorded_lineup_summary: lineupSummary, recorded_lineup_text: lineupSummary ? null : boundedEvidence(recordedLineupText(e)), acquisition_comparison: boundedEvidence(row.acquisition_comparison), draft_capital_record: boundedEvidence(e.draft_capital_record), evaluation: recordedEvaluation({...Object.fromEntries(keys.filter(key => key in e).map(key => [key, e[key]])),
+        ...(row.offer_comparison ? {offer_comparison: row.offer_comparison} : {})}),
       proposal_presentation: recordedPresentation(row),
       exploration: row.exploration === true, search_result_type: row.search_result_type || null,
       opportunity: boundedEvidence(row.opportunity || null),
@@ -2493,7 +2499,9 @@
   function offerCard(row, preview = false, grouped = false) {
     const context = assessmentContext(row), retained = Boolean(contextQualification(context, row.proposal));
     assessedOfferContexts.set(row, context);
-    const e = row.evaluation || row.proposal.preview_assessment || {}, decision = decisionPresentation(e);
+    const assessment = row.evaluation || row.proposal.preview_assessment || {};
+    const terms = row.offer_comparison || context?.evaluation?.offer_comparison;
+    const e = terms ? {...assessment, offer_comparison: terms} : assessment, decision = decisionPresentation(e);
     const balance = row.balance_adjustment || row.proposal.preview_balance_adjustment;
     if (balance && preview) {
       const review = balanceOfferCard(row, preview, context);
@@ -2522,7 +2530,7 @@
       node('p', 'You receive: ' + packageText(row.proposal.assets_received, (row.proposal_presentation || row.proposal.preview_presentation)?.receive, retained), 'tw-offer-package'));
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
     const reason = decision.decisive_reason || decision.summary || e.why_you_would_do_it || e.dominant_reason;
-    if (reason && !preview) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
+    if (reason && !preview && !terms) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
     const historyFit = !retained && e.dimensions?.league_partner_context?.package_history_match;
     if (!preview && historyFit) lead.append(node('p', 'Similar past deals: ' + historyFit));
     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')

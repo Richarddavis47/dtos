@@ -542,11 +542,15 @@ def evaluate_trade_request(
     from services.trade_decision import assessment_state, decision_context, selected_player_facts
     from services.trade_capital_inventory import capital_record, inventory_baseline
     from services.trade_franchise import VERSION, protect
+    from services.trade_efficiency import VERSION as comparison_version
+    identity_input['comparison_version'] = comparison_version
     evaluation['draft_capital_record'] = capital_record(workspace.get('capital_inventory') or inventory_baseline(data, active_id), proposal)
     identity_input["decision_version"] = VERSION
     detail = protect(data, evaluation, proposal, projections, identity_input)
     identity_input["result_digest"] = sha256(json.dumps(evaluation, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
     evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
+    if detail and projections.defer_lineup_details:
+        projections.offer_profiles[evaluation['provenance']['evaluation_id']] = detail[2]
     evaluation["provenance"]["inputs"] = identity_input
     evaluation['decision_context'] = decision_context(evaluation, incoming=proposal.assets_received, outgoing=proposal.assets_sent)
     evaluation['assessment_state'] = assessment_state(evaluation)
@@ -1714,6 +1718,8 @@ class _SearchProjectionReader:
         self.weeks = {}
         self.timing_observed_at = datetime.now(timezone.utc)
         self.timing_evidence = {}
+        self.offer_profiles = {}
+        self.timing_rows = []
         self.defer_lineup_details = defer_lineup_details
         self.lineup_memo = SearchLineupMemo(reuse_scope if reuse_scope is not None else object())
         self.lineup_solver = self.lineup_memo.solve
@@ -1895,6 +1901,8 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
                 evaluation_seconds += perf_counter() - evaluation_started
                 full_evaluations += 1
                 qualifies = funnel.assessed(result)
+                if targeted_search and (result['evaluation'].get('franchise_decision') or {}).get('headline') == 'CHECK THE TIMING':
+                    projection_reader.timing_rows.append(result)
                 result['workflow_eligibility'] = {'workflow': workflow, 'eligible': qualifies}
                 if qualifies:
                     result["partner_team_name"] = str(teams[partner_id].get("team_name") or teams[partner_id].get("owner") or "Unassigned Franchise")
@@ -1918,6 +1926,8 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
         from services.trade_for_acquisition import select_offers
         generated.sort(key=rank_key)
         generated = personal_order(generated, personal_context(payload))
+        from services.trade_efficiency import compare
+        generated = compare(generated, projection_reader, personal_context(payload))
         neutral = workspace.get('neutral_pools') or workspace['pools']
         neutral_assets = {a.asset_id: a for pool in neutral.values() for a in pool}
         generated = select_offers(generated, neutral_assets, target, _distinct_trade_for_offers)
@@ -1929,6 +1939,8 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
             row['shop_ranking_evidence'] = ranking
             markets.setdefault(row['proposal']['partner_roster_id'], []).append(row)
         for rid, rows in markets.items():
+            from services.trade_efficiency import compare
+            rows = compare(rows, projection_reader, personal_context(payload))
             distinct = _distinct_trade_for_offers(rows, assets)[:3]
             shop_markets.append({'counterparty_roster_id': rid, 'returns': distinct,
                 'buyer_rationale': distinct[0]['evaluation']['dimensions']['counterparty_plausibility'],
@@ -2109,13 +2121,19 @@ def _generate_recommended(data, payload):
                             or bool(tag and tag not in row['opportunity']['reason_tags'])
                             or not position_matches(row, assets, position))
                 qualifies = funnel.assessed(row, filtered=filtered)
+                if not filtered and (row['evaluation'].get('franchise_decision') or {}).get('headline') == 'CHECK THE TIMING':
+                    reader.timing_rows.append(row)
                 row['workflow_eligibility'] = {'workflow': 'recommended', 'eligible': qualifies}
                 if qualifies:
                     evaluated.append(row)
         results = diverse_rows(evaluated, assets)
         if len(results) >= 5 or len(seen) >= funnel.budget or not projection_available:
             break
-    results = personal_order(diverse_rows(evaluated, assets), personal_context(payload))
+    from services.trade_efficiency import compare
+    from services.trade_search_policy import rank_key
+    ordered = compare(sorted(evaluated, key=rank_key), reader, personal_context(payload))
+    rank = {id(r): i for i, r in enumerate(ordered)}
+    results = personal_order(diverse_rows(ordered, assets, ranker=lambda r: rank[id(r)]), personal_context(payload))
     verification_started = perf_counter()
     if _trade_search_boundary(data) != boundary:
         raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during recommendation discovery. Refresh and try again.')
