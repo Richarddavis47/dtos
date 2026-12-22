@@ -1216,6 +1216,10 @@
     const saved = boundedEvidence(compact);
     // Independently bounded evidence families must not evict one another.
     // Keep tuple/dictionary reserve disclosures, never raw provider catalogs.
+    if (compact.decision_context?.franchise_decision) {
+      saved.decision_context ??= {};
+      saved.decision_context.franchise_decision = boundedEvidence(compact.decision_context.franchise_decision);
+    }
     if (compact.offer_comparison) saved.offer_comparison = boundedEvidence(compact.offer_comparison);
     if (compact.decision_depth) saved.decision_depth = boundedEvidence(compact.decision_depth);
     saved.reserve_evidence = boundedEvidence(compact.reserve_evidence);

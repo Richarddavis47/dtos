@@ -97,7 +97,7 @@ def recorded_terms(value, evaluation_id, sent, mode):
         if keep or cost is not None:
             raise ValueError
     elif (not isinstance(other, str) or not re.fullmatch('[a-f0-9]{24}', other) or other == evaluation_id
-          or type(cost) not in (float, int) or abs(cost) > 1e308 or not isfinite(cost)):
+          or type(cost) not in (float, int) or (type(cost) is float and not isfinite(cost))):
         raise ValueError
     if len(json.dumps(value, ensure_ascii=False).encode()) > 4096:
         raise ValueError
@@ -212,6 +212,8 @@ def _snapshot(entry, scope):
         "dimensions", "major_risks", "major_limitations", "package_adjustment") if k in evaluation}
     recorded = clean['context']['evaluation']
     if 'offer_comparison' in evaluation:
+        if not clean['id'].startswith(evaluation_id + ':'):
+            raise ValueError
         recorded['offer_comparison'] = recorded_terms(
             evaluation['offer_comparison'], evaluation_id, proposal['assets_sent'], summary['mode'])
     if evaluation.get('decision_depth') is not None:

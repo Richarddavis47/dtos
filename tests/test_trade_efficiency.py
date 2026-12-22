@@ -205,6 +205,27 @@ class PackageEfficiencyTests(unittest.TestCase):
         self.assertFalse(first.get('variants'))
         self.assertEqual(json.loads(json.dumps(grouped))[0]['offer_comparison']['title'], 'Start here')
 
+    def test_scenario_terms_respect_origin_and_legacy_absence(self):
+        from routes.scenarios import incoming
+        base = dict(league='league', season=2026)
+        proposal = dict(active_roster_id=1, partner_roster_id=2, assets_sent=['a'], assets_received=['b'])
+        summary = dict(verdict='WORTH PURSUING', partnerReason='They need cover.', mode='neutral')
+        entry = dict(proposal=proposal, summary=summary, baseline=base)
+        member = SimpleNamespace(league_id='league', roster_id=1)
+        original = incoming(entry, member, 2026)
+        self.assertNotIn('original_advice', original)
+        entry['evaluation'] = dict(provenance=dict(evaluation_id='1'*24),
+            decision_context=dict(franchise_decision=dict(headline='SECURE QB COVER FIRST',
+                reason='Assumes the starter plays.', next_step='Keep the backup.')),
+            decision_depth=dict(active=dict(lines=['Without the starter, no full lineup.'])))
+        move = incoming(entry, member, 2026)
+        self.assertEqual(original['original'], move['original'])
+        advice = move['original_advice']
+        self.assertEqual(advice['source_id'], '1'*24)
+        self.assertEqual(advice['decision']['next_step'], 'Keep the backup.')
+        self.assertEqual(advice['partner'], summary['partnerReason'])
+        self.assertIn('Without the starter', advice['decision_depth']['active']['lines'][0])
+
     def test_durable_terms_are_bounded_and_source_scoped(self):
         from src.core.accounts.trade_shortlist import recorded_terms, recorded_depth
         source, other = 'a' * 24, 'b' * 24
@@ -258,6 +279,10 @@ class PackageEfficiencyTests(unittest.TestCase):
             player.update(status='Active')
         data['teams'][0]['strategy'] = 'WIN NOW'
         data['teams'][1]['strategy'] = 'REBUILD'
+        # Both consumers need the same ownership. Planner resolves original franchises in the ledger.
+        data['teams'].extend(dict(roster_id=i, team_name=f'Original {i}', players=[], picks_owned=[])
+                             for i in (3, 4))
+        data['pick_ledger'] = [dict(pick) for team in data['teams'] for pick in team['picks_owned']]
         f.capital.prices()
         f.capital.points.update(a=8, c=10)
         f.capital.publish()
@@ -295,10 +320,14 @@ class PackageEfficiencyTests(unittest.TestCase):
         card.get_by_role('button', name='Review trade').first.click()
         with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as saved:
             page.get_by_role('button', name='Save to Trade shortlist').first.click()
-        self.assertEqual(saved.value.status, 201, saved.value.text())
+        self.assertEqual(saved.value.status, 201)
+        page.get_by_role('link', name='Open Trade shortlist').first.wait_for()
         request = saved.value.request.post_data_json
         self.assertEqual(request['context']['evaluation']['offer_comparison'], terms)
-        record = editor.client.get('/api/trade-shortlist/' + saved.value.json()['offer_id']).json()['snapshot']
+        from contextlib import closing
+        with closing(editor.store.connect()) as db:
+            first = db.execute('SELECT offer_id FROM account_trade_shortlist').fetchone()['offer_id']
+        record = editor.client.get('/api/trade-shortlist/' + first).json()['snapshot']
         self.assertEqual(record['context']['evaluation']['offer_comparison'], terms)
         self.assertEqual(terms['retained'], ['2028-R4-3'])
         self.assertEqual(terms['alternative_extra_cost'], 20)
@@ -307,13 +336,14 @@ class PackageEfficiencyTests(unittest.TestCase):
                          request['context']['evaluation']['decision_depth']['active']['lines'])
         self.assertNotIn('binding', record['context']['identity'])
         self.assertFalse(errors)
-        first = saved.value.json()['offer_id']
         page.get_by_role('button', name='Back to offers').first.click()
         page.locator('.tw-offer-summary').nth(1).get_by_role('button', name='Review trade').click()
         with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as second:
             page.get_by_role('button', name='Save to Trade shortlist').first.click()
         self.assertEqual(second.value.status, 201)
-        second_id = second.value.json()['offer_id']
+        page.get_by_role('link', name='Open Trade shortlist').first.wait_for()
+        with closing(editor.store.connect()) as db:
+            second_id = db.execute('SELECT offer_id FROM account_trade_shortlist WHERE offer_id!=?', (first,)).fetchone()['offer_id']
         self.assertNotEqual(first, second_id)
         self.assertEqual([r[1] for r in requests if r[0] == 'POST' and r[1].startswith('/api/trades/')],
                          ['/api/trades/generate'])
@@ -321,21 +351,10 @@ class PackageEfficiencyTests(unittest.TestCase):
         page.get_by_text('Recorded trade advice', exact=True).first.click()
         self.assertIn(choices[1]['offer_comparison']['stop'], page.locator('body').inner_text())
         page.get_by_role('button', name='Start new scenario').click()
+        self.assertNotIn('Check earlier moves', page.locator('body').inner_text())
         page.locator('.sp-step').first.wait_for()
         self.assertIn(choices[1]['offer_comparison']['reason'], page.locator('.sp-step').first.text_content())
         plan_url = page.url
-        helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + second_id)
-        panel.get_by_text('Exact offer and original assessment', exact=True).nth(1).wait_for()
-        for row in choices:
-            self.assertIn(row['offer_comparison']['stop'], panel.text_content())
-        self.assertFalse(any(r[0] == 'POST' for r in requests))
-        page.goto(helper.origin + '/front-offices/scenarios?' + plan_url.split('?', 1)[1] + '&kind=trade&other=2')
-        page.get_by_text('Use a saved Trade For offer', exact=True).first.click()
-        page.select_option('select[name=offer]', first)
-        page.get_by_role('button', name='Preview offer').click()
-        page.get_by_text('Recorded trade advice', exact=True).first.click()
-        self.assertIn(terms['reason'], page.locator('body').inner_text())
-        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
         self.assertFalse(errors)
         page.close()
 
@@ -357,5 +376,21 @@ class PackageEfficiencyTests(unittest.TestCase):
         panel.get_by_text('Exact offer and original assessment', exact=True).first.wait_for()
         self.assertIn(terms['reason'], panel.text_content())
         self.assertFalse(any(r[0] == 'POST' for r in requests), requests)
+        helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + second_id)
+        panel.get_by_text('Exact offer and original assessment', exact=True).nth(1).wait_for()
+        for row in choices:
+            self.assertIn(row['offer_comparison']['stop'], panel.text_content())
+        self.assertFalse(any(r[0] == 'POST' for r in requests))
+        page.goto(helper.origin + '/front-offices/scenarios?' + plan_url.split('?', 1)[1] + '&kind=trade&other=2&edit=0')
+        page.get_by_text('Use a saved Trade For offer', exact=True).first.click()
+        page.select_option('select[name=offer]', first)
+        page.get_by_role('button', name='Preview offer').click()
+        page.get_by_text('Recorded trade advice', exact=True).first.click()
+        self.assertIn(terms['reason'], page.locator('body').inner_text())
+        page.get_by_role('button', name='Save to this scenario').click()
+        page.locator('.sp-step').first.wait_for()
+        page.reload()
+        self.assertIn(terms['stop'], page.locator('.sp-step').first.text_content())
+        self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
         self.assertFalse(errors)
         page.close()

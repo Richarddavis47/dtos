@@ -814,10 +814,12 @@ def original_advice(move):
     lines = [plan.get("headline") or terms.get("title"), plan.get("reason") or terms.get("reason"),
              plan.get("next_step") or terms.get("stop"), review.get("partner")]
     depth = review.get("decision_depth") or {}
-    for side, label in [("active", "Your team"), ("partner", "Their team")]:
+    strategy = depth.get("strategy") or {}
+    lines.extend([strategy.get("lead"), *strategy.get("lines", [])])
+    for side, team_name in [("active", "Your team"), ("partner", "Their team")]:
         facts = depth.get(side)
         if facts:
-            lines.extend([label, facts.get("alert"), *facts.get("lines", [])])
+            lines.extend([team_name, facts.get("alert"), *facts.get("lines", [])])
     return details("Recorded trade advice", "".join("<p>" + e(line) + "</p>" for line in lines if line))
 
 
