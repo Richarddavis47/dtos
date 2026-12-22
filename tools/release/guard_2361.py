@@ -14,8 +14,8 @@ IDENTITY = {
     "publisher_ref": "refs/heads/release/2361-actions-publisher",
     "build": 2361,
     "version": "1.22.146",
-    "candidate": "bfb309ae4081bd82e3a625fc52c0548962ff9f2d",
-    "tree": "f56da755373ba2e70a401e4e77ab4842fe0f48d7",
+    "candidate": "b717a4cd7c40e667306d8e95d353fce49a022a80",
+    "tree": "39f2a3f243f85b78fe97834b4993581c677317c3",
     "baseline": "1e1a1862e0d35551df16eccabd0028a27df8325f",
     "baseline_tree": "1c9016e13f802752065fc57b5eca32eb21276730",
     "prior_immutable_tag": "v1.22.145",
@@ -24,7 +24,7 @@ IDENTITY = {
 }
 RUNS = [
     {
-        "id": 51189414852,
+        "id": 51195108380,
         "jobs": [
             "canonical-release"
         ],
@@ -32,7 +32,7 @@ RUNS = [
         "path": ".github/workflows/canonical-release-recovery.yml"
     },
     {
-        "id": 51189414758,
+        "id": 51195108409,
         "jobs": [
             "product-browser",
             "my-team-browser",
@@ -46,7 +46,7 @@ RUNS = [
         "path": ".github/workflows/product-browser.yml"
     },
     {
-        "id": 51189414625,
+        "id": 51195108447,
         "jobs": [
             "tooling (ubuntu-24.04)",
             "tooling (windows-latest)"
@@ -55,7 +55,7 @@ RUNS = [
         "path": ".github/workflows/validation-tooling.yml"
     },
     {
-        "id": 51189414656,
+        "id": 51195108371,
         "jobs": [
             "cgroup-lifecycle (ordinary)",
             "cgroup-lifecycle (archive-warmed)",
@@ -104,8 +104,8 @@ EFFICIENCY_TESTS = [
 ]
 ORIGINAL = "6aca7d417dc71af38857fcb012df16bad22f64435b8be4353ee20f44fa228fcb"
 SEAL = "PENDING"
-PRIMARY = (51189414852, 158104513308, "canonical-release", IDENTITY["candidate"])
-SECOND = (51189422875, 158104341331, "canonical-independent", "153b642a29a5f5fa4b7aaedf4329e8c84a47d72a")
+PRIMARY = (51195108380, 158123957714, "canonical-release", IDENTITY["candidate"])
+SECOND = (51195116075, 158123784259, "canonical-independent", "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a")
 
 
 def check(ok, label):
