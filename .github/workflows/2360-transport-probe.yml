@@ -1,0 +1,82 @@
+name: DTOS 2360 transport-probe
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-transport-probe.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f5fd21991ff86d79a5f3c4c182f1b8aebe594e10
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a590831626b5edb80d4f6221f76f0b074b1d08e0
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          cd tooling
+          python -m unittest -v tests.test_release_publisher 2>&1 |tee ../results/publisher-regression.log
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          git diff --check
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          from tools.release import publish as p
+          repo='repos/'+os.environ['GITHUB_REPOSITORY']
+          results=pathlib.Path('../results')
+          evidence=[]
+          for role,rid in zip(['primary','secondary'],[51001830262,51001830239],strict=True):
+              root=results/role
+              root.mkdir()
+              run=p.api(f'{repo}/actions/runs/{rid}')
+              assert run['head_sha']=='efbb6dc523027457e75808b329a21bd7a36ad96b' and run['event']=='push' and run['conclusion']=='success'
+              assert run['path']==f'.github/workflows/2360-preflight-{role}.yml'
+              job,=p.api(f'{repo}/actions/runs/{rid}/jobs')['jobs']
+              assert job['conclusion']=='success' and job['name']=='supplement'
+              meta,=p.api(f'{repo}/actions/runs/{rid}/artifacts')['artifacts']
+              aid=meta['id']
+              assert meta['name']=='2360-probe-'+role and not meta['expired']
+              raw=root/'probe.zip'
+              p.download(f'{repo}/actions/artifacts/{aid}/zip',raw)
+              assert raw.stat().st_size==meta['size_in_bytes'] and meta['digest']=='sha256:'+p.digest(raw)
+              p.verify_zip(raw)
+              with zipfile.ZipFile(raw) as z:
+                  assert z.testzip() is None
+                  for line in z.read('SHA256SUMS').decode().splitlines():
+                      h,k=line.split('  ',1)
+                      assert hashlib.sha256(z.read(k.removeprefix('./'))).hexdigest()==h
+                  receipt=json.loads(z.read('browser/resource.json'))
+                  state=json.loads(z.read('browser/container-state.json'))
+                  p.verify_2359_supplement_record(receipt,state,z.read('browser/container-limits.txt').decode(),
+                     dict(repository=os.environ['GITHUB_REPOSITORY'],candidate='f5fd21991ff86d79a5f3c4c182f1b8aebe594e10',tree='77d11456501fc72f23019b1fad54afdd034a807f'),
+                     dict(run=rid,attempt=run['run_attempt'],workflow_commit=run['head_sha']))
+                  evidence.append(dict(role=role,workflow=run['workflow_id'],run=rid,job=job['id'],runner=job['runner_name'],boot=z.read('boot-sha256').decode().strip(),artifact=aid,sha=p.digest(raw),peak=receipt['after']['memory.peak'],processes=sorted(receipt['members'])))
+                  print(z.read('space.txt').decode(),z.read('inodes.txt').decode(),z.read('environment.txt').decode())
+              p.download(f"{repo}/actions/jobs/{job['id']}/logs",root/'original.log')
+          for k in ['workflow','run','job','runner','boot','artifact','sha']:assert evidence[0][k]!=evidence[1][k],k
+          print('PROBE_VERIFIED',json.dumps(evidence))
+          p.write_json(results/'probe.json',evidence)
+          PY
+          git -C ../candidate rev-parse HEAD HEAD^{tree}
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2360-transport-probe
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
