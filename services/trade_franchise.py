@@ -47,6 +47,37 @@ def _exposure(observations, incoming):
     return uncovered, displaced, reversals, successors
 
 
+def _succession(observations, context, incoming, outgoing):
+    """Benchmark a new QB against actual internal options, not a generic position cutoff."""
+    leaving = {a.asset_id.removeprefix('player:'): a for a in outgoing if a.position == 'QB'}
+    below_reserve, starter_level = {}, []
+    for week, (pre, post, delta) in sorted(observations.items()):
+        starters = set(pre['starting_qbs'])
+        after = set(post['starting_qbs'])
+        sent = starters & leaving.keys()
+        if not sent or not number(delta) or pre['conditional'] or post['conditional']:
+            continue
+        # A repeated same-role comparison requires a single, identified change.
+        if len(sent) != 1 or len(after & incoming.keys()) != 1 or not (after & starters):
+            starter_level.append(None)
+            continue
+        pid = next(iter(after & incoming.keys()))
+        retained = after & starters
+        scores = context['weeks'][str(week)]['players']
+        points = scores[pid]['canonical_projection']
+        reserve = pre['quarterbacks']
+        if reserve and not post['quarterbacks']:
+            backup = scores[reserve[0]]['canonical_projection']
+            if points <= backup:
+                below_reserve[week] = (points, backup)
+        old, new = leaving[next(iter(sent))], incoming[pid]
+        as_strong = points >= min(scores[k]['canonical_projection'] for k in retained)
+        younger = number(old.age) and number(new.age) and 0 < new.age < old.age
+        starter_level.append(pid if as_strong and younger else None)
+    repeated = len(starter_level) > 1 and None not in starter_level and len(set(starter_level)) == 1
+    return dict(below_reserve=below_reserve, proven_role=repeated)
+
+
 def assess(ours, theirs, slots, observations, incoming, names, facts, season):
     """Use the existing materiality, league slots and admitted matchup comparisons."""
     goal = (ours.get('manager_strategy') or {}).get('strategy')
@@ -66,11 +97,17 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
     if goal == 'REBUILD' and production.get('material_loss') and number(mean) and mean < 0 and known:
         cost = f'You give up {abs(mean):.2f} projected points per week.'
         if multi and (lost or fewer) and facts.get('sells_qb') and not premium:
-            week = min(lost + fewer)
+            below = facts.get('below_reserve') or {}
+            week = min(below) if below else min(lost + fewer)
             risk = ('you lose your last projected backup QB' if week in lost
                     else 'your best lineup uses fewer QBs')
+            if below:
+                new, backup = below[week]
+                return _decision('HOLD YOUR QB', f'{cost} In Week {week} the incoming QB projects for '
+                                 f'{new:.2f} against {backup:.2f} from your current backup. You lose that safety net.',
+                                 'Ask for a stronger starter or keep a playable backup.')
             if (week not in successors or (not facts.get('younger_starter') and competing)
-                    or all(p['round'] > 2 for p in picks)):
+                    or (not facts.get('proven_role') and all(p['round'] > 2 for p in picks))):
                 return _decision('HOLD YOUR QB', f'{cost} In Week {week} {risk}. '
                                  'The picks leave that gap open.',
                                  'Keep your QB unless you can secure reliable cover or a stronger draft return.')
@@ -132,6 +169,8 @@ def protect(data, result, proposal, reader, inputs):
             for a in outgoing if a.asset_id.removeprefix('player:') in w['left']
             for pid, b in incoming.items() if pid in w['entered'])
         context = temp['lineup_detail_context']
+        if facts['sells_qb'] and fits['active']['production_evidence'].get('material_loss'):
+            facts.update(_succession(observations, context, incoming, outgoing))
         decision = assess(fits['active'], fits['partner'], context['required_slots'], observations,
                           set(incoming), context['identities'], facts, int(view['season']))
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:

@@ -108,6 +108,31 @@ class FranchiseTests(unittest.TestCase):
         self.assertFalse(_trade_for_eligible(r))
         self.assertEqual(r['franchise_decision']['original'], 'WORTH PURSUING')
 
+    def test_successor_quality_against_real_internal_options(self):
+        from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+        for score, round_number, hold in [(5, 2, True), (9, 2, True), (22, 2, False), (25, 3, False)]:
+            with self.subTest(score=score, round_number=round_number):
+                fixture = CapitalStrategyTests()
+                self.addCleanup(fixture.doCleanups)
+                fixture.setUp()
+                d = fixture.data
+                d['league'].update(status='in_season', roster_positions=['QB', 'SUPER_FLEX', 'BN', 'BN', 'BN'])
+                d['league']['settings'].update(trade_deadline=7, disable_trades=0)
+                fixture.points.update(a=28, b=21, e=9, c=score, d=18, f=12)
+                for player in d['players'].values():
+                    player.update(status='Active')
+                fixture.prices(a=300, e=50)
+                d['teams'][1]['picks_owned'][1].update(year=2027, round=round_number)
+                d['market_data']['pick_quotes']['FantasyCalc'][1].update(year=2027, round=round_number)
+                fixture.publish()
+                r = fixture.evaluate(['a', 'e'], ['c', f'2027-R{round_number}-4'])
+                self.assertEqual(r['lineup_impact']['active']['delta'], score - 28)
+                self.assertEqual(r['franchise_decision']['withhold'], hold)
+                self.assertEqual(_trade_for_eligible(r), not hold)
+                self.assertEqual(r['recommendation'], 'HOLD YOUR QB' if hold else 'WORTH PURSUING')
+                if hold:
+                    self.assertIn('9.00', r['franchise_decision']['reason'])
+
     def test_historical_weekly_cost_and_late_pick(self):
         # Recorded individual lineup differences. The playoff subset must
         # never be added again to the seven-week average.
