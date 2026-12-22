@@ -1,0 +1,50 @@
+name: DTOS 2359 inspect
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-inspect.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b3a519718931bc8c996a6c7a8c81d8df94b46af7
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh release download v1.22.143 --repo "$GITHUB_REPOSITORY" -p 'Customer-Experience.zip' -p 'SHA256SUMS' -D results
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('results/Customer-Experience.zip') as z:
+           for n in z.namelist():
+              if n.startswith(('feature/','focused-exact/','preservation-exact/','local-preflight/','local-restoration-unused/','local-resident-refresh/','harness')) and not n.endswith('.png'):print(n,z.getinfo(n).file_size)
+           for n in ['focused-exact/result.json','local-capital-capture/result.json']:
+              if n in z.namelist():print(n,z.read(n).decode()[:1000])
+           for n in z.namelist():
+              if n.startswith('focused-exact/') and 'console' in n:
+                 import re,collections
+                 text=z.read(n).decode(errors='replace')
+                 print("MODULES",collections.Counter(re.findall(r'\((tests\.test_[\w]+)\.',text)))
+                 print("CONSOLE",text[:1800])
+          PY
+          git -C candidate ls-files | rg 'source_preserv|fixture_isol|harness'
+          ls -lh tooling/.github/release-plans/2359*
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[]|[.id,.tag_name,.draft,.immutable]'
+          
