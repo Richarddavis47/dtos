@@ -108,6 +108,9 @@ def decision_lead(result, final, admissions):
         action = 'Do not pursue this package on the recorded evidence. Review its costs before editing.'
     else:
         action = 'Compare the supported trade-offs. This is optional, not a qualified recommendation.'
+    protection = result.get('franchise_decision') or {}
+    if protection.get('withhold') and state in ('STRATEGICALLY POOR', 'COUNTERPARTY LIMITED'):
+        reason, action = protection['reason'], protection['next_step']
     return {'decisive_reason': reason, 'decision_next_step': action}
 
 

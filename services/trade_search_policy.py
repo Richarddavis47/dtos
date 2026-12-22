@@ -30,6 +30,9 @@ def classify(evaluation):
     if evaluation.get('legal') is False or legality.get('execution_status') in (
             'NOT EXECUTABLE', 'REQUIRES ROSTER RESOLUTION'):
         return 'HARD INVALID'
+    protection = evaluation.get('franchise_decision') or {}
+    if protection.get('withhold'):
+        return 'COUNTERPARTY LIMITED' if protection.get('partner') else 'STRATEGICALLY POOR'
     package_blocked = package_blocks_recommendation(evaluation)
     if evaluation.get('generated_trade_eligible') and not package_blocked:
         return 'CREDIBLE RECOMMENDATION'
@@ -169,7 +172,10 @@ class SearchFunnel:
             self.explorations.sort(key=exploration_key)
             del self.explorations[12:]
         reasons = list(e.get('recommendation_trace', {}).get('rule_reasons') or [])
-        if state == 'COUNTERPARTY LIMITED':
+        protection = e.get('franchise_decision') or {}
+        if protection.get('withhold'):
+            reasons = [protection['headline']]
+        elif state == 'COUNTERPARTY LIMITED':
             reasons += (e.get('dimensions', {}).get('counterparty_plausibility') or {}).get('reason_codes') or []
         if state not in ELIGIBLE or (filtered and filter_reason):
             if filtered and state in ELIGIBLE:
@@ -182,7 +188,8 @@ class SearchFunnel:
                 'proposal': row['proposal'], 'proposal_presentation': row.get('proposal_presentation'),
                 'evaluation': e, 'blockers': reasons, 'eligible': False,
                 'smallest_optional_relaxation': (
-                    missing_evidence_guidance(e) if state in ('MISSING REQUIRED EVIDENCE', 'ANALYSIS GOAL REQUIRED')
+                    protection['next_step'] if protection.get('withhold')
+                    else missing_evidence_guidance(e) if state in ('MISSING REQUIRED EVIDENCE', 'ANALYSIS GOAL REQUIRED')
                     else 'Resolve the identified ownership or roster constraint before reconsidering.' if state == 'HARD INVALID'
                     else 'Change the package to address the other roster’s stated cost.' if state == 'COUNTERPARTY LIMITED'
                     else 'Relax the named adjustment requirement only if you choose to; this package failed that requirement.' if state == 'FILTERED'
@@ -300,7 +307,7 @@ def rank_key(row):
                     and row.get('pre_optimal_points') is not None and row.get('post_optimal_points') is not None
                     and row['post_optimal_points'] >= row['pre_optimal_points'])
     return ({'SMASH ACCEPT': 0, 'WORTH PURSUING': 1, 'FAIR / OPTIONAL': 2}.get(e.get('recommendation'), 3),
-            *benefit,
+            bool(e.get('franchise_decision')), *benefit,
             {'STRONG': 0, 'PLAUSIBLE': 1}.get((dimensions.get('counterparty_plausibility') or {}).get('assessment'), 2),
             {'HIGH': 0, 'MEDIUM': 0}.get((dimensions.get('confidence') or {}).get('assessment'), 2),
             *bilateral_package, package.get('assessment') == 'POOR', ratio is None, abs(1 - ratio) if ratio is not None else 0,
