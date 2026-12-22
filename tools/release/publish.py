@@ -3505,9 +3505,15 @@ def verify_2359_supplements(path, plan, root):
                 for produced, included in dirs.items():
                     prefix = produced + "/"
                     members = [n for n in archive.namelist() if n.startswith(prefix) and not n.endswith("/")]
+                    def destination(member):
+                        relative = member[len(prefix):]
+                        if included == "partner-history" and relative.startswith("restoration/"):
+                            return "trade-back/" + relative.removeprefix("restoration/")
+                        return included + "/" + relative
+
                     require(members and all(
-                        included + "/" + n[len(prefix):] in recovery.namelist()
-                        and recovery.read(included + "/" + n[len(prefix):]) == archive.read(n)
+                        destination(n) in recovery.namelist()
+                        and recovery.read(destination(n)) == archive.read(n)
                         for n in members
                     ), "Missing or changed supplemental recovery files")
                     receipt = json.loads(archive.read(prefix + "resource.json"))
