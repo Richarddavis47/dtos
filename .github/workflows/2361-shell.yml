@@ -93,7 +93,10 @@ jobs:
                   f=real.fixture()
                   p,records,_,_,errors=real.page(b,f,w,h)
                   p.goto(real.origin+'/account/my-dtos')
-                  p.get_by_role('button', name='Create Custom Rankings', exact=True).click()
+                  # ContextualBackTests.fixture has already initialized the saved rankings.
+                  p.locator(".personal-row").first.wait_for()
+                  if p.locator('#personal-custom').get_attribute('aria-pressed')!='true':
+                      p.locator('#personal-custom').click()
                   p.wait_for_function("document.querySelector('#personal-custom').getAttribute('aria-pressed')==='true'")
                   row=p.locator('[data-asset-id="player:a"]')
                   row.locator('summary').click()
