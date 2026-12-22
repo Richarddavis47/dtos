@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 1334e13435999fa73478b4103a6385f4af7c663d
+          ref: bfb309ae4081bd82e3a625fc52c0548962ff9f2d
           path: base
           fetch-depth: 1
           persist-credentials: true
@@ -26,8 +26,8 @@ jobs:
           set -euo pipefail
           mkdir results
           python -m pip install -q "Pillow>=11,<13"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17601161255/zip > shell.zip
-          echo 'eaecaa380caa2ab9b8a60a4c13171d38bab59744e748f8307586e4d42518f8b1  shell.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17603126257/zip > shell.zip
+          echo '21321cb38b81d4998d19e23a7b224abf7817bc714e96cd8080536e6927b4aedc  shell.zip' | sha256sum -c -
           test "$(stat -c%s shell.zip)" = 652553
           unzip -tq shell.zip
           unzip -q shell.zip -d results/shell
@@ -69,7 +69,7 @@ jobs:
           (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           (
           cd base
-          test "$(git rev-parse HEAD)" = 1334e13435999fa73478b4103a6385f4af7c663d
+          test "$(git rev-parse HEAD)" = bfb309ae4081bd82e3a625fc52c0548962ff9f2d
           test -z "$(git status --porcelain)"
           folder=".task-evidence/phase-7b-2361/production/shells"
           mkdir -p "$folder"
