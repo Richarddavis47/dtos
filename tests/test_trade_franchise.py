@@ -85,6 +85,8 @@ class FranchiseTests(unittest.TestCase):
         d['league']['settings'].update(trade_deadline=8, disable_trades=0)
         fixture.points.update(a=30, b=23, c=10, d=15, f=17, e=1)
         # Two starters and a reserve become two starters without cover.
+        for player in d['players'].values():
+            player.update(status='Active')
         fixture.prices(a=300, e=50)
         d['teams'][1]['picks_owned'][1]['round'] = 3
         d['market_data']['pick_quotes']['FantasyCalc'][1]['round'] = 3
@@ -96,6 +98,27 @@ class FranchiseTests(unittest.TestCase):
                          (r['recommendation'], r['decision_depth']['active'], r['reason_codes']))
         self.assertFalse(_trade_for_eligible(r))
         self.assertEqual(r['franchise_decision']['original'], 'WORTH PURSUING')
+
+    def test_historical_weekly_cost_and_late_pick(self):
+        # Recorded individual lineup differences. The playoff subset must
+        # never be added again to the seven-week average.
+        from statistics import mean
+        changes = [-18.9514, -11.518, -17.858, -4.9964, -1.0872, -11.6584, -6.9916]
+        self.assertAlmostEqual(mean(changes), -10.437285714285716)
+        self.assertEqual(round(sum(changes[3:]), 2), -24.73)
+        cover = {13: (side(['old', 's'], ['r'], None), side(['n', 's'], [], None), changes[1])}
+        call = check(mean=mean(changes), weeks=cover, competitive=False)
+        self.assertTrue(call['withhold'])
+        self.assertIn('10.44', call['reason'])
+        self.assertIn('Week 13', call['reason'])
+        self.assertFalse(check(mean=mean(changes), weeks=cover, picks=((2027, 1),))['withhold'])
+
+    def test_conditional_bench_and_no_proven_starter(self):
+        weeks = {4: (side(['old', 's'], [], 0), side(['s'], [], None), -8)}
+        self.assertTrue(check(weeks=weeks, competitive=False)['withhold'])
+        self.assertIsNone(check(weeks={}, competitive=False))
+        self.assertFalse(check(weeks=weeks, competitive=False, multi=False)['withhold'])
+        self.assertFalse(check(goal='WIN NOW', weeks=weeks, mean=8)['withhold'])
 
     def test_actual_matchup_and_no_opponent(self):
         import asyncio

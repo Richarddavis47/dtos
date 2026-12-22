@@ -145,8 +145,12 @@ def trade_explanation(result: dict, *, league_id: str, _admissions=None) -> Expl
     conclusion = Statement('FINAL_BILATERAL_RECOMMENDATION', final['headline'], (final_key,))
     active_admission = admissions['active']
     production_verified = active_admission['identity_state'] == 'compatible' and not active_admission['invalid_comparison']
+    check = result.get('franchise_decision') or {}
+    if check.get('withhold') and production_verified:
+        key = add('franchise.reason', 'Strategic cost', check['reason'], kind=K.INTERPRETATION)
+        why.append(Statement('FRANCHISE_COST', check['reason'], (key,)))
     for code in (result.get('recommendation_trace') or {}).get('rule_reasons') or []:
-        if code in REASONS and production_verified:
+        if code in REASONS and production_verified and not check.get('withhold'):
             key = add(f'recommendation.{code}', 'Accepted recommendation reason', reason_text(code), kind=K.INTERPRETATION)
             why.append(reason(code, key))
     dims = result.get('dimensions') or {}

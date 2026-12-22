@@ -555,7 +555,8 @@ def evaluate_trade_request(
     evaluation['player_facts'] = player_facts
     deferred_detail = getattr(projections, 'defer_lineup_details', False)
     if detail:
-        evaluation["decision_depth"] = detail[0]
+        if detail[0]:
+            evaluation["decision_depth"] = detail[0]
         if not projections.defer_lineup_details:
             evaluation["lineup_detail_context"] = detail[1]
     if not deferred_detail and not detail:

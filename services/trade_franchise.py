@@ -65,7 +65,8 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
             week = min(lost + fewer)
             risk = ('you lose your last projected backup QB' if week in lost
                     else 'your best lineup uses fewer QBs')
-            if not successors or (not facts.get('younger_starter') and competing) or all(p['round'] > 2 for p in picks):
+            if (week not in successors or (not facts.get('younger_starter') and competing)
+                    or all(p['round'] > 2 for p in picks)):
                 return _decision('HOLD YOUR QB', f'{cost} In Week {week} {risk}. '
                                  'The picks leave that gap open.',
                                  'Keep your QB unless you can secure reliable cover or a stronger draft return.')
@@ -137,5 +138,6 @@ def protect(data, result, proposal, reader, inputs):
     result['franchise_decision'] = dict(decision, original=result['recommendation'])
     if decision['withhold']:
         result.update(recommendation=decision['headline'], generated_trade_eligible=False,
-                      dominant_reason=decision['reason'], major_drawback=decision['reason'])
+                      dominant_reason=decision['reason'], major_drawback=decision['reason'],
+                      why_you_would_do_it=decision['reason'])
     return depth, context
