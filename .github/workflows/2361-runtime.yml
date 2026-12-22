@@ -95,8 +95,8 @@ jobs:
             docker inspect --format '{{json .State}}' "$id" > "$output/container-state.json"
             docker inspect --format '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.NanoCpus}} {{.HostConfig.NetworkMode}}' "$id" > "$output/container-limits.txt"
             docker rm "$id"
-            test "$code" = 0
-            python - "$output/container-state.json" <<'PY'
+            test "$code" = 0 || return 1
+            python - "$output/container-state.json" <<'PY' || return 1
           import json,sys
           state=json.load(open(sys.argv[1]))
           assert state["ExitCode"]==0 and state["Pid"]==0 and not state["OOMKilled"] and not state["Running"] and not state["Error"],state
@@ -126,6 +126,14 @@ jobs:
           run_bounded actuals-restoration "$result_dir/actuals-restoration" python -m tools.validation.restoration_unused_memory --native-actuals --archive /proof/prior-study.zip --output /proof/evidence || rc=1
           run_bounded resident-refresh "$result_dir/resident-refresh" python -m tools.validation.resident_refresh_ownership --fixtures /proof/inputs --output /proof/evidence || rc=1
           ((rc==0))
+          python - "$result_dir" <<'PY'
+          from pathlib import Path
+          import sys,json
+          for key in ("preflight","restoration-unused","actuals-restoration","resident-refresh"):
+              folder=Path(sys.argv[1])/key
+              proof=json.loads((folder/"resource.json").read_bytes())
+              assert proof["passed"] and not proof["remaining"] and proof["exit_code"]==0,key
+          PY
           (cd "$result_dir/preflight";sha256sum result.json raw.log > SHA256SUMS)
           for p in restoration-unused actuals-restoration; do
            (cd "$result_dir/$p";sha256sum evidence/result.json raw.log prior-study.zip > SHA256SUMS)
