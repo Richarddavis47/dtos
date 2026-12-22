@@ -14,17 +14,17 @@ IDENTITY = {
     "publisher_ref": "refs/heads/release/2361-actions-publisher",
     "build": 2361,
     "version": "1.22.146",
-    "candidate": "f992b529ba020181b1ee6e0416a79b5783ddc605",
-    "tree": "dae2ee1bed12c47e7ad3973252c34c9dd7e525b0",
+    "candidate": "827e872e3cef6e72f58d839913a8ef8d0e95359f",
+    "tree": "e65d20eddd54f26d159dc1b237e6cdb573cc78fb",
     "baseline": "1e1a1862e0d35551df16eccabd0028a27df8325f",
     "baseline_tree": "1c9016e13f802752065fc57b5eca32eb21276730",
     "prior_immutable_tag": "v1.22.145",
-    "canonical_tests": 5116,
+    "canonical_tests": 5117,
     "canonical_exception": "owner-authorized-independent-hosted-2361"
 }
 RUNS = [
     {
-        "id": 51180013249,
+        "id": 51181791436,
         "jobs": [
             "canonical-release"
         ],
@@ -32,7 +32,7 @@ RUNS = [
         "path": ".github/workflows/canonical-release-recovery.yml"
     },
     {
-        "id": 51180013314,
+        "id": 51181791383,
         "jobs": [
             "product-browser",
             "my-team-browser",
@@ -46,7 +46,7 @@ RUNS = [
         "path": ".github/workflows/product-browser.yml"
     },
     {
-        "id": 51180013269,
+        "id": 51181791375,
         "jobs": [
             "tooling (ubuntu-24.04)",
             "tooling (windows-latest)"
@@ -55,7 +55,7 @@ RUNS = [
         "path": ".github/workflows/validation-tooling.yml"
     },
     {
-        "id": 51180013240,
+        "id": 51181791488,
         "jobs": [
             "cgroup-lifecycle (ordinary)",
             "cgroup-lifecycle (archive-warmed)",
@@ -91,6 +91,7 @@ EFFICIENCY_TESTS = [
     "test_preferred_package_and_separate_facts",
     "test_protect_insurance_on_either_side",
     "test_real_two_sided_comparison",
+    "test_regrouping_a_preferred_variant_keeps_results_serializable",
     "test_relevant_premium_and_no_invented_cover",
     "test_scope_and_stale_evidence",
     "test_timing_choice_keeps_exact_original",
@@ -100,8 +101,8 @@ EFFICIENCY_TESTS = [
 ]
 ORIGINAL = "6aca7d417dc71af38857fcb012df16bad22f64435b8be4353ee20f44fa228fcb"
 SEAL = "PENDING"
-PRIMARY = (51180013249, 158071764820, "canonical-release", IDENTITY["candidate"])
-SECOND = (51180039121, 158071855963, "canonical-independent", "25f85e3f1cf7dd23c5192ac86c89355943db3b2a")
+PRIMARY = (51181791436, 158078105670, "canonical-release", IDENTITY["candidate"])
+SECOND = (51181857934, 158078152901, "canonical-independent", "e8aede438d4d151323ec102e460833467016c3ca")
 
 
 def check(ok, label):
