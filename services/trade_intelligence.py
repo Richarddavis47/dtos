@@ -549,7 +549,7 @@ def evaluate_trade_request(
     detail = protect(data, evaluation, proposal, projections, identity_input)
     identity_input["result_digest"] = sha256(json.dumps(evaluation, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
     evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
-    if detail and projections.defer_lineup_details:
+    if detail and (projections.defer_lineup_details or getattr(projections, 'compare_offers', False)):
         projections.offer_profiles[evaluation['provenance']['evaluation_id']] = detail[2]
     evaluation["provenance"]["inputs"] = identity_input
     evaluation['decision_context'] = decision_context(evaluation, incoming=proposal.assets_received, outgoing=proposal.assets_sent)
@@ -2204,6 +2204,7 @@ def autocomplete_trade_assets(data: dict[str, Any], query: str, active_roster_id
 def compare_trade_requests(data: dict[str, Any], proposals: list[dict[str, Any]]) -> dict[str, Any]:
     boundary = _trade_search_boundary(data)
     reader = _SearchProjectionReader(_trade_projection_service(data))
+    reader.compare_offers = True
     if not 2 <= len(proposals) <= 4:
         raise ValueError("Compare Trades requires between two and four proposals.")
     active_id = int(proposals[0].get("active_roster_id") or 0)
@@ -2222,7 +2223,9 @@ def compare_trade_requests(data: dict[str, Any], proposals: list[dict[str, Any]]
     # Same explicit canonical ordering, not a Market ratio substituted for all
     # strategy dimensions. Temporary family keys do not change the evaluations.
     sortable = [dict(row, family_id=row['evaluation']['provenance']['evaluation_id']) for row in evaluations]
-    ranked = [{key: value for key, value in row.items() if key != 'family_id'} for row in rank(sortable)]
+    from services.trade_efficiency import compare
+    ranked = compare([{key: value for key, value in row.items() if key != 'family_id'} for row in rank(sortable)],
+                     reader, personal_context(proposals[0]))
     if _trade_search_boundary(data) != boundary:
         raise TradeInputError('canonical_evidence_changed', 'Canonical evidence changed during comparison. Refresh and try again.')
     preferred = ranked[0]['evaluation']['provenance']['evaluation_id'] if _trade_for_eligible(ranked[0]['evaluation']) else None

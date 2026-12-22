@@ -132,3 +132,50 @@ class PackageEfficiencyTests(unittest.TestCase):
             self.assertEqual(record['costs'], {})
         for risk in (week(10,19,0,True), week(10,21,1,True), week(10,21,0,False), None):
             self.assertIsNone(conditional_cover({6:risk}, {}, ['QB','SF'], 'RETOOL',False))
+
+    def test_no_price_penalty_for_equal_cost_safer_cover(self):
+        high_risk = offer(self.reader, 'backup', 390)
+        self.reader.offer_profiles['backup']['active'][6] = week(backups=0)
+        self.assertIs(compare([high_risk, self.small], self.reader, {})[0], self.small)
+        self.assertIn('cover', self.small['offer_comparison']['title'])
+
+    def test_identical_spend_with_different_partners(self):
+        b = offer(self.reader, 'reserve', 390, benefit=8, partner=-1, other=4)
+        for r, name in [(self.small,'one'), (b,'two')]:
+            r['proposal']['assets_received'] = [name]
+            r['proposal_presentation']['receive'] = [dict(asset_id=name, kind='player', position='TE', label=name)]
+        self.assertIs(compare([self.small, b], self.reader, {})[0], self.small)
+        self.assertIn('2.00 more', self.small['offer_comparison']['reason'])
+        self.assertIn('1.00 per week', self.small['offer_comparison']['reason'])
+
+    def test_timing_choice_keeps_exact_original(self):
+        a = deepcopy(self.small)
+        for r, year, n in [(self.small,2027,2), (a,2029,1)]:
+            name = f'{year}-R{n}-8'
+            r['proposal']['assets_received'] = [name]
+            r['proposal_presentation']['receive'] = [dict(kind='pick', asset_id=name, year=year, round=n, original_franchise=8)]
+        self.assertEqual(compare([self.small, a], self.reader, {}), [self.small, a])
+        self.assertIn('2029 round 1 (original club 8)', self.small['offer_comparison']['reason'])
+
+    def test_real_two_sided_comparison(self):
+        from unittest.mock import patch
+        from services.trade_intelligence import compare_trade_requests
+        from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+        fixture = CapitalStrategyTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        d = fixture.data
+        d['league'].update(status='in_season')
+        d['league']['settings'].update(trade_deadline=7, disable_trades=0)
+        for player in d['players'].values():
+            player.update(status='Active')
+        fixture.publish()
+        requests = [dict(active_roster_id=2, partner_roster_id=1, strategy='WIN NOW',
+                         assets_sent=['2028-R1-4', *extra], assets_received=['a'])
+                    for extra in [('2028-R4-4',), ()]]
+        with patch('services.trade_intelligence._trade_projection_service', return_value=fixture.reader):
+            result = compare_trade_requests(d, requests)
+        terms = result['comparisons']
+        self.assertEqual([t['evaluation']['market_evidence']['sent']['total'] for t in terms], [250,270])
+        self.assertEqual(result['preferred_evaluation_id'], terms[0]['evaluation']['provenance']['evaluation_id'])
+        self.assertIn('round 4', terms[0]['offer_comparison']['reason'])

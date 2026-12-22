@@ -5,6 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 import logging
 
+from src.platform.trade_execution import trade_checkpoint
 from services.trade_lineup_evidence import number
 from services.trade_search_policy import classify, package_identity_order
 
@@ -79,6 +80,8 @@ def _terms(row, profiles, preferences):
     plan = e.get('franchise_decision') or {}
     timed = plan.get('headline') == 'CHECK THE TIMING' and plan.get('withhold')
     if not timed and (classify(e) != 'CREDIBLE RECOMMENDATION' or not e.get('generated_trade_eligible')):
+        return
+    if (e.get('draft_capital_record') or {}).get('invalid'):
         return
     if not e.get('legal') or e['legality']['execution_status'] != 'NO IDENTIFIED OWNERSHIP OR CAPACITY BLOCKER':
         return
@@ -195,10 +198,11 @@ def _note(t, title, reason, stop, other=None):
 def _group(offers, timing, order):
     offers.sort(key=lambda t: (t.price, package_identity_order(t.row)))
     for i, a in enumerate(offers):
+        trade_checkpoint()
         sellers = a.cover[1]
         exposed = any(v['lost'] for v in sellers.values())
         guard = a.row['evaluation'].get('franchise_decision') or {}
-        if guard:
+        if guard or a.row.get('offer_comparison'):
             continue
         if exposed:
             _note(a, 'Check their QB cover', 'They lose their last projected backup QB in at least one week.',
@@ -214,14 +218,32 @@ def _group(offers, timing, order):
                       'Try different terms. Wait only if the deadline allows, otherwise keep your assets.', old)
                 continue
         for b in offers[i+1:]:
-            if b.row['evaluation'].get('franchise_decision'):
+            if b.row['evaluation'].get('franchise_decision') or b.row.get('offer_comparison'):
                 continue
-            if _prefer(a, b):
+            if (a.price == b.price and a.market == b.market and a.picks == b.picks and a.players == b.players
+                    and _at_least(a.active, b.active) and _at_least(b.active, a.active)
+                    and _at_least(a.partner, b.partner) and _at_least(b.partner, a.partner)
+                    and a.row['evaluation']['recommendation'] == b.row['evaluation']['recommendation']
+                    and a.row['evaluation']['dimensions']['counterparty_plausibility']['assessment']
+                    == b.row['evaluation']['dimensions']['counterparty_plausibility']['assessment']):
+                for safer, riskier in ((a, b), (b, a)):
+                    if _safe_cover(safer, riskier) and any(
+                            v['lost'] and not safer.cover[0][w]['lost'] for w, v in riskier.cover[0].items()):
+                        if order[id(safer.row)] > order[id(riskier.row)]:
+                            order[id(safer.row)], order[id(riskier.row)] = order[id(riskier.row)], order[id(safer.row)]
+                        _note(safer, 'Protect your QB cover',
+                              'The same price and projected production keep more quarterback cover.',
+                              'Keep the backup unless the return improves.', riskier)
+                        _note(riskier, 'Keep your backup',
+                              f"Offering {_label(safer, safer.sent)} preserves cover for the same price.",
+                              'Reconsider only if your available quarterbacks change.', safer)
+                        break
+            elif _prefer(a, b):
                 # Swap within the exact return, leaving unrelated ranks untouched.
                 if order[id(a.row)] > order[id(b.row)]:
                     order[id(a.row)], order[id(b.row)] = order[id(b.row)], order[id(a.row)]
                 unit = 'in Custom value' if a.custom else 'in Market value'
-                gain = 'the same projected gains' if _at_least(b.active, a.active) else 'at least as much projected production'
+                gain = 'the same projected production' if _at_least(b.active, a.active) else 'at least as much projected production'
                 retain = _label(b, b.sent - a.sent)
                 delta = b.price - a.price
                 if not a.row.get('offer_comparison') or exposed:
@@ -243,6 +265,54 @@ def _group(offers, timing, order):
                         break
 
 
+def _alternatives(all_terms):
+    """Different targets for the same spend are trade-offs, never automatic swaps."""
+    groups = defaultdict(list)
+    for t in all_terms:
+        if t.row['evaluation'].get('franchise_decision'):
+            continue
+        items = t.row['proposal_presentation'].get('receive', ())
+        if not items or {i['asset_id'] for i in items} != t.received:
+            continue
+        players = [i for i in items if i.get('kind') == 'player']
+        picks = [i for i in items if i.get('kind') == 'pick']
+        if len(players) > 1 or len(picks) > 1 or len(items) != len(players) + len(picks):
+            continue
+        role = players[0].get('position') if players else 'picks'
+        if role:
+            groups[t.scope[:2], t.scope[3:9], t.sent, role].append((t, players, picks))
+    for terms in groups.values():
+        if len(terms) < 2:
+            continue
+        for a, players, picks in terms:
+            if a.row.get('offer_comparison'):
+                continue
+            for b, other, alternatives in terms:
+                if a is b or a.received == b.received or a.price != b.price:
+                    continue
+                # Compare the buyer's identical scoring periods and context.
+                if a.scope[9][0] != b.scope[9][0]:
+                    continue
+                if picks and alternatives and players == other and a.scope[2] == b.scope[2]:
+                    x, y = picks[0], alternatives[0]
+                    if not all(q.get(k) for q in (x,y) for k in ('year','round','original_franchise')):
+                        continue
+                    if (x['year'], x['round']) != (y['year'], y['round']):
+                        _note(a, 'Compare draft timing',
+                              f"Same players. The other return includes {y['year']} round {y['round']} "
+                              f"(original club {y['original_franchise']}).",
+                              'Compare when you can use the pick and the round. Neither fills a lineup spot today.', b)
+                        break
+                if (not picks and not alternatives and players and other
+                        and _at_least(b.active, a.active) and b.active[1] > a.active[1]
+                        and b.partner[1] < a.partner[1] and b.partner[1] < 0):
+                    _note(a, 'Compare the other target',
+                          f"The same offer for {other[0]['label']} adds {b.active[1]-a.active[1]:.2f} more per week "
+                          f"for you, but that team gives up {-b.partner[1]:.2f} per week.",
+                          'Check the other team’s replacement before sweetening either deal.', b)
+                    break
+
+
 def compare(rows, reader, context):
     """Keep comparisons request-local, scoped to admitted rows in the same search."""
     order = {id(r): n for n, r in enumerate(rows)}
@@ -252,13 +322,18 @@ def compare(rows, reader, context):
     groups, timed = defaultdict(list), defaultdict(list)
     try:
         for row in [*rows, *reader.timing_rows]:
-            t = _terms(row, profiles, context.get('preferences') or {})
+            try:
+                t = _terms(row, profiles, context.get('preferences') or {})
+            except (KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
+                LOG.warning('Optional offer evidence unavailable (%s)', type(exc).__name__)
+                continue
             if not t:
                 continue
             dest = timed if (row['evaluation'].get('franchise_decision') or {}).get('withhold') else groups
             dest[t.scope, t.received].append(t)
         for k, offers in groups.items():
             _group(offers, timed.get(k), order)
+        _alternatives(t for group in groups.values() for t in group)
     except (KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
         LOG.warning('Optional offer comparison omitted (%s)', type(exc).__name__)
         for row in rows:
