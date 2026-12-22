@@ -1,0 +1,221 @@
+name: DTOS 2360 independent review and comparison tables
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-advice.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e1e171f12427dae0cb4993f97042b7ca247b79a1
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ff6680f3b58339dd0eb1ab63ceba41551e73d72a
+          path: comparison
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/production/benchmark
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4f8bc71b7ead2ab6e3f4f3b7c367d518d9b3c4be
+          path: history
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/preflight
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          ln -s "comparison/.task-evidence/phase-7a-2360/production/benchmark" b
+          ln -s "history/.task-evidence/phase-7a-2360/preflight" p
+          (cd b && sha256sum -c --quiet SHA256SUMS)
+          cat > case-notes <<'REV'
+          Negotiate|Stroud helps but swapping thirds defers an additional selection without moving their weekly output. Compare the straight Slovis route before spending.
+          Negotiate|A future first and Worthy give the seller flexibility. Confirm how they replace the quarterback because the modeled weekly gain is entirely yours.
+          Negotiate|A strong QB upgrade at near parity. The seller gets draft runway and no weekly gain. Verify the return fits their plan.
+          Consider|Henry gives the seller usable points and both lineups improve. Confirm their remaining quarterback cover before sending a future first.
+          Negotiate|Kittle adds some production over the Stroud-only routes. Losing a weekly point on the other team makes the larger package harder to close.
+          Hold|A first for McCarthy and an apparent ten-point upgrade need dependable weekly availability. The receiver of the first has no weekly gain. Require stronger QB role evidence.
+          Hold|DeVito improves the screened weeks, but the premium and loss to the other club make the short-window gain fragile. Check durable starter status.
+          Negotiate|The Allen upgrade is large enough to discuss spending a first. A five-point seller loss makes a playable replacement central. Preserve backup cover.
+          Negotiate|Nix and Kelce justify inquiry for a contender. The seller takes a weekly hit in exchange for a near first. Confirm both sides can absorb the role changes.
+          Negotiate|Nix and Pitts improve the lineup for the same outlay. Their flat gain needs a rebuilding incentive. Prefer this structure if duration matters more than the larger short-term gain.
+          Hold|The Pollard and Johnston route costs 157 more than its return and leaves the other roster down too. Keep Smith until a cheaper upgrade exists.
+          Negotiate|Strong short-term total at parity, but the partner sheds usable points. Check DeVito’s actual projected role and the other roster’s incentive before paying.
+          Consider|A 2027 first while the current optimized lineup stays level can justify a Stroud sale. Verify the reserve effect before treating the zero as no cost.
+          Negotiate|The later first and Henry leave weekly production nearly flat. Seek near capital first. Stroud gives the other lineup a larger immediate reason to act.
+          Hold|Moving a second as well as Stroud weakens the return. Compare the same near first without surrendering the extra pick.
+          Negotiate|The pick is a distant fourth. Green’s long-term upside cannot cover this week by itself. Require a real reserve plan before losing Wilson.
+          Negotiate|A first can support a reset, but this one arrives later. The seller should verify Stroud’s backup utility and compare the near-first routes.
+          Consider|An earlier first and Connors preserve current points while helping the buyer. Compare with the Ott package by role and remaining cover.
+          Hold|A retool loses five points a week and gives the buyer double that gain. Verify Simpson’s actual role before moving Flowers and two picks.
+          Negotiate|The near first matters more than the speculative QB. Keep the more valuable third if this structure works and verify the reserve weeks.
+          Hold|Identical short-window return to the cheaper Richardson route. Do not add a third for no extra support without a documented partner obstacle.
+          Hold|The repeated Stroud and Brooks terms still give away a second. The other strategy view supplies no new compensating role.
+          Negotiate|Stowers and the near first can suit a retool, but the second is a real extra cost and the partner receives most of the points. Start smaller.
+          Hold|Taylor still supplies useful production. A projected loss above five with the other club gaining eleven needs more than a speculative succession plan.
+          Negotiate|Vidal and McCord add options. The first is two classes later than the 2027 route. Seek a nearer pick and compare club 9 exposure.
+          Negotiate|The players temper the weekly sacrifice relative to a pick alone. Verify actual roles, since the second is late and the buyer gains over seven.
+          Negotiate|The extra quoted value can justify patience for a long build. A distant first and two quarterbacks do not establish two reliable jobs.
+          Hold|A first with Evans and Tremble leaves a 12.5-point weekly hole while transferring two productive players. Avoid the bundled sale without a sustainable replacement.
+          Negotiate|Exposure to club 9 changes the portfolio but gives no basis for an earlier spot. The near-first alternative reaches the roster sooner.
+          Consider|For a low-scoring rebuild, the first is usable soon and McCord adds supported cover. The matched price is now slightly below Watson. Accept only for that objective.
+          Hold|The earlier first alone pays 85 less on this capture with a weekly loss above seven. Seek a player or better exact terms.
+          Hold|The second and uncertain quarterback roles do less to restore lost production. Compare the first-round offer before taking a nominal market gain.
+          Negotiate|A near first could fund succession, but a current Geno Smith projection cannot guarantee the following season. Check depth before moving Prescott.
+          Negotiate|Young and Moore give two immediate contributors. The seller receives a first but loses weekly output. Require a credible benefit for that club.
+          Negotiate|McMillan upgrades a starter at parity. The buyer loses multiple reserve-QB weeks. Protect the remaining QB before committing.
+          Hold|The same Young gain is available without spending Brown at this price. Compare Kupp terms before sacrificing another 206 units.
+          Negotiate|London improves the supported average. The return is availability-sensitive and the last reserve QB disappears for six weeks. Wait for usable cover.
+          Consider|Young helps both lineups at a lower price than Brown terms. Confirm the first is expendable and the seller keeps a usable QB.
+          Negotiate|Daniels and McMillan improve the forecast. Sending two QBs and a first can hollow out protection, and the other club still loses weekly output.
+          Negotiate|The combined WR upgrade is substantial and the other team gains slightly. Check that both receivers can play and protect the QB slot before spending a second.
+          Hold|A 296-unit gap plus Allen and a first concentrates risk in one receiver. The immediate model alone cannot justify the lost reserve weeks.
+          Negotiate|Smith and Young can help both clubs. Smith’s status is conditional and the final projected reserve is lost throughout. Keep cover until the Burrow absence scenario is affordable.
+          Negotiate|Mahomes helps but costs a nearer third. Compare the fourth first and ask what offsets the seller’s loss.
+          Negotiate|Moving a later third preserves nearer capital. The fourth has the lower outlay for equivalent production. Confirm partner fit before increasing compensation.
+          Consider|The fourth is the lowest priced of this Mahomes set. The QB gain can merit an overpay if his role holds and the other side can cover its weekly loss.
+          Hold|The later second costs more than either third or the fourth for the same Mahomes role. Add value only for a measured obstacle.
+          Negotiate|Lamb is a genuine anchor. A 2029 first from club 1 does not restore Ward’s role or Robinson’s production. Seek earlier compensation and QB cover.
+          Negotiate|Same cost and production as the club 1 variant. Choose club 8 only for portfolio reasons and make succession explicit.
+          Negotiate|Two usable veteran QBs can matter in automatic selection. The other club loses both and weekly output. Check that the future first gives enough incentive.
+          Consider|Metcalf plus a late third buys an immediate Goff gain with a smaller partner gain. Verify the seller’s reserve weeks.
+          Consider|Tucker plus the later third preserves the stronger receiver. Both weekly changes are positive. Confirm the seller values that exact year.
+          Hold|A first and McCord for Nix cost 145 more than the return. The Daniels path has a higher forecast for the same outlay. Test the partner’s cost first.
+          Negotiate|The Daniels gain is useful and this route is cheaper than Mayer. The partner’s loss and the buyer’s disappearing backup weeks need attention.
+          Hold|Ferguson adds price while the modeled gain trails the cheaper McCord route. Keep the pick unless preserving McCord is essential.
+          Negotiate|Preserving McCord can be worth a premium but not automatically 124 more. Ask whether a cheaper receiver can solve the seller’s problem.
+          Negotiate|The buyer keeps Ayomanor, protects the current matchup and adds weekly production. The 2027 second raises cost by 118 and the seller’s mean turns negative. Seek a cheaper return first.
+          Check timing|Both weekly gains are real. Trading into the current opponent changes the margin by minus 3.23. Check the Week 13 cutoff before waiting. Preserve these terms for discussion.
+          Negotiate|Loveland and a first provide a possible core at small mean cost. Confirm the remaining lineup can handle losing Young before counting this as a reset.
+          Negotiate|An earlier second improves access, yet both picks depend on club 6. The buyer gains nearly eleven weekly. Seek a replacement starter too.
+          Negotiate|The first is near and Ferguson can contribute. The large St. Brown loss still needs an actual succession plan rather than a short-term position patch.
+          Hold|Both picks arrive together, from the same club, at a lower total. Compare the 2027 second route or keep the receiver.
+          Hold|Dalton and two 2029 selections leave the gap open for too long. The additional nominal price cannot make those picks start now.
+          Negotiate|Two firsts fund a long rebuild. Both depend on club 6. Diversify the return or seek a nearer player before giving up almost nine weekly points.
+          Hold|A veteran quarterback is a temporary bridge. A first alone may be inadequate to replace a foundational receiver in a rebuild.
+          Negotiate|Two receivers and a second spread roles, but the buyer loses an elite WR plus a TE and still surrenders weekly production. Establish the intended window.
+          Consider|St. Brown is an established cornerstone and the 2028 second gives flexibility. Accept a six-point hit only with actual RB cover and a deliberate longer horizon.
+          REV
+          cat > results/assess.py <<'PY'
+          from pathlib import Path
+          from collections import Counter,defaultdict
+          import csv,json,hashlib,statistics
+          csv.field_size_limit(12*1024**2)
+          out=Path("results")
+          def read(name,folder='b'):
+              with open(Path(folder)/(name+'.csv'),encoding='utf8') as f:return list(csv.DictReader(f))
+          def save(name,rows):
+              with open(out/(name+'.csv'),'w',encoding='utf8',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
+                  w.writeheader()
+                  w.writerows(rows)
+          def blob(name):
+              raw=Path(name).read_bytes()
+              return hashlib.sha1(b'blob '+str(len(raw)).encode()+bytes([0])+raw).hexdigest()
+          assert blob('b/all-visible.csv')=='10b2e156433237df4de538675be26fd90b558ce6'
+          rv=read('all-visible')
+          notes=Path('case-notes').read_text().strip().splitlines()
+          hist=read('review-65','p')
+          by_card={r['card']:r for r in hist}
+          for n,(r,line) in enumerate(zip(rv,notes,strict=True),1):
+              opinion,reason=line.split('|',1)
+              prior=[t for t in hist if t['id']==r['id'] and t['search']==r['key']]
+              r.update(review_no=n,earlier_card=' '.join(t['card'] for t in prior),interpretation=opinion,management_reason=reason)
+          save("visible-review",rv)
+          old=read("reviewed-recheck")
+          for r in old:
+              t=by_card[r['key']]
+              assert t['id']==r['id']
+              r.update(phase6f_opinion=t['phase_6f_judgment'],earlier_reason=t['independent_review_only'],same_search=t['search'],
+                  visible_on_repeat=any(v['position_after'] and v['key']==t['search'] and v['id']==r['id'] for v in rv))
+              if r['key']=='54':r['follow_up']=notes[56]
+              elif r['key']=='41':r['follow_up']=notes[41]
+              else:r['follow_up']='Unchanged on the matched calculation. Recheck current prices, roles and any changed depth before acting.'
+              del r["depth"],r["request"]
+          save("historical-65-recheck",old)
+          case_key={t["id"]:t for t in read("cases-14","p")}
+          cases=read("cases")
+          for r in cases:
+              t=case_key[r['key']]
+              r.update(original_weekly=t['weekly_6d'],original_partner=t['partner_weekly_6d'],prior_assessment=t['status_6f'],review=t['review_only'])
+              del r['depth']
+          save("reference-14",cases)
+          audit=read('decisions')
+          by_q=defaultdict(list)
+          for r in audit:by_q[r['build'],r['key']].append(r)
+          overall={}
+          keys=['id','seller','buyer','send','take','values','effects','weekly','playoff','reserve','price']
+          compact=[]
+          for q in read('searches-102'):
+              key=q['key']
+              x,y=[by_q[b,key] for b in ('2359','2360')]
+              for prefix,rows in [('before',x),('after',y)]:
+                  assert len(rows)==int(q[prefix+'_evaluated'])
+                  q.update({prefix+'_'+t:sum(r['cls']==v for r in rows) for t,v in [('hard','HARD INVALID'),('partner','COUNTERPARTY LIMITED'),('missing','MISSING REQUIRED EVIDENCE'),('strategy','STRATEGICALLY POOR'),('credible','CREDIBLE RECOMMENDATION'),('optional','OPTIONAL / LOWER-RANKED TRADE'),('goal_required','ANALYSIS GOAL REQUIRED')]})
+                  del q[prefix+'_funnel'],q[prefix+'_quiet']
+              q.update(identical_packages_and_arithmetic=all(all(i[t]==j[t] for t in keys) for i,j in zip(x,y,strict=True)),
+                  partner_changes=sum(i['partner']!=j['partner'] for i,j in zip(x,y)), changed_classes=sum(i['cls']!=j['cls'] for i,j in zip(x,y)),
+                  changed_orders=q['before_order']!=q['after_order'])
+              compact.append(q)
+          save('all-searches',compact)
+          save('win-now-54',[q for q in compact if q['goal']=='WIN NOW' and q['scope'] in ('main','holdout')])
+          save('win-now-controls',[q for q in compact if q['goal']=='WIN NOW' and q['scope'] not in ('main','holdout')])
+          for scope in ('main','holdout','goal','repeat'):
+              save(scope,[q for q in compact if q['scope']==scope])
+          overall.update(equal=sum(t['identical_packages_and_arithmetic'] for t in compact),partners=sum(t['partner_changes'] for t in compact),
+              order_changes=sum(t['changed_orders'] for t in compact),class_changes=sum(t['changed_classes'] for t in compact), recovered=sum(t['visible_on_repeat'] for t in old))
+          for version,z in [('before','2359'),('after','2360')]:
+              vis=[r for r in rv if r['position_'+version]]
+              offers=[r for r in vis if r['goal']=='REBUILD']
+              losses=[-json.loads(r['weekly'])[0] for r in offers if json.loads(r['weekly'])[0]<0]
+              e=[r for r in read('exploratory') if r['build']==version]
+              filt=[r for r in audit if r['build']==z and r['goal']=='WIN NOW' and r['scope'] in ('holdout','main')]
+              originals=[r for r in audit if r['build']==z and r['goal']=='WIN NOW' and r['scope']=='main']
+              cold=[round(float(next(q[version+'_elapsed'] for q in compact if q['key'].startswith(str(i)+'-main-'))),3) for i in range(4)]
+              overall[version]=dict(judgment=Counter(t['interpretation'] for t in vis),unique=len({t['id'] for t in vis}),
+                  rebuild=len(offers),sacrifice=len(losses),median_loss=statistics.median(losses),win_now_54=Counter(r['cls'] for r in filt),
+                  original_win=Counter(r['cls'] for r in originals),exploratory=Counter(r['cls'] for r in e),first_in_league=cold,
+                  visible_by_goal=Counter(t['goal'] for t in vis),fixed=Counter(t['class_'+version] for t in read('independent-recheck')),
+                  card=Counter(t['class_'+version] for t in old),new_packages=Counter(t['class_'+version] for t in read('independent')))
+          print('DETAIL',overall)
+          (out/'findings.json').write_text(json.dumps(overall,indent=2)+'\n')
+
+          PY
+          python results/assess.py
+          (cd results; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = e1e171f12427dae0cb4993f97042b7ca247b79a1
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7a-2360/production/advice"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve advice evidence on exact 2360 source'
+          branch="evidence/2360-advice-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2360-advice
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
