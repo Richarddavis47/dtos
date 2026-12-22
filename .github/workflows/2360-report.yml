@@ -1,0 +1,1602 @@
+name: DTOS 2360 publish source-bound decision study and receipts
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-report.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e1e171f12427dae0cb4993f97042b7ca247b79a1
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3fe1ad5c5cc029e2934889910a11aff69248d863
+          path: tools-checkout
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools/release
+            .github/release-plans
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ff6680f3b58339dd0eb1ab63ceba41551e73d72a
+          path: src-benchmark
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/production/benchmark
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 20b63a1f59cdfbacd861b322e6f4047039e81774
+          path: src-advice
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/production/advice
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c4fbee27cefdda8760ab34398b1a1fd480eab5bd
+          path: src-views
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/production/views
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4159a5bf78cf123868a4ed222dbd4a98f5d6a291
+          path: src-holdouts
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/production/holdouts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 48290f19ba6b37d979b3c2382e3d6879c9f65087
+          path: src-canonical
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/production/canonical
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4f8bc71b7ead2ab6e3f4f3b7c367d518d9b3c4be
+          path: src-history
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: .task-evidence/phase-7a-2360/preflight
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          (
+          cd tools-checkout
+          python - <<'PY'
+          from pathlib import Path
+          from tools.release import publish as p
+          import json
+          plan=json.loads(Path('.github/release-plans/2360.json').read_bytes())
+          p.verify_plan(plan)
+          assert p.pair.authorized(plan)
+          root=Path('../clean-room')
+          archive=p.materialize_recovery(plan,root)
+          v=p.verify_customer_acceptance(archive,plan)
+          p.verify_prior_evidence(p.materialize_prior_evidence(plan,root),plan)
+          assert v['passed'] and v['screenshots']==76
+          assert p.pair.SEAL=="8887b24c3f6d25b1d7c1789f8363ccd70ca6a7c375b05ac86bea771aead9c127"
+          print("READBACK",p.digest(archive),p.pair.SEAL)
+          PY
+          )
+          ln -s "src-benchmark/.task-evidence/phase-7a-2360/production/benchmark" benchmark
+          (cd benchmark && sha256sum -c --quiet SHA256SUMS)
+          ln -s "src-advice/.task-evidence/phase-7a-2360/production/advice" analysis
+          (cd analysis && sha256sum -c --quiet SHA256SUMS)
+          ln -s "src-views/.task-evidence/phase-7a-2360/production/views" views
+          (cd views && sha256sum -c --quiet SHA256SUMS)
+          ln -s "src-holdouts/.task-evidence/phase-7a-2360/production/holdouts" holdouts
+          (cd holdouts && sha256sum -c --quiet SHA256SUMS)
+          ln -s "src-canonical/.task-evidence/phase-7a-2360/production/canonical" canonical
+          (cd canonical && sha256sum -c --quiet SHA256SUMS)
+          ln -s "src-history/.task-evidence/phase-7a-2360/preflight" history
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17535277908/zip > stage.zip
+          echo 'f44aeabbbbf4976aa1aaa49a5689dd9498a8aa05f890d2a2b5e4678137f3ffa1  stage.zip' | sha256sum -c -
+          test "$(stat -c%s stage.zip)" = 43450
+          unzip -tq stage.zip
+          unzip -q stage.zip -d publisher
+          cat > results/final-report.md <<'BODY'
+          # DTOS Phase 7A • Franchise protection
+
+          **v1.22.145 / build 2360**  ·  22 December 2026  ·  PR #450
+
+          **Release status at 10:23 UTC · Awaiting owner dispatch.** Both complete validations and all 13 standard checks passed. The isolated publisher verified the planned files. The owner-only preparation remains outstanding. The PR is open and in draft. Render reports build 2359 live at deployment dep-dcktsqdckfvc73ae66v0. There is no production, immutable-release or signed-in acceptance claim for build 2360.
+
+          **Football verdict.** The new logic prevents two demonstrated mistakes. It advises holding Jared Goff when a nearly equal price leaves a costly QB gap, and gives timing priority when trading with the current opponent would erase a projected lead. It also preserves legitimate sales. It remains a decision aid. The alternative that replaces a delayed offer costs more, and conditional starters and distant compensation still deserve manager review.
+
+          **Scale.** Two independent complete test runs, 102 matched searches per build and 14,927 evaluations on each. The candidate changed four scheduled-opponent classifications in one search. It retained the same 51 primary slots and 65 visible choices. Goff was an independent proposal, separate from the search totals.
+
+          <!-- pair -->
+
+          ## What actually changes in a decision
+
+          The previous build could document the cost of a move and still advise sending it. Rebuild’s capital path, for example, could accept a meaningful priced draft gain with a return ratio of at least 0.80. The later analysis of replacement players, the actual opponent and the net draft portfolio could disagree without affecting eligibility. The 65 historical cards included 63 “Worth Pursuing” labels. The independent reviewer would have considered 11, negotiated or checked conditions on 28 and held on 26 including both optional cards. Those are judgments from one study, not a target distribution or a prediction of acceptance.
+
+          1. Ownership, exact picks, protections, legal capacity, scoring coverage, valuation, production and bilateral tests still run first. An originally rejected offer cannot pass the new check. No customer ranking or external price changes. A partner’s intent remains unknown.
+          2. The application checks the compatible lineup views of both clubs for a legal offer eligible under the previous rules. The decision is bound to the calculation inputs, season, scoring and projection generation. Completed or closed windows stay in planning. There is no new provider call, enlarged search budget, injury model or permanent scenario cache. The implementation reuses the admitted results and disjoint reserve assignments. It does extra work only for a narrow set of offers.
+          3. Rebuild remains the manager’s goal. A material weekly loss uses the existing materiality test. On a multi-QB roster a sale that loses the final projected reserve or reduces starting QBs needs a defensible return. For non-first compensation, compare the incoming QB with the actual backup and retained starters. A player at or below the reserve who disappears, a gap without a successor, or a late-round package without repeated starter-level evidence can produce HOLD YOUR QB. A proven younger starter needs multiple usable comparisons in that role. No rookie points, future QB jobs or injury recoveries are assumed.
+          4. A competitive team taking a material loss without a younger starter in the same role can receive NEGOTIATE FOR MORE when compensation lacks a first or starts beyond the next class. The application uses its supported roster assessment. A winning record alone never switches the strategy. A first preserves room for a rational sale, but a first does not fill a lineup slot. Distant concentration can reduce priority and prompt a comparison with earlier terms. These are strategic choices, not new prices.
+          5. A direct current pairing that crosses from a projected lead to a deficit gets CHECK THE TIMING. The deal can still make sense later. Verify the actual trade deadline, processing, lineup locks and whether terms will remain available. A possible opponent, missing schedule or merely smaller lead does not establish a reversal. Elimination removes the immediate matchup premise.
+          6. For Win Now or Retool, compare the same retained starter missing from both lineups in the same week. Let G be the usual gain and C the increase in absence cost. The difference if that QB sits is G − C. With the final reserve lost, a positive G and a conditional loss at least as large as G warrant PROTECT YOUR QB DEPTH. A smaller reversal retains a warning. Both states matter. Never subtract C from every week or infer a probability.
+          7. A competitive partner losing material weekly and playoff production without meaningful draft gain can require REWORK THEIR RETURN. Offer a usable replacement only if it preserves the original benefit. This is a separate counterparty limitation. Two contenders gaining together need no automatic veto.
+
+          The precedence is rebuild protection, current reversal, material absence exposure, then partner protection. Lesser coverage or pick timing concerns influence order within a verdict. The decision can suppress admission through both generated eligibility and the classification fallback. Trade For’s optional path checks it too. The comparison panel, decision summary, explanations, rejection reasons and next steps use the same result. Saved assessments retain their original inputs. Only a new calculation carries franchise_v1. Missing optional depth cannot establish zero cover or block a page. Existing hard rejection and missing-production rules still take precedence.
+
+          ## Independent calculation and counterexamples
+
+          ### Goff for Jones and one third
+
+          Arkham club 3 was 10–4 and second in scoring with 3,000.87 points. Club 4 was 0–14. The league has a mandatory QB and Superflex, with half a point per completion. The exact 2027 third originated with club 2. There is no known draft slot in that label. This was independent proposal 765bbcbc8f62. It was not one of the 65 visible cards.
+
+          At the preserved prices, 262 + 233 − 493 = +2. At the preserved projections, the seller’s seven changes from Week 12 were −18.9514, −11.518, −17.858, −4.9964, −1.0872, −11.6584 and −6.9916. The mean is −10.43729 and the last four sum to −24.7336. Playoff production overlaps the weekly series. Counting both as separate losses would exaggerate the damage. Jones can enter the lineup immediately. That does not sustain an equivalent role. Week 13 loses the last supported projected bench QB.
+
+          Build 2359 treated the future return as a reason to pursue. Hold at these terms. The buyer captures meaningful production, while the seller gives up a scarce starter in every observed week for a thin succession plan. A playable replacement, a credible high-grade pick or retained excess cover can change the decision. Keep the explicit Rebuild direction. The historical arithmetic and decision test use preserved evidence. The paired evaluator below uses newly frozen observations.
+
+          ### Blind football challenges
+
+          Seventeen independent controlled cases went through both evaluators with equal prices and projected effects across builds. Four offers lost favorable eligibility. Three versions of the exposed 14-point weekly sacrifice were protected in managed Superflex, two mandatory QBs and Best Ball. Automatic selection cannot create a missing player. A younger option projected at 5 behind a 9-point reserve with a second was the fourth. The loss is 5 − 28 = −23 and even the outgoing reserve outproduces that return.
+
+          A younger 25-point option repeatedly above the retained 21-point starter, plus a third, preserves a rational tier-down. Its cost is 25 − 28 = −3. The customer still sees the reduced insurance. A 22-point successor with a second, extra existing cover, one mandatory QB without Superflex and a genuine first in a longer rebuild can also stay eligible. The one-QB result is permission to compare terms, never a claim that every loss is justified. Inactive or missing production gets no new points. Win Now and Retool already refused the original large sacrifice. The deep price loss stayed rejected.
+
+          For the controlled current opponent, 23 − 22 = +1 before and 26 − 32 = −6 after. Both sides improve but a seven-point swing loses the edge. A second case has 30 − 22 = +8 and 33 − 32 = +1. The latter survives. The same gains against an unidentified opponent produce no invented scheduling concern. A six-point normal gain against a six-point loss in the absence state merits protection. The public demo’s twelve-point gain against only four points of conditional downside retains the offer and the caution.
+
+          ## Matched application study
+
+          **Result.** The new checks changed which deal surfaced in one of 102 searches, withheld four previously eligible packages involving that matchup and stopped the independent Goff sale. Another 17 controlled cases changed four QB decisions. The effect is real and narrow. The study does not establish broad improvements in rebuilding or partner realism.
+
+          ### Common observations
+
+          GitHub run 51011123056 captured provider evidence at 2026-12-22 08:32:21 UTC. The study used the supported public clients and Sleeper observations, with 20 provider requests logged in the price, player and projection capture plus league endpoint reads. The full Market cohorts were normalized in disposable storage. DynastyProcess returned 367 matches and FantasyCalc 346 of 412 unique rostered players. Coverage overlaps. The player directory matched all 412. Raw projection rows from Week 11 through Week 18 numbered 407, 412, 411, 412, 412, 412, 412 and 412. A row by itself is not a usable projection.
+
+          Both builds read one common frozen set, with identical file hashes, requests and order, in separate network-disabled containers. The league snapshots were at leg 15. Only the isolated research copies use each actual deadline week as an open window. They combine then-current rosters, availability, prices and standings with those earlier scoring periods. This is a counterfactual decision study, not a forecast backtest. No production restrictions were changed. The original 6F measurements remain historical. Differences from its 14,766 evaluations cannot be attributed to code alone.
+
+          - **Day Traders.** 10 clubs, 303 assignments, 120 exact picks. Deadline 13, playoffs 14. The conservative opening-week screen supported 154 of 260 active players and 8 of 10 complete starting groups.
+          - **Granite Gridiron.** 12 clubs, 326 assignments, 108 exact picks. Deadline 11, playoffs 15. Screening coverage 153 of 236 and 6 of 12.
+          - **Arkham Asylum.** 10 clubs, 274 assignments, 120 exact picks. Deadline 12, playoffs 15. Screening coverage 159 of 218 and 9 of 10.
+          - **Dynasty Best Ball.** 10 clubs, 299 assignments, 90 exact picks. Deadline 13, playoffs 14. Screening coverage 177 of 299 and 7 of 10.
+
+          All 1,202 assignments overlapped the prior roster lists. All 42 teams supplied standings. The 438 distinct selections all appeared in the correct asset pools. Every checked week through 15 returned a row for each club and the leagues returned bracket evidence. This does not establish every later playoff opponent. Ownership derives from original club, round, year and transfers. The screen uses its own disjoint slot matching and a limited direct-stat comparison. Its counts measure the independent screen only. The complete application evaluator decides coverage. Acquisition history and full future schedules were not imputed into offers.
+
+          ### Search accounting
+
+          Both versions evaluated 14,927 rows representing 11,739 distinct club-and-asset packages. For all 102 searches the ordered identifiers, values, immediate, weekly and playoff production, reserve assessment and price coverage were identical. No partner grade changed. No new package was admitted. Four went from credible to strategically poor. The credible population fell from 114 to 110. Each also had two optional assessments. Strategic rejections rose from 6,711 to 6,715. Each had 3,543 hard-invalid, 2,766 missing evidence, 1,741 counterparty-limited and 50 goal-required results. These categories are mutually exclusive at the assessment level.
+
+          - **Original 56.** 6,832 evaluations. Twelve primary and 18 visible choices. 52 empty searches. All 24 original Win Now searches remained empty, with 2,804 evaluations split into 1,266 hard-invalid, 1,224 strategic, 197 partner and 117 missing evidence. None reached ranking as credible. A bounded search cannot rule out a league-wide opportunity.
+          - **Thirty additional Win Now franchises.** 5,242 evaluations. 22 empty, 27 primary and 33 visible. Across all 54 specified Win Now searches, 59 eligible assessments became 55. All four changes concerned one direct opponent.
+          - **Twelve strategy controls.** 2,133 evaluations, eight empty searches, twelve primary and 14 visible choices. The four Win Now controls were empty. The four separate repeat searches supplied 720 evaluations and remained empty. All four reproduced order into evaluation and the same visible output on each build. Eight Win Now strategy and repeat controls are separated from the required 54.
+          - **Total.** 86 empty searches, 51 primary slots, 14 grouped choices, 65 visible including two optional, 64 unique identities per build. The 207 exploratory rows per build are separate. Of these, 186 were strategically poor and 21 counterparty-limited. None was counted as a new recommendation.
+
+          ### Every changed offer
+
+          In Best Ball, club 8 faced club 6 in the simulated Week 13. Each of four Ayomanor packages for Cousins raised club 8’s immediate production by 0.088, but gave the opponent 3.318. A 0.94 projected lead became a 2.29 deficit. The four customer verdicts changed from WORTH PURSUING to CHECK THE TIMING. The other manager still had a plausible incentive. The downside is timing, not fraud or invalid ownership.
+
+          - **McCord + Ayomanor, e05ca4b98eeb.** 343 for 328. Weekly +5.05 / +1.86 and playoff +25.15 / +6.00. This was the second primary recommendation and historical card 54. It is the only visible offer displaced by the change. Preserve it for discussion. A real post-match transaction may be impossible in the deadline week. If the longer benefit justifies a worse immediate matchup, a deliberate trade now may still be rational.
+          - **Ferguson + Ayomanor, c0efd1614a92.** 451 for 328. Weekly +4.29 / +2.43 and playoff +21.36 / +8.82. The buyer pays more for less weekly improvement. Prefer the McCord route if the timing risk can be accepted.
+          - **Tre’ Harris + Ayomanor, c5713a439dcb.** 433 for 328. Weekly +5.05 / +1.86. Same short-run gain as the cheaper route. Confirm any reserve advantage before spending the extra 90.
+          - **Dobbins + Ayomanor, fcc1a4531990.** 430 for 328. Same weekly and playoff effects as McCord. A different outgoing role could matter if it keeps QB cover, but the lead reversal remains. The last three were already below the visible cutoff.
+          - **McCord + 2027 second originally club 8, a2833553ceb1.** This existing qualifier filled slot two. The cost rose to 461 for 328, an extra 118 surrendered versus the removed offer. Club 8 keeps Ayomanor and gains 1.338 now against zero, 5.62 weekly against −0.57 and 26.74 playoff against −2.85. A contender can pay for the gain. I would negotiate before sending. The price and earlier lost flexibility are substantial, and the other side loses some production. This is a selection change, not an additional qualification or proof of a better overall deal.
+
+          ### Independent challenge
+
+          All 282 exact historical requests, the 65 previously visible choices and 14 separate controls were evaluated again on both builds. The screen also generated 282 fresh proposals across formats from the same inputs. These sets overlap. The independent screen matched different-position starters and tested neighboring clubs, tier-downs, consolidation, exchanges, veteran sales across years and adverse controls. It used no customer shortlist to define the available roster. The generated candidates are samples, not an exhaustive trade universe.
+
+          The old 282 produced 104 hard failures, 44 partner limitations, 42 missing and 90 strategic rejections plus two credible on 2359. The new screen produced 100 hard, 47 partner, 41 missing, 92 strategic and two credible. Each set lost exactly the same one endorsement on 2360. That is one distinct QB decision. Goff and the Jones package repriced to 494 each. Seller and buyer changed by −18.9514 / +18.9514 immediately, −10.443 / +34.55168 weekly and −24.7736 / +140.6685 over the playoff window. The matched verdict now says HOLD YOUR QB and names Week 13. Neither generator surfaced this proposal. Independent evaluation and discovery are different tests.
+
+          The fresh surviving independent qualifier was Granite club 1’s Warren for Johnston and club 2’s 2029 third. It was absent from the evaluated discovery packages. A 379-to-444 return and a younger WR are real considerations, but a weekly −3.11 / +7.13 and playoff −7.17 / +26.95 require a replacement and explicit long horizon. Negotiate before selling. Its absence alone does not prove discovery was wrong.
+
+          Of the 65 historical choices only card 54 changed classification in the paired runs. Refreshed terms had already moved cards 49, 51 and 65 into strategic rejection on both builds. Historical labels cannot be carried forward. Of the original card-and-search pairs, 41 remained visible on 2360. See historical-65-recheck.csv for each comparison. All 14 dedicated cases had the same classification across builds. The row-specific reference appendix explains their management consequences.
+
+          I would consider nine visible 2360 rows, negotiate or verify on 37 and hold on 19. Those are qualitative management calls after seeing the new prices and coverage. Twenty of 26 Rebuild choices still cost production, median 7.38 per week among losses. There was no broad improvement in that cluster. A single slot count cannot establish an entire season of depth.
+
+          **Open concern.** Card 41 still favors Young for Smith. Smith’s projected lineup assumes participation, so the strong rule does not treat this conditional observation as a confirmed loss. The depth record flags all seven lost reserve weeks. The cost of Burrow sitting rises from 11.99 to 40.54. That 28.55 increase can outweigh the 8.64 normal benefit. Ask for cover. Similarly, a nominal first can still make a sale of multiple producers look attractive. Preserve the distinctions between uncertainty, eligibility and manager judgment.
+
+          ### Resource comparison
+
+          The benchmark’s search wall time rose from 1,241.92 to 1,246.49 seconds total, about 0.37%. CPU time rose from 1,241.32 to 1,245.78 seconds. Median search time moved from 11.517 to 11.540 seconds. Initial league searches were 5.745 / 6.189 / 9.441 / 7.886 seconds before and 5.827 / 6.017 / 9.316 / 7.968 after. For the identical four repeat requests, first observations on 2360 took 15.73 / 13.97 / 19.76 / 16.90 and warm repeats 9.06 / 10.09 / 10.69 / 10.37 seconds. These are sequential cache observations on one runner, not a production latency guarantee.
+
+          The entire paired study took 1,524.96 and 1,531.41 seconds respectively within parallel isolated containers. Kernel peaks were 442,839,040 and 438,112,256 bytes, with zero OOM events. Search process peak RSS was 402,821,120 and 402,669,568 bytes. The prepared HTTP guards observed zero provider calls on both. The evidence does not support a material slowdown or a claim of faster execution.
+
+          ## Historical decisions that still deserve scrutiny
+
+          - **Mahomes and Bijan Robinson.** In the older 6D ledger, 2c3f63a91b2a and 5ce30f3e12b8 paid 1,435 on each side for Bowers, Richardson and a 2029 first originally belonging to club 8 or club 1. The seller lost 14.61 immediately and 10.16 weekly. The buyer gained 20.52 and 17.19. Bowers is credible foundational talent. Hold both producers until the quarterback succession and the wait for compensation are justified. The original ledger lacks all contemporaneous inputs for a new exact verdict. A premium first can still escape the QB test. Moving two cornerstone assets is a remaining challenge.
+          - **Watson.** The 12 historical Watson rows come from one Granite search. A 3–11 club last in scoring can rationally sell production. Card 22 returned 544 for 537 with McCord and club 5’s 2027 first. A 7.39 weekly cost is real. Week 11 cover behind Geno Smith and an earlier first give this proposal a clearer path than card 21’s 458 return. Cards 23 and 24 pay 603 but delay the first until 2029. Preserve both original clubs and compare the wait. Do not impute the future draft order. Cards 25–32 require comparison with that earlier opportunity, particularly the second-round alternatives. See the row-specific notes.
+          - **Allen and Tremble.** Originally 859 + 198 + 268 for the exact 2029 second from club 2 included in the outgoing package gave 1,325. Lawrence 597 and St. Brown 719 gave 1,316. Stroud and St. Brown replaced Allen and Dowdle. Lawrence was Out. The immediate change is 16.7636 + 21.345 − 20.593 − 8.896 = 8.6196 against −0.752 for the other club. Weekly +5.70 / −3.82 and playoff +19.86 / −18.35 make this a hard sell. The conditional Burrow cost rises from 2.1952 to 7.054, an extra 4.8588 only in the absence case. Seek cover without surrendering the benefit. In 6F the opening signs had already reversed. Keep the original assessment dated.
+          - **Cousins and Green.** Green at 44 plus club 10’s 2028 second at 282 totals 326 against 327. The historical immediate gain was zero, mean −0.62188, reduced reserves in four weeks and the last supported bench QB lost in Weeks 13, 14 and 16. Green was Out. The pick is the supported long-run incentive. Negotiate cover before selling. A modest average loss can leave concentrated exposure.
+          - **Cousins and Higgins.** The 2029 first from club 10 and the 2027 second from club 3 originally returned 355 and 343. Both changed immediate production by +3.688 / +8.7364. The first offers round quality, the second earlier usability and lower cost to the buyer. They do not replace a quarterback. Recheck the counterparty, since all three variants became partner-limited in 6F.
+          - **London.** Reed and club 2’s 2028 first preserve Hurts. Hurts and club 2’s 2027 third preserve the first. Both were +4.87 / −2.68 weekly in 6F. The same points buy very different future flexibility. Check role and insurance before selling the QB, and ask what solves the partner’s weekly loss.
+
+          The older 28 negative Rebuild choices among 30 grouped to 24 player-and-partner combinations. Median weekly sacrifice was 7.1531. In the different 6F population, 20 of 26 visible Rebuild choices sacrificed points and the median among those was 7.2972. Do not pool these cohorts. The historical files preserve all 65 independent judgments including eight same-return comparisons and the different exact pick origins.
+
+          ## Fourteen individually matched controls
+
+          All fourteen ran on both exact builds under the common inputs. The weekly pair below is seller then partner for the current matched replay. The club number on a pick indicates its original franchise. These verdicts stayed the same between the two builds. Earlier point values and classifications remain in the attached ledger.
+
+          1. **Devaughn Vele + 2028-R2-2 for Jared Goff.** 497 for 494 Market, +5.14 / +1.06 weekly, credible. Discuss both Vele versions. Compare remaining exposure before sending the club 2 second. Verify seller cover before calling it an actionable upgrade.
+
+          2. **Dak Prescott + Kayshon Boutte + 2029-R3-5 for Anthony Richardson Sr. + Nico Collins.** 869 for 863 Market, +7.92 / -3.04 weekly, partner limited. Negotiate. Nico drives the return. Check availability on both QB rooms and respect the missing partner evidence. No guarantee of Richardson starts.
+
+          3. **DK Metcalf + 2029-R3-2 for Jared Goff.** 501 for 494 Market, +5.25 / +1.47 weekly, credible. Conditional pursuit. Both improve but the buyer spends an established WR. The Goff seller should price the loss of two bench weeks.
+
+          4. **Jayden Reed + 2028-R1-2 for Drake London.** 601 for 596 Market, +4.85 / -2.68 weekly, credible. Compare against the Hurts route. Preserves the QB but loses a premium pick and immediately available WR. Seek evidence the partner wants that draft year.
+
+          5. **Jalen Hurts + 2027-R3-2 for Drake London.** 640 for 596 Market, +4.85 / -2.68 weekly, credible. Protect Hurts pending role and succession review. Same projected return as the Reed offer can hide unequal dynasty costs.
+
+          6. **Keon Coleman + 2029-R1-2 + Parker Washington for Chris Olave + Bryce Young.** 1070 for 1038 Market, +5.26 / -1.95 weekly, credible. Negotiate. Two lineup additions have real utility. The future first cannot replace points for the other side today.
+
+          7. **Emanuel Wilson + 2027-R3-3 + Jalen Hurts for Jalen Coker + Bryce Young.** 859 for 861 Market, +6.12 / -1.86 weekly, credible. Hold pending better terms. The high short-window return needs to survive a sustained QB comparison and the partner faces a weekly loss.
+
+          8. **Emanuel Wilson + DK Metcalf for Jared Goff.** 501 for 494 Market, +5.25 / +2.22 weekly, credible. Consider if the Goff seller can absorb the extra active player. Both gain more weekly than in the other three variants on their corresponding side or tie.
+
+          9. **Devaughn Vele + 2028-R2-7 for Jared Goff.** 497 for 494 Market, +5.14 / +1.06 weekly, credible. Same starting impact as the other Vele option. Select origin 7 only if that exposure fits. Do not impute draft position.
+
+          10. **Tommy DeVito + 2028-R1-2 + DK Metcalf for Harold Fannin Jr. + Baker Mayfield.** 889 for 882 Market, +5.57 / -3.74 weekly, credible. Negotiate around the seller's coverage. A first can matter to a seller, but a weak weekly outlook plus a lost QB week needs a real explanation.
+
+          11. **Kirk Cousins for 2027-R2-3 + Elijah Higgins.** 328 for 354 Market, +0.45 / +6.82 weekly, partner limited. The nearer second supports faster reuse. Confirm partner evidence and seller QB insurance before committing to the smaller price.
+
+          12. **Kirk Cousins for 2029-R1-10 + Elijah Higgins.** 328 for 369 Market, +0.45 / +6.82 weekly, partner limited. The later first is a patient opening ask. Timing and draft round differ despite identical immediate points. Preserve the nearer fallback.
+
+          13. **Kirk Cousins for 2028-R2-10 + Taylen Green.** 328 for 319 Market, -0.57 / +6.82 weekly, partner limited. Ask for cover. The second drives the historical return. Green was out and has no verified current insurance value in the original capture.
+
+          14. **Josh Allen + Tommy Tremble + 2029-R2-2 for Trevor Lawrence + Amon-Ra St. Brown.** 1338 for 1299 Market, +2.68 / -0.67 weekly, strategic rejection. Keep the original and refreshed verdicts separate. Stroud replaced Allen historically. The adverse refreshed opening delta and partner loss do not justify reviving the old positive case.
+
+          ## What was tested and what remains uncertain
+
+          The production rollback is v1.22.144, build 2359, commit f5fd21991ff86d79a5f3c4c182f1b8aebe594e10 and tree 77d11456501fc72f23019b1fad54afdd034a807f. The source for this study is PR #450, commit e1e171f12427dae0cb4993f97042b7ca247b79a1 and tree 1c9016e13f802752065fc57b5eca32eb21276730. The publisher and research branches are separate from these application changes. PR #449 is outside scope.
+
+          ### Capacity and release controls
+
+          The original managed environment could not supply verified local enforcement. Richard authorized a change of execution location only for this build. The standard hosted workflow and a second fresh hosted workflow each run the full validator. Neither is recorded as local. The secondary workflow revision is 04fb5bf8d61b5d6a82084922fdf4dc844be3f28f. It checks out the exact application head separately. The exception requires a sealed plan for this source, both jobs and original archive digests. Standard behavior remains in force outside this scope.
+
+          Before application changes, jobs 157456534098 and 157456533953 on runners 1000011343 and 1000011342 observed a 2,147,483,648-byte ceiling, zero swap, quota 200000 per 100000 microseconds, Python 3.14.3, Playwright, Chromium 156 and separate boot identities. Their kernel peaks were 304,214,016 and 304,230,400 bytes. Both exited without OOM events or survivors. These were short checks. Job 157457302968 verified collection and rejection controls. Storage showed roughly 85 GB free and 18 million inodes. No change to Render size, subscription, spending limits or production admission rules. Runner capacity was demonstrated by actual allocations. No account billing balance is inferred.
+
+          ### Failed attempts and corrective decisions
+
+          - Runs 51000817238 and 51000817273 exposed an observer assumption. The browser driver’s kernel thread name was MainThread. The corrected probe verified Node by executable and actual process membership. The two reruns passed.
+          - Targeted run 51003071881 exposed inconsistent evidence between the Calculator and summarized paths. The eligibility check now uses the common supported detail. Run 51003379353 exposed an incomplete fixture. Its state was made explicit. Run 51003741252 passed all 55 focused executions and the lint check.
+          - The first feature revision failed the unchanged public demo in 51004022519. The healthy lineup rose from 108 to 120. Its absence cost rose from 10 to 26. The net downside was only four against a twelve-point gain. The original rule suppressed it too readily. Corrected the rule, kept the fixture and assertions, then passed 49 focused tests in 51006135751.
+          - An intermediate blind run 51010281127 exposed a weak five-point QB plus a second getting through while a credible 25-point successor plus a third was withheld. The new comparison anchors those choices to the actual reserve and retained starter. The final focused revision passed 50 tests in 51010734273. The final paired holdout is 51011154590. Earlier runs and automatic cancellations are historical evidence only.
+
+          ### Supplemental inventory
+
+          Collection 51012390875 verified 14 groups using the original publisher contracts. The four non-counted procedures were preflight, restoration unused-memory, native-actuals recovery and resident refresh. They peaked at 1,783,779,328, 1,831,436,288, 1,831,579,648 and 1,320,321,024 bytes respectively. Test executions were 21 source preservation, 126 focused, 2 capital capture, 34 feature, 9 partner history, 10 team need, 4 protections, 10 fixture isolation, 4 harness integrity and 6 data focus. The 226 executions overlap other coverage. Do not add them to the canonical population. The audit also checked acquisition, franchise progress, completed trades and the original logs. Publisher run 51011209865 checked 207 controls on isolated tooling.
+
+          ### Customer acceptance
+
+          Authenticated disposable Chromium fixtures cover Day Traders and Arkham Superflex, Granite with one QB, kicker and defense, and Dynasty Best Ball. The fixture roster projections of 47, 62, 33 and 62 are small controls. They are not actual franchise totals. They remain readable next to slot coverage. The planner explicitly qualifies missing active limits and assignments. Private ranking recovery preserves Retry and Neutral. Public demonstration values remain illustrative.
+
+          The 120 separate customer captures include 320×432, 375, 390, 430 and desktop. They cover open and expanded states for a sale, a reversal, a retained lead, an unknown opponent, a delayed return and the established Burrow example. Manual review used contact sheets and selective enlarged views. Of the repeated captures 111 matched the previously inspected bytes and the changed views were inspected again. On short phones, vertical scrolling is necessary. The expanded explanation can repeat weekly consequences. No material clipping, overlap or contradiction was seen in the inspected areas. This is a screen review, not a user study or a claim about every offscreen pixel.
+
+          The protected historical basket remains 480 + 475 + 211 = 776 + 390 = 1,166. The Tankers’ 2028 third is exact. The +15.10 and −20.05 effects carry a separate partner obstacle. Back, failed Balance, incomplete reevaluation, saved state, disclosures, account scope and closed windows remain regression controls. No production discovery or owner state changes were used. Physical iPhone Safari and signed-in production require separate evidence.
+
+          ### Application file inventory
+
+          - services/trade_strategy_review.py
+          - services/trade_depth.py
+          - services/trade_intelligence.py
+          - services/trade_search_policy.py
+          - services/trade_decision.py
+          - services/trade_explanation.py
+          - static/js/trade_comparison.js
+          - app_metadata.py
+          - CHANGELOG.md
+          - RELEASE_NOTES.md
+          - .github/workflows/canonical-release-recovery.yml
+          - services/trade_franchise.py
+          - tests/test_trade_franchise.py
+
+          The application workflow change records kernel observations around the unchanged canonical command. The source includes no publisher substitution.
+
+          ## Exact-source validation
+
+          On 22 December 2026 UTC, both GitHub-hosted workflows independently completed all ten gates on the same authorized commit and application tree. The normal PR workflow used the candidate head. The second runner was triggered independently from a pinned validation branch and checked out that same application commit. The two archives have different GitHub identities, boot digests, jobs, logs, timestamps, processes, temporary directories and container observations. The 5,087 earlier test identifiers were preserved with 12 new tests. No outcome was reused.
+
+          - **Primary** [51011105705](https://github.com/Richarddavis47/dtos/actions/runs/51011105705/job/157487582557), runner 1000011420. 5,099 starts and 5,099 stops. Elapsed 4,011.29 seconds. Peak 1,643,909,120 bytes. 4,006 membership samples. Original 17533620258 at 104,087,567 bytes. SHA-256 dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912.
+          - **Independent** [51011108672](https://github.com/Richarddavis47/dtos/actions/runs/51011108672/job/157487382773), runner 1000011414. 5,099 starts and 5,099 stops. Elapsed 6,018.71 seconds. Peak 1,672,437,760 bytes. 5,998 membership samples. Original 17535146595 at 104,518,849 bytes. SHA-256 4ce392ee62e530ba2158c19fa367a1ffa59cbc235b39013b92b8ff98b149ebdb.
+          - Both observed memory.max 2147483648, memory.swap.max and current 0, and cpu.max 200000 100000. Kernel counters reported zero OOMs and kills. The process groups included Python, Node, Chromium and their child processes. The observer found no surviving children. Both returned successful cleanup and 957 manifest entries. Inventory digest 2335ac5a0d6fd26f5856128989a2f1cdd3ee073c876914053c5c0a84464f153e. Dependency digest 434893807f54a11b9f382446ad890d18277446ec93bf44ac3726449ba7335fb3.
+          - The ten gates were committed, working and staged whitespace, Python compilation, Ruff, dependency integrity, unit and regression coverage, route and OpenAPI validation, HTTP smoke and cleanup. All exit codes were zero. Canonical readback run 51031498275 matched both originals and the inventories.
+
+          ### Required jobs and retry
+
+          All 13 required jobs passed. They cover the primary canonical, seven Product jobs, Linux and Windows tooling and three memory lifecycle variants. The second full validator is additional. Product Browser’s first attempt, job 157487370590, completed 833 and 38 tests before the five-minute history step expired during the next-trade-package group. The dependent recovery uploads were absent on that attempt. A fresh job 157512128626 on the same source ran 833 + 38 + 239 = 1,110. The history step completed in 225.513 seconds within its original 300. The publisher uses the successful attempt’s history and restoration outputs. The separate My Team job ran 255, public welcome 429, historical timeline 281 and navigation 167 + 16. These populations overlap other suites.
+
+          The original superseded canonical failure in 51004032308 also stopped at the unchanged public demo. The next superseded run 51006459608 passed on its own source but preceded the final successor correction. Run 51019358817 preserved both as earlier attempts, with original logs, test events and kernel receipts. The first publisher staging attempt 51031980026 verified its collector and 207 regressions, then Git interpreted a binary continuation as text during whitespace checking. The retry split the exact same ZIP at existing binary boundaries and retained the whitespace gate. The assembled digest was checked again.
+
+          ### Screens and previous production
+
+          Run 51031877107 verified 76 original screenshots in 18 families with the reviewed SHA-256 values bound to the job identities. This overlays the other sets and must not be added as 76 extra images. Of 48 canonical page captures, 44 were byte-identical to the original 2359 archive. Run 51031739913 compared the remaining four commissioner pages. Every changed region was the previous-visit timestamp. I inspected the before and after pixels. The 320px league table still wraps a long franchise name mid-word. No new material visual regression appeared. The 430px journeys and strategic variants are additional to the standing matrix.
+
+          - [Verified kernel receipts and original screen evidence](https://github.com/Richarddavis47/dtos/tree/48290f19ba6b37d979b3c2382e3d6879c9f65087/.task-evidence/phase-7a-2360/production/canonical)
+          - [Commissioner comparison crops](https://github.com/Richarddavis47/dtos/tree/c996b0540bccfd8eddb4213853b9e9ce6529d184/.task-evidence/phase-7a-2360/production/pixels)
+
+          ### Guarded collection
+
+          [Run 51032597365](https://github.com/Richarddavis47/dtos/actions/runs/51032597365) completed the 26-file collector, preserved the initial empty draft 492617605, reran all 207 publisher tests, and reconstructed the transport archives. The 60,292,743-byte recovery file contains four ordered parts of 15,073,191, 15,107,267, 15,040,107 and 15,072,178 bytes. Its SHA-256 90fc0d68a4c563b6cbda7cbc7a83a74da054784adbd91565f68b59acb6a77dd6 is unchanged after repartitioning. The earlier attempts file occupies 1,472,392 bytes in one part with SHA-256 c470c99e6132af12cf671acf3e2bc853449c2f50a9afb737ce4eea8df0a04f58.
+
+          - [Verified publisher branch revision](https://github.com/Richarddavis47/dtos/tree/3fe1ad5c5cc029e2934889910a11aff69248d863) is 3fe1ad5c5cc029e2934889910a11aff69248d863.
+          - [Bound release plan](https://github.com/Richarddavis47/dtos/blob/3fe1ad5c5cc029e2934889910a11aff69248d863/.github/release-plans/2360.json) has seal 8887b24c3f6d25b1d7c1789f8363ccd70ca6a7c375b05ac86bea771aead9c127.
+          - The collector audit checks the originals and computes the expected attachments. Only a successful owner preparation can supply the required remote release-attachment readback and certificate.
+
+          ### Next protected operation
+
+          [Canonical release recovery](https://github.com/Richarddavis47/dtos/actions/workflows/canonical-release-recovery.yml) must be dispatched by Richarddavis47 using branch release/2360-actions-publisher on the verified revision above. Select release_operation = prepare and leave preparation_run_id blank. Do not select publish now. The connected GitHub operations can inspect and rerun jobs. They cannot initiate an owner workflow dispatch.
+
+          After a successful preparation, independently check the certificate and all draft attachments on the same tooling and candidate revisions. Recheck the protected branch and current Render traffic, then mark PR #450 ready and squash-merge only with the prepared evidence verified. The resulting main tree must equal 1c9016e13f802752065fc57b5eca32eb21276730. Only then run the same workflow as the same owner, with release_operation = publish and preparation_run_id set to the successful owner preparation run ID. Never use the collector or canonical ID for that input. Stop if the branch moves, the target changes or a receipt fails verification.
+
+          Sample production readiness during transition, preserving timestamps and individual failures. Verify the actual Render deployment, immutable release, downloaded attachments, served assets, public routes and unauthenticated boundaries. Inspect recent errors. Use authorized existing signed-in sessions read-only. Keep 2359 as rollback until acceptance.
+
+          ## Acceptance against the 19 requirements
+
+          1. **PASS · Preflight**  Two short independent capacity checks, recovery transport, browser and publisher controls preceded feature work. Owner exception applies solely here.
+
+          2. **PARTIAL · Recovery**  The 6F study, all 65 reviews, independent proposals, controls and earlier ledgers were recovered. Private raw provider snapshots were unavailable.
+
+          3. **PASS · Decision behavior**  Four timing exclusions and a separate Goff hold on real matched inputs. No increase in recommendation volume.
+
+          4. **PASS · Decision pipeline**  Admission, generated eligibility, classification fallback, Trade For, rank, explanation, and historical version traced and tested.
+
+          5. **PARTIAL · Rebuilding**  A proven exposed succession failure changes advice. High-priced or bundled sales can still deserve stronger scrutiny.
+
+          6. **PARTIAL · QB protection**  Reserve loss and absence costs influence decisions with supported comparisons. Conditional starter evidence can still leave an optimistic label.
+
+          7. **PASS · Goff investigation**  Historical seven-week arithmetic, refreshed full application and tier-down counterexamples all checked.
+
+          8. **PARTIAL · Verdict consistency**  The two admission paths and presentation agree on new holds. Card 41 still needs independent caution. A positive customer label can coexist with an independent partner limitation.
+
+          9. **PASS · Current matchup**  Confirmed reversal changes the primary action. Retained lead and no verified opponent keep the existing result.
+
+          10. **PARTIAL · Draft return**  Round, timing, concentration and origin are retained. Portfolio and roster pressure are not a complete model of replacing multiple foundational assets.
+
+          11. **PARTIAL · Case studies**  All 14 controls and 65 previous choices ran on both builds. Older Mahomes sales are historical observations only.
+
+          12. **PASS · Presentation**  Customer action, reason, next steps, partner impact and decision provenance are included. Saved history stays dated.
+
+          13. **PASS · Matched benchmark**  102 searches and both 282-proposal sets on a common refreshed capture, plus the complete reviewed set, control cases and 17 holdouts. No claim of identical historical prices.
+
+          14. **PASS · Regression**  All preserved tests and twelve added controls ran twice. Product Browser and supplementary tests passed.
+
+          15. **PASS · Resource safety**  Independent enforced kernels, comparable search measurements, no OOM events and no prepared provider activity.
+
+          16. **PASS · Responsive fixtures**  Four format fixtures, five widths, 120 captures plus the canonical screens. Standing review covers 76 images across 18 families. Physical Safari is untested.
+
+          17. **BLOCKED · Release**  The collector passed. The owner-only preparation dispatch, actual draft attachment readback, protected merge, publication, deployment and verification remain open.
+
+          18. **PASS · Evidence and handoff**  Source-bound downloadable reports, CSVs, exact images, checksums, failure receipts and separate Scout instructions accompany this status.
+
+          19. **PASS · Scope**  No expansion into a later product phase, permanent exception, infrastructure change or live owner action.
+
+          ## Remaining risks and Phase 7B priorities
+
+          1. **Compare the best available return with keeping the asset.** Start with the Watson and Mahomes cases. Show the earliest usable return, proven successor role, simultaneous loss of cornerstone players and one cheaper exact alternative. Preserve the existing bilateral gates. A first can currently protect too much of a weak reset.
+          2. **Separate timing from permanent rejection in discovery.** Keep the high-value terms reviewable as conditional discussion when a rival benefits immediately. Check actual deadline and processing evidence. Do not encourage waiting past the deadline or claim the other manager will keep terms open.
+          3. **Check partner feasibility and reserve exposure together.** Compare the same retained starter on each side across supported weeks. Keep uncertainty about injury and manager willingness explicit. Revisit one-QB and incomplete depth cases before expanding any rule.
+          4. **Measure opportunities that never get evaluated.** Use independent proposals on future captures and report missed families by period and roster fit. Avoid general threshold reductions or more speculative searches.
+
+          These are recommendations for future work only. The present evidence measures decision behavior on a bounded sample. It does not measure championships, trade acceptance or the accuracy of forecasts against later results.
+
+          ## Reproducing and checking the study
+
+          Start from the SHA256SUMS alongside the report and the file manifest inside the evidence ZIP. The CSVs are keyed by league, request, direction and exact asset identity. The 12-character package key is for lookup. Inspect the underlying IDs to resolve any ambiguity. The market and production pairs are ordered from controlled franchise to partner. Repeated calls and grouped choices can share an identity. A technical eligibility label and the independent football assessment answer different questions.
+
+          - [Source and exact pull request](https://github.com/Richarddavis47/dtos/pull/450)
+          - [Original Phase 6F investigation](https://github.com/Richarddavis47/dtos/tree/36e6db113fcdcc2c73de0f0f06d8b11384bf9449/.task-evidence/phase-6f-2359/production)
+          - [Preflight and historical cases](https://github.com/Richarddavis47/dtos/tree/4f8bc71b7ead2ab6e3f4f3b7c367d518d9b3c4be/.task-evidence/phase-7a-2360/preflight)
+          - [Complete matched records and harness](https://github.com/Richarddavis47/dtos/tree/ff6680f3b58339dd0eb1ab63ceba41551e73d72a/.task-evidence/phase-7a-2360/production/benchmark)
+          - [Concise exports and individual decisions](https://github.com/Richarddavis47/dtos/tree/20b63a1f59cdfbacd861b322e6f4047039e81774/.task-evidence/phase-7a-2360/production/advice)
+          - [Independent holdouts](https://github.com/Richarddavis47/dtos/tree/4159a5bf78cf123868a4ed222dbd4a98f5d6a291/.task-evidence/phase-7a-2360/production/holdouts)
+          - [Disposable screens and viewport receipts](https://github.com/Richarddavis47/dtos/tree/c4fbee27cefdda8760ab34398b1a1fd480eab5bd/.task-evidence/phase-7a-2360/production/views)
+          - [Run the comparison with its recorded harness](https://github.com/Richarddavis47/dtos/blob/57369235b4889b5e705f4322fdb28654abe0a546/.github/workflows/2360-replay.yml)
+
+          For an offline recount use analysis/all-searches.csv and benchmark/decisions.csv. Each search has its own ordered choices, classes, timings and provider counts. The full original funnel fields are in benchmark/searches-102.csv. Compare affected.csv to visible-review.csv and the 65-card recheck. Changes from the earlier capture and changes between builds have separate columns. The raw provider databases and mutable customer state were deliberately excluded. Another fresh fetch can change values. The preserved derived evidence permits an exact recount, not a claim of byte-for-byte provider reconstruction.
+
+          The separate Scout prompt covers independent verification, disclosure, read-only production checks and device limits.
+          BODY
+          cat > results/SCOUT_HANDOFF.md <<'BODY'
+          # Independent Scout acceptance • DTOS Phase 7A
+
+          Verify v1.22.145 / build 2360 independently. Report PASS, PARTIAL, BLOCKED or FAILED per section with timestamped evidence and a final recommendation. Separate historical observations, the paired offline replay, controlled examples, authenticated disposable Chromium, production reads and physical iPhone Safari. Do not declare a deployment on the strength of this handoff.
+
+          ## Establish identity and protect production
+
+          1. Open https://github.com/Richarddavis47/dtos/pull/450 . Candidate e1e171f12427dae0cb4993f97042b7ca247b79a1 must resolve to tree 1c9016e13f802752065fc57b5eca32eb21276730. Compare the protected merge commit and its tree separately. The rollback is immutable v1.22.144 / 2359 at f5fd21991ff86d79a5f3c4c182f1b8aebe594e10 with tree 77d11456501fc72f23019b1fad54afdd034a807f. If still a draft, make no production acceptance claim. Leave PR #449 alone.
+          2. Verify both original archives via https://github.com/Richarddavis47/dtos/actions/runs/51011105705 and https://github.com/Richarddavis47/dtos/actions/runs/51011108672 . Compare job, runner, boot digest, checkout, dependencies, invocation, cleanup, Python, Chromium and Playwright membership, memory.max 2147483648, swap.max 0, two CPU quota, peaks and both OOM counters. Recount 5,099 matching starts and stops including the preserved 5,087, all 10 gates each, all 13 required checks and 14 supplemental groups. Require two executions. Both locations are GitHub under the one-time 2360 authorization.
+          3. On branch release/2360-actions-publisher verify the exact digest-bound plan, ordered recovery and prior parts, supplemental originals, and owner-dispatched preparation certificate with complete draft attachment readback before merge. Inspect publication on the same tooling revision. If released, independently download https://github.com/Richarddavis47/dtos/releases/tag/v1.22.145 and compare every asset against the inventory and SHA256SUMS. Check that the immutable target is the production merge.
+          4. On https://dtos.onrender.com check /health/ready, /health/live, /welcome and /account/sign-in. Compare the exact committed bytes of served frontend assets without compression. Without cookies /api/my-dtos and /api/inspect/live/teams must return 401. Verify Render deploy commit, readiness timestamps, any interruption samples, 5xx and exceptions after recovery. A probe interval establishes bounds only.
+          5. In an already authorized active Day Traders session open My Team, refresh, open Lineup, then Picks, return, open Roster Space Planner and return. Inspect the Trade Center landing page without starting a search. Verify distinct submitted and projected players, preserved legitimate zeros and unknowns, and no depth error. Inspect additional leagues only if already accessible read-only. Do not change active selections or owner data, acknowledge reviews, submit anything to Sleeper, run production discovery or initiate a deployment. If access is missing, list exactly what is unverified.
+
+          ## Football review on isolated data only
+
+          6. Read the preflight and historical data at https://github.com/Richarddavis47/dtos/tree/4f8bc71b7ead2ab6e3f4f3b7c367d518d9b3c4be/.task-evidence/phase-7a-2360/preflight . Obtain the final source-bound evidence from the investigation links supplied with this prompt. Verify SHA-256 before use. Compare both builds on the same capture by search, league, active franchise, strategy, partner and sorted exact assets. Recount 56 original and 46 additional rows, 24 original and 30 extra franchise Win Now, then the separate strategy and repeat controls. Distinguish grouped choices, missing evidence, exploratory results and qualifying offers. Compare all 65 historical choices, 282 independent proposals and 14 controls to fresh evidence without assuming prices or injuries stayed fixed.
+          7. Recalculate the Arkham club 3 sale to club 4, Goff for Jones and 2027 round 3 originally club 2. In the historical evidence 493 vs 495 buys only two extra Market units. Average seven weekly deltas and sum the four playoff rows separately. Check Week 13 backup loss, seller record and scoring rank. Reproduce the hold at the historical terms, then vary return quality, starter availability, depth, format and competitive window. Check the 17 blind fixtures. A 5-point successor behind a 9-point backup must not be promoted merely by a second. A 25-point younger option repeatedly above the retained 21-point starter can justify a tier-down with a third. A pick has no starting production. An active incoming starter in one week does not guarantee future starts.
+          8. In a disposable fixture compare 23–22 to 26–32 against 30–22 to 33–32. Only the reversal warrants timing priority if the matchup is confirmed and the deadline permits waiting. Remove schedule evidence and verify no opponent is inferred. Challenge the reserve sensitivity with a normal 12-point improvement and a conditional four-point loss. Confirm the gain survives with a caution. Test a six-point gain against a six-point loss in the absence case and check protection. Avoid inferred injury probabilities.
+          9. Recheck the Watson choices, Mahomes and Robinson exchange, two London paths, four Goff acquisitions and Cousins alternatives. In the historical Allen case, identify Stroud and St. Brown as immediate contributors and Lawrence as Out. Check both partner costs and each exact pick. Identify any credible sale lost, any favorable decision with a serious unresolved conflict, and any misplaced warning. Check both discovery eligibility paths plus optional Trade For. Keep customer benefit separate from partner willingness.
+          10. In authenticated disposable fixtures test Calculator, Recommended, Shop, Trade For, details, comparison, save and Back at 320×432, 375, 390, 430 and desktop. Include Superflex, one-QB with K/DEF and Best Ball. Verify no unsolicited Evaluate or Find. Reopen an earlier saved assessment with no retroactive verdict. Recheck the exact Tankers 2028 third, 480 + 475 + 211 = 776 + 390 = 1,166 and +15.10 / −20.05, independent partner objection, failed Balance and incomplete reevaluation recovery. Check severe rejection, 400/400 improvement, protections, Custom separation, closed deadline and incomplete coverage. Record physical Safari only if actually used.
+
+          Return sanitized URLs, build and source identities, timestamps, gaps by severity, affected packages, screenshots and an independent football judgment. Never include credentials or customer records.
+
+          ## Evidence for the independent recount
+
+          Use the following immutable directory references. Inspect the evidence CSVs at each source before drawing your own football conclusions.
+
+          - https://github.com/Richarddavis47/dtos/tree/ff6680f3b58339dd0eb1ab63ceba41551e73d72a/.task-evidence/phase-7a-2360/production/benchmark
+          - https://github.com/Richarddavis47/dtos/tree/20b63a1f59cdfbacd861b322e6f4047039e81774/.task-evidence/phase-7a-2360/production/advice
+          - https://github.com/Richarddavis47/dtos/tree/4159a5bf78cf123868a4ed222dbd4a98f5d6a291/.task-evidence/phase-7a-2360/production/holdouts
+          - https://github.com/Richarddavis47/dtos/tree/c4fbee27cefdda8760ab34398b1a1fd480eab5bd/.task-evidence/phase-7a-2360/production/views
+          - https://github.com/Richarddavis47/dtos/tree/48290f19ba6b37d979b3c2382e3d6879c9f65087/.task-evidence/phase-7a-2360/production/canonical
+          - https://github.com/Richarddavis47/dtos/tree/c996b0540bccfd8eddb4213853b9e9ce6529d184/.task-evidence/phase-7a-2360/production/pixels
+
+          Recount the four direct-opponent exclusions in 3-club-8 and the one replacement at position two. Compare McCord plus Ayomanor at 343 with McCord plus club 8’s 2027 second at 461. Explain whether avoiding a 3.23-point swing justifies that extra 118 cost. Recheck the still conditional Smith role on card 41. Distinguish the actual search results from independent offers evaluated outside discovery.
+          BODY
+          cat > results/validation.md <<'BODY'
+          ## Exact-source validation
+
+          On 22 December 2026 UTC, both GitHub-hosted workflows independently completed all ten gates on the same authorized commit and application tree. The normal PR workflow used the candidate head. The second runner was triggered independently from a pinned validation branch and checked out that same application commit. The two archives have different GitHub identities, boot digests, jobs, logs, timestamps, processes, temporary directories and container observations. The 5,087 earlier test identifiers were preserved with 12 new tests. No outcome was reused.
+
+          - **Primary** [51011105705](https://github.com/Richarddavis47/dtos/actions/runs/51011105705/job/157487582557), runner 1000011420. 5,099 starts and 5,099 stops. Elapsed 4,011.29 seconds. Peak 1,643,909,120 bytes. 4,006 membership samples. Original 17533620258 at 104,087,567 bytes. SHA-256 dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912.
+          - **Independent** [51011108672](https://github.com/Richarddavis47/dtos/actions/runs/51011108672/job/157487382773), runner 1000011414. 5,099 starts and 5,099 stops. Elapsed 6,018.71 seconds. Peak 1,672,437,760 bytes. 5,998 membership samples. Original 17535146595 at 104,518,849 bytes. SHA-256 4ce392ee62e530ba2158c19fa367a1ffa59cbc235b39013b92b8ff98b149ebdb.
+          - Both observed memory.max 2147483648, memory.swap.max and current 0, and cpu.max 200000 100000. Kernel counters reported zero OOMs and kills. The process groups included Python, Node, Chromium and their child processes. The observer found no surviving children. Both returned successful cleanup and 957 manifest entries. Inventory digest 2335ac5a0d6fd26f5856128989a2f1cdd3ee073c876914053c5c0a84464f153e. Dependency digest 434893807f54a11b9f382446ad890d18277446ec93bf44ac3726449ba7335fb3.
+          - The ten gates were committed, working and staged whitespace, Python compilation, Ruff, dependency integrity, unit and regression coverage, route and OpenAPI validation, HTTP smoke and cleanup. All exit codes were zero. Canonical readback run 51031498275 matched both originals and the inventories.
+
+          ### Required jobs and retry
+
+          All 13 required jobs passed. They cover the primary canonical, seven Product jobs, Linux and Windows tooling and three memory lifecycle variants. The second full validator is additional. Product Browser’s first attempt, job 157487370590, completed 833 and 38 tests before the five-minute history step expired during the next-trade-package group. The dependent recovery uploads were absent on that attempt. A fresh job 157512128626 on the same source ran 833 + 38 + 239 = 1,110. The history step completed in 225.513 seconds within its original 300. The publisher uses the successful attempt’s history and restoration outputs. The separate My Team job ran 255, public welcome 429, historical timeline 281 and navigation 167 + 16. These populations overlap other suites.
+
+          The original superseded canonical failure in 51004032308 also stopped at the unchanged public demo. The next superseded run 51006459608 passed on its own source but preceded the final successor correction. Run 51019358817 preserved both as earlier attempts, with original logs, test events and kernel receipts. The first publisher staging attempt 51031980026 verified its collector and 207 regressions, then Git interpreted a binary continuation as text during whitespace checking. The retry split the exact same ZIP at existing binary boundaries and retained the whitespace gate. The assembled digest was checked again.
+
+          ### Screens and previous production
+
+          Run 51031877107 verified 76 original screenshots in 18 families with the reviewed SHA-256 values bound to the job identities. This overlays the other sets and must not be added as 76 extra images. Of 48 canonical page captures, 44 were byte-identical to the original 2359 archive. Run 51031739913 compared the remaining four commissioner pages. Every changed region was the previous-visit timestamp. I inspected the before and after pixels. The 320px league table still wraps a long franchise name mid-word. No new material visual regression appeared. The 430px journeys and strategic variants are additional to the standing matrix.
+
+          - [Verified kernel receipts and original screen evidence](https://github.com/Richarddavis47/dtos/tree/48290f19ba6b37d979b3c2382e3d6879c9f65087/.task-evidence/phase-7a-2360/production/canonical)
+          - [Commissioner comparison crops](https://github.com/Richarddavis47/dtos/tree/c996b0540bccfd8eddb4213853b9e9ce6529d184/.task-evidence/phase-7a-2360/production/pixels)
+
+          ### Guarded collection
+
+          [Run 51032597365](https://github.com/Richarddavis47/dtos/actions/runs/51032597365) completed the 26-file collector, preserved the initial empty draft 492617605, reran all 207 publisher tests, and reconstructed the transport archives. The 60,292,743-byte recovery file contains four ordered parts of 15,073,191, 15,107,267, 15,040,107 and 15,072,178 bytes. Its SHA-256 90fc0d68a4c563b6cbda7cbc7a83a74da054784adbd91565f68b59acb6a77dd6 is unchanged after repartitioning. The earlier attempts file occupies 1,472,392 bytes in one part with SHA-256 c470c99e6132af12cf671acf3e2bc853449c2f50a9afb737ce4eea8df0a04f58.
+
+          - [Verified publisher branch revision](https://github.com/Richarddavis47/dtos/tree/3fe1ad5c5cc029e2934889910a11aff69248d863) is 3fe1ad5c5cc029e2934889910a11aff69248d863.
+          - [Bound release plan](https://github.com/Richarddavis47/dtos/blob/3fe1ad5c5cc029e2934889910a11aff69248d863/.github/release-plans/2360.json) has seal 8887b24c3f6d25b1d7c1789f8363ccd70ca6a7c375b05ac86bea771aead9c127.
+          - The collector audit checks the originals and computes the expected attachments. Only a successful owner preparation can supply the required remote release-attachment readback and certificate.
+
+          ### Next protected operation
+
+          [Canonical release recovery](https://github.com/Richarddavis47/dtos/actions/workflows/canonical-release-recovery.yml) must be dispatched by Richarddavis47 using branch release/2360-actions-publisher on the verified revision above. Select release_operation = prepare and leave preparation_run_id blank. Do not select publish now. The connected GitHub operations can inspect and rerun jobs. They cannot initiate an owner workflow dispatch.
+
+          After a successful preparation, independently check the certificate and all draft attachments on the same tooling and candidate revisions. Recheck the protected branch and current Render traffic, then mark PR #450 ready and squash-merge only with the prepared evidence verified. The resulting main tree must equal 1c9016e13f802752065fc57b5eca32eb21276730. Only then run the same workflow as the same owner, with release_operation = publish and preparation_run_id set to the successful owner preparation run ID. Never use the collector or canonical ID for that input. Stop if the branch moves, the target changes or a receipt fails verification.
+
+          Sample production readiness during transition, preserving timestamps and individual failures. Verify the actual Render deployment, immutable release, downloaded attachments, served assets, public routes and unauthenticated boundaries. Inspect recent errors. Use authorized existing signed-in sessions read-only. Keep 2359 as rollback until acceptance.
+          BODY
+          cat > results/receipts.json <<'BODY'
+          {
+            "candidate": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+            "tree": "1c9016e13f802752065fc57b5eca32eb21276730",
+            "rollback": "f5fd21991ff86d79a5f3c4c182f1b8aebe594e10",
+            "pr": 450,
+            "publisher": "3fe1ad5c5cc029e2934889910a11aff69248d863",
+            "evidence": {
+              "benchmark": "ff6680f3b58339dd0eb1ab63ceba41551e73d72a",
+              "advice": "20b63a1f59cdfbacd861b322e6f4047039e81774",
+              "views": "c4fbee27cefdda8760ab34398b1a1fd480eab5bd",
+              "holdouts": "4159a5bf78cf123868a4ed222dbd4a98f5d6a291",
+              "canonical": "48290f19ba6b37d979b3c2382e3d6879c9f65087",
+              "history": "4f8bc71b7ead2ab6e3f4f3b7c367d518d9b3c4be"
+            },
+            "job_receipts": [
+              {
+                "id": 157487582557,
+                "run_id": 51011105705,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "canonical-release",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:31:48Z",
+                "completed_at": "2026-12-22T09:41:55Z",
+                "runner_name": "GitHub Actions 1000011420",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105705/job/157487582557"
+              },
+              {
+                "id": 157487586143,
+                "run_id": 51011105705,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "publish-2191",
+                "conclusion": "skipped",
+                "started_at": "2026-12-22T08:30:03Z",
+                "completed_at": "2026-12-22T08:30:03Z",
+                "runner_name": null,
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105705/job/157487586143"
+              },
+              {
+                "id": 157512128626,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "product-browser",
+                "conclusion": "success",
+                "started_at": "2026-12-22T09:08:43Z",
+                "completed_at": "2026-12-22T09:42:29Z",
+                "runner_name": "GitHub Actions 1000011425",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512128626"
+              },
+              {
+                "id": 157512130977,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "projection-display-cross-version",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:47Z",
+                "completed_at": "2026-12-22T08:30:57Z",
+                "runner_name": "GitHub Actions 1000011408",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512130977"
+              },
+              {
+                "id": 157512133238,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "beginner-navigation",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:34:38Z",
+                "runner_name": "GitHub Actions 1000011410",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512133238"
+              },
+              {
+                "id": 157512189454,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "my-team-browser",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:43:57Z",
+                "runner_name": "GitHub Actions 1000011405",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512189454"
+              },
+              {
+                "id": 157512207760,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "resident-refresh-memory",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:33:46Z",
+                "runner_name": "GitHub Actions 1000011409",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512207760"
+              },
+              {
+                "id": 157512216668,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "historical-trade-timeline",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:32:26Z",
+                "runner_name": "GitHub Actions 1000011406",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512216668"
+              },
+              {
+                "id": 157512224202,
+                "run_id": 51011105367,
+                "run_attempt": 2,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "public-welcome-browser",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:41:57Z",
+                "runner_name": "GitHub Actions 1000011407",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105367/job/157512224202"
+              },
+              {
+                "id": 157487369674,
+                "run_id": 51011105139,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "tooling (ubuntu-24.04)",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:31:07Z",
+                "runner_name": "GitHub Actions 1000011402",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105139/job/157487369674"
+              },
+              {
+                "id": 157487370197,
+                "run_id": 51011105139,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "tooling (windows-latest)",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:31:36Z",
+                "runner_name": "GitHub Actions 1000011403",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105139/job/157487370197"
+              },
+              {
+                "id": 157487369347,
+                "run_id": 51011105099,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "cgroup-lifecycle (ordinary)",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:32:20Z",
+                "runner_name": "GitHub Actions 1000011399",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105099/job/157487369347"
+              },
+              {
+                "id": 157487370011,
+                "run_id": 51011105099,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "cgroup-lifecycle (archive-warmed)",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:31:45Z",
+                "runner_name": "GitHub Actions 1000011400",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105099/job/157487370011"
+              },
+              {
+                "id": 157487370203,
+                "run_id": 51011105099,
+                "run_attempt": 1,
+                "head_sha": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "name": "cgroup-lifecycle (combined-read)",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:46Z",
+                "completed_at": "2026-12-22T08:31:51Z",
+                "runner_name": "GitHub Actions 1000011401",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011105099/job/157487370203"
+              },
+              {
+                "id": 157487382773,
+                "run_id": 51011108672,
+                "run_attempt": 1,
+                "head_sha": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f",
+                "name": "canonical-independent",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:30:05Z",
+                "completed_at": "2026-12-22T10:14:33Z",
+                "runner_name": "GitHub Actions 1000011414",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011108672/job/157487382773"
+              },
+              {
+                "id": 157487382904,
+                "run_id": 51011108656,
+                "run_attempt": 1,
+                "head_sha": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:47Z",
+                "completed_at": "2026-12-22T08:30:47Z",
+                "runner_name": "GitHub Actions 1000011411",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011108656/job/157487382904"
+              },
+              {
+                "id": 157487383658,
+                "run_id": 51011108774,
+                "run_attempt": 1,
+                "head_sha": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:47Z",
+                "completed_at": "2026-12-22T08:36:02Z",
+                "runner_name": "GitHub Actions 1000011412",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011108774/job/157487383658"
+              },
+              {
+                "id": 157487383909,
+                "run_id": 51011108675,
+                "run_attempt": 1,
+                "head_sha": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:29:47Z",
+                "completed_at": "2026-12-22T08:35:16Z",
+                "runner_name": "GitHub Actions 1000011413",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011108675/job/157487383909"
+              },
+              {
+                "id": 157487433087,
+                "run_id": 51011123059,
+                "run_attempt": 1,
+                "head_sha": "57369235b4889b5e705f4322fdb28654abe0a546",
+                "name": "observe",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:31:00Z",
+                "completed_at": "2026-12-22T08:33:04Z",
+                "runner_name": "GitHub Actions 1000011416",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011123059/job/157487433087"
+              },
+              {
+                "id": 157487433262,
+                "run_id": 51011122997,
+                "run_attempt": 1,
+                "head_sha": "57369235b4889b5e705f4322fdb28654abe0a546",
+                "name": "observe",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:31:10Z",
+                "completed_at": "2026-12-22T08:34:16Z",
+                "runner_name": "GitHub Actions 1000011418",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011122997/job/157487433262"
+              },
+              {
+                "id": 157487433097,
+                "run_id": 51011123056,
+                "run_attempt": 1,
+                "head_sha": "57369235b4889b5e705f4322fdb28654abe0a546",
+                "name": "assess",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:31:09Z",
+                "completed_at": "2026-12-22T08:58:10Z",
+                "runner_name": "GitHub Actions 1000011417",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011123056/job/157487433097"
+              },
+              {
+                "id": 157487546243,
+                "run_id": 51011154590,
+                "run_attempt": 1,
+                "head_sha": "8ea774c12e60b66def96673972f77c8b3e717a18",
+                "name": "evidence",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:31:39Z",
+                "completed_at": "2026-12-22T08:33:01Z",
+                "runner_name": "GitHub Actions 1000011419",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011154590/job/157487546243"
+              },
+              {
+                "id": 157487720779,
+                "run_id": 51011209865,
+                "run_attempt": 1,
+                "head_sha": "31f43bca72c7ee4ca0276e6a9baf3569e61f9625",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:30:50Z",
+                "completed_at": "2026-12-22T08:31:06Z",
+                "runner_name": "GitHub Actions 1000011415",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51011209865/job/157487720779"
+              },
+              {
+                "id": 157491679614,
+                "run_id": 51012390875,
+                "run_attempt": 1,
+                "head_sha": "e5f792459728f32d888321a672af8163dd47f9c7",
+                "name": "evidence",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:36:33Z",
+                "completed_at": "2026-12-22T08:37:13Z",
+                "runner_name": "GitHub Actions 1000011422",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51012390875/job/157491679614"
+              },
+              {
+                "id": 157515145868,
+                "run_id": 51019358817,
+                "run_attempt": 1,
+                "head_sha": "c085c3129ade7ab482732e5d4da64b58b875a5b1",
+                "name": "evidence",
+                "conclusion": "success",
+                "started_at": "2026-12-22T09:13:13Z",
+                "completed_at": "2026-12-22T09:13:50Z",
+                "runner_name": "GitHub Actions 1000011426",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51019358817/job/157515145868"
+              },
+              {
+                "id": 157505467673,
+                "run_id": 51016480482,
+                "run_attempt": 1,
+                "head_sha": "6dd1410c6b98c2deebb80879107e6b96db6eb3a1",
+                "name": "evidence",
+                "conclusion": "success",
+                "started_at": "2026-12-22T08:58:27Z",
+                "completed_at": "2026-12-22T08:58:55Z",
+                "runner_name": "GitHub Actions 1000011423",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51016480482/job/157505467673"
+              },
+              {
+                "id": 157507210765,
+                "run_id": 51017006120,
+                "run_attempt": 1,
+                "head_sha": "95e4215660f85ba5320821344e2aa45cd04e4fcd",
+                "name": "evidence",
+                "conclusion": "success",
+                "started_at": "2026-12-22T09:01:10Z",
+                "completed_at": "2026-12-22T09:01:23Z",
+                "runner_name": "GitHub Actions 1000011424",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51017006120/job/157507210765"
+              },
+              {
+                "id": 157456534098,
+                "run_id": 51001830262,
+                "run_attempt": 1,
+                "head_sha": "efbb6dc523027457e75808b329a21bd7a36ad96b",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T07:36:31Z",
+                "completed_at": "2026-12-22T07:37:26Z",
+                "runner_name": "GitHub Actions 1000011343",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51001830262/job/157456534098"
+              },
+              {
+                "id": 157456533953,
+                "run_id": 51001830239,
+                "run_attempt": 1,
+                "head_sha": "efbb6dc523027457e75808b329a21bd7a36ad96b",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T07:36:30Z",
+                "completed_at": "2026-12-22T07:37:35Z",
+                "runner_name": "GitHub Actions 1000011342",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51001830239/job/157456533953"
+              },
+              {
+                "id": 157457302968,
+                "run_id": 51002065680,
+                "run_attempt": 1,
+                "head_sha": "ceedef677279a52b17c03e035ad798a684150cd9",
+                "name": "supplement",
+                "conclusion": "success",
+                "started_at": "2026-12-22T07:37:54Z",
+                "completed_at": "2026-12-22T07:38:21Z",
+                "runner_name": "GitHub Actions 1000011344",
+                "html_url": "https://github.com/Richarddavis47/dtos/actions/runs/51002065680/job/157457302968"
+              }
+            ],
+            "plan": {
+              "acquisition_tests": 20,
+              "actor": "Richarddavis47",
+              "artifacts": [
+                {
+                  "bytes": 104087567,
+                  "file": "canonical-original.zip",
+                  "id": 17533620258,
+                  "name": "canonical-release-2g-python314",
+                  "run": 51011105705,
+                  "sha256": "dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912"
+                },
+                {
+                  "bytes": 876178,
+                  "file": "current-history-original.zip",
+                  "id": 17532303446,
+                  "name": "current-season-history-browser",
+                  "run": 51011105367,
+                  "sha256": "ba2bb68ce650ad3c28eefa38b49f9b65c5ea758fa9c55b7f2786c193489a0ad8"
+                },
+                {
+                  "bytes": 1362918,
+                  "file": "history-followthrough-original.zip",
+                  "id": 17532178364,
+                  "name": "history-followthrough-browser",
+                  "run": 51011105367,
+                  "sha256": "77a9720abb72a608360820388fe81e78d016e52106365e3c285012fdfdeb9500"
+                },
+                {
+                  "bytes": 1471182,
+                  "file": "market-history-coverage-original.zip",
+                  "id": 17530889794,
+                  "name": "market-history-coverage-browser",
+                  "run": 51011105367,
+                  "sha256": "43eddda6ed987b97fb375cfc211c7c08ed265071718ae74f10e220b5e9349cbc"
+                },
+                {
+                  "bytes": 3034452,
+                  "file": "current-production-coverage-original.zip",
+                  "id": 17532303466,
+                  "name": "current-production-coverage-browser",
+                  "run": 51011105367,
+                  "sha256": "6ae6981e0d25ac40aa1eee8770f1107c45ee1a710dffea29757424f154d60724"
+                },
+                {
+                  "bytes": 53266323,
+                  "file": "trade-resource-original.zip",
+                  "id": 17532109383,
+                  "name": "trade-resource-2g",
+                  "run": 51011105367,
+                  "sha256": "806cf41115def491af2178206561b1718f52fc27b8f4846a41846370b8c0377d"
+                },
+                {
+                  "bytes": 12063,
+                  "file": "league-entry-original.zip",
+                  "id": 17532187353,
+                  "name": "league-entry-2g",
+                  "run": 51011105367,
+                  "sha256": "5dad2966ffd499dedae2c3caad467b63ab9f368d00760bb929e8fe9f95bcc65b"
+                },
+                {
+                  "bytes": 7341170,
+                  "file": "restoration-unused-original.zip",
+                  "id": 17532726183,
+                  "name": "restoration-unused-2g",
+                  "run": 51011105367,
+                  "sha256": "5ade233d1d3d2ff099130112f0af32024c22a193aab3a46312815ae88177bbb4"
+                },
+                {
+                  "bytes": 7341549,
+                  "file": "actuals-restoration-original.zip",
+                  "id": 17533450111,
+                  "name": "actuals-restoration-2g",
+                  "run": 51011105367,
+                  "sha256": "d7084d998c9fb9f360afc86fcb0ec4c378ef84b1f343d9f37adab5894326b06b"
+                },
+                {
+                  "bytes": 3733,
+                  "file": "preflight-original.zip",
+                  "id": 17528296468,
+                  "name": "restoration-preflight-2g",
+                  "run": 51011105367,
+                  "sha256": "15a283481d083e6a7e2fa53e6682219364055266026ea662651f9beb5b563204"
+                },
+                {
+                  "bytes": 5665,
+                  "file": "resident-refresh-original.zip",
+                  "id": 17526232800,
+                  "name": "resident-refresh-ownership-2g",
+                  "run": 51011105367,
+                  "sha256": "f248cfc0dc9c17b0bcb6c108c1dc5ca58f0d70ca9be4d4d9d2f51ecdf9a78009"
+                },
+                {
+                  "bytes": 13264,
+                  "file": "lifecycle-ordinary.zip",
+                  "id": 17527651440,
+                  "name": "linux-market-lifecycle-ordinary-summary",
+                  "run": 51011105099,
+                  "sha256": "48877cc53e2666d6661d06e77a9a31f4edee0d4d880c72a87861712f98bf1094"
+                },
+                {
+                  "bytes": 13099,
+                  "file": "lifecycle-archive-warmed.zip",
+                  "id": 17525804421,
+                  "name": "linux-market-lifecycle-archive-warmed-summary",
+                  "run": 51011105099,
+                  "sha256": "988a2ebd605f4d2ae27a8e5f8cf9f639f3dc3ba0f229836c597def21eecb8928"
+                },
+                {
+                  "bytes": 14850,
+                  "file": "lifecycle-combined-read.zip",
+                  "id": 17527012638,
+                  "name": "linux-market-lifecycle-combined-read-summary",
+                  "run": 51011105099,
+                  "sha256": "0dc7cfb1b38228c4309f4bc3ecc0973a5f25f2536d79b25ffdb3c5154a8df9e6"
+                },
+                {
+                  "bytes": 61840786,
+                  "file": "public-welcome-security.zip",
+                  "id": 17526599351,
+                  "name": "public-welcome-security-browser",
+                  "run": 51011105367,
+                  "sha256": "4ffe302c082f213992dfa437e0b36376d90edc24ca05d73635cb5081b8ff8465"
+                }
+              ],
+              "baseline": "f5fd21991ff86d79a5f3c4c182f1b8aebe594e10",
+              "baseline_build": 2359,
+              "baseline_commit": "f5fd21991ff86d79a5f3c4c182f1b8aebe594e10",
+              "baseline_snapshot_aliases": [],
+              "baseline_tree": "77d11456501fc72f23019b1fad54afdd034a807f",
+              "baseline_version": "v1.22.144",
+              "branch": "feature/2360-franchise-protection",
+              "build": 2360,
+              "candidate": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+              "canonical_entries": 957,
+              "canonical_exception": "owner-authorized-independent-hosted-2360",
+              "canonical_tests": 5099,
+              "capital_tests": 14,
+              "customer_experience_test_ids": [
+                "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_backup_points_translation_preserves_qualification",
+                "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_duplicate_player_notes_keep_zero_and_distinct_risks",
+                "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_repeated_brief_explanation_does_not_erase_a_distinct_risk",
+                "test_customer_experience_journeys.CustomerExperienceJourneyTests.test_authenticated_product_navigation_and_league_switching",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_conflicting_playoff_outcomes_do_not_turn_into_supported_winner",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_current_and_historical_pick_rights_are_distinct_without_duplicate_missing_labels",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_existing_season_page_has_readable_draft_and_playoffs_not_primary_json",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_franchise_coverage_keeps_partial_state_and_activity_but_collapses_week_inventory",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_missing_draft_and_bracket_do_not_become_complete_empty_or_reconstructed",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_pick_actions_require_exact_future_native_right_and_matching_owner",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_raw_draft_user_and_legacy_alias_are_not_presented_as_franchise_origin",
+                "test_customer_history_presentation.CustomerHistoryPresentationTests.test_readable_quote_clock_retains_precise_original_in_source_details",
+                "test_customer_home_team.CustomerHomeFailureBrowserTests.test_capacity_deferral_and_failure_preserve_prior_results_without_false_completion",
+                "test_customer_home_team.CustomerHomeTeamHTTPTests.test_directory_omits_unimplemented_forecasts_but_keeps_prepared_weekly_comparison",
+                "test_customer_home_team.CustomerHomeTeamHTTPTests.test_home_manager_grades_stay_secondary_and_retained_status_is_exact",
+                "test_customer_home_team.CustomerHomeTeamHTTPTests.test_normal_my_team_keeps_supported_comparison_without_internal_market_labels",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_depth_claim_and_uncertainty_are_short_with_original_details_retained",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_depth_missing_totals_are_summarized_once_and_zero_and_negative_stay_visible",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_empty_home_does_not_turn_missing_rosters_into_weakness",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_existing_normalized_transaction_clock_is_not_lost",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_owned_exact_picks_zero_missing_and_unknown_origin",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_roster_coverage_consolidates_unknowns_but_keeps_known_risks_and_scores",
+                "test_customer_home_team.CustomerTeamPresentationTests.test_unknown_pick_range_sentinels_do_not_create_forecast_claims",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_exact_source_zero_and_negative_remain_unmodified",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_market_exposes_supported_value_and_actuals_before_model_details",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_missing_model_stays_explicit_in_optional_evidence",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_partial_and_failed_refresh_keep_material_qualification_visible",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_player_leads_with_results_and_actions_not_forecast_placeholders",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_reading_disclosures_changes_no_source_or_state",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_selected_market_explains_the_specific_source_gap_not_generic_missing",
+                "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_selected_market_keeps_source_availability_beside_supported_zero",
+                "test_customer_presentation_standard.CustomerPresentationStandardTests.test_account_and_primary_navigation_keep_existing_boundaries",
+                "test_customer_presentation_standard.CustomerPresentationStandardTests.test_aware_clocks_use_explicit_utc_without_changing_exact_source",
+                "test_customer_presentation_standard.CustomerPresentationStandardTests.test_date_only_naive_unknown_clocks_do_not_gain_precision",
+                "test_customer_presentation_standard.CustomerPresentationStandardTests.test_disclosures_are_closed_and_source_text_is_not_reinterpreted",
+                "test_customer_presentation_standard.CustomerPresentationStandardTests.test_plain_decisions_and_counts_keep_their_meaning",
+                "test_customer_presentation_standard.CustomerPresentationStandardTests.test_translation_preserves_specific_missing_and_unrelated_facts",
+                "test_customer_presentation_standard.SharedRecommendationCopyTests.test_primary_copy_is_plain_with_original_model_record_on_demand",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_account_routes_use_account_language_without_claiming_control_verification",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_commissioner_keeps_zero_and_moves_unsupported_assessments_out_of_default_cards",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_custom_editor_keeps_exact_method_contract_and_does_not_write_on_open",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_fois_pending_missing_and_retained_remain_distinct_without_regrading",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_missing_outlook_is_not_a_franchise_classification_and_original_is_retained",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_profile_explains_missing_partner_fit_without_recalculation",
+                "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_recorded_pick_headline_does_not_claim_inventory_completeness",
+                "test_customer_trade_experience.CustomerTradeJourneyTests.test_compact_offer_review_compare_and_back_keeps_original_work",
+                "test_customer_trade_experience.CustomerTradeJourneyTests.test_optional_custom_pricing_stays_collapsed_until_selected_or_opened",
+                "test_customer_trade_experience.CustomerTradeJourneyTests.test_retained_pick_label_does_not_follow_today_franchise_rename",
+                "test_customer_trade_experience.CustomerTradePresentationTests.test_current_effects_and_principal_risk_lead_without_mutating_results",
+                "test_customer_trade_experience.CustomerTradePresentationTests.test_missing_def_remains_incomplete_in_rendered_lineups"
+              ],
+              "draft_id": 492617605,
+              "expected_test_count": 5099,
+              "finalized": true,
+              "fixture_isolation_tests": 10,
+              "franchise_progress_tests": 16,
+              "hosted_supplements": {
+                "focused": {
+                  "artifact": 17527785764,
+                  "attempt": 1,
+                  "job_id": 157487383909,
+                  "run": 51011108675,
+                  "sha256": "dee47deb211dd62fcae7259d685df2244874ffc82957712d5450d640ebfca784",
+                  "workflow_commit": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f"
+                },
+                "runtime": {
+                  "artifact": 17526857334,
+                  "attempt": 1,
+                  "job_id": 157487383658,
+                  "run": 51011108774,
+                  "sha256": "972cb924b491161d69b6ac968f67186ee7870b85d1cf38997ea94bfd19ada185",
+                  "workflow_commit": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f"
+                },
+                "source-preservation": {
+                  "artifact": 17526926047,
+                  "attempt": 1,
+                  "job_id": 157487382904,
+                  "run": 51011108656,
+                  "sha256": "5c49a6f32cf0f5e1d5d21e799bbab773d42ac9aaa261f4719ae55da4650fc2db",
+                  "workflow_commit": "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f"
+                }
+              },
+              "independent": {
+                "bytes": 104518849,
+                "id": 17535146595,
+                "name": "independent-2360-2g-python314",
+                "run": 51011108672,
+                "sha256": "4ce392ee62e530ba2158c19fa367a1ffa59cbc235b39013b92b8ff98b149ebdb"
+              },
+              "market_roster_tests": 21,
+              "pr": 450,
+              "previous_release_build": 2359,
+              "prior_attempts": [
+                {
+                  "attempt": 1,
+                  "id": 51011105367
+                }
+              ],
+              "prior_evidence_file": ".github/release-plans/2360-prior.zip",
+              "prior_evidence_parts": [
+                {
+                  "bytes": 1472392,
+                  "path": ".github/release-plans/2360-prior-001.part",
+                  "sha256": "c470c99e6132af12cf671acf3e2bc853449c2f50a9afb737ce4eea8df0a04f58"
+                }
+              ],
+              "prior_evidence_sha256": "c470c99e6132af12cf671acf3e2bc853449c2f50a9afb737ce4eea8df0a04f58",
+              "prior_immutable_tag": "v1.22.144",
+              "prior_jobs": [
+                157453250355,
+                157453250666,
+                157460599630,
+                157461594693,
+                157463725661,
+                157463725320,
+                157471985483,
+                157487370590
+              ],
+              "prior_runs": [
+                51000817238,
+                51000817273,
+                51001830262,
+                51001830239,
+                51002065680,
+                51003071881,
+                51003379353,
+                51003741252,
+                51004498924,
+                51004022519,
+                51004022458,
+                51006135751,
+                51005539947,
+                51006459535,
+                51010281127,
+                51010734273,
+                51004032308,
+                51004066450,
+                51006459608,
+                51006471991,
+                51006459568
+              ],
+              "product_tests": 1110,
+              "publisher_ref": "refs/heads/release/2360-actions-publisher",
+              "python_version": "3.14.3",
+              "recovery_file": ".github/release-plans/2360-recovery.zip",
+              "recovery_parts": [
+                {
+                  "bytes": 15073191,
+                  "path": ".github/release-plans/2360-recovery-001.part",
+                  "sha256": "29fcbd7404495c8ad36f9b1e5f5180806f703bd70e5bb1e0eee1087bf553e926"
+                },
+                {
+                  "bytes": 15107267,
+                  "path": ".github/release-plans/2360-recovery-002.part",
+                  "sha256": "ddef54d18bd5f0047c8c33d21b14ca35676b41bc36cf9d6a48267a97e344ef18"
+                },
+                {
+                  "bytes": 15040107,
+                  "path": ".github/release-plans/2360-recovery-003.part",
+                  "sha256": "af412408c8422d061f7bb51556b36e4d9ca959108672c518906ba469cf8976a0"
+                },
+                {
+                  "bytes": 15072178,
+                  "path": ".github/release-plans/2360-recovery-004.part",
+                  "sha256": "ea6b43cabe1d706f7ef495ea5cb3aae8eda35b3fa9d55c7caefabf2040bb6979"
+                }
+              ],
+              "recovery_sha256": "90fc0d68a4c563b6cbda7cbc7a83a74da054784adbd91565f68b59acb6a77dd6",
+              "repository": "Richarddavis47/dtos",
+              "roster_source_scope_tests": 20,
+              "runs": [
+                {
+                  "id": 51011105705,
+                  "jobs": [
+                    "canonical-release"
+                  ],
+                  "name": "Canonical release recovery",
+                  "path": ".github/workflows/canonical-release-recovery.yml"
+                },
+                {
+                  "id": 51011105367,
+                  "jobs": [
+                    "product-browser",
+                    "my-team-browser",
+                    "beginner-navigation",
+                    "public-welcome-browser",
+                    "historical-trade-timeline",
+                    "projection-display-cross-version",
+                    "resident-refresh-memory"
+                  ],
+                  "name": "Product browser journeys",
+                  "path": ".github/workflows/product-browser.yml"
+                },
+                {
+                  "id": 51011105139,
+                  "jobs": [
+                    "tooling (ubuntu-24.04)",
+                    "tooling (windows-latest)"
+                  ],
+                  "name": "Validation tooling",
+                  "path": ".github/workflows/validation-tooling.yml"
+                },
+                {
+                  "id": 51011105099,
+                  "jobs": [
+                    "cgroup-lifecycle (ordinary)",
+                    "cgroup-lifecycle (archive-warmed)",
+                    "cgroup-lifecycle (combined-read)"
+                  ],
+                  "name": "Linux Asset Market lifecycle",
+                  "path": ".github/workflows/linux-market-lifecycle.yml"
+                }
+              ],
+              "schema": 1,
+              "source_branch": "feature/2360-franchise-protection",
+              "source_health_test_ids": [
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_concurrent_new_publication_wins_over_old_recovery",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_failed_unavailable_and_malformed_are_not_empty_or_data_loss_and_cool_down",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_foreign_source_identity_is_never_authority_to_recover",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_legacy_missing_week_zero_recovers_only_zero_and_preserves_unknown_old_clocks",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_only_missing_buckets_are_requested_and_valid_zero_empty_is_not_missing",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_ordinary_cache_reads_and_warm_metadata_do_not_call_source_or_decode_again",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_rendered_history_updates_coverage_and_keeps_supporting_events",
+                "test_history_period_recovery.HistoryPeriodRecoveryTests.test_source_bounds_and_refresh_failure_preserve_original_archive",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_aging_and_failed_refresh_preserve_value_and_original_clocks",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_capability_without_context_has_unknown_coverage_and_no_invented_clock",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_default_and_connected_restore_report_same_native_result_coverage",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_foreign_league_season_scoring_and_generation_are_not_admitted",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_one_supported_player_never_marks_another_player_or_catalog_complete",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_partial_native_scores_and_auxiliary_usage_remain_independent",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_prepared_projection_and_actuals_do_not_claim_disabled_or_waiting",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_rendered_api_uses_same_scoped_health_without_refresh_or_mutation",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_rendered_dossier_preserves_supported_actual_results",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence",
+                "test_scoped_source_health.ScopedSourceHealthTests.test_zero_negative_missing_and_placeholder_only_projection_remain_distinct"
+              ],
+              "template_scope": "Single exact owner-authorized 2360 execution-location exception. Both complete canonical runs and the entire supplemental suite executed on GitHub. All subsequent releases use the original policy.",
+              "tree": "1c9016e13f802752065fc57b5eca32eb21276730",
+              "version": "1.22.145"
+            },
+            "paired": {
+              "id": 17528402524,
+              "bytes": 4735120,
+              "name": "paired",
+              "run": 51011123056,
+              "sha256": "013552d20a3e242b569cff374c7842945b99205630ae9f2f9cf0c8adf78af699"
+            },
+            "prior": [
+              {
+                "run": 51004032308,
+                "job": 157463756671,
+                "head": "8714370bd43ba967f60dc31455af2b7b0ad7060c",
+                "outcome": "failure",
+                "archive": {
+                  "id": 17529415682,
+                  "bytes": 94322331,
+                  "name": "independent-2360-2g-python314",
+                  "run": 51004032308,
+                  "sha256": "56935745d6184cbcac08e224c40c94ca8b284d37c9ec2526dc1b75f5ee202711"
+                }
+              },
+              {
+                "run": 51006459608,
+                "job": 157471795868,
+                "head": "86512b2c5c71713f31a78c0447778b4caab786ba",
+                "outcome": "success",
+                "archive": {
+                  "id": 17529238717,
+                  "bytes": 104053663,
+                  "name": "independent-2360-2g-python314",
+                  "run": 51006459608,
+                  "sha256": "8a424af63a0b36f06531bef703a2a72b12bdfa734b8e178f4d55f6b8fdafda1e"
+                }
+              }
+            ],
+            "supplemental": {
+              "id": 17530956766,
+              "bytes": 51082123,
+              "name": "2360-prior",
+              "run": 51019358817,
+              "sha256": "90acb7e6bc6b5a594cf75d4577fc6a8fea60aa89f2f53e5db0b0dbda6bc235a5"
+            },
+            "original_audit": {
+              "id": 17528060168,
+              "bytes": 50408160,
+              "name": "2360-supplement-audit",
+              "run": 51012390875,
+              "sha256": "4e390cda31236fa2c4aabf2899e37ed55e5cee2ba808c0da83327a271ad3acb3"
+            },
+            "standing": {
+              "id": 17534178920,
+              "bytes": 8803648,
+              "name": "2360-standing-reviewed",
+              "run": 51031877107,
+              "sha256": "487db282828ea9628c8be4419d927e8285fa197c629d5af7af57b1f186a13d0f"
+            },
+            "collector": {
+              "id": 17535277908,
+              "bytes": 43450,
+              "name": "2360-prepare-inventory",
+              "run": 51032597365,
+              "sha256": "f44aeabbbbf4976aa1aaa49a5689dd9498a8aa05f890d2a2b5e4678137f3ffa1"
+            },
+            "attempt1": [
+              {
+                "id": 17530555102,
+                "name": "current-production-coverage-browser",
+                "digest": "sha256:f51b0ef773da86d04960bd787f5617e98c042a8ca89382b458810b79d7bcde18",
+                "size_in_bytes": 3034438
+              },
+              {
+                "id": 17530425218,
+                "name": "current-season-history-browser",
+                "digest": "sha256:e0d28b984afe785888e67b9172877268a4d215c3744422e1233d3f5b1e668c15",
+                "size_in_bytes": 876178
+              },
+              {
+                "id": 17529322169,
+                "name": "history-followthrough-browser",
+                "digest": "sha256:7709798397a72d5fb15c025ae3191cde7ca61ffeead1e15d171dd3455a8e1e12",
+                "size_in_bytes": 1362921
+              },
+              {
+                "id": 17529042733,
+                "name": "trade-resource-2g",
+                "digest": "sha256:c2031140d7efbcf32f5b2fc23f2ce01c4ae929deeba722151fe2e24b102467ee",
+                "size_in_bytes": 53288603
+              },
+              {
+                "id": 17528296468,
+                "name": "restoration-preflight-2g",
+                "digest": "sha256:15a283481d083e6a7e2fa53e6682219364055266026ea662651f9beb5b563204",
+                "size_in_bytes": 3733
+              },
+              {
+                "id": 17528004506,
+                "name": "market-history-coverage-browser",
+                "digest": "sha256:ab02ab236927cfefee19e1a6223237d7536bfce6b4f70c42b95d7ed06bf41ce5",
+                "size_in_bytes": 1471185
+              },
+              {
+                "id": 17526599351,
+                "name": "public-welcome-security-browser",
+                "digest": "sha256:4ffe302c082f213992dfa437e0b36376d90edc24ca05d73635cb5081b8ff8465",
+                "size_in_bytes": 61840786
+              },
+              {
+                "id": 17526232800,
+                "name": "resident-refresh-ownership-2g",
+                "digest": "sha256:f248cfc0dc9c17b0bcb6c108c1dc5ca58f0d70ca9be4d4d9d2f51ecdf9a78009",
+                "size_in_bytes": 5665
+              }
+            ],
+            "failed_collector": {
+              "id": 17535512186,
+              "bytes": 37637,
+              "name": "2360-prepare-inventory",
+              "run": 51031980026,
+              "sha256": "3633e952d7dc6ba3879e65772e2bfbe6c7726b9f43c673346d6a4d4e7dc3932d"
+            },
+            "last_confirmed_render": [
+              "dep-dcktsqdckfvc73ae66v0",
+              "live",
+              "f5fd21991ff86d79a5f3c4c182f1b8aebe594e10",
+              "2026-12-22T02:21:56.363595Z"
+            ],
+            "pixels": "c996b0540bccfd8eddb4213853b9e9ce6529d184"
+          }
+          BODY
+          cat > render.py <<'BODY'
+          """Render the same text and a sample of actual disposable screens."""
+          import html, re
+          from pathlib import Path
+          from reportlab.lib import colors
+          from reportlab.lib.styles import ParagraphStyle
+          from reportlab.lib.utils import ImageReader
+          from reportlab.pdfbase import pdfmetrics
+          from reportlab.pdfbase.ttfonts import TTFont
+          from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Image, KeepTogether, CondPageBreak
+          from pypdf import PdfReader
+          for label,ext in [('Body',''),('Bold','-Bold')]:
+              pdfmetrics.registerFont(TTFont(label, '/usr/share/fonts/truetype/dejavu/DejaVuSans'+ext+'.ttf'))
+          pdfmetrics.registerFontFamily('Body',normal='Body',bold='Bold')
+          W,H=480,696
+          ink,green,slate,mint,gold='#132D31','#006858','#415B65','#E6F6EC','#C4F77A'
+          def style(name,font,size,line,color,**kw):
+              return ParagraphStyle(name,fontName=font,fontSize=size,leading=line,textColor=colors.HexColor(color),spaceAfter=7,splitLongWords=True,allowWidows=0,allowOrphans=0,**kw)
+          styles={1:style("display","Bold",24,30,ink,keepWithNext=True),2:style("head","Bold",17,22,green,keepWithNext=True,spaceBefore=12),3:style("sub","Bold",13,18,ink,keepWithNext=True,spaceBefore=8),0:style("para","Body",10.6,15.7,ink),4:style("entry","Body",10,14.4,ink,leftIndent=10),5:style("tag","Bold",9.5,13,green)}
+          dest=Path('DTOS-Phase-7A.pdf')
+          def chrome(canvas,doc):
+              canvas.saveState()
+              canvas.setFillColor(colors.HexColor(ink))
+              canvas.rect(0,H-37,W,37,fill=1,stroke=0)
+              canvas.setFont('Bold',10)
+              canvas.setFillColor(colors.HexColor(gold))
+              canvas.drawString(30,H-22,'DTOS    /    PHASE 7A')
+              canvas.setFont('Body',9)
+              canvas.setFillColor(colors.white)
+              canvas.drawRightString(W-30,H-22,'Franchise decisions     •     Build 2360')
+              canvas.setFillColor(colors.HexColor(slate))
+              canvas.setFont('Body',8.2)
+              canvas.drawString(30,20,'DECISION REVIEW     /     22 DEC 2026     /     e1e171f12427')
+              canvas.drawRightString(W-30,20,'Page  '+str(doc.page))
+              canvas.restoreState()
+          doc=SimpleDocTemplate(str(dest),pagesize=(W,H),leftMargin=27,rightMargin=27,topMargin=49,bottomMargin=34,title='DTOS • Phase 7A / Franchise protection',author='DTOS technical review')
+          story=[]
+          def P(s,idx):
+              value=html.escape(s.replace(chr(96),''))
+              value=re.sub(r'\*\*(.*?)\*\*',r'<b>\1</b>',value)
+              value=re.sub(r'\[([^\]]+)\]\((https?://[^)]+)\)',r'<link href="\2" color="#006858"><u>\1</u></link>',value)
+              if s.startswith('- '): value='•  '+value[2:]
+              return Paragraph(value,styles[idx])
+          def sheet(names):
+              cells=[]
+              for x in names:
+                  path='../views/journeys/'+x+'.png'
+                  w,h=ImageReader(path).getSize()
+                  im=Image(path,width=188,height=188*h/w)
+                  cells.append(im)
+              t=Table([cells],colWidths=[204,204])
+              t.setStyle(TableStyle([('ALIGN',(0,0),(-1,-1),'CENTER'),('VALIGN',(0,0),(-1,-1),'TOP'),('BACKGROUND',(0,0),(-1,-1),colors.HexColor(mint)),('TOPPADDING',(0,0),(-1,-1),9),('BOTTOMPADDING',(0,0),(-1,-1),9)]))
+              return t
+          raw=Path('final-report.md').read_text()
+          for line in raw.splitlines():
+              line=line.strip()
+              if not line:continue
+              if line.startswith('!['):continue
+              if line.startswith('## '):
+                  story.append(CondPageBreak(134))
+              if line=='<!-- pair -->':
+                  story.append(KeepTogether([sheet(['sale-320','reversal-320']),Spacer(1,6),P('Two 320 × 432 disposable examples. Scroll and detail evidence are preserved separately.',5)]))
+                  continue
+              m=re.match('^(#{1,3}) (.*)',line)
+              if m:story.append(P(m.group(2),len(m.group(1))))
+              else:story.append(P(line,4 if line.startswith('- ') else 0))
+          doc.build(story,onFirstPage=chrome,onLaterPages=chrome)
+          reader=PdfReader(dest)
+          pages=[p.extract_text() for p in reader.pages]
+          assert len(pages)>4 and min(map(len,pages))>=100
+          assert all(x in '\n'.join(pages) for x in ('Goff','Richardson','Cousins','Win Now','Scout','2360'))
+          print("PDF READBACK",len(pages),dest.stat().st_size,min(map(len,pages)))
+
+          BODY
+          cat > assemble.py <<'BODY'
+          from pathlib import Path
+          import io,json,hashlib,zipfile,csv,shutil,re,os
+          from collections import Counter
+          from PIL import Image
+          from tools.release.publish import TOKEN
+          def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+          def manifest(dir,name):
+              (dir/name).write_text(''.join(f'{digest(f)}  {f.relative_to(dir)}\n' for f in sorted(dir.rglob('*')) if f.is_file() and f!=dir/name))
+          out=Path('results')
+          root=Path('payload')
+          for d in ['analysis','history','holdouts','benchmark','views','canonical','publisher']:
+              p=Path(d)
+              target=root/d
+              target.mkdir(parents=True,exist_ok=True)
+              for f in p.rglob('*'):
+                  if f.is_dir():continue
+                  if f.name=='SHA256SUMS':continue
+                  if d=='history' and f.suffix not in ('.csv','.json','.md'):continue
+                  if d=='publisher' and f.name not in ['finalized-2360.json','resources.json','prior-jobs.json','verified-supplementals.json','earlier-canonical.json','staged-ref.txt','evidence-manifest.json','draft-receipt.json','collector-receipt.json','VALIDATION.json','prior-attempts.json','publisher-regression.log']:continue
+                  if d=='benchmark' and (f.name in ['main-searches.csv','goal-searches.csv','holdout-searches.csv','repeat-searches.csv','win-now-54.csv','win-now.csv']):continue
+                  path=target/f.relative_to(p)
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  shutil.copy(f,path)
+          for f in Path('analysis').glob('*.csv'):shutil.copy(f,out/f.name)
+          for f in ['independent-recheck.csv','independent.csv','affected.csv','coverage.csv','all-visible.csv']:shutil.copy(Path('benchmark')/f,out/f)
+          shutil.copy(Path('holdouts')/'holdouts.csv',out/'holdouts.csv')
+          for stem,n in [('all-searches',102),('win-now-54',54),('historical-65-recheck',65),('reference-14',14),('holdouts',17),('visible-review',66),('independent-recheck',282),('independent',282)]:
+              assert len(list(csv.DictReader((out/(stem+'.csv')).open())))==n
+          for f in ['final-report.md','DTOS-Phase-7A.pdf','SCOUT_HANDOFF.md','receipts.json','validation.md']:
+              shutil.copy(out/f,root/f)
+          for f in ['render.py','assemble.py','case-notes']:
+              shutil.copy(f,root/f)
+          for f in root.rglob('*'):
+              if not f.is_file():continue
+              if f.suffix in ['.json','.md','.txt','.csv','.py','.log']:
+                  content=f.read_bytes()
+                  assert not TOKEN.search(content), f
+                  assert b'ghs_' not in content and b'ghp_' not in content,f
+              if f.suffix=='.png':
+                  with Image.open(f) as im:im.verify()
+          total=len(list(root.rglob('*.png')))
+          print('CHECKED IMAGES',total)
+          assert len(list((root/'views').rglob('*.png')))==120
+          assert len(list((root/'canonical').rglob('*.png')))==48
+          manifest(root,'SHA256SUMS')
+          def zipdir(src,name):
+              with zipfile.ZipFile(out/name,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=7) as ar:
+                  for f in sorted(src.rglob('*')):
+                      if f.is_file():ar.write(f,f.relative_to(src))
+              with zipfile.ZipFile(out/name) as ar:
+                  assert ar.testzip() is None
+                  for f in src.rglob('*'):
+                      if f.is_file():
+                          assert digest(f)==hashlib.sha256(ar.read(str(f.relative_to(src)))).hexdigest()
+              assert (out/name).stat().st_size<90*1024**2
+          zipdir(root,'DTOS-Phase-7A-evidence.zip')
+          manifest(out,'SHA256SUMS')
+          print('COMPLETE',[(f.name,f.stat().st_size,digest(f)) for f in sorted(out.glob('*'))])
+          BODY
+          cat > case-notes <<'BODY'
+          Negotiate|Stroud helps but swapping thirds defers an additional selection without moving their weekly output. Compare the straight Slovis route before spending.
+          Negotiate|A future first and Worthy give the seller flexibility. Confirm how they replace the quarterback because the modeled weekly gain is entirely yours.
+          Negotiate|A strong QB upgrade at near parity. The seller gets draft runway and no weekly gain. Verify the return fits their plan.
+          Consider|Henry gives the seller usable points and both lineups improve. Confirm their remaining quarterback cover before sending a future first.
+          Negotiate|Kittle adds some production over the Stroud-only routes. Losing a weekly point on the other team makes the larger package harder to close.
+          Hold|A first for McCarthy and an apparent ten-point upgrade need dependable weekly availability. The receiver of the first has no weekly gain. Require stronger QB role evidence.
+          Hold|DeVito improves the screened weeks, but the premium and loss to the other club make the short-window gain fragile. Check durable starter status.
+          Negotiate|The Allen upgrade is large enough to discuss spending a first. A five-point seller loss makes a playable replacement central. Preserve backup cover.
+          Negotiate|Nix and Kelce justify inquiry for a contender. The seller takes a weekly hit in exchange for a near first. Confirm both sides can absorb the role changes.
+          Negotiate|Nix and Pitts improve the lineup for the same outlay. Their flat gain needs a rebuilding incentive. Prefer this structure if duration matters more than the larger short-term gain.
+          Hold|The Pollard and Johnston route costs 157 more than its return and leaves the other roster down too. Keep Smith until a cheaper upgrade exists.
+          Negotiate|Strong short-term total at parity, but the partner sheds usable points. Check DeVito’s actual projected role and the other roster’s incentive before paying.
+          Consider|A 2027 first while the current optimized lineup stays level can justify a Stroud sale. Verify the reserve effect before treating the zero as no cost.
+          Negotiate|The later first and Henry leave weekly production nearly flat. Seek near capital first. Stroud gives the other lineup a larger immediate reason to act.
+          Hold|Moving a second as well as Stroud weakens the return. Compare the same near first without surrendering the extra pick.
+          Negotiate|The pick is a distant fourth. Green’s long-term upside cannot cover this week by itself. Require a real reserve plan before losing Wilson.
+          Negotiate|A first can support a reset, but this one arrives later. The seller should verify Stroud’s backup utility and compare the near-first routes.
+          Consider|An earlier first and Connors preserve current points while helping the buyer. Compare with the Ott package by role and remaining cover.
+          Hold|A retool loses five points a week and gives the buyer double that gain. Verify Simpson’s actual role before moving Flowers and two picks.
+          Negotiate|The near first matters more than the speculative QB. Keep the more valuable third if this structure works and verify the reserve weeks.
+          Hold|Identical short-window return to the cheaper Richardson route. Do not add a third for no extra support without a documented partner obstacle.
+          Hold|The repeated Stroud and Brooks terms still give away a second. The other strategy view supplies no new compensating role.
+          Negotiate|Stowers and the near first can suit a retool, but the second is a real extra cost and the partner receives most of the points. Start smaller.
+          Hold|Taylor still supplies useful production. A projected loss above five with the other club gaining eleven needs more than a speculative succession plan.
+          Negotiate|Vidal and McCord add options. The first is two classes later than the 2027 route. Seek a nearer pick and compare club 9 exposure.
+          Negotiate|The players temper the weekly sacrifice relative to a pick alone. Verify actual roles, since the second is late and the buyer gains over seven.
+          Negotiate|The extra quoted value can justify patience for a long build. A distant first and two quarterbacks do not establish two reliable jobs.
+          Hold|A first with Evans and Tremble leaves a 12.5-point weekly hole while transferring two productive players. Avoid the bundled sale without a sustainable replacement.
+          Negotiate|Exposure to club 9 changes the portfolio but gives no basis for an earlier spot. The near-first alternative reaches the roster sooner.
+          Consider|For a low-scoring rebuild, the first is usable soon and McCord adds supported cover. The matched price is now slightly below Watson. Accept only for that objective.
+          Hold|The earlier first alone pays 85 less on this capture with a weekly loss above seven. Seek a player or better exact terms.
+          Hold|The second and uncertain quarterback roles do less to restore lost production. Compare the first-round offer before taking a nominal market gain.
+          Negotiate|A near first could fund succession, but a current Geno Smith projection cannot guarantee the following season. Check depth before moving Prescott.
+          Negotiate|Young and Moore give two immediate contributors. The seller receives a first but loses weekly output. Require a credible benefit for that club.
+          Negotiate|McMillan upgrades a starter at parity. The buyer loses multiple reserve-QB weeks. Protect the remaining QB before committing.
+          Hold|The same Young gain is available without spending Brown at this price. Compare Kupp terms before sacrificing another 206 units.
+          Negotiate|London improves the supported average. The return is availability-sensitive and the last reserve QB disappears for six weeks. Wait for usable cover.
+          Consider|Young helps both lineups at a lower price than Brown terms. Confirm the first is expendable and the seller keeps a usable QB.
+          Negotiate|Daniels and McMillan improve the forecast. Sending two QBs and a first can hollow out protection, and the other club still loses weekly output.
+          Negotiate|The combined WR upgrade is substantial and the other team gains slightly. Check that both receivers can play and protect the QB slot before spending a second.
+          Hold|A 296-unit gap plus Allen and a first concentrates risk in one receiver. The immediate model alone cannot justify the lost reserve weeks.
+          Negotiate|Smith and Young can help both clubs. Smith’s status is conditional and the final projected reserve is lost throughout. Keep cover until the Burrow absence scenario is affordable.
+          Negotiate|Mahomes helps but costs a nearer third. Compare the fourth first and ask what offsets the seller’s loss.
+          Negotiate|Moving a later third preserves nearer capital. The fourth has the lower outlay for equivalent production. Confirm partner fit before increasing compensation.
+          Consider|The fourth is the lowest priced of this Mahomes set. The QB gain can merit an overpay if his role holds and the other side can cover its weekly loss.
+          Hold|The later second costs more than either third or the fourth for the same Mahomes role. Add value only for a measured obstacle.
+          Negotiate|Lamb is a genuine anchor. A 2029 first from club 1 does not restore Ward’s role or Robinson’s production. Seek earlier compensation and QB cover.
+          Negotiate|Same cost and production as the club 1 variant. Choose club 8 only for portfolio reasons and make succession explicit.
+          Negotiate|Two usable veteran QBs can matter in automatic selection. The other club loses both and weekly output. Check that the future first gives enough incentive.
+          Consider|Metcalf plus a late third buys an immediate Goff gain with a smaller partner gain. Verify the seller’s reserve weeks.
+          Consider|Tucker plus the later third preserves the stronger receiver. Both weekly changes are positive. Confirm the seller values that exact year.
+          Hold|A first and McCord for Nix cost 145 more than the return. The Daniels path has a higher forecast for the same outlay. Test the partner’s cost first.
+          Negotiate|The Daniels gain is useful and this route is cheaper than Mayer. The partner’s loss and the buyer’s disappearing backup weeks need attention.
+          Hold|Ferguson adds price while the modeled gain trails the cheaper McCord route. Keep the pick unless preserving McCord is essential.
+          Negotiate|Preserving McCord can be worth a premium but not automatically 124 more. Ask whether a cheaper receiver can solve the seller’s problem.
+          Negotiate|The buyer keeps Ayomanor, protects the current matchup and adds weekly production. The 2027 second raises cost by 118 and the seller’s mean turns negative. Seek a cheaper return first.
+          Check timing|Both weekly gains are real. Trading into the current opponent changes the margin by minus 3.23. Check the Week 13 cutoff before waiting. Preserve these terms for discussion.
+          Negotiate|Loveland and a first provide a possible core at small mean cost. Confirm the remaining lineup can handle losing Young before counting this as a reset.
+          Negotiate|An earlier second improves access, yet both picks depend on club 6. The buyer gains nearly eleven weekly. Seek a replacement starter too.
+          Negotiate|The first is near and Ferguson can contribute. The large St. Brown loss still needs an actual succession plan rather than a short-term position patch.
+          Hold|Both picks arrive together, from the same club, at a lower total. Compare the 2027 second route or keep the receiver.
+          Hold|Dalton and two 2029 selections leave the gap open for too long. The additional nominal price cannot make those picks start now.
+          Negotiate|Two firsts fund a long rebuild. Both depend on club 6. Diversify the return or seek a nearer player before giving up almost nine weekly points.
+          Hold|A veteran quarterback is a temporary bridge. A first alone may be inadequate to replace a foundational receiver in a rebuild.
+          Negotiate|Two receivers and a second spread roles, but the buyer loses an elite WR plus a TE and still surrenders weekly production. Establish the intended window.
+          Consider|St. Brown is an established cornerstone and the 2028 second gives flexibility. Accept a six-point hit only with actual RB cover and a deliberate longer horizon.
+          BODY
+          python -m pip install -q reportlab pypdf Pillow
+          (cd results; python ../render.py)
+          PYTHONPATH=tools-checkout python assemble.py
+          (cd results; sha256sum -c --quiet SHA256SUMS)
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = e1e171f12427dae0cb4993f97042b7ca247b79a1
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7a-2360/production/final"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve report evidence on exact 2360 source'
+          branch="evidence/2360-report-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          git fetch --no-tags --depth=1 origin refs/heads/"$branch"
+          test "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)"
+          mkdir ../verify-originals
+          git archive FETCH_HEAD "$folder" | tar x -C ../verify-originals
+          (cd "../verify-originals/$folder"; sha256sum -c --quiet SHA256SUMS)
+          diff -qr "../verify-originals/$folder" ../results
+          echo "REMOTE EXACT READBACK"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2360-report
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
