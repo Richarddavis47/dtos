@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 798ccc59e915a052eed00a7211b6d82d9cac795b
+          ref: bfba444c9df31943ed7dfcf4c996890b3de26a57
           path: candidate
           fetch-depth: 1
           persist-credentials: false
@@ -71,8 +71,8 @@ jobs:
 
           PY
           cp harness/observe.py results/
-          export DTOS_EXPECTED_HEAD=798ccc59e915a052eed00a7211b6d82d9cac795b
-          export DTOS_EXPECTED_TREE=f037d585132653be976db34c3bf9afdbe0c880d9
+          export DTOS_EXPECTED_HEAD=bfba444c9df31943ed7dfcf4c996890b3de26a57
+          export DTOS_EXPECTED_TREE=61879daadb673a0805454a1f8e79d21f7faeff21
           result_dir="$PWD/results"
           harness_dir="$PWD/harness"
           df -h . /tmp /dev/shm "$RUNNER_TEMP" | tee results/space.txt
@@ -133,6 +133,7 @@ jobs:
             test -z "$(git status --porcelain)"
           }
 
+          run_bounded lint "$result_dir/lint" python -m ruff check --no-cache .
           run_bounded targeted "$result_dir/targeted" python -m unittest -v tests.test_trade_franchise tests.test_trade_strategy_review tests.test_capital_strategy_reconciliation tests.test_rebuild_discovery_integrity tests.test_canonical_harness_lifecycle
           git diff --check
           test -z "$(git status --porcelain)"
