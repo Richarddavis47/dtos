@@ -1,0 +1,406 @@
+name: 2360 conditional absence investigation
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-depth-review.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: bfba444c9df31943ed7dfcf4c996890b3de26a57
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = '61879daadb673a0805454a1f8e79d21f7faeff21'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2360-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2360-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          cat > "$RUNNER_TEMP/inspect_demo.py" <<'PY'
+          from tools.validation import public_demo_fixture as fixture
+          import sys
+          def report(frame,what,arg):
+              if frame.f_code.co_name=="generate" and what in ("return","exception") and "evaluation" in frame.f_locals:
+                  d=frame.f_locals["evaluation"]
+                  print("DEMO", d["legal"],d["generated_trade_eligible"],d["recommendation"],d.get("franchise_decision"))
+          sys.settrace(report)
+          try:
+              fixture.generate()
+          except AssertionError:
+              print("ORIGINAL DEMO ASSERTION FAILED")
+          finally:
+              sys.settrace(None)
+          PY
+          function try_demo() {
+            docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/inspect_demo.py:/inspect_demo.py:ro" -e PYTHONPATH=/app dtos-2360-replay:validation python "$@"
+          }
+          try_demo /inspect_demo.py
+          cat > services/trade_franchise.py <<'PY'
+          """A final, one-way franchise check over eligible, source-bound trades.
+
+          Keep the original bilateral inputs and prices intact. Never add a potential
+          absence to the ordinary forecast or add overlapping production windows.
+          """
+          from __future__ import annotations
+
+          import logging
+
+          from services.trade_depth import decision_depth
+          from services.trade_lineup_detail import bind_lineup_details, lineup_detail_view
+          from services.trade_lineup_evidence import completed_lineup_admissions, number
+          from services.trade_search_policy import ELIGIBLE, classify
+          from services.trade_strategy_review import review
+
+          VERSION = "franchise_v1"
+          _LOG = logging.getLogger(__name__)
+
+
+          def _decision(label, reason, step, *, partner=False, condition=False):
+              return dict(version=VERSION, headline=label, reason=reason, next_step=step,
+                          withhold=not condition, partner=partner)
+
+
+          def _exposure(observations, incoming):
+              """Compare the same retained starter missing in the same week on both rosters."""
+              uncovered, displaced, reversals, successors = [], [], [], []
+              for week, (pre, post, delta) in sorted(observations.items()):
+                  if pre['conditional'] or post['conditional'] or not number(delta):
+                      continue
+                  previous, current = set(pre['starting_qbs']), set(post['starting_qbs'])
+                  if current & incoming:
+                      successors.append(week)
+                  if previous and len(previous) > len(current):
+                      displaced.append(week)
+                  if not (previous and current and pre['quarterbacks'] and not post['quarterbacks']):
+                      continue
+                  uncovered.append(week)
+                  for pid in sorted(previous & current):
+                      before, after = pre['effects'][pid]['loss'], post['effects'][pid]['loss']
+                      # Compare regret in the two supported states without assigning injury odds.
+                      # Withhold only if the loss versus holding in the absence scenario
+                      # is at least the full healthy-lineup benefit. Smaller reversals
+                      # still lose the last backup and must retain the coverage caution.
+                      if number(before) and number(after) and delta > 0 and after - before - delta >= delta:
+                          reversals.append((week, pid, delta, after - before))
+              return uncovered, displaced, reversals, successors
+
+
+          def assess(ours, theirs, slots, observations, incoming, names, facts, season):
+              """Use the existing materiality, league slots and admitted matchup comparisons."""
+              goal = (ours.get('manager_strategy') or {}).get('strategy')
+              production = ours['production_evidence']
+              mean = production['mean_weekly_delta']
+              multi = sum(s in ('QB', 'SF', 'SUPER_FLEX', 'SUPERFLEX') for s in slots) > 1
+              lost, fewer, reversals, successors = _exposure(observations, incoming)
+              competing = facts.get('contender') and not facts.get('eliminated')
+              capital = ours.get('future_capital') or {}
+              picks = capital.get('received') or ()
+              known = picks and all(type(p.get('round')) is int and p['round'] > 0
+                                    and type(p.get('year')) is int and p['year'] >= season for p in picks)
+              premium = known and any(p['round'] == 1 for p in picks)
+              distant = known and min(p['year'] for p in picks) > season + 1
+              # A projected backup loss alone cannot veto a sale. Require a material
+              # production loss too, plus evidence that the return leaves a specific hole.
+              if goal == 'REBUILD' and production.get('material_loss') and number(mean) and mean < 0 and known:
+                  cost = f'You give up {abs(mean):.2f} projected points per week.'
+                  if multi and (lost or fewer) and facts.get('sells_qb') and not premium:
+                      week = min(lost + fewer)
+                      risk = ('you lose your last projected backup QB' if week in lost
+                              else 'your best lineup uses fewer QBs')
+                      if (week not in successors or (not facts.get('younger_starter') and competing)
+                              or all(p['round'] > 2 for p in picks)):
+                          return _decision('HOLD YOUR QB', f'{cost} In Week {week} {risk}. '
+                                           'The picks leave that gap open.',
+                                           'Keep your QB unless you can secure reliable cover or a stronger draft return.')
+                  if competing and not facts.get('younger_starter') and (distant or not premium):
+                      why = (f'The first pick arrives in {min(p["year"] for p in picks)}.' if distant
+                             else 'No first-round pick comes back.')
+                      return _decision('NEGOTIATE FOR MORE', f'{cost} Your roster can still compete. {why}',
+                                       'For this rebuild, ask for a younger starter or an earlier first before selling.')
+              if facts.get('reversal') and not facts.get('eliminated'):
+                  return _decision('CHECK THE TIMING', facts['reversal'],
+                                   'Wait until after this matchup if the deadline allows. Act sooner only if the longer-term return justifies losing the edge.')
+              if reversals and goal in ('WIN NOW', 'RETOOL') and not facts.get('eliminated'):
+                  week, pid, improvement, cost = reversals[0]
+                  return _decision('PROTECT YOUR QB DEPTH',
+                                   f'Week {week} gains {improvement:.2f} points, but without {names.get(pid) or "your starter"} '
+                                   f'the extra {cost:.2f}-point cost would erase that gain.',
+                                   'Keep your backup or secure another playable QB before committing.')
+              if facts.get('partner_exposed') and theirs['production_evidence'].get('material_loss'):
+                  return _decision('REWORK THEIR RETURN',
+                                   'Their competitive roster loses weekly and playoff production without a meaningful draft gain.',
+                                   'Offer a playable replacement only if you keep your own benefit. Otherwise hold.', partner=True)
+              if lost or fewer:
+                  return _decision('CHECK QB COVER',
+                                   f'Week {min(lost + fewer)} weakens projected QB coverage.',
+                                   'Check the remaining QB options before sending. Picks cannot cover this week.', condition=True)
+              if facts.get('concentrated') and distant and production.get('material_loss'):
+                  return _decision('CHECK PICK TIMING', 'The return delays access and concentrates your draft options.',
+                                   'Compare an earlier pick before accepting the weekly loss.', condition=True)
+              return None
+
+
+          def protect(data, result, proposal, reader, inputs):
+              """Use a temporary pinned view only for trades that could actually surface."""
+              if classify(result) not in ELIGIBLE or result.get('legal') is not True:
+                  return
+              temp = dict(result, provenance=dict(result['provenance'], inputs=inputs))
+              try:
+                  bind_lineup_details(data, temp, reader, proposal)
+                  admissions = completed_lineup_admissions(temp)
+                  if any(a['identity_state'] != 'compatible' or a['invalid_comparison'] for a in admissions.values()):
+                      return
+                  view = lineup_detail_view(temp, admissions=admissions)
+                  facts, observations = {}, {}
+                  depth = decision_depth(temp, view, observations=observations)
+                  review(temp, view, data, depth, admissions, facts=facts)
+                  if not facts.get('current'):
+                      return
+                  fits = result['dimensions']['strategic_fit']
+                  if not all(fits[k].get('projection_coverage_complete') is True for k in ('active', 'partner')):
+                      return
+                  outgoing = [a for a in proposal.assets_sent if a.kind == 'player']
+                  incoming = {a.asset_id.removeprefix('player:'): a for a in proposal.assets_received if a.kind == 'player'}
+                  facts['sells_qb'] = any(a.position == 'QB' for a in outgoing)
+                  # Age alone never establishes a succession path. Require a player
+                  # entering the projected lineup in the same role as a departing starter.
+                  facts['younger_starter'] = any(
+                      a.position == b.position and number(a.age) and number(b.age) and 0 < b.age < a.age
+                      for w in view['sides']['active'].values() if w.get('state') == 'supported'
+                      for a in outgoing if a.asset_id.removeprefix('player:') in w['left']
+                      for pid, b in incoming.items() if pid in w['entered'])
+                  context = temp['lineup_detail_context']
+                  decision = assess(fits['active'], fits['partner'], context['required_slots'], observations,
+                                    set(incoming), context['identities'], facts, int(view['season']))
+              except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+                  _LOG.warning('Optional franchise comparison omitted (%s)', type(exc).__name__)
+                  return
+              if not decision:
+                  return depth, context
+              result['franchise_decision'] = dict(decision, original=result['recommendation'])
+              if decision['withhold']:
+                  result.update(recommendation=decision['headline'], generated_trade_eligible=False,
+                                dominant_reason=decision['reason'], major_drawback=decision['reason'],
+                                why_you_would_do_it=decision['reason'])
+              return depth, context
+          PY
+          cat > tests/test_trade_franchise.py <<'PY'
+          """Exercise actual evaluation before checking both discovery paths."""
+          from __future__ import annotations
+
+          from copy import deepcopy
+          from datetime import datetime, timezone
+          import unittest
+          from unittest.mock import patch
+
+          from services.trade_franchise import assess
+          from services.trade_intelligence import _trade_for_eligible
+          from services.trade_search_policy import classify, rank_key
+
+
+          def side(starting, backups, loss):
+              return dict(starting_qbs=starting, quarterbacks=backups,
+                          effects={p: dict(loss=loss) for p in starting}, conditional=False)
+
+
+          def check(*, goal='REBUILD', picks=((2027, 3),), competitive=True, multi=True,
+                    mean=-11, facts=None, weeks=None):
+              return assess(dict(manager_strategy=dict(strategy=goal),
+                                 production_evidence=dict(mean_weekly_delta=mean, material_loss=mean < -4),
+                                 future_capital=dict(received=[dict(year=y, round=r) for y, r in picks])),
+                            dict(production_evidence=dict(material_loss=True)),
+                            ('QB', 'SUPER_FLEX' if multi else 'FLEX'),
+                            weeks if weeks is not None else {8: (side(['q', 's'], ['b'], 2), side(['q', 'n'], [], 14), mean)},
+                            {'n'}, {'q': 'Starter'}, dict(dict(contender=competitive, sells_qb=True), **(facts or {})), 2026)
+
+
+          class FranchiseTests(unittest.TestCase):
+              def test_sale_without_cover(self):
+                  for picks in (((2027, 3),), ((2027, 4), (2028, 3))):
+                      plan = check(picks=picks)
+                      self.assertEqual(plan['headline'], 'HOLD YOUR QB')
+                      self.assertIn('11.00', plan['reason'])
+                      self.assertIn('Week 8', plan['reason'])
+
+              def test_both_paths_guarded(self):
+                  for label in ('SMASH ACCEPT', 'WORTH PURSUING', 'FAIR / OPTIONAL'):
+                      for generated in (True, False):
+                          result = dict(legal=True, recommendation=label, generated_trade_eligible=generated,
+                                        legality=dict(execution_status='NO IDENTIFIED OWNERSHIP OR CAPACITY BLOCKER'),
+                                        dimensions=dict(counterparty_plausibility=dict(assessment='STRONG'),
+                                                        confidence=dict(assessment='HIGH')))
+                          self.assertTrue(_trade_for_eligible(result) if generated or label == 'FAIR / OPTIONAL'
+                                          else classify(result) == 'CREDIBLE RECOMMENDATION')
+                          result['franchise_decision'] = check()
+                          self.assertEqual(classify(result), 'STRATEGICALLY POOR')
+                          self.assertFalse(_trade_for_eligible(result))
+
+              def test_premium_rebuild_and_successor(self):
+                  self.assertFalse(check(picks=((2027, 1),))['withhold'])
+                  self.assertFalse(check(picks=((2027, 2),), facts={'younger_starter': True})['withhold'])
+                  self.assertIsNone(check(multi=False, competitive=False, weeks={}))
+                  self.assertIsNone(check(weeks={}, facts={'eliminated': True}))
+                  self.assertIsNone(check(weeks={}, facts={'younger_starter': True}))
+
+              def test_distant_capital_and_championship_cost(self):
+                  self.assertEqual(check(picks=((2029, 1),))['headline'], 'NEGOTIATE FOR MORE')
+                  self.assertFalse(check(picks=((2029, 1),), competitive=False)['withhold'])
+                  self.assertIsNone(check(weeks={}, picks=((None, 1),)))
+
+              def test_conditional_coverage_compares_one_week_once(self):
+                  for goal in ('WIN NOW', 'RETOOL'):
+                      self.assertEqual(check(goal=goal, mean=6)['headline'], 'PROTECT YOUR QB DEPTH')
+                      self.assertFalse(check(goal=goal, mean=13)['withhold'])
+                      self.assertIsNone(check(goal=goal, mean=6, weeks={}))
+                      self.assertIsNone(check(goal=goal, mean=6, weeks={
+                          8: (side(['q'], ['b'], 2), dict(side(['q'], [], 14), conditional=True), 6)}))
+
+              def test_benefit_exceeds_counterfactual_loss(self):
+                  # A real loss in the absence scenario alone does not outweigh the
+                  # larger starting gain. The backup cost must still travel with it.
+                  for gain, expected in [(12, False), (8, True), (7, True)]:
+                      observed = {8: (side(['q', 's'], ['b'], 10), side(['q', 'b'], [], 26), gain)}
+                      result = check(goal='RETOOL', mean=gain, weeks=observed)
+                      self.assertEqual(result['withhold'], expected)
+                      self.assertEqual(result['headline'], 'PROTECT YOUR QB DEPTH' if expected else 'CHECK QB COVER')
+
+              def test_secondary_order_and_partner_limit(self):
+                  row = dict(evaluation=dict(recommendation='WORTH PURSUING'))
+                  risk = deepcopy(row)
+                  risk['evaluation']['franchise_decision'] = check(goal='RETOOL', mean=13)
+                  self.assertLess(rank_key(row), rank_key(risk))
+                  self.assertTrue(check(goal='WIN NOW', mean=13, facts={'partner_exposed': True})['partner'])
+
+              def test_real_trade_sale_and_holdouts(self):
+                  from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+                  fixture = CapitalStrategyTests()
+                  self.addCleanup(fixture.doCleanups)
+                  fixture.setUp()
+                  d = fixture.data
+                  d['league'].update(status='in_season', roster_positions=['QB', 'SUPER_FLEX', 'BN', 'BN', 'BN'])
+                  d['league']['settings'].update(trade_deadline=8, disable_trades=0)
+                  fixture.points.update(a=30, b=23, c=10, d=15, f=17, e=1)
+                  # Two starters and a reserve become two starters without cover.
+                  for player in d['players'].values():
+                      player.update(status='Active')
+                  fixture.prices(a=300, e=50)
+                  d['teams'][1]['picks_owned'][1]['round'] = 3
+                  d['market_data']['pick_quotes']['FantasyCalc'][1]['round'] = 3
+                  fixture.publish()
+                  r = fixture.evaluate(['a', 'e'], ['c', '2028-R3-4'])
+                  self.assertEqual(r['provenance']['inputs']['decision_version'], 'franchise_v1')
+                  self.assertEqual(r['market_evidence']['sent']['total'], r['market_evidence']['received']['total'])
+                  self.assertEqual(r['decision_context']['verdict'], 'HOLD YOUR QB',
+                                   (r['recommendation'], r['decision_depth']['active'], r['reason_codes']))
+                  self.assertFalse(_trade_for_eligible(r))
+                  self.assertEqual(r['franchise_decision']['original'], 'WORTH PURSUING')
+
+              def test_historical_weekly_cost_and_late_pick(self):
+                  # Recorded individual lineup differences. The playoff subset must
+                  # never be added again to the seven-week average.
+                  from statistics import mean
+                  changes = [-18.9514, -11.518, -17.858, -4.9964, -1.0872, -11.6584, -6.9916]
+                  self.assertAlmostEqual(mean(changes), -10.437285714285716)
+                  self.assertEqual(round(sum(changes[3:]), 2), -24.73)
+                  cover = {13: (side(['old', 's'], ['r'], None), side(['n', 's'], [], None), changes[1])}
+                  call = check(mean=mean(changes), weeks=cover, competitive=False)
+                  self.assertTrue(call['withhold'])
+                  self.assertIn('10.44', call['reason'])
+                  self.assertIn('Week 13', call['reason'])
+                  self.assertFalse(check(mean=mean(changes), weeks=cover, picks=((2027, 1),))['withhold'])
+
+              def test_conditional_bench_and_no_proven_starter(self):
+                  weeks = {4: (side(['old', 's'], [], 0), side(['s'], [], None), -8)}
+                  self.assertTrue(check(weeks=weeks, competitive=False)['withhold'])
+                  self.assertIsNone(check(weeks={}, competitive=False))
+                  self.assertFalse(check(weeks=weeks, competitive=False, multi=False)['withhold'])
+                  self.assertFalse(check(goal='WIN NOW', weeks=weeks, mean=8)['withhold'])
+
+              def test_actual_matchup_and_no_opponent(self):
+                  import asyncio
+                  from services.matchup_season import prepare_season_matchups
+                  from services.trade_intelligence import evaluate_trade_request
+                  from src.core.intelligence.team_strength import prepare_for_data
+                  from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+
+                  stamp=datetime.now(timezone.utc)
+                  fixture=CapitalStrategyTests()
+                  fixture.setUp()
+                  try:
+                      data=fixture.data
+                      data["league"].update(status="in_season",roster_positions=["QB","RB","BN","BN","BN"],
+                                            scoring_settings={"pass_yd":1,"rush_yd":1})
+                      data["league"]["settings"].update(trade_deadline=8,disable_trades=0)
+                      stats={"a":18,"b":17,"e":5,"c":7,"d":15,"f":8}
+                      roles={"a":"QB","b":"QB","e":"RB","c":"QB","d":"RB","f":"RB"}
+                      for t in data["teams"]:
+                          for p in t["players"]:
+                              pid=p["id"]
+                              p.update(position=roles[pid],fantasy_positions=[roles[pid]],
+                                       roster_slot="Starter" if pid in ("a","e","c","d") else "Bench")
+                              data["players"][pid].update(position=roles[pid],fantasy_positions=[roles[pid]])
+                      schedule_rows=[dict(roster_id=rid,matchup_id=1,starters=ids,players=[p["id"]
+                                            for p in data["teams"][rid-1]["players"]],points=0,starters_points=[0,0])
+                                     for rid,ids in [(1,["a","e"]),(2,["c","d"])]]
+                      async def read_fixture(path):
+                          return schedule_rows if "/matchups/" in path else []
+                      data["season_matchups"]=asyncio.run(prepare_season_matchups(data["league"], 2, schedule_rows,
+                                                                  read_fixture, observed_at=stamp.isoformat()))
+                      request=dict(active_roster_id=1,partner_roster_id=2,assets_sent=["b"],assets_received=["f"],strategy="WIN NOW")
+                      for scenario in ("lead-reversal","keep-projected-edge","no-confirmed-opponent"):
+                          stats["a"]=18 if scenario=="lead-reversal" else 25
+                          if scenario=="no-confirmed-opponent":
+                              data.pop("season_matchups")
+                          weeks={week:[dict(player_id=pid,season=2026,week=week,
+                                            player={"position":roles[pid]},updated_at=stamp.isoformat(),
+                                            stats={"pass_yd" if roles[pid]=="QB" else "rush_yd":1.0*score})
+                                       for pid,score in stats.items()] for week in (2,3,4,5)}
+                          fixture.reader.publish_horizon(weeks,data=data,league_id="league-1",season=2026,current_week=2)
+                          with patch("services.global_evidence.retained_global_evidence",return_value=None):
+                              prepare_for_data(fixture.reader,data)
+                          r=evaluate_trade_request(data,request,projection_reader=fixture.reader)["evaluation"]
+                          production={side:r["lineup_impact"][side]["delta"] for side in ("active","partner")}
+                          self.assertEqual(production, {"active":3, "partner":10})
+                          review=(r.get("decision_depth") or {}).get("strategy")
+                          if scenario == 'lead-reversal':
+                              self.assertIn("projected lead", str(review))
+                              self.assertEqual(r['decision_context']['verdict'], "CHECK THE TIMING")
+                              self.assertFalse(_trade_for_eligible(r))
+                              self.assertFalse(r['generated_trade_eligible'])
+                          else:
+                              self.assertNotEqual(r['recommendation'], "CHECK THE TIMING")
+                              self.assertTrue(r['generated_trade_eligible'])
+                  finally:
+                      fixture.doCleanups()
+          PY
+          git diff --stat
+          try_demo /inspect_demo.py
+          try_demo -m unittest -v tests.test_public_demo_fixture tests.test_trade_franchise tests.test_trade_package_adjustment tests.test_capital_strategy_reconciliation
