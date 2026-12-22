@@ -1,0 +1,21 @@
+name: 2361 retire stalled scratch browser trace
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-stop-trace.yml]
+permissions:
+  actions: write
+jobs:
+  stop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          url="repos/Richarddavis47/dtos/actions/runs/51186497089"
+          gh api "$url" >run.json
+          jq -e '.head_sha=="ffbd98cd7ef25ba3ea24f7a2baa3b7ce9dcbd2b3" and .head_branch=="release/2361-validation" and .path==".github/workflows/2361-lifecycle.yml" and .run_attempt==1 and .event=="push"' run.json
+          if jq -e '.status=="in_progress"' run.json; then gh api -X POST "$url/cancel"; fi
