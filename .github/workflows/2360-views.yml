@@ -1,0 +1,129 @@
+name: DTOS 2360 exact-source views for review
+on:
+  push:
+    branches: [release/2360-validation]
+    paths: [.github/workflows/2360-views.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0bb9a098bebd4d29fa303a19bb506db98f1d5bda
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          python -m pip install -q "Pillow>=11,<13"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17524632116/zip > journeys.zip
+          echo '597341523a24615d62f9bf9f86655f045e9927d15b7f775dd8b6477749b2cb86  journeys.zip' | sha256sum -c -
+          test "$(stat -c%s journeys.zip)" = 6033095
+          unzip -tq journeys.zip
+          unzip -q journeys.zip -d results/journeys
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw,ImageFont
+          import math,hashlib,json,sys
+          root=Path('results/journeys')
+          imgs=sorted(root.glob('*.png'))
+          assert imgs
+          font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',15)
+          rows=[]
+          for mode in ('mobile','desktop'):
+           bucket=[p for p in imgs if (Image.open(p).width>=1000)==(mode=='desktop')]
+           width=620 if mode=='desktop' else 286
+           height=450 if mode=='desktop' else 566
+           cols=2 if mode=='desktop' else 5
+           n=cols*2
+           for j in range(0,len(bucket),n):
+              group=bucket[j:j+n]
+              out=Image.new('RGB',(cols*(width+6),math.ceil(len(group)/cols)*(height+32)),'#eeeeee')
+              for i,p in enumerate(group):
+                 pic=Image.open(p).convert("RGB")
+                 orig=pic.size
+                 limit=900 if mode=='desktop' else {320:432,375:667,390:844,430:932}.get(pic.width,932)
+                 if pic.height>limit:pic=pic.crop((0,0,pic.width,limit))
+                 pic.thumbnail((width,height))
+                 x=(i%cols)*(width+6)
+                 y=(i//cols)*(height+32)
+                 out.paste(pic,(x,y+27))
+                 ImageDraw.Draw(out).text((x+4,y+3),p.stem,font=font,fill='black')
+                 rows.append((p.name,orig,hashlib.sha256(p.read_bytes()).hexdigest(),mode,j//n))
+              out.save(root/f'{mode}-{j//n:02d}.jpg',quality=90)
+          print('IMAGES',len(rows),len(list(root.glob('*.jpg'))))
+          (root/'review-index.json').write_text(json.dumps(rows,indent=2))
+
+          PY
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17524833791/zip > additional.zip
+          echo '42eed91ac627a0b3c0bb24d53d5d2d24a40a94c510afa0617369bd83bf25b106  additional.zip' | sha256sum -c -
+          test "$(stat -c%s additional.zip)" = 2115208
+          unzip -tq additional.zip
+          unzip -q additional.zip -d results/additional
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw,ImageFont
+          import math,hashlib,json,sys
+          root=Path('results/additional')
+          imgs=sorted(root.glob('*.png'))
+          assert imgs
+          font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',15)
+          rows=[]
+          for mode in ('mobile','desktop'):
+           bucket=[p for p in imgs if (Image.open(p).width>=1000)==(mode=='desktop')]
+           width=620 if mode=='desktop' else 286
+           height=450 if mode=='desktop' else 566
+           cols=2 if mode=='desktop' else 5
+           n=cols*2
+           for j in range(0,len(bucket),n):
+              group=bucket[j:j+n]
+              out=Image.new('RGB',(cols*(width+6),math.ceil(len(group)/cols)*(height+32)),'#eeeeee')
+              for i,p in enumerate(group):
+                 pic=Image.open(p).convert("RGB")
+                 orig=pic.size
+                 limit=900 if mode=='desktop' else {320:432,375:667,390:844,430:932}.get(pic.width,932)
+                 if pic.height>limit:pic=pic.crop((0,0,pic.width,limit))
+                 pic.thumbnail((width,height))
+                 x=(i%cols)*(width+6)
+                 y=(i//cols)*(height+32)
+                 out.paste(pic,(x,y+27))
+                 ImageDraw.Draw(out).text((x+4,y+3),p.stem,font=font,fill='black')
+                 rows.append((p.name,orig,hashlib.sha256(p.read_bytes()).hexdigest(),mode,j//n))
+              out.save(root/f'{mode}-{j//n:02d}.jpg',quality=90)
+          print('IMAGES',len(rows),len(list(root.glob('*.jpg'))))
+          (root/'review-index.json').write_text(json.dumps(rows,indent=2))
+
+          PY
+          (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = 0bb9a098bebd4d29fa303a19bb506db98f1d5bda
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7a-2360/production/views"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve views evidence on exact 2360 source'
+          branch="evidence/2360-views-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2360-views
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
