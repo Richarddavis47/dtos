@@ -1,0 +1,149 @@
+name: 2361 check personal pricing in the full application shell
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-shell.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1334e13435999fa73478b4103a6385f4af7c663d
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = '5e35295fd366f2751a1ca21396acad7c1938df0a'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2361-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2361-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          from tests.test_contextual_back import ContextualBackTests
+          from tests.test_personal_trade_browser import PersonalTradeBrowserTests
+          from playwright.sync_api import sync_playwright
+          from tools.validation.browser_runtime import launch_chromium
+          def capture(page,area,name,w):
+              area.wait_for(state='visible')
+              area.evaluate("e=>e.scrollIntoView({block:'start'})")
+              snap(page,name,w)
+              print('COMPUTED', name,w,area.locator('.tw-offer-verdict').first.evaluate("e=>getComputedStyle(e).color"))
+              assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+          def run_case(b,w,h):
+              real=ContextualBackTests()
+              try:
+                  f=real.fixture()
+                  p,records,_,_,errors=real.page(b,f,w,h)
+                  p.goto(real.origin+'/account/my-dtos')
+                  p.get_by_role('button', name='Create Custom Rankings', exact=True).click()
+                  p.wait_for_function("document.querySelector('#personal-custom').getAttribute('aria-pressed')==='true'")
+                  row=p.locator('[data-asset-id="player:a"]')
+                  row.locator('summary').click()
+                  row.get_by_role('spinbutton').fill('1')
+                  row.get_by_role('button',name='Move a to entered overall position',exact=True).click()
+                  p.wait_for_function("document.querySelector('.personal-row').dataset.assetId==='player:a'")
+                  assert 'Personal 500' in p.locator('.personal-row').first.inner_text()
+                  real.ready(p)
+                  p.locator('#trade-valuation-mode').wait_for()
+                  assert p.locator('#trade-valuation-mode').input_value()=='custom'
+                  p.locator('#trade-partner').select_option('2')
+                  p.locator('#trade-sent-board button[data-asset-id="a"]').click()
+                  if p.locator('[data-side="received"]').is_visible():p.locator('[data-side="received"]').click()
+                  p.locator('#trade-received-board button[data-asset-id="2028-R1-4"]').click()
+                  detail=p.locator('.tw-strategy-detail')
+                  if detail.locator('summary').count() and not detail.evaluate('e=>e.open'):detail.locator('summary').click()
+                  p.locator('#trade-strategy').select_option('REBUILD')
+                  for mode in ('custom','neutral'):
+                      if mode=='neutral':p.locator('#trade-valuation-mode').select_option(mode)
+                      with p.expect_response(lambda r:r.url.endswith('/api/trades/evaluate')) as req:p.locator('#trade-run').click()
+                      r=req.value.json()['evaluation']
+                      p.wait_for_function("document.querySelector('#trade-result').dataset.assessment==='true'")
+                      if mode=='custom':
+                          custom=r
+                          assert r['recommendation']=='NOT WORTH IT'
+                          assert 'You send 500 / You receive 250' in p.locator('#trade-result').inner_text()
+                      else:
+                          assert r['recommendation']=='WORTH PURSUING'
+                          for k in ('market_evidence','lineup_impact','multi_horizon_impact'):assert custom[k]==r[k]
+                      capture(p,p.locator('.tw-evaluation-overview').first,mode,w)
+                      assert PersonalTradeBrowserTests.draft(p)['currentProposal']['received']==['2028-R1-4']
+                  assert [t for m,t,s in records if m=='POST' and t.startswith('/api/trades/')]==['/api/trades/evaluate']*2
+                  assert not errors,errors
+                  p.close()
+              finally:real.doCleanups()
+          with sync_playwright() as pw:
+              b=launch_chromium(pw,headless=True)
+              try:
+                  for w,h in [(320,432),(375,667),(390,844),(430,932),(1280,900)]:run_case(b,w,h)
+              finally:b.close()
+          PY
+          failed=0
+          for kind in shell;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2361-replay:validation python /view.py "$kind" || failed=1
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 2361-shell
+          path: ${{ runner.temp }}/shots
+          retention-days: 30
+          if-no-files-found: error
