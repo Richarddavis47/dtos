@@ -1,0 +1,188 @@
+name: 2361 record-before
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-record-before.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1334e13435999fa73478b4103a6385f4af7c663d
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = '5e35295fd366f2751a1ca21396acad7c1938df0a'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2361-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2361-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+      - name: Isolated comparison journey
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          import faulthandler;faulthandler.dump_traceback_later(60,exit=True)
+          class Lifecycle(unittest.TestCase):
+              def test_qualified_terms_across_saved_sessions(self):
+                  import dtos_app
+                  import routes.trades as routes
+                  from playwright.sync_api import sync_playwright
+                  from routes.trade_shortlist import create_trade_shortlist_router
+                  from services.trade_intelligence import compare_trade_requests
+                  from tests.test_contextual_back import ContextualBackTests
+                  from tools.validation.browser_runtime import launch_chromium
+                  from unittest.mock import patch
+          
+                  helper = ContextualBackTests()
+                  self.addCleanup(helper.doCleanups)
+                  f = helper.fixture()
+                  editor = f.editor
+                  editor.app.include_router(create_trade_shortlist_router(store=lambda: editor.store, page=dtos_app.page))
+                  data = editor.data
+                  data['league'].update(status='in_season')
+                  data['league']['settings'].update(trade_deadline=7, disable_trades=0)
+                  for player in data['players'].values():
+                      player.update(status='Active')
+                  data['teams'][0]['strategy'] = 'WIN NOW'
+                  data['teams'][1]['strategy'] = 'REBUILD'
+                  f.capital.prices()
+                  f.capital.points.update(a=8, c=10)
+                  f.capital.publish()
+                  generate = routes.generate_trade_workflow
+          
+                  def matched(*args, **kwargs):
+                      result = generate(*args, **kwargs)
+                      offers = [dict(active_roster_id=1, partner_roster_id=2, strategy='WIN NOW',
+                                     assets_sent=['2028-R1-3', *extra], assets_received=['c'])
+                                for extra in [('2028-R4-3',), ()]]
+                      choices = compare_trade_requests(data, offers)['comparisons']
+                      for row in choices:
+                          self.assertTrue(row['evaluation']['generated_trade_eligible'])
+                          row.update(workflow='trade_for', family_id=row['evaluation']['provenance']['evaluation_id'],
+                                     workflow_eligibility=dict(workflow='trade_for', eligible=True))
+                      return dict(result, results=choices, count=2, exploratory_results=[], has_more=False)
+          
+                  self.enterContext(patch.object(routes, 'generate_trade_workflow', side_effect=matched))
+                  pw = self.enterContext(sync_playwright())
+                  browser = launch_chromium(pw, headless=True)
+                  self.addCleanup(browser.close)
+                  page, requests, _, _, errors = helper.page(browser, f, 390, 844)
+                  helper.ready(page, '/trades/trade-for?front_office=1&asset_id=c&choose_target=1')
+                  page.select_option('#trade-valuation-mode', 'neutral')
+                  print("step 47 page.select_option")
+                  page.select_option('#trade-strategy', 'WIN NOW')
+                  print("step 48 with page.expect_response")
+                  with page.expect_response(lambda r: r.url.endswith('/api/trades/generate')) as search:
+                      page.locator('#trade-find').click()
+                  print("step 50 self.assertEqual")
+                  self.assertEqual(search.value.status, 200)
+                  choices = search.value.json()['results']
+                  terms = choices[0]['offer_comparison']
+                  print("step 53 self.assertEqual")
+                  self.assertEqual(terms['title'], 'Start here')
+                  print("step 54 self.assertEqual")
+                  self.assertEqual(terms['alternative_id'], choices[1]['evaluation']['provenance']['evaluation_id'])
+                  card = page.locator('.tw-offer-summary').first
+                  print("step 56 self.assertIn")
+                  self.assertIn('20 less', card.inner_text())
+                  print("step 57 card.get_by_role")
+                  card.get_by_role('button', name='Review trade').first.click()
+                  print("step 58 with page.expect_response")
+                  snap(page,'review',390)
+                  with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as saved:
+                      page.get_by_role('button', name='Save to Trade shortlist').first.click()
+                  print("step 60 self.assertEqual")
+                  self.assertEqual(saved.value.status, 201)
+                  print("step 61 page.get_by_role")
+                  page.get_by_role('link', name='Open Trade shortlist').first.wait_for()
+                  print("step 62 request = saved.value.request.po")
+                  request = saved.value.request.post_data_json
+                  print("step 63 self.assertEqual")
+                  self.assertEqual(request['context']['evaluation']['offer_comparison'], terms)
+                  from contextlib import closing
+                  with closing(editor.store.connect()) as db:
+                      first = db.execute('SELECT offer_id FROM account_trade_shortlist').fetchone()['offer_id']
+                  print("step 67 record = editor.client.get")
+                  record = editor.client.get('/api/trade-shortlist/' + first).json()['snapshot']
+                  print("step 68 self.assertEqual")
+                  print('AT WRITE',terms,'DURABLE KEYS',list(record['context']['evaluation']))
+                  self.assertEqual(record['context']['evaluation']['offer_comparison'], terms)
+                  print("step 69 self.assertFalse")
+                  self.assertFalse(errors)
+                  print("step 70 page.close")
+                  page.close()
+          unittest.main(argv=['browser','Lifecycle'],verbosity=2)
+          PY
+          failed=0
+          for kind in save;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2361-replay:validation python /view.py "$kind" || failed=1
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 2361-record-before
+          path: ${{ runner.temp }}/shots
+          retention-days: 30
+          if-no-files-found: error
