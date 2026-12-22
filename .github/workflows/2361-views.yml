@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 1334e13435999fa73478b4103a6385f4af7c663d
+          ref: bfb309ae4081bd82e3a625fc52c0548962ff9f2d
           path: base
           fetch-depth: 1
           persist-credentials: true
@@ -26,9 +26,9 @@ jobs:
           set -euo pipefail
           mkdir results
           python -m pip install -q "Pillow>=11,<13"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17600466784/zip > journeys.zip
-          echo '0c8fb6c5dc069b93de511bf89ca1d3c072a1be9f9026e9685bae5a983dacccaa  journeys.zip' | sha256sum -c -
-          test "$(stat -c%s journeys.zip)" = 6031060
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17602836988/zip > journeys.zip
+          echo '228b46b115ff9a2903550e3c234429e759dec54079ecea02cf35875c5bb2e096  journeys.zip' | sha256sum -c -
+          test "$(stat -c%s journeys.zip)" = 6034598
           unzip -tq journeys.zip
           unzip -q journeys.zip -d results/journeys
           python - <<'PY'
@@ -65,8 +65,8 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17598844682/zip > additional.zip
-          echo '3cc8e9617f003dae71cb962ee42e715504cb59ff8fe82b25761dfaf1d8ffeca4  additional.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17603471763/zip > additional.zip
+          echo 'ad5edbc26432a1bea7b2bd69881d57dbd1ac61aab662b793a5cbc44b66c1d795  additional.zip' | sha256sum -c -
           test "$(stat -c%s additional.zip)" = 2115208
           unzip -tq additional.zip
           unzip -q additional.zip -d results/additional
@@ -104,8 +104,8 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17598914593/zip > offers.zip
-          echo 'f5c7b1198c5ab2e93143be77f933cd0617a904895bec14e24634479a9617e72c  offers.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17601034838/zip > offers.zip
+          echo 'ec76699af9d83deb59338aa744db479d0b4d1dffb5a7f170739c9d83e701f365  offers.zip' | sha256sum -c -
           test "$(stat -c%s offers.zip)" = 1708366
           unzip -tq offers.zip
           unzip -q offers.zip -d results/offers
@@ -143,8 +143,8 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17600847147/zip > terms.zip
-          echo 'dbed41f725ad744f2e02af8661636bda2fa3d23a3f8f0102c327dbe56d5d831a  terms.zip' | sha256sum -c -
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17603301017/zip > terms.zip
+          echo '8674c0441cfa519860e9678ff5aa4386781b9b050a2b973f120bb0d119786e1c  terms.zip' | sha256sum -c -
           test "$(stat -c%s terms.zip)" = 1195494
           unzip -tq terms.zip
           unzip -q terms.zip -d results/terms
@@ -182,11 +182,50 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17602132527/zip > saved.zip
+          echo 'a27594ec523c46653186ae75ba53d484258a527a46292a1a169e947db28706ed  saved.zip' | sha256sum -c -
+          test "$(stat -c%s saved.zip)" = 310480
+          unzip -tq saved.zip
+          unzip -q saved.zip -d results/saved
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image,ImageDraw,ImageFont
+          import math,hashlib,json,sys
+          root=Path('results/saved')
+          imgs=sorted(root.glob('*.png'))
+          assert imgs
+          font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',15)
+          rows=[]
+          for mode in ('mobile','desktop'):
+           bucket=[p for p in imgs if (Image.open(p).width>=1000)==(mode=='desktop')]
+           width=620 if mode=='desktop' else 286
+           height=450 if mode=='desktop' else 566
+           cols=2 if mode=='desktop' else 5
+           n=cols*2
+           for j in range(0,len(bucket),n):
+              group=bucket[j:j+n]
+              out=Image.new('RGB',(cols*(width+6),math.ceil(len(group)/cols)*(height+32)),'#eeeeee')
+              for i,p in enumerate(group):
+                 pic=Image.open(p).convert("RGB")
+                 orig=pic.size
+                 limit=900 if mode=='desktop' else {320:432,375:667,390:844,430:932}.get(pic.width,932)
+                 if pic.height>limit:pic=pic.crop((0,0,pic.width,limit))
+                 pic.thumbnail((width,height))
+                 x=(i%cols)*(width+6)
+                 y=(i//cols)*(height+32)
+                 out.paste(pic,(x,y+27))
+                 ImageDraw.Draw(out).text((x+4,y+3),p.stem,font=font,fill='black')
+                 rows.append((p.name,orig,hashlib.sha256(p.read_bytes()).hexdigest(),mode,j//n))
+              out.save(root/f'{mode}-{j//n:02d}.jpg',quality=90)
+          print('IMAGES',len(rows),len(list(root.glob('*.jpg'))))
+          (root/'review-index.json').write_text(json.dumps(rows,indent=2))
+
+          PY
 
           (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           (
           cd base
-          test "$(git rev-parse HEAD)" = 1334e13435999fa73478b4103a6385f4af7c663d
+          test "$(git rev-parse HEAD)" = bfb309ae4081bd82e3a625fc52c0548962ff9f2d
           test -z "$(git status --porcelain)"
           folder=".task-evidence/phase-7b-2361/production/views"
           mkdir -p "$folder"
