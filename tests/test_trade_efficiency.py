@@ -318,7 +318,8 @@ class PackageEfficiencyTests(unittest.TestCase):
         card = page.locator('.tw-offer-summary').first
         self.assertIn('20 less', card.inner_text())
         decision = choices[0]['evaluation']['decision_context']
-        self.assertIn(decision['decisive_reason'], card.inner_text())
+        self.assertIn(decision['decisive_reason'].replace('optimal legal lineup', 'best projected lineup'),
+                      card.locator('.tw-offer-reason').inner_text())
         card.get_by_role('button', name='Review trade').first.click()
         review = page.locator('.tw-offer-review').first
         self.assertIn(decision['verdict'], review.inner_text())

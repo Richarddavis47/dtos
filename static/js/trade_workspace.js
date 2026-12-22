@@ -2555,12 +2555,16 @@
       lead.append(node('p', 'Main cost or risk: ' + risk, 'tw-drawback'));
     }
     const cautions = availabilityCautions(e);
+    let reviewHint;
     if (cautions.length) {
       const material = cautions.filter(line => /\b(?:OUT|IR|PUP|SUSPENDED|INACTIVE|RETIRED)\b|Bye \/ no scheduled game/.test(line)).filter(line => {
         const name = line.match(/: (.*?) — /)?.[1], state = line.match(/\b(?:OUT|IR|PUP|SUSPENDED|INACTIVE|RETIRED)\b/)?.[0];
         return !(name && state && mainCost.includes(name) && mainCost.includes(state));
       }).map(line => line.replace(/ · Season (\d+) · Week (\d+): /, ' · week $2: '));
-      lead.append(node('p', 'Availability and depth: ' + cautions.length + ' player-specific caution' + (cautions.length === 1 ? '' : 's') + '. ' + material.join(' ') + ' Full player details in Review trade.', 'tw-risk-summary'));
+      // Keep specific availability changes above Review. A generic count describes the action itself.
+      if (terms && !preview && !balance && !material.length) {
+        reviewHint = node('small', cautions.length + ' player caution' + (cautions.length === 1 ? '' : 's') + ' in Review trade.', 'tw-risk-summary');
+      } else lead.append(node('p', 'Availability and depth: ' + cautions.length + ' player-specific caution' + (cautions.length === 1 ? '' : 's') + '. ' + material.join(' ') + ' Full player details in Review trade.', 'tw-risk-summary'));
     }
     if (!preview && balance) appendCurrentLineupSummary(lead, decision);
     const balanceShown = balance ? balanceMarketDisplay(balance, 'suggested') : null;
@@ -2573,6 +2577,7 @@
     if (matches?.avoid_received?.length) card.append(node('p', 'Includes an asset you prefer to avoid.', 'tw-drawback'));
     if (!preview) {
       const review = node('button', 'Review trade', 'tw-next-action primary'); review.type = 'button'; review.onclick = () => previewOffer(row); card.append(review);
+      if (reviewHint) card.append(reviewHint);
       const secondary = node('div', null, 'tw-offer-secondary'); addComparisonControl(secondary, row, context); card.append(secondary);
       return card;
     }
