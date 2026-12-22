@@ -15,7 +15,7 @@ jobs:
         with:
           ref: f5fd21991ff86d79a5f3c4c182f1b8aebe594e10
           path: candidate
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -51,6 +51,7 @@ jobs:
               proc=pathlib.Path("/proc")/pid
               try:
                  kind=(proc/"comm").read_text().strip()
+                 if (proc/'exe').resolve(strict=True).name=='node':kind='node'
                  actual=(proc/"cgroup").read_text()
               except (FileNotFoundError,ProcessLookupError):continue
               assert actual==group
@@ -67,7 +68,7 @@ jobs:
           p.write_text(json.dumps(r,indent=2)+"\n")
           print("DTOS_SUPPLEMENT",r,flush=True)
           assert r["passed"],r
-          
+
           PY
           cp harness/observe.py results/
           export DTOS_EXPECTED_HEAD=f5fd21991ff86d79a5f3c4c182f1b8aebe594e10
@@ -131,7 +132,7 @@ jobs:
           PY
             test -z "$(git status --porcelain)"
           }
-          
+
           cat > "$harness_dir/probe.py" <<'PY'
           import json, subprocess, sys, os, time, pathlib
           from playwright.sync_api import sync_playwright
@@ -149,7 +150,10 @@ jobs:
                   me=pathlib.Path('/proc/self/cgroup').read_text()
                   child=psutil.Process().children(recursive=True)
                   assert all(pathlib.Path(f'/proc/{p.pid}/cgroup').read_text()==me for p in child)
-                  names=[p.name() for p in child]
+                  names=[pathlib.Path(p.exe()).name for p in child]
+                  drivers=[p for p in child if pathlib.Path(p.exe()).name=='node']
+                  assert any('playwright' in p.exe() and 'run-driver' in p.cmdline() for p in drivers)
+                  assert os.statvfs('/sys/fs/cgroup').f_flag & os.ST_RDONLY
                   assert 'chromium' in names and 'node' in names,names
                   print('BROWSER_TREE',me,names,sys.version,browser.version)
                   time.sleep(.4)
