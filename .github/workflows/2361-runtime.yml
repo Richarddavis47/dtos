@@ -55,11 +55,26 @@ jobs:
           while process.poll() is None:
            observe()
            time.sleep(.045)
+          def other_members():
+              return set(value("cgroup.procs").split())-{str(os.getpid()),"1"}
+          at_exit=other_members()
+          if "tools.validation.restoration_unused_memory" in sys.argv and process.returncode==0:
+              result=json.loads(pathlib.Path("/proof/evidence/result.json").read_bytes())
+              trackers={str(t["pid"]) for t in result["cleanup_processes"] if t["resource_tracker"] is True}
+              assert result["passed"] and at_exit <= trackers,(at_exit,trackers)
+              print("Tracker IDs from restoration test",sorted(trackers),"at command exit",sorted(at_exit),flush=True)
+              # Observe the full lifetime of the Python tracker after its owner exits.
+              deadline=time.monotonic()+1
+              while other_members() and time.monotonic()<deadline:
+                  assert other_members() <= trackers
+                  observe()
+                  snapshot()
+                  time.sleep(.01)
           end=stamp()
           observed=snapshot()
-          others=set(value("cgroup.procs").split())-{str(os.getpid()),"1"}
+          others=other_members()
           p=pathlib.Path(os.environ["DTOS_RECEIPT"])
-          r=dict(schema=1,location="github-hosted",repository=os.environ["RECEIPT_REPO"],run=int(os.environ["RECEIPT_RUN"]),attempt=int(os.environ["RECEIPT_ATTEMPT"]),job=os.environ["RECEIPT_JOB"],workflow_commit=os.environ["RECEIPT_SHA"],source=os.environ["DTOS_EXPECTED_HEAD"],tree=os.environ["DTOS_EXPECTED_TREE"],started=start,finished=end,before=initial,after=observed,cgroup=pathlib.Path("/proc/self/cgroup").read_text(),members=members,remaining=sorted(others),command=sys.argv[1:],exit_code=process.returncode,passed=process.returncode==0 and not others)
+          r=dict(schema=1,location="github-hosted",repository=os.environ["RECEIPT_REPO"],run=int(os.environ["RECEIPT_RUN"]),attempt=int(os.environ["RECEIPT_ATTEMPT"]),job=os.environ["RECEIPT_JOB"],workflow_commit=os.environ["RECEIPT_SHA"],source=os.environ["DTOS_EXPECTED_HEAD"],tree=os.environ["DTOS_EXPECTED_TREE"],started=start,finished=end,before=initial,after=observed,cgroup=pathlib.Path("/proc/self/cgroup").read_text(),members=members,remaining=sorted(others),at_command_exit=sorted(at_exit),command=sys.argv[1:],exit_code=process.returncode,passed=process.returncode==0 and not others)
           p.write_text(json.dumps(r,indent=2)+"\n")
           print("DTOS_SUPPLEMENT",r,flush=True)
           assert r["passed"],r
