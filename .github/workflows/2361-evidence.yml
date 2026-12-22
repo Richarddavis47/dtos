@@ -1,0 +1,117 @@
+name: DTOS 2361 historical appendix readback
+on:
+  push:
+    branches: [research/2361-preflight]
+    paths: [.github/workflows/2361-evidence.yml, 'preflight-report/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: preflight-report
+          persist-credentials: false
+      - name: Verify and extract original analytical outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17578699018/zip > historical.zip
+          echo '16d1805c59879e1efffccd92d60a6b92d1e6faf0f274b61e17824e10d4d0398f  historical.zip' | sha256sum -c -
+          unzip -q historical.zip -d package
+          (cd package; sha256sum --quiet -c CONTENTS.sha256)
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17528402524/zip > paired.zip
+          echo '013552d20a3e242b569cff374c7842945b99205630ae9f2f9cf0c8adf78af699  paired.zip' | sha256sum -c -
+          python - <<'PY'
+          import zipfile,json
+          with zipfile.ZipFile('paired.zip') as z:
+              names=z.namelist()
+              assert z.testzip() is None
+              print('paired artifact entries',len(names))
+              keys=set(json.load(open('package/freeze.json')))
+              present=[x for x in names if x.split('/')[-1] in keys]
+              print('Frozen file basename matches',present)
+              json.dump(dict(entries=len(names),frozen_names=sorted(keys),matching=present),open('package/receipts/paired-inventory.json','w'),indent=2)
+          PY
+      - name: Assemble report, audit inventory and output hashes
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check 'reportlab==4.3.1'
+          cp preflight-report/* package/
+          cd package
+          mv CONTENTS.sha256 ANALYSIS.sha256
+          python print_report.py
+          python -m pip show reportlab | head -n 2 > receipts/report-version.txt
+          test "$(wc -c <DTOS-7B-preflight.pdf)" -gt 30000
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from hashlib import sha256
+          def checks(name):
+              Path(name).write_text(''.join(sha256(p.read_bytes()).hexdigest()+'  '+str(p)+'\n' for p in sorted(Path('.').rglob('*')) if p.is_file()))
+          checks('CONTENTS.sha256')
+          files=[p for p in sorted(Path('.').rglob('*')) if p.is_file()]
+          with ZipFile('DTOS-7B-preflight.zip','w',compression=ZIP_DEFLATED) as z:
+              for p in files:z.write(p)
+          with ZipFile('DTOS-7B-preflight.zip') as z:
+              assert z.testzip() is None
+              for p in files:assert z.read(str(p))==p.read_bytes()
+          checks('SHA256SUMS')
+          PY
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: research-only
+          path: package/
+          if-no-files-found: error
+          retention-days: 14
+  preserve:
+    needs: package
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1e1a1862e0d35551df16eccabd0028a27df8325f
+          fetch-depth: 1
+          path: baseline
+          sparse-checkout: |
+            VERSION
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: research-only
+          path: results
+      - name: Preserve under a new evidence ref and compare a fresh readback
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd results; sha256sum --quiet -c SHA256SUMS)
+          cd baseline
+          test "$(git rev-parse HEAD)" = 1e1a1862e0d35551df16eccabd0028a27df8325f
+          test "$(git rev-parse HEAD^{tree})" = 1c9016e13f802752065fc57b5eca32eb21276730
+          test -z "$(git status --porcelain)"
+          folder='.task-evidence/phase-7b-2361/preflight'
+          branch="evidence/phase-7b-2361-preflight-$GITHUB_RUN_ID"
+          test -z "$(git ls-remote origin "refs/heads/$branch")"
+          test ! -e "$folder"
+          mkdir -p "$folder"
+          cp -R ../results/. "$folder/"
+          git add --sparse -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1{exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Preserve historical trade review and capacity receipts ahead of 2361'
+          git push origin HEAD:"refs/heads/$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          git fetch --depth=1 origin "refs/heads/$branch"
+          mkdir ../readback
+          git archive FETCH_HEAD "$folder" | tar -x -C ../readback
+          diff -qr ../results "../readback/$folder"
+          (cd "../readback/$folder" && sha256sum -c SHA256SUMS && sha256sum SHA256SUMS)
+          echo "VERIFIED $(git rev-parse HEAD) $folder"
