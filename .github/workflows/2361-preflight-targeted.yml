@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: bfb309ae4081bd82e3a625fc52c0548962ff9f2d
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
           path: candidate
           fetch-depth: 1
           persist-credentials: false
@@ -71,8 +71,8 @@ jobs:
 
           PY
           cp harness/observe.py results/
-          export DTOS_EXPECTED_HEAD=bfb309ae4081bd82e3a625fc52c0548962ff9f2d
-          export DTOS_EXPECTED_TREE=f56da755373ba2e70a401e4e77ab4842fe0f48d7
+          export DTOS_EXPECTED_HEAD=b717a4cd7c40e667306d8e95d353fce49a022a80
+          export DTOS_EXPECTED_TREE=39f2a3f243f85b78fe97834b4993581c677317c3
           result_dir="$PWD/results"
           harness_dir="$PWD/harness"
           df -h . /tmp /dev/shm "$RUNNER_TEMP" | tee results/space.txt
@@ -134,7 +134,7 @@ jobs:
           }
 
           run_bounded lint "$result_dir/lint" python -m ruff check --no-cache .
-          run_bounded targeted "$result_dir/targeted" python -m unittest -v tests.test_trade_efficiency tests.test_trade_shortlist tests.test_scenario_planner tests.test_offer_comparison_browser tests.test_trade_franchise tests.test_personal_trade_workflows tests.test_trade_search_guidance tests.test_trade_decision_experience tests.test_trade_strategy_review tests.test_trade_resource_admission tests.test_capital_strategy_reconciliation tests.test_rebuild_discovery_integrity tests.test_canonical_harness_lifecycle
+          run_bounded targeted "$result_dir/targeted" python -m unittest -v tests.test_trade_actionability_browser tests.test_trade_efficiency tests.test_trade_shortlist tests.test_scenario_planner tests.test_offer_comparison_browser tests.test_trade_franchise tests.test_personal_trade_workflows tests.test_trade_search_guidance tests.test_trade_decision_experience tests.test_trade_strategy_review tests.test_trade_resource_admission tests.test_capital_strategy_reconciliation tests.test_rebuild_discovery_integrity tests.test_canonical_harness_lifecycle
           node --check static/js/trade_workspace.js
           node --check static/js/trade_comparison.js
           git diff --check
