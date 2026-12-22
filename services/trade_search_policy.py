@@ -345,6 +345,9 @@ def diverse_rows(rows, assets, *, limit=5, ranker=rank_key):
         row['ranking_evidence'] = {'method': 'lexicographic_separate_dimensions',
             'production': 'unique supported weeks only', 'strategy_changes_prices': False,
             'primary_outgoing': sent, 'primary_target': received, 'family': list(key)}
+        # Discovery can regroup a former primary beneath its own variant.
+        # Membership belongs only to this pass and must never be recursive.
+        row.pop('variants', None)
         if key not in families:
             families[key] = row
             row['variants'] = []

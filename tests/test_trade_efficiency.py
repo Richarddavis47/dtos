@@ -186,3 +186,21 @@ class PackageEfficiencyTests(unittest.TestCase):
         self.assertIn('3.00 more points', self.large['offer_comparison']['reason'])
         snapshot = dict(starting_qbs=['absent'], effects={}, conditional=True, quarterbacks=[])
         self.assertEqual(record_week(snapshot, snapshot, 5, {})['costs'], {})
+
+    def test_regrouping_a_preferred_variant_keeps_results_serializable(self):
+        import json
+        from services.trade_search_policy import diverse_rows
+        assets = {a: SimpleNamespace(kind='player', trade_value=400) for a in ('starter', 'target')}
+        assets['2028-R4-3'] = SimpleNamespace(kind='pick', trade_value=20)
+        first = offer(self.reader, 'starter', 420, picks=('2028-R4-3',))
+        second = offer(self.reader, 'starter', 400)
+        rows = [first, second]
+        self.assertEqual(diverse_rows(rows, assets, ranker=lambda row: row is second), [first])
+        self.assertIs(first['variants'][0], second)
+        ordered = compare(rows, self.reader, {})
+        self.assertIs(ordered[0], second)
+        grouped = diverse_rows(ordered, assets, ranker=lambda row: row is first)
+        self.assertIs(grouped[0], second)
+        self.assertEqual(grouped[0]['variants'], [first])
+        self.assertFalse(first.get('variants'))
+        self.assertEqual(json.loads(json.dumps(grouped))[0]['offer_comparison']['title'], 'Start here')
