@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          ref: 827e872e3cef6e72f58d839913a8ef8d0e95359f
           fetch-depth: 0
           persist-credentials: false
       - name: Prepare disposable validation harness
@@ -370,7 +370,7 @@ jobs:
       - name: Run unchanged ten-gate validator under actual 2 GiB
         timeout-minutes: 152
         env:
-          DTOS_EXPECTED_HEAD: f992b529ba020181b1ee6e0416a79b5783ddc605
+          DTOS_EXPECTED_HEAD: 827e872e3cef6e72f58d839913a8ef8d0e95359f
         run: |
           docker run --name dtos-canonical-release --init --memory 2g --memory-swap 2g --cpus 2 --network none \
             --volume "$PWD:/app" \

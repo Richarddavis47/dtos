@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          ref: 827e872e3cef6e72f58d839913a8ef8d0e95359f
           path: candidate
           fetch-depth: 1
           persist-credentials: false
@@ -66,8 +66,8 @@ jobs:
           
           PY
           cp harness/observe.py results/
-          export DTOS_EXPECTED_HEAD=f992b529ba020181b1ee6e0416a79b5783ddc605
-          export DTOS_EXPECTED_TREE=dae2ee1bed12c47e7ad3973252c34c9dd7e525b0
+          export DTOS_EXPECTED_HEAD=827e872e3cef6e72f58d839913a8ef8d0e95359f
+          export DTOS_EXPECTED_TREE=e65d20eddd54f26d159dc1b237e6cdb573cc78fb
           result_dir="$PWD/results"
           harness_dir="$PWD/harness"
           cd candidate
@@ -275,6 +275,17 @@ jobs:
            ) || rc=1
           done
           test "$rc" = 0
+          python - "$result_dir" <<'PY'
+          from pathlib import Path
+          import sys, json
+          root = Path(sys.argv[1])
+          for name in json.loads((root/'populations.json').read_text()):
+              path = root/name
+              for filename in ('resource.json', 'result.json'):
+                  assert json.loads((path/filename).read_bytes())['passed'] is True,(name,filename)
+              state=json.loads((path/'container-state.json').read_bytes())
+              assert state["ExitCode"]==0 and state["Pid"]==0 and not state["OOMKilled"] and not state["Running"] and not state["Error"],state
+          PY
           
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
