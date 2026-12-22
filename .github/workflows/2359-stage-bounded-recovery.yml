@@ -1,0 +1,127 @@
+name: DTOS 2359 stage verified recovery
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-stage-bounded-recovery.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  stage:
+    if: github.actor == 'Richarddavis47' && github.repository == 'Richarddavis47/dtos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9a8346784acf675a608e479ee8e71b12dc42baab
+          path: review
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b3a519718931bc8c996a6c7a8c81d8df94b46af7
+          path: publisher
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17499689241/zip > "assembly.zip"
+          echo "966e8a3fa994c72451ed464083d3748f805178141071f28a82943b93db3ddcbc  assembly.zip" | sha256sum -c -
+          mkdir -p "assembly"
+          unzip -q "assembly.zip" -d "assembly"
+          
+          cat > stage.py <<'PY'
+          import json, os, pathlib, shutil, subprocess, zipfile
+          from tools.release import publish as p
+          
+          plan_path=pathlib.Path(".github/release-plans/2359.json")
+          plan=json.loads(plan_path.read_bytes())
+          result=pathlib.Path("../results")
+          repo="repos/"+plan["repository"]
+          assert os.environ["GITHUB_ACTOR"]==plan["actor"]
+          assert p.authorized_2359_exception(plan)
+          pr=p.api(repo+"/pulls/448")
+          main=p.api(repo+"/git/ref/heads/main")["object"]["sha"]
+          assert main==plan["baseline"] and pr["base"]["ref"]=="main" and pr["head"]["sha"]==plan["candidate"]
+          assert pr["state"]=="open" and pr["draft"] and not pr["merged"]
+          assert p.command("git","-C","../candidate","rev-parse","HEAD^{tree}")==plan["tree"]
+          assert p.command("git","rev-parse","HEAD")=="b3a519718931bc8c996a6c7a8c81d8df94b46af7"
+          changed=set(p.command("git","diff","--name-only").splitlines())|set(p.command("git","ls-files","-o","--exclude-standard").splitlines())
+          p.require(changed <= p.ALLOWED_PATHS,"Staging changes outside publisher scope")
+          
+          # Independent read-only collection using the shipping collector before draft or ref writes.
+          root=pathlib.Path("../publisher-full-audit")
+          assets=p.collect(plan,root)
+          expected=p.expected_assets(assets)
+          for n in ("VALIDATION.json","evidence-manifest.json","SHA256SUMS","SCOUT_HANDOFF.md","prior-attempts.json"):
+              shutil.copyfile(assets/n,result/n)
+          p.write_json(result/"collector-receipt.json",dict(operation="read-only collector audit",
+              passed=True, candidate=plan["candidate"],tree=plan["tree"],main=main, attachments=len(expected),
+              recovery_sha256=plan["recovery_sha256"],prepared=False))
+          print("COLLECTOR PASSED",len(expected),plan["candidate"],plan["tree"],flush=True)
+          
+          # The guarded prepare operation requires an existing empty draft ID. Create
+          # only that staging record, leaving attachment upload to guarded prepare.
+          path=repo+"/releases"
+          drafts=[r for r in p.api(path+"?per_page=100") if r["tag_name"]=="v"+plan["version"]]
+          p.require(len(drafts)<=1,"Multiple drafts for the release")
+          if drafts:
+              release=drafts[0]
+          else:
+              payload=pathlib.Path("../draft-request.json")
+              p.write_json(payload,dict(tag_name="v"+plan["version"],name="DTOS v1.22.144 / build 2359",
+                  target_commitish=plan["candidate"],draft=True,prerelease=False,
+                  body="Guarded preparation pending. Exact build 2359 candidate: "+plan["candidate"]+"."))
+              raw=subprocess.check_output(["gh","api","--method","POST",path,"--input",str(payload)],text=True)
+              release=json.loads(raw)
+          p.require(release["draft"] is True and release["immutable"] is False
+                    and release["target_commitish"]==plan["candidate"],
+                    "Staging found a published release or a draft targeting another source")
+          p.verify_remote_assets(release,expected,complete=False)
+          # No application deployment results from a draft. Confirm the tag stays absent.
+          check=subprocess.run(["gh","api",repo+"/git/ref/tags/v"+plan["version"]],
+                               capture_output=True,text=True)
+          p.require(check.returncode!=0 and "404" in check.stderr,"Release tag unexpectedly exists")
+          plan.update(finalized=True,draft_id=release["id"])
+          p.verify_plan(plan)
+          p.write_json(plan_path,plan)
+          p.write_json(result/"draft-receipt.json",dict(id=release["id"],target=release["target_commitish"],
+              draft=release["draft"],immutable=release["immutable"],tag=release["tag_name"],tag_exists=False))
+          print("DRAFT",release["id"],flush=True)
+          
+          PY
+          cp review/tools/release/publish.py publisher/tools/release/publish.py
+          cp review/tests/test_release_publisher.py publisher/tests/test_release_publisher.py
+          cp assembly/2359.json publisher/.github/release-plans/2359.json
+          cp assembly/parts/*.part publisher/.github/release-plans/
+          cp assembly/verified-supplementals.json assembly/recovery-receipt.json results/
+          cd publisher
+          git fetch --no-tags --depth=1 origin fde8fa781eacae33c7952dec3a6e17a6eaf7de34
+          test "$(git ls-remote origin refs/heads/release/2359-actions-publisher | cut -f1)" = b3a519718931bc8c996a6c7a8c81d8df94b46af7
+          python -m unittest -v tests.test_release_publisher 2>&1 |tee ../results/publisher-regression.log
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          git diff --check
+          PYTHONPATH=. python ../stage.py
+          git add tools/release/publish.py tests/test_release_publisher.py .github/release-plans/2359.json .github/release-plans/2359-recovery-*.part
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Bind verified hosted recovery and draft to exact build 2359'
+          git push origin HEAD:refs/heads/release/2359-actions-publisher
+          git log -1 --format='%H %T' |tee ../results/staged-ref.txt
+          cp .github/release-plans/2359.json ../results/finalized-2359.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-staged-readback
+          path: results/
+          retention-days: 14
+          if-no-files-found: error
