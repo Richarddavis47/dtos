@@ -822,7 +822,9 @@
     const verdict = node('p');
     const terms = e.offer_comparison?.version === 'offer_terms_v1' && decision.final_decision?.qualified
       && !decision.franchise_decision && (retained || !workspace?.closed_trade_window) ? e.offer_comparison : null;
-    verdict.append(node('strong', terms?.title || verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
+    const grade = verdictLabel(finalVerdict(e));
+    const headline = terms?.title ? (compact ? terms.title : terms.title + ' · ' + grade) : grade;
+    verdict.append(node('strong', headline, 'tw-offer-verdict'));
     verdict.append(document.createTextNode(goal ? ' · ' + (goalLabels[goal] || customerText(goal)) : ' · Goal fit not established'));
     if (retained) verdict.append(document.createTextNode(' · Saved decision'));
     summary.append(verdict);
@@ -2540,7 +2542,7 @@
       node('p', 'You receive: ' + packageText(row.proposal.assets_received, (row.proposal_presentation || row.proposal.preview_presentation)?.receive, retained), 'tw-offer-package'));
     if (decision.qualification) card.append(node('p', customerText(decision.qualification), 'tw-verdict-qualification'));
     const reason = decision.decisive_reason || decision.summary || e.why_you_would_do_it || e.dominant_reason;
-    if (reason && !preview && !terms) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
+    if (reason && !preview) lead.append(node('p', 'Why: ' + customerText(reason), 'tw-offer-reason'));
     const historyFit = !retained && e.dimensions?.league_partner_context?.package_history_match;
     if (!preview && historyFit) lead.append(node('p', 'Similar past deals: ' + historyFit));
     const mainCost = decision.main_cost || e.major_drawback || e.major_risks?.join('; ').replaceAll('_', ' ')

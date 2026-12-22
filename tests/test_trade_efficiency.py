@@ -317,7 +317,12 @@ class PackageEfficiencyTests(unittest.TestCase):
         self.assertEqual(terms['alternative_id'], choices[1]['evaluation']['provenance']['evaluation_id'])
         card = page.locator('.tw-offer-summary').first
         self.assertIn('20 less', card.inner_text())
+        decision = choices[0]['evaluation']['decision_context']
+        self.assertIn(decision['decisive_reason'], card.inner_text())
         card.get_by_role('button', name='Review trade').first.click()
+        review = page.locator('.tw-offer-review').first
+        self.assertIn(decision['verdict'], review.inner_text())
+        self.assertIn(terms['reason'], review.inner_text())
         with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as saved:
             page.get_by_role('button', name='Save to Trade shortlist').first.click()
         self.assertEqual(saved.value.status, 201)
