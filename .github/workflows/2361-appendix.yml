@@ -1,0 +1,70 @@
+name: DTOS 2361 historical evidence appendix
+on:
+  push:
+    branches: [research/2361-preflight]
+    paths: [.github/workflows/2361-appendix.yml, 'research-2361/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recount:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: research-2361
+          path: scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 36e6db113fcdcc2c73de0f0f06d8b11384bf9449
+          path: p6f
+          sparse-checkout: .task-evidence/phase-6f-2359/production
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ff6680f3b58339dd0eb1ab63ceba41551e73d72a
+          path: bench
+          sparse-checkout: .task-evidence/phase-7a-2360/production/benchmark
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a43735fb8c9ae5a2bb4b52ac2420d02269b370e6
+          path: final
+          sparse-checkout: .task-evidence/phase-7a-2360/production/final
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Reproduce the decision inventory and verify the original receipts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir out
+          python scripts/research-2361/recount.py bench/.task-evidence/phase-7a-2360/production/benchmark/ final/.task-evidence/phase-7a-2360/production/final/ out
+          (cd p6f/.task-evidence/phase-6f-2359/production/ && sha256sum --quiet -c SHA256SUMS)
+          for spec in '17580430798 be82f9e2a5b8fcba9a7c5a90b6d61501588fc1a3bed89368c37874a2d342324e' '17581055654 7e33828cee95c13ee45046f429bb36ed58b0500b1fdd279a32d7106fc5269352';do
+            read -r id digest <<<"$spec"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+            echo "$digest  $id.zip" | sha256sum -c -
+            unzip -q "$id.zip" -d "$id"
+          done
+          (cd 17581055654 && sha256sum --quiet -c SHA256SUMS)
+          mkdir out/receipts
+          cp 17580430798/*.txt 17581055654/browser/{resource.json,container-state.json,container-limits.txt} 17581055654/{dependencies.txt,image-id.txt,observe.py} out/receipts/
+          cp scripts/research-2361/* out/
+          cp bench/.task-evidence/phase-7a-2360/production/benchmark/{affected.csv,freeze.json,capture.json,summary.json} out/
+          cp final/.task-evidence/phase-7a-2360/production/final/{reference-14.csv,independent-recheck.csv} out/
+          echo "$GITHUB_SHA" >out/method-revision.txt
+          echo "$GITHUB_RUN_ID" >out/method-run.txt
+          (cd out; find . -type f -print0 | sort -z | xargs -0 sha256sum) >content.txt
+          mv content.txt out/CONTENTS.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: 2361-historical-appendix
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
