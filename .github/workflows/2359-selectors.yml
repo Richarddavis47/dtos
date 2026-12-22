@@ -1,0 +1,37 @@
+name: DTOS 2359 selectors
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-selectors.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v1.22.143 --repo "$GITHUB_REPOSITORY" -p 'Customer-Experience.zip' -p 'SHA256SUMS' -D "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          grep '  Customer-Experience.zip$' SHA256SUMS | sha256sum -c -
+          python - <<'PY'
+          import json,zipfile
+          with zipfile.ZipFile('Customer-Experience.zip') as z:
+           for n in ["feature/result.json","harness-contract-exact/original-console.log","harness-contract-ready.json","data-focus-ready.json","feature/next-exchanges.json"]:
+              print(n,z.read(n).decode()[:2800])
+           print("FEATURE_SPEC",[(x["case"],{k:v for k,v in x["summary"].items() if k in ("completed_trades","movements","firsts_received","references","state") and k!="references"}) for x in json.loads(z.read("feature/feature.json"))["cases"]])
+          PY
+          git -C "$GITHUB_WORKSPACE/candidate" ls-files tools tests |grep -E 'harness|preserv|fixture_isol|franchise_progress'
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=8" --jq '.[]|[.id,.tag_name,.draft,.immutable]'
+          
