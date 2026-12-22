@@ -1,0 +1,67 @@
+name: DTOS 2359 readback
+on:
+  push:
+    branches: [release/2359-supplemental-execution]
+    paths: [.github/workflows/2359-readback.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 63264b390c6e7b5c311df91e001fb0c9945bf6f0
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b3a519718931bc8c996a6c7a8c81d8df94b46af7
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 57935d2eb4a6cff0a91b921bb4998fb0f502d9a7
+          path: visual
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results scratch
+          cd tooling
+          python -m tools.release.verify_2359_hosted ../scratch
+          cp ../scratch/receipt.json ../results/canonical-readback.json
+          python - <<'PY'
+          import json, pathlib, hashlib
+          from tools.release import publish
+          plan=json.load(open('.github/release-plans/2359.json'))
+          records, product=publish.verify_runs(plan)
+          assert len(records)==13,len(records)
+          publish.write_json(pathlib.Path('../results/required-checks.json'),records)
+          print("REQUIRED",len(records),product)
+          path=pathlib.Path('../visual/.task-evidence/phase-6e-2359/production/validation-policy/standing.zip')
+          wanted=next(line.split()[0] for line in path.with_name('SHA256SUMS').read_text().splitlines() if line.endswith('  standing.zip'))
+          assert publish.digest(path)==wanted
+          result=publish.verify_customer_acceptance(path,plan)
+          print("VISUAL",result)
+          publish.write_json(pathlib.Path('../results/visual-verification.json'),result)
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha
+          gh api "repos/$GITHUB_REPOSITORY/pulls/448" --jq '[.draft,.state,.base.sha,.head.sha,.mergeable]'
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[]|select(.tag_name=="v1.22.144")|[.id,.draft,.immutable,.target_commitish]]'
+          curl --max-time 20 --silent --show-error --fail https://dtos.onrender.com/health/ready |tee ../results/public-readiness.json
+          
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2359-readback
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
