@@ -476,8 +476,21 @@ jobs:
               rows=[]
               part_size=(file.stat().st_size+3)//4 if kind=="recovery" else 64*1024**2
               with file.open('rb') as fh:
-                  while data:=fh.read(part_size):
+                  while fh.tell()<file.stat().st_size:
+                      start=fh.tell()
+                      size=part_size
+                      # Start each transport continuation at an existing binary boundary.
+                      # Never append, pad, strip or modify the signed ZIP stream.
+                      if kind=="recovery" and len(rows)<3:
+                          boundary=(len(rows)+1)*part_size
+                          fh.seek(boundary)
+                          offset=fh.read(1024*1024).find(bytes([0]))
+                          assert offset>=0
+                          size=boundary+offset-start
+                          fh.seek(start)
+                      data=fh.read(size)
                       assert len(rows)<4 and 0<len(data)<=64*1024**2
+                      assert bytes([0]) in data[:8000]
                       path=plan_path.with_name(f"2360-{kind}-{len(rows)+1:03d}.part")
                       with path.open('xb') as w: w.write(data)
                       rows.append(dict(path=str(path),bytes=len(data),sha256=p.digest(path)))
