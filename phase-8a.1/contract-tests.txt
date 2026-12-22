@@ -1,0 +1,319 @@
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_actual_http_commands_csrf_conflict_and_exact_picks (tests.test_personal_rankings_browser.PersonalRankingsEditorHTTPTests.test_actual_http_commands_csrf_conflict_and_exact_picks) ... INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 403 Forbidden"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 409 Conflict"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 403 Forbidden"
+ok
+test_new_account_without_league_has_html_recovery_and_private_api_denial (tests.test_personal_rankings_browser.PersonalRankingsEditorHTTPTests.test_new_account_without_league_has_html_recovery_and_private_api_denial) ... INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 303 See Other"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 403 Forbidden"
+ok
+test_read_is_private_complete_and_does_not_create_preferences (tests.test_personal_rankings_browser.PersonalRankingsEditorHTTPTests.test_read_is_private_complete_and_does_not_create_preferences) ... INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+ok
+test_revoked_session_and_unsupported_commands_fail_without_writes (tests.test_personal_rankings_browser.PersonalRankingsEditorHTTPTests.test_revoked_session_and_unsupported_commands_fail_without_writes) ... INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 409 Conflict"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 401 Unauthorized"
+ok
+test_settled_reads_and_edits_do_not_start_heavy_work_or_grow_durable_data (tests.test_personal_rankings_browser.PersonalRankingsEditorHTTPTests.test_settled_reads_and_edits_do_not_start_heavy_work_or_grow_durable_data) ... INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/api/my-dtos "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET https://dtos.test/account/my-dtos "HTTP/1.1 200 OK"
+ok
+test_chronological_order_not_observation_order (tests.test_canonical_production_context.CanonicalProductionContextTests.test_chronological_order_not_observation_order) ... ok
+test_context_and_knowledge_mismatch_rejected (tests.test_canonical_production_context.CanonicalProductionContextTests.test_context_and_knowledge_mismatch_rejected) ... ok
+test_incomplete_scoring_is_not_a_zero_or_complete_average (tests.test_canonical_production_context.CanonicalProductionContextTests.test_incomplete_scoring_is_not_a_zero_or_complete_average) ... ok
+test_invalid_number_rejected (tests.test_canonical_production_context.CanonicalProductionContextTests.test_invalid_number_rejected) ... ok
+test_missing_current_does_not_replace_it_with_previous (tests.test_canonical_production_context.CanonicalProductionContextTests.test_missing_current_does_not_replace_it_with_previous) ... ok
+test_no_mutation_and_missing_usage_not_zero (tests.test_canonical_production_context.CanonicalProductionContextTests.test_no_mutation_and_missing_usage_not_zero) ... ok
+test_real_zero_is_retained (tests.test_canonical_production_context.CanonicalProductionContextTests.test_real_zero_is_retained) ... ok
+test_small_sample_is_not_trend (tests.test_canonical_production_context.CanonicalProductionContextTests.test_small_sample_is_not_trend) ... ok
+test_batch_observation_time_is_not_an_invented_http_receipt (tests.test_sleeper_actual_results.ActualClockProvenanceTests.test_batch_observation_time_is_not_an_invented_http_receipt) ... ok
+test_current_scoring_change_cannot_reuse_old_prepared_actuals (tests.test_sleeper_actual_results.ActualRenderedContractTests.test_current_scoring_change_cannot_reuse_old_prepared_actuals) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+ok
+test_missing_nflverse_special_teams_does_not_block_sleeper_actual (tests.test_sleeper_actual_results.ActualRenderedContractTests.test_missing_nflverse_special_teams_does_not_block_sleeper_actual) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+ok
+test_ordinary_disclosures_and_reads_perform_no_acquisition (tests.test_sleeper_actual_results.ActualRenderedContractTests.test_ordinary_disclosures_and_reads_perform_no_acquisition) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+ok
+test_zero_negative_and_conflicting_source_scores_reach_both_routes_and_api (tests.test_sleeper_actual_results.ActualRenderedContractTests.test_zero_negative_and_conflicting_source_scores_reach_both_routes_and_api) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+ok
+test_conflict_has_no_precedence (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_conflict_has_no_precedence) ... ok
+test_duplicate_starter_is_unresolved (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_duplicate_starter_is_unresolved) ... ok
+test_index_cannot_read_another_player_or_negative_offset (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_index_cannot_read_another_player_or_negative_offset) ... ok
+test_null_invalid_missing_and_strings_are_not_zero (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_null_invalid_missing_and_strings_are_not_zero) ... ok
+test_valid_explicit_score_is_not_blocked_by_null_alternate (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_valid_explicit_score_is_not_blocked_by_null_alternate) ... ok
+test_web_display_midpoints_do_not_change_source_numbers (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_web_display_midpoints_do_not_change_source_numbers) ... ok
+test_zero_negative_and_precision_match_source_not_reconstruction (tests.test_sleeper_actual_results.ActualScoreResolutionTests.test_zero_negative_and_precision_match_source_not_reconstruction) ... ok
+test_old_non_sleeper_calculation_cannot_fill_retained_actual_results (tests.test_sleeper_actual_results.HistoricalActualObservationContractTests.test_old_non_sleeper_calculation_cannot_fill_retained_actual_results) ... ok
+test_public_history_does_not_claim_game_counts_or_partial_game_averages (tests.test_sleeper_actual_results.HistoricalActualObservationContractTests.test_public_history_does_not_claim_game_counts_or_partial_game_averages) ... ok
+test_native_scores_replace_only_the_old_cached_result_disclosure (tests.test_sleeper_actual_results.LegacyConsumerRestorationTests.test_native_scores_replace_only_the_old_cached_result_disclosure) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/players/1?front_office=4 "HTTP/1.1 200 OK"
+ok
+test_correction_replaces_old_score_and_is_qualified (tests.test_sleeper_actual_results.RefreshTests.test_correction_replaces_old_score_and_is_qualified) ... ok
+test_failed_refresh_cannot_borrow_a_different_scoring_publication (tests.test_sleeper_actual_results.RefreshTests.test_failed_refresh_cannot_borrow_a_different_scoring_publication) ... ok
+test_failed_week_retains_explicit_last_valid_score_not_successful_acquisition (tests.test_sleeper_actual_results.RefreshTests.test_failed_week_retains_explicit_last_valid_score_not_successful_acquisition) ... ok
+test_market_layer_and_profile_explanation_share_observation_units (tests.test_sleeper_actual_results.ResultUnitConsistencyTests.test_market_layer_and_profile_explanation_share_observation_units) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+ok
+test_account_scoped_data_does_not_share_actual_score_maps (tests.test_sleeper_actual_results.RetainedScopeControls.test_account_scoped_data_does_not_share_actual_score_maps) ... ok
+test_cache_restoration_without_prior_analysis_still_admits_supported_scores (tests.test_sleeper_actual_results.RetainedScopeControls.test_cache_restoration_without_prior_analysis_still_admits_supported_scores) ... ok
+test_global_analysis_storage_is_not_required_for_explicit_sleeper_results (tests.test_sleeper_actual_results.RetainedScopeControls.test_global_analysis_storage_is_not_required_for_explicit_sleeper_results) ... ok
+test_unknown_week_and_invalid_retained_row_are_not_invented_scores (tests.test_sleeper_actual_results.RetainedScopeControls.test_unknown_week_and_invalid_retained_row_are_not_invented_scores) ... ok
+test_bench_explicit_scores_but_absent_ir_taxi_and_free_agents_unknown (tests.test_sleeper_actual_results.SleeperPublicationTests.test_bench_explicit_scores_but_absent_ir_taxi_and_free_agents_unknown) ... ok
+test_completed_live_future_and_league_playoff_scope_are_distinct (tests.test_sleeper_actual_results.SleeperPublicationTests.test_completed_live_future_and_league_playoff_scope_are_distinct) ... ok
+test_completed_season_does_not_substitute_other_season_or_league (tests.test_sleeper_actual_results.SleeperPublicationTests.test_completed_season_does_not_substitute_other_season_or_league) ... ok
+test_direct_weekly_source_parity_and_observation_denominator (tests.test_sleeper_actual_results.SleeperPublicationTests.test_direct_weekly_source_parity_and_observation_denominator) ... ok
+test_each_league_retains_its_own_source_values_including_k_defense (tests.test_sleeper_actual_results.SleeperPublicationTests.test_each_league_retains_its_own_source_values_including_k_defense) ... ok
+test_explicit_ir_or_unrostered_map_entry_is_source_evidence_not_inference (tests.test_sleeper_actual_results.SleeperPublicationTests.test_explicit_ir_or_unrostered_map_entry_is_source_evidence_not_inference) ... ok
+test_market_reference_analysis_is_not_repriced_by_actuals (tests.test_sleeper_actual_results.SleeperPublicationTests.test_market_reference_analysis_is_not_repriced_by_actuals) ... ok
+test_non_sleeper_analysis_cannot_supply_authoritative_points (tests.test_sleeper_actual_results.SleeperPublicationTests.test_non_sleeper_analysis_cannot_supply_authoritative_points) ... ok
+test_older_atomic_cache_reuses_native_sleeper_rows_not_calculated_totals (tests.test_sleeper_actual_results.SleeperPublicationTests.test_older_atomic_cache_reuses_native_sleeper_rows_not_calculated_totals) ... ok
+test_ownership_duplicates_are_deduplicated_and_conflicts_withheld (tests.test_sleeper_actual_results.SleeperPublicationTests.test_ownership_duplicates_are_deduplicated_and_conflicts_withheld) ... ok
+test_publication_identity_scoring_and_season_are_not_interchangeable (tests.test_sleeper_actual_results.SleeperPublicationTests.test_publication_identity_scoring_and_season_are_not_interchangeable) ... ok
+test_restored_source_reproduces_exact_profile_without_io (tests.test_sleeper_actual_results.SleeperPublicationTests.test_restored_source_reproduces_exact_profile_without_io) ... ok
+test_unknown_completion_does_not_make_live_scores_final (tests.test_sleeper_actual_results.SleeperPublicationTests.test_unknown_completion_does_not_make_live_scores_final) ... ok
+test_as_of_respects_knowledge_not_only_source_date (tests.test_market_trend_compatibility.SparseComparisonTests.test_as_of_respects_knowledge_not_only_source_date) ... ok
+test_compatible_history_without_current_quote_remains_supported (tests.test_market_trend_compatibility.SparseComparisonTests.test_compatible_history_without_current_quote_remains_supported) ... ok
+test_current_contract_is_part_of_cache_identity (tests.test_market_trend_compatibility.SparseComparisonTests.test_current_contract_is_part_of_cache_identity) ... ok
+test_current_number_without_identity_cannot_contaminate_history (tests.test_market_trend_compatibility.SparseComparisonTests.test_current_number_without_identity_cannot_contaminate_history) ... ok
+test_each_required_semantic_boundary_fails_closed (tests.test_market_trend_compatibility.SparseComparisonTests.test_each_required_semantic_boundary_fails_closed) ... ok
+test_live_store_preserves_legacy_records_and_exposes_boundary (tests.test_market_trend_compatibility.SparseComparisonTests.test_live_store_preserves_legacy_records_and_exposes_boundary) ... ok
+test_provider_change_is_not_independent_price_movement (tests.test_market_trend_compatibility.SparseComparisonTests.test_provider_change_is_not_independent_price_movement) ... ok
+test_same_time_conflicting_prices_have_no_order (tests.test_market_trend_compatibility.SparseComparisonTests.test_same_time_conflicting_prices_have_no_order) ... ok
+test_store_retains_explicit_compatible_contract_for_valid_trend (tests.test_market_trend_compatibility.SparseComparisonTests.test_store_retains_explicit_compatible_contract_for_valid_trend) ... ok
+test_unknown_is_not_matching_semantics (tests.test_market_trend_compatibility.SparseComparisonTests.test_unknown_is_not_matching_semantics) ... ok
+test_week_label_is_not_an_observed_instant (tests.test_market_trend_compatibility.SparseComparisonTests.test_week_label_is_not_an_observed_instant) ... ok
+test_current_admission_negative_matrix (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_current_admission_negative_matrix) ... ok
+test_declared_canonical_units_cannot_admit_native_sized_price (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_declared_canonical_units_cannot_admit_native_sized_price) ... ok
+test_explicit_cache_follows_current_clock_and_source_revision (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_explicit_cache_follows_current_clock_and_source_revision) ... ok
+test_future_unknown_and_missing_history_are_not_stable_zeroes (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_future_unknown_and_missing_history_are_not_stable_zeroes) ... ok
+test_history_only_current_missing_mismatched_units_and_identity (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_history_only_current_missing_mismatched_units_and_identity) ... ok
+test_malformed_comparison_semantics_stay_unavailable (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_malformed_comparison_semantics_stay_unavailable) ... ok
+test_missing_zero_and_conflicting_historical_generation (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_missing_zero_and_conflicting_historical_generation) ... ok
+test_one_checkpoint_current_zero_ordering_and_generation_conflict (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_one_checkpoint_current_zero_ordering_and_generation_conflict) ... ok
+test_selected_canonical_evidence_not_unselected_provider_clock (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_selected_canonical_evidence_not_unselected_provider_clock) ... ok
+test_stale_current_is_dated_and_qualified_not_silently_fresh (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_stale_current_is_dated_and_qualified_not_silently_fresh) ... ok
+test_supported_native_history_is_explicitly_not_canonical_units (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_supported_native_history_is_explicitly_not_canonical_units) ... ok
+test_unchanged_normalization_population_is_not_an_immutable_player_quote (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_unchanged_normalization_population_is_not_an_immutable_player_quote) ... ok
+test_zero_is_supported_but_missing_and_boolean_are_not (tests.test_market_trend_current_integration.CurrentComparisonAdmissionTests.test_zero_is_supported_but_missing_and_boolean_are_not) ... ok
+test_100_120_200_http_matches_canonical_evaluator (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_100_120_200_http_matches_canonical_evaluator) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+ok
+test_actual_http_as_of_uses_instants_not_timezone_text_order (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_actual_http_as_of_uses_instants_not_timezone_text_order) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1?as_of=2026-12-22T15%3A45%3A41.742343-07%3A00 "HTTP/1.1 200 OK"
+ok
+test_actual_sparse_boundary_preserves_submillisecond_order (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_actual_sparse_boundary_preserves_submillisecond_order) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+ok
+test_actual_store_ambiguous_provider_generations_cannot_become_movement (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_actual_store_ambiguous_provider_generations_cannot_become_movement) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+ok
+test_directory_and_trending_share_v2_comparison (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_directory_and_trending_share_v2_comparison) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/trending "HTTP/1.1 200 OK"
+ok
+test_incompatible_older_quote_withholds_movement_and_keeps_current_price (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_incompatible_older_quote_withholds_movement_and_keeps_current_price) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+ok
+test_quote_clocks_reach_market_detail_without_changing_compact_response (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_quote_clocks_reach_market_detail_without_changing_compact_response) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+ok
+test_selected_page_uses_the_same_dated_numeric_comparison (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_selected_page_uses_the_same_dated_numeric_comparison) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/market?selected=player%3A1 "HTTP/1.1 200 OK"
+ok
+test_settled_reads_no_durable_growth_or_new_provider_work (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_settled_reads_no_durable_growth_or_new_provider_work) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/trending "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/trending "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/trending "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets/player:1 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/assets "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://testserver/api/market/trending "HTTP/1.1 200 OK"
+ok
+test_source_revision_refreshes_explicit_cache_without_rewriting_history (tests.test_market_trend_current_integration.CurrentMarketHTTPTests.test_source_revision_refreshes_explicit_cache_without_rewriting_history) ... INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+INFO:dtos.attribution:diagnostic_boundary
+ok
+
+----------------------------------------------------------------------
+Ran 83 tests in 12.486s
+
+OK

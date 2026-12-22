@@ -1,0 +1,18 @@
+# Phase 8A.1 assessment
+
+Evidence baseline v1.22.145 build 2360, application commit 1e1a1862e0d35551df16eccabd0028a27df8325f, tree 1c9016e13f802752065fc57b5eca32eb21276730. Phase 8A.1 results apply to documentation and evidence. Future design parity and physical iPhone acceptance remain open.
+
+| Requirement | Assessment | Evidence |
+|---|---|---|
+| 1. Preserve the complete investigation | PASS for archive contents | The original phase-8a handoff has 517 files with its manifest, including 13 original mockups, 461 baseline PNGs, both visual reviews and all ledgers. The extracted original package has 28 files including its manifest. The branch has a separate documentation-only history. [Full report](../phase-8a/REPORT.md) |
+| 2. Verify durable remote retrieval and integrity | Local verification complete. See the branch retrieval receipt for the GitHub result. | Root and both original manifests, relative link validation, and GitHub branch and commit readback. All evidence lives outside the product and workflow trees. [Recovery](../README.md#recover-the-entire-archive) · [Manifest](../SHA256SUMS) |
+| 3. Reconcile both ledgers | PASS for 936/936 and 1,052/1,052 accounted for. Feature parity remains PARTIAL. | 54 checked claims across 41 fields, 461 frames, 591 source checklist rows, and 374 recurring request signatures out of 461 observations. No deletion or parity inference. [Reconciliation](RECONCILIATION.md) |
+| 4. Investigate general two-player comparison | PASS for contract investigation. Shared windows, true PPG and a scoring-rank cohort remain open. | Prepared actuals, projections, prices and their limits traced. Existing offline checks cover source behavior. [Comparison](PLAYER-COMPARISON.md) |
+| 5. Propose automatic Ranking saves and evaluate Undo | PASS for proposal and persistence review. Undo stays a product decision. | Revision, generation, context, session, exact IDs, CSRF, conflict and uncertain commit outcomes. [Rankings](CUSTOM-RANKINGS.md) |
+| 6. Preserve 7B and later dependencies | PASS for read-only reference review and impact mapping. Final 7B reconciliation remains BLOCKED pending accepted source. | Study and validation refs inspected by object ID. The 2361 validation head adds a workflow only. [Dependency map](INTELLIGENCE-DEPENDENCIES.md) |
+| 7. Provide iPhone-friendly PDF under 20 MB | PASS for deliverable, nine portrait pages and 2,598,787 bytes. Physical device review remains NOT TESTED. | Eight representative pairs, with embedded images, original image links and navigation bookmarks. All pages rendered and visually inspected. [Owner PDF](../output/pdf/DTOS-Phase-8A-Owner-Review.pdf) |
+| 8. Provide permanent GitHub links | See verified archive commit and branch in the retrieval receipt. | Stable commit links to report, reference index, preservation ledger, owner PDF, outstanding decisions and Scout prompt. |
+| 9. Propose permanent documentation integration | PASS. | Lightweight pointer and versioned evidence, with a separately reviewed AGENTS proposal. [Integration](INTEGRATION.md) |
+| 10. Provide assessment, exact commit, manifest and Scout prompt | Assessment, manifest and separate prompt complete. The retrieval receipt records the exact evidence commit. | [Manifest](../SHA256SUMS) · [Copy-and-paste prompt](SCOUT-PROMPT.txt) |
+
+The offline contract run at build 2360 ran **83 existing tests** with outbound socket connections and DNS denied. It used the existing personal-ranking HTTP fixture classes, canonical production, Sleeper actuals and Market compatibility tests. These are targeted unit and router checks. The run does not exercise an implemented paired comparator, Undo, new UI or canonical release validation. [Test transcript](contract-tests.txt)

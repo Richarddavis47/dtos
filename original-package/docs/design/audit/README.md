@@ -1,0 +1,4 @@
+# Working ledgers
+source-leads.csv samples HTML-response declarations, the explicit Market registration and selected account/report GETs in 29 imported router modules at the pinned 2360 revision. Line numbers are static navigation aids. Reconcile dynamic registration, aliases, JS-only states and permissions against actual dispatch. This is not a production crawl.
+journeys.csv maps design tasks to likely entry points. Verify links and data ownership. A concept does not establish that a feature exists.
+Populate coverage.csv per reachable state, fields.csv per distinct item and visual-review.csv per fixture and viewport. These three blank templates deliberately contain no acceptance claims. Keep baseline and proposed evidence separate. Add branch, source and fixture identity to the audit report. Track signed out, first use, connected, loading, empty, partial, stale, retained, deferred, error, success, expanded, edited, saved, conflict and return paths as applicable.

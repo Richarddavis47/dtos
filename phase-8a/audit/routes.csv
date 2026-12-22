@@ -1,0 +1,304 @@
+method,path,module,line,handler,parameters,category,seed,scope,disposition
+GET,/openapi.json,fastapi.applications,1108,openapi,req,support,,preserve existing guard,"framework, health or crawler contract only"
+HEAD,/openapi.json,fastapi.applications,1108,openapi,req,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/docs,fastapi.applications,1123,swagger_ui_html,req,support,,preserve existing guard,"framework, health or crawler contract only"
+HEAD,/docs,fastapi.applications,1123,swagger_ui_html,req,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/docs/oauth2-redirect,fastapi.applications,1141,swagger_ui_redirect,req,support,,preserve existing guard,"framework, health or crawler contract only"
+HEAD,/docs/oauth2-redirect,fastapi.applications,1141,swagger_ui_redirect,req,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/redoc,fastapi.applications,1151,redoc_html,req,support,,preserve existing guard,"framework, health or crawler contract only"
+HEAD,/redoc,fastapi.applications,1151,redoc_html,req,support,,preserve existing guard,"framework, health or crawler contract only"
+POST,/account/franchise-goal,routes/accounts.py,117,save_franchise_goal,request,form,,member / peer read,P32
+GET,/account,routes/accounts.py,199,account_home,,page,1,public / account,P01
+GET,/account/sign-in,routes/accounts.py,211,sign_in_page,error,page,2,public,P02
+POST,/account/sign-in,routes/accounts.py,216,sign_in,request,form,,public,P02
+GET,/account/create,routes/accounts.py,234,create_page,error,page,3,public,P03
+POST,/account/create,routes/accounts.py,239,create_account,request,form,,public,P03
+GET,/account/recover,routes/accounts.py,258,recover_page,error,page,4,public,P04
+POST,/account/recover,routes/accounts.py,263,recover_account,request,form,,public,P04
+POST,/account/logout,routes/accounts.py,285,logout,request,form,,public / account,P01
+GET,/account/sleeper,routes/accounts.py,298,sleeper_page,error,page,5,signed-in setup,P05
+POST,/account/sleeper,routes/accounts.py,306,link_sleeper,request,form,,signed-in setup,P05
+GET,/account/leagues,routes/accounts.py,324,leagues_page,,page,6,signed-in setup,P06
+POST,/account/leagues/import,routes/accounts.py,382,import_league,request,form,,signed-in setup,P06
+POST,/account/leagues/{league_id},routes/accounts.py,410,add_league,"league_id,request",form,,signed-in setup,P06
+POST,/account/leagues/{league_id}/activate,routes/accounts.py,443,activate_league,"league_id,request",form,,signed-in setup,P06
+GET,/api/account,routes/accounts.py,458,account_api,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/account/health,routes/accounts.py,466,account_health_api,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/account/leagues,routes/accounts.py,474,account_leagues_api,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/account/active-league,routes/accounts.py,489,active_league_api,,API,,signed-in setup,P06
+POST,/api/account/active-league,routes/accounts.py,500,set_active_league_api,request,API,,signed-in setup,P06
+GET,/health,routes/api.py,51,health,,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/health/live,routes/api.py,57,health_live,,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/health/ready,routes/api.py,61,health_ready,,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/api/status,routes/api.py,69,api_status,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/platform/health,routes/api.py,74,platform_health,,diagnostic,,operator only,exclude from customer navigation
+GET,/api/data/providers,routes/api.py,78,data_providers,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/data/health,routes/api.py,84,data_health,,diagnostic,,operator only,exclude from customer navigation
+GET,/api/data/history/{category}/{key},routes/api.py,88,data_history,"category,key",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/data/trend/{category}/{key},routes/api.py,94,data_trend,"category,key",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/data/consensus/{category}/{key},routes/api.py,99,data_consensus,"category,key",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/data/{category}/{key},routes/api.py,108,unified_data,"category,key",API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/data/refresh/{category},routes/api.py,118,refresh_data,"category,key,provider",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/intelligence,routes/api.py,127,unified_intelligence,front_office,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/league,routes/api.py,145,api_league,include_players,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/players,routes/api.py,187,api_players,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/players/{player_id}/intelligence,routes/api.py,194,api_player_intelligence,player_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/sync,routes/api.py,221,manual_sync,request,form,,active league,P29
+HEAD,/welcome,routes/public_entry.py,22,welcome,,welcome alias or HEAD,,public,P28
+GET,/welcome,routes/public_entry.py,22,welcome,,page,28,public,P28
+GET,/welcome/,routes/public_entry.py,27,canonical_welcome,,welcome alias or HEAD,,preserve existing guard,canonical /welcome
+HEAD,/welcome/,routes/public_entry.py,27,canonical_welcome,,welcome alias or HEAD,,preserve existing guard,canonical /welcome
+GET,/api/leagues/runtime,routes/league_runtime.py,22,runtime_health,request,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/leagues/resources,routes/league_runtime.py,42,resources,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/leagues/resources/measure,routes/league_runtime.py,46,measure_resources,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/leagues/{league_id}/runtime,routes/league_runtime.py,54,league_health,"league_id,request",API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/leagues/{league_id}/runtime,routes/league_runtime.py,72,hydrate_league,"league_id,request",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/intelligence-memory/health,routes/intelligence_memory.py,26,health,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/intelligence-memory/market/health,routes/intelligence_memory.py,50,market_health,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/intelligence-memory/market/observations,routes/intelligence_memory.py,54,market_observations,"asset_id,market_context_id,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/intelligence-memory/market/assets/{asset_id:path}/timeline,routes/intelligence_memory.py,69,market_timeline,"asset_id,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/intelligence-memory/leagues/{league_id}/discover,routes/intelligence_memory.py,83,discover,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/intelligence-memory/leagues/{league_id}/seasons/{season}/cache,routes/intelligence_memory.py,99,cache_season,"league_id,season",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/brain,routes/valuation.py,82,brain_index,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/brain/health,routes/valuation.py,88,brain_health,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/brain/migration,routes/valuation.py,93,brain_migration,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/brain/assets/{asset_id:path},routes/valuation.py,98,brain_asset,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/brain/timeline/{asset_id:path},routes/valuation.py,107,brain_timeline,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/brain,routes/valuation.py,239,brain_dashboard,,specialist,43,member specialist,P43
+GET,/valuation/calibration,routes/valuation.py,255,valuation_calibration_dashboard,,specialist,44,member specialist,P44
+GET,/api/valuation,routes/valuation.py,34,valuation_index,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/status,routes/valuation.py,39,valuation_status,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/providers,routes/valuation.py,43,valuation_providers,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/normalization-inputs,routes/valuation.py,49,normalization_inputs,"offset,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/evidence,routes/valuation.py,117,valuation_evidence,"offset,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/evidence/{asset_id:path},routes/valuation.py,123,valuation_asset_evidence,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/confidence,routes/valuation.py,131,valuation_confidence,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/coverage,routes/valuation.py,136,valuation_coverage,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/agreement,routes/valuation.py,141,valuation_agreement,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/explanation,routes/valuation.py,146,valuation_explanation,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/timeline,routes/valuation.py,156,valuation_timeline,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/diagnostics,routes/valuation.py,163,valuation_diagnostics,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/providers/{provider_id}/status,routes/valuation.py,168,provider_status,provider_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/providers/{provider_id}/coverage,routes/valuation.py,173,provider_coverage,provider_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/providers/{provider_id}/reliability,routes/valuation.py,178,provider_reliability,provider_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/providers/{provider_id}/history,routes/valuation.py,183,provider_history,provider_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/providers/{provider_id},routes/valuation.py,189,provider_detail,provider_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/provider-consensus,routes/valuation.py,194,provider_consensus,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/provider-agreement,routes/valuation.py,199,provider_agreement,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/observed-market,routes/valuation.py,204,observed_market,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/league-market,routes/valuation.py,209,league_market,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/calibration,routes/valuation.py,218,valuation_calibration,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/calibration/categories,routes/valuation.py,222,valuation_calibration_categories,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/calibration/recommendations,routes/valuation.py,227,valuation_calibration_recommendations,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/calibration/history,routes/valuation.py,232,valuation_calibration_history,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/assets,routes/valuation.py,313,valuation_assets,"offset,limit,asset_type",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/export.json,routes/valuation.py,319,valuation_json_export,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/export.csv,routes/valuation.py,324,valuation_csv_export,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/valuation/assets/{asset_id:path},routes/valuation.py,329,valuation_asset,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/projections,routes/projections.py,24,projections,"offset,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/projections/health,routes/projections.py,38,health,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/projections/providers,routes/projections.py,42,providers,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/projections/accuracy,routes/projections.py,46,accuracy,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/projections/players/{player_id},routes/projections.py,50,player,player_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/projections/weeks/{week},routes/projections.py,57,week,week,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/audit/projections/current,routes/audit.py,43,projections_current,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/audit/projections/current.csv,routes/audit.py,52,projections_current_csv,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl,routes/crawl.py,63,crawl_index,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/snapshot,routes/crawl.py,84,crawl_snapshot,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/teams,routes/crawl.py,88,crawl_teams,"league,limit,offset,team",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/front-offices,routes/crawl.py,97,crawl_front_offices,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/trades,routes/crawl.py,101,crawl_trades,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/transactions,routes/crawl.py,105,crawl_transactions,"league,limit,offset,since,team",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/matchups,routes/crawl.py,116,crawl_matchups,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/picks,routes/crawl.py,120,crawl_picks,"league,season,team",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/standings,routes/crawl.py,134,crawl_standings,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history,routes/crawl.py,156,crawl_history,"league,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/seasons,routes/crawl.py,160,crawl_history_seasons,"league,season",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/matchups,routes/crawl.py,164,crawl_history_matchups,"league,season,week,franchise,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/standings,routes/crawl.py,168,crawl_history_standings,"league,season,franchise",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/playoffs,routes/crawl.py,172,crawl_history_playoffs,"league,season",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/transactions,routes/crawl.py,176,crawl_history_transactions,"league,season,week,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/trades,routes/crawl.py,180,crawl_history_trades,"league,season,week,franchise,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/drafts,routes/crawl.py,184,crawl_history_drafts,"league,season,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/players,routes/crawl.py,188,crawl_history_players,"league,season,week,player,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id},routes/crawl.py,192,crawl_player_history,"player_id,league",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/weekly,routes/crawl.py,200,crawl_player_weekly,"player_id,league,season,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/usage,routes/crawl.py,204,crawl_player_usage,"player_id,league,season",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/values,routes/crawl.py,215,crawl_player_values,"player_id,league,season,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/teams,routes/crawl.py,219,crawl_team_history,"league,season,franchise,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/import-status,routes/crawl.py,233,crawl_import_status,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/completeness,routes/crawl.py,241,crawl_import_completeness,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/providers,routes/crawl.py,249,crawl_history_providers,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/stats,routes/crawl.py,253,crawl_player_stats,"player_id,league,season,week,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/fantasy,routes/crawl.py,257,crawl_player_fantasy,"player_id,league,season,week,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/availability,routes/crawl.py,261,crawl_player_availability,"player_id,league,season,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/aggregates,routes/crawl.py,271,crawl_player_aggregates,"player_id,league",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/signals,routes/crawl.py,279,crawl_player_signals,"player_id,league,season,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/player/{player_id}/data-quality,routes/crawl.py,283,crawl_player_data_quality,"player_id,league",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/crawl/history/data-quality,routes/crawl.py,294,crawl_data_quality,league,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/robots.txt,routes/crawl.py,302,robots,,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/sitemap.xml,routes/crawl.py,307,sitemap,,support,,preserve existing guard,"framework, health or crawler contract only"
+GET,/picks,routes/draft.py,28,picks_page,,page,7,active league,P07
+GET,/front-offices/roster-space,routes/roster_space.py,29,roster_space,request,page,,own membership,P47
+GET,/front-offices/scenarios,routes/scenarios.py,401,open_planner,request,page,,own membership,P48
+POST,/front-offices/scenarios,routes/scenarios.py,405,change_plan,request,form,,own membership,P48
+GET,/market/opportunities,routes/player_opportunities.py,110,opportunities,request,page,,own membership,P46
+POST,/market/opportunities/watch,routes/player_opportunities.py,175,watch_change,request,form,,own membership,P46
+GET,/static/css/franchise-planning.css,routes/front_offices.py,52,planning_styles,,static,,preserve existing guard,retain path and delivery
+GET,/front-offices,routes/front_offices.py,67,front_offices_page,"request,front_office",page,8,member / peer read,P08
+GET,/front-offices/decisions,routes/front_offices.py,83,decisions,"league,roster,seasons,kind,asset,week,page_number",page,9,member / peer read,P09
+GET,/front-offices/planning,routes/front_offices.py,126,planning,request,page,10,own membership,P10
+POST,/front-offices/planning/preferences,routes/front_offices.py,170,offseason_preference,request,form,,own membership,P10
+GET,/api/offseason-plan/protections,routes/front_offices.py,235,offseason_protections,binding,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/front-offices,routes/front_offices.py,260,front_offices_api,"request,front_office",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/front-offices/shortlist,routes/trade_shortlist.py,95,shortlist_page,,page,39,own membership,P39
+POST,/api/trade-shortlist,routes/trade_shortlist.py,109,save_offer,request,API,,own membership,P39
+GET,/api/trade-shortlist/{offer_id},routes/trade_shortlist.py,122,read_offer,offer_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/front-offices/shortlist/remove,routes/trade_shortlist.py,132,remove_offer,request,form,,own membership,P39
+GET,/api/fois,routes/fois.py,164,root,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/status,routes/fois.py,171,status,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/model,routes/fois.py,175,model,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/fois/leagues/{league_id}/calculate,routes/fois.py,181,calculate,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id},routes/fois.py,205,league,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/rankings,routes/fois.py,212,rankings,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms,routes/fois.py,228,gms,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id},routes/fois.py,232,gm,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/timeline,routes/fois.py,236,timeline,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/health,routes/fois.py,248,league_health,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/results,routes/fois.py,266,results,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/trading,routes/fois.py,270,trading,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/roster-construction,routes/fois.py,274,roster,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/drafting,routes/fois.py,278,drafting,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/evidence,routes/fois.py,282,evidence,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/gms/{gm_id}/resume,routes/fois.py,288,resume,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/franchises/{franchise_id}/history,routes/fois.py,301,franchise_history,"league_id,franchise_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/compare,routes/fois.py,307,compare,"league_id,gm_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/franchises/{franchise_id},routes/fois.py,316,franchise,"league_id,franchise_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/franchises/{franchise_id}/categories,routes/fois.py,323,categories,"league_id,franchise_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/franchises/{franchise_id}/metrics,routes/fois.py,328,metrics,"league_id,franchise_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/franchises/{franchise_id}/results,routes/fois.py,333,legacy_results,"league_id,franchise_id",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/fois/leagues/{league_id}/completeness,routes/fois.py,341,completeness,league_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/fois,routes/fois.py,449,fois_page,"league_id,area,period",page,11,member / peer read,P11
+GET,/fois/gms/{gm_id},routes/fois.py,480,gm_profile_page,"gm_id,league_id,area,period",page,12,member / peer read,P12
+GET,/commissioner,routes/hq.py,29,commissioner_home,"active_league,active_front_office,since",specialist,13,member specialist,P13
+GET,/static/css/league_hub.css,routes/home.py,82,league_styles,,static,,preserve existing guard,retain path and delivery
+GET,/,routes/home.py,87,home,front_office,page,18,active league,P18
+POST,/api/home/review-changes,routes/home.py,138,acknowledge_changes,request,API,,active league,P18
+GET,/league,routes/home.py,413,league,"request,week",page,19,active league,P19
+GET,/history,routes/history.py,103,league_history_page,,page,14,active league,P14
+GET,/api/history/seasons,routes/history.py,167,history_season_index,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season},routes/history.py,171,history_season_api,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season}/standings,routes/history.py,179,history_season_standings,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season}/playoffs,routes/history.py,187,history_season_playoffs,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season}/weeks,routes/history.py,198,history_season_weeks,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season}/transactions,routes/history.py,205,history_season_transactions,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season}/draft,routes/history.py,212,history_season_draft,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/seasons/{season}/leaders,routes/history.py,221,history_season_leaders,season,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/history/{season:int},routes/history.py,228,history_season_page,season,page,15,active league,P15
+GET,/history/player/{player_id},routes/history.py,315,player_history_page,"player_id,from_trade",page,16,active league,P16
+GET,/history/team/{franchise_id:path},routes/history.py,336,team_history_page,"franchise_id,events_page,season",page,17,active league,P17
+GET,/static/js/history-production.js,routes/historical_assets.py,39,production_script,,static,,preserve existing guard,retain path and delivery
+GET,/api/history/assets,routes/historical_assets.py,49,asset_directory,"asset_type,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/assets/{asset_id},routes/historical_assets.py,63,asset_identity,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/assets/{asset_id}/events,routes/historical_assets.py,74,asset_events,"asset_id,season,event_type,status,franchise",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/assets/{asset_id}/ownership,routes/historical_assets.py,92,ownership_intervals,asset_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/players/{player_id},routes/historical_assets.py,97,player_history,player_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/players/{player_id}/seasons,routes/historical_assets.py,101,player_seasons,player_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/players/{player_id}/transactions,routes/historical_assets.py,106,player_transactions,player_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/players/{player_id}/trades,routes/historical_assets.py,112,player_trades,player_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/picks/{pick_id},routes/historical_assets.py,117,pick_api,pick_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/picks/{pick_id}/history,routes/historical_assets.py,124,pick_history_api,pick_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/picks/{pick_id},routes/historical_assets.py,131,pick_page,"pick_id,front_office,from_team,from_trade,from_market,from_decisions,market_league",page,20,active league,P20
+GET,/api/trades/history/{transaction_id},routes/historical_assets.py,275,historical_trade_api,transaction_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/trades/coverage,routes/historical_assets.py,284,historical_trade_coverage,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/trades/history/{transaction_id},routes/historical_assets.py,288,historical_trade_page,"transaction_id,from_trade,from_home,outcome,keep,from_decisions",page,21,active league,P21
+GET,/trades/history/{transaction_id}/production,routes/historical_assets.py,330,historical_trade_production,"transaction_id,generation",fragment,22,active league,P22
+GET,/api/history/transactions,routes/historical_assets.py,368,historical_transactions,"season,week,transaction_type,status,franchise,player,pick,search,limit,offset",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/franchises/{roster_id},routes/historical_assets.py,390,franchise_history,roster_id,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/history/coverage,routes/historical_assets.py,394,historical_coverage,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/search,routes/historical_assets.py,411,unified_search,"q,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/search,routes/historical_assets.py,434,search_page,q,page,23,active league,P23
+GET,/api/inspect/operations,routes/operations_inspect.py,63,catalog,request,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/operations/{operation},routes/operations_inspect.py,70,inspect,"operation,request",diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect,routes/inspect.py,97,inspection_index,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/pages,routes/inspect.py,101,inspect_pages,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live,routes/inspect.py,105,live_root,refresh,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/health,routes/inspect.py,112,live_health,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/surfaces,routes/inspect.py,116,live_surfaces,"limit,offset",diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/surfaces/{surface_id},routes/inspect.py,124,live_surface,surface_id,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/teams,routes/inspect.py,133,live_teams,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/matchups,routes/inspect.py,145,live_matchups,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/matchups/{matchup_id},routes/inspect.py,157,live_matchup,matchup_id,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/players,routes/inspect.py,165,live_players,"limit,offset",diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/picks,routes/inspect.py,188,live_picks,"limit,offset",diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/seasons,routes/inspect.py,209,live_seasons,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/apis,routes/inspect.py,219,live_apis,"limit,offset",diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/live/search,routes/inspect.py,228,live_search,"q,limit",diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/pages/{page_id},routes/inspect.py,270,inspect_page,page_id,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/team/{roster_id},routes/inspect.py,285,inspect_team,roster_id,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/player/{player_id},routes/inspect.py,292,inspect_player,player_id,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/front-office/{roster_id},routes/inspect.py,299,inspect_front_office,roster_id,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/trades,routes/inspect.py,306,inspect_trades,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/fois,routes/inspect.py,310,inspect_fois,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/valuation,routes/inspect.py,357,inspect_valuation,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/market,routes/inspect.py,402,inspect_market,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/brain,routes/inspect.py,435,inspect_brain,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/site-map,routes/inspect.py,450,inspection_site_map,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/schema,routes/inspect.py,469,inspection_schema,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/inspect/health,routes/inspect.py,475,inspection_health,,diagnostic,,operator only,exclude from customer navigation
+GET,/reports/weekly,routes/weekly_report.py,16,report_page,"season,week",page,26,active league,P26
+GET,/static/lineup-review.js,routes/matchups.py,190,lineup_review_script,,static,,preserve existing guard,retain path and delivery
+GET,/static/css/matchups.css,routes/matchups.py,194,matchup_styles,,static,,preserve existing guard,retain path and delivery
+GET,/matchups,routes/matchups.py,215,matchups_page,week,page,24,active league,P24
+GET,/matchups/{matchup_id},routes/matchups.py,220,matchup_detail_page,"matchup_id,week",page,25,active league,P25
+GET,/static/js/contextual_navigation.js,routes/navigation.py,14,script,,static,,preserve existing guard,retain path and delivery
+GET,/static/css/contextual_navigation.css,routes/navigation.py,22,stylesheet,,static,,preserve existing guard,retain path and delivery
+GET,/api/account/navigation-context,routes/navigation.py,30,context,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/static/js/market_preparation.js,routes/market_preparation.py,13,script,,static,,preserve existing guard,retain path and delivery
+GET,/api/account/market-preparation,routes/market_preparation.py,23,status,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/static/js/personal_rankings.js,routes/personal_rankings.py,74,script,,static,,preserve existing guard,retain path and delivery
+GET,/static/css/personal_rankings.css,routes/personal_rankings.py,79,stylesheet,,static,,preserve existing guard,retain path and delivery
+GET,/account/my-dtos,routes/personal_rankings.py,84,editor,"request,from_market,market_league",page,27,own membership,P27
+GET,/api/my-dtos,routes/personal_rankings.py,147,state,request,API,,own membership,P27
+POST,/api/my-dtos,routes/personal_rankings.py,163,command,request,API,,own membership,P27
+GET,/static/css/market_directory.css,routes/market.py,246,directory_stylesheet,,static,,preserve existing guard,retain path and delivery
+GET,/api/market,routes/market.py,297,market_index,,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/market/health,routes/market.py,311,market_health,,diagnostic,,preserve existing guard,exclude from customer navigation
+GET,/api/market/assets,routes/market.py,376,market_assets,"offset,limit,sort,direction,asset_type,position,availability,owner,minimum,maximum,age_min,age_max,year,round_number",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/market/assets/{asset_id:path},routes/market.py,407,market_asset,"asset_id,front_office,as_of",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/market/search,routes/market.py,432,market_search,"q,limit,offset,position,availability,sort,direction",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/market/trending,routes/market.py,449,market_trending,"limit,as_of",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/market,routes/market.py,581,market_page,"request,q,position,availability,sort,direction,front_office,selected,offset,limit,bye_week,market_league,season,from_team,compare_pickup,compare_drop,movement",page,45,active league,P45
+GET,/settings,routes/settings.py,83,settings_page,view,page,29,active league,P29
+GET,/static/js/my-team-sections.js,routes/teams.py,437,my_team_script,,static,,preserve existing guard,retain path and delivery
+GET,/static/css/my-team.css,routes/teams.py,442,my_team_styles,,static,,preserve existing guard,retain path and delivery
+GET,/teams,routes/teams.py,447,teams_page,,page,30,member / peer read,P30
+GET,/teams/{roster_id}/playoff-lineup,routes/teams.py,474,team_playoff_lineup,roster_id,page,31,own membership,P31
+GET,/teams/{roster_id},routes/teams.py,489,team_detail_page,"roster_id,request",page,32,member / peer read,P32
+GET,/static/js/player-projections.js,routes/transactions.py,270,player_projection_script,,static,,preserve existing guard,retain path and delivery
+GET,/transactions,routes/transactions.py,276,transactions_page,"team,owner,transaction_type,player,draft_pick,date_from,date_to,search,scope,season,week,status,sort,direction,page_number,per_page,refresh",page,40,active league,P40
+POST,/transactions/refresh,routes/transactions.py,427,transactions_refresh,request,form,,active league,P40
+GET,/players/{player_id}/projections,routes/transactions.py,446,player_week_projection,"player_id,front_office,week,from_team,from_section",fragment,41,active league,P41
+GET,/players/{player_id},routes/transactions.py,461,player_page,"request,player_id,front_office,week,matchup,from_team,from_section,from_trade,from_market,from_decisions,market_league",page,42,member / peer read,P42
+GET,/static/js/strategy_session.js,routes/trades.py,183,strategy_script,,static,,preserve existing guard,retain path and delivery
+GET,/static/js/trade_workspace.js,routes/trades.py,187,workspace_script,,static,,preserve existing guard,retain path and delivery
+GET,/static/js/trade_comparison.js,routes/trades.py,191,comparison_script,,static,,preserve existing guard,retain path and delivery
+GET,/static/css/trade_workspace.css,routes/trades.py,195,workspace_styles,,static,,preserve existing guard,retain path and delivery
+GET,/static/js/home-opportunities.js,routes/trades.py,199,opportunity_script,,static,,preserve existing guard,retain path and delivery
+GET,/api/trades/home-opportunities,routes/trades.py,203,home_opportunities,"request,front_office,protected,excluded,offer",API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/trades,routes/trades.py,315,trades_page,front_office,page,33,active league,P33
+GET,/trades/create,routes/trades.py,384,create_trade_page,front_office,page,34,active league,P34
+GET,/trades/calculator,routes/trades.py,388,calculator_page,front_office,page,35,active league,P35
+GET,/trades/trade-for,routes/trades.py,392,trade_for_page,"front_office,asset_id,owner_roster_id,team_need,offseason",page,36,active league,P36
+GET,/trades/shop,routes/trades.py,396,shop_asset_page,"front_office,asset_id,owner_roster_id,offseason",page,37,active league,P37
+GET,/trades/recommended,routes/trades.py,400,recommended_trades_page,"front_office,team_need,partner,partner_league,partner_context,offseason",page,38,active league,P38
+GET,/api/trades,routes/trades.py,406,trades_api,front_office,API,,preserve existing guard,retain data contract and authorization. No new navigation
+GET,/api/trades/workspace,routes/trades.py,427,trade_workspace,"front_office,mode",API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/trades/calculate,routes/trades.py,509,calculate_trade,payload,API,,active league,P35
+POST,/api/trades/balance,routes/trades.py,520,balance_trade,payload,API,,active league,P35
+POST,/api/trades/evaluate,routes/trades.py,531,evaluate_trade,"request,payload",API,,active league,P35
+POST,/api/trades/generate,routes/trades.py,555,generate_trades,"request,payload",API,,active league,P35
+POST,/api/trades/assist,routes/trades.py,595,assist_trade,"request,payload",API,,active league,P35
+POST,/api/trades/alternatives,routes/trades.py,607,trade_alternatives,"request,payload",API,,active league,P35
+GET,/api/trades/assets,routes/trades.py,619,trade_assets,"q,front_office,limit",API,,preserve existing guard,retain data contract and authorization. No new navigation
+POST,/api/trades/compare,routes/trades.py,632,compare_trades,"request,payload",API,,active league,P35
