@@ -45,7 +45,8 @@ jobs:
           cd package
           mv CONTENTS.sha256 ANALYSIS.sha256
           python print_report.py
-          python -m pip show reportlab | head -n 2 > receipts/report-version.txt
+          grep -ac '/Type /Page' DTOS-7B-preflight.pdf
+          python -c "import reportlab; print(reportlab.Version)" > receipts/report-version.txt
           test "$(wc -c <DTOS-7B-preflight.pdf)" -gt 30000
           python - <<'PY'
           from pathlib import Path
