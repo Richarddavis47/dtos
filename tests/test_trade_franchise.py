@@ -84,16 +84,18 @@ class FranchiseTests(unittest.TestCase):
         d['league'].update(status='in_season', roster_positions=['QB', 'SUPER_FLEX', 'BN', 'BN', 'BN'])
         d['league']['settings'].update(trade_deadline=8, disable_trades=0)
         fixture.points.update(a=30, b=23, c=10, d=15, f=17, e=1)
-        # Only two healthy supported starters. A modest new QB and a late
-        # pick cost the team its one positive reserve in the next week.
-        fixture.prices(a=350)
+        # Two starters and a reserve become two starters without cover.
+        fixture.prices(a=300, e=50)
         d['teams'][1]['picks_owned'][1]['round'] = 3
         d['market_data']['pick_quotes']['FantasyCalc'][1]['round'] = 3
         fixture.publish()
-        r = fixture.evaluate(['a'], ['c', '2028-R3-4'])
+        r = fixture.evaluate(['a', 'e'], ['c', '2028-R3-4'])
         self.assertEqual(r['provenance']['inputs']['decision_version'], 'franchise_v1')
         self.assertEqual(r['market_evidence']['sent']['total'], r['market_evidence']['received']['total'])
-        self.assertIn('decision_context', r)
+        self.assertEqual(r['decision_context']['verdict'], 'HOLD YOUR QB',
+                         (r['recommendation'], r['decision_depth']['active'], r['reason_codes']))
+        self.assertFalse(_trade_for_eligible(r))
+        self.assertEqual(r['franchise_decision']['original'], 'WORTH PURSUING')
 
     def test_actual_matchup_and_no_opponent(self):
         import asyncio

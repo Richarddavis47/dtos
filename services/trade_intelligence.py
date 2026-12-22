@@ -548,16 +548,16 @@ def evaluate_trade_request(
     identity_input["result_digest"] = sha256(json.dumps(evaluation, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
     evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
     evaluation["provenance"]["inputs"] = identity_input
-    if detail:
-        evaluation["decision_depth"] = detail[0]
-        if not projections.defer_lineup_details:
-            evaluation["lineup_detail_context"] = detail[1]
     evaluation['decision_context'] = decision_context(evaluation, incoming=proposal.assets_received, outgoing=proposal.assets_sent)
     evaluation['assessment_state'] = assessment_state(evaluation)
     player_facts = selected_player_facts(data, (*proposal.assets_sent, *proposal.assets_received), projections,
         scoring_supported=active_diagnostic.get('evidence', {}).get('scoring') == 'supported')
     evaluation['player_facts'] = player_facts
     deferred_detail = getattr(projections, 'defer_lineup_details', False)
+    if detail:
+        evaluation["decision_depth"] = detail[0]
+        if not projections.defer_lineup_details:
+            evaluation["lineup_detail_context"] = detail[1]
     if not deferred_detail and not detail:
         from services.trade_lineup_detail import bind_lineup_details
         bind_lineup_details(data, evaluation, projections, proposal)
