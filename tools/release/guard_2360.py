@@ -80,7 +80,7 @@ NEW_TESTS = [
     "test_actual_matchup_and_no_opponent"
 ]
 ORIGINAL = "6aca7d417dc71af38857fcb012df16bad22f64435b8be4353ee20f44fa228fcb"
-SEAL = "PENDING"
+SEAL = "8887b24c3f6d25b1d7c1789f8363ccd70ca6a7c375b05ac86bea771aead9c127"
 PRIMARY = (51011105705, 157487582557, "canonical-release", IDENTITY["candidate"])
 SECOND = (51011108672, 157487382773, "canonical-independent", "04fb5bf8d61b5d6a82084922fdf4dc844be3f28f")
 
