@@ -1,0 +1,102 @@
+name: DTOS 2361 read-only baseline and rollback check
+on:
+  push:
+    branches: [research/2361-preflight]
+    paths: [.github/workflows/2361-baseline.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 36e6db113fcdcc2c73de0f0f06d8b11384bf9449
+          path: p6f
+          sparse-checkout: .task-evidence/phase-6f-2359/production
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ff6680f3b58339dd0eb1ab63ceba41551e73d72a
+          path: bench
+          sparse-checkout: .task-evidence/phase-7a-2360/production/benchmark
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a43735fb8c9ae5a2bb4b52ac2420d02269b370e6
+          path: final
+          sparse-checkout: .task-evidence/phase-7a-2360/production/final
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify published research and runner capacity
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir results
+          {
+            df -B1 . /tmp
+            df -i . /tmp
+            docker version -f '{{.Server.Version}}'
+            python --version
+            test "$(git -C p6f rev-parse HEAD)" = 36e6db113fcdcc2c73de0f0f06d8b11384bf9449
+            (cd p6f/.task-evidence/phase-6f-2359/production/ && sha256sum -c SHA256SUMS)
+            test "$(git -C bench rev-parse HEAD)" = ff6680f3b58339dd0eb1ab63ceba41551e73d72a
+            (cd bench/.task-evidence/phase-7a-2360/production/benchmark/ && sha256sum -c SHA256SUMS)
+            test "$(git -C final rev-parse HEAD)" = a43735fb8c9ae5a2bb4b52ac2420d02269b370e6
+            (cd final/.task-evidence/phase-7a-2360/production/final/ && sha256sum -c SHA256SUMS)
+          } | tee results/sources.txt
+      - name: Rehash all rollback assets from the immutable release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v1.22.145" > remote.json
+          gh api "repos/$GITHUB_REPOSITORY/git/commits/1e1a1862e0d35551df16eccabd0028a27df8325f" --jq '.tree.sha' | grep -Fx '1c9016e13f802752065fc57b5eca32eb21276730'
+          python - <<'PY'
+          import json,pathlib,subprocess,hashlib
+          r=json.load(open('remote.json'))
+          assert r['immutable'] is True and r['id']==492617605
+          expected={"actuals-restoration-original.zip":[7341549,"sha256:d7084d998c9fb9f360afc86fcb0ec4c378ef84b1f343d9f37adab5894326b06b"],"canonical-independent-original.zip":[104518849,"sha256:4ce392ee62e530ba2158c19fa367a1ffa59cbc235b39013b92b8ff98b149ebdb"],"canonical-original-job-log.zip":[52729,"sha256:ce2b457ef429b448f6ae2d695fe44181ea7d1842d9c86f51dde15032e4d75fd5"],"canonical-original.zip":[104087567,"sha256:dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912"],"current-history-original.zip":[876178,"sha256:ba2bb68ce650ad3c28eefa38b49f9b65c5ea758fa9c55b7f2786c193489a0ad8"],"current-production-coverage-original.zip":[3034452,"sha256:6ae6981e0d25ac40aa1eee8770f1107c45ee1a710dffea29757424f154d60724"],"Customer-Experience.zip":[60292743,"sha256:90fc0d68a4c563b6cbda7cbc7a83a74da054784adbd91565f68b59acb6a77dd6"],"evidence-manifest.json":[4064,"sha256:effb1ce71c8369ec446d9e2adc58312025d618620e4150d8743f22ab61c39256"],"history-followthrough-original.zip":[1362918,"sha256:77a9720abb72a608360820388fe81e78d016e52106365e3c285012fdfdeb9500"],"independent-job-log.zip":[53226,"sha256:8b0755cfcf964a048987cea523d384b844caf2b4acdf075a3a2fe7933b7e274a"],"league-entry-original.zip":[12063,"sha256:5dad2966ffd499dedae2c3caad467b63ab9f368d00760bb929e8fe9f95bcc65b"],"lifecycle-archive-warmed.zip":[13099,"sha256:988a2ebd605f4d2ae27a8e5f8cf9f639f3dc3ba0f229836c597def21eecb8928"],"lifecycle-combined-read.zip":[14850,"sha256:0dc7cfb1b38228c4309f4bc3ecc0973a5f25f2536d79b25ffdb3c5154a8df9e6"],"lifecycle-ordinary.zip":[13264,"sha256:48877cc53e2666d6661d06e77a9a31f4edee0d4d880c72a87861712f98bf1094"],"market-history-coverage-original.zip":[1471182,"sha256:43eddda6ed987b97fb375cfc211c7c08ed265071718ae74f10e220b5e9349cbc"],"preflight-original.zip":[3733,"sha256:15a283481d083e6a7e2fa53e6682219364055266026ea662651f9beb5b563204"],"prior-attempts.json":[6140,"sha256:23dfb80e7a09d9128685be6b284c0f0a377c054872224b24d72d3d7871df4d72"],"Prior-attempts.zip":[1472392,"sha256:c470c99e6132af12cf671acf3e2bc853449c2f50a9afb737ce4eea8df0a04f58"],"product-and-prior-job-logs.zip":[1612198,"sha256:209ec9c8dd3d126711caa3e2719213e3ed0c2752e56f55405cdc81d4dc3914ce"],"public-welcome-security.zip":[61840786,"sha256:4ffe302c082f213992dfa437e0b36376d90edc24ca05d73635cb5081b8ff8465"],"resident-refresh-original.zip":[5665,"sha256:f248cfc0dc9c17b0bcb6c108c1dc5ca58f0d70ca9be4d4d9d2f51ecdf9a78009"],"restoration-unused-original.zip":[7341170,"sha256:5ade233d1d3d2ff099130112f0af32024c22a193aab3a46312815ae88177bbb4"],"SCOUT_HANDOFF.md":[7911,"sha256:830f0b0d78ccc05b8e5451e10ff6348b2b0d82e2402c9e44884ebc66e7d4e62a"],"SHA256SUMS":[2335,"sha256:0b596918177de82b0a3f0c3e2a87a3375cf64483887340c1564d669f175833a8"],"trade-resource-original.zip":[53266323,"sha256:806cf41115def491af2178206561b1718f52fc27b8f4846a41846370b8c0377d"],"VALIDATION.json":[105479,"sha256:f538cf645cd88d00c9c43643f7dd46e0e656144b376db12e9618fb47e08b3082"]}
+          assert {a['name']:[a['size'],a['digest']] for a in r['assets']}==expected
+          p=pathlib.Path('rollback')
+          p.mkdir()
+          with open('results/rollback.txt','w') as o:
+              for a in r['assets']:
+                  path=p/a['name']
+                  with path.open('wb') as f:
+                      subprocess.run(['gh','api','-H','Accept: application/octet-stream','repos/Richarddavis47/dtos/releases/assets/'+str(a['id'])],stdout=f,check=True)
+                  with path.open('rb') as f:
+                      digest=hashlib.file_digest(f,'sha256').hexdigest()
+                  assert path.stat().st_size==a['size'] and 'sha256:'+digest==a['digest'],path
+                  print(path.name,path.stat().st_size,digest,file=o)
+                  print(path.name,'verified',flush=True)
+          PY
+          (cd rollback && sha256sum -c SHA256SUMS) | tee results/manifest.txt
+      - name: Public smoke, unauthenticated and read-only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          python - <<'PY' | tee results/smoke.txt
+          import datetime,urllib.request,urllib.error
+          ok=True
+          for route,status in [('/health/live',200),('/health/ready',200),('/welcome',200),('/account/sign-in',200),('/api/my-dtos',401),('/api/inspect/live/teams',401)]:
+              try:
+                  with urllib.request.urlopen('https://dtos.onrender.com'+route,timeout=15) as response: code=response.status
+              except urllib.error.HTTPError as e: code=e.code
+              print(datetime.datetime.now(datetime.timezone.utc).isoformat(), route,code, status)
+              ok &= code==status
+          assert ok
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: historical-source-readback
+          path: results/
+          retention-days: 30
