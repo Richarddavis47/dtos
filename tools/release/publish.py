@@ -3479,7 +3479,7 @@ def verify_2359_supplements(path, plan, root):
             require(
                 run["head_sha"] == info["workflow_commit"]
                 and run["head_repository"]["full_name"] == plan["repository"]
-                and run["path"] == f".github/workflows/2359-{group + ("-final" if group == "focused" else "")}.yml"
+                and run["path"] == f".github/workflows/2359-{group + ("-final" if group != "runtime" else "")}.yml"
                 and run["head_branch"] == "release/2359-supplemental-execution"
                 and run["event"] == "push"
                 and run["run_attempt"] == info["attempt"]
@@ -3490,7 +3490,7 @@ def verify_2359_supplements(path, plan, root):
                 and job["name"] == "supplement"
                 and "ubuntu-24.04" in job["labels"]
                 and not meta["expired"]
-                and meta["name"] == "2359-" + group + ("-final" if group == "focused" else "")
+                and meta["name"] == "2359-" + group + ("-final" if group != "runtime" else "")
                 and meta["workflow_run"]["id"] == info["run"]
                 and meta["workflow_run"]["head_sha"] == info["workflow_commit"]
                 and meta["digest"] == "sha256:" + info["sha256"],
