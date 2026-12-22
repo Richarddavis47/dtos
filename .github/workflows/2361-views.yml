@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: bfb309ae4081bd82e3a625fc52c0548962ff9f2d
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
           path: base
           fetch-depth: 1
           persist-credentials: true
@@ -26,9 +26,9 @@ jobs:
           set -euo pipefail
           mkdir results
           python -m pip install -q "Pillow>=11,<13"
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17602836988/zip > journeys.zip
-          echo '228b46b115ff9a2903550e3c234429e759dec54079ecea02cf35875c5bb2e096  journeys.zip' | sha256sum -c -
-          test "$(stat -c%s journeys.zip)" = 6034598
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17606475109/zip > journeys.zip
+          echo '9bbaa40eedb9ff32eb413ef95153f3c7614fe19738fe198bc6f9e732ae3938a0  journeys.zip' | sha256sum -c -
+          test "$(stat -c%s journeys.zip)" = 6032265
           unzip -tq journeys.zip
           unzip -q journeys.zip -d results/journeys
           python - <<'PY'
@@ -65,9 +65,9 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17603471763/zip > additional.zip
-          echo 'ad5edbc26432a1bea7b2bd69881d57dbd1ac61aab662b793a5cbc44b66c1d795  additional.zip' | sha256sum -c -
-          test "$(stat -c%s additional.zip)" = 2115208
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17605044241/zip > additional.zip
+          echo '5c699093b175c5cb539e99dc98e552b181c35d4c8cade4c7e50ae5b9cb306fa1  additional.zip' | sha256sum -c -
+          test "$(stat -c%s additional.zip)" = 2115051
           unzip -tq additional.zip
           unzip -q additional.zip -d results/additional
           python - <<'PY'
@@ -104,9 +104,9 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17601034838/zip > offers.zip
-          echo 'ec76699af9d83deb59338aa744db479d0b4d1dffb5a7f170739c9d83e701f365  offers.zip' | sha256sum -c -
-          test "$(stat -c%s offers.zip)" = 1708366
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17604693249/zip > offers.zip
+          echo 'f38f0e2c858b84651b23cbd22cb6b78bfc72efafd63450b721badb035ba34585  offers.zip' | sha256sum -c -
+          test "$(stat -c%s offers.zip)" = 1768938
           unzip -tq offers.zip
           unzip -q offers.zip -d results/offers
           python - <<'PY'
@@ -143,9 +143,9 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17603301017/zip > terms.zip
-          echo '8674c0441cfa519860e9678ff5aa4386781b9b050a2b973f120bb0d119786e1c  terms.zip' | sha256sum -c -
-          test "$(stat -c%s terms.zip)" = 1195494
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17605536054/zip > terms.zip
+          echo '4d1313fbfb021166dcbb89c8e39e976b9c664b36894898f92f93382002b995c4  terms.zip' | sha256sum -c -
+          test "$(stat -c%s terms.zip)" = 1211465
           unzip -tq terms.zip
           unzip -q terms.zip -d results/terms
           python - <<'PY'
@@ -182,9 +182,9 @@ jobs:
           (root/'review-index.json').write_text(json.dumps(rows,indent=2))
 
           PY
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17602132527/zip > saved.zip
-          echo 'a27594ec523c46653186ae75ba53d484258a527a46292a1a169e947db28706ed  saved.zip' | sha256sum -c -
-          test "$(stat -c%s saved.zip)" = 310480
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17604688012/zip > saved.zip
+          echo 'cef3a9fc0bd19e49b3fbeb740e90e181d6221458f52c3c901a02ca2c58050664  saved.zip' | sha256sum -c -
+          test "$(stat -c%s saved.zip)" = 320344
           unzip -tq saved.zip
           unzip -q saved.zip -d results/saved
           python - <<'PY'
@@ -225,7 +225,7 @@ jobs:
           (cd results && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           (
           cd base
-          test "$(git rev-parse HEAD)" = bfb309ae4081bd82e3a625fc52c0548962ff9f2d
+          test "$(git rev-parse HEAD)" = b717a4cd7c40e667306d8e95d353fce49a022a80
           test -z "$(git status --porcelain)"
           folder=".task-evidence/phase-7b-2361/production/views"
           mkdir -p "$folder"
