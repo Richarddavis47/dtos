@@ -3379,6 +3379,172 @@ def verify_2359_exception_evidence(canonical, records, visual):
     }
 
 
+# Archive directory names remain stable for existing readers. The release receipt
+# explicitly records the execution location for every 2359 supplement.
+HOSTED_2359_GROUPS = {
+    "runtime": {
+        "preflight": "local-preflight",
+        "restoration-unused": "restoration-unused",
+        "actuals-restoration": "local-restoration-unused",
+        "resident-refresh": "local-resident-refresh",
+    },
+    "source-preservation": {"source-preservation": "source-preservation"},
+    "focused": {
+        "focused-exact": "focused-exact",
+        "capital": "local-capital-capture",
+        "feature": "feature",
+        "partner-history": "partner-history",
+        "team-need": "team-need",
+        "protections": "protections",
+        "fixture-isolation": "fixture-isolation",
+        "harness-contract-exact": "harness-contract-exact",
+        "data-focus-exact": "data-focus-exact",
+    },
+}
+
+
+def verify_2359_supplement_record(receipt, state, limits, plan, expected):
+    require(
+        receipt.get("schema") == 1
+        and receipt.get("location") == "github-hosted"
+        and receipt.get("source") == plan["candidate"]
+        and receipt.get("tree") == plan["tree"]
+        and receipt.get("repository") == plan["repository"]
+        and receipt.get("run") == expected["run"]
+        and receipt.get("attempt") == expected["attempt"]
+        and receipt.get("job") == "supplement"
+        and receipt.get("workflow_commit") == expected["workflow_commit"],
+        "Supplemental execution location, source or run mismatch",
+    )
+    require(
+        receipt.get("passed") is True
+        and receipt.get("exit_code") == 0
+        and receipt.get("remaining") == []
+        and receipt.get("members", {}).get("python")
+        and receipt.get("command", [None])[0] == "python"
+        and isinstance(receipt.get("cgroup"), str)
+        and receipt["cgroup"].startswith("0::")
+        and isinstance(receipt.get("started"), str)
+        and isinstance(receipt.get("finished"), str)
+        and receipt["started"] < receipt["finished"]
+        and state.get("ExitCode") == 0
+        and state.get("OOMKilled") is False
+        and state.get("Running") is False
+        and state.get("Pid") == 0
+        and state.get("Error") == ""
+        and limits.strip() == "2147483648 2147483648 2000000000 none",
+        "Supplemental execution failed, membership or cleanup missing",
+    )
+    for name in ("before", "after"):
+        sample = receipt.get(name, {})
+        events = dict(line.split() for line in sample.get("memory.events", "").splitlines())
+        cpu = sample.get("cpu.max", "").split()
+        peak = sample.get("memory.peak", "")
+        require(
+            sample.get("memory.max") == "2147483648"
+            and sample.get("memory.swap.max") == sample.get("memory.swap.current") == "0"
+            and len(cpu) == 2
+            and all(x.isascii() and x.isdecimal() for x in cpu)
+            and int(cpu[1]) > 0 and int(cpu[0]) == 2 * int(cpu[1])
+            and peak.isascii() and peak.isdecimal() and 0 < int(peak) <= 2147483648
+            and events.get("oom") == events.get("oom_kill") == "0",
+            "Supplemental kernel memory, swap, CPU or OOM evidence invalid",
+        )
+
+
+def verify_2359_supplements(path, plan, root):
+    require(authorized_2359_exception(plan), "Hosted supplemental evidence limited to exact build 2359")
+    declared = plan.get("hosted_supplements", {})
+    require(isinstance(declared, dict) and set(declared) == set(HOSTED_2359_GROUPS),
+            "Missing required hosted supplemental executions")
+    repo = "repos/" + plan["repository"]
+    records = {}
+    seen = set()
+    with zipfile.ZipFile(path) as recovery:
+        for group, dirs in HOSTED_2359_GROUPS.items():
+            info = declared[group]
+            require(
+                set(info) == {"run", "attempt", "job_id", "workflow_commit", "artifact", "sha256"}
+                and all(type(info.get(k)) is int and info[k] > 0 for k in ("run", "attempt", "job_id", "artifact"))
+                and re.fullmatch("[0-9a-f]{40}", info.get("workflow_commit", ""))
+                and re.fullmatch("[0-9a-f]{64}", info.get("sha256", ""))
+                and info["run"] not in seen
+                and info["run"] not in EXCEPTION_2359_REQUIRED_JOBS,
+                "Invalid or reused supplemental execution identity",
+            )
+            seen.add(info["run"])
+            run = api(repo + "/actions/runs/" + str(info["run"]))
+            job = api(repo + "/actions/jobs/" + str(info["job_id"]))
+            meta = api(repo + "/actions/artifacts/" + str(info["artifact"]))
+            require(
+                run["head_sha"] == info["workflow_commit"]
+                and run["head_repository"]["full_name"] == plan["repository"]
+                and run["path"] == f".github/workflows/2359-{group + ("-final" if group != "runtime" else "")}.yml"
+                and run["head_branch"] == "release/2359-supplemental-execution"
+                and run["event"] == "push"
+                and run["run_attempt"] == info["attempt"]
+                and run["status"] == job["status"] == "completed"
+                and run["conclusion"] == job["conclusion"] == "success"
+                and job["run_id"] == info["run"]
+                and job["head_sha"] == info["workflow_commit"]
+                and job["name"] == "supplement"
+                and "ubuntu-24.04" in job["labels"]
+                and not meta["expired"]
+                and meta["name"] == "2359-" + group + ("-final" if group != "runtime" else "")
+                and meta["workflow_run"]["id"] == info["run"]
+                and meta["workflow_run"]["head_sha"] == info["workflow_commit"]
+                and meta["digest"] == "sha256:" + info["sha256"],
+                "Hosted supplemental GitHub metadata mismatch",
+            )
+            original = root / f"hosted-{group}-original.zip"
+            download(repo + "/actions/artifacts/" + str(info["artifact"]) + "/zip", original)
+            require(original.stat().st_size == meta["size_in_bytes"]
+                    and digest(original) == info["sha256"], "Hosted supplemental archive changed")
+            verify_zip(original)
+            with zipfile.ZipFile(original) as archive:
+                for produced, included in dirs.items():
+                    prefix = produced + "/"
+                    members = [n for n in archive.namelist() if n.startswith(prefix) and not n.endswith("/")]
+                    def destination(member):
+                        relative = member[len(prefix):]
+                        if included == "partner-history" and relative.startswith("restoration/"):
+                            return "trade-back/" + relative.removeprefix("restoration/")
+                        return included + "/" + relative
+
+                    require(members and all(
+                        destination(n) in recovery.namelist()
+                        and recovery.read(destination(n)) == archive.read(n)
+                        for n in members
+                    ), "Missing or changed supplemental recovery files")
+                    receipt = json.loads(archive.read(prefix + "resource.json"))
+                    verify_2359_supplement_record(
+                        receipt, json.loads(archive.read(prefix + "container-state.json")),
+                        archive.read(prefix + "container-limits.txt").decode(), plan, info,
+                    )
+                    if group != "runtime":
+                        result = json.loads(archive.read(prefix + "result.json"))
+                        expected = json.loads(archive.read(prefix + "inventory.json"))
+                        rows = [json.loads(x) for x in archive.read(prefix + "tests.jsonl").splitlines()]
+                        starts = Counter(x["test"] for x in rows if x["event"] == "start")
+                        ends = Counter(x["test"] for x in rows if x["event"] == "stop")
+                        require(
+                            result.get("passed") is True
+                            and result.get("commit") == plan["candidate"]
+                            and result.get("tree") == plan["tree"]
+                            and result.get("dirty") == []
+                            and result.get("tests") == len(expected) > 0
+                            and result.get("errors") == result.get("failures") == result.get("skipped") == 0
+                            and all(x["event"] in ("start", "stop") for x in rows)
+                            and starts == ends == Counter(x.removeprefix("tests.") for x in expected),
+                            "Supplemental test results or inventory incomplete",
+                        )
+                    records[included] = dict(location="github-hosted", run=info["run"],
+                        attempt=info["attempt"], job_id=info["job_id"], artifact=info["artifact"],
+                        workflow_commit=info["workflow_commit"], started=receipt["started"],
+                        finished=receipt["finished"], peak=int(receipt["after"]["memory.peak"]))
+    return records
+
+
 def collect(plan, root):
     repo = "repos/" + plan["repository"]
     assets = root / "assets"
@@ -3486,6 +3652,7 @@ def collect(plan, root):
     require(roster_source_scope is not None, "Hosted roster source-scope proof absent")
     recovery = materialize_recovery(plan, root)
     require(digest(recovery) == plan["recovery_sha256"], "Recovery evidence changed")
+    hosted_supplements = verify_2359_supplements(recovery, plan, root) if exception_2359 else None
     if exception_2359:
         customer_experience = verify_customer_acceptance(recovery, plan)
         arrangement = verify_2359_exception_evidence(canonical, records, customer_experience)
@@ -3504,6 +3671,9 @@ def collect(plan, root):
         local_normal_execution_tests = verify_normal_execution_tests(recovery, plan, prefix="local-canonical/")
         local_progress_tests = verify_franchise_progress_tests(recovery, plan, prefix="local-canonical/")
         arrangement = {"canonical_execution_count": 2, "local_canonical_executed": True}
+    if exception_2359:
+        verify_source_health_tests(recovery, plan, prefix="source-preservation/")
+        verify_normal_execution_tests(recovery, plan, prefix="fixture-isolation/")
     acquisition = verify_acquisition_recovery(recovery, plan)
     local_progress_browser = verify_franchise_progress_browser(
         recovery, plan, prefix="feature/"
@@ -3513,7 +3683,8 @@ def collect(plan, root):
         recovery, plan, prefix="local-capital-capture/"
     )
     local_draft_capital["evidence_origin"] = (
-        "Supplemental two-method local browser capture on the final source under enforced 2 GiB; "
+        (("GitHub-hosted supplemental" if exception_2359 else "Local supplemental")
+         + " two-method browser capture on the final source under enforced 2 GiB; ") +
         "the original full canonical manifest is unchanged."
     )
     local_market_roster = None if exception_2359 else verify_market_roster(
@@ -3689,9 +3860,16 @@ def collect(plan, root):
             "offer_comparison": offer_comparison,
             "recommended_protections": recommended_protections,
             "completed_trade_observations": completed_trade_observations,
-            "local_preflight": local_preflight_result,
-            "local_restoration_unused": local_unused_result,
-            "local_resident_refresh": local_resident_result,
+            **({
+                "hosted_supplemental_execution": hosted_supplements,
+                "supplemental_preflight": local_preflight_result,
+                "supplemental_restoration_unused": local_unused_result,
+                "supplemental_resident_refresh": local_resident_result,
+            } if exception_2359 else {
+                "local_preflight": local_preflight_result,
+                "local_restoration_unused": local_unused_result,
+                "local_resident_refresh": local_resident_result,
+            }),
             "required_jobs": records,
             "product_test_executions": sum(counts),
             "original_artifacts": plan["artifacts"],

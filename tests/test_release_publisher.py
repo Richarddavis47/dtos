@@ -5042,3 +5042,132 @@ class Build2359ExceptionTests(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaisesRegex(RuntimeError, "Incomplete/failed"):
                 p.verify_canonical(helper.archive(alter), helper.plan)
         helper.test_canonical_checksum_sidecar_cannot_disagree_with_manifest()
+
+class Hosted2359SupplementTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = copy.deepcopy(p.EXCEPTION_2359_IDENTITY)
+        self.plan["canonical_exception"] = p.EXCEPTION_2359
+        self.plan["artifacts"] = [dict(p.EXCEPTION_2359_CANONICAL)]
+        self.plan["runs"] = [
+            {"id": run, "jobs": list(jobs)}
+            for run, jobs in p.EXCEPTION_2359_REQUIRED_JOBS.items()
+        ]
+        self.info = dict(run=2000, attempt=1, workflow_commit="f" * 40)
+        sample = {"memory.max": "2147483648", "memory.peak": "95000000",
+                  "memory.swap.max": "0", "memory.swap.current": "0",
+                  "cpu.max": "200000 100000", "memory.events": "oom 0\noom_kill 0"}
+        self.receipt = dict(schema=1, location="github-hosted", repository=self.plan["repository"],
+            source=self.plan["candidate"], tree=self.plan["tree"], job="supplement", **self.info,
+            passed=True, exit_code=0, remaining=[], members={"python":["7"]},
+            command=["python","-m","tools.validation.restoration_preflight_gate"],
+            cgroup="0::/\n", started="2026-12-21T01:00:00+00:00",
+            finished="2026-12-21T01:02:00+00:00", before=sample, after=copy.deepcopy(sample))
+        self.state = dict(ExitCode=0, OOMKilled=False, Running=False, Pid=0, Error="")
+        self.limits = "2147483648 2147483648 2000000000 none"
+
+    def verify(self):
+        p.verify_2359_supplement_record(self.receipt, self.state, self.limits, self.plan, self.info)
+
+    def test_actual_hosted_receipt_shape(self):
+        self.verify()
+
+    def test_invalid_identity_location_or_failure_rejected(self):
+        for key, wrong in (("location", "local"), ("source", "e"*40), ("tree", "d"*40),
+                           ("job", "canonical-release"), ("attempt", 2), ("run", 1999),
+                           ("passed", False), ("remaining", ["8"]), ("exit_code", 1),
+                           ("workflow_commit", "0"*40)):
+            with self.subTest(key=key), patch.dict(self.receipt, {key:wrong}):
+                with self.assertRaises(RuntimeError):
+                    self.verify()
+
+    def test_memory_swap_cpu_or_oom_rejected(self):
+        for key, wrong in (("memory.max","17179869184"), ("memory.peak","2147483649"),
+                           ("memory.swap.max","max"), ("memory.swap.current","1"),
+                           ("cpu.max","400000 100000"), ("memory.events","oom 1\noom_kill 0")):
+            with self.subTest(key=key), patch.dict(self.receipt["after"], {key:wrong}):
+                with self.assertRaisesRegex(RuntimeError,"kernel"):
+                    self.verify()
+        self.receipt["before"].pop("memory.max")
+        with self.assertRaisesRegex(RuntimeError,"kernel"):
+            self.verify()
+
+    def test_container_killed_or_unreaped_rejected(self):
+        for change in ({"OOMKilled":True},{"Pid":55},{"ExitCode":2},{"Running":True}):
+            with self.subTest(change=change), patch.dict(self.state, change):
+                with self.assertRaises(RuntimeError):
+                    self.verify()
+
+    def test_missing_receipts_rejected(self):
+        with self.assertRaisesRegex(RuntimeError,"Missing required hosted"):
+            p.verify_2359_supplements(Path("absent.zip"),self.plan,Path("."))
+
+    def test_cannot_apply_to_future_release_or_unapproved_candidate(self):
+        for key, wrong in (("build",2360),("candidate","a"*40),("version","1.22.145")):
+            with self.subTest(key=key), patch.dict(self.plan,{key:wrong}):
+                with self.assertRaisesRegex(RuntimeError,"exact build 2359"):
+                    p.verify_2359_supplements(Path("absent.zip"),self.plan,Path("."))
+
+    def collection(self, root, *, remove=None, alter=None, job_change=None, checksum=None):
+        group = "runtime"
+        entries = {
+            "preflight/resource.json": json.dumps(self.receipt).encode(),
+            "preflight/container-state.json": json.dumps(self.state).encode(),
+            "preflight/container-limits.txt": self.limits.encode(),
+            "preflight/raw.log": b"original output\n",
+        }
+        original = root / "original.zip"
+        p.make_zip(original, entries)
+        recovery = root / "recovery.zip"
+        copy_entries = {name.replace("preflight/", "local-preflight/", 1): value
+                        for name, value in entries.items()}
+        if remove:
+            copy_entries.pop(remove)
+        if alter:
+            copy_entries[alter] = b"changed"
+        p.make_zip(recovery, copy_entries)
+        run = self.info["run"]
+        head = self.info["workflow_commit"]
+        sha = checksum or p.digest(original)
+        self.plan["hosted_supplements"] = {group: dict(**self.info, job_id=222,
+                                                       artifact=444, sha256=sha)}
+        metadata = {
+            "/actions/runs/2000": dict(head_sha=head,
+                head_repository={"full_name":self.plan["repository"]},
+                path=".github/workflows/2359-runtime.yml",
+                head_branch="release/2359-supplemental-execution", event="push",
+                run_attempt=1, status="completed", conclusion="success"),
+            "/actions/jobs/222": dict(head_sha=head, run_id=run, name="supplement",
+                status="completed", conclusion="success", labels=["ubuntu-24.04"]),
+            "/actions/artifacts/444": dict(expired=False, name="2359-runtime",
+                workflow_run={"id":run,"head_sha":head}, digest="sha256:"+sha,
+                size_in_bytes=original.stat().st_size),
+        }
+        metadata["/actions/jobs/222"].update(job_change or {})
+        def api(path):
+            return metadata[path.removeprefix("repos/" + self.plan["repository"])]
+        with patch.object(p,"HOSTED_2359_GROUPS", {group:{"preflight":"local-preflight"}}), \
+             patch.object(p,"api",side_effect=api), \
+             patch.object(p,"download",side_effect=lambda _, target: target.write_bytes(original.read_bytes())):
+            return p.verify_2359_supplements(recovery,self.plan,root)
+
+    def test_original_archive_and_recovery_accept_complete_hosted_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows=self.collection(Path(folder))
+            self.assertEqual(rows["local-preflight"]["location"],"github-hosted")
+
+    def test_recovery_part_members_cannot_be_omitted_or_altered(self):
+        for kwargs in ({"remove":"local-preflight/raw.log"}, {"alter":"local-preflight/raw.log"}):
+            with self.subTest(kwargs=kwargs), tempfile.TemporaryDirectory() as folder:
+                with self.assertRaisesRegex(RuntimeError,"Missing or changed"):
+                    self.collection(Path(folder),**kwargs)
+
+    def test_hosted_artifact_bytes_must_match_api_and_plan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(RuntimeError,"archive changed"):
+                self.collection(Path(folder),checksum="a"*64)
+
+    def test_cancelled_or_different_hosted_job_rejected(self):
+        for change in ({"conclusion":"cancelled"},{"run_id":1999},{"head_sha":"d"*40}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as folder:
+                with self.assertRaisesRegex(RuntimeError,"GitHub metadata"):
+                    self.collection(Path(folder),job_change=change)
