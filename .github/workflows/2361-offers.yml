@@ -1,0 +1,168 @@
+name: 2361 responsive package selection and disclosure
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-offers.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f992b529ba020181b1ee6e0416a79b5783ddc605
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'dae2ee1bed12c47e7ad3973252c34c9dd7e525b0'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2361-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2361-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          
+          from tests.test_00_trade_workflow_experience import TradeWorkflowExperienceTests, launch_chromium, sync_playwright
+          from services.trade_intelligence import compare_trade_requests
+          from playwright.sync_api import expect
+          import routes.trades as routes
+          helper = TradeWorkflowExperienceTests()
+          f = helper.fixture()
+          d=f.source.data
+          d['league'].update(status='in_season')
+          d['league']['settings'].update(trade_deadline=7,disable_trades=0)
+          for player in d['players'].values():player.update(status='Active')
+          d['teams'][0]['strategy']='WIN NOW'
+          d['teams'][1]['strategy']='REBUILD'
+          f.source.points.update(a=8,c=10)
+          f.source.publish()
+          real = routes.generate_trade_workflow
+          def fixture_search(*args, **kwargs):
+              # Only the short discovery list is controlled. The published route, authentication,
+              # valuation, actual comparisons, review and restoration all execute normally.
+              actual = real(*args, **kwargs)
+              print('UNSEEDED',[(r.get('offer_comparison'),r['proposal']['assets_sent']) for r in actual['results']])
+              requests=[dict(active_roster_id=1,partner_roster_id=2,strategy='WIN NOW',assets_sent=['2028-R1-3',*extra],assets_received=['c'])
+                        for extra in [('2028-R4-3',),()]]
+              checked=compare_trade_requests(d,requests)
+              print('BILATERAL',[(r['evaluation']['recommendation'],r.get('offer_comparison')) for r in checked['comparisons']])
+              assert 'round 4' in checked['comparisons'][0]['offer_comparison']['reason']
+              for r in checked['comparisons']:
+                  r.update(family_id=r['evaluation']['provenance']['evaluation_id'], workflow_eligibility=dict(workflow='recommended',eligible=True))
+              return dict(actual,results=checked['comparisons'],count=2,exploratory_results=[],has_more=False,search_guidance=None)
+          try:
+              with sync_playwright() as pw, patch.object(routes,'generate_trade_workflow',side_effect=fixture_search):
+                  browser=launch_chromium(pw,headless=True)
+                  for w,h in [(320,432),(375,667),(390,844),(430,932),(1280,900)]:
+                      page, records, _, errors, _ = helper.page(browser,f,w,h)
+                      try:
+                          helper.ready(page)
+                          page.select_option('#trade-strategy','WIN NOW')
+                          assert not records
+                          page.locator('#trade-find').press('Enter')
+                          page.wait_for_timeout(750)
+                          print('HTTP',[(r['path'],r['status']) for r in records],errors)
+                          helper.complete(page)
+                          card=page.locator('.tw-offer-summary').first
+                          expect(card.locator('.tw-offer-verdict').first).to_have_text('Start here')
+                          assert '20 less' in card.inner_text()
+                          assert 'round 4' in card.inner_text()
+                          def capture(p,name):
+                              p.evaluate("e=>e.scrollIntoView({block:'start'})")
+                              snap(page,name,w)
+                              assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                              assert not errors,errors
+                          capture(card,'open')
+                          summary=card.locator('.tw-negotiation summary').first
+                          summary.focus()
+                          if w<500:
+                              t=page.context.new_cdp_session(page)
+                              t.send('Emulation.setTouchEmulationEnabled',{'enabled':True})
+                              summary.scroll_into_view_if_needed()
+                              b=summary.bounding_box()
+                              t.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=b['x']+b['width']/2,y=b['y']+b['height']/2)]))
+                              t.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+                              t.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
+                          else:summary.press("Enter")
+                          page.wait_for_function("document.querySelector('.tw-offer-summary .tw-negotiation').open")
+                          capture(summary,'stop')
+                          capture(page.locator('.tw-offer-summary').last,'other')
+                          card.get_by_role('button',name='Review trade').first.click()
+                          capture(page.locator('.tw-offer-review').first,'review')
+                          page.get_by_role('button',name='Back to offers').first.click()
+                          capture(card,'back')
+                          assert '20 less' in card.inner_text()
+                          assert [r['path'] for r in records]==['/api/trades/generate']
+                          print('PASS-REVIEW',w,errors)
+                      finally:page.close()
+                  browser.close()
+          finally:helper.doCleanups()
+          PY
+          failed=0
+          for kind in compare;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2361-replay:validation python /view.py "$kind" || failed=1
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 2361-offers
+          path: ${{ runner.temp }}/shots
+          retention-days: 30
+          if-no-files-found: error
