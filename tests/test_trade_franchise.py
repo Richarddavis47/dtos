@@ -68,6 +68,15 @@ class FranchiseTests(unittest.TestCase):
             self.assertIsNone(check(goal=goal, mean=6, weeks={
                 8: (side(['q'], ['b'], 2), dict(side(['q'], [], 14), conditional=True), 6)}))
 
+    def test_benefit_exceeds_counterfactual_loss(self):
+        # A real loss in the absence scenario alone does not outweigh the
+        # larger starting gain. The backup cost must still travel with it.
+        for gain, expected in [(12, False), (8, True), (7, True)]:
+            observed = {8: (side(['q', 's'], ['b'], 10), side(['q', 'b'], [], 26), gain)}
+            result = check(goal='RETOOL', mean=gain, weeks=observed)
+            self.assertEqual(result['withhold'], expected)
+            self.assertEqual(result['headline'], 'PROTECT YOUR QB DEPTH' if expected else 'CHECK QB COVER')
+
     def test_secondary_order_and_partner_limit(self):
         row = dict(evaluation=dict(recommendation='WORTH PURSUING'))
         risk = deepcopy(row)

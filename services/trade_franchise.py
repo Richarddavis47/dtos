@@ -38,7 +38,11 @@ def _exposure(observations, incoming):
         uncovered.append(week)
         for pid in sorted(previous & current):
             before, after = pre['effects'][pid]['loss'], post['effects'][pid]['loss']
-            if number(before) and number(after) and 0 < delta < after - before:
+            # Compare regret in the two supported states without assigning injury odds.
+            # Withhold only if the loss versus holding in the absence scenario
+            # is at least the full healthy-lineup benefit. Smaller reversals
+            # still lose the last backup and must retain the coverage caution.
+            if number(before) and number(after) and delta > 0 and after - before - delta >= delta:
                 reversals.append((week, pid, delta, after - before))
     return uncovered, displaced, reversals, successors
 
