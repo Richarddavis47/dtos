@@ -190,8 +190,8 @@ class PackageEfficiencyTests(unittest.TestCase):
     def test_regrouping_a_preferred_variant_keeps_results_serializable(self):
         import json
         from services.trade_search_policy import diverse_rows
-        assets = {a: SimpleNamespace(kind='player', trade_value=400) for a in ('starter', 'target')}
-        assets['2028-R4-3'] = SimpleNamespace(kind='pick', trade_value=20)
+        assets = {a: SimpleNamespace(asset_id=a, kind='player', trade_value=400) for a in ('starter', 'target')}
+        assets['2028-R4-3'] = SimpleNamespace(asset_id='2028-R4-3', kind='pick', trade_value=20)
         first = offer(self.reader, 'starter', 420, picks=('2028-R4-3',))
         second = offer(self.reader, 'starter', 400)
         rows = [first, second]
