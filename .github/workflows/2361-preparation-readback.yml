@@ -1,0 +1,92 @@
+name: DTOS 2361 verify prepared release downloads
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-preparation-readback.yml]
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Independently verify certificate and all remote bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17618103553/zip" > evidence/preparation.zip
+          test "$(stat -c%s evidence/preparation.zip)" = 25104
+          echo 'a66a2e5615d1af12648db807cbe960ca49013902a8864a9918df66b58f87821e  evidence/preparation.zip' | sha256sum -c -
+          unzip -tq evidence/preparation.zip
+          python -u - <<'PY'
+          import json, os, subprocess, zipfile, hashlib
+          from pathlib import Path
+          from datetime import datetime, timezone
+          def api(p):
+              return json.loads(subprocess.check_output(["gh","api","repos/"+os.environ["GITHUB_REPOSITORY"]+"/"+p]))
+          pub="64606c34f67d438e67ca401b1da326e175f02c26"
+          candidate="b717a4cd7c40e667306d8e95d353fce49a022a80"
+          tree="39f2a3f243f85b78fe97834b4993581c677317c3"
+          base="1e1a1862e0d35551df16eccabd0028a27df8325f"
+          draft=493795429
+          run=api("actions/runs/51227558707")
+          assert run["event"]=="workflow_dispatch" and run["actor"]["login"]==run["triggering_actor"]["login"]=="Richarddavis47"
+          assert run["head_sha"]==pub and run["head_branch"]=="release/2361-actions-publisher" and run["path"]==".github/workflows/canonical-release-recovery.yml"
+          assert run["run_attempt"]==1 and run["conclusion"]=="success" and run["status"]=="completed"
+          with zipfile.ZipFile("evidence/preparation.zip") as f:
+              names=[n for n in f.namelist() if n.endswith("publication.json")]
+              assert len(names)==1
+              c=json.loads(f.read(names[0]))
+              assert c["publisher"]==pub and c["candidate"]==candidate and c["tree"]==tree
+              assert c["operation"]=="prepare" and c["main"]==base and c["draft"] is True
+              assert c["release_id"]==draft and c["immutable"] is False
+              Path("evidence/certificate.json").write_text(json.dumps(c,indent=2)+"\n")
+          expected={a["name"]:(a["bytes"],a["sha256"]) for a in c["attachments"]}
+          assert len(c["attachments"])==len(expected)==26
+          d=api("releases/"+str(draft))
+          assert d["draft"] and not d["immutable"] and d["target_commitish"]==candidate and d["tag_name"]=="v1.22.146"
+          remote={a["name"]:(a["size"],a["digest"].removeprefix("sha256:")) for a in d["assets"] if a["state"]=="uploaded"}
+          assert len(d["assets"])==26 and remote==expected
+          Path("downloads").mkdir()
+          subprocess.run(["gh","release","download","v1.22.146","--dir","downloads"],check=True)
+          paths=list(Path("downloads").iterdir())
+          assert len(paths)==26 and {p.name for p in paths}==set(expected)
+          for p in paths:
+              with p.open("rb") as stream:
+                  h=hashlib.file_digest(stream,'sha256').hexdigest()
+              assert (p.stat().st_size,h)==expected[p.name],p.name
+              print("VERIFIED",p.name,p.stat().st_size,h)
+          plan=api("contents/.github/release-plans/2361.json?ref="+pub)
+          import base64
+          plan=json.loads(base64.b64decode(plan["content"]))
+          assert plan["canonical_exception"]=="owner-authorized-independent-hosted-2361"
+          assert plan["candidate"]==candidate and plan["tree"]==tree and plan["draft_id"]==draft and plan["finalized"]
+          for row in plan["runs"]:
+              r=api("actions/runs/"+str(row["id"]))
+              assert r["conclusion"]=="success" and r["head_sha"]==candidate and r["path"]==row["path"]
+              js=api("actions/runs/"+str(row["id"])+"/jobs?per_page=100")["jobs"]
+              assert set(row["jobs"])<={j["name"] for j in js if j["conclusion"]=="success" and j["head_sha"]==candidate}
+          assert sum(len(x["jobs"]) for x in plan["runs"])==13
+          assert api("git/ref/heads/release/2361-actions-publisher")["object"]["sha"]==pub
+          assert api("git/ref/heads/main")["object"]["sha"]==base
+          assert api("git/commits/"+candidate)["tree"]["sha"]==tree
+          p=api("pulls/451")
+          assert p["head"]["sha"]==candidate and p["base"]["ref"]=="main" and not p["merged"] and p["state"]=="open"
+          rb=api("releases/tags/v1.22.145")
+          assert not rb["draft"] and rb["immutable"] and rb["target_commitish"]==base and rb["id"]==492617605
+          assert api("git/commits/"+base)["tree"]["sha"]=="1c9016e13f802752065fc57b5eca32eb21276730"
+          receipt=dict(verified_at=datetime.now(timezone.utc).isoformat(),run=os.environ["GITHUB_RUN_ID"],preparation_run=51227558707,preparation_artifact=17618103553,preparation_sha256="a66a2e5615d1af12648db807cbe960ca49013902a8864a9918df66b58f87821e",attachments=c["attachments"],draft_id=draft,rollback_release=rb["id"],candidate=candidate,tree=tree,main=base,publisher=pub,required_checks=13)
+          Path("evidence/readback.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print("CERTIFICATE AND ALL 26 REMOTE ATTACHMENTS PASSED")
+          PY
+          (cd evidence && sha256sum certificate.json readback.json preparation.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dtos-2361-preparation-readback
+          path: evidence/
+          if-no-files-found: error
