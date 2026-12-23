@@ -1,0 +1,60 @@
+name: DTOS 2361 publisher-sealed
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-publisher-sealed.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 64606c34f67d438e67ca401b1da326e175f02c26
+          path: tooling
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          cd tooling
+          python -m unittest -v tests.test_release_publisher tests.test_publisher_2361 2>&1 |tee ../results/publisher-regression.log
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          test "$(git rev-parse HEAD)" = 64606c34f67d438e67ca401b1da326e175f02c26
+          python - <<'PY'
+          import json,tempfile
+          from pathlib import Path
+          from tools.release import publish as p
+          plan=json.loads(Path('.github/release-plans/2361.json').read_bytes())
+          p.verify_plan(plan)
+          assert p.pair.authorized(plan)
+          with tempfile.TemporaryDirectory() as path:
+              d=Path(path)
+              prior=p.materialize_prior_evidence(plan,d)
+              p.verify_prior_evidence(prior,plan)
+              z=p.materialize_recovery(plan,d)
+              p.verify_customer_acceptance(z,plan)
+              print('VERIFIED SEALED PUBLISHER',p.pair.SEAL,p.digest(z),p.digest(prior))
+          PY
+          git diff --check
+          git -C ../candidate rev-parse HEAD HEAD^{tree}
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-publisher-sealed
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
