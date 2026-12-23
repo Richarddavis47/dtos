@@ -53,7 +53,7 @@ jobs:
           remote={a["name"]:(a["size"],a["digest"].removeprefix("sha256:")) for a in d["assets"] if a["state"]=="uploaded"}
           assert len(d["assets"])==26 and remote==expected
           Path("downloads").mkdir()
-          subprocess.run(["gh","release","download","v1.22.146","--dir","downloads"],check=True)
+          subprocess.run(["gh","release","download","v1.22.146","--repo",os.environ["GITHUB_REPOSITORY"],"--dir","downloads"],check=True)
           paths=list(Path("downloads").iterdir())
           assert len(paths)==26 and {p.name for p in paths}==set(expected)
           for p in paths:
