@@ -1,0 +1,118 @@
+name: DTOS 2361 verified deployment evidence
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-deployment-evidence.yml]
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e8061765c9304324e453547865d1676f078f394a
+      - name: Preserve source-bound evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "e8061765c9304324e453547865d1676f078f394a"
+          test "$(git rev-parse HEAD^{tree})" = "39f2a3f243f85b78fe97834b4993581c677317c3"
+          dest=".task-evidence/phase-7b-2361/production/deployment"
+          mkdir -p "$dest"/{preparation,production}
+          mkdir -p "$dest/preparation"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17620107590/zip > prepare.zip
+          test "$(stat -c%s prepare.zip)" = 28921
+          echo "76c3ad682dcc5c25f6689bfc54f3c3e986dfae6942673b0e793c1a139a2dab49  prepare.zip" | sha256sum -c -
+          unzip -tq prepare.zip
+          unzip -q prepare.zip -d "$dest/preparation"
+          (cd "$dest/preparation" && sha256sum -c SHA256SUMS)
+          mkdir -p "$dest/production"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17620302570/zip > production.zip
+          test "$(stat -c%s production.zip)" = 1015518
+          echo "498d02a544997d06c057d668e385627e18d1f0b1327edc4eed0c6f189f79ae40  production.zip" | sha256sum -c -
+          unzip -tq production.zip
+          unzip -q production.zip -d "$dest/production"
+          (cd "$dest/production" && sha256sum -c SHA256SUMS)
+          cat > "$dest/REPORT.md" <<'DTOS2361_EOF'
+          # DTOS v1.22.146 · build 2361 · guarded merge and production deployment
+          
+          Production serves build 2361 at e8061765c9304324e453547865d1676f078f394a. The merge tree 39f2a3f243f85b78fe97834b4993581c677317c3 equals candidate b717a4cd7c40e667306d8e95d353fce49a022a80. Render deployment dep-dclj9tbncjis73b2ace0 started at 02:41:57 UTC and became live at 02:43:15 UTC on 23 December 2026.
+          
+          The first observed readiness 502 was 02:42:48 UTC. Later observations saw 502 through 02:43:20 UTC. The successful follow-up returned the exact build at 02:43:29 UTC. Sampling gives the observed times, with no inference about the full duration. The follow-up verified liveness, welcome, sign-in, unauthenticated 401 responses and both changed JavaScript files byte for byte. The public demos opened at 320, 390 and 1280 pixels in Chromium. The first browser harness targeted the link fragments instead of their details elements. The follow-up used the selectors from the application regression. Render log queries through 02:43:52 UTC returned zero error or fatal entries and zero matching 5xx request logs. Independent HTTP probes still recorded the readiness interruption. Signed-in production and physical iPhone Safari remain for Scout.
+          
+          The owner preparation certificate in 51227558707 and independent readback 51230424702 bind all 26 draft attachments to publisher 64606c34f67d438e67ca401b1da326e175f02c26, candidate and tree. The first readback attempt 51230256808 could not read the private draft with contents read. Retry 51230357308 needed an explicit repository in the release-download command. Readback succeeded before the guarded squash merge of PR 451. Both independently executed canonical validations, all 13 hosted checks and the build-specific exception are documented in the source-bound investigation.
+          
+          This deployment evidence was captured before the owner publish dispatch. The release was a prepared draft. Its immutable publication and repeat attachment verification require the guarded publish operation. Rollback release v1.22.145, GitHub release 492617605, remains immutable and targets 1e1a1862e0d35551df16eccabd0028a27df8325f. The earlier Render deploy is dep-dclbnsff3r2c73du0iog.
+          
+          Full investigation and saved lifecycle regressions at https://github.com/Richarddavis47/dtos/tree/d7672536551a0627f526481a676fdfa65812247c/.task-evidence/phase-7b-2361/production/final
+          DTOS2361_EOF
+          cat > "$dest/SCOUT_HANDOFF.md" <<'DTOS2361_EOF'
+          # Scout handoff · DTOS build 2361
+          
+          Verify production and the release independently. Report the UTC time, version and build. Check that Render serves merge e8061765c9304324e453547865d1676f078f394a with tree 39f2a3f243f85b78fe97834b4993581c677317c3. Check the prepared candidate b717a4cd7c40e667306d8e95d353fce49a022a80, PR 451, publisher 64606c34f67d438e67ca401b1da326e175f02c26 and preparation run 51227558707. Use the readback certificate and all 26 digests in this evidence folder. Check the live release tag v1.22.146 for immutable state, the same merge and all 26 downloaded hashes. If still a draft, record that publication has not occurred. Verify rollback release v1.22.145.
+          
+          Check live readiness and liveness, the public demo, anonymous sign-in boundaries, and both changed trade JavaScript file hashes. Compare Render deployment and logs with the observed 02:42:48–02:43:20 UTC 502 samples and successful readiness by 02:43:29 UTC. Report signed-in acceptance separately. With an authorized read-only session, open Day Traders My Team, refresh, view submitted lineup and Picks, return, and check Trade Center, Calculator, Market and Roster Space Planner. Check scoped errors. Never change owner records or run production Trade discovery.
+          
+          Use disposable authenticated accounts for the complete saved-trade lifecycle. Open two qualified same-return proposals, save and read both by ID, log in again, reopen, compare, return and import into Scenario Planner. Verify exact retained pick, cost, alternative, valuation, risk, seller and stopping rationale persist and match the original. Open a legacy saved record and verify restrained behavior. Confirm no automatic trade starts and test the valuation and QB cover controls. See https://github.com/Richarddavis47/dtos/blob/d7672536551a0627f526481a676fdfa65812247c/.task-evidence/phase-7b-2361/production/final/SCOUT_HANDOFF.md for full regression and football instructions. Report any physical iPhone Safari checks separately.
+          DTOS2361_EOF
+          cat > "$dest/runtime-observations.json" <<'DTOS2361_EOF'
+          {
+            "deploys": [
+              [
+                "dep-dclj9tbncjis73b2ace0",
+                "live",
+                "e8061765c9304324e453547865d1676f078f394a",
+                "2026-12-23T02:41:57.740192Z",
+                "2026-12-23T02:43:15.985675Z"
+              ],
+              [
+                "dep-dclbnsff3r2c73du0iog",
+                "deactivated",
+                "1e1a1862e0d35551df16eccabd0028a27df8325f",
+                "2026-12-22T18:05:37.193366Z",
+                "2026-12-22T18:06:54.40442Z"
+              ]
+            ],
+            "logs": [
+              {
+                "at": "2026-12-23 02:43:52 UTC",
+                "scope": "error and fatal level",
+                "error": false,
+                "hasMore": false,
+                "rows": 0
+              },
+              {
+                "at": "2026-12-23 02:43:52 UTC",
+                "scope": "5xx request logs",
+                "error": false,
+                "hasMore": false,
+                "rows": 0
+              }
+            ],
+            "public_probe": 51230696086,
+            "first_probe": 51230659617,
+            "readback": 51230424702,
+            "failed_readbacks": [
+              51230256808,
+              51230357308
+            ]
+          }
+          DTOS2361_EOF
+          (cd "$dest" && find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git add -f -- "$dest"
+          git diff --cached --name-only | awk -v p="$dest/" 'index($0,p)!=1{exit 1}'
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve verified Phase 7B deployment evidence'
+          branch="evidence/2361-deployment-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          git clone --depth=1 --single-branch --branch "$branch" --filter=blob:none --sparse "https://github.com/$GITHUB_REPOSITORY.git" ../verified
+          git -C ../verified sparse-checkout set "$dest"
+          test "$(git -C ../verified rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          (cd "../verified/$dest" && sha256sum -c SHA256SUMS)
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
