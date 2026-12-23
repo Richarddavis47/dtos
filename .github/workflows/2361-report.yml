@@ -1,0 +1,746 @@
+name: 2361 verified report
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-report.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: b717a4cd7c40e667306d8e95d353fce49a022a80
+          APPTREE: 39f2a3f243f85b78fe97834b4993581c677317c3
+        run: |
+          set -euo pipefail
+          test "$(git -C base rev-parse HEAD)" = "$TARGET"
+          test "$(git -C base rev-parse HEAD^{tree})" = "$APPTREE"
+          test -z "$(git -C base status --porcelain)"
+          cat > report-package.py <<'ENDEVIDENCE2361'
+          from pathlib import Path
+          import os,json,csv,shutil,zipfile,hashlib,html,re,collections,sys
+          from reportlab.lib import colors
+          from reportlab.lib.pagesizes import A4
+          from reportlab.lib.styles import ParagraphStyle
+          from reportlab.pdfbase import pdfmetrics
+          from reportlab.pdfbase.ttfonts import TTFont
+          from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Image, PageBreak, CondPageBreak
+          from pypdf import PdfReader
+          from PIL import Image as Photo
+          from xml.sax.saxutils import escape
+          csv.field_size_limit(32000000)
+          base=Path('bundle')
+          dest=Path('publish')
+          dest.mkdir(exist_ok=True)
+          bench=base/'benchmark'
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def csvdata(p):
+              with p.open(encoding='utf8',newline='') as f:return list(csv.DictReader(f))
+          def out(path,items):
+              with path.open('w',encoding='utf8',newline='') as f:
+                  w=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for i in items for k in i)))
+                  w.writeheader()
+                  for item in items:w.writerow({k:json.dumps(v,ensure_ascii=False,separators=(',',':')) if isinstance(v,(dict,list)) else v for k,v in item.items()})
+          for f,n in [('searches-102',102),('win-now-54',54)]:
+              items=csvdata(bench/(f+'.csv'))
+              assert len(items)==n
+              out(dest/(f+'.csv'),[{k:v for k,v in x.items() if k not in ('before_funnel','after_funnel')} for x in items])
+          assert len(csvdata(bench/'independent-recheck.csv'))==282
+          for f in ('pairs-after','cases','affected','coverage','reviewed-recheck','independent-recheck'):
+              shutil.copy(bench/(f+'.csv'),dest)
+          choices=json.loads((bench/'review.json').read_bytes())
+          judgments=json.loads(Path('reviewer.json').read_bytes())
+          assert len(choices)==len(judgments)==61
+          scouted=[]
+          def printed(position):
+              if not position:return 'off card'
+              n,m=position
+              return str(n)+(' alt '+str(m) if m else '')
+          labels={'P':'Pursue as offered','N':'Negotiate specific terms','W':'Wait','H':'Hold existing assets','I':'Insufficient evidence'}
+          def sig(leg):return 'unknown' if leg is None else f'{leg:+.2f}'
+          def both(rec):
+              pair=rec.get('effects') or {}
+              return ' / '.join(' '.join(sig(p) for p in pp) for pp in ([pair.get('active'),pair.get('partner')],rec.get('weekly') or [None,None],rec.get('playoff') or [None,None]))
+          def describe(x):return f"{x['give']} for {x['receive']}"
+          for n,(x,opinion) in enumerate(zip(choices,judgments,strict=True),1):
+              assert (x['key'],x['id'])==tuple(opinion[:2])
+              diff=x.get('advice') or x.get('moved') or x['changed']!='unchanged'
+              terms=x.get('after_terms') or {}
+              other=x.get('compared') or {}
+              scouted.append(dict(number=n,judgment=labels[opinion[2]],explanation=opinion[3],material_or_order_change=diff,placement=printed(x['position_before'])+' to '+printed(x['position_after']),customer_then_partner=both(x),terms=terms.get('title',''),compare_to=describe(other) if other else '',comparison_production=both(other) if other else '',**x))
+          out(dest/'independent-football-review.csv',scouted)
+          out(dest/'visible-changes.csv',[x for x in scouted if x['material_or_order_change']])
+          assert sum(r['material_or_order_change'] for r in scouted)==35
+          for f in ['SCOUT_HANDOFF.md','receipt-index.json','files.csv']:shutil.copy(f,dest)
+          md=Path('report.md').read_text().strip()
+          md+='\n\n## Appendix A · Every visible negotiation\n\nEach pair shows customer then partner. Read pairs from left to right for immediate, weekly mean and playoff total. A variant is nested inside its primary. Pick labels give year, round and original club. Repeats and related packages are not independent opportunities. The CSV preserves exact figures and proposal IDs.\n'
+          for x in scouted:
+              v=x.get('values') or {}
+              app=x.get('after_headline') or x.get('after') or 'Unknown'
+              md+=f"\n### {x['number']} · {x['league']} · {x['key']} · {x['judgment']}\n\nClub {x['seller']} with {x['buyer']}. {describe(x)}. {v.get('sent','?'):g} out and {v.get('received','?'):g} in. Placement {x['placement']}. {app}.\n\n{x['customer_then_partner']}. {x['explanation']}\n"
+              t=x.get('after_terms') or {}
+              if t:md+=f"\n{x['terms']} — {t['reason']} {t['stop']}\n"
+              elif x.get('action'):md+=f"\n{x['reason']} {x['next_step']}\n"
+          md+='\n## Appendix B · Reproduction\n\nStart with receipt-index.json and the recorded commits. Reconcile the freeze hashes in both summaries. Match on league, active franchise, partner and exact assets within a request. Compare technical classification separately from order and guidance. The benchmark folder contains scripts, requests, coverage, asset pools, per-package records and rechecks. Large funnel columns appear in the original CSVs inside the ZIP. The standalone downloads omit only those columns. Raw private provider payloads are excluded. A later capture may change. Missing values remain unknown.\n\nVerify SHA256SUMS, then check MANIFEST.sha256 inside the ZIP. The original files remain available independently of a Codex session. Keep draft, preparation and final production evidence separate.\n'
+          (dest/'final-report.md').write_text(md)
+          font='/usr/share/fonts/truetype/dejavu/DejaVuSans'
+          for k,suffix in [('Body',''),('Bold','-Bold')]:pdfmetrics.registerFont(TTFont(k,font+suffix+'.ttf'))
+          pdfmetrics.registerFontFamily('Body',normal='Body',bold='Bold',italic='Body',boldItalic='Bold')
+          navy='#153544';green='#00614F'
+          def style(name,f,size,lead,c,**other):return ParagraphStyle(name,fontName=f,fontSize=size,leading=lead,textColor=colors.HexColor(c),spaceAfter=7,**other)
+          h1=style("Title","Bold",23,29,navy,keepWithNext=True)
+          h2=style("Section","Bold",16,20,green,spaceBefore=10,keepWithNext=True)
+          h3=style("Subhead","Bold",11,15,navy,spaceBefore=6,keepWithNext=True)
+          body=style("text","Body",9.7,14,navy)
+          caption=style("Caption","Body",8.5,12,green)
+          doc=SimpleDocTemplate(str(dest/'DTOS-7B.pdf'),title='DTOS · Evaluating the opening offer',author='DTOS · Phase 7B',pagesize=A4,leftMargin=46,rightMargin=46,topMargin=53,bottomMargin=47)
+          story=[]
+          def running(c,d):
+              w,h=A4
+              c.setFillColor(colors.HexColor(green));c.rect(0,h-7,w,7,fill=1,stroke=0)
+              c.setFont('Bold',9);c.drawString(46,h-32,'DTOS    /    TRADE DECISIONS');c.drawRightString(w-46,h-32,'PHASE 7B     •     BUILD 2361')
+              c.setFont('Body',8);c.drawString(46,26,os.environ['TARGET'][:12]+'    /    '+os.environ['APPTREE'][:12]);c.drawRightString(w-46,26,'DTOS     /     '+str(d.page))
+          for line in md.splitlines():
+              line=line.strip()
+              if not line:continue
+              st=h1 if line.startswith('# ') else h2 if line.startswith('## ') else h3 if line.startswith('### ') else body
+              if line.startswith('## Appendix A'):story.append(PageBreak())
+              if st==h3:story.append(CondPageBreak(115))
+              t=escape(line.lstrip('#').strip().replace('**','').replace(chr(96),''))
+              story.append(Paragraph(t,st))
+          for row in [[('offers/open','A lower price can keep the pick'),('terms/premium','A premium can buy more production')],[('terms/cover','Conditional quarterback cover'),('journeys/reversal','A direct opponent changes timing')]]:
+              story.append(PageBreak())
+              story.append(Paragraph('Phone review · controlled examples',h2))
+              story.append(Paragraph('Disposable authenticated Chromium at 390 pixels. Requests for paired offers used two tested proposals. Other widths and journeys are in the evidence archive.',body))
+              images=[]
+              for name,label in row:
+                  p=base/'views'/(name+'-390.png')
+                  with Photo.open(p) as im:w,h=im.size
+                  factor=min(221/w,520/h)
+                  images.append([Paragraph(label,caption),Image(str(p),width=w*factor,height=h*factor)])
+              story.append(Table([images],colWidths=[244,244],style=TableStyle([('VALIGN',(0,0),(-1,-1),'TOP')])))
+          doc.build(story,onFirstPage=running,onLaterPages=running)
+          r=PdfReader(dest/'DTOS-7B.pdf');assert len(r.pages)>6
+          s=' '.join(p.extract_text() for p in r.pages)
+          assert 'McCord' in s and 'Burrow' in s and 'shortlist' in s
+          print('PDF PAGES',len(r.pages))
+          for p in dest.iterdir():
+              if p.is_file():shutil.copy(p,base/p.name)
+          items=sorted(p for p in base.rglob('*') if p.is_file())
+          assert not any('.git' in p.parts for p in items)
+          manifest=base/'MANIFEST.sha256'
+          manifest.write_text(''.join(sha(p)+'  '+str(p.relative_to(base))+'\n' for p in items))
+          with zipfile.ZipFile(dest/'DTOS-7B-evidence.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=7) as z:
+              for p in items+[manifest]:z.write(p,str(p.relative_to(base)))
+          with zipfile.ZipFile(dest/'DTOS-7B-evidence.zip') as z:
+              assert not z.testzip()
+              for p in items:assert hashlib.sha256(z.read(str(p.relative_to(base)))).hexdigest()==sha(p)
+          assert all(p.stat().st_size<90*1024*1024 for p in dest.iterdir())
+          (dest/'SHA256SUMS').write_text(''.join(sha(p)+'  '+p.name+'\n' for p in sorted(dest.iterdir())))
+          print('Verified',len(items),'files',collections.Counter(y['judgment'] for y in scouted))
+          ENDEVIDENCE2361
+          cat > files.csv <<'ENDEVIDENCE2361'
+          path,status,insertions,deletions,blob
+          CHANGELOG.md,modified,6,0,20e145316ee46a0c586490729e767e9e047bd9f0
+          RELEASE_NOTES.md,modified,6,0,250a6698dadbf0a86b2d21c32a67464258a1ce26
+          app_metadata.py,modified,4,4,ffe5abca35a141b77022296f507efa4a0804f05f
+          components/scenarios.py,modified,21,2,71c06da6b0383273dcb0194540ea9c0793174d3d
+          routes/scenarios.py,modified,12,0,42d2d2444005ebb1cd8f96f8f041d9014c027f7e
+          routes/trade_shortlist.py,modified,8,2,ac483d39b4a0813a30b889fe5c0213eecd8249d3
+          services/trade_decision.py,modified,6,0,9bcd3d098267d6580e7746f2255fb89bcef019c1
+          services/trade_depth.py,modified,5,1,4f68e893890c7d1761f1c693860b13fb163734bd
+          services/trade_efficiency.py,added,365,0,3dc43be8e2ef86518a33e23ccc410e0003754d2f
+          services/trade_franchise.py,modified,13,3,6e5c59200c25703f35687b95e4b5491c396151b8
+          services/trade_intelligence.py,modified,23,2,02bc32b7942a3900836ea216a6a952409fca9fec
+          services/trade_search_policy.py,modified,3,0,ff504716997f79caff8eac00ad8de111f5a27abf
+          src/core/accounts/trade_shortlist.py,modified,87,0,9b39709cbcbbfdb911050d6ea27d27598d94e1fd
+          static/js/trade_comparison.js,modified,20,3,61967daf5a654ad9429b45d195629424f3d48a90
+          static/js/trade_workspace.js,modified,36,10,40ff794d463167b4c0f4eeead6631c09ecc44182
+          tests/test_trade_efficiency.py,added,403,0,c43496d7db6c49fe8f886d75c00f0a2985f03fbc
+          ENDEVIDENCE2361
+          cat > SCOUT_HANDOFF.md <<'ENDEVIDENCE2361'
+          # Independent Scout acceptance · DTOS Phase 7B · v1.22.146 build 2361
+          
+          Independently assess trade efficiency, negotiation and saved intelligence. Report the actual build reached. Keep the older study, fresh replay, synthetic controls, disposable browser, signed-in production and physical iPhone Safari separate. Use PASS, PARTIAL, BLOCKED or FAILED per section with UTC, widths, redacted evidence and a minimal reproduction for each issue. Give an independent football judgment even where technical qualification is correct.
+          
+          ## Identity and boundaries
+          
+          Inspect https://github.com/Richarddavis47/dtos/pull/451 and candidate b717a4cd7c40e667306d8e95d353fce49a022a80, tree 39f2a3f243f85b78fe97834b4993581c677317c3. Baseline v1.22.145 build 2360 is 1e1a1862e0d35551df16eccabd0028a27df8325f, tree 1c9016e13f802752065fc57b5eca32eb21276730. Identify any later squash merge separately and compare its tree. Locate .task-evidence/phase-7b-2361/production/final on the evidence/2361-report-… branch parented by this candidate. The complete initial football review is at https://github.com/Richarddavis47/dtos/tree/b27acb1401054ed88df1891bf3374025e42d9159/.task-evidence/phase-7b-2361/production/analysis . The current candidate study uses ba77711b7e721780fdb449938cdcc7f5e368beff, browser evidence 449be25785029de16151492ef11e85792fdc091f, canonical inventory 4f79a369a51cb00a60116ae836efca6374dc2c14 and pixel review 4baa3595b026fad33972db888c10c0860563353d. Check 102 matched requests, 14,780 assessments on each build, 61 returns and 35 changed with two rank movements. Verify the 494 Kupp construction and why it is absent from the fresh pool, and the 112 difference on the McCord recheck. Start with receipt-index.json and SHA256SUMS. Verify the original files and the ZIP’s internal MANIFEST.sha256. Read the source-bound previous investigations at 36e6db113fcdcc2c73de0f0f06d8b11384bf9449, a43735fb8c9ae5a2bb4b52ac2420d02269b370e6 and preflight f5d5600206cfe92ae5a72defb79fde168983f953.
+          
+          Use only authorized read-only access in production. Never submit trades, run production discovery, edit accounts, access someone else’s private records, change rankings or lineups, acknowledge reviews, change settings or execute release operations. Use disposable authenticated environments for simulations and every write. Report unavailable checks accurately.
+          
+          ## Check production first
+          
+          Look for immutable https://github.com/Richarddavis47/dtos/releases/tag/v1.22.146 and its tag, preparation certificate, attachment inventory, publisher revision, merge and final run. Rehash downloaded attachments. Compare the live Render deploy, public version, readiness and liveness and hashes of the changed scripts. Confirm the welcome page, demos, authentication boundaries and any deployment interruptions. If production is still 2360 report this and evaluate candidate behavior separately.
+          
+          With an authorized signed-in production session open Day Traders My Team, refresh, visit submitted Lineup and Picks and come back. Inspect Trade Center, Calculator, trade-deadline text, Market and Roster Space Planner read-only. Check other accessible leagues and inspect relevant Render errors, especially My Team HTTP 500. Redact personal data and session details. Public responses establish only public access.
+          
+          ## Reproduce the saved comparison lifecycle
+          
+          Use tests/test_trade_efficiency.py in a disposable environment. Confirm the loss against 1334e13435999fa73478b4103a6385f4af7c663d with diagnostic 51187788174. Compare the posted comparison with the private API read. Repeat on the candidate. Run the permanent server checks and test_qualified_terms_across_saved_sessions. The fixture uses two qualifying evaluations. Separately examine a normal search.
+          
+          1. As A, open the controlled Trade For recommendation for a QB. The 2028 first originally from club 3 costs 250. Including that club’s fourth costs 270. Verify equal projected benefit, exact retained fourth, 20 difference, other evaluation identity, stop instruction and both teams’ risks.
+          2. Save, return and save the other offer. Verify both JSON records by ID including original decision, valuation basis, retained identity, alternative, reason, cost, stop, partner and applicable conditional evidence. Reject unknown fields in the new record, HTML, mismatched source, malformed identity, excessive size and cross-account or cross-league access. No session credentials should persist.
+          3. Start a new login and browser context. Reopen by ID and expand the original assessment. Visit shortlist details, return and compare the second offer. Check for swapped advice and altered prices. Import directly and through the saved selector, expand recorded trade advice, save, reload and revisit the plan. Distinguish recorded judgment from current feasibility. Check a legacy offer with no comparison for no invented outcome or error.
+          4. Only explicit trade actions may make Evaluate, Find or Generate requests. Trace disclosure, Back, comparison, import and restoration. Check failed Balance and incomplete reevaluation. Preserve Nix 480, Young 475 and Tankers’ 2028 third 211 versus Burrow 776 and Skattebo 390. Both totals equal 1,166. The two effects are +15.10 and −20.05 with a separate partner warning.
+          
+          ## Assess the negotiations
+          
+          Recount 102 paired searches including 54 Win Now, four formats, 42 franchises where supported, 282 independent proposals, 65 previously reviewed choices and 14 historical cases. Check capture hashes, legal ownership, exact year, round and original franchise, missing projections and provider calls. Distinguish alternatives, repeats and independent transactions. Review changed and questionable unchanged choices. Compare sorting, grouping, verdicts and qualification separately. Do not sum overlapping hypothetical savings. Assign pursue, negotiate specific terms, wait, hold or insufficient evidence with a reason for each contested decision.
+          
+          - Compare Kupp and Brown for Young with the same Arkham first. Reconcile 493 versus 694 in 6F and 487 versus 693 in 7A. Identify any added benefit, seller QB risk and retained asset.
+          - Compare McCord plus Ayomanor with McCord and club 8’s 2027 second for Cousins. Check the −3.23 matchup change, extra 118, premium benefit, seller incentives and possibility of holding or waiting. Verify 23–22 becoming 26–32 and the surviving 33–32 edge.
+          - For Young and Smith compare the normal +8.641 with conditional Burrow absence cost rising from 11.99 to 40.54. Do not impute a probability. Try an equally priced safer offer, a meaningful premium, missing evidence, one QB, two mandatory QBs, Superflex, Best Ball, another reserve and an unavailable prospect. Verify Goff protection against Jones and a third and the credible succession exceptions.
+          - Test a premium buying three more weekly points and a cheaper deal costing the partner QB cover. Challenge lowballs, equal-priced picks from different clubs, a nearer second and later first, protected assets, roster pressure, missing playoff evidence, severe 995-for-75, fair 400-for-400 and legitimate overpayment. Examine Cousins/Higgins, Cousins/Green and the distinction between Stroud starting and Lawrence being Out in the Allen deal.
+          - Switch Neutral and Custom. Test persistence, users and leagues. Customer costs can affect ordering. Neutral prices, football calculations and the other manager’s independent assessment must stay separate.
+          
+          ## Presentation and validation
+          
+          Inspect actual screens for Day Traders, Arkham Asylum, Granite Gridiron and Dynasty Best Ball at 320×432, 375, 390, 430 and at least 1280. Check primary advice, cost, what is kept, premium and stop rationale, risk, partner objection, scenario, legacy and missing evidence. Check touch, keyboard, focus, scrolling, Back, disclosures, sticky controls, clipping and repeated or contradictory conclusions. Report any physical device observation separately.
+          
+          Independently verify runs 51195108380 and 51195116075, different boots and original archives, same commit and tree, 5,120 starts and stops, ten successful gates each, 2,147,483,648 bytes, zero swap, two CPUs, zero OOMs and cleanup. Recheck the 13 required jobs, complete supplements and rejected earlier attempts, publisher tests, 76 standing images across 18 families, exception scope and preparation readback before merge. Return your own judgment on customer value, remaining risks and the highest-priority next change. Do not implement any follow-up work.
+          ENDEVIDENCE2361
+          cat > reviewer.json <<'ENDEVIDENCE2361'
+          [["0-club-3","9a4a29a0b52d","P","Adding an active reserve and almost seven immediate points justifies a small premium. Club 1 retains Cousins behind its starters and receives Kraft plus the pick."],["0-club-4","41eecab3f5f5","N","Parity and 29 playoff points look attractive, but the seller loses Week 15 insurance and nearly ten playoff points. Ask which ready QB could replace the depth before discussing a fourth."],["0-club-4","63a5e616da53","N","The playoff gains help both clubs. Reduce the 156 premium or keep the second until the seller can show a full emergency lineup without Warren and Johnston."],["0-club-4","7f5ac2fd42ae","P","A large weekly gain and two usable pieces can earn this first. Club 5 retains Herbert and gives up less than a point over playoffs. Verify current roles before executing."],["0-club-4","a500155dc6a2","N","The immediate QB upgrade is substantial and the seller still has Stroud. Seek change on the second given the 93 premium and lack of spare QB cover after acquisition."],["0-club-4","b897da20c8d5","P","The near first buys two lineup contributors and nearly 13 weekly points. Club 1 keeps Cousins and loses almost nothing over playoffs. Check the buyer’s RB depth before adding another player."],["0-club-4","de1c08b8735d","N","Ott for Connors changes neither projection nor the seller’s Week 15 issue. Ask for an insurance-preserving structure rather than offering both backs."],["0-club-8","30d276034a88","H","The suggested 590 opener is the cheapest of this family. It still spends 161 above the return, loses the last QB reserve twice and costs the seller 14 playoff points. Keep Mayfield absent another QB."],["0-club-8","b5b3c733d1a3","H","Moving the third up to 2027 costs 15 and buys neither club lineup help versus the 2029 terms. Do not accelerate a pick on a deal already exposed at QB."],["0-club-8","b7b57b8711e1","H","Club 3’s third costs eight more than the later route without repairing the loss of insurance or seller production. Keep the acquired pick."],["0-club-8","f9eb97454e3a","H","The customer’s own third is distinct from club 3’s. The same eight-unit premium buys no extra production. A new projected role for Mayfield could change the whole comparison."],["0-goal-rebuild","4a261511997a","H","A later first and Parkinson return 60 less and leave a weaker injury fallback. The competing near first structures are a better starting point."],["0-goal-rebuild","5eca5e4d6f71","N","The upcoming first returns capital promptly. Ask for a useful successor instead of Ott if possible. The seller’s current lineup is flat but reserve quality falls."],["0-goal-rebuild","b4f9d2709be5","H","Offering a second on top of Stroud to reach the earlier class is unnecessary while another route returns the same first for Stroud alone. Require a concrete benefit from Brooks."],["0-goal-rebuild","b7fe669b2b84","I","Wilson helps the buyer immediately. A distant fourth supplies little protection against the unknown role of Green. Verify his actual role before treating the deal as a rebuild asset."],["0-goal-rebuild","dda934882628","N","Brooks and a 2028 first have plausible value but cost a less protected QB room. Ask about switching to a nearer first without adding the second."],["0-goal-rebuild","e3957174d5d7","N","This near first buys real flexibility without a visible lineup sacrifice. The buyer gains almost 14 now. Verify the seller can carry the jump in Allen absence cost from 3.83 to 8.69."],["0-goal-retool","2ea3fdf809e0","H","A short retool loses 24 playoff points. The first has real value but Simpson’s role must restore production soon. Keeping Flowers beats an unsupported quick turnaround."],["0-goal-retool","4ebc881e1bea","N","Explore the near first with Richardson. Ask to keep a fourth and verify actual starting utility. The partner gets nearly 14 now and the customer gets no current increase."],["0-goal-retool","9acac1b52ff1","H","Compared with the two-fourths version, the extra 18 retains an earlier fourth but buys no football improvement. Do not pay a third merely to change timing."],["0-goal-retool","b4f9d2709be5","H","Retool cannot rely on a draft choice alone to replace Stroud’s reserve quality. Keep the second until Brooks has a defined use."],["0-goal-retool","ce93b516e56d","N","The buyer gains nearly 12 a week and the first is near. Ask to retain the second or get a stronger immediate substitute given the reserve decline."],["0-goal-retool","ec541a8ca7b2","H","This helps the partner by 55 playoff points while giving up over 23. Treat the optional grade seriously and keep Taylor absent evidence of a quick successor."],["0-main-10","7c46145c4360","H","Losing over nine weekly from a foundational receiver with a first delayed to 2029 is a long reset. The buyer also loses Week 15 QB cover. Seek a nearer cornerstone."],["0-main-10","ca52c028ed75","H","Equal prices conceal a 12.51 immediate loss and a 20.38 gain opposite. The receiver and Coleman can anchor a rebuild. Require a better long-term plan than a fourth and returning veterans."],["1-extra-1","109c31e0b3f8","H","The same players come with a first from the same club in the same year. A second is weaker compensation for the identical seven-point sacrifice. Keep Watson."],["1-extra-1","237c2dc107c0","N","The distant first and two players may fit a long reset. Ask about a nearer year and a replacement for the seller’s lost QB insurance. Do not price Vidal as a verified solution."],["1-extra-1","7d090f74be88","N","This is the other franchise’s first. There is no evidence club 9 will draft earlier than club 4. Seek nearer capital or an established contributor with seller cover intact."],["1-extra-1","824b007c0ff9","H","A 53 discount and over seven weekly points are too much without verified short-term upside from Fields. Prefer a supported contributor or an earlier first."],["1-extra-1","aab3c6f8f716","N","A first usable in 2027 is the most relevant part. Confirm club 4 can spare McCord in Week 11. Do not pay more to compensate for a hole that changing the player could fix."],["1-extra-1","c85ccae8f196","N","The 2027 first has immediate negotiating usefulness for a reset, but the discount is 87 and the returning depth gap is material. Ask for a usable cheap contributor."],["1-extra-1","fa79b84f9d5f","N","The nominal surplus does not remove the seven-point hit. Establish a use and space for two tight ends or consolidate into the first instead."],["1-extra-1","fd70c5331a3e","N","With Ferguson unchanged, club 5’s first is stronger than its second. Ask whether the wait until 2029 fits the rebuild. Verify the other club values Watson’s gain enough to pay it."],["2-club-10","6329f597c3aa","N","Moore and Young improve the buyer and protect against losing Williams. The seller’s early gain becomes a 14-point playoff loss with no bench QB. Seek a replacement structure first."],["2-club-2","31227ae6251d","N","McMillan’s 9.46 gain reverses to a 16.26 deficit without Nix. Make playable QB cover a condition of sending Richardson. The seller improves its own insurance."],["2-club-2","5d66afe6f92a","H","Brown plus the first spends 191 over the return and buys no more than Price terms. Keep Brown and the first. The seller still loses seven weeks of insurance."],["2-club-2","734318cd59bd","W","London was out in the opening week. There is no immediate gain and the Week 14 Nix scenario costs 13.14 versus holding. Revisit only with confirmed cover inside the deadline."],["2-club-2","7cac19139f01","N","Higbee gives the seller 1.11 per week instead of zero, but costs the customer a first and reduces the weekly gain. Ask whether that specific need matters more than QB cover."],["2-club-2","f07c481831f7","N","Price and a fourth protect Brown and the first for the same supported buyer return. They still leave a seller with seven exposed weeks. Ask about cover, and compare Kupp before committing."],["2-club-7","1867a436e593","H","The price exceeds the return by 213. Despite bilateral upside, the seller loses Allen, the last projected reserve in six weeks and 28.55 more in a Burrow absence. Keep the QB unless covered."],["2-club-9","1e2d32157184","N","Both clubs gain during playoffs at near parity. Club 7 loses six weeks of QB protection. Explore returning a playable QB in place of another asset."],["2-club-9","3b5ebca525d7","N","Try the club 4 fourth first. Spending 37 more on the third leaves the seller’s backup issue unresolved. Ask for an insurance-preserving substitution."],["2-club-9","450aaae2463b","H","The second preserves a first, but this still costs 250 above the return while the seller loses 28 playoff points. Change partners rather than sweeten."],["2-club-9","47564c616002","N","The fourth costs 12 less and returns the same projected output. Ask whether moving up to a third changes the partner’s actual plans before making that concession."],["2-club-9","50f58e789bd7","H","The next year’s third costs 25 less and the seller’s playoff problem persists. Do not accelerate compensation for this exchange."],["2-club-9","6e9ea26cfec3","N","Henry returns substantial immediate help to the seller and both playoff gains are large. Verify Week 12–18 QB replacements before approaching the other club."],["2-club-9","80922715bdf5","H","This is the least expensive displayed London route but still a 190 premium. The seller loses a QB reserve in Week 12 as well as starting output. Seek a different source."],["2-club-9","9e2c3111441e","N","This is the best displayed low-cost Mahomes opener for the immediate need. Preserve the third. Ask how the seller covers Prescott if Mahomes leaves before adding anything."],["2-club-9","9f53dd03ea3e","N","This saves a first versus the dearer tested route, though the fourth is cheaper still. A second does not restore the seller’s missing backup. Start with the fourth."],["2-club-9","cafd41e34ce2","H","Trading London plus a first for Love is 320 over the return. Retain the first. Even the cheaper second route leaves seller harm and a high premium."],["2-club-9","cc21111f650b","N","Keeping Henry adds a little customer production but costs a first and halves the other side’s weekly improvement relative to Henry terms. Test Henry if QB cover exists."],["3-club-2","06b11a232d71","H","Taking two QBs costs a first, removes the seller’s reserve in two weeks and weakens its playoffs. Ask for Goff alone before offering this consolidation."],["3-club-2","2d5401d7d565","N","The single Goff deal helps both and keeps the first. Ask the seller to verify the two weeks of lost cover. No added pick is justified without a specific objection."],["3-club-8","8477ea750ebd","N","McCord costs 125 less than Mayer but removes reserve protection on both teams. Explore a different asset mix protecting both depth charts before spending the first."],["3-club-8","9356c8b356ee","H","Keeping McCord protects the buyer, but the extra 125 worsens seller cover and leaves the seller down 11 playoff points. Require a supported alternative for that club."],["3-club-8","a2833553ceb1","N","Keeping Ayomanor and avoiding the lead reversal cost 112 extra. Seek a smaller pick or Goff terms. Without Goff the other club would now lose 12.84 instead of 3.15. Do not assume waiting is possible."],["3-club-8","b7e6ebab5398","N","This Goff route improves both weekly and playoff projections and keeps the near second. Check the two seller cover gaps. It merits comparison before paying a premium for Cousins."],["3-club-8","c44b59dd9c6d","N","An extra 21 over the Ayomanor route buys more production and defers the pick. The seller’s immediate result turns negative. Try Ayomanor if that is the objection."],["3-main-10","266bac455035","H","A temporary five-point gain masks a 33-point playoff reduction. Warren and a distant first give too little assurance of replacing a foundational receiver."],["3-main-10","51d2c606b25f","N","A 2027 first is useful. Insist on an established player or a second meaningful piece instead of betting that Willis will replace nine points per week."],["3-main-10","77112769fbf6","H","Two selections price near parity but the first arrives in 2029. The buyer gains 54 playoff points. Ask for near premium compensation or keep the receiver."]]
+          ENDEVIDENCE2361
+          cat > receipt-index.json <<'ENDEVIDENCE2361'
+          {
+            "candidate": {
+              "sha": "b717a4cd7c40e667306d8e95d353fce49a022a80",
+              "tree_sha": "39f2a3f243f85b78fe97834b4993581c677317c3"
+            },
+            "baseline": "1e1a1862e0d35551df16eccabd0028a27df8325f",
+            "baseline_tree": "1c9016e13f802752065fc57b5eca32eb21276730",
+            "pr": 451,
+            "release_version": "1.22.146",
+            "build": 2361,
+            "repository": "Richarddavis47/dtos",
+            "application_inventory": "files.csv",
+            "hosted": [
+              {
+                "id": 51195108380,
+                "jobs": [
+                  "canonical-release"
+                ],
+                "name": "Canonical release recovery",
+                "path": ".github/workflows/canonical-release-recovery.yml"
+              },
+              {
+                "id": 51195108409,
+                "jobs": [
+                  "product-browser",
+                  "my-team-browser",
+                  "beginner-navigation",
+                  "public-welcome-browser",
+                  "historical-trade-timeline",
+                  "projection-display-cross-version",
+                  "resident-refresh-memory"
+                ],
+                "name": "Product browser journeys",
+                "path": ".github/workflows/product-browser.yml"
+              },
+              {
+                "id": 51195108447,
+                "jobs": [
+                  "tooling (ubuntu-24.04)",
+                  "tooling (windows-latest)"
+                ],
+                "name": "Validation tooling",
+                "path": ".github/workflows/validation-tooling.yml"
+              },
+              {
+                "id": 51195108371,
+                "jobs": [
+                  "cgroup-lifecycle (ordinary)",
+                  "cgroup-lifecycle (archive-warmed)",
+                  "cgroup-lifecycle (combined-read)"
+                ],
+                "name": "Linux Asset Market lifecycle",
+                "path": ".github/workflows/linux-market-lifecycle.yml"
+              }
+            ],
+            "supplementals": {
+              "source-preservation": {
+                "artifact": 17604297736,
+                "attempt": 1,
+                "job_id": 158123783577,
+                "run": 51195116097,
+                "sha256": "86abdcd38193a75b35ce9acb44d8e7d851aeeb14fe61967f009e451afa4da6b9",
+                "workflow_commit": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a"
+              },
+              "runtime": {
+                "artifact": 17605452246,
+                "attempt": 1,
+                "job_id": 158123783898,
+                "run": 51195116395,
+                "sha256": "00fc3938aaa2921287d93242cca0803abbce76f1757ef0777b4cd9b6bd28b742",
+                "workflow_commit": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a"
+              },
+              "focused": {
+                "artifact": 17606521494,
+                "attempt": 1,
+                "job_id": 158123783259,
+                "run": 51195116159,
+                "sha256": "6297850970b7922e15ff88ba614104ce2b956ffcbc5069e02c6a98b9b5e05c21",
+                "workflow_commit": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a"
+              }
+            },
+            "independent": 51195116075,
+            "audit": 51196958817,
+            "holdouts": 51195139251,
+            "views": 51196810263,
+            "shells": 51196810230,
+            "replay": 51195139436,
+            "reconciliation": 51201080881,
+            "earlier_diagnostic": 51187788174,
+            "previous": [
+              51135707975,
+              51136502011,
+              51136615265,
+              51177816735,
+              51178712463,
+              51178712514,
+              51179658188,
+              51179992027,
+              51180249344,
+              51180463339,
+              51180038821,
+              51181428413,
+              51181933668,
+              51182250429,
+              51182865668,
+              51183404549,
+              51181857890,
+              51182250716,
+              51185211513,
+              51186497089,
+              51187207374,
+              51187415241,
+              51187471252,
+              51187471059,
+              51187788174,
+              51187787791,
+              51188103237,
+              51188274432,
+              51188849405,
+              51185565507,
+              51189534527,
+              51189422590,
+              51190653120,
+              51191030330,
+              51192398150,
+              51193841701,
+              51194249206,
+              51194725753,
+              51195242861,
+              51195116089,
+              51181791436,
+              51180013249,
+              51183289556,
+              51189414758,
+              51189414852
+            ],
+            "preflight": 51135707975,
+            "rollback_check": 51135455752,
+            "focused": 51195116089,
+            "publisher_checks": 51195242861,
+            "review_runs": [
+              51195139314,
+              51195139355,
+              51195139332,
+              51195139340,
+              51195139320,
+              51195139364
+            ],
+            "refs": {
+              "preflight": "f5d5600206cfe92ae5a72defb79fde168983f953",
+              "benchmark": "ba77711b7e721780fdb449938cdcc7f5e368beff",
+              "holdouts": "8b8cce80a6ade176598b21a6b6d71a49476e03b5",
+              "views": "449be25785029de16151492ef11e85792fdc091f",
+              "shells": "238a74689129533cd7b246e53b724adb694abb9c",
+              "canonical": "4f79a369a51cb00a60116ae836efca6374dc2c14",
+              "pixels": "4baa3595b026fad33972db888c10c0860563353d"
+            },
+            "research": "b27acb1401054ed88df1891bf3374025e42d9159",
+            "canonical_files": {
+              "primary": {
+                "id": 17609103838,
+                "name": "canonical-release-2g-python314",
+                "run": 51195108380,
+                "bytes": 104052611,
+                "sha256": "034df8b1f8f88dcb94abef22041adf962eb6666fc430fc9455a9c4b0953ca03d",
+                "head": "b717a4cd7c40e667306d8e95d353fce49a022a80",
+                "job": null
+              },
+              "independent": {
+                "id": 17608234513,
+                "name": "independent-2361-2g-python314",
+                "run": 51195116075,
+                "bytes": 104173766,
+                "sha256": "014af55882323e943954a22b148fa90dcca326bb68d1bf12a021c6c0f1a3e7a8",
+                "head": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a",
+                "job": 158123784259
+              },
+              "baseline": {
+                "id": 17533620258,
+                "name": "canonical-release-2g-python314",
+                "run": 51011105705,
+                "bytes": 104087567,
+                "sha256": "dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912",
+                "head": "e1e171f12427dae0cb4993f97042b7ca247b79a1",
+                "job": null
+              }
+            },
+            "pair_audit": 51208001464,
+            "commissioner_pixel_audit": 51208001413,
+            "visual": 51208242985,
+            "publisher": "64606c34f67d438e67ca401b1da326e175f02c26",
+            "publisher_branch": "release/2361-actions-publisher",
+            "plan_archive": 51208359926,
+            "sealed_tests": 51208969615,
+            "rollback": {
+              "at": "2026-12-23 00:32:01 UTC",
+              "id": "dep-dclbnsff3r2c73du0iog",
+              "status": "live",
+              "commit": "1e1a1862e0d35551df16eccabd0028a27df8325f",
+              "finished": "2026-12-22T18:06:54.40442Z"
+            },
+            "draft": 493795429,
+            "prepared": false,
+            "merged": false,
+            "production": 2360,
+            "art": {
+              "transport": {
+                "id": 17611520192,
+                "name": "2361-prepare-inventory",
+                "run": 51208359926,
+                "bytes": 46943,
+                "sha256": "79274cc01041e4146ec7ec004d2592103395fe046539e70440127ad734612e2a",
+                "head": "b5933b06dced997a262739b6020bb866045cbf61",
+                "job": 158168482854
+              },
+              "sealed": {
+                "id": 17609698603,
+                "name": "2361-publisher-sealed",
+                "run": 51208969615,
+                "bytes": 5428,
+                "sha256": "133a423550a7540b21d54a5cafe384166c69110e3ed37e73aab06d9aec115c8f",
+                "head": "8ab91e6d772919f6f52797c05f2a5aae683ab1c1",
+                "job": 158170501588
+              }
+            }
+          }
+          ENDEVIDENCE2361
+          cat > report.md <<'ENDEVIDENCE2361'
+          # DTOS · Choosing the opening offer
+          
+          **Phase 7B · v1.22.146 · build 2361**  
+          PR 451 · b717a4cd7c40e667306d8e95d353fce49a022a80  
+          Application tree 39f2a3f243f85b78fe97834b4993581c677317c3  
+          Released comparison v1.22.145 build 2360 · 1e1a1862e0d35551df16eccabd0028a27df8325f
+          
+          **Start with what the extra assets buy.** The new advice can preserve an earlier pick, justify a premium when it buys measurable production, and identify a seller’s quarterback objection. It can change the customer’s first move. In Arkham the London deal fell behind the Young route because losing Richardson left a serious absence risk. That customer should secure cover first. In other cases even the cheapest credible package deserves a hold.
+          
+          Both builds produced 61 visible choices. The candidate changed advice on 35 and placement on two of those. Two shifted to conditional action. No underlying qualification changed. My independent judgments were three to pursue as offered, 32 to negotiate, 24 to hold, one to wait and one needing more evidence. Those judgments are case reviews, not measured probabilities. A customer still needs to challenge an attractive grade. The clearest remaining gap is a route that the evaluator accepts but discovery never compares.
+          
+          The saved-trade defect was real. The corrected version preserves the original structured comparison across fresh authenticated sessions, saved comparisons and scenario import. Records saved without those fields remain historical. No discovery or evaluation runs to replace missing advice.
+          
+          ## Release status · owner preparation pending
+          
+          The application and the isolated publisher are staged. PR 451 remains an open draft. This document describes candidate acceptance before protected preparation. It makes no claim that 2361 has shipped.
+          
+          Collector 51208359926 rebuilt the mandatory evidence, validated the 26-item attachment inventory and created empty draft release 493795429 on the exact application commit. The sealed publisher branch release/2361-actions-publisher is at 64606c34f67d438e67ca401b1da326e175f02c26. Plan digest 947799e117c96417ec90862c6cf35ed1eae580f41f8b6ba6b05bb6e9ead5e011. The four ordered parts total 60,318,119 bytes and reconstructed SHA-256 718178e51b5ae2649bc0fe10db1c7a14d43bdc1b17e944d333b1384799a6be2e. A separate 2,189,824-byte archive carries prior evidence. The sealed-plan test 51208969615 passed 207 publisher checks and revalidated the plan and both archives in a fresh checkout. The transport receipt records each part’s byte count, hash and scope. The inventory was verified before any upload. The owner preparation event performs the actual draft upload and remote readback.
+          
+          At 00:32:01 UTC on 23 December, Render reported dep-dclbnsff3r2c73du0iog live at the baseline merge. Immutable release 492617605 remains the v1.22.145 fallback with 26 assets rehashed in run 51135455752. Preflight recorded readiness, liveness, welcome and sign-in HTTP 200 and protected API HTTP 401. No deployment occurred during this investigation. There is no 2361 readiness, interruption, immutable release, frontend hash, signed-in acceptance or post-deployment error observation to report.
+          
+          ### The remaining operation
+          
+          The GitHub connection exposes repository writes, reruns and merge operations but cannot send workflow_dispatch. The publisher verifies the actual event, approved actor, exact revision and ref. A rerun or push cannot stand in for that identity check. The owner action is to use https://github.com/Richarddavis47/dtos/actions/workflows/canonical-release-recovery.yml as Richarddavis47. Select Run workflow on release/2361-actions-publisher at the revision above, choose prepare for release_operation and leave preparation_run_id blank. Do not merge manually.
+          
+          On receipt of that event verify its successful preparation certificate, downloadable draft contents, current publisher, exact application SHA and tree, successful required checks, rollback and unmodified main. Only then mark the PR ready and perform the guarded squash merge. Publication must use the same publisher and the actual successful preparation ID in a separate authorized publish event. Neither the collector nor the sealed test ID is a preparation ID. Confirm the release tag, tree, all asset hashes, Render deployment, health, interruptions, live scripts, public smoke, protected routes and scoped logs before declaring success. Keep authenticated and physical-device evidence separate.
+          
+          ## Exact-source validation
+          
+          The build 2361 owner exception changed execution location only. The managed workspace remained offline. Both original complete validations ran on fresh GitHub Ubuntu runners. This authorization does not extend to any future build. Nothing from PR 449, Phase 7C or the Phase 8 design work was merged into the product. The application diff contains 16 files. The publisher and all validation harnesses live on separate branches. No infrastructure or billing setting was changed.
+          
+          Primary run 51195108380, job 158123957714, runner 1000011592. Independent run 51195116075, job 158123784259, runner 1000011587. The second workflow revision is 09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a. Both application checkouts resolve to the exact candidate and tree. Distinct kernel boots and archives, matching dependency digests, 957 manifest entries each, identical inventory digest 023cf8bab63d516833a2c4d6706b69d1e6b757c414a850750cebb5f0bebe2164. Each recorded 5,120 matching starts and completions. These are two runs of the same suite. The ten successful gates in each run covered three whitespace checks, Python compilation, Ruff, dependencies, regression execution, route and OpenAPI validation, tracked HTTP smoke and cleanup.
+          
+          Kernel memory.max was 2,147,483,648, swap.max and swap.current zero and cpu.max 200000 per 100000 microseconds. Peaks were 1,635,164,160 and 1,652,670,464 bytes across 3,784 and 3,929 membership samples. Both include Python, Node and Chromium in the container cgroup. Both had zero OOMs and OOM kills and no remaining descendants. Run 51208001464 independently downloaded, verified and reconciled the archives. Checksums and byte counts are in receipt-index.json. Logs and invocation records accompany the publisher evidence.
+          
+          All 13 PR checks succeeded. Product Browser 51195108409 passed 833, 38 and 239 tests, 1,110 total. The remaining product checks covered beginner navigation, My Team, historical trading, projection display, public welcome and resident refresh. The two tooling platforms and three Linux lifecycle profiles passed alongside primary canonical. Targeted run 51195116089 passed 148 tests in 121.977 seconds at a recorded 728,330,240-byte peak. Publisher regression run 51195242861 passed 207 tests. Counts overlap between suites.
+          
+          Supplemental audit 51196958817 verified all 14 groups. In 51195116097, source preservation passed 21. Run 51195116159 passed focused 126, capital 2, feature 34, partner history 9, team need 10, protections 4, fixture isolation 10, harness 4 and data 6. The ten subsets total 226. Runtime run 51195116395 checked metadata preflight, unused-memory recovery, native actuals and resident ownership at respective peaks of 1,783,910,400, 1,831,563,264, 1,831,591,936 and 1,324,634,112 bytes. On the old bfb309ae source, the superseded independent run 51189422875 also reported the same four Trade preview failures as its Product Browser run. Its evidence is historical only.
+          
+          Standing image verification 51208242985 covers 76 captures in 18 families. I reviewed seven canonical contact sheets and the supplemental Trade and other route captures. Of 48 directly comparable canonical screenshots, 44 matched build 2360 exactly. Commissioner Desk differences at all four widths were confined to the previous visit time as shown in 51208001413. A 320px standings cell still breaks long franchise names. The desktop Matchups source image confirmed the action was visible at full resolution. The app retains the prior design.
+          
+          ## Assessment against the assignment
+          
+          1. PASS for execution arrangements. The build-specific location exception retained two complete hosted executions. Owner dispatch remains separately enforced.
+          2. PASS for preserved baseline recovery. The earlier raw provider mount was unavailable. The study records fresh observations separately.
+          3. PASS for actual advice. Two headline changes and a rank swap were observed. Decision quality remains subject to manager judgment.
+          4. PASS for the audit. Search-to-display and revision paths were traced. There were no repeated full assessments in a single fresh request.
+          5. PARTIAL for Young discovery. Both constructions were re-evaluated. The matched search did not generate Kupp. A lower-cost visible alternative retained the first.
+          6. PASS for the McCord comparison. The extra cost, current and later effects, opponent swing and seller cost are separately visible.
+          7. PASS for bounded comparisons. Same-return preferences, same-spend alternatives and different seller costs retain distinct meanings.
+          8. PARTIAL for avoiding overpayments. Six cost redirects are supported. Weak absolute exchanges and differences outside the tested structures remain.
+          9. PASS for negotiation advice. Specific objections and stopping conditions are linked to tested offers. No claim of manager willingness.
+          10. PASS for conditional cover. The observed risks change advice, with alternatives tested in multiple formats.
+          11. PASS for exact draft retention and timing. Uncertain future roles remain unresolved.
+          12. PARTIAL for seller realism. Cover concerns are exposed. Existing evidence does not always include a viable replacement.
+          13. PASS for budget and identity controls. Generation stays bounded. No global deduplication or admission shortcut.
+          14. PASS for Neutral, Custom and isolation controls. The active customer’s cost and the opposing club’s evidence remain separate.
+          15. PASS for compact guidance. Review includes earlier layout failures and the corrected browser result. Some expanded repetition remains.
+          16. PASS for historical integrity and the supplemental save requirement. New records round-trip. Legacy records remain unchanged.
+          17. PASS for the fresh matched study. All specified requests, proposals and cases ran, with explicit historical limitations.
+          18. PASS for independent review. All 61 offers include a reason and a separate football judgment.
+          19. PASS for permanent regression protection on the tested revision. Exact test inventories and source-preservation receipts accompany the report.
+          20. PASS for resources. Two enforced validation environments, bounded supplemental work and no HTTP during prepared evaluation.
+          21. PASS for responsive Chromium and standing review. Physical iPhone Safari is untested.
+          22. PARTIAL for release completion. The collector and staged publisher await the protected prepare event. No merge has occurred.
+          23. BLOCKED for build 2361 production acceptance. The baseline remained live. There is no new production or signed-in acceptance claim.
+          24. PARTIAL for delivery. This report includes the study, CSV files, receipts, screenshots, hashes and independent instructions. Publication and deployment receipts require those events.
+          
+          ## How the decision changed
+          
+          Build 2361 compares completed evaluations inside the current request. The existing ownership, protection, eligibility, capacity, admission, deadline, evidence, credibility and strategy controls remain. The comparison consumes the same projected legal assignments and absence results. It makes no speculative provider request or new optimizer call. It does not create more candidates. Missing weeks or incompatible contexts prevent unsupported comparisons. Incomplete optional data has a bounded fallback to the previous ranking.
+          
+          A lower price can change the order for the same partner and exact return. The outgoings must have compatible positional structure and pick quality. The underlying recommendations and seller assessments must match. Immediate, weekly and applicable playoff effects must be at least as good for both teams. Comparisons tolerate numerical noise of 1e−8. A valid completed period has separate handling. For every matched week we check starting QB identities, supported backup counts, conditional lineups, final reserve loss and absence costs for common starters. A cheaper player with poorer protection cannot win that comparison. Draft origin distinguishes equal picks without assuming an earlier finish.
+          
+          The alternatives stay available under the existing result limits. At equal cost and production, a package preserving a final reserve can move ahead. If a premium buys better supported weekly production with suitable cover and partner outcomes, the card can explain that difference. A different return for the same spend can raise a timing or counterparty trade-off without an automatic switch. A lead reversal remains excluded. Where an eligible substitute costs more, the customer gets the premium, production comparison and instruction to check the deadline before waiting. There is no conversion rate from projected points to Market value.
+          
+          The negotiation section identifies a specific comparison and a condition for stopping. It can suggest testing a replacement or keeping assets when a concession does not solve an identified problem. It cannot infer whether a manager will accept. Customer Custom costs and preferences are scoped to that manager. Neutral Market references and the partner’s actual football evidence keep their original meanings. Supported differences in capital retained are about named rights and specific dates. General future prices, rookie outcomes and future playing time remain uncertain.
+          
+          ### Conditional absence
+          
+          The firm franchise guard skips a comparison when either lineup depends on uncertain availability. In Win Now and Retool, for a team still in contention with at least two QB-eligible slots, the new conditional rule checks the loss of a final supported reserve. For a retained active quarterback it compares the additional absence cost with the healthy-lineup gain for that week. When the resulting deficit versus holding is at least as large as that gain, the advice is to secure cover first. This follows the existing reversal rule. It changes what to do while keeping the technical grade separate. It predicts no injury. An unknown absence cost, elimination, a single QB slot or a real replacement cannot establish this specific warning.
+          
+          ### Independent counterexamples
+          
+          Seventeen isolated strategic controls in run 51195139251 retained the previous eligibility and decision. Managed Superflex, two mandatory QB and Best Ball examples losing 14 points and their last backup still say Hold Your QB. An incoming QB projecting five against the existing reserve’s nine also triggers protection. An inactive prospect or absent forecast gives unknown production. Win Now and Retool reject the 14-point sacrifice. The 1,015 for 350 case fails.
+          
+          A healthy reserve, surplus veteran cover, one QB slot, a supported successor or an incoming starter plus a second keep an exchange possible. Both a near and distant premium still pass under Rebuild despite a 14-point sacrifice. Ask for the earlier class or a real successor before committing. Rebuild and a high price alone do not settle that question. The planning case promises no immediate advantage. These are controls, with no estimate of real-world success.
+          
+          ## Matched decision study
+          
+          At 23:15:04 UTC on 22 December 2026 the isolated harness froze a new common set of observations. Run 51195139436 ran the two actual applications in separate no-network containers against the same read-only capture. Run 51201080881 matched the input hashes, full requests, asset pools, owners and directed proposal identities, checking projection and value fields independently of display. Its evidence is ba77711b7e721780fdb449938cdcc7f5e368beff. The provider refresh recorded 20 player, price and projection requests during preparation. Separate league reads collected rosters, schedules and activity. During prepared evaluation, instrumented HTTP entry points counted zero attempts on both builds.
+          
+          This is an open-window simulation with leg 15 players, availability and standings. It is unsuitable for hindsight-free performance measurement. The earlier freeze was preserved as hashes and sanitized outputs. Fresh differences from it include prices, support and a changed active count. No difference between capture dates can be attributed to this code alone.
+          
+          - All 42 teams had standings. All 1,202 player assignments matched the prior clubs and all 412 distinct players matched the catalog. All 438 picks were unique within their leagues and matched exact ownership in both pools. All four weekly schedules had one record per franchise in Weeks 1–15. Roster and schedule coverage does not imply complete weekly production.
+          - Day Traders had 10 teams, 303 assignments, 120 picks, 154 of 260 active players supported by the opening screen and eight complete starting groups. Granite had 12, 326, 108, 153 of 236 and six. Arkham had 10, 274, 120, 159 of 217 and nine. Dynasty Best Ball had 10, 299, 90, 177 of 299 and seven. The screen is separate from full evaluation. Week 11 had 407 projection rows, Week 13 had 411, the other studied weeks had 412 each. Missing eligibility and production remain unknown.
+          - Each build evaluated 14,780 proposals across 102 searches, covering 11,591 directed identities. Within a request there were zero repeated full packages. All 102 assessment sequences matched. All 14,780 paired records preserved prices, values, effects, weekly and playoff changes, recorded reserve indicators, legality, partner assessment, eligibility, classification and underlying verdict. Fields that are absent on both sides do not prove legality or depth. Final customer headlines and plans changed twice.
+          - Each build had 3,388 invalid, 6,740 strategic rejections, 2,804 evidence gaps, 1,699 counterparty limitations, 53 needing a goal, 94 credible and two optional assessments. There were 45 primary choices, 16 grouped alternatives and 88 empty searches. The 61 returns covered 60 identities, including two optional returns. Neither build gained or lost a visible package. Exploratory rows numbered 206 each, separate from recommendations.
+          - The original 56 produced 6,660 evaluations, 53 empty and 13 visible choices. The 24 Win Now originals were all empty over 2,812 evaluations. The 30 additional Win Now searches produced 5,267 evaluations and 21 empty searches. Combined, 45 of 54 were empty. Twelve goal and four repeat controls complete the 102. Their eight Win Now runs are counted separately. No quota or threshold was used.
+          
+          ### Which decisions changed
+          
+          The 35 changes involve 33 comparison notes and two conditional customer headlines. Two of the 35 also swapped positions. Of the 33 notes, 23 identify a seller’s last projected reserve loss, one starts with a lower cost, six suggest cheaper terms, two compare draft compensation and one asks the customer to negotiate a premium. Some cover notes also explain exact retained value. Every change and every unchanged visible choice has an independent disposition in Appendix A.
+          
+          1. In Arkham club 2, Richardson and a third for London moved from first to second. The Week 14 normal +8.94 becomes −13.14 versus holding if Nix cannot play. The headline changes from Worth Pursuing to Secure QB Cover First. London was out in the opening week. Richardson and the fourth for McMillan stayed third but gained the same instruction. The Week 12 +9.46 could become −16.26. Both are conditional comparisons. In neither case is the deficit a forecast.
+          2. Price and a fourth for Young rose from second to first. This is a reranking after considering reserve risk, with no new qualification. The 529 route saves Brown and the exact first relative to 696 for identical buyer production, while club 7 still loses its last reserve for seven weeks. The positions and future rights differ. The app flags the seller’s issue. It cannot prove Price is expendable.
+          3. Kupp with the first independently re-evaluated at 494 versus Brown at 696. That is a fresh 202 gap. Both bought +2.7588, +7.11617 and +14.4108 for the buyer. Kupp added 0.28536 per week for the partner, Brown zero. Kupp was credible in manual evaluation but absent from the new discovery pool on both builds. It cannot help the new ordering. Try the Kupp structure only if the first is expendable and seller cover is credible. The Price structure protects that first. The cheaper visible Higbee offer at 536 also buys the seller 1.11 a week at a cost of about 0.47 weekly to the customer. These are different football choices.
+          4. For Cousins, the new capture has McCord and the second at 459 against 327. The timing-blocked price is 347. The extra 112 buys 1.25 now, 0.52960 weekly and 1.3980 in the playoff window versus the blocked terms. The same 3.23 matchup swing was verified on the blocked offer. Club 8 would lose its projected QB reserve twice with the replacement. Club 6 would retain a reserve but see its Goff absence cost rise from 3.15 to 12.84. The premium instruction is justified. Compare Ayomanor plus the 2028 second for Goff at 493, which adds more production to both sides and keeps the earlier second. Seller cover needs checking there too.
+          5. Direct rechecks of all 65 historical choices gave 48 credible, two optional, 11 strategic and four partner limitations. Four gained cover instructions without losing eligibility. Besides London and a different fourth with Richardson for McMillan, Young for Smith now identifies an Allen contingency of +8.64 becoming −19.91. Young, Singleton and the 2027 second for Daniels and Smith has +11.48 becoming −17.31 without Allen in Week 13. The historical Burrow case is a separate observation. No injury probabilities were assumed.
+          
+          ### Efficiency and the limits of selection
+          
+          Within the same requests there were 551 credible or optional pairs, 55 with the same partner and return and 106 with identical outgoing assets. Twenty-seven had the same partner, same return and equal buyer production at different costs. This is a review screen only. Exact weekly backup, starter, capital, mode and seller evidence narrow the actionable subset. Six visible offers identify explicitly less costly terms across three negotiations. No transaction occurred.
+          
+          - Mayfield for Corum can keep an earlier third by using club 4’s 2029 third. Differences of 8 or 15 buy neither team more projected production. Even that opener is a 161 premium and costs the buyer the last bench QB twice. I would keep Mayfield.
+          - Smith for Mahomes can use club 4’s fourth instead of the buyer’s third, retaining 37 of Market value. Asking what restores the seller’s reserve is preferable to adding another pick. London for Love can defer the third for 25 less or preserve a 2029 first by offering the second for 70 less. The second still leaves too much seller damage. These differences overlap and cannot be totaled.
+          - A Daniels buyer keeps McCord by sending Mayer for 125 more. This protects the buyer but changes the seller’s reserve gaps. Equal production cannot establish dominance here. A Watson seller can compare the same 2029 class with a first or a second and Ferguson. Those are round differences, even though the app groups them under draft timing.
+          
+          ### Outside the search
+          
+          All 282 independent historical proposals ran on both builds. Across them 100 were hard invalid, 93 strategic, 45 partner limited, 43 missing evidence and one credible. Warren for Johnston and a 2029 third never reached discovery. It adds 70 in Market value for a 2.64 weekly reduction while the other club gains 6.73. Ask for nearer compensation. The 281 freshly constructed tests included 57 cross-position swaps screened for immediate bilateral benefit with full opening groups, 42 each of poor controls, two-player pairs and consolidation, 18 QB tier-downs, 38 nearer and 42 later veteran sales. Only three qualified. One repeats the Warren idea. The two Jacobs for Pittman exchanges yield the same −4.37 and +5.26 weekly, with 2027 and 2029 thirds worth 15 apart in the packages. Prefer the nearer pick if selling, but seek stronger compensation. None of these three appeared in the searched pool. These are possible discovery gaps in a bounded study. They cannot establish how many real offers exist. No poor control qualified.
+          
+          Across all 14 historical transactions nine were credible, four partner limited and one strategically poor on both releases. Re-evaluation kept both original Vele seconds distinct for Goff, with the same +4.81 and +1.31 weekly. Metcalf plus a third gives +4.87 and +1.71. Wilson plus Metcalf gives +4.87 and +2.47. The latter has the strongest current seller incentive. The buyer must be willing to part with two players. For London the Hurts and Reed routes both give +4.80 versus −2.48 for the partner. Preserve QB depth before spending Hurts. Coker and Young, Olave and Young, and Fannin and Mayfield all improve the customer with partner weekly losses of 1.80, 2.27 and 3.81. Seek a replacement that benefits the seller. The Richardson and Collins route lacks complete seller evidence.
+          
+          The earlier Cousins and Higgins offers had +3.69 and +8.74 immediately. The contemporary seller has +3.69 but partner immediate evidence is missing. Both are partner limited despite the favorable customer verdict. The 2029 first route returns 402 versus 387 for the 2027 second. Green with the second yields zero immediately and −0.57 weekly. The old 44 plus 282 and −0.62188 figures belong to the earlier capture. The draft selection cannot cover an immediate absence. Allen, Tremble and the exact second have changed from 1,325 versus 1,316 with Stroud playing and Lawrence Out to 1,342 versus 1,295 with a −3.83 immediate customer effect. The fresh strategic rejection leaves the original +8.62 and −0.75 record intact.
+          
+          ## Performance
+          
+          The two isolated containers used the same image and ran concurrently on one benchmark runner. Each had 2 GiB, zero swap and two CPUs. Baseline versus candidate search wall totals were 1,492.77 and 1,499.96 seconds, CPU 1,492.48 and 1,499.63 seconds, median 13.22 and 13.45 seconds. Search process high water was 403,185,664 and 402,685,952 bytes. Including setup, controls and manual proposals, full workload wall times were 1,850.42 and 1,858.27 seconds, CPU 1,848.78 and 1,856.58, kernel peaks 443,985,920 and 448,724,992 bytes. Both recorded zero OOMs.
+          
+          The four baseline initial → repeat times were 19.23 → 10.84, 17.02 → 12.73, 24.89 → 11.33 and 20.05 → 12.47 seconds. Candidate observations were 19.62 → 10.83, 17.24 → 13.14, 24.78 → 11.46 and 19.99 → 12.37. Each repeated the same assessment sequence. The repeated result sets were empty, so populated exact-pick ordering is checked separately by regression tests. These are first versus repeat requests in a prepared process, not independent cold process boots. The roughly half-percent aggregate wall difference cannot establish a causal slowdown or speedup. The comparison pass is bounded by the eligible cohort and reuses the existing weekly evidence.
+          
+          ## Saved trades across sessions
+          
+          Scout and Main Work Chat identified an omission in f992b529. I reproduced it against the subsequent PR head 1334e13435999fa73478b4103a6385f4af7c663d, tree 5e35295fd366f2751a1ca21396acad7c1938df0a. Both were unreleased. Browser Back kept the advice. Saving and reading from the account produced a different result.
+          
+          Run 51187788174 compared two qualifying, bilaterally evaluated packages in a disposable league. Both acquired the same quarterback for a 2028 first originally owned by club 3. Adding that club’s fourth changed the price from 250 to 270 with no additional projected benefit. Trade For said to keep the fourth. The outgoing request included the rationale, alternative identity and limit on further concessions. HTTP 201 succeeded. The next private API read contained provenance, decision context, dimensions, risks, limitations and package adjustment. The test failed on the missing offer_comparison field. The shortlist allowlist omitted it. A separate projection into Scenario Planner also dropped the original reasoning.
+          
+          The new versioned record binds the comparison to the original evaluation ID and valuation basis. It preserves the other evaluation ID, sorted distinct retained asset keys, signed additional cost, title, reason and stopping advice. The server checks a closed set of fields, plain text, finite numeric cost, matching source, valuation mode, length and size. The new comparison is capped at 4,096 bytes. Only displayable depth lines and alerts survive from the larger risk record, capped at 12,000 bytes. The 65,536-byte entry limit, eight saved offers per franchise, scenario limits, active membership and original ownership requirements stay in force. These are private customer records with structural validation. They do not prove that a third party endorsed an offer. An alternative ID cannot retrieve an unsaved proposal or bypass account scope.
+          
+          The permanent test opens the recommendation, checks the card and review, saves both terms and checks independent reads by ID. It verifies the exact 2028-R4-3, the 20 difference, partner rationale and recorded exposure. A second account receives 404. A new session and browser context reopen the offer, visit the shortlist, navigate Back, compare and import. It exercises direct scenario creation and the saved-offer selector, saves the imported move, reloads and checks the original stopping advice. One explicit Generate was observed. No further Trade POST accompanied these reading or restoration operations. Separate legacy coverage retains earlier offers without inventing comparisons. Old losses are unrecoverable unless the original evidence survives elsewhere. No raw HTML, session binding, unrestricted search payload, new table, automatic discovery or new assessment is needed.
+          
+          ## Phone and desktop review
+          
+          I inspected screenshots from authenticated disposable Chromium journeys at 320×432, 375, 390, 430 and 1280 pixels. The 172 captures in run 51196810263 cover ordinary routes, additional phone states, controlled offers, displayed terms and saved flows. I checked the contact sheets and selected source images. Comparing against the preceding reviewed revision, 129 were byte-identical and I checked all 43 changes again, including five saved screens. Ten full-page valuation captures in 51196810230 matched the earlier review. The narrow screen requires scrolling. I found no material horizontal clipping in the reviewed states. Some risk advice appears again inside the complete negotiation reasoning. A short fixture with unknown original team name shows the qualification instead of fabricating a name.
+          
+          Day Traders showed a taxi QB separately and 47 projected points in four slots. Arkham and Dynasty Best Ball showed 62. Granite showed 33 in five slots including K and DEF. The planner flagged unverified capacity. These are compact test fixtures. The controlled comparison showed how to keep a fourth, another showed a premium of 15 buying three extra points weekly. The QB case separated health assumptions from conditional exposure. The opponent case distinguished a lead reversal from the surviving one-point edge.
+          
+          A 250 versus 250 Neutral offer changed to 500 versus 250 in Custom and went from Worth Pursuing to Not Worth It. Projections stayed at −4 and +2. The isolated panel lacked full-page styles, so I also inspected both real page shells. These observations cover responsive Chromium. They cannot establish physical iPhone Safari or signed-in production behavior.
+          
+          ## What the old studies establish
+          
+          The historical controls in this section come from the preserved 6F and 7A studies. The preflight rechecked them from published evidence. The two application runs below use a separate freeze.
+          
+          **Historical 2360 tally.** 102 searches, 14,927 full evaluations and 11,739 distinct directed packages. Counts were 3,543 hard invalid, 6,715 strategically poor, 2,766 missing required evidence, 1,741 counterparty limited, 50 requiring a goal, 110 credible and two optional. The 51 primary entries and 14 grouped alternatives produced 65 visible choices from 64 distinct identities. 86 searches were empty. The requested 54 Win Now searches consist of 24 original and 30 additional, with 24 and 22 empty respectively. Eight separate goal and repeat controls remain in the 102. There were zero recorded prepared provider calls.
+          
+          The historical build had 11,739 distinct directed packages. Independent review of 65 visible observations favored pursuing four, negotiating or checking 38, holding 22 and obtaining more evidence on one. The previous detailed follow-up covered 41 exact identities. The other 24 cannot borrow a similar offer’s depth analysis.
+          
+          ## How the selection process loses information
+          
+          1. Ownership, roster admission and candidate construction precede bilateral evaluation. Trade For and Shop admit up to 240 evaluations over three phases. Recommended examines up to 6, 24 and 48 theses across phases with a 180-evaluation ceiling. Earlier phases can stop at five diverse results. The candidate admission code checks identity, scope and capacity. The historical data contains no exact within-search duplicate evaluation. Across searches 3,188 occurrences exceed the distinct count. Goals, sides and repeated controls make those unsafe to remove globally.
+          2. The shared evaluator separates Neutral prices, customer Custom valuation and partner evidence. Custom mode retains neutral partner dimensions. Personal preferences reorder within constraints. Both qualification paths respect the franchise guard. An optional trade remains a separate class. No proposed cost comparison may reverse a safety exclusion.
+          3. The ordering in services/trade_search_policy.py starts with verdict, franchise decision, goal-dependent weekly benefit and capital. It checks partner strength, confidence, package adjustments and distance from parity. Diverse selection groups by partner and primary outgoing and incoming identities. It admits up to three variants inside each family and favors new targets, outgoing assets and partners. A change of outgoing player can create a new primary card even if it buys nothing extra.
+          4. Trade For selects the fit leader plus the cheapest eligible exact-target gross send when priced. Extras received can differ. Shop uses the chosen return preference, roster need, reserve evidence, confidence and identity. Recommended applies personal preference after grouping. Shopping and targeted searches can group picks by year, round, range and slot without comparing original owner in the display signature. Inspect exact ownership before collapsing a choice.
+          5. The existing revision comparison demands identical totals on each side in every available valuation mode, matching personal intent, draft and capacity details and supported periods. It checks both sides, but cannot resolve a different-price comparison. Make It Cheaper has a separate 160-evaluation repair ceiling and three-result cap. Preserve that separate action, customer locks and explicit negotiation requests.
+          6. Current lineup detail and saved evidence need different treatment. The saved UI retains bounded evaluation and comparison records. Historical verdicts must remain as captured. A comparison must carry its own source and valuation context. Never issue new searches for opening details or returning to a saved offer.
+          
+          Phase 6C’s rationale for alternatives and qualified empty results still applies. Phase 6C.2 showed why cheap shortlists can miss a quarterback tier-down. Phase 6D showed why counts can miss a real absence cost. Phase 6E preserved identity and added strategic context. Its incomplete 4,946-evaluation reconstruction cannot measure the quality of the 7A opportunities. Phase 6F had 14,766 evaluations per build on another capture. Differences across those dates do not isolate a software effect.
+          
+          ## The historical package comparison
+          
+          I compared every unordered pair of the 112 credible or optional observations within a single request. There are 740 pairs. Exactly 48 share a return, 168 share an outgoing package, 71 share assets on both sides, 241 share at least one asset on one side only, and 212 are separate. The categories are mutually exclusive in that order. Different targets or partners require separate comparisons of the need being solved. Their weekly gains alone do not order them.
+          
+          The narrow screen requires the same request, seller, partner, complete exact return, full prices, equal class, verdict, partner plausibility and reserve-loss flags. The lower-cost route must match or beat the other in all six production observations across both teams, using a 1e-8 floating-point tolerance. Missing values fail the comparison. No horizon is summed. This identifies **27 comparisons, 15 higher-cost packages in six searches**. Twenty comparisons have equal customer production. Seven distinct higher-cost choices were displayed. These are review candidates. Booleans cannot establish equivalent insurance, available capacity, pick timing, long-term utility, partner compensation or private price preferences.
+          
+          - Day Traders number 7. Shipley plus club 3’s 2029 fourth costs 286 for DeVito. Connors or Ott with the same pick costs 248 and improves the buyer’s weekly change from 4.08276 to 7.82976. Their seller still loses 2.25104 weekly. The cheaper options existed before display. Check the seller’s return and the buyer’s reserve options.
+          - Day Traders number 21. The third-round route spends 15 extra compared with number 20 but retains an earlier fourth. That timing difference could matter. Keep the choice explicit.
+          - Arkham number 36. The separate Kupp and Brown case follows below.
+          - Arkham numbers 43, 44 and 46. The Smith plus club 4’s 2027 fourth opener for Mahomes costs 636. The other outgoing totals are 674, 649 and 709. They buy identical lineup outcomes. A different round may improve future compensation, but it supplies no immediate quarterback replacement. Verify the seller can live with the loss.
+          - Best Ball number 55. Mayer costs 124 more than McCord in the Daniels purchase. McCord terms lose the customer’s last projected QB reserve in two weeks. Mayer terms instead expose the partner, who loses a projected reserve and gets no confirmed weekly cover from Mayer. Paying more can preserve a useful player. Establish the partner’s reason before recommending it.
+          
+          The 27 pairs overlap. No sum of gaps represents savings. A family of related offers is a single negotiation opportunity.
+          
+          ## Three decisions that should change the conversation
+          
+          ### Bryce Young | Arkham club 2 buying from club 7
+          
+          Phase 6F cards 35 and 37 were priced 493 and 694 for a 502 return. The 201 gap bought nothing in the recorded customer windows. In the 7A study Young remained 502. Club 2 owned its exact 2028 first worth 374. Kupp was 113 and Brown 319. So the same two constructions cost 487 and 693. The gap is now 206. Brown was tagged IR in that capture. A longer-term return to action remains unknown. Preserving his rights can be valuable even when he provides no confirmed weekly cover.
+          
+          Both customer projections gain 2.7588 immediately, 7.42169 per supported week and 16.5494 across the playoff window. Young enters the projected lineup. Club 2’s projected QB backups rise from one to two, including Nix. Both offers spend its last 2028 first and leave two 2029 firsts. Neither includes an extra active player on net by player count. A move involving an IR player can have a different active-slot cost. Both passed the shared evaluation. No exact reserve move or release is established by that pass.
+          
+          Club 7 receives zero immediate and playoff improvement in both constructions. Kupp adds 0.28536 weekly versus Brown at zero. The seller loses its last projected reserve QB in Weeks 12–18. Without Burrow, Jeudy enters in the recorded scenario. The seller’s absence cost rises from 11.99 to 40.87. The seller already has five firsts in the observed portfolio. Another first may matter, but it cannot fill a QB slot. The common seller problem survives both offers.
+          
+          **Negotiate.** Keep Brown. Explore Kupp first only after checking seller cover. The pool also contains Higbee and the same first for 542. The buyer keeps the same immediate and playoff changes but drops to 6.96 weekly. The seller gains 1.11 weekly and 1.71 over the playoffs. Otton terms at 628 improve the seller by 1.34 now and 3.68 over the playoffs while giving the buyer less. These are genuine trade-offs, with no proof that either restores a quarterback. Walk away if the seller needs a replacement the buyer cannot spare. The Arkham clubs were 6–8 and 5–9 in the recorded state. The simulated Win Now goal does not prove either still had a championship path.
+          
+          ### McCord and the near second | Dynasty Best Ball club 8 buying from club 6
+          
+          McCord was 138, Ayomanor 205, club 8’s own 2027 second 323 and Cousins 328. The displaced pair cost 343, a premium of 15. It gained 0.088 now, 5.04804 weekly and 25.1522 in the playoffs versus the seller’s 3.318, 1.86332 and 5.9986. The current projected margin changes by 0.088 − 3.318 = −3.230, moving a 0.94 edge to a 2.29 deficit. The old customer lost final reserve cover in Weeks 13 and 14. A different Ayomanor bundle retained the same conflict. The other three timing exclusions were not displayed. Check the actual deadline before considering a delay.
+          
+          The replacement was already credible and moved into slot two. McCord plus the second costs 461, a premium of 133. The buyer gets 1.338, 5.61624 and 26.7432. The seller gets 0, −0.57028 and −2.8514. Incremental changes for the buyer are +1.250 now, +0.56820 weekly and +1.5910 over the playoffs. For the seller they are −3.318, −2.43360 and −8.8500. The new current projected edge is about 2.28 if the same margin applies. These are separate periods, not additive returns.
+          
+          The extra 118 retains Ayomanor, avoids reinforcing a current opponent and uses the only 2027 second on club 8’s captured ledger. It leaves its 2027 first. Club 6 was 2–11, tenth by scoring and lacked a 2027 first. Near capital can matter to it, but no private goal is known. The exact replacement has no matched depth detail among the 65 rechecks. Do not transfer the displaced trade’s backup loss to this one.
+          
+          **Negotiate before committing.** Holding preserves the 0.94 edge and the pick. Waiting may end the opportunity because Week 13 itself is the simulated deadline. Try a less expensive non-starter structure if the calendar allows. No other eligible Cousins construction survived in that request. Daniels for McCord plus a first gives more weekly help and a smaller playoff gain but hurts his seller. Nix costs the same as that Daniels construction for less help while causing a smaller seller loss. A favorable slot alone does not justify spending the second.
+          
+          ### Young for DeVonta Smith | Arkham club 7 buying from club 9
+          
+          At 502 out and 441 in, the assumed starting lineups gain 8.641 and 2.1926 now, 7.37929 and 4.86697 weekly, and 23.655 and 24.479 over the playoff window. Smith was questionable. In the supported Week 12 scenario, club 7 retains two starting QBs but loses its only projected backup in seven weeks. Without Burrow, Johnston enters. The additional loss is 40.54 − 11.99 = 28.55. The difference versus holding in that scenario is approximately 8.641 − 28.55 = −19.909. There is no injury probability in this calculation. The partner’s projected QB backup count improves from zero to one.
+          
+          The build 2360 depth helper marks any starting lineup conditional if a starter is not active. The franchise exposure loop skips the entire week when either lineup is conditional. This protects against treating uncertain forecasts as facts, but can leave a favorable verdict beside a severe conditional case. The broad reserve flag was false for both franchises even as the detailed QB evidence showed the loss. A generic reserve indicator is insufficient for package comparison.
+          
+          **Require cover.** Confirm the receiver’s availability and establish a supported replacement before sending. The larger Smith and London return buys more weekly and playoff production at additional cost. Its QB risk still needs a separate check. Keep Young if the customer cannot tolerate that contingency. A single-QB team with another proven backup, a verified successor or a smaller adverse scenario can reasonably reach a different conclusion. An inactive prospect and a future pick cannot establish current coverage.
+          
+          ## Earlier failures and corrections
+          
+          - f992b529 failed one of 126 focused tests in 51180038821. A diversity check retained an alternative that could become the primary after sorting and point back to the first card. Traversal then recursed. A later copy masked the shell status, but the independent audit rejected the receipt in 51181428413. Regrouping now clears prior membership. A new regression reverses the order and serializes the result. The supplemental script checks each measured result, exit and container independently. Run 51181933668 caught a missing fixture asset ID. I restored the ID.
+          - Shell driver 51185211513 attempted to initialize a workspace twice. The corrected journey reused the page in 51189458567. Save diagnostics 51186497089, 51187207374, 51187471252 and 51187471059 timed out or stalled after the save. The first was cancelled. Waiting for the shortlist link and reading the saved ID gave a reproducible check. Lint 51187415241 caught an out-of-order browser assertion and import shadowing.
+          - After the failing private read in 51187788174, 51187787791 reached a legitimate planner ownership conflict. I supplied the original clubs and their ledger records to the fixture. The ownership check remained intact. Run 51188103237 passed both previews. In 51188274432 one of 145 tests selected the first card and got the other offer’s valid stop instruction. Both offers had the same target and date. Selecting by exact saved ID fixed the assumption. All 145 passed on bfb309ae in 51188849405.
+          - Audit 51190653120 rejected 51189422590 despite the successful shell status. Native actuals had one Python process left at the first read. Retry 51191030330 correctly returned failure. The existing test identifies the multiprocessing resource tracker by command line. The observer now logs its identity and allows at most one second for that helper alone to exit naturally inside the same constraints. Other survivors fail immediately. Every final count must still be zero. In 51192398150 both restoration traces ended empty and 51193841701 passed. The final exact-source actuals run logged tracker 19 at the immediate read and no survivors after observation.
+          - Product Browser 51189414758 caught four failures among its first 833 tests. The new explanation had displaced the Rebuild reason. Trial 51194249206 then found a Review button at 906.95 pixels, past the existing 850 limit on the narrow screen. The new test expected internal wording instead of “best projected lineup.” I restored the entire reason, verified the displayed wording and restored the individual verdict in the review. The card summarizes general cautions and retains material availability and trade risks ahead of the action. All 24 focused checks passed in 51194725753. All source-sensitive validation started again at the final revision. Superseded runs provide diagnostic history only.
+          
+          ## What to tackle in Phase 7C
+          
+          1. Audit exact proposal admission at shortlist and budget boundaries. Kupp and the first qualified manually but never reached full discovery. Record the first point of exclusion before changing generation.
+          2. Compare the best supported route with keeping the roster. Saving eight on Mayfield for Corum does not resolve an expensive trade that removes the buyer’s reserve.
+          3. Look across player structures and partners under common needs. Price and a fourth versus Brown and a first, and Goff versus Cousins, deserve explicit comparisons where evidence allows them.
+          4. Surface the seller’s actual replacement problem with the cheapest tested remedy. Twenty-three cover messages flag the issue. A named viable QB and a tested balanced counteroffer would be more useful when available.
+          5. Improve long-term justification for cornerstone and veteran sales. The Watson, St. Brown and Jacobs families still require a manager to judge usefulness, timing and realistic replenishment.
+          6. Compare bench quality and non-QB substitution chains. Headcount can stay flat while the fallback becomes materially worse, as in Goff’s absence after the McCord deal.
+          7. Distinguish same-year round differences from timing and test populated repeat searches on multiple freezes. Retain exact identities and preserve every old decision.
+          
+          These are recommendations for future investigation. No later phase or visual redesign is included.
+          ENDEVIDENCE2361
+          mkdir -p imports bundle/validation
+          python -m pip install -q --disable-pip-version-check reportlab pypdf Pillow
+          git -C base fetch --quiet --no-tags --depth=1 origin f5d5600206cfe92ae5a72defb79fde168983f953
+          test "$(git -C base rev-parse FETCH_HEAD)" = f5d5600206cfe92ae5a72defb79fde168983f953
+          git -C base archive f5d5600206cfe92ae5a72defb79fde168983f953 -- ".task-evidence/phase-7b-2361/preflight" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/preflight bundle/preflight
+          (cd bundle/preflight && sha256sum --quiet -c SHA256SUMS)
+          git -C base fetch --quiet --no-tags --depth=1 origin ba77711b7e721780fdb449938cdcc7f5e368beff
+          test "$(git -C base rev-parse FETCH_HEAD)" = ba77711b7e721780fdb449938cdcc7f5e368beff
+          git -C base archive ba77711b7e721780fdb449938cdcc7f5e368beff -- ".task-evidence/phase-7b-2361/production/benchmark" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/production/benchmark bundle/benchmark
+          (cd bundle/benchmark && sha256sum --quiet -c SHA256SUMS)
+          git -C base fetch --quiet --no-tags --depth=1 origin 8b8cce80a6ade176598b21a6b6d71a49476e03b5
+          test "$(git -C base rev-parse FETCH_HEAD)" = 8b8cce80a6ade176598b21a6b6d71a49476e03b5
+          git -C base archive 8b8cce80a6ade176598b21a6b6d71a49476e03b5 -- ".task-evidence/phase-7b-2361/production/holdouts" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/production/holdouts bundle/holdouts
+          (cd bundle/holdouts && sha256sum --quiet -c SHA256SUMS)
+          git -C base fetch --quiet --no-tags --depth=1 origin 449be25785029de16151492ef11e85792fdc091f
+          test "$(git -C base rev-parse FETCH_HEAD)" = 449be25785029de16151492ef11e85792fdc091f
+          git -C base archive 449be25785029de16151492ef11e85792fdc091f -- ".task-evidence/phase-7b-2361/production/views" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/production/views bundle/views
+          (cd bundle/views && sha256sum --quiet -c SHA256SUMS)
+          git -C base fetch --quiet --no-tags --depth=1 origin 238a74689129533cd7b246e53b724adb694abb9c
+          test "$(git -C base rev-parse FETCH_HEAD)" = 238a74689129533cd7b246e53b724adb694abb9c
+          git -C base archive 238a74689129533cd7b246e53b724adb694abb9c -- ".task-evidence/phase-7b-2361/production/shells" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/production/shells bundle/shells
+          (cd bundle/shells && sha256sum --quiet -c SHA256SUMS)
+          git -C base fetch --quiet --no-tags --depth=1 origin 4f79a369a51cb00a60116ae836efca6374dc2c14
+          test "$(git -C base rev-parse FETCH_HEAD)" = 4f79a369a51cb00a60116ae836efca6374dc2c14
+          git -C base archive 4f79a369a51cb00a60116ae836efca6374dc2c14 -- ".task-evidence/phase-7b-2361/production/canonical" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/production/canonical bundle/canonical
+          (cd bundle/canonical && sha256sum --quiet -c SHA256SUMS)
+          git -C base fetch --quiet --no-tags --depth=1 origin 4baa3595b026fad33972db888c10c0860563353d
+          test "$(git -C base rev-parse FETCH_HEAD)" = 4baa3595b026fad33972db888c10c0860563353d
+          git -C base archive 4baa3595b026fad33972db888c10c0860563353d -- ".task-evidence/phase-7b-2361/production/pixels" | tar x -C imports
+          cp -r imports/.task-evidence/phase-7b-2361/production/pixels bundle/pixels
+          (cd bundle/pixels && sha256sum --quiet -c SHA256SUMS)
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17611520192/zip > transport.zip
+          test "$(stat -c%s transport.zip)" = 46943
+          echo '79274cc01041e4146ec7ec004d2592103395fe046539e70440127ad734612e2a  transport.zip' | sha256sum -c -
+          unzip -tq transport.zip
+          unzip -q transport.zip collector-receipt.json draft-receipt.json finalized-2361.json SHA256SUMS VALIDATION.json evidence-manifest.json prior-attempts.json verified-supplementals.json resources.json prior-jobs.json earlier-canonical.json -d bundle/validation/transport
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17609698603/zip > sealed.zip
+          test "$(stat -c%s sealed.zip)" = 5428
+          echo '133a423550a7540b21d54a5cafe384166c69110e3ed37e73aab06d9aec115c8f  sealed.zip' | sha256sum -c -
+          unzip -tq sealed.zip
+          cp report-package.py reviewer.json bundle/
+          python report-package.py
+          cd base
+          folder=".task-evidence/phase-7b-2361/production/final"
+          test ! -e "$folder"
+          mkdir -p "$folder"
+          cp -r "../publish/." "$folder/"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Archive sanitized 2361 final evidence on the tested application'
+          branch="evidence/2361-report-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          sha="$(git rev-parse HEAD)"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$sha"
+          git clone --single-branch --depth=1 --branch "$branch" --filter=blob:none --sparse "https://github.com/$GITHUB_REPOSITORY.git" ../fresh
+          git -C ../fresh sparse-checkout set "$folder"
+          test "$(git -C ../fresh rev-parse HEAD)" = "$sha"
+          cmp "../fresh/$folder/SHA256SUMS" ../publish/SHA256SUMS
+          (cd "../fresh/$folder" && sha256sum --check SHA256SUMS)
+          echo "VERIFIED GITHUB EVIDENCE $sha"
