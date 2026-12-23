@@ -1,0 +1,60 @@
+name: DTOS 2362 sheets
+on:
+  push:
+    branches: [release/2362-validation]
+    paths: [.github/workflows/2362-sheets.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4c284b6878e766a95bfe9438029ea07ae18ca005
+          path: candidate
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          cd candidate/.task-evidence/phase-7c-2362/functional
+          sha256sum --quiet -c SHA256SUMS
+          for file in inspection/*.jpg; do
+           base64 -w0 "$file" > "$GITHUB_WORKSPACE/results/$(basename "$file").txt"
+           base64 -d "$GITHUB_WORKSPACE/results/$(basename "$file").txt" | cmp - "$file"
+          done
+          cd "$GITHUB_WORKSPACE"
+          test "$(git -C candidate rev-parse HEAD)" = 4c284b6878e766a95bfe9438029ea07ae18ca005
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 254007c4b504f66f97cce106dba3772babbbaa7b
+          test -z "$(git -C candidate status --porcelain)"
+          (cd results; find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS; sha256sum --quiet -c SHA256SUMS)
+          cd candidate
+          folder=".task-evidence/phase-7c-2362/sheets"
+          mkdir -p "$folder"
+          cp -r ../results/. "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve 2362 sheets against exact application source'
+          branch="evidence/2362-sheets-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          url="$(git remote get-url origin)"
+          git -C .. clone -q --depth=1 --branch "$branch" "$url" readback
+          test "$(git -C ../readback rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          cmp "$folder/SHA256SUMS" "../readback/$folder/SHA256SUMS"
+          (cd "../readback/$folder" && sha256sum --quiet -c SHA256SUMS)
+          echo VERIFIED
+          cd ..
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sheets-2362
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
