@@ -1,0 +1,734 @@
+{
+  "before": {
+    "searches": 102,
+    "evaluations": 14752,
+    "distinct": 11560,
+    "classifications": {
+      "HARD INVALID": 3409,
+      "STRATEGICALLY POOR": 6715,
+      "MISSING REQUIRED EVIDENCE": 2811,
+      "COUNTERPARTY LIMITED": 1664,
+      "CREDIBLE RECOMMENDATION": 100,
+      "ANALYSIS GOAL REQUIRED": 51,
+      "OPTIONAL / LOWER-RANKED TRADE": 2
+    },
+    "primary": 50,
+    "visible": 65,
+    "visible_classes": {
+      "CREDIBLE RECOMMENDATION": 63,
+      "OPTIONAL / LOWER-RANKED TRADE": 2
+    },
+    "empty": 85,
+    "requests": 0,
+    "cpu": 994.8196937549992,
+    "elapsed": 995.1078975349988,
+    "peak_rss": 403533824,
+    "median_seconds": 9.648489784999981,
+    "decision": {
+      "none": 14746,
+      "SECURE QB COVER FIRST": 3,
+      "CHECK THE TIMING": 3
+    },
+    "main_WIN_NOW": {
+      "n": 24,
+      "evaluated": 2812,
+      "empty": 24
+    },
+    "goal_WIN_NOW": {
+      "n": 4,
+      "evaluated": 720,
+      "empty": 4
+    },
+    "holdout_WIN_NOW": {
+      "n": 30,
+      "evaluated": 5236,
+      "empty": 20
+    },
+    "repeat_WIN_NOW": {
+      "n": 4,
+      "evaluated": 720,
+      "empty": 4
+    },
+    "new_WIN_NOW": {
+      "n": 30,
+      "empty": 20
+    },
+    "discussion_rows": 207,
+    "repeated": [
+      {
+        "base": "0-main-8",
+        "first": 12.312725663000037,
+        "warm": 7.4159334019999505,
+        "same": true,
+        "assessed_same": true
+      },
+      {
+        "base": "1-main-8",
+        "first": 11.43161425300002,
+        "warm": 7.574133845000006,
+        "same": true,
+        "assessed_same": true
+      },
+      {
+        "base": "2-main-8",
+        "first": 15.562724797999863,
+        "warm": 8.414115248999906,
+        "same": true,
+        "assessed_same": true
+      },
+      {
+        "base": "3-main-8",
+        "first": 14.938293594000015,
+        "warm": 9.467115683999964,
+        "same": true,
+        "assessed_same": true
+      }
+    ],
+    "scopes": {
+      "main": {
+        "n": 56,
+        "mean": 8.427,
+        "empty": 52,
+        "primary": 12,
+        "visible": 14,
+        "evaluations": 6664
+      },
+      "holdout": {
+        "n": 30,
+        "mean": 12.387,
+        "empty": 20,
+        "primary": 27,
+        "visible": 38,
+        "evaluations": 5236
+      },
+      "goal": {
+        "n": 12,
+        "mean": 9.891,
+        "empty": 9,
+        "primary": 11,
+        "visible": 13,
+        "evaluations": 2132
+      },
+      "repeat": {
+        "n": 4,
+        "mean": 8.218,
+        "empty": 4,
+        "primary": 0,
+        "visible": 0,
+        "evaluations": 720
+      }
+    },
+    "comparisons": {
+      "repeat_within_request": 0,
+      "credible_or_optional_pairs": 583,
+      "same_trade_partner_and_return": 58,
+      "identical_outgoing": 120,
+      "same_buyer_output_different_spend": 27
+    },
+    "modes": {
+      "trade_for": {
+        "constructed": 3421,
+        "pairs": 2770881,
+        "repeated_or_not_assessed": 881,
+        "assessed": 2540,
+        "credible": 0,
+        "optional": 0,
+        "hard": 1615,
+        "missing": 80,
+        "space": 1615,
+        "poor": 612,
+        "partner": 182,
+        "primary": 0,
+        "visible": 0,
+        "calls": 0,
+        "empty": 36
+      },
+      "shop": {
+        "constructed": 3595,
+        "pairs": 1573035,
+        "repeated_or_not_assessed": 910,
+        "assessed": 2685,
+        "credible": 27,
+        "optional": 0,
+        "hard": 1794,
+        "missing": 87,
+        "space": 1794,
+        "poor": 643,
+        "partner": 134,
+        "primary": 12,
+        "visible": 14,
+        "calls": 0,
+        "empty": 8
+      },
+      "recommended": {
+        "constructed": 24533,
+        "pairs": 18935564,
+        "repeated_or_not_assessed": 15006,
+        "assessed": 9527,
+        "credible": 73,
+        "optional": 2,
+        "hard": 0,
+        "missing": 2644,
+        "space": 0,
+        "poor": 5460,
+        "partner": 1348,
+        "primary": 38,
+        "visible": 51,
+        "calls": 0,
+        "empty": 41
+      }
+    },
+    "designated": {
+      "constructed": 18058,
+      "pairs": 13752756,
+      "repeated_or_not_assessed": 10010,
+      "assessed": 8048,
+      "credible": 58,
+      "optional": 0,
+      "hard": 1273,
+      "missing": 2082,
+      "space": 1273,
+      "poor": 3897,
+      "partner": 738,
+      "primary": 27,
+      "visible": 38,
+      "calls": 0,
+      "empty": 44
+    },
+    "kernel": {
+      "cpu": 1338.835882338,
+      "elapsed": 1341.036676415,
+      "errors": [],
+      "events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "head": "baseline",
+      "memory_max": 2147483648,
+      "peak": 453189632,
+      "swap_max": 0
+    },
+    "effort": {
+      "shown": 72,
+      "generated": 31549,
+      "held_back": 30,
+      "exhausted": 60,
+      "candidate_generation": 18.10871328999059,
+      "shared_evaluation": 929.2594438319819,
+      "discovery": 5.261335655999233,
+      "capacity_rejected_checks": 13151669
+    },
+    "shop_extra": 7,
+    "repeats": [
+      {
+        "i": 0,
+        "first": 12.312725663000037,
+        "repeat": 7.4159334019999505,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      },
+      {
+        "i": 1,
+        "first": 11.43161425300002,
+        "repeat": 7.574133845000006,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      },
+      {
+        "i": 2,
+        "first": 15.562724797999863,
+        "repeat": 8.414115248999906,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      },
+      {
+        "i": 3,
+        "first": 14.938293594000015,
+        "repeat": 9.467115683999964,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      }
+    ],
+    "completeness": {
+      "fixed": {
+        "asked": 347,
+        "assessable": 347,
+        "breakdown": {
+          "STRATEGICALLY POOR": 104,
+          "CREDIBLE RECOMMENDATION": 50,
+          "COUNTERPARTY LIMITED": 48,
+          "OPTIONAL / LOWER-RANKED TRADE": 2,
+          "HARD INVALID": 100,
+          "MISSING REQUIRED EVIDENCE": 43
+        }
+      },
+      "historical": {
+        "asked": 14,
+        "assessable": 14,
+        "breakdown": {
+          "CREDIBLE RECOMMENDATION": 9,
+          "COUNTERPARTY LIMITED": 4,
+          "STRATEGICALLY POOR": 1
+        }
+      },
+      "new": {
+        "asked": 629,
+        "assessable": 629,
+        "breakdown": {
+          "STRATEGICALLY POOR": 180,
+          "COUNTERPARTY LIMITED": 111,
+          "HARD INVALID": 184,
+          "MISSING REQUIRED EVIDENCE": 128,
+          "CREDIBLE RECOMMENDATION": 26
+        }
+      }
+    },
+    "between_modes": {
+      "recommended": {
+        "requests": 54,
+        "affected": 2,
+        "generated": 24533,
+        "invalid": 0
+      },
+      "shop": {
+        "requests": 12,
+        "affected": 13,
+        "generated": 3595,
+        "invalid": 1794
+      },
+      "trade_for": {
+        "requests": 36,
+        "affected": 4,
+        "generated": 3421,
+        "invalid": 1615
+      }
+    }
+  },
+  "after": {
+    "searches": 102,
+    "evaluations": 13576,
+    "distinct": 10580,
+    "classifications": {
+      "STRATEGICALLY POOR": 8332,
+      "COUNTERPARTY LIMITED": 2055,
+      "MISSING REQUIRED EVIDENCE": 2926,
+      "CREDIBLE RECOMMENDATION": 141,
+      "ANALYSIS GOAL REQUIRED": 120,
+      "OPTIONAL / LOWER-RANKED TRADE": 2
+    },
+    "primary": 61,
+    "visible": 82,
+    "visible_classes": {
+      "CREDIBLE RECOMMENDATION": 80,
+      "OPTIONAL / LOWER-RANKED TRADE": 2
+    },
+    "empty": 83,
+    "requests": 0,
+    "cpu": 905.8232326609993,
+    "elapsed": 906.1381297099995,
+    "peak_rss": 403066880,
+    "median_seconds": 9.286932702499996,
+    "decision": {
+      "none": 13570,
+      "CHECK THE TIMING": 3,
+      "SECURE QB COVER FIRST": 3
+    },
+    "main_WIN_NOW": {
+      "n": 24,
+      "evaluated": 2596,
+      "empty": 24
+    },
+    "goal_WIN_NOW": {
+      "n": 4,
+      "evaluated": 720,
+      "empty": 4
+    },
+    "holdout_WIN_NOW": {
+      "n": 30,
+      "evaluated": 5236,
+      "empty": 20
+    },
+    "repeat_WIN_NOW": {
+      "n": 4,
+      "evaluated": 720,
+      "empty": 4
+    },
+    "new_WIN_NOW": {
+      "n": 30,
+      "empty": 20
+    },
+    "discussion_rows": 208,
+    "repeated": [
+      {
+        "base": "0-main-8",
+        "first": 11.740141632000018,
+        "warm": 7.350606410999944,
+        "same": true,
+        "assessed_same": true
+      },
+      {
+        "base": "1-main-8",
+        "first": 11.278538427000058,
+        "warm": 8.462881257999925,
+        "same": true,
+        "assessed_same": true
+      },
+      {
+        "base": "2-main-8",
+        "first": 15.599496743000145,
+        "warm": 8.91729541299992,
+        "same": true,
+        "assessed_same": true
+      },
+      {
+        "base": "3-main-8",
+        "first": 13.441657682999903,
+        "warm": 9.711193527999967,
+        "same": true,
+        "assessed_same": true
+      }
+    ],
+    "scopes": {
+      "main": {
+        "n": 56,
+        "mean": 6.766,
+        "empty": 50,
+        "primary": 23,
+        "visible": 31,
+        "evaluations": 5488
+      },
+      "holdout": {
+        "n": 30,
+        "mean": 12.461,
+        "empty": 20,
+        "primary": 27,
+        "visible": 38,
+        "evaluations": 5236
+      },
+      "goal": {
+        "n": 12,
+        "mean": 9.916,
+        "empty": 9,
+        "primary": 11,
+        "visible": 13,
+        "evaluations": 2132
+      },
+      "repeat": {
+        "n": 4,
+        "mean": 8.61,
+        "empty": 4,
+        "primary": 0,
+        "visible": 0,
+        "evaluations": 720
+      }
+    },
+    "comparisons": {
+      "repeat_within_request": 0,
+      "credible_or_optional_pairs": 1006,
+      "same_trade_partner_and_return": 62,
+      "identical_outgoing": 327,
+      "same_buyer_output_different_spend": 29
+    },
+    "modes": {
+      "trade_for": {
+        "constructed": 2682,
+        "pairs": 2697154,
+        "repeated_or_not_assessed": 685,
+        "assessed": 1997,
+        "credible": 4,
+        "optional": 0,
+        "hard": 0,
+        "missing": 165,
+        "space": 0,
+        "poor": 1359,
+        "partner": 349,
+        "primary": 3,
+        "visible": 6,
+        "calls": 0,
+        "empty": 35
+      },
+      "shop": {
+        "constructed": 3586,
+        "pairs": 3522179,
+        "repeated_or_not_assessed": 1534,
+        "assessed": 2052,
+        "credible": 63,
+        "optional": 0,
+        "hard": 0,
+        "missing": 113,
+        "space": 0,
+        "poor": 1538,
+        "partner": 338,
+        "primary": 20,
+        "visible": 25,
+        "calls": 0,
+        "empty": 7
+      },
+      "recommended": {
+        "constructed": 24533,
+        "pairs": 18935598,
+        "repeated_or_not_assessed": 15006,
+        "assessed": 9527,
+        "credible": 74,
+        "optional": 2,
+        "hard": 0,
+        "missing": 2648,
+        "space": 0,
+        "poor": 5435,
+        "partner": 1368,
+        "primary": 38,
+        "visible": 51,
+        "calls": 0,
+        "empty": 41
+      }
+    },
+    "designated": {
+      "constructed": 18370,
+      "pairs": 14758741,
+      "repeated_or_not_assessed": 10538,
+      "assessed": 7832,
+      "credible": 59,
+      "optional": 0,
+      "hard": 0,
+      "missing": 2153,
+      "space": 0,
+      "poor": 4760,
+      "partner": 860,
+      "primary": 27,
+      "visible": 38,
+      "calls": 0,
+      "empty": 44
+    },
+    "kernel": {
+      "cpu": 1263.01345147,
+      "elapsed": 1265.2763224540001,
+      "errors": [],
+      "events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+      "head": "candidate",
+      "memory_max": 2147483648,
+      "peak": 454705152,
+      "swap_max": 0
+    },
+    "effort": {
+      "shown": 100,
+      "generated": 30801,
+      "held_back": 45,
+      "exhausted": 55,
+      "candidate_generation": 20.898490463008272,
+      "shared_evaluation": 836.6650356170119,
+      "discovery": 5.326549318000389,
+      "capacity_rejected_checks": 17387047
+    },
+    "shop_extra": 18,
+    "repeats": [
+      {
+        "i": 0,
+        "first": 11.740141632000018,
+        "repeat": 7.350606410999944,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      },
+      {
+        "i": 1,
+        "first": 11.278538427000058,
+        "repeat": 8.462881257999925,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      },
+      {
+        "i": 2,
+        "first": 15.599496743000145,
+        "repeat": 8.91729541299992,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      },
+      {
+        "i": 3,
+        "first": 13.441657682999903,
+        "repeat": 9.711193527999967,
+        "same_request": true,
+        "same_evaluated_order": true,
+        "same_visible_order": true
+      }
+    ],
+    "completeness": {
+      "fixed": {
+        "asked": 347,
+        "assessable": 347,
+        "breakdown": {
+          "STRATEGICALLY POOR": 104,
+          "CREDIBLE RECOMMENDATION": 50,
+          "COUNTERPARTY LIMITED": 48,
+          "OPTIONAL / LOWER-RANKED TRADE": 2,
+          "HARD INVALID": 100,
+          "MISSING REQUIRED EVIDENCE": 43
+        }
+      },
+      "historical": {
+        "asked": 14,
+        "assessable": 14,
+        "breakdown": {
+          "CREDIBLE RECOMMENDATION": 9,
+          "COUNTERPARTY LIMITED": 4,
+          "STRATEGICALLY POOR": 1
+        }
+      },
+      "new": {
+        "asked": 629,
+        "assessable": 629,
+        "breakdown": {
+          "STRATEGICALLY POOR": 180,
+          "COUNTERPARTY LIMITED": 111,
+          "HARD INVALID": 184,
+          "MISSING REQUIRED EVIDENCE": 128,
+          "CREDIBLE RECOMMENDATION": 26
+        }
+      }
+    },
+    "between_modes": {
+      "recommended": {
+        "requests": 54,
+        "affected": 2,
+        "generated": 24533,
+        "invalid": 0
+      },
+      "shop": {
+        "requests": 12,
+        "affected": 13,
+        "generated": 3586,
+        "invalid": 0
+      },
+      "trade_for": {
+        "requests": 36,
+        "affected": 4,
+        "generated": 2682,
+        "invalid": 0
+      }
+    }
+  },
+  "added": [
+    "1575b8676563",
+    "dc6a8eb914b2",
+    "e1fefa8d3407",
+    "0288209c80ab",
+    "5c2d3644b5be",
+    "14abbf75a15d",
+    "412e215e732a",
+    "49a8bbecd0bc",
+    "7ebaa9cf8b90",
+    "bce19a18af83",
+    "c34f57ff7325",
+    "c508af5565db",
+    "55bec3f30e16",
+    "5dad55a558c6",
+    "cdb28a11901b",
+    "cf603112cf3e"
+  ],
+  "removed": [
+    "5d66afe6f92a"
+  ],
+  "changed": 6001,
+  "fixed": {
+    "length": 347,
+    "missing": 0,
+    "changes": {
+      "unchanged": 347
+    }
+  },
+  "new_independent": {
+    "length": 629,
+    "missing": 0,
+    "changes": {
+      "unchanged": 629
+    }
+  },
+  "matched_returned": {
+    "moved": 19,
+    "advice": 17,
+    "terms": {
+      "Check their QB cover": 19,
+      "Start here": 1,
+      "Try the lower-cost terms": 6,
+      "Negotiate the premium": 1,
+      "Compare draft timing": 4
+    }
+  },
+  "stable": {
+    "same_assessment_order": 18,
+    "common": 11165,
+    "changed_values": 0,
+    "changed_weekly": 0,
+    "changed_playoff": 0,
+    "changed_effects": 0,
+    "changed_reserve": 0,
+    "changed_price": 0,
+    "changed_legal": 0,
+    "changed_execution": 0,
+    "changed_cls": 0,
+    "changed_eligible": 0,
+    "changed_partner": 0,
+    "changed_verdict": 0,
+    "changed_headline": 0,
+    "changed_plan": 0
+  },
+  "preserved_reference": {
+    "before": {
+      "sample": 282,
+      "credible": 1,
+      "in_scope": 0,
+      "assessed": 0,
+      "visible": 0
+    },
+    "after": {
+      "sample": 282,
+      "credible": 1,
+      "in_scope": 0,
+      "assessed": 0,
+      "visible": 0
+    }
+  },
+  "prior_visible_reference": {
+    "before": {
+      "sample": 65,
+      "credible": 49,
+      "in_scope": 49,
+      "assessed": 32,
+      "visible": 25
+    },
+    "after": {
+      "sample": 65,
+      "credible": 49,
+      "in_scope": 49,
+      "assessed": 33,
+      "visible": 25
+    }
+  },
+  "additional_reference": {
+    "before": {
+      "sample": 629,
+      "credible": 26,
+      "in_scope": 4,
+      "assessed": 0,
+      "visible": 0
+    },
+    "after": {
+      "sample": 629,
+      "credible": 26,
+      "in_scope": 4,
+      "assessed": 0,
+      "visible": 0
+    }
+  },
+  "last_discovery": {
+    "identified": 197,
+    "in_evaluation": 160,
+    "incremental": 75,
+    "incremental_shown": 1
+  }
+}
