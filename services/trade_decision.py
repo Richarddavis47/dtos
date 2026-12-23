@@ -254,6 +254,12 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
     lead = decision_lead(result, final, admissions)
     change = verdict_explanation(result, final, lead, goal=resolved, goal_needed=needs_strategy, blockers=blockers)
     protection = result.get('franchise_decision') or {}
+    if protection.get('headline') == 'SECURE QB COVER FIRST' and final['qualified']:
+        final['headline'] = protection['headline']
+        lead['decisive_reason'] = protection['reason']
+        context = protection['reason']
+        two_sided['evidence_next_action'] = protection['next_step']
+        change = dict(issue=context, change=protection['next_step'], action='strategy')
     if protection.get('withhold') and final['classification'] in ('STRATEGICALLY POOR', 'COUNTERPARTY LIMITED'):
         context = protection['reason']
         two_sided['evidence_next_action'] = protection['next_step']

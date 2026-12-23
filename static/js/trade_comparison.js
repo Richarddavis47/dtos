@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const verdictLabel = value => ({
+    'SECURE QB COVER FIRST': 'Secure QB cover first',
     'COUNTERPARTY LIMITED': 'Difficult sell',
     'HARD INVALID': 'Offer needs changes',
     'NOT EXECUTABLE': 'This trade can’t go through',
@@ -313,15 +314,29 @@
         if (material.test(sentence) && !entry.summary.cost?.includes(sentence)) cautions.add('Recorded warning: ' + sentence);
       return [...cautions];
     }
+    function recordedAdvice(entry) {
+      const e = entry.context?.evaluation;
+      const plan = e?.decision_context?.franchise_decision;
+      const terms = e?.offer_comparison;
+      if (plan?.headline) return [verdictLabel(plan.headline), plan.reason, plan.next_step];
+      if (terms?.version === 'offer_terms_v1' && terms.source_id === e?.provenance?.evaluation_id)
+        return [terms.title, terms.reason, terms.stop];
+      return null;
+    }
     function offer(entry, index, comparison, condensed = false) {
       const out = node('article', null, 'tw-comparison-offer'); out.dataset.comparisonSlot = String(index + 1);
       const capital = node('details'); capital.append(node('summary', 'Draft capital · picks before and after'), capitalView(entry.context?.draft_capital_record, node, environment().scope, true));
       acquisitionView(out, entry.summary.acquisition, node, market, entry.retained || entry.context?.restored);
       const s = entry.summary, depth = s.depth || {}, capacity = s.capacity || {};
-      out.append(node('h4', 'Offer ' + (index + 1) + ' · ' + verdictLabel(s.verdict)),
+      const advice = recordedAdvice(entry);
+      out.append(node('h4', 'Offer ' + (index + 1) + ' · ' + (advice?.[0] || verdictLabel(s.verdict))),
         node('p', 'With ' + s.partner), node('p', 'Goal: ' + (s.strategy || 'No selected goal')));
       if (entry.retained || entry.context?.restored) out.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
       if (entry.context?.exploration) out.append(node('p', 'Exploratory only · not a qualified recommendation', 'tw-drawback'));
+      if (advice) {
+        out.append(node('p', advice[1], 'tw-offer-comparison'), node('p', advice[2]));
+        out.append(node('small', 'From the original review. Check current terms before acting.'));
+      }
       depthView(out, entry.context?.evaluation?.decision_depth, node, true);
       const decision = entry.context?.evaluation?.decision_context || {};
       if (decision.package_fairness?.summary) out.append(node('p', customerText(decision.package_fairness.summary),
@@ -482,7 +497,7 @@
             .map(a => a.label).join(', ') || 'None in this offer.')));
         const custom = summary.mode === 'custom';
         card.append(node('p', price(custom ? summary.personal : summary.neutral, custom ? 'Custom DTOS' : 'Neutral Market')),
-          node('p', 'Offer verdict: ' + verdictLabel(summary.verdict)),
+          node('p', 'Offer verdict: ' + (recordedAdvice(row)?.[0] || verdictLabel(summary.verdict))),
           node('p', summary.partner + ' · ' + customerText(summary.partnerVerdict || 'Counterparty benefit unverified.')));
         const original = node('details'); original.append(node('summary', 'Exact offer and original assessment'), offer(row, index, compatibility([row], environment()), true));
         card.append(original, button('Remove offer ' + (index + 1), () => save(entries().filter((_, i) => i !== index))));
@@ -747,7 +762,9 @@
         return result('Their lineup is the obstacle', 'Try replacing the production they lose. Stop if that costs you the benefit of the trade.');
       return result('Their incentive is unclear', 'Change what they get before increasing your offer. A closer price alone may not help them.');
     }
-    if (plan && final.qualified) return result(plan.headline, plan.next_step);
+    if (plan && final.qualified) return result(verdictLabel(plan.headline), plan.next_step);
+    if (final.qualified && e.offer_comparison?.version === 'offer_terms_v1' && e.offer_comparison.stop)
+      return result('How to negotiate', e.offer_comparison.stop);
     if (final.qualified === true && state === 'CREDIBLE RECOMMENDATION') {
       const gains = matched && periods.every(row => row.delta > 0);
       return result(gains ? 'Both lineups project to improve' : 'Reasonable opening offer',

@@ -151,7 +151,8 @@ def protect(data, result, proposal, reader, inputs):
             return
         view = lineup_detail_view(temp, admissions=admissions)
         facts, observations = {}, {}
-        depth = decision_depth(temp, view, observations=observations)
+        profiles = {}
+        depth = decision_depth(temp, view, observations=observations, profiles=profiles)
         review(temp, view, data, depth, admissions, facts=facts)
         if not facts.get('current'):
             return
@@ -173,14 +174,23 @@ def protect(data, result, proposal, reader, inputs):
             facts.update(_succession(observations, context, incoming, outgoing))
         decision = assess(fits['active'], fits['partner'], context['required_slots'], observations,
                           set(incoming), context['identities'], facts, int(view['season']))
+        if not decision or not decision['withhold']:
+            from services.trade_efficiency import conditional_cover
+            reason = conditional_cover(profiles.get('active', {}), context['identities'],
+                                       context['required_slots'], (fits['active'].get('manager_strategy') or {}).get('strategy'),
+                                       facts.get('eliminated'))
+            if reason:
+                decision = _decision('SECURE QB COVER FIRST', reason,
+                                     'Confirm availability and find a playable backup. Keep your QB if that leaves you exposed.',
+                                     condition=True)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
         _LOG.warning('Optional franchise comparison omitted (%s)', type(exc).__name__)
         return
     if not decision:
-        return depth, context
+        return depth, context, profiles
     result['franchise_decision'] = dict(decision, original=result['recommendation'])
     if decision['withhold']:
         result.update(recommendation=decision['headline'], generated_trade_eligible=False,
                       dominant_reason=decision['reason'], major_drawback=decision['reason'],
                       why_you_would_do_it=decision['reason'])
-    return depth, context
+    return depth, context, profiles
