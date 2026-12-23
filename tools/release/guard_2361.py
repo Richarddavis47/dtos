@@ -103,7 +103,7 @@ EFFICIENCY_TESTS = [
     "test_unavailable_and_missing_are_not_zero"
 ]
 ORIGINAL = "6aca7d417dc71af38857fcb012df16bad22f64435b8be4353ee20f44fa228fcb"
-SEAL = "PENDING"
+SEAL = "947799e117c96417ec90862c6cf35ed1eae580f41f8b6ba6b05bb6e9ead5e011"
 PRIMARY = (51195108380, 158123957714, "canonical-release", IDENTITY["candidate"])
 SECOND = (51195116075, 158123784259, "canonical-independent", "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a")
 
