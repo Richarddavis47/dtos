@@ -1,0 +1,53 @@
+name: DTOS 2362 baseline
+on:
+  push:
+    branches: [release/2362-validation]
+    paths: [.github/workflows/2362-baseline.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e8061765c9304324e453547865d1676f078f394a
+          path: candidate
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 39f2a3f243f85b78fe97834b4993581c677317c3
+          df -hi . | tee results/inodes
+          df -h . | tee results/disk
+          docker info --format '{{.CgroupDriver}} {{.CgroupVersion}}' | tee results/driver
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17621009721/zip > receipt.zip
+          echo 'fa68ea4a5eb24fcc4cb7ba2e566c0d6dacaa0f9e88b0c348bb49ab3d2b551d1b  receipt.zip' | sha256sum -c -
+          unzip -l receipt.zip | head -30
+          gh api repos/$GITHUB_REPOSITORY/releases/493795429 > meta.json
+          gh release download v1.22.146 --repo "$GITHUB_REPOSITORY" --dir downloads
+          (cd downloads && sha256sum -c SHA256SUMS) | tee results/assets.log
+          python - <<'PY'
+          import hashlib,json,pathlib
+          r=json.load(open('meta.json'))
+          assert r['immutable'] and r['target_commitish']=='e8061765c9304324e453547865d1676f078f394a' and len(r['assets'])==26
+          for a in r['assets']:
+           f=pathlib.Path('downloads',a['name'])
+           assert a['size']==f.stat().st_size and 'sha256:'+hashlib.sha256(f.read_bytes()).hexdigest()==a['digest']
+          json.dump({a['name']:[a['size'],a['digest']] for a in r['assets']},open('results/attachments.json','w'))
+          PY
+          curl -fsS https://dtos.onrender.com/health/ready | tee results/ready.json
+          curl -fsS https://dtos.onrender.com/health/live | tee results/live.json
+          docker run --rm --network none --cpus=2 --memory=2g --memory-swap=2g python:3.14-slim python -c 'import pathlib as p,subprocess as s;d=p.Path("/sys/fs/cgroup"); read=lambda k:(d/k).read_text().strip();print(read("memory.max"),read("memory.swap.max"),read("cpu.max"),read("memory.events"));assert read("memory.max")=="2147483648" and read("memory.swap.max")=="0" and read("cpu.max")=="200000 100000";assert s.check_output(["cat","/proc/self/cgroup"])==p.Path("/proc/self/cgroup").read_bytes()' | tee results/hosted-probe.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: baseline-2362
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
