@@ -96,6 +96,7 @@ def generate_proposals(
             # shopped asset, then restore the canonical user perspective.
             mirrored = _canonical_candidates(partner_roster_id, active_roster_id, incoming_pool, outgoing_pool,
                                              required_sent_asset_id, search_diagnostics, return_preference, search_phase,
+                                             candidate_admission=candidate_admission,
                                              construction_preference=construction_preference, mirrored=True)
             if search_diagnostics is not None:
                 for field in ('shortlisted_asset_ids', 'shortlist_excluded_asset_ids'):
@@ -112,6 +113,7 @@ def generate_proposals(
                                        'Shop return: ' + p.package_type) for p in mirrored)
         return _canonical_candidates(active_roster_id, partner_roster_id, outgoing_pool, incoming_pool,
                                      required_received_asset_id, search_diagnostics, search_phase=search_phase,
+                                     candidate_admission=candidate_admission,
                                      construction_preference=construction_preference)
     outgoing = _shortlist_with_required(outgoing_pool, required_sent_asset_id)
     incoming = _shortlist_with_required(incoming_pool, required_received_asset_id)
@@ -267,8 +269,8 @@ def _canonical_candidates(active_id, partner_id, outgoing_pool, incoming_pool, t
         if diagnostics is not None:
             boundaries.append({'shape': label, 'candidate_count': shape_count,
                                'nearest_constructions': [
-                                   {'raw_market_distance': key[0], 'assets_sent': list(key[1]),
-                                    'assets_received': list(key[2]),
+                                   {'raw_market_distance': key[0], 'assets_sent': list(key[-2]),
+                                    'assets_received': list(key[-1]),
                                     'selection': 'selected_before_exact_deduplication' if index < per_shape else 'pruned_search_budget',
                                     'quality': 'not_assessed'}
                                    for index, key in enumerate(nearest)]})

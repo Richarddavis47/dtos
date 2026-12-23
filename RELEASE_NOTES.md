@@ -1,3 +1,9 @@
+## v1.22.147 / build 2362 — Finding a better package
+
+- Trade For and Shop check confirmed roster limits before spending time on a proposal.
+- Recommended Trades can pair an exact pick with a player who could help the other lineup. Both teams still have to pass the full trade checks.
+- See why a Custom price is missing while building the first side of an offer. A missing Custom price leaves Neutral Market values unchanged.
+
 ## v1.22.146 / build 2361 — Comparing trade offers
 
 - Compare tested packages for the same return and see which player or pick you could keep.
