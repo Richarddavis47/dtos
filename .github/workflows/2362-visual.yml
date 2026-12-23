@@ -1,0 +1,774 @@
+name: 2362 disposable decision journeys
+on:
+  push:
+    branches: [release/2362-validation]
+    paths: [.github/workflows/2362-visual.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9c668ee156453296d66c332e6c696afd32b11712
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'a4196d219bbf54eb6342136ce15b3aebc8a23714'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2362-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2362-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          failed=0
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          
+          class Extra(CustomerExperienceJourneyTests):
+              viewports=CustomerExperienceJourneyTests.viewports + (dict(width=430,height=932),)
+              def configure_app(self,app,common):
+                  import dtos_app
+                  service=inspect.currentframe().f_back.f_locals['service']
+                  app.include_router(create_public_entry_router())
+                  args=dict(require_data=common['require_data'],page=common['page'])
+                  app.include_router(create_weekly_report_router(**args))
+                  app.include_router(create_history_router(**args,league_id="100"))
+                  app.include_router(create_personal_rankings_router(**args,service=service,market_model=dtos_app.current_personal_market))
+                  from routes.roster_space import create_roster_space_router
+                  from routes.scenarios import create_scenario_router
+                  store=inspect.currentframe().f_back.f_locals['store']
+                  app.include_router(create_roster_space_router(store=lambda:store,market_reader=None,**args))
+                  app.include_router(create_scenario_router(storage=lambda:store,market_reader=None,**args))
+                  super().configure_app(app,common)
+              def audit_page(self,page,path,viewport):
+                  w=viewport['width']
+                  if path=='/commissioner' and not (out/f'planner-{w}.png').exists():
+                      from components.scenarios import PATH
+                      base=page.url.split('/commissioner')[0]
+                      extra=page.context.new_page()
+                      try:
+                          for family,p in [('scenarios',PATH),('planner','/front-offices/roster-space')]:
+                              res=extra.goto(base+p,wait_until='domcontentloaded')
+                              print('HTTP',family,res.status)
+                              assert res.status==200,(family,res.status)
+                              if res.status==200:snap(extra,family,w,True)
+                      finally:extra.close()
+                  if w==430 and path in ('/teams/1','/picks','/front-offices','/market','/trades/recommended') and not (out/f'x{path.replace("/","_")}-{w}.png').exists():snap(page,'x'+path.replace('/','_'),w)
+          
+          def browser_review(fixture,kind):
+              from contextlib import ExitStack
+              from playwright.sync_api import sync_playwright
+              from tools.validation.browser_runtime import launch_chromium
+              from tests.test_trade_partner_history_browser import TradePartnerHistoryBrowserTests
+          
+              harness=TradePartnerHistoryBrowserTests()
+              out=Path("/output")
+              out.mkdir(exist_ok=True,parents=True)
+              try:
+                  helper,bound=harness.fixture()
+                  bound.editor.data.clear()
+                  bound.editor.data.update(fixture.data)
+                  bound.capital.reader=fixture.reader
+                  with ExitStack() as stack:
+                      stack.enter_context(patch("services.trade_intelligence._trade_projection_service",return_value=fixture.reader))
+                      stack.enter_context(patch("src.core.projection_intelligence.projection_service",fixture.reader))
+                      stack.enter_context(patch("services.sleeper.sleeper_get",side_effect=AssertionError("provider request on prepared route")))
+                      engine=stack.enter_context(sync_playwright())
+                      browser=launch_chromium(engine,headless=True)
+                      stack.callback(browser.close)
+                      for w,h in ((320,432),(375,667),(390,844),(430,932),(1280,900)):
+                          page,requests,_,_,errors=helper.page(browser,bound,w,h)
+                          try:
+                              helper.ready(page)
+                              page.locator("#trade-partner").select_option("2")
+                              page.select_option("#trade-strategy","REBUILD" if kind in ("rebuild","sale") else "WIN NOW")
+                              for side,pid in ((("sent","b"),("received","f")) if kind in ("retain","unknown","reversal") else (("sent","a"),("sent","e"),("received","c"),("received","2028-R3-4")) if kind=="sale" else (("sent","a"),("received","2028-R1-2")) if kind=="rebuild" else (("sent","nix"),("sent","young"),("sent","2028-R3-1"),("received","burrow"),("received","skattebo"))):
+                                  tab=page.locator(f"[data-side={side}]")
+                                  if tab.is_visible():
+                                      tab.click()
+                                  page.locator(f'#trade-{side}-board button[data-asset-id="{pid}"]').click()
+                              with page.expect_response(lambda response:response.url.endswith("/api/trades/evaluate")) as evaluated:
+                                  page.locator("#trade-run").click()
+                              assert evaluated.value.status==200
+                              print("STRATEGIC",evaluated.value.json()["evaluation"].get("decision_depth",{}).get("strategy"))
+                              panel=page.locator("#trade-result .tw-evaluation-overview").first
+                              panel.wait_for(state='visible')
+                              panel.evaluate("e=>e.scrollIntoView({block:'start'})")
+                              snap(page,kind,w)
+                              ev=evaluated.value.json()["evaluation"]
+                              print('VERDICT',kind,w,ev.get('recommendation'),ev.get('franchise_decision'))
+                              assert panel.locator('.tw-offer-verdict').first.inner_text()==page.evaluate('v=>window.DTOSOfferComparison.verdictLabel(v)',ev['decision_context']['verdict'])
+                              if kind in ('sale','reversal'):
+                                  assert not ev['generated_trade_eligible'] and ev['franchise_decision']['withhold']
+                              if kind=='trade':
+                                  for text in ['Individual asset prices']:
+                                      page.locator('#trade-result').get_by_text(text,exact=True).first.press("Enter")
+                              plan=panel.locator('.tw-strategy-review summary').first
+                              if plan.count():plan.press('Enter')
+                              if plan.count():plan.evaluate("e=>e.scrollIntoView({block:'center'})")
+                              snap(page,kind+'-expanded',w)
+                              assert not errors,errors
+                              assert [r[1] for r in requests if r[0]=='POST']==['/api/trades/evaluate']
+                          finally: page.close()
+              finally:harness.doCleanups()
+          
+          if sys.argv[1]=='formats':
+              import tests.test_my_team_league_depth_browser as depth
+              os.environ['DTOS_DEPTH_SCREENSHOTS']='/output'
+              assert unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromModule(depth)).wasSuccessful()
+          elif sys.argv[1] in ('reversal','retain','unknown','sale'):
+              from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+              import asyncio
+              from services.matchup_season import prepare_season_matchups
+              from src.core.intelligence.team_strength import prepare_for_data
+              from datetime import timezone
+              fixture=CapitalStrategyTests()
+              fixture.setUp()
+              kind=sys.argv[1]
+              try:
+                  if kind=='sale':
+                      d=fixture.data
+                      d['league'].update(status='in_season', roster_positions=['QB', 'SUPER_FLEX', 'BN', 'BN', 'BN'])
+                      d['league']['settings'].update(trade_deadline=8, disable_trades=0,draft_rounds=3)
+                      fixture.points.update(a=30, b=23, c=10, d=15, f=17, e=1)
+                      for player in d['players'].values():
+                          player.update(status='Active')
+                      fixture.prices(a=300,e=50)
+                      d['teams'][1]['picks_owned'][1]['round']=3
+                      d['market_data']['pick_quotes']['FantasyCalc'][1]['round']=3
+                      fixture.publish()
+                  else:
+                      stamp=datetime.now(timezone.utc)
+                      data=fixture.data
+                      data["league"].update(status="in_season",roster_positions=["QB","RB","BN","BN","BN"],
+                                            scoring_settings={"pass_yd":1,"rush_yd":1})
+                      data["league"]["settings"].update(trade_deadline=8,disable_trades=0)
+                      stats={"a":18,"b":17,"e":5,"c":7,"d":15,"f":8}
+                      roles={"a":"QB","b":"QB","e":"RB","c":"QB","d":"RB","f":"RB"}
+                      for t in data["teams"]:
+                          for p in t["players"]:
+                              pid=p["id"]
+                              p.update(position=roles[pid],fantasy_positions=[roles[pid]],
+                                       roster_slot="Starter" if pid in ("a","e","c","d") else "Bench")
+                              data["players"][pid].update(position=roles[pid],fantasy_positions=[roles[pid]])
+                      schedule_rows=[dict(roster_id=rid,matchup_id=1,starters=ids,players=[p["id"]
+                                            for p in data["teams"][rid-1]["players"]],points=0,starters_points=[0,0])
+                                     for rid,ids in [(1,["a","e"]),(2,["c","d"])]]
+                      async def read_fixture(path):
+                          return schedule_rows if "/matchups/" in path else []
+                      data["season_matchups"]=asyncio.run(prepare_season_matchups(data["league"], 2, schedule_rows,
+                                                                  read_fixture, observed_at=stamp.isoformat()))
+                      request=dict(active_roster_id=1,partner_roster_id=2,assets_sent=["b"],assets_received=["f"],strategy="WIN NOW")
+                      if True:
+                          stats["a"]=18 if kind=="reversal" else 25
+                          if kind=="unknown":
+                              data.pop("season_matchups")
+                          weeks={week:[dict(player_id=pid,season=2026,week=week,
+                                            player={"position":roles[pid]},updated_at=stamp.isoformat(),
+                                            stats={"pass_yd" if roles[pid]=="QB" else "rush_yd":1.0*score})
+                                       for pid,score in stats.items()] for week in (2,3,4,5)}
+                          fixture.reader.publish_horizon(weeks,data=data,league_id="league-1",season=2026,current_week=2)
+                          with patch("services.global_evidence.retained_global_evidence",return_value=None):
+                              prepare_for_data(fixture.reader,data)
+                  browser_review(fixture,kind)
+              finally:fixture.doCleanups()
+          elif sys.argv[1]=='extra':
+              from src.core.accounts import AccountStore
+              original=AccountStore.upsert_membership
+              def joined(self,identity,league,account,*args,**kwargs):
+                  self.link_sleeper(identity,sleeper_user_id=account,username=account,display_name='Example Manager')
+                  return original(self,identity,league,account,*args,**kwargs)
+              def history(league,category,**kwargs):
+                  rows=[dict(season=2026,payload=dict(dtos_display_name='Franchise 100'))] if category=='franchise_identity' else []
+                  return dict(count=len(rows),records=rows)
+              with patch.object(AccountStore,'upsert_membership',joined),patch('routes.history.history_records',side_effect=history):
+                  assert unittest.TextTestRunner().run(Extra('test_authenticated_product_navigation_and_league_switching')).wasSuccessful()
+          elif sys.argv[1]=='trade':
+              from tests.test_trade_package_adjustment import TradePackageAdjustmentTests
+              fixture=TradePackageAdjustmentTests()
+              fixture.setUp()
+              fixture.reader=fixture.projections
+              try:browser_review(fixture,'trade')
+              finally:fixture.doCleanups()
+          else:
+              from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+              fixture=CapitalStrategyTests()
+              fixture.setUp()
+              fixture.data["league"]["settings"]["draft_rounds"]=1
+              fixture.data["traded_picks"]=[]
+              fixture.data["pick_ledger"]=[]
+              for i,t in enumerate(fixture.data["teams"],1):
+                  t["picks_owned"]=[dict(year=2028,round=1,original_roster_id=i,current_owner_id=i)]
+                  fixture.data["pick_ledger"].extend(t["picks_owned"])
+              fixture.publish()
+              try:browser_review(fixture,'rebuild')
+              finally:fixture.doCleanups()
+          
+          PY
+          for kind in formats extra trade rebuild reversal retain unknown sale;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2362-replay:validation python /view.py "$kind" || failed=1
+          done
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          
+          from tests.test_00_trade_workflow_experience import TradeWorkflowExperienceTests, launch_chromium, sync_playwright
+          from services.trade_intelligence import compare_trade_requests
+          from playwright.sync_api import expect
+          import routes.trades as routes
+          helper = TradeWorkflowExperienceTests()
+          f = helper.fixture()
+          d=f.source.data
+          d['league'].update(status='in_season')
+          d['league']['settings'].update(trade_deadline=7,disable_trades=0)
+          for player in d['players'].values():player.update(status='Active')
+          d['teams'][0]['strategy']='WIN NOW'
+          d['teams'][1]['strategy']='REBUILD'
+          f.source.points.update(a=8,c=10)
+          f.source.publish()
+          real = routes.generate_trade_workflow
+          def fixture_search(*args, **kwargs):
+              # Only the short discovery list is controlled. The published route, authentication,
+              # valuation, actual comparisons, review and restoration all execute normally.
+              actual = real(*args, **kwargs)
+              print('UNSEEDED',[(r.get('offer_comparison'),r['proposal']['assets_sent']) for r in actual['results']])
+              requests=[dict(active_roster_id=1,partner_roster_id=2,strategy='WIN NOW',assets_sent=['2028-R1-3',*extra],assets_received=['c'])
+                        for extra in [('2028-R4-3',),()]]
+              checked=compare_trade_requests(d,requests)
+              print('BILATERAL',[(r['evaluation']['recommendation'],r.get('offer_comparison')) for r in checked['comparisons']])
+              assert 'round 4' in checked['comparisons'][0]['offer_comparison']['reason']
+              for r in checked['comparisons']:
+                  r.update(family_id=r['evaluation']['provenance']['evaluation_id'], workflow_eligibility=dict(workflow='recommended',eligible=True))
+              return dict(actual,results=checked['comparisons'],count=2,exploratory_results=[],has_more=False,search_guidance=None)
+          try:
+              with sync_playwright() as pw, patch.object(routes,'generate_trade_workflow',side_effect=fixture_search):
+                  browser=launch_chromium(pw,headless=True)
+                  for w,h in [(320,432),(375,667),(390,844),(430,932),(1280,900)]:
+                      page, records, _, errors, _ = helper.page(browser,f,w,h)
+                      try:
+                          helper.ready(page)
+                          page.select_option('#trade-strategy','WIN NOW')
+                          assert not records
+                          page.locator('#trade-find').press('Enter')
+                          page.wait_for_timeout(750)
+                          print('HTTP',[(r['path'],r['status']) for r in records],errors)
+                          helper.complete(page)
+                          card=page.locator('.tw-offer-summary').first
+                          expect(card.locator('.tw-offer-verdict').first).to_have_text('Start here')
+                          assert '20 less' in card.inner_text()
+                          assert 'round 4' in card.inner_text()
+                          def capture(p,name):
+                              p.evaluate("e=>e.scrollIntoView({block:'start'})")
+                              snap(page,name,w)
+                              assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                              assert not errors,errors
+                          capture(card,'open')
+                          summary=card.locator('.tw-negotiation summary').first
+                          summary.focus()
+                          if w<500:
+                              t=page.context.new_cdp_session(page)
+                              t.send('Emulation.setTouchEmulationEnabled',{'enabled':True})
+                              summary.scroll_into_view_if_needed()
+                              b=summary.bounding_box()
+                              t.send('Input.dispatchTouchEvent',dict(type='touchStart',touchPoints=[dict(x=b['x']+b['width']/2,y=b['y']+b['height']/2)]))
+                              t.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+                              t.send('Emulation.setTouchEmulationEnabled',{'enabled':False})
+                          else:summary.press("Enter")
+                          page.wait_for_function("document.querySelector('.tw-offer-summary .tw-negotiation').open")
+                          capture(summary,'stop')
+                          capture(page.locator('.tw-offer-summary').last,'other')
+                          card.get_by_role('button',name='Review trade').first.click()
+                          capture(page.locator('.tw-offer-review').first,'review')
+                          page.get_by_role('button',name='Back to offers').first.click()
+                          capture(card,'back')
+                          assert '20 less' in card.inner_text()
+                          assert [r['path'] for r in records]==['/api/trades/generate']
+                          print('PASS-REVIEW',w,errors)
+                      finally:page.close()
+                  browser.close()
+          finally:helper.doCleanups()
+          PY
+          for kind in compare;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2362-replay:validation python /view.py "$kind" || failed=1
+          done
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          from tests.test_00_trade_workflow_experience import TradeWorkflowExperienceTests, launch_chromium, sync_playwright
+          from tests.test_personal_trade_browser import PersonalTradeBrowserTests
+          from services.trade_intelligence import compare_trade_requests
+          from playwright.sync_api import expect
+          from src.core.intelligence.team_strength import prepare_for_data
+          from datetime import timezone
+          import routes.trades as routes
+          sizes=[(320,432),(375,667),(390,844),(430,932),(1280,900)]
+          def capture(page,area,name,w):
+              area.wait_for(state="visible")
+              area.evaluate("e=>e.scrollIntoView({block:'start'})")
+              snap(page,name,w)
+              assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+          def personal(browser):
+              helper=PersonalTradeBrowserTests()
+              for w,h in sizes:
+                  fixture=helper.fixture()
+                  try:
+                      page,records,errors=helper.page(browser,fixture,w,h)
+                      helper.edit_rankings_in_browser(page)
+                      helper.choose_package(page)
+                      for mode in ('custom','neutral'):
+                          if mode=='neutral':
+                              page.locator('#trade-valuation-mode').select_option(mode)
+                          page.locator('#trade-run').click()
+                          page.wait_for_function("document.querySelector('#trade-result').dataset.assessment==='true'")
+                          r=records[-1]['response']['evaluation']
+                          if mode=='custom':
+                              custom=r
+                              assert custom['recommendation']=='NOT WORTH IT'
+                              assert 'You send 500 / You receive 250' in page.locator('#trade-result').inner_text()
+                          else:
+                              assert r['recommendation']=='WORTH PURSUING'
+                              for k in ('market_evidence','lineup_impact','multi_horizon_impact'):
+                                  assert custom[k]==r[k]
+                          capture(page,page.locator('.tw-evaluation-overview').first,mode,w)
+                          assert helper.draft(page)['currentProposal']['received']==['2028-R1-4']
+                      assert [r["endpoint"] for r in records]==['/api/trades/evaluate']*2
+                      assert not errors,errors
+                      page.close()
+                  finally:fixture.doCleanups()
+          def setup(f,kind):
+              cap=f.source
+              d=cap.data
+              d['league'].update(status='in_season')
+              d['league']['settings'].update(trade_deadline=8,disable_trades=0)
+              d['teams'][0]['strategy']='WIN NOW'
+              if kind=='cover':
+                  d['teams'][1]['strategy']='WIN NOW'
+                  slots=['QB','SUPER_FLEX','RB']
+                  roles=dict(a='QB',b='QB',e='QB',g='RB',c='QB',d='RB',f='RB')
+                  points=dict(a=25,b=23,e=22,g=2,c=18,d=14,f=10)
+                  d['players']['g']=dict(position='RB',full_name='G',age=29)
+                  d['teams'][0]['players'].append(dict(id='g',position='RB',name='G'))
+              else:
+                  d['teams'][1]['strategy']='REBUILD'
+                  slots=['WR','RB']
+                  roles=dict(a='WR',b='WR',e='RB',c='RB',d='RB',f='WR')
+                  points=dict(a=10,b=7,e=8,c=15,d=20,f=11)
+                  cap.prices(a=145,b=160)
+              d['league'].update(roster_positions=slots+['BN']*3,scoring_settings={'pass_yd':1,'rush_yd':1,'rec_yd':1})
+              for team in d['teams']:
+                  for p in team['players']:
+                      pid=p['id']
+                      row=dict(position=roles[pid],fantasy_positions=[roles[pid]],status='Active')
+                      if pid=='f' and kind=='cover':row.pop('status')
+                      p.update(**row,roster_slot="Starter" if pid in ('abgcdf' if kind=='cover' else 'aedf') else 'Bench')
+                      d['players'][pid].update(**row)
+              weeks={week:[dict(player_id=pid,season=2026,week=week,player={'position':roles[pid]},updated_at=datetime.now(timezone.utc).isoformat(),
+                          stats={dict(QB='pass_yd',RB='rush_yd',WR='rec_yd')[roles[pid]]:1.0*pts})
+                          for pid,pts in points.items()] for week in (2,3,4,5)}
+              cap.reader.publish_horizon(weeks,data=d,league_id='league-1',season=2026,current_week=2)
+              with patch('services.global_evidence.retained_global_evidence',return_value=None):
+                  prepare_for_data(cap.reader,d)
+              return d
+          def examine(browser,kind):
+              helper=TradeWorkflowExperienceTests()
+              f=helper.fixture()
+              try:
+                  d=setup(f,kind)
+                  req=[dict(active_roster_id=1,partner_roster_id=2,strategy='WIN NOW',assets_sent=[key,'2028-R2-3'],assets_received=['c']) for key in ('a','b')] if kind=='premium' else [dict(active_roster_id=1,partner_roster_id=2,strategy='WIN NOW',assets_sent=[key],assets_received=['f']) for key in ('e','b')]
+                  results=compare_trade_requests(d,req)['comparisons']
+                  for row in results:
+                      r=row['evaluation']
+                      print('TERMS',kind,row['proposal']['assets_sent'],r['recommendation'],r.get('franchise_decision'),r['values'],row.get('offer_comparison'),r.get('decision_depth',{}).get('active'),r.get('reason_codes'))
+                  def pair(*args,**kwargs):
+                      real=generate(*args,**kwargs)
+                      rows=deepcopy(results)
+                      for r in rows:
+                          r.update(family_id=r['evaluation']['provenance']['evaluation_id'],workflow_eligibility=dict(workflow='recommended',eligible=r['evaluation']['generated_trade_eligible']))
+                      return dict(real,results=rows,count=2,exploratory_results=[],has_more=False,search_guidance=None)
+                  generate=routes.generate_trade_workflow
+                  with patch.object(routes,'generate_trade_workflow',side_effect=pair):
+                      for w,h in sizes:
+                          page,records,_,errors,_=helper.page(browser,f,w,h)
+                          try:
+                              helper.ready(page)
+                              page.select_option('#trade-strategy','WIN NOW')
+                              page.locator('#trade-find').click()
+                              helper.complete(page)
+                              card=page.locator('.tw-offer-summary').first
+                              capture(page,card,kind,w)
+                              print('UI',w,card.inner_text()[:260])
+                              assert [r['path'] for r in records]==['/api/trades/generate']
+                              assert not errors,errors
+                          finally:page.close()
+              finally:helper.doCleanups()
+          with sync_playwright() as pw:
+              b=launch_chromium(pw,headless=True)
+              try:
+                  if sys.argv[1]=='personal':personal(b)
+                  else:examine(b,sys.argv[1])
+              finally:b.close()
+          PY
+          for kind in premium cover personal;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2362-replay:validation python /view.py "$kind" || failed=1
+          done
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Matched full-search tie and strategy controls using repository fixture data."""
+          from copy import deepcopy
+          from datetime import datetime
+          import json
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import unittest
+          from unittest.mock import patch
+          
+          
+          
+          import sys,inspect
+          out=Path('/output')
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+              os.environ[f"DTOS_{key}_FILE"] = "/tmp/"+key+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0", SLEEPER_BASE_URL="http://127.0.0.1:9/v1",
+                            DTOS_FIXTURE_ROOT="/tmp",DTOS_HISTORY_STORAGE_ROOT="/tmp")
+          from tests.test_customer_experience_journeys import CustomerExperienceJourneyTests
+          from routes.weekly_report import create_weekly_report_router
+          from routes.personal_rankings import create_personal_rankings_router
+          from routes.history import create_history_router
+          from routes.public_entry import create_public_entry_router
+          
+          def snap(page,name,w,full=False):
+              import hashlib
+              page.wait_for_timeout(160)
+              meta=page.evaluate('''()=>({path:location.pathname,width:innerWidth,height:innerHeight,body_font_px:parseFloat(getComputedStyle(document.body).fontSize),no_overflow:document.documentElement.scrollWidth<=innerWidth})''')
+              meta['hash']=hashlib.sha256(page.screenshot(path=str(out/f"{name}-{w}.png"),full_page=full)).hexdigest()
+              meta['text']=page.locator('body').inner_text()[:180]
+              (out/f"{name}-{w}.json").write_text(json.dumps(meta))
+              print('VIEW',name,w,meta['path'],meta['no_overflow'],meta['body_font_px'])
+          import faulthandler;faulthandler.dump_traceback_later(60,exit=True)
+          class Lifecycle(unittest.TestCase):
+              def test_qualified_terms_across_saved_sessions(self):
+                  import dtos_app
+                  import routes.trades as routes
+                  from playwright.sync_api import sync_playwright
+                  from routes.trade_shortlist import create_trade_shortlist_router
+                  from services.trade_intelligence import compare_trade_requests
+                  from tests.test_contextual_back import ContextualBackTests
+                  from tools.validation.browser_runtime import launch_chromium
+                  from unittest.mock import patch
+          
+                  helper = ContextualBackTests()
+                  self.addCleanup(helper.doCleanups)
+                  f = helper.fixture()
+                  editor = f.editor
+                  editor.app.include_router(create_trade_shortlist_router(store=lambda: editor.store, page=dtos_app.page))
+                  from routes.scenarios import create_scenario_router
+                  editor.app.include_router(create_scenario_router(storage=lambda: editor.store,
+                      page=dtos_app.page, require_data=lambda: editor.data, market_reader=None))
+                  data = editor.data
+                  data['league'].update(status='in_season')
+                  data['league']['settings'].update(trade_deadline=7, disable_trades=0)
+                  for player in data['players'].values():
+                      player.update(status='Active')
+                  data['teams'][0]['strategy'] = 'WIN NOW'
+                  data['teams'][1]['strategy'] = 'REBUILD'
+                  # Both consumers need the same ownership. Planner resolves original franchises in the ledger.
+                  data['teams'].extend(dict(roster_id=i, team_name=f'Original {i}', players=[], picks_owned=[])
+                                       for i in (3, 4))
+                  data['pick_ledger'] = [dict(pick) for team in data['teams'] for pick in team['picks_owned']]
+                  f.capital.prices()
+                  f.capital.points.update(a=8, c=10)
+                  f.capital.publish()
+                  generate = routes.generate_trade_workflow
+          
+                  def matched(*args, **kwargs):
+                      result = generate(*args, **kwargs)
+                      offers = [dict(active_roster_id=1, partner_roster_id=2, strategy='WIN NOW',
+                                     assets_sent=['2028-R1-3', *extra], assets_received=['c'])
+                                for extra in [('2028-R4-3',), ()]]
+                      choices = compare_trade_requests(data, offers)['comparisons']
+                      for row in choices:
+                          self.assertTrue(row['evaluation']['generated_trade_eligible'])
+                          row.update(workflow='trade_for', family_id=row['evaluation']['provenance']['evaluation_id'],
+                                     workflow_eligibility=dict(workflow='trade_for', eligible=True))
+                      return dict(result, results=choices, count=2, exploratory_results=[], has_more=False)
+          
+                  self.enterContext(patch.object(routes, 'generate_trade_workflow', side_effect=matched))
+                  pw = self.enterContext(sync_playwright())
+                  browser = launch_chromium(pw, headless=True)
+                  self.addCleanup(browser.close)
+                  page, requests, _, _, errors = helper.page(browser, f, 390, 844)
+                  helper.ready(page, '/trades/trade-for?front_office=1&asset_id=c&choose_target=1')
+                  page.select_option('#trade-valuation-mode', 'neutral')
+                  page.select_option('#trade-strategy', 'WIN NOW')
+                  with page.expect_response(lambda r: r.url.endswith('/api/trades/generate')) as search:
+                      page.locator('#trade-find').click()
+                  self.assertEqual(search.value.status, 200)
+                  choices = search.value.json()['results']
+                  terms = choices[0]['offer_comparison']
+                  self.assertEqual(terms['title'], 'Start here')
+                  self.assertEqual(terms['alternative_id'], choices[1]['evaluation']['provenance']['evaluation_id'])
+                  def capture(el, name):
+                      el.evaluate("n=>n.scrollIntoView({block:'start'})")
+                      snap(page, name, page.viewport_size['width'])
+                      self.assertTrue(page.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+                  card = page.locator('.tw-offer-summary').first
+                  self.assertIn('20 less', card.inner_text())
+                  capture(card,'selection')
+                  card.get_by_role('button', name='Review trade').first.click()
+                  snap(page,'review',390)
+                  with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as saved:
+                      page.get_by_role('button', name='Save to Trade shortlist').first.click()
+                  self.assertEqual(saved.value.status, 201)
+                  page.get_by_role('link', name='Open Trade shortlist').first.wait_for()
+                  request = saved.value.request.post_data_json
+                  self.assertEqual(request['context']['evaluation']['offer_comparison'], terms)
+                  from contextlib import closing
+                  with closing(editor.store.connect()) as db:
+                      first = db.execute('SELECT offer_id FROM account_trade_shortlist').fetchone()['offer_id']
+                  record = editor.client.get('/api/trade-shortlist/' + first).json()['snapshot']
+                  print('AT WRITE',terms,'DURABLE KEYS',list(record['context']['evaluation']))
+                  self.assertEqual(record['context']['evaluation']['offer_comparison'], terms)
+                  self.assertEqual(terms['retained'], ['2028-R4-3'])
+                  self.assertEqual(terms['alternative_extra_cost'], 20)
+                  self.assertEqual(record['summary']['partnerReason'], request['summary']['partnerReason'])
+                  self.assertEqual(record['context']['evaluation']['decision_depth']['active']['lines'],
+                                   request['context']['evaluation']['decision_depth']['active']['lines'])
+                  self.assertNotIn('binding', record['context']['identity'])
+                  self.assertFalse(errors)
+                  page.get_by_role('button', name='Back to offers').first.click()
+                  page.locator('.tw-offer-summary').nth(1).get_by_role('button', name='Review trade').click()
+                  with page.expect_response(lambda r: r.url.endswith('/api/trade-shortlist')) as second:
+                      page.get_by_role('button', name='Save to Trade shortlist').first.click()
+                  self.assertEqual(second.value.status, 201)
+                  page.get_by_role('link', name='Open Trade shortlist').first.wait_for()
+                  with closing(editor.store.connect()) as db:
+                      second_id = db.execute('SELECT offer_id FROM account_trade_shortlist WHERE offer_id!=?', (first,)).fetchone()['offer_id']
+                  self.assertNotEqual(first, second_id)
+                  self.assertEqual([r[1] for r in requests if r[0] == 'POST' and r[1].startswith('/api/trades/')],
+                                   ['/api/trades/generate'])
+                  page.get_by_role('button', name='Add to scenario').first.click()
+                  page.get_by_text('Recorded trade advice', exact=True).first.click()
+                  self.assertIn(choices[1]['offer_comparison']['stop'], page.locator('body').inner_text())
+                  page.get_by_role('button', name='Start new scenario').click()
+                  self.assertNotIn('Check earlier moves', page.locator('body').inner_text())
+                  page.locator('.sp-step').first.wait_for()
+                  self.assertIn(choices[1]['offer_comparison']['reason'], page.locator('.sp-step').first.text_content())
+                  capture(page.locator('.sp-step').first,'scenario')
+                  plan_url = page.url
+                  self.assertFalse(errors)
+                  page.close()
+          
+                  editor.use_account('account-b')
+                  self.assertEqual(editor.client.get('/api/trade-shortlist/' + first).status_code, 404)
+                  editor.tokens['account-a'] = editor.service.new_session('account-a')
+                  editor.use_account('account-a')
+                  page, requests, _, _, errors = helper.page(browser, f, 320, 432)
+                  helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + first)
+                  panel = page.locator('#trade-comparison')
+                  panel.get_by_text('Exact offer and original assessment', exact=True).first.click()
+                  capture(panel.locator('.tw-offer-comparison').first,'reopened')
+                  self.assertIn(terms['reason'], panel.inner_text())
+                  self.assertIn(terms['stop'], panel.inner_text())
+                  self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+                  page.goto(helper.origin + '/front-offices/shortlist')
+                  saved_card = page.locator('.shortlist-offer').filter(has=page.locator(f'input[name=offer_id][value="{first}"]'))
+                  saved_card.get_by_text('Original evaluation details', exact=True).click()
+                  capture(saved_card,'archive')
+                  self.assertIn(terms['stop'], saved_card.inner_text())
+                  page.go_back()
+                  panel.get_by_text('Exact offer and original assessment', exact=True).first.wait_for()
+                  self.assertIn(terms['reason'], panel.text_content())
+                  self.assertFalse(any(r[0] == 'POST' for r in requests), requests)
+                  helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + second_id)
+                  panel.get_by_text('Exact offer and original assessment', exact=True).nth(1).wait_for()
+                  capture(panel.locator('article.tw-target-comparison-offer, .tw-target-comparison-offer').last,'comparison')
+                  for row in choices:
+                      self.assertIn(row['offer_comparison']['stop'], panel.text_content())
+                  self.assertFalse(any(r[0] == 'POST' for r in requests))
+                  page.goto(helper.origin + '/front-offices/scenarios?' + plan_url.split('?', 1)[1] + '&kind=trade&other=2&edit=0')
+                  page.get_by_text('Use a saved Trade For offer', exact=True).first.click()
+                  page.select_option('select[name=offer]', first)
+                  page.get_by_role('button', name='Preview offer').click()
+                  page.get_by_text('Recorded trade advice', exact=True).first.click()
+                  capture(page.get_by_text('Recorded trade advice', exact=True).first,'import')
+                  self.assertIn(terms['reason'], page.locator('body').inner_text())
+                  page.get_by_role('button', name='Save to this scenario').click()
+                  page.locator('.sp-step').first.wait_for()
+                  page.reload()
+                  self.assertIn(terms['stop'], page.locator('.sp-step').first.text_content())
+                  self.assertFalse(any(r[0] == 'POST' and r[1].startswith('/api/trades/') for r in requests))
+                  self.assertFalse(errors)
+                  page.close()
+          unittest.main(argv=['browser','Lifecycle'],verbosity=2)
+          PY
+          for kind in save;do
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2362-replay:validation python /view.py "$kind" || failed=1
+          done
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          import json
+          from pathlib import Path
+          from tests.test_personal_rankings_partial import PartialTradeHTTPTests
+          from tests.test_personal_trade_browser import PersonalTradeBrowserTests
+          from playwright.sync_api import sync_playwright
+          from tools.validation.browser_runtime import launch_chromium
+          h=PersonalTradeBrowserTests()
+          f=PartialTradeHTTPTests()
+          f.setUp()
+          try:
+              editor=f.f.editor
+              t=f.f.fixture
+              before=t.trade('custom',endpoint='calculate').json()
+              print('INITIAL',before['personal']['sent']['total'],before['market']['sent']['total'])
+              f.missing()
+              state=editor.client.get('/api/trades/workspace').json()['personalization']
+              print('PARTIAL',state['values'],state.get('price_gaps'))
+              print('CALC',t.trade('custom',endpoint='calculate',assets_received=['c']).json()['personal'].get('unavailable_reason'))
+              print('TRADE FOR',t.trade('custom',endpoint='generate',workflow='trade_for',asset_id='c',partner_roster_id=0).json().get('quiet_state'))
+              with sync_playwright() as pw:
+                  browser=launch_chromium(pw,headless=True)
+                  try:
+                     for w,hh in [(320,432),(375,667),(390,844),(430,932),(1280,900)]:
+                      page,records,errors=h.page(browser,t,w,hh)
+                      page.goto('http://testserver/trades/calculator')
+                      page.locator('#trade-valuation-mode').wait_for()
+                      page.locator('#trade-partner').select_option('2')
+                      if not page.locator('#trade-received-board').is_visible():
+                          page.locator('[data-side="received"]').click()
+                      page.locator('#trade-received-board button[data-asset-id="c"]').click()
+                      print('ONE SIDE',page.locator('#trade-balance').inner_text())
+                      print('ROWS',page.locator('#calculator-received').inner_text()[:260])
+                      box=page.locator('#trade-balance')
+                      assert 'Absolute Slot' in box.inner_text()
+                      box.scroll_into_view_if_needed()
+                      page.screenshot(path=f'/output/custom-gap-{w}.png')
+                      assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                      assert not records and not errors
+                      page.close()
+                      print('AUTOMATIC_REQUESTS',len(records),'ERRORS',errors)
+                  finally:browser.close()
+          finally:f.doCleanups()
+          PY
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2362-replay:validation python /view.py gap || failed=1
+          exit $failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase7c-disposable
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error
