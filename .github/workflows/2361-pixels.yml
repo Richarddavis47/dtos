@@ -1,0 +1,85 @@
+name: DTOS 2361 bound commissioner differences to their original pixels
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-pixels.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
+          path: base
+          fetch-depth: 1
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17533620258/zip > old.zip
+          echo 'dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912  old.zip' | sha256sum -c -
+          test "$(stat -c%s old.zip)" = 104087567
+          unzip -tq old.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17609103838/zip > new.zip
+          echo '034df8b1f8f88dcb94abef22041adf962eb6666fc430fc9455a9c4b0953ca03d  new.zip' | sha256sum -c -
+          test "$(stat -c%s new.zip)" = 104052611
+          unzip -tq new.zip
+          python -m pip install -q pillow
+          python - <<'PY'
+          import zipfile,io,json
+          from PIL import Image,ImageChops
+          from pathlib import Path
+          z=[zipfile.ZipFile(k+'.zip') for k in ['old','new']]
+          output=[]
+          for w in (320,375,390,1280):
+              n='customer-experience/commissioner-'+str(w)
+              frames=[Image.open(io.BytesIO(a.read(n+'.png'))).convert("RGB") for a in z]
+              assert frames[0].size==frames[1].size
+              diff=ImageChops.difference(*frames)
+              meta=[json.loads(a.read(n+'.json')) for a in z]
+              r=dict(width=w,box=diff.getbbox(),changed_fields=[k for k in meta[0] if meta[0].get(k)!=meta[1].get(k)])
+              print('DIFF',r)
+              box=diff.getbbox()
+              if not box:
+                  output.append(r)
+                  continue
+              l,t,rr,b=box
+              before=frames[0].crop((0,max(0,t-24),frames[0].width,b+24))
+              after=frames[1].crop((0,max(0,t-24),frames[1].width,b+24))
+              combined=Image.new('RGB',(before.width,2*before.height+6),'white')
+              combined.paste(before,(0,0));combined.paste(after,(0,before.height+6))
+              combined.save('results/dates-'+str(w)+'.png')
+              output.append(r)
+          Path('results/deltas.json').write_text(json.dumps(output))
+          PY
+          (
+          cd base
+          test "$(git rev-parse HEAD)" = b717a4cd7c40e667306d8e95d353fce49a022a80
+          test -z "$(git status --porcelain)"
+          folder=".task-evidence/phase-7b-2361/production/pixels"
+          mkdir -p "$folder"
+          cp -r "../results/." "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve pixels evidence on exact 2361 source'
+          branch="evidence/2361-pixels-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-pixels
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
