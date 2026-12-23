@@ -1,0 +1,107 @@
+name: DTOS 2361 production read-only verification
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-production-read.yml]
+permissions:
+  contents: read
+jobs:
+  production-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e8061765c9304324e453547865d1676f078f394a
+          persist-credentials: false
+      - name: Check deployed identity, frontend files and public browser
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD^{tree})" = "39f2a3f243f85b78fe97834b4993581c677317c3"
+          set -euo pipefail
+          mkdir evidence
+          python -u - <<'PY'
+          from urllib.request import urlopen,Request
+          from urllib.error import HTTPError,URLError
+          from datetime import datetime,timezone
+          from pathlib import Path
+          import time,json,hashlib
+          def get(p):
+              req=Request("https://dtos.onrender.com"+p,headers={"Cache-Control":"no-cache"})
+              try:
+                  with urlopen(req,timeout=12) as r:return r.status,r.read(),r.geturl()
+              except HTTPError as e:return e.code,b"",e.geturl()
+          def dump(p,d):
+              (Path("evidence")/p).write_text(json.dumps(d,indent=2)+"\n")
+          def now():return datetime.now(timezone.utc).isoformat()
+          checks=[]
+          for i in range(36):
+              result=dict(at=now())
+              try:
+                  code,payload,_=get("/health/ready")
+                  result["status"]=code
+                  if code==200:
+                      d=json.loads(payload)
+                      result.update({k:d.get(k) for k in ("status","version","build","deployment")})
+                      result["http_status"]=code
+              except (URLError,TimeoutError) as e:
+                  result["error"]=type(e).__name__
+              checks.append(result)
+              dump("readiness.json",checks)
+              print("READINESS",json.dumps(result),flush=True)
+              if result.get("status")=="ready" and result.get("version")=="1.22.146" and result.get("build")==2361 and (result.get("deployment") or {}).get("commit")=="e8061765c9304324e453547865d1676f078f394a":
+                  break
+              time.sleep(10)
+          else:
+              raise SystemExit("Expected production identity did not become ready")
+          out=[]
+          for p,want in [("/health/live",200),("/welcome",200),("/account/sign-in",200),("/api/my-dtos",401),("/api/inspect/live/teams",401)]:
+              status,_,_=get(p)
+              assert status==want,(p,status,want)
+              out.append(dict(path=p,status=status))
+          assets=[]
+          for p in ("static/js/trade_workspace.js","static/js/trade_comparison.js"):
+              src=Path(p).read_bytes()
+              status,data,_=get("/"+p+"?build=2361")
+              assert status==200 and data==src,(p,status)
+              assets.append(dict(path=p,bytes=len(data),sha256=hashlib.sha256(data).hexdigest()))
+          dump("http.json",dict(at=now(),commit="e8061765c9304324e453547865d1676f078f394a",tree="39f2a3f243f85b78fe97834b4993581c677317c3",ready=checks[-1],checks=out,assets=assets))
+          PY
+          python -m pip install "playwright==1.63.0"
+          python -m playwright install chromium
+          python -u - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from pathlib import Path
+          from datetime import datetime,timezone
+          import json
+          evidence=[]
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              for width,height,mobile in ((320,432,True),(390,844,True),(1280,900,False)):
+                  context=b.new_context(viewport=dict(width=width,height=height),is_mobile=mobile,has_touch=mobile)
+                  page=context.new_page()
+                  err=[]
+                  page.on("pageerror",lambda e:err.append(str(e)))
+                  r=page.goto("https://dtos.onrender.com/welcome",wait_until="networkidle",timeout=20000)
+                  assert r.status==200 and page.locator(".public-welcome").count()==1
+                  page.get_by_text("Explore the Demo",exact=True).click()
+                  for name in ("open-team","open-trade","open-values"):
+                      page.locator(f'.pw-demo-nav a[href="#{name}"]').click()
+                      assert page.locator("#"+name).evaluate("(el) => el.open") is True
+                  assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                  assert not err,err
+                  page.screenshot(path=f"evidence/welcome-{width}.png",full_page=True,animations="disabled")
+                  page.locator('header a[href="/account/sign-in"]').click()
+                  assert page.url.endswith("/account/sign-in")
+                  evidence.append(dict(width=width,height=height,mobile=mobile,demos=3,sign_in=True,page_errors=0))
+                  context.close()
+              b.close()
+          Path("evidence/browser.json").write_text(json.dumps(dict(at=datetime.now(timezone.utc).isoformat(),scope="Unauthenticated Chromium simulation",observations=evidence),indent=2)+"\n")
+          PY
+          (cd evidence && sha256sum *.json *.png > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dtos-2361-production-read
+          path: evidence/
+          if-no-files-found: error
