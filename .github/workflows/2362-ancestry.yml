@@ -1,0 +1,73 @@
+name: DTOS 2362 ancestry
+on:
+  push:
+    branches: [release/2362-validation]
+    paths: [.github/workflows/2362-ancestry.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9c668ee156453296d66c332e6c696afd32b11712
+          path: candidate
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          git -C candidate fetch --depth=1 origin e8061765c9304324e453547865d1676f078f394a
+          git -C candidate diff --check e8061765c9304324e453547865d1676f078f394a HEAD
+          git -C candidate diff --stat e8061765c9304324e453547865d1676f078f394a HEAD | tee results/changed-files.txt
+          git -C candidate diff --name-only e8061765c9304324e453547865d1676f078f394a HEAD | tee results/files.txt
+          mkdir refs
+          git -C candidate fetch --quiet --depth=1 --no-tags origin d7672536551a0627f526481a676fdfa65812247c
+          mkdir refs/7b
+          git -C candidate archive d7672536551a0627f526481a676fdfa65812247c:.task-evidence/phase-7b-2361/production/final | tar -xf - -C refs/7b
+          (cd refs/7b; sha256sum -c SHA256SUMS) > results/verified-7b.log
+          echo 7b d7672536551a0627f526481a676fdfa65812247c $(grep -c ': OK$' results/verified-7b.log) | tee -a results/inventory.log
+          git -C candidate fetch --quiet --depth=1 --no-tags origin a43735fb8c9ae5a2bb4b52ac2420d02269b370e6
+          mkdir refs/7a
+          git -C candidate archive a43735fb8c9ae5a2bb4b52ac2420d02269b370e6:.task-evidence/phase-7a-2360/production/final | tar -xf - -C refs/7a
+          (cd refs/7a; sha256sum -c SHA256SUMS) > results/verified-7a.log
+          echo 7a a43735fb8c9ae5a2bb4b52ac2420d02269b370e6 $(grep -c ': OK$' results/verified-7a.log) | tee -a results/inventory.log
+          git -C candidate fetch --quiet --depth=1 --no-tags origin 36e6db113fcdcc2c73de0f0f06d8b11384bf9449
+          mkdir refs/6f
+          git -C candidate archive 36e6db113fcdcc2c73de0f0f06d8b11384bf9449:.task-evidence/phase-6f-2359/production | tar -xf - -C refs/6f
+          (cd refs/6f; sha256sum -c SHA256SUMS) > results/verified-6f.log
+          echo 6f 36e6db113fcdcc2c73de0f0f06d8b11384bf9449 $(grep -c ': OK$' results/verified-6f.log) | tee -a results/inventory.log
+          git -C candidate fetch --quiet --depth=1 --no-tags origin 83fc2ff7a5d8ae5d5ca5144dd231835d84ebac5d
+          mkdir refs/6e
+          git -C candidate archive 83fc2ff7a5d8ae5d5ca5144dd231835d84ebac5d:.task-evidence/phase-6e-2359/production | tar -xf - -C refs/6e
+          (cd refs/6e; sha256sum -c SHA256SUMS) > results/verified-6e.log
+          echo 6e 83fc2ff7a5d8ae5d5ca5144dd231835d84ebac5d $(grep -c ': OK$' results/verified-6e.log) | tee -a results/inventory.log
+          git -C candidate fetch --quiet --depth=1 --no-tags origin 5f191c4b390eed0bb5f173dc79a2e71559e31678
+          mkdir refs/6d
+          git -C candidate archive 5f191c4b390eed0bb5f173dc79a2e71559e31678:.task-evidence/phase-6d-2357/production | tar -xf - -C refs/6d
+          (cd refs/6d; sha256sum -c SHA256SUMS) > results/verified-6d.log
+          echo 6d 5f191c4b390eed0bb5f173dc79a2e71559e31678 $(grep -c ': OK$' results/verified-6d.log) | tee -a results/inventory.log
+          git -C candidate fetch --quiet --depth=1 --no-tags origin 75ae286f5361669165c5d6878b9663dbe66009ea
+          mkdir refs/6c2
+          git -C candidate archive 75ae286f5361669165c5d6878b9663dbe66009ea:.task-evidence/phase-6c2-2356/production | tar -xf - -C refs/6c2
+          (cd refs/6c2; sha256sum -c SHA256SUMS) > results/verified-6c2.log
+          echo 6c2 75ae286f5361669165c5d6878b9663dbe66009ea $(grep -c ': OK$' results/verified-6c2.log) | tee -a results/inventory.log
+          git -C candidate fetch --quiet --depth=1 --no-tags origin aab061906cc2c05b064e667fc9eebacd63674eee
+          mkdir refs/8a
+          git -C candidate archive aab061906cc2c05b064e667fc9eebacd63674eee | tar -xf - -C refs/8a
+          (cd refs/8a; sha256sum -c SHA256SUMS) > results/verified-8a.log
+          echo 8a aab061906cc2c05b064e667fc9eebacd63674eee $(grep -c ': OK$' results/verified-8a.log) | tee -a results/inventory.log
+          cat results/inventory.log
+          
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ancestry-2362
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
