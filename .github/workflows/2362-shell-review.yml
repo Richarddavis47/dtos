@@ -1,0 +1,98 @@
+name: DTOS 2362 shell-review
+on:
+  push:
+    branches: [release/2362-validation]
+    paths: [.github/workflows/2362-shell-review.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9c668ee156453296d66c332e6c696afd32b11712
+          path: candidate
+          persist-credentials: true
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17626512846/zip > results/views.zip
+          echo 'b735e3d6b4acd38b32b51d2aebee0e1ade97c63786461c7fe222f7cd155b57c2  results/views.zip' | sha256sum -c -
+          test "$(stat -c%s results/views.zip)" = "921143"
+          unzip -tq results/views.zip
+          unzip -q results/views.zip -d results/views
+          echo '{"run":51247029947,"artifact":[17626512846,921143,"b735e3d6b4acd38b32b51d2aebee0e1ade97c63786461c7fe222f7cd155b57c2","phase7c-disposable"],"source":"9c668ee156453296d66c332e6c696afd32b11712","tree":"a4196d219bbf54eb6342136ce15b3aebc8a23714"}' >results/receipt.json
+          python -m pip install --quiet "pillow>=11,<13"
+          cat >results/inspect.py <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFont
+          import math, json, hashlib
+          root=Path('results')
+          shots=sorted([*root.glob('views/**/*.png'), *root.glob('*/one-side.png')])
+          assert shots
+          stats=[]
+          for p in shots:
+           with Image.open(p) as image:
+              w,h=image.size
+              stats.append(dict(path=p.relative_to(root).as_posix(),width=w,height=h,sha256=hashlib.sha256(p.read_bytes()).hexdigest()))
+          (root/'image-inventory.json').write_text(json.dumps(stats,indent=2))
+          print('SHOTS',len(shots))
+          for item in stats:print('IMAGE',item['path'],item['width'],item['height'])
+          out=root/'inspection'
+          out.mkdir()
+          font=ImageFont.truetype('DejaVuSans.ttf',14)
+          for group,items,cols,rows,width,height in [
+           ('mobile',[r for r in stats if r['width']<1000],4,2,325,690),
+           ('desktop',[r for r in stats if r['width']>=1000],2,2,680,490)]:
+           for start in range(0,len(items),rows*cols):
+              sheet=Image.new('RGB',(cols*(width+5),rows*(height+28)),'#eee')
+              for j,item in enumerate(items[start:start+rows*cols]):
+                  x=(j%cols)*(width+5)
+                  y=(j//cols)*(height+28)
+                  pic=Image.open(root/item['path']).convert('RGB')
+                  if pic.height>1200:pic=pic.crop((0,0,pic.width,min(pic.height,980)))
+                  pic.thumbnail((width,height))
+                  ImageDraw.Draw(sheet).text((x,y+2),item['path'][-39:],fill='black',font=font)
+                  sheet.paste(pic,(x,y+24))
+              sheet.save(out/f'{group}-{start//(rows*cols):02}.jpg',quality=87,optimize=True)
+          print('SHEETS',len(list(out.glob('*.jpg'))))
+          
+          PY
+          python results/inspect.py
+          
+          for f in results/inspection/*.jpg;do base64 -w0 "$f" > "$f.txt"; base64 -d "$f.txt" | cmp "$f" -;done
+          test "$(git -C candidate rev-parse HEAD)" = 9c668ee156453296d66c332e6c696afd32b11712
+          test "$(git -C candidate rev-parse HEAD^{tree})" = a4196d219bbf54eb6342136ce15b3aebc8a23714
+          test -z "$(git -C candidate status --porcelain)"
+          (cd results; find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS; sha256sum --quiet -c SHA256SUMS)
+          cd candidate
+          folder=".task-evidence/phase-7c-2362/shell"
+          mkdir -p "$folder"
+          cp -r ../results/. "$folder"
+          git add -f -- "$folder"
+          git diff --cached --name-only | awk -v f="$folder/" 'index($0,f)!=1 {exit 1}'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Preserve 2362 shell against exact application source'
+          branch="evidence/2362-shell-$GITHUB_RUN_ID"
+          git push origin HEAD:refs/heads/"$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT $(git rev-parse HEAD)"
+          url="$(git remote get-url origin)"
+          git -C .. clone -q --depth=1 --branch "$branch" "$url" readback
+          test "$(git -C ../readback rev-parse HEAD)" = "$(git rev-parse HEAD)"
+          cmp "$folder/SHA256SUMS" "../readback/$folder/SHA256SUMS"
+          (cd "../readback/$folder" && sha256sum --quiet -c SHA256SUMS)
+          echo VERIFIED
+          cd ..
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: shell-review-2362
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
