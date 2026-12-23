@@ -1,0 +1,62 @@
+name: DTOS 2362 historical
+on:
+  push:
+    branches: [release/2362-validation]
+    paths: [.github/workflows/2362-historical.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e8061765c9304324e453547865d1676f078f394a
+          path: candidate
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17607966024/zip > record.zip
+          echo 'a36dbe92859b07a099bed1ae98d76bc686e912aa49723c1b9ca4fd00217d8b7c  record.zip' | sha256sum -c -
+          test "$(stat -c%s record.zip)" = 5442404
+          unzip -tq record.zip
+          unzip -q record.zip -d raw
+          cat >results/audit.py <<'PY'
+          import json,collections,csv,pathlib
+          def read(p):return json.loads(pathlib.Path('raw',p).read_text())
+          paths=read('candidate-summary.json')['files']
+          print('FILESET',len(paths),paths[:2])
+          by=collections.defaultdict(collections.Counter)
+          for p in paths:
+           s=read(p);f=s['funnel'];w=s['request']['workflow'];k=s['search']
+           rows=s['assessment_records']
+           by[w].update([r['cls'] for r in rows])
+           by[w].update(dict(evaluated=len(rows),constructed=f.get('packages_constructed',0),calls=1,empty=int(not s['count'])))
+           if k=='2-club-2':
+            a=read('candidate-pools2.json')
+            names=read('prior2.json')['names']
+            print("FUNNEL",f.keys(),str(f['stages'][:1])[:800])
+            pool=a["2"]
+            print("ROSTER",sorted([(i,names.get(i,[i])[0],v[1]) for i,v in pool.items() if v[1]],key=lambda r:abs(r[2]-505)))
+            print("YOUNG",[(j,r['identity'][2:],r['cls']) for j,r in enumerate(rows) if r['identity'][1]==7 and '9228' in r['identity'][3]])
+            print("BUYER",read('prior2.json')['teams']['2'])
+            print("SELLER",read('prior2.json')['teams']['7'])
+            for x in read('candidate-fixed-2.json'):
+             if x.get('identity',[None])[0]==2 and x['identity'][3]==['9228']:
+              print('TERMS',x['identity'],x['cls'],x['weekly'],x['depth']['partner']['lines'][:3])
+          print("TOTALS",dict(by))
+          PY
+          python results/audit.py | tee results/historical.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: historical-2362
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
