@@ -1,0 +1,51 @@
+{
+  "at": "2026-12-23T02:43:30.732440+00:00",
+  "commit": "e8061765c9304324e453547865d1676f078f394a",
+  "tree": "39f2a3f243f85b78fe97834b4993581c677317c3",
+  "ready": {
+    "at": "2026-12-23T02:43:29.399672+00:00",
+    "status": "ready",
+    "version": "1.22.146",
+    "build": 2361,
+    "deployment": {
+      "branch": "main",
+      "commit": "e8061765c9304324e453547865d1676f078f394a",
+      "deployed_at": "2026-12-23T02:42:47.281046+00:00"
+    },
+    "http_status": 200
+  },
+  "checks": [
+    {
+      "path": "/health/live",
+      "status": 200
+    },
+    {
+      "path": "/welcome",
+      "status": 200
+    },
+    {
+      "path": "/account/sign-in",
+      "status": 200
+    },
+    {
+      "path": "/api/my-dtos",
+      "status": 401
+    },
+    {
+      "path": "/api/inspect/live/teams",
+      "status": 401
+    }
+  ],
+  "assets": [
+    {
+      "path": "static/js/trade_workspace.js",
+      "bytes": 284748,
+      "sha256": "038a727cd5878028264e4c89c1aa0b59685a686eeebb3bb07e12f877b4eb5c90"
+    },
+    {
+      "path": "static/js/trade_comparison.js",
+      "bytes": 62084,
+      "sha256": "4b7825b01ee4a2104e4f076f832bec39b7d09f5c4f79f5119b25e19ede487911"
+    }
+  ]
+}
