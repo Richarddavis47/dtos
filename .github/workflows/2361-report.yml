@@ -665,6 +665,7 @@ jobs:
           - After the failing private read in 51187788174, 51187787791 reached a legitimate planner ownership conflict. I supplied the original clubs and their ledger records to the fixture. The ownership check remained intact. Run 51188103237 passed both previews. In 51188274432 one of 145 tests selected the first card and got the other offer’s valid stop instruction. Both offers had the same target and date. Selecting by exact saved ID fixed the assumption. All 145 passed on bfb309ae in 51188849405.
           - Audit 51190653120 rejected 51189422590 despite the successful shell status. Native actuals had one Python process left at the first read. Retry 51191030330 correctly returned failure. The existing test identifies the multiprocessing resource tracker by command line. The observer now logs its identity and allows at most one second for that helper alone to exit naturally inside the same constraints. Other survivors fail immediately. Every final count must still be zero. In 51192398150 both restoration traces ended empty and 51193841701 passed. The final exact-source actuals run logged tracker 19 at the immediate read and no survivors after observation.
           - Product Browser 51189414758 caught four failures among its first 833 tests. The new explanation had displaced the Rebuild reason. Trial 51194249206 then found a Review button at 906.95 pixels, past the existing 850 limit on the narrow screen. The new test expected internal wording instead of “best projected lineup.” I restored the entire reason, verified the displayed wording and restored the individual verdict in the review. The card summarizes general cautions and retains material availability and trade risks ahead of the action. All 24 focused checks passed in 51194725753. All source-sensitive validation started again at the final revision. Superseded runs provide diagnostic history only.
+          - Report export 51209178536 stopped before publishing anything because the five-file date comparison had no separate SHA256SUMS. I checked all five names, sizes and original GitHub blob IDs from the pinned commit, then generated and verified their SHA-256 list inside the evidence bundle. The original pixel evidence was unchanged.
           
           ## What to tackle in Phase 7C
           
@@ -714,7 +715,21 @@ jobs:
           test "$(git -C base rev-parse FETCH_HEAD)" = 4baa3595b026fad33972db888c10c0860563353d
           git -C base archive 4baa3595b026fad33972db888c10c0860563353d -- ".task-evidence/phase-7b-2361/production/pixels" | tar x -C imports
           cp -r imports/.task-evidence/phase-7b-2361/production/pixels bundle/pixels
-          (cd bundle/pixels && sha256sum --quiet -c SHA256SUMS)
+          (cd bundle/pixels
+          test "$(find . -type f | wc -l)" = 5
+          test "$(stat -c%s dates-1280.png)" = 25203
+          test "$(git hash-object dates-1280.png)" = 9d9aec4f205dda1b9c7f9ca5a1e8974aabd99b5b
+          test "$(stat -c%s dates-320.png)" = 12020
+          test "$(git hash-object dates-320.png)" = 6b58fca1bcc57fb39c4d2c8b4ff6fc13a0cf69bd
+          test "$(stat -c%s dates-375.png)" = 13636
+          test "$(git hash-object dates-375.png)" = 72e56c96d0fa1fd1b816e5f5fd42ffffa32a72cc
+          test "$(stat -c%s dates-390.png)" = 13203
+          test "$(git hash-object dates-390.png)" = 7c1dd91a27d273c5615060be29df457ebafd8660
+          test "$(stat -c%s deltas.json)" = 320
+          test "$(git hash-object deltas.json)" = 32bea98f92877c86ac74f6c161a88ffcde92f742
+          sha256sum dates-*.png deltas.json > SHA256SUMS
+          sha256sum -c SHA256SUMS)
+          
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17611520192/zip > transport.zip
           test "$(stat -c%s transport.zip)" = 46943
           echo '79274cc01041e4146ec7ec004d2592103395fe046539e70440127ad734612e2a  transport.zip' | sha256sum -c -
