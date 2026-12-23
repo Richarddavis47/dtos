@@ -1807,13 +1807,26 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
                 'search_completed': False, 'search_evidence': {'full_evaluations': 0, 'bounded': True},
                 **({'markets': []} if workflow == 'shop' else {}), 'provider_requests': 0}
     if target_asset.trade_value is None:
+        message = 'Canonical Market price is unavailable for the selected exact asset.'
+        context = personal_context(payload, workspace)
+        if context.get('mode') == 'custom':
+            from services.personal_rankings import trade_custom_price_reason
+            message = (f'Custom price unavailable. {trade_custom_price_reason(context, target)} '
+                       'Review My DTOS or switch to Neutral to check the Market price.')
         return {'workflow': workflow, 'target_asset_id': target, 'count': 0, 'results': [],
-                'result_state': 'MISSING REQUIRED EVIDENCE', 'quiet_state': 'Canonical Market price is unavailable for the selected exact asset.',
+                'result_state': 'MISSING REQUIRED EVIDENCE', 'quiet_state': message,
                 'search_evidence': {'full_evaluations': 0, 'missing_asset_ids': [target], 'bounded': True,
                     'stages': [{'partner_id': ownership[target], 'stage': 'required_target_market_evidence',
                                 'unavailable_target_price': True, 'constructed_candidates': 0}]},
                 'constraints': {'protected_assets': sorted(protected), 'excluded_assets': sorted(excluded)},
                 **({'markets': []} if workflow == 'shop' else {}), 'provider_requests': 0}
+    # Use the same verified ownership and active-slot arithmetic as Recommended.
+    # Incomplete capacity evidence always defers to bilateral evaluation.
+    from services.trade_candidate_admission import admit_workspace
+    workspace = admit_workspace(data, workspace, projection_reader.snapshot())
+    admission = workspace['candidate_admission']
+    if target_asset not in workspace['pools'][ownership[target]]:
+        raise TradeInputError('ownership_changed', 'Verify the current owner of the selected asset.', (target,))
     eligible_partner_ids = tuple(partner_ids)
     shop_preference = None
     shop_discovery = []
@@ -1860,6 +1873,7 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
                 construction_only=targeted_search,
                 search_diagnostics=diagnostics,
                 search_phase=phase,
+                candidate_admission=admission if admission.capacity_supported else None,
                 construction_preference=evidence_context.construction_preference(partner_id),
                 **({'return_preference': shop_preference} if workflow == 'shop' else {}),
             )
@@ -1992,6 +2006,8 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
         snapshot = projection_reader.snapshot()
         projection_available = bool(snapshot and str(snapshot.get('league_id')) == str(workspace['manager_context'].league_id))
         summary = search_guidance(funnel, shown, projection_available=projection_available)
+        if admission.capacity_rejections and summary['status'] == 'no_packages':
+            summary['action'] = 'Some packages required more roster space. Try a swap or include a pick instead of another player.'
     return _with_lineup_details(data, {
         "workflow": workflow, "target_asset_id": target or None,
         'search_guidance': summary,
@@ -2009,6 +2025,7 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
             'timings_seconds': {'candidate_generation': generation_seconds, 'shared_evaluation': evaluation_seconds,
                                'total_workflow': perf_counter() - started},
             'full_evaluations': full_evaluations,
+            'construction_admission': admission.summary(),
             "partner_count": len(partner_ids),
             "package_shapes": max((row.get("shape_count", 6) for row in stage_counts), default=6),
             "proposals_considered": proposals_considered,
