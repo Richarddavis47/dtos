@@ -87,7 +87,7 @@ jobs:
                   page.get_by_text("Explore the Demo",exact=True).click()
                   for name in ("open-team","open-trade","open-values"):
                       page.locator(f'.pw-demo-nav a[href="#{name}"]').click()
-                      assert page.locator("#"+name).evaluate("(el) => el.open") is True
+                      assert page.locator("#"+name.replace("open-","demo-")).evaluate("(el) => el.open") is True
                   assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                   assert not err,err
                   page.screenshot(path=f"evidence/welcome-{width}.png",full_page=True,animations="disabled")
