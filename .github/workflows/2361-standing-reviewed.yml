@@ -1,0 +1,130 @@
+name: DTOS 2361 verify exact reviewed acceptance images
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-standing-reviewed.yml]
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6358599f2d62b781ddbfc23450bac4e80203112b
+          path: pub
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: tools/release
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17609103838/zip > c.zip
+          echo '034df8b1f8f88dcb94abef22041adf962eb6666fc430fc9455a9c4b0953ca03d  c.zip' | sha256sum -c -
+          test "$(stat -c%s c.zip)" = 104052611
+          unzip -tq c.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17606475109/zip > a.zip
+          echo '9bbaa40eedb9ff32eb413ef95153f3c7614fe19738fe198bc6f9e732ae3938a0  a.zip' | sha256sum -c -
+          test "$(stat -c%s a.zip)" = 6032265
+          unzip -tq a.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17605044241/zip > e.zip
+          echo '5c699093b175c5cb539e99dc98e552b181c35d4c8cade4c7e50ae5b9cb306fa1  e.zip' | sha256sum -c -
+          test "$(stat -c%s e.zip)" = 2115051
+          unzip -tq e.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17533620258/zip > b.zip
+          echo 'dbf663f46cbb0e0524eaec04f4abc7ad6090551f06f9040d9209ec8640ab6912  b.zip' | sha256sum -c -
+          test "$(stat -c%s b.zip)" = 104087567
+          unzip -tq b.zip
+          PYTHONPATH=pub python -u - <<'PY'
+          import hashlib,json,sys,zipfile
+          from pathlib import Path
+          from tools.release import publish as p
+          payload={}
+          sha=lambda data:hashlib.sha256(data).hexdigest()
+          def add(name,data):
+              name='customer-acceptance/'+name
+              raw=data if isinstance(data,bytes) else json.dumps(data,sort_keys=True,indent=2).encode()
+              assert name not in payload
+              payload[name]=raw
+              return dict(path=name,sha256=sha(raw))
+          source={"candidate":"b717a4cd7c40e667306d8e95d353fce49a022a80","tree":"39f2a3f243f85b78fe97834b4993581c677317c3","baseline":"1e1a1862e0d35551df16eccabd0028a27df8325f","baseline_tree":"1c9016e13f802752065fc57b5eca32eb21276730"}
+          checked={"commissioner-320":"c5f46e73d12bde2236960cc3d7186c412df591ce06b83af564b7c52ce1325bab","commissioner-375":"3b6dbd02c7470fa85ea5c45c7de697db8cd8b7770530958546d6ff84d9fb070c","commissioner-390":"122ebeed830a5a0b6f9d2b08fd5a6569c6acd12e5e7ac892958a8eb306ff7b69","fois-320":"566b11a7c7a2ff3d09179f93a4f52123915e14659cb54e9fcda2c5ba7b5a4795","fois-375":"042fe140c71cf3d1be22e71c4d3bc63f9fdf31530bac098dcd164397d3a5a205","fois-390":"914e7943e26fc735e22f8949d2374ca410a9a764172bbcb00aed8d5895e9a886","front-offices-320":"e6ad1a2b67e32002a781b86c4a52530118ad4bb9035586b35e4febf9702d94aa","front-offices-375":"34dcdda61f4c0ce762875781f8ae59cfe13db3f469cf3033aa71963292319946","front-offices-390":"9030825d1eff5e80518854b1004e44bf1476e338ee948afa83318c16e70318fc","home-320":"ed66e9d45bfce7b5404858b1049644220fef80dc4b8a9e93378e4d608cacba69","home-375":"fb4780f064456ac488eabf14db495a33b26d894e1feee05c215341c6dd31ee5c","home-390":"d1fc5279cecdf80993b3a8e7f10bb3efb128077436cf22f8cd5f37f0d93a7ff6","league-320":"8edebd66ae56c4599ac94c4fd503060095af686be66180c85ecfbd5a78909be5","league-375":"a2f7bffd64b96eb3c178608da93357f1a2213219b376341cf82fd04fd1e9965a","league-390":"7ea7f0a3d4765e6f12f7d70ec25256959f0cabef5d52c20e324841ed73c8a3a2","market-320":"798675f0ca7a4c700b43ef9f7f28c92678f6ae97d67108bf372bf85bd55d9f8d","market-375":"30aca2820979700d444b497bd2ec2510b206c176ebd4cbfaae2d04596fe342cf","market-390":"dc832b186a2158c6501d26fa14ab0fd9b3fb2d14f899f44f75e96e734d2a8b00","matchups-320":"56a4b73562c79c603e20b93efa3fe8c6a5c662783d0c935bcfa29a35cac84d3f","matchups-375":"af94d35810b85e3e3621c7f70577bf25e2c71642d869ba11bf87a57a263d80f6","matchups-390":"88286f9f4e57f76ea0024b4b7205d74a50af6adf08b2bdd788682d769e3e959c","picks-320":"9005968ae07b39aad13e012001562d32969791f0f12b8a978475bf763393a173","picks-375":"89d22285ada105ee0236b9ae03991c7bdb70b4880d28aadd42a273f763dbae91","picks-390":"a799324ea17876c1f7b2078d006d424a01f2255febd5efd79df3600aed8bb4d7","players-1-QB-0-320":"383cf575fc5f0506df6f170c4a2d66783223bafb96fe62b2237512b58f140243","players-1-QB-0-375":"53bd4e4b3759ca3ed78d0d0e4af3544ba39637656edf208e60d0f15bb1c09919","players-1-QB-0-390":"bb9ddd81304df7526321091dc72556f3f378b7c6bb77a8825ca65a8a2f0ffaba","settings-320":"d9cb2f6c96c3e980ad6fc3cc683ea51f4c52b9031c8e4730804460c615f8de57","settings-375":"81af141494e457a95070ba87bff264e776dea485dca61d18addc9b79bbcddfed","settings-390":"aef29392058c26503bbbd761eccd6ddd7faa64c86676fe5e518180b3e3a27dd6","teams-1-320":"fc292df07bf8a02444062c69b91efbda4f6f157e7db21f84d744fa3a76c2f455","teams-1-375":"9f628e171f257149359684b9036e276bf31c2c2a9efe84282a5661fe12fc0d6a","teams-1-390":"9ec0e9dbf48d8e7739a21fcb74304a377e9f3a9ae968e379c786b13d00b172c0","transactions-320":"97ee43716bd098090493ebb5aa4c73c565329a3ba2ef49cda1a065260fbfd92d","transactions-375":"cbe9f2cdf2cd854de4de7fd60ec545a2e8fafef071d0b9a87fc28f441c54cb14","transactions-390":"03098b847cb8fb3c1c4a51aafe134cc16f3cb54dca3dd0ab9936e145fc88c4d3","commissioner-1280":"d57bdc7d123920dad8246438a317a9694c0572d6103221c84ac0f890fbd8c4a7","fois-1280":"dd65766ef9bc4132c76d62243fad507378a9154c91f71e11fac606c7a9dc152d","front-offices-1280":"a46ff209cafb62d874958bbe16aa8734b8b3b1cfd587061838fecdbde44bee41","home-1280":"b5240886fa65d97f6875b13883dd6b2a5b75cfe4de2aaab9b23923486afb45a0","league-1280":"df632cc3071af2c715f24a9618cc6ba251c9c92d3bb994eb1c3861d14485d503","market-1280":"2e0ae6a1dfc2a8c1d81f9e784ab17430dd38821c507abcf6ec9b906e5ac758c1","matchups-1280":"ed7be80d23b7490d5653d7947d64fee0ccc1c31f25ddfcba0a7a6e228095f0ab","picks-1280":"dfcfd8ac8a3b06435d8c6af4b76b0fec5575832c0e4bb5cb17ca99a38036d7a3","players-1-QB-0-1280":"8183ba1e95abbe0f949b9b60dbb51b9c7ce783279d6c841d72d5918a876b8f28","settings-1280":"2f9df77c22db03dd07d25b8dd9b654c37005493a0f9dd360af844ccc5dbef244","teams-1-1280":"491c5cae85813d2b726fd80152ade53faf1e3c6e331a77c62127b722983a8992","transactions-1280":"584fa2d7f08021ba7feff0e8d9b062f4c17b26b7467ddf71432397dbeeff811d","arkham-asylum-320":"9af826ce983a041728eaa548e6b8a102038dfddab7b121bcae3662e791775901","arkham-asylum-375":"40d982721eaee822e9bbb2e03c2cf13d80e49c833f595f9dbd734f3ef1411f51","arkham-asylum-390":"47b2fc7b959217db5bebfa0687f9a84b9227405fc8ae149939923b724b075ebd","arkham-asylum-430":"70084d4df6861507da230ee61c08f2d2d8cf31eccac1e23ea5804d32283fb4bf","day-traders-320":"6c23e7a190a04d97ab974805dc122052a14b94098e68bd20c276211fc79cc67b","day-traders-375":"2f178b317779b88d99065c83757ed988252b948eeaf3ee6cc5ef9fc2973a538b","day-traders-390":"416f4bd51e26861c0b486714a920546e2063c1f54d4857cb7682564057cfff8d","day-traders-430":"1135e77057b28de9895e4f7f9976eb0f796137974b16093bf43ca8a84b8df128","dynasty-best-ball-320":"9af826ce983a041728eaa548e6b8a102038dfddab7b121bcae3662e791775901","dynasty-best-ball-375":"40d982721eaee822e9bbb2e03c2cf13d80e49c833f595f9dbd734f3ef1411f51","dynasty-best-ball-390":"5870e71986c3d369278a5f9fedd1f89fbe830320894046d63a4617e8eca0a897","dynasty-best-ball-430":"9bb92e36bf904458726576a9c94c4f08863a66aa52dbfd7b222cf36e88ea3138","granite-gridiron-320":"d568f772c52e1dd5ef429a38e9f44a141cbeab616ed6a61d841def30435d4e47","granite-gridiron-375":"5a84082d3053103a7ed0b16b0213244d89185eadfc2dbc117b1348289bdb5032","granite-gridiron-390":"980b15b2f29f9bec96ed69de03ee2cb569af55ed150329f6fe8fddd879349475","granite-gridiron-430":"719d2a2a0aa63b868ffc12c953410b2cc439269105eca032abc4276ed5ea3a19","planner-320":"3c7c8b02ae741f837233591aea717b8ce2633840753afb6d620e01689e68648c","planner-375":"a8703cac773cd458c4f40010ba101d5093e418949c1ca363a42306b20c76f1a2","planner-390":"086d240001e5e08ef4f6054decb639403b8a21c81dabc617469c33b61e76b2d2","planner-430":"be9dcdcf78b495e89be2d6ed0ea10279b8d0f9078107c97ee3af692a6e1c2a20","rebuild-320":"c8ffba547aa8453426bf19fb6ef0ec3c709f85e2eeb40541c0ea1de83769dbdf","rebuild-375":"bc79464179acda6dc7dd082c0675feda3685faa5eb191517034f0660d0805d86","rebuild-390":"d15b089cc43945874e4790080422f57883d01e1dd6a8bbc41f8d626a2387a4a9","rebuild-430":"a25011c45bb3a559170a5bae58de217b95a9f263acfd469f5797374bf0368903","rebuild-expanded-320":"c3d35068e271511055af778dda06c618c2aa860fd165532a25e41a06165d8178","rebuild-expanded-375":"a4bcee42e712ac758506bfb795eafdac48163e712280717f31d25d29d5bc259f","rebuild-expanded-390":"555cc8b2674c22af84e98c81be9674f3ba21684f198b5d81083b734e827c3eb5","rebuild-expanded-430":"692e653abc8c4fb72704bd56c042cf861de81d2a443119cdeda841baee209f66","retain-320":"e0db6393711db897b3d5041c1f8c29ef6e18d1bd9ddc9b824e22f576b07640d6","retain-375":"1372d66bf1f866abc941b669a830ea6729115ee94479d808fe5ca95a62bf2b58","retain-390":"7cf2b629569ca94f16b35d0b7375998ef37e5826b7dbaa3845f9117e96d4cbdc","retain-430":"c6ebd74613e04e8d42bde9cc08a35140e8dec4f6d07f63ca184e027db03d3091","retain-expanded-320":"d42c9eefb12454908eae98274ef18e2316749eda5d094ad069fb87698c5bc606","retain-expanded-375":"007eb7973347a6b542699c297444d32404c796100eb451f4980fb021e560d8a5","retain-expanded-390":"d35ef29c04b0d29cc84407401128655902b5404f08f85bb92409e344e8cb9ae0","retain-expanded-430":"3aa7e9f00341b53d253aeac7902aa77b9a7e6cdc2958eb73589c32107ea27b9f","reversal-320":"6ba37b9e962b7f9324e805e37cddc08beafd2538bea7fae8accc6ce948850d35","reversal-375":"112a1c7135f97244756a41e8a23c18cc654b4ddcc0a3c5e88e9ff626d3033a45","reversal-390":"8c783288d43baee9d6e78ead9981f54e1ef70837a0e7c750d10ab7d93712ed31","reversal-430":"613e6ca69184954c451595c0fd179c09aa705517be52af183f3961aac00b7511","reversal-expanded-320":"c4f252a16e4f3fc9897ef3136cf4c01eaa6c53e58d6e98e4ec715c408a8826fb","reversal-expanded-375":"1b7adec66a28363dd9eeb45762a9312c115db0f33037116d9416887fc0cc9d32","reversal-expanded-390":"516ca736fe1a606524f6f2b112091ca84aa9d7c11703f1f6e4aefb03e2944c6a","reversal-expanded-430":"6268008c09ce17bec38337f3b60a9c84c39c9c41a3fe00e442e5c3dc90d8c2a5","sale-320":"9f63d720f12b2e4593dfbdc1a8c5699febdc532ebbf553be846df1a1bc33f9eb","sale-375":"7a13a11ce14f3046417fa3e7c1dc630f3571924edb1823ee0822c44cd7c521cf","sale-390":"152f32f11c2fdefb73e319e838167f1611c3b9cffb7211eb0c57571989cdbd6f","sale-430":"ed3ae16c36cbe1e1a185897f7fa549bd4d0f31cd09bfa6cb73b4d4e755defef9","sale-expanded-320":"6f32bf4b5c5dc5ccd93a63045b28351eb365f7bc2c0f35724bffec5ac6662604","sale-expanded-375":"eb3e5e2009c17f61a44836b57d03293d66574c2cb35df84dc7948595c886566f","sale-expanded-390":"fd7e41cdd7faa449f7c1bb9a9c9570049cd0b2113a70d4c71eac7c1076b15d96","sale-expanded-430":"c33e5e22d6d04ab8d14bb6f4a68ba93d47d4ceed0cd129ad2e937ff90d81f6ca","scenarios-320":"bc7a73f56a3d565834a60bdd3b0d4706e84f6d3d987088ff7efa05bf4ef88748","scenarios-375":"e1e17d0046c0eea890d56a4b61183986009b49157a461993698747b9892cc04e","scenarios-390":"0a980840a04e8835d81b80f2e02f959ddaa8ea4defbaa60a9326a422a9c64522","scenarios-430":"7c3d429918af70c06dcf82c154b708b01c4340356e66daa0ebe1eb2cf05595e9","trade-320":"b4d53749cd98c7e2a015de6e922f4be45fbc98c12837d45eb414ea0c8311ec75","trade-375":"c861a4b94c81a068e13f71afac97d3103221ab93ac8533c7a63eb37fafe44838","trade-390":"17491d3b45241ce6b255060bd2858a474782caeeeaa59f4b95294022bb2f40c9","trade-430":"4f8daca802e53a7939752890a77a4b6a53a473335b68fbe6419cac511656a8f2","trade-expanded-320":"801b7398e678c0dd0f4581a8525bb261eaf0f71f26f3f3900470552219c9b440","trade-expanded-375":"3f2f9fe819823b88ddbdc828d7ee3a948013e66c2de0ba927b744ee2e3b2ea06","trade-expanded-390":"fe104fadbf58d3caa9f94278030e8b47c1645f182fc15a41b8c2548223d66294","trade-expanded-430":"c3066d9dcc6013710858c29161e7ac1d700f6d850da853c466a690e5c6fd377a","unknown-320":"e0db6393711db897b3d5041c1f8c29ef6e18d1bd9ddc9b824e22f576b07640d6","unknown-375":"1372d66bf1f866abc941b669a830ea6729115ee94479d808fe5ca95a62bf2b58","unknown-390":"7cf2b629569ca94f16b35d0b7375998ef37e5826b7dbaa3845f9117e96d4cbdc","unknown-430":"c6ebd74613e04e8d42bde9cc08a35140e8dec4f6d07f63ca184e027db03d3091","unknown-expanded-320":"e0db6393711db897b3d5041c1f8c29ef6e18d1bd9ddc9b824e22f576b07640d6","unknown-expanded-375":"1372d66bf1f866abc941b669a830ea6729115ee94479d808fe5ca95a62bf2b58","unknown-expanded-390":"7cf2b629569ca94f16b35d0b7375998ef37e5826b7dbaa3845f9117e96d4cbdc","unknown-expanded-430":"c6ebd74613e04e8d42bde9cc08a35140e8dec4f6d07f63ca184e027db03d3091","x_front-offices-430":"aa8ca8075ac2d93b298d10a1c4dabc6f918308d2669db7fd921314df8087492a","x_market-430":"c774c88acb592fd5c3133ce5dd7235298d1c3b0958f87584ebf966503e37c770","x_picks-430":"1f7964d5d8298da7449304ecb6ed0265b4509db47fa6501a5183080eb214f018","x_teams_1-430":"e206721fb94178dcd2475b433370c7f9ef62d9430c580d5720665258882316c3","x_trades_recommended-430":"965d88d47a2bcfce4a835cfac065aec389d03fb338255ff5e271a7763efa4f6d","arkham-asylum-1280":"839e2226af89fb7a81d8379affcbc1a026168d6899dfbdd78a9e5ba2bd3ad32d","day-traders-1280":"c13f664e3f2e5576f302161bbeb62050bc525ed1a0b7dd1db0ff2585892947f9","dynasty-best-ball-1280":"fe8eb3c0b9304f7c5e272417ddc60cb5a494c76b008ff58ba5d27940412a326e","granite-gridiron-1280":"82585f695dc45cb5a204284fbd88bbccd2d3b3eb15c51be6c93c1eb8ada3de5d","planner-1280":"bc4972d8c453151e6f411a2db23a867434927f7c59d357f8d3ac6ba14cb43954","rebuild-1280":"ee08cd76ff00c2756fd09a3a73925c683a5e7dd7ce511dcc3621e702659aef15","rebuild-expanded-1280":"8b06270ec76e756f1f1fc2c73ef40a02ad0c675cc3005fc52cb63868992db123","retain-1280":"a80997c1f35e6b553638cc3fa5582ad1c0e0eeda496da425166b7ca02d29a98d","retain-expanded-1280":"09434bfe3b17867a72b672f7f82c69c2617cb76e23c8fba2b2934710a1c66f36","reversal-1280":"e8a7537d36ab492e9ed2d27229a01319560054ddb98a8858d938e565c89b51fa","reversal-expanded-1280":"1be66f4736ee55af244ea6dbdfa6c5065d66db993cf9c86b328d5e175313b6c8","sale-1280":"c7ceec6f6b5b23b1f005f31c582b4c0729bfc0e7ad6f782dbb5acc66fd558d9f","sale-expanded-1280":"e25496e8cdf3c60e380a6864729d7db851575ad94f0567f0c7c19f44e3a99349","scenarios-1280":"730ef8512acdf7ccb72a01efee9e07abf53263cead9d7960a735b3cf32bf6434","trade-1280":"a5b29f572a2055878deff0c62e4508d3df180371741404ccb842e98773cceab1","trade-expanded-1280":"b6d7ce21652d613bce73dc6424737ee099d22852a1e4e06c422a346b1ae90e75","unknown-1280":"a80997c1f35e6b553638cc3fa5582ad1c0e0eeda496da425166b7ca02d29a98d","unknown-expanded-1280":"a80997c1f35e6b553638cc3fa5582ad1c0e0eeda496da425166b7ca02d29a98d","account-320":"5af19f92b8726f83739796263817b1a114f4b440ecf13a7ba816a49b99da3744","account-375":"1fa971355a2999ff9f6367369bb2d5d36962b25115ccd717f1e5853019239fb8","account-390":"61c2f0bc9bbb53ef274f1371dd1de353723c1cbcb9008ca0ac32884ec47724b3","account-430":"1489769e4ea1080b4bdd153e72be62a30b05c958add2a160ca2fe53a3d4ab250","custom_rankings-320":"16d8e797c845168f0f8b958493e782f32fdf69451599466a197542d9ce062c26","custom_rankings-375":"3bebc60c9e80a5a8800022256635f7797413a5f71075b0f20c61f1433cec0f57","custom_rankings-390":"7009c3de9864d36d94a9a02406cd8e9a15d46f4b79ed95f6303160d47f862323","custom_rankings-430":"d3fbc45c00ddba5ef7938adbab31d13b1e9b837777921b7b7fea12b3ae144a6b","history-320":"83a223e1f0c076ae0d05026ced0bb0bb89e751213a39e2ccec1a622ce29d3246","history-375":"443e19c72cc0a68fb9a2789caeac8ba19e22a4771e50c7b1026ea73bba2ee0b4","history-390":"2147e6ece705e784db30a70d0de6b8b3ae88b8289101046c4415ec441c5518ec","history-430":"9fcf9bc102f05104e1a4c820e12ca39ab5ef625264c560c7af1447bdd8647d69","weekly_report-320":"60006389f9dcc415edfd2036f6158052ba19f8395d00d958513d7904b0833639","weekly_report-375":"081e90dc4e5672d198ed833be52a0b258152f1253dd65a0043bc0b277d356ea0","weekly_report-390":"1abf3adee08ab85842fd749a272b7661622d4fcd18454658ff4d0b8a84eea27e","weekly_report-430":"18641b636e063a7a5b02d1d8562b9b491d4f34de3944f2f1e7a6250a0fca40d1","welcome-320":"46325af03690211433d8d870855556aa460f2a30d30479f1310c3d6068cccf06","welcome-375":"bb8568409641a219e57c047c8baa756d411d199d6b7cc01c8b26dbe294d8a9fb","welcome-390":"70f527edea01238b759b3638aa069fd3338e1b36cf3f851a926a664098da38fd","welcome-430":"4b5b642852f6f6ab1cd31265cbae41d23403c04071afc57ab7a01ba9b675486a","account-1280":"a749888f9384559d201acae4731546b33295e927cc13f15d83452a903afe52b3","custom_rankings-1280":"42218e7ef03d6eef9068df9369139eb801ebe01474cfe0637721860c1debaffb","history-1280":"ea0b03622bc639644e2f7b1e0552008186e303d0481c16ecc24372640a0e1ee7","weekly_report-1280":"09dc23b9ec1a9892d31821f97b6fca11708e303b8c59cc157f7705009404f483","welcome-1280":"90ed640ddcde93b142bc734166813563c04d3d086f838c74f9ec64b59989a8d6"}
+          c,a,e=[zipfile.ZipFile(x+'.zip') for x in 'cae']
+          baseline=zipfile.ZipFile('b.zip')
+          routes={'my_team':'teams-1','front_office':'front-offices','player':'players-1-QB-0'}
+          jobs={c:158123957714,a:158123865181,e:158123866267}
+          rows=[]
+          for f in sorted(p.CUSTOMER_FAMILIES):
+           for w,h in p.CUSTOMER_WIDTHS.items():
+            for mode in (['default','expanded'] if f=='trade' else ['default']):
+             z=e if f in ('account','history','custom_rankings','weekly_report','welcome') else a if f in ('trade','weekly_report','welcome','custom_rankings') else c
+             stem=routes.get(f,f)+('-expanded' if mode=='expanded' else '')+'-'+str(w)
+             path=('customer-experience/' if z is c else '')+stem
+             raw=z.read(path+'.png')
+             assert checked[stem]==sha(raw),stem
+             record=json.loads(z.read(path+'.json'))
+             if z is c:
+              record['body_font_px']=float(record['body_font'][:-2])
+              record['baseline_png_identical']=baseline.read(path+'.png')==raw
+             else:assert record['hash']==sha(raw)
+             rows.append(dict(family=f,width=w,mode=mode,image=add(stem+'.png',raw),
+                       record=add(stem+'.json',record),no_overflow=record['no_overflow'],
+                       body_font_px=record['body_font_px'],source_receipt=add(stem+'-source.json',
+                       dict(source=source,job=jobs[z],archive_path=path+'.png'))))
+          review=add("manual.json",dict(source=source,method="visual_screenshot_inspection",physical_safari=False,
+              material_visual_defects=[],reviewed_images=[r["image"] for r in rows],
+              limits="I inspected seven canonical mobile and desktop contact sheets, original Matchups desktop, supplemental authenticated journeys, offer, terms, saved and valuation captures. Of 48 canonical images 44 match the release byte for byte. The four Commissioner Desk crops show only last visit times. The 320px standings column still breaks long franchise names and vertical scroll is necessary at this size. No material action overlap was observed. Review covers visible regions and selected full images in Chromium. Physical Safari was not exercised."))
+          for r in rows:r['manual_review']=review
+          evidence=add('notes.json',dict(
+              trade="Burrow and Skattebo retain 1,166 on each side, the independent partner obstacle, QB coverage and separate signed effects. Actual sale, direct reversal, retained lead, unknown opponent and delayed pick screens inspected separately. Some weekly explanations repeat. No material overlap of action controls observed.",
+              player="Missing week clearly distinguished from Neutral price.",
+              account="Membership, sign-out and navigation fit after normal vertical scroll.",
+              front_office="Long action group at 320. No repeated primary recommendation in reviewed region.",
+              team="Disposable franchise and projections are separated. Public welcome labels illustrative demo.",
+              navigation="Real router sequence including account boundary. One requested evaluation per Trade case and width. No automatic discovery or additional evaluation from disclosure."))
+          topics={
+           'account':'Connected fixture|Review league|Account verification',
+           'commissioner':'Changes since last view|Review rules|Coverage',
+           'custom_rankings':'Rankings cannot load|Retry or use Neutral|Private data',
+           'fois':'Insufficient manager records|Review league history|Incomplete grades',
+           'front_office':'Choose team direction|Select goal|Limited evidence',
+           'history':'Sparse franchise record|Inspect trades|Unrecorded activity',
+           'home':'Set goal or review picks|Open team|Unconfirmed inventory',
+           'league':'Current standings|Inspect franchise|Missing prior rank',
+           'market':'Sparse values|Review ownership|Missing comparison',
+           'matchups':'Week pending|Select week|Unconfirmed format',
+           'my_team':'Roster with partial evidence|Open lineup|No projections',
+           'picks':'Transfers separate from holdings|Review My Team|Unknown transfers',
+           'player':'Price with no weekly projection|Check sync|Missing production',
+           'settings':'Active rules|Inspect scoring|League scope',
+           'trade':'Difficult sell|Review their lost production|QB insurance',
+           'transactions':'Weekly activity|Filter activity|Incomplete exchange',
+           'weekly_report':'No report for selected week|Choose week|Missing results',
+           'welcome':'Illustrative demonstration|Sign in or register|Sample values'}
+          data=dict(schema=1,scope="deterministic_prepared_fixtures",source=source,physical_safari=False,
+           screenshots=rows,issues=[dict(id=i,status="not_reproduced",conditions="Four standing viewport fixtures",limitation="Visible states only",evidence=evidence)
+           for i in ("account_wrapping","trade_owner_collision","trade_language","player_warnings","front_office_repetition","team_demo_language")],
+           comprehension=[dict(family=f,context=f.replace('_',' '),answer=s.split('|')[0],action=s.split('|')[1],risk=s.split('|')[2],details="See matching source-bound page record and image") for f,s in topics.items()],
+           not_a_user_study=True,no_new_heavy_work_on_navigation=True,data_findings_unchanged=True,
+           source_findings=evidence,navigation_evidence=evidence)
+          add('evidence.json',data)
+          path=Path('results/standing.zip')
+          p.make_zip(path,payload)
+          print('ACCEPTED',p.verify_customer_acceptance(path,source),path.stat().st_size,sha(path.read_bytes()))
+          assert len(rows)==76
+          PY
+          (cd results; sha256sum standing.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-standing-reviewed
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
