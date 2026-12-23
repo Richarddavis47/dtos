@@ -1,0 +1,711 @@
+name: DTOS 2361 collect mandatory evidence and seal draft plan
+on:
+  push:
+    branches: [release/2361-validation]
+    paths: [.github/workflows/2361-prepare-inventory.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6358599f2d62b781ddbfc23450bac4e80203112b
+          path: publisher
+          fetch-depth: 1
+          persist-credentials: true
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: b717a4cd7c40e667306d8e95d353fce49a022a80
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17605637457/zip > source.zip
+          echo '4d5845e8556c9e7888e89321ade7010880fb906337b0f144a35caa539da8c3b4  source.zip' | sha256sum -c -
+          test "$(stat -c%s source.zip)" = 51826907
+          unzip -tq source.zip
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17608864399/zip > screens.zip
+          echo '24e7bc38a29f60c13b0f89d94e4f690af2296229a9fa2dca4d72c43afb575cfe  screens.zip' | sha256sum -c -
+          test "$(stat -c%s screens.zip)" = 8802360
+          unzip -tq screens.zip
+          mkdir source screens
+          unzip -q source.zip -d source
+          unzip -q screens.zip -d screens
+          cp source/{earlier-canonical.json,resources.json,prior-jobs.json,verified-supplementals.json} results/
+          cat > template.json <<'JSON'
+          {
+            "acquisition_tests": 20,
+            "actor": "Richarddavis47",
+            "artifacts": [
+              {
+                "id": 17609103838,
+                "run": 51195108380,
+                "bytes": 104052611,
+                "name": "canonical-release-2g-python314",
+                "sha256": "034df8b1f8f88dcb94abef22041adf962eb6666fc430fc9455a9c4b0953ca03d",
+                "file": "canonical-original.zip"
+              },
+              {
+                "id": 17607172779,
+                "run": 51195108409,
+                "bytes": 876178,
+                "name": "current-season-history-browser",
+                "sha256": "145c7f599829755bdaee913b31777173a5ede1d5ce026396c947e1eff5e4b7a4",
+                "file": "current-history-original.zip"
+              },
+              {
+                "id": 17606413771,
+                "run": 51195108409,
+                "bytes": 1362909,
+                "name": "history-followthrough-browser",
+                "sha256": "157753e289aae4d504c10e2e5a686e62e8e074c4af971825ca593a35e93cb07c",
+                "file": "history-followthrough-original.zip"
+              },
+              {
+                "id": 17608425573,
+                "run": 51195108409,
+                "bytes": 1471183,
+                "name": "market-history-coverage-browser",
+                "sha256": "caa5affb42468862cf4be2782690273fe71f8f3e74c1ca9919fc8138bd7960b8",
+                "file": "market-history-coverage-original.zip"
+              },
+              {
+                "id": 17607801656,
+                "run": 51195108409,
+                "bytes": 3034459,
+                "name": "current-production-coverage-browser",
+                "sha256": "fd79c9cd6f0e6f5a3e62f271ee3c7727252975d9f5b45484bea4271e2abd4e63",
+                "file": "current-production-coverage-original.zip"
+              },
+              {
+                "id": 17609210042,
+                "run": 51195108409,
+                "bytes": 53313497,
+                "name": "trade-resource-2g",
+                "sha256": "92ba39586e4370c4822f313513b327bf90e6f6365f39c74aab3a9d6be4e1768b",
+                "file": "trade-resource-original.zip"
+              },
+              {
+                "id": 17606734347,
+                "run": 51195108409,
+                "bytes": 12509,
+                "name": "league-entry-2g",
+                "sha256": "ec216b2cc55d93c769c139f9b11f0d206f90d5545bcf3675543d52a053bb6cee",
+                "file": "league-entry-original.zip"
+              },
+              {
+                "id": 17607589779,
+                "run": 51195108409,
+                "bytes": 7341248,
+                "name": "restoration-unused-2g",
+                "sha256": "20ac7bbb913e1804e99adabd5eca1c38d25bf7c428533557ba2d0b314e64f9fc",
+                "file": "restoration-unused-original.zip"
+              },
+              {
+                "id": 17607589818,
+                "run": 51195108409,
+                "bytes": 7341552,
+                "name": "actuals-restoration-2g",
+                "sha256": "92228cc31972c36e75d7cb9295ac59b0154c22b67a90be9fb9e16f386dcc805f",
+                "file": "actuals-restoration-original.zip"
+              },
+              {
+                "id": 17606251799,
+                "run": 51195108409,
+                "bytes": 3739,
+                "name": "restoration-preflight-2g",
+                "sha256": "bb8965a91d9bd33a07d95a752918a3884b038dd711032e4fa2b2bea4c8432fab",
+                "file": "preflight-original.zip"
+              },
+              {
+                "id": 17605134513,
+                "run": 51195108409,
+                "bytes": 5693,
+                "name": "resident-refresh-ownership-2g",
+                "sha256": "65f3174f7d10dd2195f20969a43d91f978297539f074021923f2a5349f254252",
+                "file": "resident-refresh-original.zip"
+              },
+              {
+                "id": 17604268704,
+                "run": 51195108371,
+                "bytes": 13377,
+                "name": "linux-market-lifecycle-ordinary-summary",
+                "sha256": "fb978cb46936ce8d1eaef6aacc4ee0b7ea5449dc5dbc9acd9745644b7423ba87",
+                "file": "lifecycle-ordinary.zip"
+              },
+              {
+                "id": 17603524993,
+                "run": 51195108371,
+                "bytes": 12778,
+                "name": "linux-market-lifecycle-archive-warmed-summary",
+                "sha256": "8b9e632ab6a0025b6564651d1c7397ed51904878b77f1bad7e0f84ff4f58761b",
+                "file": "lifecycle-archive-warmed.zip"
+              },
+              {
+                "id": 17605580946,
+                "run": 51195108371,
+                "bytes": 15422,
+                "name": "linux-market-lifecycle-combined-read-summary",
+                "sha256": "0b2e9fa826faa21d4c607374d4dd9e3f49f3ce4d12829e6033bc12535a5402c2",
+                "file": "lifecycle-combined-read.zip"
+              },
+              {
+                "id": 17606421406,
+                "run": 51195108409,
+                "bytes": 61898820,
+                "name": "public-welcome-security-browser",
+                "sha256": "92c7f4b039b61954df9bdca5695ac52c865a2da95e5c648b66698048fc037d20",
+                "file": "public-welcome-security.zip"
+              }
+            ],
+            "baseline": "1e1a1862e0d35551df16eccabd0028a27df8325f",
+            "baseline_build": 2360,
+            "baseline_commit": "1e1a1862e0d35551df16eccabd0028a27df8325f",
+            "baseline_snapshot_aliases": [],
+            "baseline_tree": "1c9016e13f802752065fc57b5eca32eb21276730",
+            "baseline_version": "v1.22.145",
+            "branch": "feat/trade-efficiency-2361",
+            "build": 2361,
+            "candidate": "b717a4cd7c40e667306d8e95d353fce49a022a80",
+            "canonical_entries": 957,
+            "canonical_exception": "owner-authorized-independent-hosted-2361",
+            "canonical_tests": 5120,
+            "capital_tests": 14,
+            "customer_experience_test_ids": [
+              "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_backup_points_translation_preserves_qualification",
+              "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_duplicate_player_notes_keep_zero_and_distinct_risks",
+              "test_customer_acceptance_followup.CustomerAcceptanceFollowupTests.test_repeated_brief_explanation_does_not_erase_a_distinct_risk",
+              "test_customer_experience_journeys.CustomerExperienceJourneyTests.test_authenticated_product_navigation_and_league_switching",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_conflicting_playoff_outcomes_do_not_turn_into_supported_winner",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_current_and_historical_pick_rights_are_distinct_without_duplicate_missing_labels",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_existing_season_page_has_readable_draft_and_playoffs_not_primary_json",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_franchise_coverage_keeps_partial_state_and_activity_but_collapses_week_inventory",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_missing_draft_and_bracket_do_not_become_complete_empty_or_reconstructed",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_pick_actions_require_exact_future_native_right_and_matching_owner",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_raw_draft_user_and_legacy_alias_are_not_presented_as_franchise_origin",
+              "test_customer_history_presentation.CustomerHistoryPresentationTests.test_readable_quote_clock_retains_precise_original_in_source_details",
+              "test_customer_home_team.CustomerHomeFailureBrowserTests.test_capacity_deferral_and_failure_preserve_prior_results_without_false_completion",
+              "test_customer_home_team.CustomerHomeTeamHTTPTests.test_directory_omits_unimplemented_forecasts_but_keeps_prepared_weekly_comparison",
+              "test_customer_home_team.CustomerHomeTeamHTTPTests.test_home_manager_grades_stay_secondary_and_retained_status_is_exact",
+              "test_customer_home_team.CustomerHomeTeamHTTPTests.test_normal_my_team_keeps_supported_comparison_without_internal_market_labels",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_depth_claim_and_uncertainty_are_short_with_original_details_retained",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_depth_missing_totals_are_summarized_once_and_zero_and_negative_stay_visible",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_empty_home_does_not_turn_missing_rosters_into_weakness",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_existing_normalized_transaction_clock_is_not_lost",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_owned_exact_picks_zero_missing_and_unknown_origin",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_roster_coverage_consolidates_unknowns_but_keeps_known_risks_and_scores",
+              "test_customer_home_team.CustomerTeamPresentationTests.test_unknown_pick_range_sentinels_do_not_create_forecast_claims",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_exact_source_zero_and_negative_remain_unmodified",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_market_exposes_supported_value_and_actuals_before_model_details",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_missing_model_stays_explicit_in_optional_evidence",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_partial_and_failed_refresh_keep_material_qualification_visible",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_player_leads_with_results_and_actions_not_forecast_placeholders",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_reading_disclosures_changes_no_source_or_state",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_selected_market_explains_the_specific_source_gap_not_generic_missing",
+              "test_customer_market_player_experience.CustomerMarketPlayerExperienceTests.test_selected_market_keeps_source_availability_beside_supported_zero",
+              "test_customer_presentation_standard.CustomerPresentationStandardTests.test_account_and_primary_navigation_keep_existing_boundaries",
+              "test_customer_presentation_standard.CustomerPresentationStandardTests.test_aware_clocks_use_explicit_utc_without_changing_exact_source",
+              "test_customer_presentation_standard.CustomerPresentationStandardTests.test_date_only_naive_unknown_clocks_do_not_gain_precision",
+              "test_customer_presentation_standard.CustomerPresentationStandardTests.test_disclosures_are_closed_and_source_text_is_not_reinterpreted",
+              "test_customer_presentation_standard.CustomerPresentationStandardTests.test_plain_decisions_and_counts_keep_their_meaning",
+              "test_customer_presentation_standard.CustomerPresentationStandardTests.test_translation_preserves_specific_missing_and_unrelated_facts",
+              "test_customer_presentation_standard.SharedRecommendationCopyTests.test_primary_copy_is_plain_with_original_model_record_on_demand",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_account_routes_use_account_language_without_claiming_control_verification",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_commissioner_keeps_zero_and_moves_unsupported_assessments_out_of_default_cards",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_custom_editor_keeps_exact_method_contract_and_does_not_write_on_open",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_fois_pending_missing_and_retained_remain_distinct_without_regrading",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_missing_outlook_is_not_a_franchise_classification_and_original_is_retained",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_profile_explains_missing_partner_fit_without_recalculation",
+              "test_customer_specialist_presentation.CustomerSpecialistPresentationTests.test_recorded_pick_headline_does_not_claim_inventory_completeness",
+              "test_customer_trade_experience.CustomerTradeJourneyTests.test_compact_offer_review_compare_and_back_keeps_original_work",
+              "test_customer_trade_experience.CustomerTradeJourneyTests.test_optional_custom_pricing_stays_collapsed_until_selected_or_opened",
+              "test_customer_trade_experience.CustomerTradeJourneyTests.test_retained_pick_label_does_not_follow_today_franchise_rename",
+              "test_customer_trade_experience.CustomerTradePresentationTests.test_current_effects_and_principal_risk_lead_without_mutating_results",
+              "test_customer_trade_experience.CustomerTradePresentationTests.test_missing_def_remains_incomplete_in_rendered_lineups"
+            ],
+            "draft_id": null,
+            "expected_test_count": 5120,
+            "finalized": false,
+            "fixture_isolation_tests": 10,
+            "franchise_progress_tests": 16,
+            "hosted_supplements": {
+              "source-preservation": {
+                "artifact": 17604297736,
+                "attempt": 1,
+                "job_id": 158123783577,
+                "run": 51195116097,
+                "sha256": "86abdcd38193a75b35ce9acb44d8e7d851aeeb14fe61967f009e451afa4da6b9",
+                "workflow_commit": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a"
+              },
+              "runtime": {
+                "artifact": 17605452246,
+                "attempt": 1,
+                "job_id": 158123783898,
+                "run": 51195116395,
+                "sha256": "00fc3938aaa2921287d93242cca0803abbce76f1757ef0777b4cd9b6bd28b742",
+                "workflow_commit": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a"
+              },
+              "focused": {
+                "artifact": 17606521494,
+                "attempt": 1,
+                "job_id": 158123783259,
+                "run": 51195116159,
+                "sha256": "6297850970b7922e15ff88ba614104ce2b956ffcbc5069e02c6a98b9b5e05c21",
+                "workflow_commit": "09f9ab5345c7bcc331ad2dfe64d94c00cb2ddb7a"
+              }
+            },
+            "market_roster_tests": 21,
+            "pr": 451,
+            "previous_release_build": 2360,
+            "prior_attempts": [
+              {
+                "id": 51180013249,
+                "attempt": 1
+              },
+              {
+                "id": 51180039121,
+                "attempt": 1
+              },
+              {
+                "id": 51180013314,
+                "attempt": 1
+              },
+              {
+                "id": 51180088337,
+                "attempt": 1
+              },
+              {
+                "id": 51181791436,
+                "attempt": 1
+              },
+              {
+                "id": 51181857934,
+                "attempt": 1
+              },
+              {
+                "id": 51181791383,
+                "attempt": 1
+              },
+              {
+                "id": 51181933597,
+                "attempt": 1
+              },
+              {
+                "id": 51183289556,
+                "attempt": 1
+              },
+              {
+                "id": 51183298800,
+                "attempt": 1
+              },
+              {
+                "id": 51183289534,
+                "attempt": 1
+              },
+              {
+                "id": 51183325418,
+                "attempt": 1
+              },
+              {
+                "id": 51189414852,
+                "attempt": 1
+              },
+              {
+                "id": 51189422875,
+                "attempt": 1
+              },
+              {
+                "id": 51189414758,
+                "attempt": 1
+              },
+              {
+                "id": 51189422590,
+                "attempt": 1
+              },
+              {
+                "id": 51189422740,
+                "attempt": 1
+              },
+              {
+                "id": 51189422641,
+                "attempt": 1
+              }
+            ],
+            "prior_evidence_file": ".github/release-plans/2361-prior.zip",
+            "prior_immutable_tag": "v1.22.145",
+            "prior_jobs": [
+              157920667391,
+              158076662802,
+              158078398173,
+              158089813780,
+              158094289156,
+              158096732206,
+              158097454435,
+              158097644590,
+              158097643190,
+              158098727054,
+              158098725748,
+              158100404691,
+              158108557273,
+              158109826961,
+              158120841239,
+              158078105670,
+              158071764820,
+              158083281156,
+              158104312952,
+              158104513308
+            ],
+            "prior_runs": [
+              51135707975,
+              51136502011,
+              51136615265,
+              51177816735,
+              51178712463,
+              51178712514,
+              51179658188,
+              51179992027,
+              51180249344,
+              51180463339,
+              51180038821,
+              51181428413,
+              51181933668,
+              51182250429,
+              51182865668,
+              51183404549,
+              51181857890,
+              51182250716,
+              51185211513,
+              51186497089,
+              51187207374,
+              51187415241,
+              51187471252,
+              51187471059,
+              51187788174,
+              51187787791,
+              51188103237,
+              51188274432,
+              51188849405,
+              51185565507,
+              51189534527,
+              51189422590,
+              51190653120,
+              51191030330,
+              51192398150,
+              51193841701,
+              51194249206,
+              51194725753,
+              51195242861,
+              51195116089,
+              51181791436,
+              51180013249,
+              51183289556,
+              51189414758,
+              51189414852
+            ],
+            "product_tests": 1110,
+            "publisher_ref": "refs/heads/release/2361-actions-publisher",
+            "python_version": "3.14.3",
+            "recovery_file": ".github/release-plans/2361-recovery.zip",
+            "repository": "Richarddavis47/dtos",
+            "roster_source_scope_tests": 20,
+            "runs": [
+              {
+                "id": 51195108380,
+                "jobs": [
+                  "canonical-release"
+                ],
+                "name": "Canonical release recovery",
+                "path": ".github/workflows/canonical-release-recovery.yml"
+              },
+              {
+                "id": 51195108409,
+                "jobs": [
+                  "product-browser",
+                  "my-team-browser",
+                  "beginner-navigation",
+                  "public-welcome-browser",
+                  "historical-trade-timeline",
+                  "projection-display-cross-version",
+                  "resident-refresh-memory"
+                ],
+                "name": "Product browser journeys",
+                "path": ".github/workflows/product-browser.yml"
+              },
+              {
+                "id": 51195108447,
+                "jobs": [
+                  "tooling (ubuntu-24.04)",
+                  "tooling (windows-latest)"
+                ],
+                "name": "Validation tooling",
+                "path": ".github/workflows/validation-tooling.yml"
+              },
+              {
+                "id": 51195108371,
+                "jobs": [
+                  "cgroup-lifecycle (ordinary)",
+                  "cgroup-lifecycle (archive-warmed)",
+                  "cgroup-lifecycle (combined-read)"
+                ],
+                "name": "Linux Asset Market lifecycle",
+                "path": ".github/workflows/linux-market-lifecycle.yml"
+              }
+            ],
+            "schema": 1,
+            "source_branch": "feat/trade-efficiency-2361",
+            "source_health_test_ids": [
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_concurrent_new_publication_wins_over_old_recovery",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_failed_unavailable_and_malformed_are_not_empty_or_data_loss_and_cool_down",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_foreign_source_identity_is_never_authority_to_recover",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_legacy_missing_week_zero_recovers_only_zero_and_preserves_unknown_old_clocks",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_only_missing_buckets_are_requested_and_valid_zero_empty_is_not_missing",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_ordinary_cache_reads_and_warm_metadata_do_not_call_source_or_decode_again",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_rendered_history_updates_coverage_and_keeps_supporting_events",
+              "test_history_period_recovery.HistoryPeriodRecoveryTests.test_source_bounds_and_refresh_failure_preserve_original_archive",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_aging_and_failed_refresh_preserve_value_and_original_clocks",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_capability_without_context_has_unknown_coverage_and_no_invented_clock",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_default_and_connected_restore_report_same_native_result_coverage",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_foreign_league_season_scoring_and_generation_are_not_admitted",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_one_supported_player_never_marks_another_player_or_catalog_complete",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_partial_native_scores_and_auxiliary_usage_remain_independent",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_prepared_projection_and_actuals_do_not_claim_disabled_or_waiting",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_rendered_api_uses_same_scoped_health_without_refresh_or_mutation",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_rendered_dossier_preserves_supported_actual_results",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence",
+              "test_scoped_source_health.ScopedSourceHealthTests.test_zero_negative_missing_and_placeholder_only_projection_remain_distinct"
+            ],
+            "template_scope": "Single exact owner-authorized 2361 execution-location exception. Both complete canonical runs and the entire supplemental suite executed on GitHub. All subsequent releases use the original policy.",
+            "tree": "39f2a3f243f85b78fe97834b4993581c677317c3",
+            "version": "1.22.146",
+            "independent": {
+              "id": 17608234513,
+              "name": "independent-2361-2g-python314",
+              "run": 51195116075,
+              "bytes": 104173766,
+              "sha256": "014af55882323e943954a22b148fa90dcca326bb68d1bf12a021c6c0f1a3e7a8"
+            }
+          }
+          JSON
+          cat > SCOUT_HANDOFF.md <<'REPORT'
+          # Independent Scout acceptance · DTOS Phase 7B · v1.22.146 build 2361
+          
+          Independently assess trade efficiency, negotiation and saved intelligence. Report the actual build reached. Keep the older study, fresh replay, synthetic controls, disposable browser, signed-in production and physical iPhone Safari separate. Use PASS, PARTIAL, BLOCKED or FAILED per section with UTC, widths, redacted evidence and a minimal reproduction for each issue. Give an independent football judgment even where technical qualification is correct.
+          
+          ## Identity and boundaries
+          
+          Inspect https://github.com/Richarddavis47/dtos/pull/451 and candidate b717a4cd7c40e667306d8e95d353fce49a022a80, tree 39f2a3f243f85b78fe97834b4993581c677317c3. Baseline v1.22.145 build 2360 is 1e1a1862e0d35551df16eccabd0028a27df8325f, tree 1c9016e13f802752065fc57b5eca32eb21276730. Identify any later squash merge separately and compare its tree. Locate .task-evidence/phase-7b-2361/production/final on the evidence/2361-report-… branch parented by this candidate. The complete initial football review is at https://github.com/Richarddavis47/dtos/tree/b27acb1401054ed88df1891bf3374025e42d9159/.task-evidence/phase-7b-2361/production/analysis . The current candidate study uses ba77711b7e721780fdb449938cdcc7f5e368beff, browser evidence 449be25785029de16151492ef11e85792fdc091f, canonical inventory 4f79a369a51cb00a60116ae836efca6374dc2c14 and pixel review 4baa3595b026fad33972db888c10c0860563353d. Check 102 matched requests, 14,780 assessments on each build, 61 returns and 35 changed with two rank movements. Verify the 494 Kupp construction and why it is absent from the fresh pool, and the 112 difference on the McCord recheck. Start with receipt-index.json and SHA256SUMS. Verify the original files and the ZIP’s internal MANIFEST.sha256. Read the source-bound previous investigations at 36e6db113fcdcc2c73de0f0f06d8b11384bf9449, a43735fb8c9ae5a2bb4b52ac2420d02269b370e6 and preflight f5d5600206cfe92ae5a72defb79fde168983f953.
+          
+          Use only authorized read-only access in production. Never submit trades, run production discovery, edit accounts, access someone else’s private records, change rankings or lineups, acknowledge reviews, change settings or execute release operations. Use disposable authenticated environments for simulations and every write. Report unavailable checks accurately.
+          
+          ## Check production first
+          
+          Look for immutable https://github.com/Richarddavis47/dtos/releases/tag/v1.22.146 and its tag, preparation certificate, attachment inventory, publisher revision, merge and final run. Rehash downloaded attachments. Compare the live Render deploy, public version, readiness and liveness and hashes of the changed scripts. Confirm the welcome page, demos, authentication boundaries and any deployment interruptions. If production is still 2360 report this and evaluate candidate behavior separately.
+          
+          With an authorized signed-in production session open Day Traders My Team, refresh, visit submitted Lineup and Picks and come back. Inspect Trade Center, Calculator, trade-deadline text, Market and Roster Space Planner read-only. Check other accessible leagues and inspect relevant Render errors, especially My Team HTTP 500. Redact personal data and session details. Public responses establish only public access.
+          
+          ## Reproduce the saved comparison lifecycle
+          
+          Use tests/test_trade_efficiency.py in a disposable environment. Confirm the loss against 1334e13435999fa73478b4103a6385f4af7c663d with diagnostic 51187788174. Compare the posted comparison with the private API read. Repeat on the candidate. Run the permanent server checks and test_qualified_terms_across_saved_sessions. The fixture uses two qualifying evaluations. Separately examine a normal search.
+          
+          1. As A, open the controlled Trade For recommendation for a QB. The 2028 first originally from club 3 costs 250. Including that club’s fourth costs 270. Verify equal projected benefit, exact retained fourth, 20 difference, other evaluation identity, stop instruction and both teams’ risks.
+          2. Save, return and save the other offer. Verify both JSON records by ID including original decision, valuation basis, retained identity, alternative, reason, cost, stop, partner and applicable conditional evidence. Reject unknown fields in the new record, HTML, mismatched source, malformed identity, excessive size and cross-account or cross-league access. No session credentials should persist.
+          3. Start a new login and browser context. Reopen by ID and expand the original assessment. Visit shortlist details, return and compare the second offer. Check for swapped advice and altered prices. Import directly and through the saved selector, expand recorded trade advice, save, reload and revisit the plan. Distinguish recorded judgment from current feasibility. Check a legacy offer with no comparison for no invented outcome or error.
+          4. Only explicit trade actions may make Evaluate, Find or Generate requests. Trace disclosure, Back, comparison, import and restoration. Check failed Balance and incomplete reevaluation. Preserve Nix 480, Young 475 and Tankers’ 2028 third 211 versus Burrow 776 and Skattebo 390. Both totals equal 1,166. The two effects are +15.10 and −20.05 with a separate partner warning.
+          
+          ## Assess the negotiations
+          
+          Recount 102 paired searches including 54 Win Now, four formats, 42 franchises where supported, 282 independent proposals, 65 previously reviewed choices and 14 historical cases. Check capture hashes, legal ownership, exact year, round and original franchise, missing projections and provider calls. Distinguish alternatives, repeats and independent transactions. Review changed and questionable unchanged choices. Compare sorting, grouping, verdicts and qualification separately. Do not sum overlapping hypothetical savings. Assign pursue, negotiate specific terms, wait, hold or insufficient evidence with a reason for each contested decision.
+          
+          - Compare Kupp and Brown for Young with the same Arkham first. Reconcile 493 versus 694 in 6F and 487 versus 693 in 7A. Identify any added benefit, seller QB risk and retained asset.
+          - Compare McCord plus Ayomanor with McCord and club 8’s 2027 second for Cousins. Check the −3.23 matchup change, extra 118, premium benefit, seller incentives and possibility of holding or waiting. Verify 23–22 becoming 26–32 and the surviving 33–32 edge.
+          - For Young and Smith compare the normal +8.641 with conditional Burrow absence cost rising from 11.99 to 40.54. Do not impute a probability. Try an equally priced safer offer, a meaningful premium, missing evidence, one QB, two mandatory QBs, Superflex, Best Ball, another reserve and an unavailable prospect. Verify Goff protection against Jones and a third and the credible succession exceptions.
+          - Test a premium buying three more weekly points and a cheaper deal costing the partner QB cover. Challenge lowballs, equal-priced picks from different clubs, a nearer second and later first, protected assets, roster pressure, missing playoff evidence, severe 995-for-75, fair 400-for-400 and legitimate overpayment. Examine Cousins/Higgins, Cousins/Green and the distinction between Stroud starting and Lawrence being Out in the Allen deal.
+          - Switch Neutral and Custom. Test persistence, users and leagues. Customer costs can affect ordering. Neutral prices, football calculations and the other manager’s independent assessment must stay separate.
+          
+          ## Presentation and validation
+          
+          Inspect actual screens for Day Traders, Arkham Asylum, Granite Gridiron and Dynasty Best Ball at 320×432, 375, 390, 430 and at least 1280. Check primary advice, cost, what is kept, premium and stop rationale, risk, partner objection, scenario, legacy and missing evidence. Check touch, keyboard, focus, scrolling, Back, disclosures, sticky controls, clipping and repeated or contradictory conclusions. Report any physical device observation separately.
+          
+          Independently verify runs 51195108380 and 51195116075, different boots and original archives, same commit and tree, 5,120 starts and stops, ten successful gates each, 2,147,483,648 bytes, zero swap, two CPUs, zero OOMs and cleanup. Recheck the 13 required jobs, complete supplements and rejected earlier attempts, publisher tests, 76 standing images across 18 families, exception scope and preparation readback before merge. Return your own judgment on customer value, remaining risks and the highest-priority next change. Do not implement any follow-up work.
+          REPORT
+          cat > stage.py <<'PY'
+          """Build the bounded recovery, audit originals, then reserve only the draft."""
+          import hashlib, json, os, subprocess, pathlib, shutil, zipfile
+          from importlib import reload
+          from pathlib import Path
+          from tools.release import publish as p
+
+          root = Path.cwd().parent
+          result = root/"results"
+          repo = 'repos/'+os.environ['GITHUB_REPOSITORY']
+          plan_path=Path(".github/release-plans/2361.json")
+          module=Path("tools/release/guard_2361.py")
+          original=module.read_text()
+          assert original.count('SEAL = "PENDING"')==1
+          assert os.environ['GITHUB_ACTOR']=='Richarddavis47'
+          plan = json.loads((root/'template.json').read_bytes())
+          work=root/'source'
+          assert plan['finalized'] is False and plan['draft_id'] is None
+          assert not plan_path.exists()
+          assert p.command("git","rev-parse","HEAD")==os.environ['PUB_SHA']
+          def verify_head():
+              pr=p.api(repo+"/pulls/451")
+              main=p.api(repo+"/git/ref/heads/main")["object"]["sha"]
+              assert main==plan["baseline"] and pr["base"]["ref"]=="main" and pr["head"]["sha"]==plan["candidate"]
+              assert pr["head"]["ref"]==plan["source_branch"] and pr["state"]=="open" and pr["draft"] and not pr["merged"]
+              assert p.command("git","-C","../candidate","rev-parse","HEAD^{tree}")==plan["tree"]
+              assert p.command('git','rev-parse',main+'^{tree}')==plan['baseline_tree']
+              assert p.api(repo+"/git/ref/heads/"+plan["publisher_ref"].removeprefix("refs/heads/"))["object"]["sha"]==os.environ['PUB_SHA']
+              prev=p.api(repo+"/releases/tags/"+plan['prior_immutable_tag'])
+              assert prev['immutable'] is True and prev['draft'] is False
+              check=subprocess.run(["gh","api",repo+"/git/ref/tags/v"+plan["version"]],capture_output=True,text=True)
+              p.require(check.returncode!=0 and "404" in check.stderr,"Release tag unexpectedly exists")
+              return main
+          main=verify_head()
+          def seal():
+              h=p.pair.seal(plan)
+              module.write_text(original.replace('SEAL = "PENDING"',f'SEAL = "{h}"'))
+              reload(p.pair)
+              p.write_json(plan_path,plan)
+              assert p.pair.authorized(plan)
+              changed=set(p.command("git","diff","--name-only").splitlines())|set(p.command("git","ls-files","-o","--exclude-standard").splitlines())
+              p.require(changed<=p.ALLOWED_PATHS,"Staging changes outside publisher scope")
+              return h
+          def split(file,kind):
+              rows=[]
+              part_size=(file.stat().st_size+3)//4 if kind=="recovery" else 64*1024**2
+              with file.open('rb') as fh:
+                  while fh.tell()<file.stat().st_size:
+                      start=fh.tell()
+                      size=part_size
+                      # Start each transport continuation at an existing binary boundary.
+                      # Never append, pad, strip or modify the signed ZIP stream.
+                      if kind=="recovery" and len(rows)<3:
+                          boundary=(len(rows)+1)*part_size
+                          fh.seek(boundary)
+                          offset=fh.read(1024*1024).find(bytes([0]))
+                          assert offset>=0
+                          size=boundary+offset-start
+                          fh.seek(start)
+                      data=fh.read(size)
+                      assert len(rows)<4 and 0<len(data)<=64*1024**2
+                      assert bytes([0]) in data[:8000]
+                      path=plan_path.with_name(f"2361-{kind}-{len(rows)+1:03d}.part")
+                      with path.open('xb') as w: w.write(data)
+                      rows.append(dict(path=str(path),bytes=len(data),sha256=p.digest(path)))
+              prefix="prior_evidence" if kind=="prior" else "recovery"
+              plan[prefix+"_parts"]=rows
+              plan[prefix+"_sha256"]=p.digest(file)
+              assert sum(r['bytes'] for r in rows)==file.stat().st_size
+              print('TRANSPORT',kind,rows,p.digest(file))
+              return rows
+
+          payload={}
+          for archive in (work/'controls.zip', root/'screens/standing.zip'):
+              p.verify_zip(archive)
+              with zipfile.ZipFile(archive) as z:
+                  assert z.testzip() is None
+                  for entry in z.namelist():
+                      assert entry not in payload
+                      if not entry.endswith("/"):payload[entry]=z.read(entry)
+          payload['SCOUT_HANDOFF.md']=p.verify_handoff((root/'SCOUT_HANDOFF.md').read_bytes(),plan)
+          target=root/"2361-recovery.zip"
+          p.make_zip(target,payload)
+          del payload
+          parts=split(target,'recovery')
+          prior=work/'prior.zip'
+          p.verify_zip(prior)
+          split(prior,'prior')
+          seal()
+          p.verify_prior_evidence(prior,plan)
+          p.verify_customer_acceptance(target,plan)
+          audit=root/'collector'
+          assets=p.collect(plan,audit)
+          expected=p.expected_assets(assets)
+          for n in ("VALIDATION.json","evidence-manifest.json","SHA256SUMS","SCOUT_HANDOFF.md","prior-attempts.json"):
+              shutil.copyfile(assets/n,result/n)
+          p.write_json(result/"collector-receipt.json",dict(operation="preparation prerequisite collector audit",
+              passed=True, candidate=plan["candidate"],tree=plan["tree"],main=main, attachments=len(expected),
+              total_bytes=sum(v[0] for v in expected.values()),recovery_sha256=plan["recovery_sha256"],prepared=False))
+          print("COLLECTOR PASSED",len(expected),plan["candidate"],plan["tree"],flush=True)
+          assert verify_head()==main
+          path=repo+"/releases"
+          drafts=[r for r in p.api(path+"?per_page=100") if r["tag_name"]=="v"+plan["version"]]
+          p.require(len(drafts)<=1,"Multiple drafts for the release")
+          if drafts:
+              release=drafts[0]
+          else:
+              payload=root/"draft-request.json"
+              p.write_json(payload,dict(tag_name="v"+plan["version"],name="DTOS v1.22.146 / build 2361",
+                  target_commitish=plan["candidate"],draft=True,prerelease=False,
+                  body="Guarded preparation pending for exact build 2361 candidate "+plan["candidate"]+"."))
+              release=json.loads(subprocess.check_output(["gh","api","--method","POST",path,"--input",str(payload)],text=True))
+          p.require(release["draft"] is True and release["immutable"] is False and not release["assets"]
+                    and release["target_commitish"]==plan["candidate"],"Draft already contains assets, published or targets another source")
+          p.verify_remote_assets(release,expected,complete=False)
+          assert verify_head()==main
+          plan.update(finalized=True,draft_id=release["id"])
+          final_digest=seal()
+          p.verify_plan(plan)
+          p.write_json(result/"draft-receipt.json",dict(id=release["id"],target=release["target_commitish"],
+              draft=release["draft"],immutable=release["immutable"],tag=release["tag_name"],tag_exists=False,seal=final_digest))
+          print("DRAFT",release["id"],final_digest,flush=True)
+
+          PY
+          cd publisher
+          export PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 PUB_SHA=6358599f2d62b781ddbfc23450bac4e80203112b
+          test "$(git rev-parse HEAD)" = "$PUB_SHA"
+          git fetch --depth=1 --no-tags origin 1e1a1862e0d35551df16eccabd0028a27df8325f
+          test -z "$(git status --porcelain)"
+          test "$(git ls-remote origin refs/heads/release/2361-actions-publisher | cut -f1)" = "$PUB_SHA"
+          python -u ../stage.py 2>&1 | tee ../results/assemble.log
+          python -m unittest -v tests.test_release_publisher tests.test_publisher_2361 2>&1 | tee ../results/publisher-regression.log
+          python - <<'PY'
+          from tools.release import publish as p
+          from pathlib import Path
+          import json
+          plan=json.loads(Path(".github/release-plans/2361.json").read_bytes())
+          p.verify_plan(plan)
+          assert p.pair.authorized(plan)
+          root=Path('../readback')
+          z=p.materialize_recovery(plan,root)
+          p.verify_customer_acceptance(z,plan)
+          p.verify_prior_evidence(p.materialize_prior_evidence(plan,root),plan)
+          print('READBACK',p.digest(z),p.pair.SEAL)
+          PY
+          git add tools/release/guard_2361.py .github/release-plans/2361.json .github/release-plans/2361-*.part
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Seal exact build 2361 runner pair, reviewed screens, draft and supplemental recovery'
+          python - <<'PY'
+          from tools.release import publish as p
+          from pathlib import Path
+          import json
+          plan=json.loads(Path(".github/release-plans/2361.json").read_bytes())
+          paths=set(p.command('git','diff','--name-only',plan['baseline'],'HEAD').splitlines())
+          assert paths <= p.ALLOWED_PATHS
+          print("ISOLATED",sorted(paths))
+          PY
+          test "$(git ls-remote origin refs/heads/main|cut -f1)" = 1e1a1862e0d35551df16eccabd0028a27df8325f
+          test "$(git ls-remote origin refs/heads/release/2361-actions-publisher | cut -f1)" = "$PUB_SHA"
+          git push origin HEAD:refs/heads/release/2361-actions-publisher
+          test "$(git ls-remote origin refs/heads/release/2361-actions-publisher | cut -f1)" = "$(git rev-parse HEAD)"
+          git log -1 --format='%H %T' | tee ../results/staged-ref.txt
+          cp .github/release-plans/2361.json ../results/finalized-2361.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2361-prepare-inventory
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
