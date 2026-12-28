@@ -163,7 +163,7 @@ jobs:
               for left,right,kind in [(0,1,'left sample'),(1,0,'entered sample')]:
                   for did in sorted(maps[left].keys()-maps[right].keys()):
                       o=maps[left][did];p=o['identity']
-                      diffs.append(dict(key=k,id=did,change=kind,mode=a['request']['workflow'],active=p[0],partner=p[1],goal=a['request']['strategy'],
+                      diffs.append(dict(key=k,id=did,change=kind,mode=a['request']['workflow'],active=p[0],partner=p[1],goal=spec[k]['goal'],
                                    send=names(int(k[0]),p[2]),take=names(int(k[0]),p[3]),classed=o['cls'],legal=o['execution'],visible=(k,did) in (old if left==0 else new)))
           write("assessed-turnover",diffs)
           cnt=Counter((q['mode'],q['change'],q['classed']) for q in diffs)
