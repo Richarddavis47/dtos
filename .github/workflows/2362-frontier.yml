@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e8061765c9304324e453547865d1676f078f394a
+          ref: 9c668ee156453296d66c332e6c696afd32b11712
           path: baseline
           persist-credentials: false
       - shell: bash
@@ -441,9 +441,17 @@ jobs:
                           for uid,q,a,b,goal,give,take in work:
                               if q!=index: continue
                               req=dict(active_roster_id=a,partner_roster_id=b,strategy=goal,assets_sent=give,assets_received=take)
-                              proposal=evaluate_trade_request(data,req,projection_reader=pub)
-                              identity=serialize_offer(proposal)['identity']
-                              item=dict(id=uid,league=q,goal=goal,proposal=serialize_offer(proposal),depth=proposal['evaluation'].get('decision_depth'),queries=[])
+                              from services.trade_intelligence import TradeInputError
+                              try:
+                                  proposal=evaluate_trade_request(data,req,projection_reader=pub)
+                              except TradeInputError as exc:
+                                  if exc.code!='missing_asset': raise
+                                  identity=[a,b,sorted(give),sorted(take)]
+                                  assert exc.assets
+                                  item=dict(id=uid,league=q,goal=goal,error=exc.code,missing=exc.assets,queries=[],proposal=None,requested=identity)
+                              else:
+                                  identity=serialize_offer(proposal)['identity']
+                                  item=dict(id=uid,league=q,goal=goal,proposal=serialize_offer(proposal),depth=proposal['evaluation'].get('decision_depth'),queries=[])
                               for flow in ('recommended','shop' if goal=='REBUILD' else 'trade_for'):
                                   request=dict(active_roster_id=a,strategy=goal,workflow=flow)
                                   if flow!='recommended':
@@ -556,7 +564,7 @@ jobs:
           docker image inspect dtos-2362-replay:validation -f '{{.Id}}' > results/image.txt
           docker run --rm --network none dtos-2362-replay:validation python -m pip freeze > results/dependencies.txt
           cp bench/*.py results/
-          test "$(git -C baseline rev-parse 'HEAD^{tree}')" = 39f2a3f243f85b78fe97834b4993581c677317c3
+          test "$(git -C baseline rev-parse 'HEAD^{tree}')" = a4196d219bbf54eb6342136ce15b3aebc8a23714
           for source in candidate baseline;do git -C "$source" log -1 --format='%H %T'; done | tee results/checkout.txt
           common=(--rm --init --memory 2g --memory-swap 2g --cpus 2 -v "$PWD/archive:/archive:ro" -v "$PWD/bench:/bench:ro" -v "$PWD/results:/output" -e PYTHONPATH=/app)
           docker run "${common[@]}" -v "$PWD/candidate:/app:ro" -v "$PWD/freeze:/freeze" -v "$PWD/freeze:/scratch" dtos-2362-replay:validation python /bench/run.py capture | tee results/preflight.log
@@ -579,7 +587,8 @@ jobs:
            print('TOTAL',tag,len(calls),len(rows),collections.Counter(r['cls'] for r in rows),collections.Counter((r['plan'] or {}).get('headline') for r in rows))
            fixed=[i for f in glob.glob('results/'+tag+'-targeted*.json') for i in load(f)]
            print('FIXED',len(fixed),collections.Counter((i.get('plan') or {}).get('headline') for i in fixed),collections.Counter(i.get('error') for i in fixed))
-           assert calls and len(fixed)==29
+           assert len(calls)==38 and len(fixed)==29
+           assert all(not x.get('error') or (x['error']=='missing_asset' and x['missing']) for x in fixed)
           PY
           fi
           exit "$rc"
