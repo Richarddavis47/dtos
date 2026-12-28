@@ -979,6 +979,7 @@
   function playerPrice(id, a) {
     const neutral = a?.trade_value == null ? 'Market price missing · excluded from priced totals' : 'Market ' + displayMarket(a.trade_value);
     if (valuationMode !== 'custom') return neutral;
+    if (personalRevisionStale) return 'Reload Custom prices · ' + neutral;
     const personal = workspace.personalization?.values?.[id];
     return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'No matching Custom price') + ' · ' + neutral;
   }
@@ -1053,15 +1054,19 @@
       customGauge.classList.add('tw-personal-comparison');
       const missingPersonal = [...selected.sent, ...selected.received].filter(id => !knownPersonal(values[id]));
       if (missingPersonal.length) {
-        customGauge.append(node('p', 'This package includes an asset without a verified personal value.'));
-        for (const id of missingPersonal) {
+        const gap = both ? customGauge : box;
+        if (both) gap.append(node('p', 'This package includes an asset without a verified personal value.'));
+        if (personalRevisionStale) gap.append(node('p', 'Reload current facts to verify Custom prices.'));
+        for (const id of personalRevisionStale ? [] : missingPersonal) {
           const row = asset(id);
           const reason = workspace.personalization?.price_gaps?.[id] || (row?.trade_value == null
             ? 'A compatible current Market price for this asset is missing.' : 'This asset has no saved Custom rank.');
-          customGauge.append(node('p', `${assetName(id)}: ${reason}`));
+          gap.append(node('p', `${assetName(id)}: ${reason}`));
         }
-        if (workspace.personalization?.compatibility_issues?.length) customGauge.append(missingPricesLink());
-        else customGauge.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
+        if (!personalRevisionStale) {
+          if (workspace.personalization?.compatibility_issues?.length) gap.append(missingPricesLink());
+          else gap.append(node('p', 'Review your saved order in My DTOS or use Neutral DTOS.'));
+        }
       }
       if (both) box.prepend(customGauge, priorNeutral);
       if (oneSide) {

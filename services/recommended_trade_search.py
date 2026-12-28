@@ -9,7 +9,7 @@ from hashlib import sha256
 import json
 from time import perf_counter
 
-from services.trade_exchange_candidates import capital_swaps, spare_weeks
+from services.trade_exchange_candidates import capital_swaps, complement_id, spare_weeks
 from src.core.intelligence.team_strength import compatible_profile
 from src.core.intelligence import lineup_slot_eligible as _eligible, TradeProposal, generate_proposals
 
@@ -141,6 +141,7 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
                            and (owner != active or a.asset_id not in protected)),
                           key=lambda a: (-a.trade_value, a.asset_id))
         capital_pairs = []
+        other_assets = {a.asset_id: a for a in workspace['pools'][rid]}
         for player_rows, pick_rows, buying in ((incoming, priced_picks(active), True),
                                               (outgoing, priced_picks(rid), False)):
             if intent not in (('WIN NOW', 'RETOOL') if buying else ('REBUILD', 'RETOOL')):
@@ -163,8 +164,16 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
                     selected_picks = [rows[0] for rows in groups.values()][:1 + search_phase]
                 for candidate in selected_picks:
                     pick = {'asset_id': candidate.asset_id, 'weeks': [], 'position': None}
+                    # Rank a potential complement against the remaining price,
+                    # before the ordinary whole-target shortlist drops it.
+                    complement = None
+                    if search_phase:
+                        complement = complement_id(price, candidate,
+                            outgoing if buying else incoming, own_assets if buying else other_assets,
+                            own if buying else other)
                     capital_pairs.append({'partner_id': rid, 'send': pick if buying else player,
                         'receive': player if buying else pick, 'type': 'CAPITAL_SUPPORTED_SLOT_OPPORTUNITY',
+                        **({'complement_id': complement} if complement else {}),
                         'league_id': profile['league_id'], 'season': profile['season'],
                         'current_week': profile['current_week'], 'generation': profile['semantic_generation'],
                         'projection_generation': profile['projection_generation'],
@@ -252,6 +261,19 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
     rows = ([TradeProposal(active, partner, (sent,), (received,),
                           'Capital / production exchange' if sent.kind == 'pick' or received.kind == 'pick' else 'Complementary player exchange')]
             if admission is None or admission.allows(active, partner, (sent,), (received,)) else [])
+    # Spend one existing shape slot on a supported player outside the
+    # whole-target price band. Recheck locks, ownership and both active limits.
+    complement = thesis.get('complement_id')
+    if complement and admission and admission.capacity_supported:
+        buying = sent.kind == 'pick'
+        pool = outgoing if buying else incoming
+        player = next((a for a in pool if a.asset_id == complement and a.kind == 'player'), None)
+        owner = active if buying else partner
+        if player and player.asset_id in admission.active[owner]:
+            give = (sent, player) if buying else (sent,)
+            take = (received,) if buying else (received, player)
+            if admission.allows(active, partner, give, take):
+                rows.append(TradeProposal(active, partner, give, take, 'Player and draft compensation'))
     candidates = generate_proposals(active, partner, outgoing, incoming,
         required_sent_asset_id=sent.asset_id, required_received_asset_id=received.asset_id,
         construction_only=True, search_phase=search_phase, search_diagnostics=search_diagnostics,
@@ -271,9 +293,13 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
             groups.setdefault(shape, []).append(candidate)
         candidates = [group[index] for index in range(max(map(len, groups.values()), default=0))
                       for group in groups.values() if index < len(group)]
-    seen = {(tuple(a.asset_id for a in row.assets_sent), tuple(a.asset_id for a in row.assets_received)) for row in rows}
+    def identity(row):
+        return (tuple(sorted(a.asset_id for a in row.assets_sent)),
+                tuple(sorted(a.asset_id for a in row.assets_received)))
+    seen = {identity(row) for row in rows}
+    seeds = len(rows)
     for candidate in candidates:
-        key = (tuple(a.asset_id for a in candidate.assets_sent), tuple(a.asset_id for a in candidate.assets_received))
+        key = identity(candidate)
         if key in seen or sent.asset_id not in key[0]:
             continue
         seen.add(key)
@@ -281,7 +307,7 @@ def construct(workspace, thesis, protected, excluded, *, search_phase=0, search_
         if len(rows) == (3, 6, 8)[search_phase]:
             break
     if search_diagnostics is not None:
-        search_diagnostics['cheap_package_pairs_inspected'] = search_diagnostics.get('cheap_package_pairs_inspected', 0) + 1
+        search_diagnostics['cheap_package_pairs_inspected'] = search_diagnostics.get('cheap_package_pairs_inspected', 0) + max(1, seeds)
         search_diagnostics['constructed_candidates'] = len(rows)
         search_diagnostics['required_thesis_outgoing'] = sent.asset_id
     return rows

@@ -127,3 +127,26 @@ def targeted_probes(data, workspace, reader, intent, target, partner, outgoing, 
     if target not in received:
         return []
     return tier_down(active, partner, sent, received, target, profile, admission)
+
+
+def complement_id(player_price, pick, opportunities, assets, donor):
+    """Try the remaining cost of a supported starter after one exact pick.
+
+    This uses the existing construction band only to propose an extra player.
+    A spare week is a possible use on the receiving team, never a net gain.
+    """
+    gap = player_price - pick.trade_value
+    if gap <= 0:
+        return None
+    choices = []
+    for row in opportunities:
+        asset = assets[row['asset_id']]
+        if asset.trade_value is None or asset.trade_value <= 0:
+            continue
+        residual = abs(gap - asset.trade_value)
+        if residual >= gap or residual * 20 > max(player_price, pick.trade_value + asset.trade_value):
+            continue
+        weeks = spare_weeks(row, donor)
+        if weeks:
+            choices.append((residual, -weeks, asset.asset_id))
+    return min(choices)[2] if choices else None
