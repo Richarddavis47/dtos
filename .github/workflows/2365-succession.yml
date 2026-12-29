@@ -1,0 +1,211 @@
+name: 2365 check succession across four formats
+on:
+  push:
+    branches: [release/2365-validation]
+    paths: [.github/workflows/2365-succession.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c92227fe775fcc5262933c0f4831a7c81c2e4e88
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2b1353386fd683c0f8af6c0d8df4a619c8fcbc17
+          path: old
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fa8253170d9af433b0f9e14953d0f6ef47937848'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2365-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2365-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+
+          test "$(git -C old rev-parse 'HEAD^{tree}')" = "30e1ba91c841344e616bc7b23b85ae98b0747c87"
+          git log -1 --format='%H %T' > "$RUNNER_TEMP/shots/source.txt"
+          git -C old log -1 --format='%H %T' >> "$RUNNER_TEMP/shots/source.txt"
+          cat > "$RUNNER_TEMP/shots/exercise.py" <<'PY'
+          """Comparable disposable availability tests. Build and projection identity from actual code."""
+          import json,csv,sys,time,os,hashlib
+          from pathlib import Path
+          from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
+          from services.trade_intelligence import _trade_for_eligible
+          from services.trade_search_policy import classify
+          from src.core.intelligence.team_strength import prepare_for_data
+          from app_metadata import BUILD_NUMBER as build
+          OUT=Path(os.environ.get('TGT','/output'))
+          formats={'1QB':None,'2QB':'QB','SF':'SUPER_FLEX','BB':'SUPER_FLEX'}
+          variants=['active','WR Q','RB Q','TE Q','retained Q','reserve Q','incoming Q','departing Q','retained and WR Q','WR Out','incoming Out','missing starter','missing reserve','zero reserve','old status timestamp','Out and Q conflict','reserve bye W3','active again','no remaining starter','incoming 25','near first','bilateral','negative reserve','missing status','incoming Doubtful','incoming IR','incoming PUP','incoming Suspended','one missing start','outgoing Doubtful','incoming Active with old observation','missing all QBs','conditional reserve + 2nd','backup Q plus WR Q','high outgoing price']
+          def setup(f,fmt,case):
+           d=f.data
+           lineup=['QB']+([formats[fmt]] if formats[fmt] else [])
+           other=['WR','RB','TE']
+           d['league'].update(status='in_season',roster_positions=lineup+other+['BN']*7)
+           d['league']['settings'].update(trade_deadline=7, disable_trades=0, best_ball=int(fmt=='BB'))
+           f.points.update(a=28,b=21,e=9,c=5,d=18,f=12)
+           for t,index in zip(d['teams'],['x','y']):
+              for role in other:
+                  for j in range(2):
+                      pid=index+role+str(j)
+                      t['players'].append(dict(id=pid,position=role,name=pid,roster_slot='Bench' if j else 'Starter'))
+                      d['players'][pid]=dict(position=role,full_name=pid,age=26)
+                      f.points[pid]=12 if not j else 1
+           for row in d['players'].values():row.update(status='Active')
+           pid={'B':'xWR0','C':'xRB0','D':'xTE0','E':'b','F':'e','G':'c','H':'a','I':'b','J':'xWR0','K':'c','P':'c','Y':'c','Z':'c','AA':'c','AB':'c','AD':'a','AG':'e','AH':'e'}.get(case)
+           if pid:d['players'][pid].update(injury_status=dict(J='Out',K='Out',Y='Doubtful',Z='IR',AA='PUP',AB='Suspended',AD='Doubtful').get(case,'Questionable'))
+           if case in ('I','AH'):d['players']['xWR0'].update(injury_status='Questionable')
+           if case=='P':d['players']['c']['status']='Out'
+           if case=='X':d['players']['b'].pop('status')
+           if case in ('O','AE'):
+              d['players']['b'].update(injury_status='Questionable' if case=='O' else None,status_updated_at='2024-01-01T00:00:00Z')
+           if case=='R':d['players']['b'].update(injury_status='Questionable');d['players']['b'].update(injury_status=None)
+           if case=='S':
+              for k in ('c','b'):d['players'][k].update(injury_status='Out')
+           if case=='T':f.points['c']=25
+           if case=='N':f.points['e']=0
+           if case=='W':f.points['e']=-2
+           rd=1 if case=='U' else 2 if case=='AG' else 3
+           f.prices(a=300 if case=="AI" else 250,e=50)
+           d['teams'][1]['picks_owned'][1].update(year=2027,round=rd)
+           d['market_data']['pick_quotes']['FantasyCalc'][1].update(year=2027,round=rd)
+           if case=='U':d['market_data']['pick_quotes']['FantasyCalc'][0].update(year=2028)
+           if case=='V':
+              f.points.update(e=19,c=5,d=4,f=3,yWR1=16,yWR0=18)
+              f.prices(a=250)
+              for t in d['teams']:
+                  for asset in t['players']:
+                      if asset['id']=='yWR1':asset['position']='WR'
+           scenarios={'L':['b'],'M':['e'],'AC':['b'],'AF':['a','b','c','d','e','f']}
+           missing=scenarios.get(case,[])
+           payloads={w:[dict(player_id=k,season=2026,week=w,stats=dict(pass_yd=pt),player=dict(position=d['players'][k]['position'])) for k,pt in f.points.items() if k not in missing or (case=='AC' and w!=3)] for w in [2,3,4,5]}
+           f.reader.publish_horizon(payloads,data=d,league_id='league-1',season=2026,current_week=2)
+           prepare_for_data(f.reader,d,bye_evidence=dict(season=2026,player_weeks=({'e':3} if case=='Q' else {}),reference='disposable-calendar'))
+           if case=='V':return ['e'],['yWR1'],'WIN NOW'
+           return ['a','e'],['c',f'2027-R{rd}-4'],'REBUILD'
+          def evaluate(fmt,case,name):
+           f=CapitalStrategyTests()
+           try:
+              f.setUp()
+              give,get,goal=setup(f,fmt,case)
+              t,c=time.perf_counter(),time.process_time()
+              r=f.evaluate(give,get,intent=goal)
+              elapsed=time.perf_counter()-t;cpu=time.process_time()-c
+              s=r['dimensions']['strategic_fit']['active'];weekly=(r.get('multi_horizon_impact') or {}).get('sides',{}).get('active',{}).get('weekly',{})
+              def lineup(phase):return [[(item['asset_id'],item['projected_points']) for item in ((row.get(phase) or {}).get('optimal') or {}).get('entries',[])] for w,row in sorted(weekly.items())]
+              protect=r.get('franchise_decision') or {}
+              depth=(r.get('decision_depth') or {}).get('active',{})
+              return dict(sent=r['market_evidence']['sent']['total'],received=r['market_evidence']['received']['total'],build=build,format=fmt,case=case,input=name,goal=goal,give=give,get=get,before=lineup('pre'),after=lineup('post'),points=[r['lineup_impact'][k].get('delta') for k in ('active','partner')],weekly=s['production_evidence']['mean_weekly_delta'],complete=s['projection_coverage_complete'],last=depth.get('lost_qb_weeks'),depth=depth.get('alert'),guard=protect.get('headline'),reason=protect.get('reason'),eligibility=r.get('generated_trade_eligible'),trade_for=_trade_for_eligible(r),classification=classify(r),decision=r.get('decision_context',{}).get('verdict'),raw=r.get('recommendation'),cpu=cpu,seconds=elapsed)
+           finally:f.doCleanups()
+          def batch():
+           rows=[]
+           for fmt in formats:
+              for i,variant in enumerate(variants):
+                  case=chr(65+i) if i<26 else 'A'+chr(65+i-26)
+                  pair=evaluate(fmt,case,variant);rows.append(pair)
+                  print(fmt,case,pair['decision'],pair['points'],pair['eligibility'],flush=True)
+                  (OUT/f'values-{build}.json').write_text(json.dumps(rows))
+          if __name__=='__main__':batch()
+          PY
+          cat > "$RUNNER_TEMP/shots/phone.py" <<'PY'
+          from exercise import setup,OUT,build
+          from playwright.sync_api import sync_playwright
+          from tools.validation.browser_runtime import launch_chromium
+          from tests.test_contextual_back import ContextualBackTests
+          import json,logging
+          logging.disable(logging.WARNING)
+          with sync_playwright() as pw:
+           browser=launch_chromium(pw,headless=True)
+           rec=[]
+           for w,h,fmt,case in [(320,432,'SF','E'),(375,667,'BB','B'),(390,844,'2QB','F'),(430,932,'SF','U'),(1280,850,'1QB','A'),(390,844,'SF','E'),(375,667,'SF','T')]:
+              helper=ContextualBackTests()
+              try:
+                  fx=helper.fixture()
+                  give,get,goal=setup(fx.capital,fmt,case)
+                  page,requests,_,_,errors=helper.page(browser,fx,w,h)
+                  page.set_default_timeout(10000)
+                  name=f'{build}-{fmt}-{case}-{w}'
+                  try:
+                      helper.ready(page,'/trades/calculator?front_office=1')
+                      page.select_option('#trade-valuation-mode','neutral')
+                      page.select_option('#trade-partner','2')
+                      page.select_option('#trade-strategy',goal)
+                      for direction,assets in [('sent',give),('received',get)]:
+                          for pid in assets:
+                              button=page.locator(f'[data-side={direction}]')
+                              if button.is_visible():button.click()
+                              page.locator(f'#trade-{direction}-board button[data-asset-id="{pid}"]').click()
+                      with page.expect_response(lambda r:'/api/trades/evaluate' in r.url) as resp:
+                          page.locator('#trade-run').click()
+                      assert resp.value.status==200,resp.value.text()[:100]
+                      obj=resp.value.json()['evaluation']
+                      page.wait_for_function("document.querySelector('#trade-result').dataset.assessment==='true' && document.querySelector('#trade-builder').getAttribute('aria-busy')==='false'")
+                      verdict=obj['decision_context']['verdict']
+                      panel=page.locator('#trade-result')
+                      panel.evaluate("e=>e.scrollIntoView({block:'start',behavior:'instant'})")
+                      page.wait_for_timeout(350)
+                      txt=panel.inner_text()
+                      page.screenshot(path=OUT/(name+'.png'))
+                      print(name,verdict,txt[:200],flush=True)
+                      calls=[p for m,p,*_ in requests if m=='POST' and p.startswith('/api/trades/')]
+                      overflow=page.evaluate("document.documentElement.scrollWidth-innerWidth")
+                      rec.append(dict(name=name,build=build,width=w,height=h,format=fmt,case=case,verdict=verdict,text=txt[:1700],overflow=overflow,requests=calls,errors=list(map(str,errors))))
+                      (OUT/f'phone-{build}.json').write_text(json.dumps(rec,indent=1))
+                      assert overflow<=0 and not errors and calls==['/api/trades/evaluate'],(overflow,errors,calls)
+                      assert verdict.lower() in txt.lower(),txt[:240]
+                      page.close()
+                  except Exception:
+                      page.screenshot(path=OUT/(name+'-failed.png'))
+                      print(page.locator('body').inner_text()[:1800])
+                      raise
+              finally:helper.doCleanups()
+           browser.close()
+          PY
+          failed=0
+          for job in exercise phone; do
+            for source in old .; do
+              docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD/$source:/app:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app -e KIND=$job dtos-2365-replay:validation bash -eu -c '
+                cd /app
+                test "$(cat /sys/fs/cgroup/memory.max)" = 2147483648
+                test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0
+                test "$(cat /sys/fs/cgroup/cpu.max)" = "200000 100000"
+                python /output/$KIND.py
+                for f in memory.current memory.peak memory.events memory.max memory.swap.max cpu.max;do echo $f;cat /sys/fs/cgroup/$f;done
+                grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events' 2>&1 | tee "$RUNNER_TEMP/shots/$job-$source.log" || failed=1
+            done
+          done
+          exit $failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: succession-2365
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error
