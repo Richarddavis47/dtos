@@ -90,6 +90,14 @@ CREATE TABLE IF NOT EXISTS account_personal_rankings(
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
   PRIMARY KEY(account_id,league_id,roster_id)
 );
+CREATE TABLE IF NOT EXISTS account_ranking_intent(
+  account_id TEXT NOT NULL, league_id TEXT NOT NULL, roster_id INTEGER NOT NULL,
+  revision INTEGER NOT NULL CHECK(revision>0),
+  intent_json TEXT NOT NULL CHECK(length(CAST(intent_json AS BLOB))<=524288),
+  PRIMARY KEY(account_id,league_id,roster_id),
+  FOREIGN KEY(account_id,league_id,roster_id)
+    REFERENCES account_personal_rankings(account_id,league_id,roster_id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS account_franchise_goals(
   account_id TEXT NOT NULL REFERENCES accounts(account_id) ON DELETE CASCADE,
   league_id TEXT NOT NULL, roster_id INTEGER NOT NULL CHECK(roster_id>0),

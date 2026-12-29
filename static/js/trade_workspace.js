@@ -708,6 +708,10 @@
   function missingPricesLink() {
     const link = node('a', 'See missing prices', 'btn');
     link.href = '/account/my-dtos#personal-compatibility';
+    link.style.display = 'inline-flex';
+    link.style.alignItems = 'center';
+    link.style.marginBlockStart = '0.75rem';
+    link.style.minHeight = '44px';
     return link;
   }
   function assessedGauge(e, retained) {
@@ -3329,7 +3333,7 @@
         customPricing.append(node('p', p.method_review.message, 'muted'), review);
       }
       customPricing.append(edit);
-      if (p.personal_partial_available) customPricing.append(node('p', `${p.personal_value_count} saved assets have verified Custom values. Only supported packages can be assessed.`, 'muted'));
+      if (p.personal_partial_available) customPricing.append(node('p', `${p.personal_value_count} ${p.follows_market ? 'current' : 'saved'} assets have verified Custom values. Only supported packages can be assessed.`, 'muted'));
       if (p.available !== true) customPricing.append(node('p', !(p.revision > 0)
         ? 'Create Custom Rankings in My DTOS to use Custom Trade. Neutral Market is available now.'
         : (p.limitations || []).join(' ') || 'Saved Custom Rankings need compatible Market prices. Open My DTOS to retry; Neutral Trade remains available.', 'muted'));

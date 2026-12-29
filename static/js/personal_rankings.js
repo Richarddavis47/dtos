@@ -81,6 +81,7 @@
     ? number.toLocaleString(undefined, {maximumFractionDigits: 2}) : 'Unavailable';
   function node(tag, text, className) { const result = document.createElement(tag); if (text != null) result.textContent = text; if (className) result.className = className; return result; }
   const rowId = row => row.asset_id;
+  const fixedHelp = el('personal-pricing-help').textContent;
   const savedRankCount = () => (state?.rows || []).filter(row => row.custom_ranked === true).length;
   const savedDropPosition = target => {
     const position = Number(target?.dataset.overallRank);
@@ -156,15 +157,18 @@
   function renderCompatibility() {
     const issues = state?.compatibility_issues || [], container = el('personal-compatibility');
     container.hidden = !issues.length;
+    el('personal-link-help').hidden = !issues.length || state.follows_market === true;
     el('personal-compatibility-summary').textContent = issues.length
       ? `See missing prices · ${issues.length} saved ${issues.length === 1 ? 'asset' : 'assets'}`
       : 'See missing prices';
     el('personal-compatibility-method').textContent = state.method === 'personal-relative-priced-order-v1'
       ? 'Relative Priced-Order uses compatible Market prices in your saved order. The inputs below remain unpriced and keep their saved ranks.'
       : 'Absolute Slot uses Market prices from your full saved list. A missing price can leave another player without a personal price, even when that player has a Market price.';
+    if (state.follows_market) el('personal-compatibility-method').textContent = 'These saved assets are waiting for current evidence. You can still use the other personal prices.';
     el('personal-compatibility-preview').disabled = busy || !ready || !state.initialized;
     el('personal-compatibility-retry').disabled = busy || !ready;
     el('personal-compatibility-counts').textContent = `${state.saved_asset_count ?? (state.rows || []).filter(row => row.custom_ranked).length} assets in your saved order · ${state.eligible_asset_count ?? (state.rows || []).filter(row => row.identity_available !== false).length} currently eligible Market assets. These counts can differ; new eligible assets are not added to your saved order automatically.`;
+    if (state.follows_market) el('personal-compatibility-counts').textContent = `${state.personal_value_count} personal prices ready · ${issues.length} saved without a price`;
     const list = el('personal-compatibility-issues'); list.replaceChildren();
     for (const issue of issues) {
       const item = node('li', null, 'personal-compatibility-issue');
@@ -210,16 +214,25 @@
     el('personal-restart').hidden = !initialized;
     el('personal-restart').disabled = busy || !ready || !initialized || !state.rows?.length;
     el('personal-reload').disabled = busy;
+    el('personal-link-panel').hidden = !initialized || state.follows_market === true;
+    el('personal-link-market').disabled = busy || !ready || !initialized || state.follows_market === true;
+    const help = el('personal-follow-help');
+    help.hidden = !state.follows_market;
+    help.textContent = state.follows_market
+      ? (state.preserves_order ? 'Your previous order is kept. New entries join at Market positions.' : 'Only move the assets you disagree with. The rest follow Market.')
+        + ` ${state.personal_value_count} personal prices ready. Moves save automatically.` : '';
+    el('personal-pricing-help').textContent = state.follows_market ? state.method_explanation : fixedHelp;
     const warnings = state.limitations || [];
     el('personal-warnings').hidden = !warnings.length;
     el('personal-warnings').classList.toggle('is-neutral', !custom);
     el('personal-warnings').textContent = !initialized
-      ? (state.rows?.length ? 'Create rankings to personalize. Neutral DTOS remains available; review the Market evidence below before setting up Custom.'
+      ? (state.rows?.length ? 'Start with the full Market list. Move only the players and picks you disagree with. Moves save automatically. Neutral DTOS remains available.'
         : 'No supported Market ranking assets are ready for Custom setup. Check Market or retry rankings; saved work has not been changed.')
       : state.personal_available ? 'Custom values are ready with qualifications. Review the details before acting.'
       : state.personal_partial_available
         ? `${state.personal_value_count} saved assets have verified personal values. Other Custom values need more Market evidence; Neutral DTOS remains available. Your saved order is preserved.`
         : 'Custom Trade values need more evidence. Neutral DTOS remains available, and your saved ranking work is preserved. Review the affected assets below.';
+    if (state.follows_market && warnings.length) el('personal-warnings').textContent = warnings.join(' ');
     el('personal-warning-details').hidden = !warnings.length;
     el('personal-warning-list').replaceChildren(...warnings.map(text => node('li', text)));
     renderCompatibility();
@@ -257,8 +270,9 @@
       const values = node('p', null, 'personal-values'); values.append(node('span', `${row.market_value == null ? "No current Market price" : `Market ${value(row.market_value)}`}`), node('span', initialized ? (row.personal_value_available || state.personal_available ? `Personal ${value(row.personal_value)}` : 'Personal price pending') : 'Create rankings to personalize')); identity.append(values);
       const saved = ['target', 'avoid', 'protect'].filter(flag => prefs(row)[flag]);
       if (row.tier_start || state.tiers?.includes(id)) saved.push('Tier start');
+      if (row.adjusted) saved.push('Your move');
       if (saved.length) identity.append(node('span', saved.map(flag => flag[0].toUpperCase() + flag.slice(1)).join(' · '), 'personal-saved-intent'));
-      if (initialized && row.custom_ranked === false) item.append(node('p', 'Not in your saved Custom order: this asset has no personal value. Restart Rankings is a separate, optional full-baseline reset that requires confirmation.', 'personal-qualification'));
+      if (initialized && row.custom_ranked === false) item.append(node('p', row.parked ? 'Saved. Your preference will apply again when this asset has a compatible price.' : row.excluded ? 'Removed from your Custom order.' : state.follows_market ? 'Not in your saved Custom order. Wait for the next Market update to confirm this new asset.' : 'Not in your saved Custom order. Update your list above to include new eligible assets.', 'personal-qualification'));
       if (row.pick_context?.tier_label) item.append(node('p', [row.pick_context.tier_label, row.pick_context.price_label].filter(Boolean).join(' · '), 'personal-qualification'));
       if (row.limitation || row.unavailable_reason) item.append(node('p', row.limitation || row.unavailable_reason, 'personal-qualification'));
       details = node('details', null, 'personal-row-details'); details.open = openRows.has(id);
@@ -281,7 +295,7 @@
       const flags = node('div', null, 'personal-flags');
       for (const [flag, caption] of [['target', 'Target acquisition'], ['avoid', 'Prefer to avoid acquiring'], ['protect', 'Protect outgoing']]) {
         const wrap = node('label', null, 'personal-flag'); const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(prefs(row)[flag]); checkbox.dataset.focusKey = `${id}:${flag}`;
-        checkbox.setAttribute('aria-label', `${caption}: ${label}`); checkbox.disabled = busy || !ready || !initialized || row.custom_ranked === false || (flag === 'protect' && !row.owned && !checkbox.checked);
+        checkbox.setAttribute('aria-label', `${caption}: ${label}`); checkbox.disabled = busy || !ready || !initialized || (row.custom_ranked === false && !row.parked) || (flag === 'protect' && !row.owned && !checkbox.checked);
         checkbox.addEventListener('change', () => command('preferences', {asset_id: id, preferences: {...prefs(row), [flag]: checkbox.checked}}, `${id}:${flag}`)); wrap.append(checkbox, document.createTextNode(caption)); flags.append(wrap);
       }
       const tierLabel = node('label', null, 'personal-flag'); const tier = document.createElement('input'); tier.type = 'checkbox'; tier.checked = Boolean(row.tier_start || state.tiers?.includes(id)); tier.dataset.focusKey = `${id}:tier`; tier.disabled = busy || !ready || !editable; tier.setAttribute('aria-label', `Start personal tier at ${label}`); tier.addEventListener('change', () => command('tiers', {asset_id: id, tier_start: tier.checked}, `${id}:tier`)); tierLabel.append(tier, document.createTextNode('Start personal tier')); flags.append(tierLabel); editing.append(flags);
@@ -326,7 +340,7 @@
     const prior = state, scrollTop = window.scrollY, rowTop = rowFor(focusAsset(focusKey))?.getBoundingClientRect().top, activeId = document.activeElement?.id, sequence = ++requestSequence;
     busy = true; error(''); render(focusKey, scrollTop, rowTop); status('Saving your preference…');
     try {
-      const response = await fetch('/api/my-dtos', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': prior.csrf_token}, body: JSON.stringify({command: name, expected_revision: prior.revision || 0, market_generation: prior.generation, context: prior.context, ...values})});
+      const response = await fetch('/api/my-dtos', {method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': prior.csrf_token}, body: JSON.stringify({command: name, ...(['initialize', 'restart'].includes(name) ? {ranking_list: 'market'} : {}), expected_revision: prior.revision || 0, market_generation: prior.generation, context: prior.context, ...values})});
       const result = await response.json(); if (sequence !== requestSequence) return;
       if (!response.ok) throw new Error(result.message || result.detail || 'This change could not be saved. Reload before trying again.');
       if (prior.account_scope && result.account_scope && (prior.account_scope.league_id !== result.account_scope.league_id || prior.account_scope.roster_id !== result.account_scope.roster_id)) throw new Error('Your account or league changed. Reload before continuing.');
@@ -338,7 +352,8 @@
     finally {
       if (sequence === requestSequence) {
         busy = false; render(focusKey, scrollTop, rowTop);
-        if (name === 'valuation_method') el('personal-method-preview').focus({preventScroll: true});
+        if (name === 'link_market') el('personal-status').focus();
+        else if (name === 'valuation_method') el('personal-method-preview').focus({preventScroll: true});
         else if (name === 'remove_asset') restoreRecoveryFocus(values.asset_id);
         else if (!focusKey) {
           const control = el(activeId);
@@ -353,7 +368,7 @@
     const dialog = el('personal-restart-dialog'); if (typeof dialog.showModal === 'function') dialog.showModal(); else { dialog.setAttribute('open', ''); el('personal-restart-cancel').focus(); }
   }
   el('personal-neutral').onclick = () => { if (!state?.initialized) { status('Neutral DTOS is active. No saved rankings were created.'); return; } command('mode', {mode: 'neutral'}, ''); };
-  el('personal-custom').onclick = () => state?.initialized ? command('mode', {mode: 'custom'}, '') : command('initialize', {}, '');
+  el('personal-custom').onclick = () => state?.initialized ? command('mode', {mode: 'custom'}, '') : command('initialize', {ranking_list: 'market'}, '');
   el('personal-method-preview').onclick = previewMethod;
   el('personal-compatibility-preview').onclick = previewMethod;
   el('personal-method-select').onchange = closeMethodPreview;
@@ -363,7 +378,8 @@
     const preview = pendingMethodPreview;
     if (preview) command('valuation_method', {valuation_method: preview.proposed.method, preview_token: preview.preview_token, confirmation: 'APPLY VALUATION METHOD'});
   };
-  el('personal-initialize').onclick = () => command('initialize');
+  el('personal-link-market').onclick = () => command('link_market', {confirmation: 'KEEP SAVED ORDER'});
+  el('personal-initialize').onclick = () => command('initialize', {ranking_list: 'market'});
   el('personal-reload').onclick = read;
   el('personal-retry').onclick = read;
   el('personal-compatibility-retry').onclick = read;
@@ -375,7 +391,7 @@
   };
   el('personal-restart').onclick = startRestart;
   el('personal-restart-cancel').onclick = () => { el('personal-restart-dialog').close(); el('personal-restart').focus(); };
-  el('personal-restart-confirm').onclick = () => { const reset = el('personal-reset-flags').checked; el('personal-restart-dialog').close(); command('restart', {confirmation: 'RESTART RANKINGS', reset_preferences: reset}); };
+  el('personal-restart-confirm').onclick = () => { const reset = el('personal-reset-flags').checked; el('personal-restart-dialog').close(); command('restart', {ranking_list: 'market', confirmation: 'RESTART RANKINGS', reset_preferences: reset}); };
   for (const id of ['personal-search', 'personal-position']) el(id).addEventListener(id === 'personal-search' ? 'input' : 'change', () => { page = 0; render(); });
   for (const suffix of ['', '-bottom']) for (const [direction, delta] of [['previous', -1], ['next', 1]]) {
     el('personal-' + direction + suffix).onclick = () => {

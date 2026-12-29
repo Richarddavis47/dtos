@@ -39,6 +39,21 @@ def active_plan(data, account):
     return rid, int(season)
 
 
+def _planning_order(personal, data, market_reader):
+    if not (personal or {}).get('market_order'):
+        return personal
+    from services.personal_rankings import build_universe, personal_values, PersonalRankingError
+    order = []
+    if market_reader:
+        try:
+            universe = build_universe(data, market_reader(), requested_ids=personal['order'])
+            order = personal_values(personal, universe)['current_order']
+        except PersonalRankingError:
+            # The draft board can still show rookies without a verified rank.
+            pass
+    return {**personal, 'order': order}
+
+
 def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh: Callable[[], Awaitable[None]], require_data: Callable[[], dict[str, Any]], page: Callable[[str, str], HTMLResponse]) -> APIRouter:
     router = APIRouter(tags=["front-office-intelligence"])
     if store:
@@ -147,6 +162,7 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
             if key in ("value", "dynasty"):
                 from components.franchise_value import render_value
                 return render_value(data, rid, query, personal, market_reader)
+            personal = _planning_order(personal, data, market_reader)
             choices = controls = None
             if store and key == "plan":
                 from routes.trade_shortlist import _binding
@@ -206,7 +222,7 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
                     ctx["goal"] = selected_strategy(request.cookies.get(COOKIE), account.membership.league_id, rid)
                     own = planning.current_strength(data, ctx)
                     personal = load_personal(db, account.account_id, account.membership.league_id, rid)
-                    draft = planning.draft_room(data, personal)
+                    draft = planning.draft_room(data, _planning_order(personal, data, market_reader))
                     assets = offseason_plan.control_assets(data, rid, picks)
                     cap = offseason_plan.capacity(data, ctx, draft, assets)
                     structure = offseason_plan.structure_for_plan(data, ctx, own, assets)
