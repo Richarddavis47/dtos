@@ -1,0 +1,26 @@
+id,condition,boundary,observed,source
+A,new account,authenticated,694 Market starting slots and no moves,custom-coverage.csv
+B,one move,authenticated,1 recorded and 694 verified,custom-coverage.csv
+C,two moves,authenticated,2 recorded and 694 verified,custom-coverage.csv
+D,three moves,authenticated,3 recorded and 694 verified,custom-coverage.csv
+E,ten mixed,authenticated,10 including a first and 694 verified,independent-arithmetic.csv
+F,25 mixed,authenticated,25 recorded and 694 verified,custom-coverage.csv
+G,extensive,authenticated,250 and 500 individual changes per list tested,custom-coverage.csv
+H,every asset,authenticated,694 individually adjusted and then price order reversed,custom-coverage.csv
+I,legacy plus arrivals,authenticated,134 admitted on confirmation without a reset,custom-coverage.csv
+J,592 saved and 694 eligible,authenticated synthetic,560 overlap plus 134 arrivals and 32 absences,custom-coverage.csv
+K,32 missing,authenticated synthetic,17 fixed then 694 linked and 726 upon return,custom-coverage.csv
+L,high boundary,authenticated,693 verified,custom-coverage.csv
+M,middle gap,authenticated,693 verified,custom-coverage.csv
+N,tail gap,authenticated,693 verified,custom-coverage.csv
+O,consecutive,authenticated,690 verified,custom-coverage.csv
+P,scattered,authenticated,690 verified,custom-coverage.csv
+Q,new class and exact origin,account fixture,new 2029 available and deliberately removed old pick excluded,test_removed_pick_stays_excluded_across_class_rollover
+R,unavailable then returning,account fixture,old identity restored on new compatible quote without overwriting the base,test_adopt_old_sequence_and_recover_missing_asset_without_record_replacement
+S,tied values and cliffs,pure function,exact quotes only including zero,test_no_extrapolation_through_unsupported_elite_middle_or_tail
+T,two accounts,concurrent authenticated,independent differing order verified,performance-samples.csv
+U,stale tabs,account fixture,conflict preserves newer revision,test_sparse_intent_displacement_refresh_stale_tabs_and_account_isolation
+V,repeated reads,authenticated,zero observed drift for paired states,custom-coverage.csv
+W,saved and explicitly reassessed,disposable,original stored evidence on reload with no automatic Trade post and current pricing on explicit Trade request,test_qualified_terms_across_saved_sessions and test_all_trade_operations_use_same_partial_curve_and_leave_neutral_untouched
+X,return after gaps,authenticated,all 694 available after price restoration,custom-coverage.csv
+Y,both methods,account fixture,priced curve complete and newcomer displacement differs,test_method_preview_tracks_newcomers_and_relative_displacement
