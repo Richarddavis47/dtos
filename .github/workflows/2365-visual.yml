@@ -12,14 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: c92227fe775fcc5262933c0f4831a7c81c2e4e88
+          ref: a8ef8fe4863a4de8caa2425e5de3fdba7d2fca45
           persist-credentials: false
       - shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse 'HEAD^{tree}')" = 'fa8253170d9af433b0f9e14953d0f6ef47937848'
+          test "$(git rev-parse 'HEAD^{tree}')" = '349eae5be3bb654c106c3c91aa0d2c30b29d81ad'
           mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
           cp requirements*.txt .validation/canonical-build/
           set -euo pipefail
