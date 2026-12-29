@@ -121,20 +121,30 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
             below = facts.get('below_reserve') or {}
             uncovered = sorted(set(lost + fewer).difference(successors))
             week = min(below) if below else min(uncovered or lost + fewer)
-            cost += _assumption(*observations[week][:2])
+            scenario_cost = cost + _assumption(*observations[week][:2])
             risk = ('you lose your last projected backup QB' if week in lost
                     else 'your best lineup uses fewer QBs')
             if below:
                 new, backup = below[week]
-                return _decision('HOLD YOUR QB', f'{cost} In Week {week} the incoming QB projects for '
+                return _decision('HOLD YOUR QB', f'{scenario_cost} In Week {week} the incoming QB projects for '
                                  f'{new:.2f} against {backup:.2f} from your current backup. You lose that safety net.',
                                  'Ask for a stronger starter or keep a playable backup.')
             if (week not in successors or (not facts.get('younger_starter') and competing)
                     or (not facts.get('proven_role') and all(p['round'] > 2 for p in picks))):
-                return _decision('HOLD YOUR QB', f'{cost} In Week {week} {risk}. '
+                return _decision('HOLD YOUR QB', f'{scenario_cost} In Week {week} {risk}. '
                                  'The picks leave that gap open.',
                                  'Keep your QB unless you can secure reliable cover or a stronger draft return.')
         if multi and facts.get('sells_qb') and not premium and not facts.get('proven_role'):
+            # A missing projection cannot establish the lost reserve's value.
+            # Withhold endorsement only for a material sale with no proven
+            # succession or premium return and a specific unresolved loss.
+            for week, (pre, post, delta) in sorted(observations.items()):
+                if (_comparable(pre, post, delta) and not pre['quarterbacks'] and not post['quarterbacks']
+                        and pre['starting_qbs'] and post['starting_qbs']
+                        and pre.get('unverified_bench', frozenset()).difference(post.get('unverified_bench', ()))):
+                    return _decision('HOLD YOUR QB', f'{cost} Week {week} has incomplete evidence for a QB '
+                                     'leaving your bench. No active backup is confirmed after the trade.',
+                                     'Check the missing projection or status and secure cover before selling.')
             # The only possible backup may itself be questionable. Do not
             # count it as active cover or treat its uncertainty as a benefit.
             for week, (pre, post, delta) in sorted(observations.items()):

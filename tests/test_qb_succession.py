@@ -11,7 +11,7 @@ from tests.test_trade_franchise import check, side
 
 
 def sale(test, *, uncertain='', slot='SUPER_FLEX', best_ball=0, score=5, rd=3,
-         position=None, status='Questionable'):
+         position=None, status='Questionable', missing=None):
     from tests.test_capital_strategy_reconciliation import CapitalStrategyTests
     fx = CapitalStrategyTests()
     test.addCleanup(fx.doCleanups)
@@ -31,6 +31,8 @@ def sale(test, *, uncertain='', slot='SUPER_FLEX', best_ball=0, score=5, rd=3,
     fx.prices(a=300, e=50)
     data['teams'][1]['picks_owned'][1].update(year=2027, round=rd)
     data['market_data']['pick_quotes']['FantasyCalc'][1].update(year=2027, round=rd)
+    if missing:
+        del fx.points[missing]
     fx.publish()
     return fx.evaluate(['a', 'e'], ['c', f'2027-R{rd}-4'])
 
@@ -180,3 +182,19 @@ class SuccessionTests(TestCase):
             self.held(r)
             self.assertIn('If your backup plays', r['franchise_decision']['reason'])
             self.assertTrue(_trade_for_eligible(sale(self, uncertain='e', slot=slot, score=22, rd=2)))
+
+    def test_missing_departing_reserve_cannot_improve_the_offer(self):
+        for slot in ('SUPER_FLEX', 'QB'):
+            result = sale(self, slot=slot, missing='e')
+            self.held(result)
+            self.assertIn('incomplete evidence', result['franchise_decision']['reason'])
+            self.assertNotIn('lost_qb_weeks', result['decision_depth']['active'])
+            self.assertEqual(result['lineup_impact']['active']['delta'], -23)
+            self.assertTrue(_trade_for_eligible(sale(self, slot=slot, missing='e', rd=1)))
+
+    def test_unverified_unchanged_bench_is_not_a_lost_asset(self):
+        for p in (phase(points=None), phase('unknown'), phase(compatible=False)):
+            self.assertEqual(p['unverified_bench'], {'b'})
+            self.assertIsNone(check(weeks={2: (p, p, -8)}, competitive=False))
+        self.assertFalse(phase(byes=['b'])['unverified_bench'])
+        self.assertFalse(phase(points=None, position='WR')['unverified_bench'])
