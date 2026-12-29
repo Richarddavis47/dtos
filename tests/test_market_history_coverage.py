@@ -230,6 +230,16 @@ class MarketHistoryCoverageTests(unittest.TestCase):
         f = MarketHistoryFixture(self)
         for month in range(1,7):
             f.add_point('earlier-month-'+str(month), 600+month*120, f'2026-{month:02d}-01')
+        # Fixture observations have two dates. SQLite defaults the receipt
+        # date to the real clock, which can fall after the simulated reads.
+        # Pin only this disposable history and exercise both sides of admission.
+        receipt = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+        with f.memory._connect() as connection:
+            count = connection.execute(
+                "UPDATE global_market_observations SET created_at=? WHERE asset_id=?",
+                (receipt.isoformat(), 'player:1'),
+            ).rowcount
+        self.assertEqual(count, 8)
         initial_generation = f.memory.observation_generation()
         boundary = datetime(2026,7,2,12,tzinfo=timezone.utc)+timedelta(days=180)
         class Clock(datetime):
@@ -238,6 +248,9 @@ class MarketHistoryCoverageTests(unittest.TestCase):
             def now(cls, tz=None):
                 return cls.instant.astimezone(tz) if tz else cls.instant.replace(tzinfo=None)
         with patch('src.core.market_trends.service.datetime', Clock):
+            Clock.instant = receipt - timedelta(days=1)
+            self.assertIsNone(f.trend()['latest_checkpoint_age_days'])
+            Clock.instant = boundary
             before = f.trend()
             self.assertEqual(before['latest_checkpoint_age_days'], 180)
             self.assertIn(before['confidence'].upper()+' CONFIDENCE', f.html())

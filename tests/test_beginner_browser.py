@@ -216,6 +216,9 @@ class BeginnerBrowserTests(unittest.TestCase):
                 page.get_by_text("Ownership and sorting", exact=True).click()
                 page.get_by_label('Position', exact=True).select_option('PICK')
                 page.get_by_role('button', name='Search market').click()
+                # Inspect the submitted search document after navigation, not
+                # the outgoing page or a partially parsed results list.
+                page.wait_for_url('**/market?q=2029+Round+2&position=PICK&**', wait_until='load')
                 self.assertEqual(page.locator('.market-asset').count(), 3)
                 self.assertEqual(page.get_by_role('link', name='Next page →').count(), 0)
                 for text in page.locator('.market-asset').all_text_contents():
