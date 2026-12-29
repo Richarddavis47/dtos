@@ -1,0 +1,199 @@
+name: 2365 check full personalization and saved restoration
+on:
+  push:
+    branches: [release/2365-validation]
+    paths: [.github/workflows/2365-ext.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c92227fe775fcc5262933c0f4831a7c81c2e4e88
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2b1353386fd683c0f8af6c0d8df4a619c8fcbc17
+          path: old
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fa8253170d9af433b0f9e14953d0f6ef47937848'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2365-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2365-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          test "$(git -C old rev-parse 'HEAD^{tree}')" = "30e1ba91c841344e616bc7b23b85ae98b0747c87"
+          git log -1 --format='%H %T' > "$RUNNER_TEMP/shots/source.txt"
+          git -C old log -1 --format='%H %T' >> "$RUNNER_TEMP/shots/source.txt"
+          cat > "$RUNNER_TEMP/shots/ext.py" <<'PY'
+          import os,sys,json,csv,resource,time,hashlib,logging,math
+          from pathlib import Path
+          from collections import Counter
+          from copy import deepcopy
+          from concurrent.futures import ThreadPoolExecutor
+          from tests.test_personal_rankings import PersonalRankingsHTTPTests
+          from src.core.accounts.personal_store import load_personal, ABSOLUTE_METHOD, RELATIVE_METHOD
+          from services.personal_rankings import personal_values,build_universe
+          from tests.test_personal_rankings_partial import PartialTradeHTTPTests
+          from fastapi.testclient import TestClient
+          import app_metadata as meta
+          logging.disable(logging.CRITICAL)
+          build=meta.BUILD_NUMBER
+          new=build in (2364,2365)
+          path=Path(os.getenv("OUT","/output"))
+          resources=Path('/sys/fs/cgroup')
+          timings=[]
+          rows=[]
+          arith=[]
+          def add_timing(key,fn,n=4):
+              result=None
+              for i in range(n):
+                  start=time.perf_counter();cpu=time.process_time()
+                  result=fn()
+                  timings.append([build,key,i,'first' if not i else 'repeat',round(1000*(time.perf_counter()-start),4),round(1000*(time.process_time()-cpu),4),resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024])
+              return result
+          def post(cmd,**kw):
+              r=f.post(cmd,**kw)
+              assert r.status_code==200,(cmd,r.status_code,r.text[:100])
+              return r.json()
+          def report(name,st,expected=None):
+              active=[r for r in st['rows'] if r['identity_available']]
+              m={r['asset_id']:r['market_value'] for r in active}
+              p={r['asset_id']:r['personal_value'] for r in active if r['personal_value_available']}
+              if expected is not None:
+                  assert p==expected,(name,list(p.items())[:3],list(expected.items())[:3])
+              def own(pick):
+                  q=[r for r in active if r['owned'] and (r['position']=='PICK')==pick]
+                  return sum(r['personal_value_available'] for r in q),len(q)
+              problems=Counter(i['code'] for i in st['compatibility_issues'])
+              gaps=[r for r in active if 'personal_value_reason' in r]
+              assert st['personal_value_count']==len(p)
+              markets=hashlib.sha256(json.dumps(m,sort_keys=True).encode()).hexdigest()
+              drift=f.state()['rows']!=st['rows']
+              assert not drift
+              counts=[build,name,st['method'],st['saved_asset_count'],len(active),st.get('adjusted_count'),len(p),*own(False),*own(True),len(gaps),len(st['new_asset_ids']),json.dumps(problems,sort_keys=True),sum(m[k]!=p[k] for k in p),markets,int(drift),f.store.path.stat().st_size]
+              rows.append(counts)
+              return m,p
+          def init():
+              return post('initialize',ranking_list='market') if new else post('initialize')
+          def link():
+              return post('link_market',confirmation='KEEP SAVED ORDER') if new else f.state()
+          def change_method(method):
+              a=post('method_preview',valuation_method=method)['method_preview']
+              return post('valuation_method',valuation_method=method,confirmation='APPLY VALUATION METHOD',preview_token=a['preview_token'])
+          def prepare():
+              global f
+              f=PersonalRankingsHTTPTests()
+              f.setUp()
+              f.data['teams'][0]['players']=[{'id':str(i)} for i in range(1,38)]
+              f.data['teams'][1]['players']=[]
+              f.data['teams'][1]['picks_owned']=[]
+              f.market.data=deepcopy(f.data)
+              f.market.rows=[f.market.row(f'player:{i}',(901-i if i<=511 else (100 if i<=560 else 1)),['WR','QB','RB','TE'][i%4],f'Asset {i}') for i in range(1,593)]
+              f.market.rows[37]=f.market.row('pick:2028:1:4',863,'PICK','2028 first, club 4')
+          def plus():
+              return [f.market.row(f'player:{i}',1600-i,'QB',f'Addition {i}') for i in range(610,744)]
+          # Measured real saved snapshot restore, two existing fixture offers, including original terms.
+          import unittest,inspect,textwrap
+          from tests import test_trade_efficiency as t
+          fn=textwrap.dedent(inspect.getsource(t.PackageEfficiencyTests.test_qualified_terms_across_saved_sessions))
+          line="    helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + first)"
+          assert fn.count(line)==1
+          fn=fn.replace(line,"""    def restore():
+                  helper.ready(page, '/trades/trade-for?front_office=1&shortlist=' + first)
+                  page.locator('#trade-comparison').get_by_text('Exact offer and original assessment', exact=True).first.wait_for()
+                  self.assertFalse(any(r[0]=='POST' for r in requests))
+              add_timing('restoring original recorded offer to visible evidence',restore,3)
+              page.screenshot(path=f'/output/record-{build}.png')""")
+          ns=dict(vars(t),add_timing=add_timing,build=build)
+          exec(fn,ns)
+          T=type('Observed',(t.PackageEfficiencyTests,),{'test_qualified_terms_across_saved_sessions':ns['test_qualified_terms_across_saved_sessions']})
+          assert unittest.TextTestRunner().run(T('test_qualified_terms_across_saved_sessions')).wasSuccessful()
+          with (path/f'restore-{build}.csv').open('w',newline='') as h:
+              wr=csv.writer(h);wr.writerow('build,operation,trial,phase,elapsed_ms,cpu_ms,process_max_rss_bytes'.split(','));wr.writerows(timings)
+          timings.clear()
+
+          # Move every identity individually through the real versioned write boundary.
+          prepare()
+          f.market.rows=f.market.rows[:560]+plus()
+          initial=init()
+          order=[r['asset_id'] for r in initial['rows']]
+          market={r['asset_id']:r['market_value'] for r in initial['rows']}
+          curve=sorted(market.values(),reverse=True)
+          keys=order.copy()
+          for i,key in enumerate(keys,1):
+              order.remove(key)
+              slot=len(keys) if i==1 else 1
+              order.insert(slot-1,key)
+              st=add_timing('individual edit',lambda:post('reorder',asset_id=key,to_position=slot),1)
+              timings[-1][2:4]=[i-1,'first' if i==1 else 'repeat']
+              if i in (250,500,694):
+                  m,p=report(str(i)+' named movements',st,dict(zip(order,curve)))
+                  if new: assert st['adjusted_count']==i
+                  assert [r['asset_id'] for r in st['rows']]==order
+                  print('Checked',i,'moves')
+          for meth in (RELATIVE_METHOD,ABSOLUTE_METHOD):
+              st=change_method(meth)
+              report('entire saved list '+meth,st,dict(zip(order,curve)))
+          f.market.generation='later'
+          f.market.rows=[dict(r,values={'market_value':1000-r['values']['market_value']}) for r in f.market.rows]
+          state=f.state()
+          assert [r['asset_id'] for r in state['rows']]==order
+          report('entire edited list on price reversal',state,dict(zip(order,sorted([1000-v for v in curve],reverse=True))))
+          f.doCleanups()
+          for name,header,body in [('coverage','build,case,method,saved,eligible,explicit,priced,owned_players_supported,owned_players_eligible,owned_picks_supported,owned_picks_eligible,dependent_slot_gaps,outside_order,issues,personal_different,neutral_digest,read_drift,db_bytes',rows),('arithmetic','build,case,key,market_rank,custom_rank,neutral,actual,expected_linked_price,basis',arith)]:
+              with (path/f'{name}-{build}.csv').open('w',newline='') as h:
+                  wr=csv.writer(h);wr.writerow(header.split(','));wr.writerows(body)
+          with (path/f'timing-{build}.csv').open('w',newline='') as h:
+              wr=csv.writer(h);wr.writerow('build,operation,trial,phase,elapsed_ms,cpu_ms,process_max_rss_bytes'.split(','));wr.writerows(timings)
+          print('OK',build,len(rows),len(timings))
+
+          PY
+          failed=0
+          for job in ext; do
+            for source in old .; do
+              docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD/$source:/app:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app -e KIND=$job dtos-2365-replay:validation bash -eu -c '
+                cd /app
+                test "$(cat /sys/fs/cgroup/memory.max)" = 2147483648
+                test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0
+                test "$(cat /sys/fs/cgroup/cpu.max)" = "200000 100000"
+                python /output/$KIND.py
+                for f in memory.current memory.peak memory.events memory.max memory.swap.max cpu.max;do echo $f;cat /sys/fs/cgroup/$f;done
+                grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events' 2>&1 | tee "$RUNNER_TEMP/shots/$job-$source.log" || failed=1
+            done
+          done
+          exit $failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: extended-2365
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error

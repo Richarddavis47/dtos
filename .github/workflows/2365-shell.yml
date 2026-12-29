@@ -1,0 +1,357 @@
+name: 2365 verify Calculator with complete page shell
+on:
+  push:
+    branches: [release/2365-validation]
+    paths: [.github/workflows/2365-shell.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: c92227fe775fcc5262933c0f4831a7c81c2e4e88
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 2b1353386fd683c0f8af6c0d8df4a619c8fcbc17
+          path: old
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'fa8253170d9af433b0f9e14953d0f6ef47937848'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2365-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2365-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          
+          test "$(git -C old rev-parse 'HEAD^{tree}')" = "30e1ba91c841344e616bc7b23b85ae98b0747c87"
+          git log -1 --format='%H %T' > "$RUNNER_TEMP/shots/source.txt"
+          git -C old log -1 --format='%H %T' >> "$RUNNER_TEMP/shots/source.txt"
+          cat > "$RUNNER_TEMP/shots/metrics.py" <<'PY'
+          import os,sys,json,csv,resource,time,hashlib,logging,math
+          from pathlib import Path
+          from collections import Counter
+          from copy import deepcopy
+          from concurrent.futures import ThreadPoolExecutor
+          from tests.test_personal_rankings import PersonalRankingsHTTPTests
+          from src.core.accounts.personal_store import load_personal, ABSOLUTE_METHOD, RELATIVE_METHOD
+          from services.personal_rankings import personal_values,build_universe
+          from tests.test_personal_rankings_partial import PartialTradeHTTPTests
+          from fastapi.testclient import TestClient
+          import app_metadata as meta
+          logging.disable(logging.CRITICAL)
+          build=meta.BUILD_NUMBER
+          new=build in (2364,2365)
+          path=Path(os.getenv("OUT","/output"))
+          resources=Path('/sys/fs/cgroup')
+          timings=[]
+          rows=[]
+          arith=[]
+          def add_timing(key,fn,n=4):
+              result=None
+              for i in range(n):
+                  start=time.perf_counter();cpu=time.process_time()
+                  result=fn()
+                  timings.append([build,key,i,'first' if not i else 'repeat',round(1000*(time.perf_counter()-start),4),round(1000*(time.process_time()-cpu),4),resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024])
+              return result
+          def post(cmd,**kw):
+              r=f.post(cmd,**kw)
+              assert r.status_code==200,(cmd,r.status_code,r.text[:100])
+              return r.json()
+          def report(name,st,expected=None):
+              active=[r for r in st['rows'] if r['identity_available']]
+              m={r['asset_id']:r['market_value'] for r in active}
+              p={r['asset_id']:r['personal_value'] for r in active if r['personal_value_available']}
+              if expected is not None:
+                  assert p==expected,(name,list(p.items())[:3],list(expected.items())[:3])
+              def own(pick):
+                  q=[r for r in active if r['owned'] and (r['position']=='PICK')==pick]
+                  return sum(r['personal_value_available'] for r in q),len(q)
+              problems=Counter(i['code'] for i in st['compatibility_issues'])
+              gaps=[r for r in active if 'personal_value_reason' in r]
+              assert st['personal_value_count']==len(p)
+              markets=hashlib.sha256(json.dumps(m,sort_keys=True).encode()).hexdigest()
+              drift=f.state()['rows']!=st['rows']
+              assert not drift
+              counts=[build,name,st['method'],st['saved_asset_count'],len(active),st.get('adjusted_count'),len(p),*own(False),*own(True),len(gaps),len(st['new_asset_ids']),json.dumps(problems,sort_keys=True),sum(m[k]!=p[k] for k in p),markets,int(drift),f.store.path.stat().st_size]
+              rows.append(counts)
+              return m,p
+          def init():
+              return post('initialize',ranking_list='market') if new else post('initialize')
+          def link():
+              return post('link_market',confirmation='KEEP SAVED ORDER') if new else f.state()
+          def change_method(method):
+              a=post('method_preview',valuation_method=method)['method_preview']
+              return post('valuation_method',valuation_method=method,confirmation='APPLY VALUATION METHOD',preview_token=a['preview_token'])
+          def prepare():
+              global f
+              f=PersonalRankingsHTTPTests()
+              f.setUp()
+              f.data['teams'][0]['players']=[{'id':str(i)} for i in range(1,38)]
+              f.data['teams'][1]['players']=[]
+              f.data['teams'][1]['picks_owned']=[]
+              f.market.data=deepcopy(f.data)
+              f.market.rows=[f.market.row(f'player:{i}',(901-i if i<=511 else (100 if i<=560 else 1)),['WR','QB','RB','TE'][i%4],f'Asset {i}') for i in range(1,593)]
+              f.market.rows[37]=f.market.row('pick:2028:1:4',863,'PICK','2028 first, club 4')
+          def plus():
+              return [f.market.row(f'player:{i}',1600-i,'QB',f'Addition {i}') for i in range(610,744)]
+          prepare()
+          add_timing('legacy seed 592',lambda:post('initialize'),1)
+          declared=f.market.rows[:]
+          f.market.rows=f.market.rows[:560]+plus()
+          f.market.generation='refresh'
+          before=f.state()
+          assert (before['personal_value_count'],before['eligible_asset_count'],len(before['new_asset_ids']))==(17,694,134)
+          report('legacy unchanged on read',before)
+          st=add_timing('reconcile legacy 592',link,1)
+          m,p=report('legacy linked where available',st)
+          assert len(p)==(694 if new else 17)
+          for r in st['rows']:
+              k=r['asset_id']
+              arith.append([build,'mismatch',k,r.get('market_rank'),r.get('personal_rank'),r['market_value'],r['personal_value'],r['market_value'],'compatible curve' if r['identity_available'] else 'unpriced'])
+          add_timing('authenticated read 694',f.state)
+          doc=load_personal(f.store,'account-a','league-1',1)
+          u=build_universe(f.data,f.market,requested_ids=doc['order'])
+          add_timing('price map 694',lambda:personal_values(doc,u),11)
+          if new:assert list(p.values())==sorted(m.values(),reverse=True)
+          f.market.rows=declared+plus()
+          f.market.generation='return'
+          report('32 prices restored',f.state())
+          f.doCleanups()
+          prepare()
+          f.market.rows=f.market.rows[:560]+plus()
+          initial=add_timing('new user initialization 694',init,1)
+          order=[r['asset_id'] for r in initial['rows']]
+          market={r['asset_id']:r['market_value'] for r in initial['rows']}
+          curve=sorted(market.values(),reverse=True)
+          report('zero edits',initial,market)
+          pick='pick:2028:1:4'
+          for j,k in enumerate(['player:3','player:1','player:2',pick,*[f'player:{i}' for i in range(4,25)]],1):
+              pos=2+j if j%2 else 201+j
+              order.remove(k);order.insert(pos-1,k)
+              state=add_timing('single move plus refresh',lambda:post('reorder',asset_id=k,to_position=pos),1)
+              timings[-1][2:4]=[j-1,'first' if j==1 else 'repeat']
+              if j in (1,2,3,10,25):
+                  expected=dict(zip(order,curve))
+                  m,p=report(f'{j} edits',state,expected)
+                  for n,id_ in enumerate(order,1):
+                      arith.append([build,f'{j} edits',id_,None,n,market[id_],p[id_],expected[id_],'sorted current Market at intended position'])
+          base=f.market.rows[:]
+          for i,(tag,lost) in enumerate([('missing higher boundary',[0]),('isolated middle',[203]),('missing tail',[558]),('interval',[201,202,203,204]),('isolated several',[4,133,279,389])]):
+              f.market.generation='miss-'+str(i)
+              f.market.rows=[r for n,r in enumerate(base) if n not in lost]
+              m,p=report(tag,f.state())
+              if new:assert sorted(p.values())==sorted(m.values())
+          f.market.rows=base
+          f.market.generation='full2'
+          report('all returned',f.state(),dict(zip(order,curve)))
+          report('relative',change_method(RELATIVE_METHOD))
+          report('absolute',change_method(ABSOLUTE_METHOD))
+          f.use_account('account-b')
+          state=init()
+          assert not state.get('adjusted_count')
+          a=TestClient(f.app)
+          a.cookies.set('dtos_session',f.tokens['account-a'][0])
+          def reads():
+              with ThreadPoolExecutor(2) as pool:
+                  ss=list(pool.map(lambda c:c.get('/api/my-dtos').json(),(a,f.client)))
+              assert ss[0]['rows'][0]['asset_id']==order[0]
+              assert ss[0]['rows'][3]['asset_id']!=ss[1]['rows'][3]['asset_id']
+          add_timing('concurrent reads A and B',reads)
+          a.close()
+          f.doCleanups()
+          for name,header,body in [('coverage','build,case,method,saved,eligible,explicit,priced,owned_players_supported,owned_players_eligible,owned_picks_supported,owned_picks_eligible,dependent_slot_gaps,outside_order,issues,personal_different,neutral_digest,read_drift,db_bytes',rows),('arithmetic','build,case,key,market_rank,custom_rank,neutral,actual,expected_linked_price,basis',arith)]:
+              with (path/f'{name}-{build}.csv').open('w',newline='') as h:
+                  wr=csv.writer(h);wr.writerow(header.split(','));wr.writerows(body)
+          g=PartialTradeHTTPTests()
+          g.setUp()
+          f=g.f.editor
+          if new:link()
+          def checked(response):
+              assert response.status_code==200,(response.status_code,response.text[:270])
+              return response
+          add_timing('calculator bootstrap',lambda:checked(f.client.get('/api/trades/workspace')))
+          add_timing('custom trade full incl workspace',lambda:checked(g.f.fixture.trade('custom')))
+          add_timing('custom search incl workspace',lambda:checked(g.f.fixture.trade('custom',endpoint='generate',workflow='trade_for',asset_id='c',partner_roster_id=0)),2)
+          g.doCleanups()
+          with (path/f'timing-{build}.csv').open('w',newline='') as h:
+              wr=csv.writer(h);wr.writerow('build,operation,trial,phase,elapsed_ms,cpu_ms,process_max_rss_bytes'.split(','));wr.writerows(timings)
+          print('OK',build,len(rows),len(timings))
+
+          PY
+          cat > "$RUNNER_TEMP/shots/phone.py" <<'PY'
+          import json
+          from pathlib import Path
+          from tests.test_personal_rankings_partial import PartialTradeHTTPTests
+          from tests.test_personal_trade_browser import PersonalTradeBrowserTests
+          import dtos_app,base64
+          from urllib.parse import urlsplit
+          from fastapi.testclient import TestClient
+          static=TestClient(dtos_app.app)
+          def page(self, browser, fixture, width, height):
+                  page = browser.new_page(has_touch=width<1000,viewport={'width': width, 'height': height})
+                  page.set_default_timeout(8000)
+                  records, errors = [], []
+                  page.on('pageerror', lambda error: errors.append(str(error)))
+                  def transport(route):
+                      request = route.request
+                      parsed = urlsplit(request.url)
+                      if parsed.netloc == 'sleepercdn.com':
+                          route.fulfill(content_type='image/png', body=base64.b64decode(
+                              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII='))
+                          return
+                      if parsed.netloc != 'testserver':
+                          route.abort()
+                          return
+                      response = fixture.editor.client.request(request.method,
+                          parsed.path + ('?' + parsed.query if parsed.query else ''), content=request.post_data,
+                          headers={key: value for key, value in request.headers.items()
+                                   if key in ('content-type', 'x-csrf-token', 'origin', 'accept')})
+                      if response.status_code == 404 and parsed.path.startswith('/static/'):
+                          response = static.get(parsed.path)
+                      body = response.content
+                      if response.headers.get('content-type', '').startswith('text/html'):
+                          body = dtos_app.page("My DTOS" if parsed.path.endswith("my-dtos") else "Trade Calculator",body.decode()).body
+                      if parsed.path.startswith('/api/trades/') and request.method == 'POST':
+                          payload = json.loads(request.post_data or '{}')
+                          records.append({'endpoint': parsed.path, 'status': response.status_code,
+                                          'payload': payload, 'response': response.json()})
+                      route.fulfill(status=response.status_code,
+                                    headers={key: value for key, value in response.headers.items()
+                                             if key.lower() not in {'content-length', 'content-encoding'}}, body=body)
+                  page.route('**/*', transport)
+                  return page, records, errors
+
+
+          PersonalTradeBrowserTests.page=page
+          from playwright.sync_api import sync_playwright
+          from tools.validation.browser_runtime import launch_chromium
+          from app_metadata import BUILD_NUMBER as build
+          import logging, time
+          logging.disable(logging.CRITICAL)
+          h=PersonalTradeBrowserTests()
+          log=[]
+          def shot(tag,locator):
+              locator.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+              ui=page.evaluate("()=>({overflow:document.documentElement.scrollWidth-innerWidth,width:innerWidth,height:innerHeight})")
+              name=f'{build}-{tag}-{w}'
+              dims=locator.bounding_box()
+              page.screenshot(path=f'/output/{name}.png')
+              subset=locator.inner_text()
+              log.append(dict(file=name,box=dims,**ui,summary=subset[:350],requests=len(records),errors=len(errors)))
+              Path(f'/output/screens-{build}.json').write_text(json.dumps(log,indent=1))
+              assert ui['overflow']<=0 and not errors and not records,(name,ui,errors,len(records))
+              print('RENDER',name,ui['overflow'],len(records),flush=True)
+          def calc(tag):
+              page.goto('http://testserver/trades/calculator')
+              page.locator('#trade-valuation-mode').wait_for()
+              assert page.locator('#trade-valuation-mode').input_value()=='custom'
+              page.locator('#trade-partner').select_option('2')
+              if not page.locator('#trade-received-board').is_visible():
+                  page.locator('[data-side="received"]').click()
+              page.locator('#trade-received-board button[data-asset-id="c"]').click()
+              box=page.locator('#trade-balance')
+              shot(tag,box)
+              if tag=='gap':
+                  assert 'Absolute Slot' in box.inner_text()
+                  link=box.get_by_text('See missing prices',exact=True).first
+                  if link.count():
+                      geometry=link.evaluate("""e=>({height:e.getBoundingClientRect().height,margin:getComputedStyle(e).marginBlockStart,display:getComputedStyle(e).display})""")
+                      log[-1]['link']=geometry
+                      print('BUTTON',geometry)
+                      if build in (2364,2365):assert geometry['height']>=44 and float(geometry['margin'].replace('px',''))>=8
+          with sync_playwright() as pw:
+              browser=launch_chromium(pw,headless=True)
+              try:
+                  for w,hh in [(320,432),(375,667),(390,844),(430,932),(1280,900)]:
+                      f=PartialTradeHTTPTests()
+                      f.setUp()
+                      try:
+                          editor=f.f.editor
+                          t=f.f.fixture
+                          f.missing()
+                          page,records,errors=h.page(browser,t,w,hh)
+                          calc('gap')
+                          page.goto('http://testserver/account/my-dtos#personal-compatibility')
+                          page.locator('#personal-compatibility-summary').wait_for()
+                          shot('existing',page.locator('#personal-compatibility-summary'))
+                          if build in (2364,2365):
+                              button=page.locator('#personal-link-market')
+                              shot('update',page.locator('#personal-link-panel'))
+                              button.focus()
+                              button.press('Enter')
+                              page.wait_for_function("document.querySelector('#personal-link-panel').hidden && !document.querySelector('#personal-custom').disabled")
+                              assert editor.state()['preserves_order']
+                              page.reload()
+                              page.locator('#personal-compatibility-summary').wait_for()
+                              shot('recovered',page.locator('#personal-compatibility-summary'))
+                              calc('priced')
+                              assert 'c' in editor.client.get('/api/trades/workspace').json()['personalization']['values']
+                          page.close()
+                      finally:f.doCleanups()
+                      t=h.fixture()
+                      try:
+                          page,records,errors=h.page(browser,t,w,hh)
+                          page.goto('http://testserver/account/my-dtos')
+                          page.locator('#personal-initialize').wait_for()
+                          shot('start',page.locator('#personal-initialize'))
+                          h.edit_rankings_in_browser(page)
+                          page.reload()
+                          row=page.locator('.personal-row').first
+                          row.wait_for()
+                          assert 'Personal 500' in row.inner_text()
+                          shot('move',row)
+                          if build in (2364,2365):
+                              page.locator('#personal-active-method').click()
+                              shot('help',page.locator('#personal-pricing-help'))
+                          page.close()
+                      finally:t.doCleanups()
+              finally:browser.close()
+
+          PY
+          failed=0
+          for job in metrics phone; do
+            for source in old .; do
+              docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD/$source:/app:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app -e KIND=$job dtos-2365-replay:validation bash -eu -c '
+                cd /app
+                test "$(cat /sys/fs/cgroup/memory.max)" = 2147483648
+                test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0
+                test "$(cat /sys/fs/cgroup/cpu.max)" = "200000 100000"
+                python /output/$KIND.py
+                for f in memory.current memory.peak memory.events memory.max memory.swap.max cpu.max;do echo $f;cat /sys/fs/cgroup/$f;done
+                grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events' 2>&1 | tee "$RUNNER_TEMP/shots/$job-$source.log" || failed=1
+            done
+          done
+          exit $failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: custom-2365
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error
