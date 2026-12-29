@@ -1,3 +1,9 @@
+## v1.22.148 / build 2363 — Personal rankings that stay current
+
+- Create Custom Rankings from Market and move just the players or picks you value differently. Your moves save automatically.
+- Already have rankings? Choose Update my list with Market to keep your order and include new assets. Saved players and picks waiting for compatible prices keep their place for when they return.
+- See which personal prices you can use in Trade. Your Neutral prices and previously saved trade assessments stay unchanged.
+
 ## v1.22.147 / build 2362 — Finding a better package
 
 - Trade For and Shop check confirmed roster limits before spending time on a proposal.

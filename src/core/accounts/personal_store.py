@@ -129,10 +129,37 @@ def encode_document(document: dict[str, Any]) -> str:
     return encoded
 
 
+def encode_ranking(document):
+    """Keep the base order readable by older releases. Bind intent to the same CAS."""
+    if not isinstance(document, dict) or 'market_order' not in document:
+        return encode_document(document), None
+    body = dict(document)
+    intent = body.pop('market_order')
+    encoded = encode_document(body)
+    if (not isinstance(intent, dict) or set(intent) != {'version', 'slots', 'preserve', 'excluded'}
+            or type(intent['version']) is not int or intent['version'] != 1
+            or type(intent['preserve']) is not bool or not isinstance(intent['slots'], dict)
+            or not isinstance(intent['excluded'], list)):
+        raise PersonalDocumentError('Unsupported Custom ranking instructions.')
+    slots, excluded = intent['slots'], intent['excluded']
+    members = set(body['order'])
+    if (not slots.keys() <= members or any(type(v) is not int or not 1 <= v <= MAX_RANKED_ASSETS for v in slots.values())
+            or len(excluded) > MAX_RANKED_ASSETS or any(not _asset_id(k) for k in excluded)
+            or len(set(excluded)) != len(excluded) or members.intersection(excluded)):
+        raise PersonalDocumentError('Invalid Custom ranking positions or exclusions.')
+    extra = json.dumps(intent, sort_keys=True, separators=(',', ':'))
+    if len(encoded.encode()) + len(extra.encode()) > MAX_DOCUMENT_BYTES:
+        raise PersonalDocumentError('Personal rankings exceed the 512 KiB saved-intent limit; no changes were saved.')
+    return encoded, extra
+
+
 def _decode(row: Any) -> dict[str, Any]:
     value = json.loads(row["document_json"])
     # Corrupt persisted state must not become an authoritative custom model.
     encode_document(value)
+    if row['intent_json'] is not None:
+        value['market_order'] = json.loads(row['intent_json'])
+        encode_ranking(value)
     return {**value, "revision": row["revision"],
             "created_at": row["created_at"], "updated_at": row["updated_at"]}
 
@@ -142,8 +169,10 @@ def load_personal(store: AccountStore, account_id: str, league_id: str,
     _identity(account_id, league_id, roster_id)
     with closing(store.connect()) as connection:
         row = connection.execute(
-            "SELECT document_json,revision,created_at,updated_at FROM account_personal_rankings "
-            "WHERE account_id=? AND league_id=? AND roster_id=?",
+            "SELECT r.document_json,r.revision,r.created_at,r.updated_at,i.intent_json "
+            "FROM account_personal_rankings r LEFT JOIN account_ranking_intent i "
+            "USING (account_id,league_id,roster_id,revision) "
+            "WHERE r.account_id=? AND r.league_id=? AND r.roster_id=?",
             (account_id, league_id, roster_id),
         ).fetchone()
     return _decode(row) if row is not None else None
@@ -160,7 +189,7 @@ def save_personal(store: AccountStore, account_id: str, league_id: str,
             not isinstance(expected_session_id, str) or not expected_session_id
             or len(expected_session_id) > 256):
         raise PersonalDocumentError("Use a valid authenticated session identity.")
-    encoded = encode_document(document)
+    encoded, intent = encode_ranking(document)
     timestamp = datetime.now(timezone.utc).isoformat()
     with store.transaction() as connection:
         authorized = connection.execute(
@@ -197,5 +226,17 @@ def save_personal(store: AccountStore, account_id: str, league_id: str,
             "document_json=excluded.document_json,revision=excluded.revision,updated_at=excluded.updated_at",
             (account_id, league_id, roster_id, encoded, revision + 1, created_at, timestamp),
         )
-    return {**json.loads(encoded), "revision": revision + 1,
+        if intent is not None:
+            connection.execute(
+                "INSERT INTO account_ranking_intent(account_id,league_id,roster_id,revision,intent_json) "
+                "VALUES(?,?,?,?,?) ON CONFLICT(account_id,league_id,roster_id) DO UPDATE SET "
+                "revision=excluded.revision,intent_json=excluded.intent_json",
+                (account_id, league_id, roster_id, revision + 1, intent),
+            )
+        else:
+            connection.execute(
+                "DELETE FROM account_ranking_intent WHERE account_id=? AND league_id=? AND roster_id=?",
+                (account_id, league_id, roster_id),
+            )
+    return {**json.loads(encoded), **({'market_order': json.loads(intent)} if intent else {}), "revision": revision + 1,
             "created_at": created_at, "updated_at": timestamp}

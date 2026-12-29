@@ -14,6 +14,7 @@ from math import isfinite
 import re
 from threading import RLock
 
+from services.personal_order import current_order, linked_order, remember_order
 from services.trade_workspace_context import workspace_context
 from src.platform.account_context import current_account
 from src.core.accounts.personal_store import ABSOLUTE_METHOD, RELATIVE_METHOD, VALUATION_METHODS
@@ -325,6 +326,8 @@ def build_universe(data, market_reader, *, requested_ids=()):
     # players or opening dossiers. The existing indexed filter caps each query
     # to 250 exact IDs and returns the same immutable publication identity.
     known = {row['asset_id'] for row in rows}
+    if len({r['trade_asset_id'] for r in rows}) != len(known):
+        raise PersonalRankingError('identity_conflict', 'A player and pick share an ambiguous Trade identity.', 503)
     missing = [key for key in requested if key not in known and key not in unavailable]
     for begin in range(0, len(missing), 250):
         batch = tuple(missing[begin:begin + 250])
@@ -387,9 +390,11 @@ def valuation_method(document):
 def personal_values(document, universe):
     """Choose an explicitly saved contract; legacy documents keep Absolute."""
     method = valuation_method(document)
-    result = _absolute_values(document, universe)
     order = document.get('order') or []
     valid_order = bool(order) and len(set(order)) == len(order) and set(order) == set((document.get('baseline') or {}).get('ids') or [])
+    if valid_order and document.get('market_order'):
+        return _current_values(document, universe, method)
+    result = _absolute_values(document, universe)
     if method == RELATIVE_METHOD and valid_order:
         rows = {r['asset_id']: r for r in universe['rows']}
         priced_order = [key for key in document['order'] if key in rows]
@@ -401,6 +406,31 @@ def personal_values(document, universe):
                 f'{len(document["order"]) - len(priced_order)} saved assets lack compatible prices and remain unvalued. '
                 'Their saved positions and preferences are unchanged. Supported-only Custom packages can be assessed; Neutral remains independent.')
     return {**result, 'method': method}
+
+
+def _current_values(document, universe, method):
+    order, parked = current_order(document, universe, method)
+    keys = set(order)
+    rows = universe['rows']
+    curve = sorted((r['market_value'] for r in rows if r['asset_id'] in keys), reverse=True)
+    # Derive prices only from this publication. A parked identity contributes
+    # neither a slot nor a quote. No stale price survives into the new curve.
+    values = dict(zip(order, curve, strict=True))
+    positions = {k: i for i, k in enumerate(document['order'], 1)}
+    issues = []
+    for key in parked:
+        issue = dict(universe['unavailable_rows'][key])
+        issue.update(saved_rank=positions[key], can_remove=len(positions) > 1)
+        issues.append(issue)
+    unranked = [r['asset_id'] for r in rows if r['asset_id'] not in keys]
+    warning = None
+    if issues or unranked:
+        warning = (f'{len(values)} current personal prices. {len(parked)} saved assets are waiting for compatible '
+                   f'Market evidence. {len(unranked)} current assets are outside your order.')
+    return {'method': method, 'available': bool(values) and not parked,
+            'partial_available': bool(values and parked), 'values': values, 'reason': warning,
+            'current_order': order, 'unavailable_ids': parked, 'compatibility_issues': issues,
+            'new_asset_ids': unranked}
 
 
 def _absolute_values(document, universe):
@@ -464,33 +494,43 @@ def _review_reference(document, universe):
             'value_digest': _digest(result['values'])}
 
 
+def _review_document(document, universe, method):
+    proposed = deepcopy(document)
+    proposed.update(schema=2, valuation_method=method)
+    if proposed.get('market_order'):
+        active, parked = current_order(proposed, universe, method)
+        remember_order(proposed, active, parked)
+    proposed['method_review'] = _review_reference(proposed, universe)
+    return proposed
+
+
 def method_preview(document, universe, target, *, account, context):
     if not isinstance(target, str) or target not in VALUATION_METHODS:
         raise PersonalRankingError('valuation_method_unsupported', 'Choose Absolute Slot or Relative Priced-Order.')
-    proposed = {**document, 'schema': 2, 'valuation_method': target}
+    proposed = _review_document(document, universe, target)
     before, after = personal_values(document, universe), personal_values(proposed, universe)
     rows = {r['asset_id']: r for r in universe['rows']}
     # Validate the exact prospective representation before inviting confirmation.
     # A method opt-in must not silently enlarge the existing document budget.
-    from src.core.accounts.personal_store import encode_document
-    proposed['method_review'] = _review_reference(proposed, universe)
-    encoded = encode_document({k: v for k, v in proposed.items() if k not in {'revision', 'created_at', 'updated_at'}})
+    from src.core.accounts.personal_store import encode_ranking
+    encoded, intent = encode_ranking({k: v for k, v in proposed.items() if k not in {'revision', 'created_at', 'updated_at'}})
     owned = account.membership.roster_id
-    missing = [k for k in document['order'] if k not in rows]
+    compared = list(dict.fromkeys([*document['order'], *before['values'], *after['values']]))
+    missing = [k for k in compared if k not in rows]
 
     def summary(result):
         return {'method': result['method'], 'label': METHOD_LABELS[result['method']],
                 'personal_value_count': len(result['values']),
                 'owned_value_count': sum(rows[k]['owner_roster_id'] == owned for k in result['values']),
-                'unpriced_count': len(document['order']) - len(result['values']),
+                'unpriced_count': len(compared) - len(result['values']),
                 'missing_quote_count': len(missing),
-                'dependent_slot_count': len(document['order']) - len(missing) - len(result['values'])}
+                'dependent_slot_count': len(compared) - len(missing) - len(result['values'])}
     def item(key):
         row = rows.get(key) or (universe.get('unavailable_rows') or {}).get(key) or {}
         return {'asset_id': key, 'label': row.get('label') or 'Saved asset',
                 'market_value': row.get('market_value'),
                 'current_value': before['values'].get(key), 'proposed_value': after['values'].get(key)}
-    changed = [k for k in document['order'] if before['values'].get(k) != after['values'].get(k)]
+    changed = [k for k in compared if before['values'].get(k) != after['values'].get(k)]
     examples = list(dict.fromkeys([*changed[:5], *missing[:1], *document['order'][:3]]))[:8]
     # Illustrative arithmetic only, never a generated offer or qualification.
     outgoing = next((k for k in document['order'] if k in rows and rows[k]['owner_roster_id'] == owned), None)
@@ -509,13 +549,13 @@ def method_preview(document, universe, target, *, account, context):
     token = _digest([account.account_id, account.session_id, context, document,
                      universe['generation'], universe.get('generated_at'), target])
     reviewed = set((document.get('method_review') or {}).get('priced_ids') or ())
-    priced = set(document['order']) & set(rows)
+    priced = set(compared) & set(rows)
     changed_population = bool(document.get('method_review'))
     eligibility_changes = [{'label': item(k)['label'], 'change': 'Price now compatible' if k in priced else 'Price no longer compatible'}
-                           for k in document['order'] if changed_population and ((k in reviewed) != (k in priced))]
+                           for k in compared if changed_population and ((k in reviewed) != (k in priced))]
     return {'current': summary(before), 'proposed': summary(after), 'examples': [item(k) for k in examples],
             'eligibility_changes': eligibility_changes[:8], 'eligibility_change_count': len(eligibility_changes),
-            'saved_document_bytes': len(encoded.encode('utf-8')),
+            'saved_document_bytes': len(encoded.encode('utf-8')) + len((intent or '').encode()),
             'packages': packages, 'preview_token': token, 'ranking_revision': document['revision'],
             'market_generation': universe['generation'], 'source_generation': universe['source_generation'],
             'generated_at': universe.get('generated_at'),
@@ -534,10 +574,15 @@ def view_state(store, data, market_reader, account):
     universe = build_universe(data, market_reader, requested_ids=(document or {}).get('order') or ())
     values = personal_values(document, universe) if document else {'available': False, 'values': {}, 'reason': 'Create Custom Rankings to personalize. Your starting list is already ordered by Market; Neutral DTOS remains available.'}
     current = {row['asset_id']: row for row in universe['rows']}
-    order = document['order'] if document else list(current)
+    intent = (document or {}).get('market_order')
+    order = values.get('current_order', document['order'] if document else list(current))
     # Retain unresolved saved rows visibly, never substitute another identity.
     order_set = set(order)
+    excluded = set((intent or {}).get('excluded', ()))
+    tiers = set((document or {}).get('tiers') or ())
     keys = [*order, *(key for key in current if key not in order_set)]
+    if intent:
+        keys.extend(values['unavailable_ids'])
     preferences = (document or {}).get('preferences') or {}
     rows = []
     for index, key in enumerate(keys, 1):
@@ -549,9 +594,13 @@ def view_state(store, data, market_reader, account):
             'market_rank': None, 'unavailable_code': rejected.get('code'), 'unavailable_reason': rejected.get('reason')})
         row.update(rank=index, personal_rank=index if key in order_set and document else None,
                    personal_value=values['values'].get(key), owned=row['owner_roster_id'] == membership.roster_id,
-                   preferences=preferences.get(key, {}), tier_start=key in ((document or {}).get('tiers') or []),
+                   preferences=preferences.get(key, {}), tier_start=key in tiers,
                    custom_ranked=key in order_set and bool(document), identity_available=key in current)
         row['personal_value_available'] = key in values['values']
+        if intent:
+            row['adjusted'] = key in intent['slots']
+            row['parked'] = key not in current
+            row['excluded'] = key in excluded
         if document and key in order_set and key in current and key not in values['values']:
             row['personal_value_reason'] = ABSOLUTE_SLOT_GAP
         rows.append(row)
@@ -560,9 +609,11 @@ def view_state(store, data, market_reader, account):
     review = (document or {}).get('method_review') or {}
     publication_changed = (method == RELATIVE_METHOD and review.get('generation') != universe['generation']
                            and review.get('value_digest') != _digest(values['values']))
-    priced_ids = set((document or {}).get('order') or ()) & set(current)
+    priced_ids = order_set & set(current) if document else set()
     reviewed_ids = set(review.get('priced_ids') or ())
-    return {'initialized': document is not None, 'revision': (document or {}).get('revision', 0),
+    return {'follows_market': bool(intent), 'preserves_order': bool(intent and intent['preserve']),
+            'adjusted_count': len(intent['slots']) if intent else None,
+            'initialized': document is not None, 'revision': (document or {}).get('revision', 0),
             'protection_generation': _protection_generation(preferences),
             'mode': (document or {}).get('mode', 'neutral'), 'generation': universe['generation'],
             'baseline_generation': ((document or {}).get('baseline') or {}).get('generation'),
@@ -582,7 +633,10 @@ def view_state(store, data, market_reader, account):
             'compatibility_issues': values.get('compatibility_issues', []),
             'eligible_asset_count': len(current), 'saved_asset_count': len(document['order']) if document else 0,
             'recovery_url': '/account/my-dtos#personal-compatibility',
-            'method_explanation': ('Relative Custom assigns descending compatible prices to priced saved assets in their relative saved order. Unpriced rows keep their saved positions without a numerical price slot. Moving up cannot lower a personal value at the same publication. New or lost compatible quotes can reprice other assets, without an NFL performance change. Tiers and flags do not set prices; Neutral remains unchanged. New assets are not added to your saved cohort automatically.' if method == RELATIVE_METHOD else 'Your saved global order receives the descending current Market price slots of that same saved cohort. Moving up cannot lower a personal value. Tiers are labels and do not change prices. When quotes are missing, every saved position stays reserved. A priced asset receives a personal value only if that slot is identical for every possible missing price within the supported Market scale. Missing assets never receive guessed prices. New assets need Restart Rankings; no past prices are reconstructed. Removing one asset from your Custom order is an explicit membership edit: other ranks and tier breaks stay in order, but remaining personal values may change because that asset’s current price slot leaves the curve. The saved baseline generation identifies the original seed publication, not a new Market quote.')}
+            'method_explanation': (('Each current rank gets the Market price at that position. A missing asset keeps its saved place for when it returns, without taking a price from another player. '
+                                    'Absolute Slot holds your moves at their chosen overall positions where possible. Relative uses their positions among the remaining priced assets, with new entries in Market order. '
+                                    'Neither method changes Neutral prices.') if intent else
+                                   ('Relative Custom assigns descending compatible prices to priced saved assets in their relative saved order. Unpriced rows keep their saved positions without a numerical price slot. Moving up cannot lower a personal value at the same publication. New or lost compatible quotes can reprice other assets, without an NFL performance change. Tiers and flags do not set prices; Neutral remains unchanged. New assets are not added to your saved cohort automatically.' if method == RELATIVE_METHOD else 'Your saved global order receives the descending current Market price slots of that same saved cohort. Moving up cannot lower a personal value. Tiers are labels and do not change prices. When quotes are missing, every saved position stays reserved. A priced asset receives a personal value only if that slot is identical for every possible missing price within the supported Market scale. Missing assets never receive guessed prices. New assets need Restart Rankings; no past prices are reconstructed. Removing one asset from your Custom order is an explicit membership edit: other ranks and tier breaks stay in order, but remaining personal values may change because that asset’s current price slot leaves the curve. The saved baseline generation identifies the original seed publication, not a new Market quote.'))}
 
 
 def apply_command(store, data, market_reader, account, payload, *, verify_source=None):
@@ -627,6 +681,8 @@ def apply_command(store, data, market_reader, account, payload, *, verify_source
                     'source_semantic_generation': universe['source_semantic_generation']},
                     'order': ids, 'tiers': [], 'preferences': {} if payload.get('reset_preferences') is True else (document or {}).get('preferences', {}),
                     'mode': 'custom'}
+        if payload.get('ranking_list') == 'market':
+            document['market_order'] = linked_order(preserve=False)
         if previous_method == RELATIVE_METHOD:
             document.update(schema=2, valuation_method=previous_method)
             document['method_review'] = _review_reference(document, universe)
@@ -635,11 +691,21 @@ def apply_command(store, data, market_reader, account, payload, *, verify_source
     else:
         document = {k: deepcopy(v) for k, v in document.items() if k not in {'revision', 'created_at', 'updated_at'}}
         key = payload.get('asset_id')
-        if command in {'reorder', 'tiers', 'preferences'} and key not in document['order']:
+        intent = document.get('market_order')
+        if intent and command in {'preferences', 'tiers', 'reorder'}:
+            active, parked = current_order(document, universe, valuation_method(document))
+            if command == 'reorder' and key not in active:
+                raise PersonalRankingError('asset_not_ranked', 'A move requires a currently eligible asset.')
+            if key in active and key not in document['order'] and command != 'reorder':
+                remember_order(document, active, parked)
+        if command in {'reorder', 'tiers', 'preferences'} and key not in document['order'] and not (intent and key in active):
             raise PersonalRankingError('asset_not_ranked', 'This asset is not in your saved baseline. Restart to include new assets.')
-        if command == 'valuation_method':
-            document.update(schema=2, valuation_method=payload['valuation_method'])
-            document['method_review'] = _review_reference(document, universe)
+        if command == 'link_market':
+            if intent or payload.get('confirmation') != 'KEEP SAVED ORDER':
+                raise PersonalRankingError('confirmation_required', 'Confirm that new assets can join your saved order.')
+            document['market_order'] = linked_order(preserve=True)
+        elif command == 'valuation_method':
+            document = _review_document(document, universe, payload['valuation_method'])
         elif command == 'remove_asset':
             if payload.get('confirmation') != 'REMOVE FROM CUSTOM ORDER':
                 raise PersonalRankingError('confirmation_required', 'Confirm removal of this exact asset from your Custom order. Its own tier break is removed; other ranks, tiers and Target/Avoid/Protect preferences are preserved. Remaining personal values may change.')
@@ -647,6 +713,9 @@ def apply_command(store, data, market_reader, account, payload, *, verify_source
                 raise PersonalRankingError('asset_not_ranked', 'This exact asset is not in your saved Custom order.', 409)
             if len(document['order']) <= 1:
                 raise PersonalRankingError('last_ranked_asset', 'Keep at least one ranked asset. Use Neutral DTOS or explicitly Restart Rankings instead.')
+            if intent:
+                intent['slots'].pop(key, None)
+                intent['excluded'].append(key)
             document['order'].remove(key)
             document['baseline']['ids'].remove(key)
             document['tiers'] = [asset for asset in document['tiers'] if asset != key]
@@ -654,10 +723,13 @@ def apply_command(store, data, market_reader, account, payload, *, verify_source
                 document['method_review']['priced_ids'] = [k for k in document['method_review']['priced_ids'] if k != key]
         elif command == 'reorder':
             position = payload.get('to_position')
-            if isinstance(position, bool) or not isinstance(position, int) or not 1 <= position <= len(document['order']):
+            if isinstance(position, bool) or not isinstance(position, int) or not 1 <= position <= len(active if intent else document['order']):
                 raise PersonalRankingError('invalid_position', 'Choose a valid position in the complete overall order.')
-            document['order'].remove(key)
-            document['order'].insert(position - 1, key)
+            ranked = active if intent else document['order']
+            ranked.remove(key)
+            ranked.insert(position - 1, key)
+            if intent:
+                remember_order(document, ranked, parked, moved=key)
         elif command == 'tiers':
             if type(payload.get('tier_start')) is not bool:
                 raise PersonalRankingError('invalid_tier', 'Choose whether a tier begins at this asset.')
@@ -771,11 +843,19 @@ def personal_bootstrap(data, active_id, *, store=None, market_reader=None, accou
     account = account or current_account()
     if account is None or store is None:
         return {'mode': 'neutral', 'revision': 0, 'initialized': False, 'available': False}
+    from src.core.accounts.personal_store import load_personal
     try:
+        publication = _publication_token(data, market_reader)
         state = view_state(store, data, market_reader, account)
+        membership = _scope(data, account)
+        _live_scope(store, account, membership)
+        if state['initialized']:
+            latest = load_personal(store, account.account_id, membership.league_id, membership.roster_id)
+            if ((latest or {}).get('revision') != state['revision']
+                    or publication != _publication_token(data, market_reader)):
+                raise PersonalRankingError('personal_context_changed', 'Rankings or Market changed. Reload before using Custom.', 409)
     except PersonalRankingError as exc:
         # Optional personal preparation cannot take Neutral Trade navigation down.
-        from src.core.accounts.personal_store import load_personal
         membership = _scope(data, account)
         doc = load_personal(store, account.account_id, membership.league_id, membership.roster_id)
         return {'mode': 'neutral', 'revision': (doc or {}).get('revision', 0),
@@ -785,12 +865,15 @@ def personal_bootstrap(data, active_id, *, store=None, market_reader=None, accou
                 'readiness_code': exc.code, 'limitations': [str(exc)]}
     if state['context']['roster_id'] != active_id:
         raise PersonalRankingError('unauthorized_franchise', 'Only your franchise can use your personal rankings.', 403)
-    result = {key: state[key] for key in ('mode', 'revision', 'protection_generation', 'initialized', 'generation', 'baseline_generation', 'personal_available', 'personal_partial_available', 'personal_value_count', 'limitations', 'compatibility_issues', 'recovery_url', 'method', 'method_label', 'method_review')}
+    result = {key: state[key] for key in ('mode', 'revision', 'protection_generation', 'initialized', 'generation', 'baseline_generation', 'personal_available', 'personal_partial_available', 'personal_value_count', 'limitations', 'compatibility_issues', 'recovery_url', 'method', 'method_label', 'method_review', 'follows_market')}
     result.update(market_generation=state['generation'],
                   available=state['personal_available'] or state['personal_partial_available'], values={})
     if result['available']:
-        context = resolve_personal_context(data, {'valuation_mode': 'custom', 'personal_revision': state['revision'],
-            'personal_market_generation': state['generation']}, store=store, market_reader=market_reader, account=account)
-        result['values'] = context['values']
-        result['price_gaps'] = context.get('price_gaps', {})
+        # This state has already passed the account and publication checks.
+        # Use the same generation for its rows, values and labels.
+        result['values'] = {to_trade_id(r['asset_id']): r['personal_value'] for r in state['rows']
+                            if r['personal_value_available']}
+        result['price_gaps'] = {to_trade_id(r['asset_id']): r.get('personal_value_reason') or r.get('unavailable_reason')
+                                for r in state['rows'] if r.get('owner_roster_id') is not None
+                                and (r.get('personal_value_reason') or r.get('unavailable_reason'))}
     return result

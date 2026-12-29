@@ -92,11 +92,16 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 <div class="personal-mode" role="group" aria-label="DTOS valuation mode"><button class="btn" id="personal-neutral" type="button" aria-pressed="true" disabled>Neutral DTOS</button><button class="btn" id="personal-custom" type="button" aria-pressed="false" disabled>Custom DTOS</button></div>
 <details class="personal-method-choice" id="personal-method-choice">
 <summary id="personal-active-method">Custom pricing: Absolute Slot · compare methods</summary>
-<p>Your order sets your personal values. Absolute Slot uses each saved rank; Relative Priced-Order uses the order of assets with Market prices. Preview either method before choosing. Your order and saved choices stay intact.</p>
+<p class="personal-qualification" id="personal-follow-help" hidden></p>
+<p id="personal-pricing-help">Your order sets your personal values. Absolute Slot uses each saved rank; Relative Priced-Order uses the order of assets with Market prices. Preview either method before choosing. Your order and saved choices stay intact.</p>
 <div class="personal-actions"><label for="personal-method-select">Compare with<select id="personal-method-select"><option value="personal-relative-priced-order-v1">Relative</option><option value="personal-current-market-slot-curve-v1">Absolute</option></select></label><button class="btn" id="personal-method-preview" type="button" disabled>Preview method</button></div>
 </details>
 <p id="personal-publication-review" class="personal-qualification" hidden></p>
 <button class="btn personal-start" id="personal-initialize" type="button" hidden>Create Custom Rankings</button>
+<div id="personal-link-panel" hidden>
+<p>Keep your saved order and include new players and picks at their Market positions. Assets waiting for prices stay saved without blocking others. This can change personal values and bring back previously removed assets.</p>
+<button class="btn" id="personal-link-market" type="button">Update my list with Market</button>
+</div>
 <div class="personal-filters"><label for="personal-search">Search assets<input id="personal-search" type="search" placeholder="Player or pick" autocomplete="off"></label><label for="personal-position">Position<select id="personal-position"><option value="">All</option><option>QB</option><option>RB</option><option>WR</option><option>TE</option><option value="PICK">Draft picks</option></select></label></div>
 <nav class="personal-pagination" aria-label="Ranking pages"><button class="btn" id="personal-previous" type="button" disabled>Previous</button><span id="personal-page"></span><button class="btn" id="personal-next" type="button" disabled>Next</button></nav>
 <div id="personal-status" role="status" aria-live="polite" tabindex="-1">Loading rankings…</div>
@@ -106,6 +111,7 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 <details id="personal-warning-details" class="personal-explanation" hidden><summary>Personal value limits</summary><ul id="personal-warning-list"></ul></details>
 <details id="personal-compatibility" class="personal-explanation personal-compatibility" hidden><summary id="personal-compatibility-summary">See missing prices</summary>
 <p id="personal-compatibility-method"></p>
+<a id="personal-link-help" href="#personal-link-market" hidden>Include current prices without resetting my order</a>
 <p id="personal-compatibility-counts" class="muted"></p>
 <ul id="personal-compatibility-issues" class="personal-compatibility-issues"></ul>
 <div class="personal-actions"><button class="btn" id="personal-compatibility-preview" type="button" disabled>Preview other method</button><button class="btn" id="personal-compatibility-retry" type="button">Retry asset evidence</button><a class="btn" href="/trades">Use Neutral Trade</a></div>
