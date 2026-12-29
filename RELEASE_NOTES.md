@@ -1,3 +1,9 @@
+## v1.22.149 / build 2364 — Reading a multi-asset offer
+
+- Open the Neutral Market breakdown in Calculator to see who gets the highest-priced asset and what the other pieces add.
+- See how package checks affect the recommendation while individual Market prices stay the same.
+- When some Custom prices are missing, Trade now tells you if every asset on your team has a price. Check the incoming assets too.
+
 ## v1.22.148 / build 2363 — Personal rankings that stay current
 
 - Create Custom Rankings from Market and move just the players or picks you value differently. Your moves save automatically.
