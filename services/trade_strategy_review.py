@@ -150,6 +150,40 @@ def matchup(view, week, kind):
     return text, before > 0 >= after
 
 
+def _season_context(data, active, goal):
+    """Compare completed record with scoring, never infer seeding or future wins."""
+    from services.standings import standings_order
+    league, teams = _map(data.get('league')), data.get('teams')
+    settings = _map(league.get('settings'))
+    games = settings.get('last_scored_leg')
+    total = league.get('total_rosters', settings.get('num_teams'))
+    if (goal not in ('REBUILD', 'WIN NOW') or league.get('status') != 'in_season' or type(games) is not int or not 0 < games < 19
+            or type(data.get('week')) is not int or games >= data['week']
+            or type(total) is not int or not 2 <= total <= 96
+            or not isinstance(teams, (list, tuple)) or len(teams) != total
+            or any(not number(_map(t).get('points_for')) for t in teams)):
+        return
+    order = standings_order(data)
+    if active not in order['placements']:
+        return
+    team = next(t for t in teams if t['roster_id'] == active)
+    wins, losses, ties = (team[k] for k in ('wins', 'losses', 'ties'))
+    if wins + losses + ties != games:
+        return
+    points = team['points_for']
+    above = sum(t['points_for'] > points for t in teams)
+    below = sum(t['points_for'] < points for t in teams)
+    if goal == 'REBUILD' and below > above:
+        advice = 'Weigh the scoring you give up before selling a starter.'
+    elif goal == 'WIN NOW' and above > below:
+        advice = 'Look for a starting upgrade before spending picks.'
+    else:
+        return
+    record = f'{wins}–{losses}' + (f'–{ties}' if ties else '')
+    rank = ('tied for ' if above + below < total - 1 else '') + f'#{above + 1}'
+    return f'You’re {record} and {rank} in points scored. {advice}'
+
+
 def review(result, view, data, depth, admissions, *, facts=None):
     """Offer-specific trade-offs. Use the already qualified weekly and capital facts."""
     result, view, depth = _map(result), _map(view), _map(depth)
@@ -188,6 +222,9 @@ def review(result, view, data, depth, admissions, *, facts=None):
         cautions.append('Your playoff run is over. Judge this for next season, even with a Win Now goal.'
                         if goal == 'WIN NOW' else 'Your playoff run is over. Weigh future value separately.')
     if not closed and intent.get('source') == 'explicit_manager' and active not in eliminated:
+        season_context = _season_context(data, active, goal)
+        if season_context:
+            notes.append(season_context)
         if goal == 'REBUILD' and window in contenders:
             notes.append('Your roster projects as competitive. Rebuilding may cost a chance to compete now.')
         elif goal == 'WIN NOW' and window in ('Rebuilding', 'Full Rebuild'):
@@ -232,6 +269,14 @@ def review(result, view, data, depth, admissions, *, facts=None):
         lost = _map(depth.get('active')).get('lost_qb_weeks')
         if lost and goal in ('RETOOL', 'WIN NOW'):
             cautions.append('Check a playable QB replacement before giving up your last projected backup.')
+        if goal == 'RETOOL' and gain:
+            if mean < 0:
+                line = f'Retool · You gain draft value but give up {abs(mean):.2f} projected points per week.'
+                if production.get('material_loss'):
+                    line += ' Ask for a starter back if you want to compete this season.'
+                notes.append(line)
+            else:
+                notes.append(f'Retool · You gain draft value and keep projected weekly scoring level or better ({mean:+.2f}).')
         if goal == 'REBUILD' and gain and mean < 0:
             line = f'Rebuild trade-off · draft value costs {abs(mean):.2f} projected points per week.'
             if lost:
