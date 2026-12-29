@@ -164,6 +164,7 @@ class BeginnerBrowserTests(unittest.TestCase):
         (target/'browser-geometry.json').write_text(json.dumps(measurements, indent=2))
 
     def test_market_search_browse_round_and_dossier_return(self):
+        from urllib.parse import urljoin
         import dtos_app
         from tests import test_beginner_market as market_contract
         f = market_contract.BeginnerMarketTests()
@@ -197,7 +198,10 @@ class BeginnerBrowserTests(unittest.TestCase):
                 back = page.get_by_role('link', name='← Back to Market results')
                 self.assertIn('q=Denzel', back.get_attribute('href'))
                 self.assertIn('position=WR', back.get_attribute('href'))
+                returned_market = urljoin(page.url, back.get_attribute('href'))
                 back.click()
+                page.wait_for_url(returned_market, wait_until='load')
+                page.locator('.market-asset').first.wait_for(state='visible')
                 self.assertEqual(page.locator('.market-asset').count(), 1)
                 page.get_by_role('link', name='Browse all assets', exact=True).click()
                 # A URL commit can precede the new document/DevTools target
@@ -219,6 +223,7 @@ class BeginnerBrowserTests(unittest.TestCase):
                 # Inspect the submitted search document after navigation, not
                 # the outgoing page or a partially parsed results list.
                 page.wait_for_url('**/market?q=2029+Round+2&position=PICK&**', wait_until='load')
+                page.locator('.market-asset').first.wait_for(state='visible')
                 self.assertEqual(page.locator('.market-asset').count(), 3)
                 self.assertEqual(page.get_by_role('link', name='Next page →').count(), 0)
                 for text in page.locator('.market-asset').all_text_contents():
