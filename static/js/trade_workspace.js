@@ -655,7 +655,7 @@
     // Display only: inclusive ±5% of the larger package, in unrounded units.
     const even = magnitude * 20n <= larger;
     const ratio = larger ? Number(magnitude * 10000n / larger) / 10000 : 0;
-    // The track's gray edges are 38% and 62%. Keep the marker center
+    // The track's blue edges are 38% and 62%. Keep the marker center
     // inside the corresponding color even at an exact boundary.
     const offset = even ? 220 * ratio : 13 + Math.min(32, (ratio - 0.05) * 32);
     return {
@@ -887,6 +887,9 @@
     if (adjustment?.active?.explanation || adjustment?.partner?.explanation) {
       const panel = node('section', null, 'tw-trade-essentials');
       panel.append(node('h4', 'Package adjustment'));
+      if (!retained && e.market_evidence?.package_adjustments === false) {
+        panel.append(node('p', 'These checks affect the recommendation. Market totals stay the same.'));
+      }
       const details = node('div');
       for (const [side, label] of [['active', 'Your team'], ['partner', 'Their team']])
         if (adjustment[side]?.explanation) details.append(node('p', label + ': ' + customerText(adjustment[side].explanation)));
@@ -987,6 +990,25 @@
     const personal = workspace.personalization?.values?.[id];
     return (Number.isFinite(personal) ? 'Custom ' + displayMarket(personal) : 'No matching Custom price') + ' · ' + neutral;
   }
+  // Explain the live Neutral sums only. Saved offers keep their own evidence.
+  function marketBreakdown(rows, totals, units, scale) {
+    const leaders = rows.map(row => row.reduce((best, a) => units(a) > units(best) ? a : best));
+    const prices = leaders.map(units);
+    const side = prices[1] > prices[0] ? 1 : 0;
+    const gap = prices[side] - prices[1 - side];
+    const amount = n => exactGaugeDifference(n, scale).replace(/^\+/, '');
+    const body = node('div');
+    for (const [i, top] of leaders.entries()) {
+      const others = totals[i] - prices[i];
+      const extra = rows[i].length > 1 ? ' + ' + amount(others) + ' from the rest' : '';
+      body.append(node('p', (i ? 'You receive ' : 'You send ') + label(top) + ' (' + amount(prices[i]) + ')' + extra + '.'));
+    }
+    if (gap) body.append(node('p', 'The top prices differ by ' + amount(gap) + ' Market points. The gauge counts every piece at its full price.'));
+    body.append(node('p', 'Evaluate to check what each team can replace. Even totals alone can still leave a team short of a starter.'));
+    const title = !gap ? 'Both sides have the same top price' :
+      side ? 'You get the highest-priced asset' : 'They get the highest-priced asset';
+    return disclosure(title, body, 'tw-market-context');
+  }
   function paintCalculator() {
     // Exact decimal arithmetic over the prepared canonical numbers, never
     // provider normalization, a fairness probability or strategic repricing.
@@ -1024,6 +1046,9 @@
       comparison: known && !ownershipInvalid ? {difference: totals[1] - totals[0], totals, scale} : null,
       missing: ownershipInvalid ? 'Confirm current ownership for both packages.' : undefined});
     const neutralGauge = gauge('Neutral Market', amounts, totals, scale, complete);
+    if (complete && !ownershipInvalid && rows.some(row => row.length > 1)) {
+      neutralGauge.append(marketBreakdown(rows, totals, units, scale));
+    }
     if (both) box.prepend(neutralGauge);
     if (ownershipInvalid) box.append(node('p', 'Ownership invalid or unavailable: this retained hypothetical offer is not executable. Remove moved assets or select their current owner before balancing.', 'tw-error'));
     const pending = el('trade-draft-decision');
@@ -3347,7 +3372,15 @@
         if (notice.hidden) return;
         notice.append(node('b', 'Custom · ' + (p.method_label || 'saved ranking values')));
         if (personalRevisionStale || p.available !== true) notice.append(node('p', 'Custom values need review before another search or evaluation. Your draft is unchanged.', 'tw-drawback'));
-        else if (p.personal_partial_available || needsReview) notice.append(node('p', 'Some assets have unverified personal values. Only supported packages can be evaluated.', 'tw-drawback'));
+        else if (p.personal_partial_available || needsReview) {
+          const owned = team(active)?.assets || [];
+          const priced = owned.filter(a => Number.isFinite(p.values?.[a.asset_id]) && p.values[a.asset_id] >= 0);
+          if (owned.length && priced.length === owned.length) {
+            notice.append(node('p', 'All ' + owned.length + ' assets on your team have Custom prices. Check incoming prices before evaluating.'));
+          } else {
+            notice.append(node('p', 'Some assets have unverified personal values. Only supported packages can be evaluated.', 'tw-drawback'));
+          }
+        }
         if (p.method_review?.publication_changed) notice.append(node('p', 'Market prices changed; this can change your Custom values.', 'tw-drawback'));
       };
       panel.append(customPricing); paintValuationHelp();
