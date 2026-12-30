@@ -1,0 +1,189 @@
+name: 2366 verify authenticated price breakdowns
+on:
+  push:
+    branches: [release/2366-validation]
+    paths: [.github/workflows/2366-packages.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: af267cf3e0672eb26bf7ae8af0b515caa7fabfe2
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e8004ee34ba31d4e68907701f19d93c2da5a8a2c
+          path: old
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = '5532cfe8d8eb863676875ac52a8ea14c0c653561'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2366-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2366-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+
+          test "$(git -C old rev-parse 'HEAD^{tree}')" = "4fa0e7cf18ceae5b11b5bf4353783328ddb0fa5b"
+          git log -1 --format='%H %T' > "$RUNNER_TEMP/shots/source.txt"
+          git -C old log -1 --format='%H %T' >> "$RUNNER_TEMP/shots/source.txt"
+          cat > "$RUNNER_TEMP/shots/phone.py" <<'PY'
+          import json
+          from pathlib import Path
+          from tests.test_personal_rankings_partial import PartialTradeHTTPTests
+          from tests.test_personal_trade_browser import PersonalTradeBrowserTests
+          import dtos_app,base64
+          from urllib.parse import urlsplit
+          from fastapi.testclient import TestClient
+          static=TestClient(dtos_app.app)
+          def page(self, browser, fixture, width, height):
+                  page = browser.new_page(has_touch=width<1000,viewport={'width': width, 'height': height})
+                  page.set_default_timeout(8000)
+                  records, errors = [], []
+                  page.on('pageerror', lambda error: errors.append(str(error)))
+                  def transport(route):
+                      request = route.request
+                      parsed = urlsplit(request.url)
+                      if parsed.netloc == 'sleepercdn.com':
+                          route.fulfill(content_type='image/png', body=base64.b64decode(
+                              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII='))
+                          return
+                      if parsed.netloc != 'testserver':
+                          route.abort()
+                          return
+                      response = fixture.editor.client.request(request.method,
+                          parsed.path + ('?' + parsed.query if parsed.query else ''), content=request.post_data,
+                          headers={key: value for key, value in request.headers.items()
+                                   if key in ('content-type', 'x-csrf-token', 'origin', 'accept')})
+                      if response.status_code == 404 and parsed.path.startswith('/static/'):
+                          response = static.get(parsed.path)
+                      body = response.content
+                      if response.headers.get('content-type', '').startswith('text/html'):
+                          body = dtos_app.page("My DTOS" if parsed.path.endswith("my-dtos") else "Trade Calculator",body.decode()).body
+                      if parsed.path.startswith('/api/trades/') and request.method == 'POST':
+                          payload = json.loads(request.post_data or '{}')
+                          records.append({'endpoint': parsed.path, 'status': response.status_code,
+                                          'payload': payload, 'response': response.json()})
+                      route.fulfill(status=response.status_code,
+                                    headers={key: value for key, value in response.headers.items()
+                                             if key.lower() not in {'content-length', 'content-encoding'}}, body=body)
+                  page.route('**/*', transport)
+                  return page, records, errors
+
+
+          PersonalTradeBrowserTests.page=page
+          from playwright.sync_api import sync_playwright
+          from tools.validation.browser_runtime import launch_chromium
+          from app_metadata import BUILD_NUMBER as build
+          import logging, time
+          logging.disable(logging.CRITICAL)
+          h=PersonalTradeBrowserTests()
+          log=[]
+          def shot(tag,locator):
+              locator.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+              ui=page.evaluate("()=>({overflow:document.documentElement.scrollWidth-innerWidth,width:innerWidth,height:innerHeight})")
+              name=f'{build}-{tag}-{w}'
+              dims=locator.bounding_box()
+              page.screenshot(path=f'/output/{name}.png')
+              subset=locator.inner_text()
+              log.append(dict(file=name,box=dims,**ui,summary=subset[:350],requests=len(records),errors=len(errors)))
+              Path(f'/output/screens-{build}.json').write_text(json.dumps(log,indent=1))
+              assert ui['overflow']<=0 and not errors and not records,(name,ui,errors,len(records))
+              print('RENDER',name,ui['overflow'],len(records),flush=True)
+
+          from copy import deepcopy
+          with sync_playwright() as pw:
+              browser=launch_chromium(pw,headless=True)
+              try:
+                  for w,hh in [(320,432),(375,667),(390,844),(430,932),(1280,900)]:
+                      f=PartialTradeHTTPTests()
+                      f.setUp()
+                      try:
+                          editor=f.f.editor
+                          t=f.f.fixture
+                          row=next(v for v in editor.market.rows if v['asset_id']=='player:f')
+                          row['values']['market_value']=None
+                          editor.market.generation='unrelated-history'
+                          editor.data['market_data']['providers']['FantasyCalc']['f']['value']=None
+                          editor.data['market_data']['generation']='providers-B'
+                          editor.market.data=deepcopy(editor.data)
+                          page,records,errors=h.page(browser,t,w,hh)
+                          page.goto('http://testserver/account/my-dtos')
+                          page.locator('#personal-link-market').click()
+                          page.wait_for_function("document.querySelector('#personal-link-panel').hidden && !document.querySelector('#personal-custom').disabled")
+                          page.goto('http://testserver/trades/calculator')
+                          page.locator('#trade-valuation-mode').wait_for()
+                          page.select_option('#trade-valuation-mode','custom')
+                          notice=page.locator('.tw-active-valuation-notice')
+                          shot('team',notice)
+                          print(notice.inner_text())
+                          if build==2366:assert 'assets on your team have Custom prices' in notice.inner_text()
+                          page.select_option('#trade-valuation-mode','neutral')
+                          page.select_option('#trade-partner','2')
+                          for side,k in [('sent','a'),('sent','2028-R2-3'),('received','c')]:
+                              target=page.locator('[data-side='+side+']')
+                              if target.is_visible():target.click()
+                              page.locator('#trade-'+side+'-board button[data-asset-id="'+k+'"]').click()
+                          box=page.locator('#trade-balance')
+                          card=box.locator('.tw-valuation-gauge')
+                          shot('gauge',card)
+                          if build==2366:
+                              button=card.locator('.tw-market-context summary')
+                              button.tap() if w<1000 else button.press('Enter')
+                              assert button.bounding_box()['height']>=44
+                              detail=card.locator('.tw-market-context')
+                              assert detail.evaluate('e=>e.open')
+                              shot('breakdown',detail)
+                              button.press('Enter')
+                              assert not detail.evaluate('e=>e.open')
+                          assert not records and not errors
+                          page.close()
+                      finally:f.doCleanups()
+              finally:browser.close()
+          PY
+          failed=0
+          for job in phone; do
+            for source in old .; do
+              docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD/$source:/app:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app -e KIND=$job dtos-2366-replay:validation bash -eu -c '
+                cd /app
+                test "$(cat /sys/fs/cgroup/memory.max)" = 2147483648
+                test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0
+                test "$(cat /sys/fs/cgroup/cpu.max)" = "200000 100000"
+                python /output/$KIND.py
+                for f in memory.current memory.peak memory.events memory.max memory.swap.max cpu.max;do echo $f;cat /sys/fs/cgroup/$f;done
+                grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events' 2>&1 | tee "$RUNNER_TEMP/shots/$job-$source.log" || failed=1
+            done
+          done
+          exit $failed
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: packages-2366
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error
