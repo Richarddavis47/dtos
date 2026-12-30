@@ -2,6 +2,7 @@
 
 from collections import Counter
 from html import escape
+from src.ui.lineup_review import forecast_result
 from statistics import median
 from src.ui.customer_experience import counted
 from urllib.parse import quote, urlencode
@@ -226,6 +227,13 @@ def efficiency_panel(ctx, report):
             ]
         )
         body += "<p>Hindsight only. The same league slots are filled with eligible players from that week using actual Sleeper results. Efficiency divides submitted points by this analytical maximum.</p>"
+        differences = [o["forecast_replay"]["difference"] for o in rows if o.get("forecast_replay")]
+        if differences:
+            body += (f"<p><b>Pregame lineup replay</b> · {len(differences)} with a projected upgrade. "
+                     f"Scored higher in {sum(d > 0 for d in differences)}, lower in {sum(d < 0 for d in differences)}, "
+                     f"tied in {differences.count(0)}. Net {sum(differences):+.2f} points.</p>"
+                     "<p>Uses saved projections to pick starters, then checks their actual scores. "
+                     "This does not show which advice you saw.</p>")
         for o in rows:
             description = f"Week {o['week']} · {o['gain']:.2f} left"
             content = f"<p>Submitted {n(o['actual'])} · Best {n(o['maximum'])} · {efficiency(o['actual'], o['maximum'])}</p>"
@@ -256,8 +264,10 @@ def efficiency_panel(ctx, report):
                 )
             if o["forecast_gain"] is None:
                 content += "<p>Pregame projections do not cover every option. No judgment about the decision at kickoff.</p>"
+            elif o["forecast_gain"] == 0:
+                content += "<p>The saved pregame projections showed no better lineup.</p>"
             else:
-                content += f"<p>Before kickoff, the best projected alternative offered {n(o['forecast_gain'])} more points at most. A projection is uncertain.</p>"
+                content += f"<p>Before kickoff, the best projected lineup had a {n(o['forecast_gain'])}-point edge.</p>"
                 if o["forecast_additions"]:
                     content += (
                         "<p>Projected alternatives · "
@@ -269,6 +279,7 @@ def efficiency_panel(ctx, report):
                         )
                         + ". These estimates were recorded before kickoff.</p>"
                     )
+            content += forecast_result(o)
             body += details(description, content)
     for reason, weeks in report["gaps_by_reason"].items():
         body += f"<p>Weeks {positions(weeks)} · {e(reason)}</p>"
@@ -350,6 +361,7 @@ def coaching(data, ctx, query):
             body += "<p>Pregame projections were incomplete. The result alone cannot tell us which choice looked better before kickoff.</p>"
         elif o["forecast_gain"] > 0:
             body += f"<p>Before kickoff, another lineup projected {o['forecast_gain']:.2f} points higher. That was an estimate.</p>"
+            body += forecast_result(o)
             body += "".join(f"<p>{e(lineup_slot_label(slot))} · {e(name)}</p>" for slot,name in o["forecast_additions"])
         else:
             body += "<p>The saved pregame projections showed no better lineup.</p>"

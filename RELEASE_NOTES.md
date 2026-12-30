@@ -1,3 +1,9 @@
+## v1.22.151 / build 2366 — Reviewing projected lineup changes
+
+- Season Performance shows how often a higher-projected lineup would have scored more, fewer or the same points as your starters. Each comparison needs a complete saved pregame lineup and verified results.
+- Weekly Coaching and manager reports separate that replay from the best lineup in hindsight. Best Ball scoring remains automatic.
+- Before kickoff, optional changes call out uncertain players and advantages under one projected point. Your submitted lineup stays separate.
+
 ## v1.22.150 / build 2365 — Protecting your quarterback depth
 
 - Trade checks your quarterback cover even when a projected starter is questionable. You can see when the comparison depends on a player being able to play.

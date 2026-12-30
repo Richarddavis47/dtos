@@ -34,7 +34,28 @@ def lineup_change_text(review):
     if not pairs or not pairs[0]:
         return ''
     starts, sits = pairs
-    return 'Start ' + ', '.join(starts) + '.' + (' Move ' + ', '.join(sits) + ' to the bench.' if sits else '')
+    advice = 'Start ' + ', '.join(starts) + '.' + (' Move ' + ', '.join(sits) + ' to the bench.' if sits else '')
+    conditional = [f"{change['in']['name']} is {change['availability']}"
+                   for change in review['changes']
+                   if change.get('availability') in ('questionable', 'doubtful')]
+    if conditional:
+        return '. '.join(conditional) + '. If cleared, ' + advice[0].lower() + advice[1:]
+    if 0 < round(review.get('gain') or 0, 2) < 1:
+        return 'Less than a point separates these lineups. ' + advice
+    return advice
+
+
+def forecast_result(opportunity):
+    """Render a replay of one saved estimate, separately from the legal ceiling."""
+    replay = opportunity.get('forecast_replay')
+    if not replay:
+        return ''
+    difference = replay['difference']
+    if difference == 0:
+        return f"<p>On replay, the projected lineup tied the submitted starters at <b>{replay['scored']:.2f}</b>.</p>"
+    direction = 'more' if difference > 0 else 'fewer'
+    return (f"<p>On replay, the projected lineup scored <b>{replay['scored']:.2f}</b>, "
+            f"{abs(difference):.2f} points {direction} than the submitted starters.</p>")
 
 
 def _primary_panel(review):
