@@ -104,7 +104,12 @@ class ClubViews(unittest.TestCase):
             self.assertEqual(page.locator('.thq-player:visible').count(), 0)
             search.fill('example bq')
             self.assertEqual(page.locator('.thq-player:visible').count(), 1)
+            # Focusing a field must never move a pointer target at release.
+            def tab_position():
+                return page.locator('.thq-tabs').evaluate('e => e.getBoundingClientRect().top + scrollY')
+            focused_top = tab_position()
             search.press('Tab')
+            self.assertAlmostEqual(tab_position(), focused_top, delta=1)
             page.locator('.thq-tabs a[href="#team-lineup"]').tap()
             warning = page.locator('.club-change .club-risk')
             self.assertIn('Questionable', warning.inner_text())

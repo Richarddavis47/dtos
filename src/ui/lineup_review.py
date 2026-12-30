@@ -107,15 +107,15 @@ def _primary_panel(review, *, compact=False, board=''):
         )
         instruction = ("Make this change in Sleeper." if len(review['changes']) == 1
                        else "Make these linked moves together in Sleeper.")
+        if timestamp(review.get('kickoff_deadline')):
+            changes += (f'<p class="thq-lineup-deadline">First affected game locks '
+                        f'{local_check_time(review["kickoff_deadline"])}.</p>')
         if compact:
             from src.ui.club import substitution_board
             changes += substitution_board(review, board)
         if optional:
             label = ' class="club-reader"' if compact and gain and gain >= 1 else ''
             changes += f"<p{label}>{escape(lineup_change_text(review))}</p>"
-        if timestamp(review.get('kickoff_deadline')):
-            changes += (f'<p class="thq-lineup-deadline">First affected game locks '
-                        f'{local_check_time(review["kickoff_deadline"])}.</p>')
         if not optional:
             changes += f"{steps}<p>{instruction}</p>"
         checked = local_check_time(review["observed_at"])

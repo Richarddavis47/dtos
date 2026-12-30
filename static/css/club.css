@@ -56,11 +56,10 @@ main.dt8 .ds-shell .top.compact-top {
   .dt8 .ds-shell .manager-nav a {display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:54px;padding:4px 1px;font-size:.8rem}
   main.dt8 :is(a,button,summary,input,select) {scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
-@media(max-height:460px) and (max-width:760px){
-  .dt8:has(:is(input,textarea):focus) .ds-shell .manager-nav {position:static}
-}
+/* Keep the bar out of flow across focus changes. Moving it in response to
+   blur shifts the control between pointerdown and click on short screens. */
 @media(min-width:761px){
-  main.dt8 .ds-shell {display:grid;grid-template-columns:minmax(250px,1fr) minmax(435px,1.6fr);align-items:center;gap:12px;margin-inline:0}
+  main.dt8 .ds-shell {display:grid;grid-template-columns:minmax(295px,1fr) minmax(368px,1.4fr);align-items:center;gap:12px;margin-inline:0}
   .dt8 .ds-shell .manager-nav {position:static;display:grid;grid-template-columns:repeat(5,1fr);margin:0;padding:0;border:none}
   .dt8 .ds-shell .manager-nav a {display:flex;align-items:center;justify-content:center;font-size:.94rem;padding:6px 1px}
   .dt8 .ds-shell .manager-nav a[aria-current] {box-shadow:inset 0 -3px var(--brand)}
