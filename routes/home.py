@@ -7,6 +7,7 @@ import hmac
 import json
 from pathlib import Path
 import sqlite3
+import logging
 from typing import Any, Awaitable, Callable, Hashable
 
 from fastapi import APIRouter, Query, Request
@@ -200,6 +201,19 @@ def create_home_router(
         active = current_league_context()
         rid = selected.get('roster_id') if selected else None
         now = datetime.now(timezone.utc)
+        # Keep live matchup state outside the cached Home body. The same
+        # read-only two-team projection preview powers the League page.
+        if owner_home and not stale and not league_is_preseason(data) and data.get('week'):
+            from src.ui.club import matchup
+            try:
+                week = int(data['week'])
+                from src.core.projection_intelligence import projection_service
+                service = active.projection if active else projection_service
+                preview = season_week_view(data, week, service, preview_roster_id=viewer)
+                body = body.replace('<!--home-pair-->', matchup(preview, viewer, week), 1)
+            except (KeyError, AttributeError, ValueError, TypeError):
+                # Incomplete schedules leave the existing weekly links usable.
+                logging.getLogger(__name__).debug("Home matchup is not prepared", exc_info=True)
         if owner_home and review_store is not None:
             from src.ui.home_changes import markup
             try:
@@ -387,8 +401,8 @@ def create_home_router(
             from services.value_archive import home_change
             change = home_change(data, roster_id)
             movement = (f'<a class="ds-action" href="/front-offices/planning?view=value">Franchise Value · {change:+,} Neutral points since last update</a>' if change else '')
-            return (header + priority + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
-                    + '<!--home-league-update-->'
+            return (header + '<div class="club-home">' + priority + '<!--home-pair-->' + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
+                    + '</div><!--home-league-update-->'
                     + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-what-changed--><!--home-pick-movement--><!--home-trade-news-->' + movement
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'

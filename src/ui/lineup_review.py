@@ -59,7 +59,7 @@ def forecast_result(opportunity):
             f"{abs(difference):.2f} points {direction} than the submitted starters.</p>")
 
 
-def _primary_panel(review):
+def _primary_panel(review, *, compact=False, board=''):
     if not review or review.get("state") == "no_improvement":
         return ""
     active = bool(review.get("actionable"))
@@ -107,11 +107,15 @@ def _primary_panel(review):
         )
         instruction = ("Make this change in Sleeper." if len(review['changes']) == 1
                        else "Make these linked moves together in Sleeper.")
-        if optional:
-            changes += f"<p>{escape(lineup_change_text(review))}</p>"
         if timestamp(review.get('kickoff_deadline')):
             changes += (f'<p class="thq-lineup-deadline">First affected game locks '
                         f'{local_check_time(review["kickoff_deadline"])}.</p>')
+        if compact:
+            from src.ui.club import substitution_board
+            changes += substitution_board(review, board)
+        if optional:
+            label = ' class="club-reader"' if compact and gain and gain >= 1 else ''
+            changes += f"<p{label}>{escape(lineup_change_text(review))}</p>"
         if not optional:
             changes += f"{steps}<p>{instruction}</p>"
         checked = local_check_time(review["observed_at"])
@@ -187,6 +191,6 @@ def lineup_recheck_panel(recheck, fallback):
     )
 
 
-def review_panel(review, *, recheck=None):
+def review_panel(review, *, recheck=None, compact=False, board=''):
     review = review or {}
-    return _primary_panel(review.get("absence") or review) + lineup_recheck_panel(recheck, review.get("fallback"))
+    return _primary_panel(review.get("absence") or review, compact=compact, board=board) + lineup_recheck_panel(recheck, review.get("fallback"))

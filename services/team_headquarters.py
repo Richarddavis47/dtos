@@ -280,5 +280,9 @@ def build_team_headquarters(
 def _group_picks(picks: list[dict[str, Any]]) -> dict[Any, list[dict[str, Any]]]:
     grouped: dict[Any, list[dict[str, Any]]] = {}
     for pick in picks:
-        grouped.setdefault(pick.get("season") or "Unknown", []).append(pick)
+        # Ledger rows can carry year alone. Never link a conflicting identity.
+        years = {str(pick[k]) for k in ("season", "year") if pick.get(k) is not None}
+        year = next(iter(years)) if len(years) == 1 else ""
+        key = int(year) if len(year) == 4 and year.isascii() and year.isdecimal() else "Unknown"
+        grouped.setdefault(key, []).append(pick)
     return grouped

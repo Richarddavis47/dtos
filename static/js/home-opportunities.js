@@ -30,7 +30,7 @@
     clearTimeout(priorityExpiry);
     if (item && remaining !== null) priorityExpiry = setTimeout(
       () => showPriority(null, 'expired'), remaining);
-    const nextPriority = JSON.stringify([item?.title, item?.reason, item?.action, item?.href, item?.context, item?.kickoff_at, state, gap]);
+    const nextPriority = JSON.stringify([item?.title, item?.lineup_pair, item?.reason, item?.action, item?.href, item?.context, item?.kickoff_at, state, gap]);
     if (nextPriority === displayedPriority) return;
     displayedPriority = nextPriority;
     const heading = document.createElement('h3'), reason = document.createElement('p');
@@ -44,6 +44,33 @@
     link.dataset.dtosAction = 'primary';
     const focused = priority.contains(document.activeElement);
     priority.replaceChildren(heading, reason, link);
+    if (item?.lineup_pair?.length === 2 && priority.closest('.dt8')) {
+      const pair = document.createElement('div');
+      pair.className = 'club-pair';
+      item.lineup_pair.forEach(({name, player_id: id}, index) => {
+        const player = document.createElement('div');
+        const photo = document.createElement('span');
+        photo.className = 'club-photo';
+        const fallback = document.createElement('span');
+        fallback.className = 'player-headshot-fallback';
+        photo.append(fallback);
+        if (/^[1-9][0-9]*$/.test(id)) {
+          const headshot = new Image(44, 44);
+          headshot.alt = '';
+          headshot.addEventListener('error', () => { headshot.hidden = true; });
+          headshot.src = 'https://sleepercdn.com/content/nfl/players/' + id + '.jpg';
+          photo.append(headshot);
+        }
+        const copy = document.createElement('span');
+        const label = document.createElement('small');
+        label.textContent = index ? 'Suggested' : 'Submitted';
+        copy.append(label, name);
+        player.append(photo, copy);
+        if (index) pair.append('→');
+        pair.append(player);
+      });
+      heading.after(pair);
+    }
     const deadline = new Date(item?.kickoff_at);
     if (/(Z|[+-]\d{2}:\d{2})$/.test(item?.kickoff_at) && Number.isFinite(deadline.getTime())) {
       const time = document.createElement('time');

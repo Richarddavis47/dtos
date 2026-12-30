@@ -110,3 +110,137 @@
 .playoff-checklist-card summary { min-height: 44px; align-content: center; }
 .playoff-checklist-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .playoff-checklist :is(.ds-action, .lineup-review a) { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Squad views share the signed-in tokens. Keep the four existing hash routes. */
+.dt8 [data-my-team-sections] .thq-header {margin:0;padding:0 0 3px}
+.dt8 [data-my-team-sections] .thq-identity {display:flex;align-items:center;gap:10px}
+.dt8 [data-my-team-sections] .thq-title {flex:1;min-width:0}
+.dt8 .thq-header .identity-kicker {font-size:.8rem;letter-spacing:0;text-transform:none;font-weight:500}
+.dt8 .thq-header .thq-name-row h1 {font-size:1.62rem;line-height:1.05;margin:0}
+.dt8 [data-my-team-sections] .thq-header .thq-record-link {min-height:44px;font-size:.9rem;color:var(--copy)}
+.dt8 [data-my-team-sections] .thq-header .thq-title p {margin:0}
+.dt8 .thq-tabs {background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--rule);padding:0;margin-bottom:8px}
+.dt8 .thq-tabs a {font-size:1rem;border-radius:0;color:var(--copy)}
+.dt8 .thq-tabs a[aria-current] {color:var(--brand);box-shadow:inset 0 -3px var(--brand);background:transparent}
+.dt8 .thq-content .thq-section {margin:10px 0;padding:0;min-width:0}
+.dt8 .thq-content .thq-actions {margin:0;gap:5px}
+.dt8 .thq-content .thq-action {padding:6px 8px;border-color:var(--rule);border-radius:8px;font-weight:650;font-size:.92rem;text-decoration:none;color:var(--brand);background:var(--raised);justify-content:center;text-align:center}
+.dt8 .thq-actions[aria-label="Roster sections"] .thq-action {padding:4px 2px;font-size:.855rem}
+.dt8 .thq-content .thq-lineup-headline,.dt8 .thq-content .thq-outlook {
+  border-radius:var(--tile-radius);padding:12px;background:linear-gradient(110deg,#052919,#04150e);
+  margin-block:10px;border:1px solid #1d4933
+}
+.dt8 .thq-content .thq-lineup-headline p {margin:3px 0}
+.dt8 #full-roster #my-team-roster {padding:0;border:0;background:none}
+.dt8 .thq-content .thq-strength-detail>summary,.dt8 .club-notes>summary {font-size:.93rem;line-height:1.25;min-height:44px;padding:4px 0}
+.dt8 .club-search:not([hidden]) {display:flex;align-items:center;gap:12px;font-size:.91rem;color:var(--copy);margin-bottom:6px}
+.dt8 .club-search input {flex:1;min-width:0;min-height:44px;border:1px solid #585a5f;background:var(--tile);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:1rem}
+.dt8 .club-count {color:var(--hint)}
+.dt8 .thq-roster {gap:10px}
+.dt8 .thq-content .thq-room,.dt8 .thq-content .thq-starters,.dt8 .thq-content .thq-pick-year,.dt8 .thq-content .thq-kpi,
+.dt8 .thq-content .lineup-review {
+  padding:0 10px;border-radius:var(--tile-radius);border:1px solid var(--rule);background:var(--tile);overflow:visible
+}
+.dt8 .thq-content .thq-room-head {padding:9px 0 3px;font-size:1.02rem;background:transparent}
+.dt8 .thq-room-head span+span {color:var(--hint);font-weight:500;font-size:.86rem}
+.dt8 .thq-room .thq-player {display:block;min-width:0;border:0;border-top:1px solid var(--rule);border-radius:0;padding:5px 0;margin:0;background:none}
+.dt8 .thq-player[hidden],.dt8 .thq-room[hidden] {display:none}
+.dt8 .thq-player>div {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto}
+.dt8 .thq-player>div>a:first-child,.dt8 .thq-starters .card,.dt8 .club-stathead {
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(3.1em,14%));
+  align-items:center;gap:3px;text-decoration:none;padding:2px 0;min-width:0;min-height:48px;
+  color:var(--ink);font-size:var(--numbers)
+}
+.dt8 .thq-starters {display:block}
+.dt8 .thq-starters a.card {margin:0;border:0;border-top:1px solid var(--rule);border-radius:0;background:none;box-shadow:none;min-height:56px}
+.dt8 .club-stathead {color:var(--hint);min-height:27px;font-weight:650}
+.dt8 .club-stathead span {font-size:.78rem}
+.dt8 .club-stathead span+span,.dt8 .club-stat {text-align:right;white-space:nowrap}
+.dt8 .club-stat {font-size:var(--numbers);font-weight:750}
+.dt8 .thq-content .player-summary {display:flex;align-items:center;gap:7px;min-width:0;padding:0;color:var(--ink)}
+.dt8 .thq-content .player-summary-copy {min-width:0;display:grid;gap:2px;line-height:1.2}
+.dt8 .thq-content .player-summary-copy b {font-size:.98rem;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+.dt8 .thq-content .player-summary-copy>span {font-size:.8rem;color:var(--hint);white-space:normal;line-height:1.25}
+.dt8 .thq-content .player-summary-copy .ds-position {font-size:.76rem;min-width:0;padding:0 3px;border-radius:4px;margin-right:4px}
+.dt8 .thq-player .thq-player-meta {font-size:.8rem;color:var(--hint);margin:0}
+.dt8 .thq-player .thq-action {grid-column:2;min-width:50px;margin:0}
+.dt8 .thq-player .player-participation-note,.dt8 .thq-player .player-projection-qualification {grid-column:1/-1;margin:4px 0;font-size:.81rem}
+.dt8 .thq-player .player-participation-note {color:var(--risk)}
+.dt8 .thq-content :is(.thq-kpi,.lineup-review,.thq-pick-year) {padding:11px}
+.dt8 .thq-content .thq-pick-year h3 {font-size:1.2rem;color:var(--ink);margin:0 0 8px}
+.dt8 .thq-content .thq-pick {padding:10px 0}
+.dt8 .thq-content .thq-pick:last-child {padding-bottom:0}
+.dt8 .thq-pick small {font-size:.86rem;line-height:1.35;color:var(--copy)}
+.dt8 .thq-content .thq-pick .thq-actions {display:flex;flex-wrap:wrap;margin-top:6px}
+.dt8 .club-ticket {width:24px;vertical-align:middle;margin-right:8px;fill:none;stroke:var(--brand);stroke-width:1.75}
+.dt8 .club-totals {display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:10px 0;color:var(--copy);text-align:center}
+.dt8 .club-totals b {display:block;font-size:1.6rem;line-height:1.1;color:var(--ink)}
+.dt8 .club-totals div+div {border-left:1px solid var(--rule)}
+.dt8 .club-change {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;border-top:1px solid var(--rule);padding:8px 0;gap:6px}
+.dt8 .club-change>b {grid-column:1/-1;font-size:.85rem;color:var(--hint)}
+.dt8 .club-change>div,.dt8 .club-cover {display:flex;align-items:center;gap:6px;font-size:.95rem;line-height:1.2;font-weight:650}
+.dt8 .club-change>span {color:var(--brand)}
+.dt8 .club-cover {border-block:1px solid var(--rule);padding:7px 0;gap:9px}
+.dt8 .club-cover>span {flex:1;min-width:0}
+.dt8 .club-cover>b {color:var(--risk);font-size:1.08rem;text-align:right}
+.dt8 .club-cover small {display:block;color:var(--hint);font-size:.8rem}
+.dt8 .thq-content .lineup-review h3 {font-size:1.25rem;color:var(--ink)}
+.dt8 .lineup-review .thq-lineup-deadline {color:var(--risk)}
+.dt8 .thq-content .thq-kpi p,.dt8 .thq-content .lineup-review p {font-size:.9rem;line-height:1.32;margin:7px 0}
+@media(max-width:760px){
+  .dt8 .thq-content :is(.thq-roster,.thq-picks,.thq-cards) {grid-template-columns:minmax(0,1fr);gap:9px}
+}
+@media(max-width:360px){
+  .dt8 .thq-content .club-photo {width:32px;height:38px;flex-basis:32px}
+  .dt8 .thq-content .player-summary-copy b {font-size:.91rem}
+  .dt8 .thq-content .thq-room,.dt8 .thq-content .thq-starters {padding-inline:6px}
+}
+@media(min-width:960px){
+  .dt8 #team-lineup:not([hidden]):has(#lineup-action) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+  .dt8 #team-lineup>* {grid-column:1}
+  .dt8 #team-lineup #my-team-submitted {grid-column:2;grid-row:1/span 5}
+}
+
+.dt8 .thq-content .thq-player>div {position:static;padding:0}
+.dt8 .thq-content .thq-player>div>.thq-action {position:static;grid-row:1;align-self:center;margin-left:6px;font-size:.82rem;padding:4px}
+.dt8 .thq-content .thq-player>div>a:first-child {grid-column:1;grid-row:1}
+.dt8 .thq-room:has(.thq-player .thq-action) .club-stathead {margin-right:56px}
+.dt8 .thq-player-meta {grid-column:1/-1}
+.dt8 .thq-content .thq-player .thq-player-meta {padding-left:47px;margin:-3px 0 3px}
+.dt8 .thq-content .club-tag {display:inline-block;color:var(--risk);border:1px solid;border-radius:4px;font-size:.76rem;padding:0 3px}
+.dt8 .thq-content .club-space {display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:.83rem;align-items:center}
+.dt8 .club-space span {flex:1 1 128px;color:var(--copy)}
+.dt8 #positional-depth .thq-kpi b {display:inline;margin:0;font-size:inherit;color:var(--ink)}
+.dt8 #positional-depth .club-cover>span {font-size:.95rem;line-height:1.25}
+.dt8 #positional-depth .club-cover>b {color:var(--risk);font-size:1.12rem}
+.dt8 .thq-content .club-cover .club-photo {display:block}
+.dt8 .thq-content .club-cover .player-headshot-fallback {position:absolute}
+.dt8 .thq-content .thq-strength-detail#my-team-submitted-details {padding:0;border:0;background:none}
+.dt8 [data-my-team-sections] .thq-header>div:last-child {margin-top:0}
+@media(max-width:360px){
+ .dt8 .thq-content .thq-player .thq-player-meta {padding-left:39px}
+ .dt8 .thq-player>div>a:first-child,.dt8 .club-stathead,.dt8 .thq-starters a.card {grid-template-columns:minmax(0,1fr) 40px 44px}
+}
+@media(min-width:761px) and (max-width:1050px) {
+ .dt8 .thq-cards,.dt8 .thq-picks {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.dt8 #positional-depth .club-cover>.club-photo {flex:0 0 40px;width:40px}
+.dt8 #positional-depth .club-cover>span:not(.club-photo) {flex:1}
+.dt8 .thq-content #my-team-roster>summary {padding:0;margin:0;min-height:44px}
+.dt8 .thq-content #full-roster {margin-top:0}
+.dt8 .thq-content .club-line {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(3.1em,14%));align-items:center;gap:3px;font-size:var(--numbers);padding:4px 0;border-top:1px solid var(--rule)}
+.dt8 .club-line>div {display:flex;align-items:center;gap:6px;font-weight:700}
+.dt8 .club-line small {display:block;color:var(--hint);font-weight:500;font-size:.82rem}
+.dt8 .thq-content .club-list {padding:0 8px;border:1px solid var(--rule);border-radius:8px;background:var(--tile);margin-block:6px}
+.dt8 .club-list summary {color:var(--brand);font-weight:650}
+.dt8 .thq-content .club-reader {position:absolute;clip-path:inset(50%);padding:0;margin:0}
+
+/* Keep the established franchise goal action distinct from secondary shortcuts. */
+.dt8 #my-team-outlook-action {background:#80df42;color:#0c1908;border-color:#80df42}
+.dt8 .thq-content nav[aria-label="Roster sections"] {grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.dt8 .thq-content .thq-actions[aria-label="Roster sections"] a {font-size:.85rem;min-width:0}
+@media(max-width:355px){
+ .dt8 .thq-content nav[aria-label="Roster sections"]:has(a:nth-child(5)) {gap:3px}
+ .dt8 .thq-content nav[aria-label="Roster sections"]:has(a:nth-child(5)) a {font-size:.8125rem}
+}

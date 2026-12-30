@@ -68,7 +68,17 @@ def first_action(team, week, review, byes, items, *, now=None, format_='manual')
         # A certain vacancy takes priority. Otherwise protect the first
         # expiring option, with confirmed projected points breaking a tie.
         vacancy = not conditional and bool(plan.get('empty_slots'))
-        lineup.append(((not vacancy, kickoff, conditional), dict(
+        display = {}
+        if not conditional and len(plan.get('changes') or ()) == 1 and not vacancy:
+            # Show only a verified, stand-alone swap. Never attribute a
+            # multi-slot gain to the first player in the optimizer output.
+            move = plan['changes'][0]
+            if all(move[side].get('player_id') for side in ('out', 'in')):
+                display['lineup_pair'] = [
+                    dict(name=move[side]['name'], player_id=str(move[side]['player_id']))
+                    for side in ('out', 'in')
+                ]
+        lineup.append(((not vacancy, kickoff, conditional), dict(**display,
             title=title, reason=reason, action='Review lineup', href=team_url + ('#lineup-recheck' if conditional else '#lineup-action'),
             valid_until=min(kickoff, expiry).isoformat(), verified_at=now.isoformat(), kickoff_at=kickoff.isoformat(),
         )))
