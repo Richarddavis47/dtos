@@ -22,14 +22,28 @@ def _decision(label, reason, step, *, partner=False, condition=False):
                 withhold=not condition, partner=partner)
 
 
+def _comparable(pre, post, delta):
+    # An attributed lineup is evidence for the scenario in which the
+    # starters play. An unattributed caveat cannot be localized safely.
+    return number(delta) and all(not p['conditional'] or bool(p.get('conditional_starters')) for p in (pre, post))
+
+
+def _assumption(pre, post):
+    if any(set(p['starting_qbs']).intersection(p.get('conditional_starters', ())) for p in (pre, post)):
+        return ' This assumes the projected QBs play.'
+    if pre['conditional'] or post['conditional']:
+        return ' This assumes the projected starters play.'
+    return ''
+
+
 def _exposure(observations, incoming):
     """Compare the same retained starter missing in the same week on both rosters."""
     uncovered, displaced, reversals, successors = [], [], [], []
     for week, (pre, post, delta) in sorted(observations.items()):
-        if pre['conditional'] or post['conditional'] or not number(delta):
+        if not _comparable(pre, post, delta):
             continue
         previous, current = set(pre['starting_qbs']), set(post['starting_qbs'])
-        if current & incoming:
+        if (current & incoming) - set(post.get('conditional_starters', ())):
             successors.append(week)
         if previous and len(previous) > len(current):
             displaced.append(week)
@@ -50,12 +64,12 @@ def _exposure(observations, incoming):
 def _succession(observations, context, incoming, outgoing):
     """Benchmark a new QB against actual internal options, not a generic position cutoff."""
     leaving = {a.asset_id.removeprefix('player:'): a for a in outgoing if a.position == 'QB'}
-    below_reserve, starter_level = {}, []
+    below_reserve, possible_reserve, starter_level = {}, {}, []
     for week, (pre, post, delta) in sorted(observations.items()):
         starters = set(pre['starting_qbs'])
         after = set(post['starting_qbs'])
         sent = starters & leaving.keys()
-        if not sent or not number(delta) or pre['conditional'] or post['conditional']:
+        if not sent or not _comparable(pre, post, delta):
             continue
         # A repeated same-role comparison requires a single, identified change.
         if len(sent) != 1 or len(after & incoming.keys()) != 1 or not (after & starters):
@@ -70,12 +84,19 @@ def _succession(observations, context, incoming, outgoing):
             backup = scores[reserve[0]]['canonical_projection']
             if points <= backup:
                 below_reserve[week] = (points, backup)
+        elif not reserve and not post['quarterbacks'] and pre.get('conditional_bench'):
+            # Compare in the plays scenario only. This reserve is never
+            # admitted as healthy cover in the absence calculation.
+            potential = max(scores[k]['canonical_projection'] for k in pre['conditional_bench'])
+            if points <= potential:
+                possible_reserve[week] = (points, potential)
         old, new = leaving[next(iter(sent))], incoming[pid]
         as_strong = points >= min(scores[k]['canonical_projection'] for k in retained)
         younger = number(old.age) and number(new.age) and 0 < new.age < old.age
-        starter_level.append(pid if as_strong and younger else None)
+        available = pid not in post.get('conditional_starters', ())
+        starter_level.append(pid if as_strong and younger and available else None)
     repeated = len(starter_level) > 1 and None not in starter_level and len(set(starter_level)) == 1
-    return dict(below_reserve=below_reserve, proven_role=repeated)
+    return dict(below_reserve=below_reserve, possible_reserve=possible_reserve, proven_role=repeated)
 
 
 def assess(ours, theirs, slots, observations, incoming, names, facts, season):
@@ -98,19 +119,49 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
         cost = f'You give up {abs(mean):.2f} projected points per week.'
         if multi and (lost or fewer) and facts.get('sells_qb') and not premium:
             below = facts.get('below_reserve') or {}
-            week = min(below) if below else min(lost + fewer)
+            uncovered = sorted(set(lost + fewer).difference(successors))
+            week = min(below) if below else min(uncovered or lost + fewer)
+            scenario_cost = cost + _assumption(*observations[week][:2])
             risk = ('you lose your last projected backup QB' if week in lost
                     else 'your best lineup uses fewer QBs')
             if below:
                 new, backup = below[week]
-                return _decision('HOLD YOUR QB', f'{cost} In Week {week} the incoming QB projects for '
+                return _decision('HOLD YOUR QB', f'{scenario_cost} In Week {week} the incoming QB projects for '
                                  f'{new:.2f} against {backup:.2f} from your current backup. You lose that safety net.',
                                  'Ask for a stronger starter or keep a playable backup.')
             if (week not in successors or (not facts.get('younger_starter') and competing)
                     or (not facts.get('proven_role') and all(p['round'] > 2 for p in picks))):
-                return _decision('HOLD YOUR QB', f'{cost} In Week {week} {risk}. '
+                return _decision('HOLD YOUR QB', f'{scenario_cost} In Week {week} {risk}. '
                                  'The picks leave that gap open.',
                                  'Keep your QB unless you can secure reliable cover or a stronger draft return.')
+        if multi and facts.get('sells_qb') and not premium and not facts.get('proven_role'):
+            # A missing projection cannot establish the lost reserve's value.
+            # Withhold endorsement only for a material sale with no proven
+            # succession or premium return and a specific unresolved loss.
+            for week, (pre, post, delta) in sorted(observations.items()):
+                if (_comparable(pre, post, delta) and not pre['quarterbacks'] and not post['quarterbacks']
+                        and pre['starting_qbs'] and post['starting_qbs']
+                        and pre.get('unverified_bench', frozenset()).difference(post.get('unverified_bench', ()))):
+                    return _decision('HOLD YOUR QB', f'{cost} Week {week} has incomplete evidence for a QB '
+                                     'leaving your bench. No active backup is confirmed after the trade.',
+                                     'Check the missing projection or status and secure cover before selling.')
+            # The only possible backup may itself be questionable. Do not
+            # count it as active cover or treat its uncertainty as a benefit.
+            for week, (pre, post, delta) in sorted(observations.items()):
+                if (_comparable(pre, post, delta) and not pre['quarterbacks'] and not post['quarterbacks']
+                        and pre['starting_qbs'] and post['starting_qbs']
+                        and pre.get('conditional_bench') and not post.get('conditional_bench')
+                        and (week in facts.get('possible_reserve', {}) or week not in successors
+                             or all(p['round'] > 2 for p in picks))):
+                    if week in facts.get('possible_reserve', {}):
+                        new, backup = facts['possible_reserve'][week]
+                        return _decision('HOLD YOUR QB', f'{cost} If your backup plays in Week {week}, '
+                                         f'he projects for {backup:.2f} against {new:.2f} from the incoming QB. '
+                                         'You would have no projected backup left.',
+                                         'Check availability and ask for a stronger replacement before selling.')
+                    return _decision('HOLD YOUR QB', f'{cost} Week {week} already depends on uncertain QB cover. '
+                                     'After the deal there is no projected backup.',
+                                     'Secure another playable QB or ask for a stronger return before selling.')
         if competing and not facts.get('younger_starter') and (distant or not premium):
             why = (f'The first pick arrives in {min(p["year"] for p in picks)}.' if distant
                    else 'No first-round pick comes back.')
@@ -121,8 +172,10 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
                          'Wait until after this matchup if the deadline allows. Act sooner only if the longer-term return justifies losing the edge.')
     if reversals and goal in ('WIN NOW', 'RETOOL') and not facts.get('eliminated'):
         week, pid, improvement, cost = reversals[0]
+        scenario = ' This gain assumes the starters play.' if _assumption(*observations[week][:2]) else ''
         return _decision('PROTECT YOUR QB DEPTH',
-                         f'Week {week} gains {improvement:.2f} points, but without {names.get(pid) or "your starter"} '
+                         f'Week {week} projects a gain of {improvement:.2f} points.{scenario} '
+                         f'Without {names.get(pid) or "your starter"}, '
                          f'the extra {cost:.2f}-point cost would erase that gain.',
                          'Keep your backup or secure another playable QB before committing.')
     if facts.get('partner_exposed') and theirs['production_evidence'].get('material_loss'):
@@ -131,7 +184,8 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
                          'Offer a playable replacement only if you keep your own benefit. Otherwise hold.', partner=True)
     if lost or fewer:
         return _decision('CHECK QB COVER',
-                         f'Week {min(lost + fewer)} weakens projected QB coverage.',
+                         f'Week {min(lost + fewer)} weakens projected QB coverage.'
+                         + _assumption(*observations[min(lost + fewer)][:2]),
                          'Check the remaining QB options before sending. Picks cannot cover this week.', condition=True)
     if facts.get('concentrated') and distant and production.get('material_loss'):
         return _decision('CHECK PICK TIMING', 'The return delays access and concentrates your draft options.',
@@ -164,12 +218,13 @@ def protect(data, result, proposal, reader, inputs):
         facts['sells_qb'] = any(a.position == 'QB' for a in outgoing)
         # Age alone never establishes a succession path. Require a player
         # entering the projected lineup in the same role as a departing starter.
+        context = temp['lineup_detail_context']
         facts['younger_starter'] = any(
             a.position == b.position and number(a.age) and number(b.age) and 0 < b.age < a.age
-            for w in view['sides']['active'].values() if w.get('state') == 'supported'
+            for week, w in view['sides']['active'].items() if w.get('state') == 'supported'
             for a in outgoing if a.asset_id.removeprefix('player:') in w['left']
-            for pid, b in incoming.items() if pid in w['entered'])
-        context = temp['lineup_detail_context']
+            for pid, b in incoming.items() if pid in w['entered']
+            and context['weeks'][str(week)]['players'][pid].get('availability') == 'active')
         if facts['sells_qb'] and fits['active']['production_evidence'].get('material_loss'):
             facts.update(_succession(observations, context, incoming, outgoing))
         decision = assess(fits['active'], fits['partner'], context['required_slots'], observations,

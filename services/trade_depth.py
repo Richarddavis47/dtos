@@ -16,13 +16,22 @@ def phase_depth(context, side, week, phase, validated, raw):
     excluded = set(coverage.get('excluded_player_ids') or ()) | set(raw.get('known_bye_player_ids') or ())
     rows = context['weeks'][str(week)]['players']
     admitted = []
+    uncertain_bench, unverified_bench = set(), set()
     for pid in roster:
         row = rows.get(pid) or {}
-        if pid in excluded or not row.get('compatible') or not number(row.get('canonical_projection')):
+        if pid in excluded:
+            continue
+        if (pid not in starters and row.get('position') == 'QB' and
+                (not row.get('compatible') or not number(row.get('canonical_projection'))
+                 or row.get('availability') not in ('active', 'questionable', 'doubtful'))):
+            unverified_bench.add(pid)
+        if not row.get('compatible') or not number(row.get('canonical_projection')):
             continue
         # Projected starters may depend on a return. Bench insurance
         # requires active status even when the forecast includes points.
         if pid not in starters and row.get('availability') != 'active':
+            if row.get('position') == 'QB' and row.get('availability') in ('questionable', 'doubtful'):
+                uncertain_bench.add(pid)
             continue
         admitted.append(dict(id=pid, position=row.get('position'), fantasy_positions=row.get('fantasy_positions'),
                              projected_points=row['canonical_projection']))
@@ -30,7 +39,12 @@ def phase_depth(context, side, week, phase, validated, raw):
         return None
     depth = cover(entries, admitted)
     if depth:
-        depth['conditional'] = any(rows[pid].get('availability') != 'active' for pid in starters)
+        # Private to this comparison. Keep projected roles separate from
+        # active insurance and never give a conditional reserve points.
+        pending = frozenset(pid for pid in starters if rows[pid].get('availability') != 'active')
+        depth.update(conditional=bool(pending), conditional_starters=pending,
+                     conditional_bench=frozenset(uncertain_bench),
+                     unverified_bench=frozenset(unverified_bench))
     return depth
 
 

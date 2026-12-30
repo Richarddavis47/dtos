@@ -1,3 +1,9 @@
+## v1.22.150 / build 2365 — Protecting your quarterback depth
+
+- Trade checks your quarterback cover even when a projected starter is questionable. You can see when the comparison depends on a player being able to play.
+- When rebuilding, check whether the return gives you a playable successor. A draft pick cannot fill a starting spot this week.
+- Retool offers explain how much projected weekly scoring you keep or give up for draft value. Where records and scoring are comparable, Trade can also flag a conflict with your chosen goal.
+
 ## v1.22.149 / build 2364 — Reading a multi-asset offer
 
 - Open the Neutral Market breakdown in Calculator to see who gets the highest-priced asset and what the other pieces add.

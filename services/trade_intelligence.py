@@ -546,6 +546,7 @@ def evaluate_trade_request(
     identity_input['comparison_version'] = comparison_version
     evaluation['draft_capital_record'] = capital_record(workspace.get('capital_inventory') or inventory_baseline(data, active_id), proposal)
     identity_input["decision_version"] = VERSION
+    identity_input["succession_policy"] = "attributed_availability_v2"
     detail = protect(data, evaluation, proposal, projections, identity_input)
     identity_input["result_digest"] = sha256(json.dumps(evaluation, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
     evaluation["provenance"]["evaluation_id"] = sha256(json.dumps(identity_input, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
