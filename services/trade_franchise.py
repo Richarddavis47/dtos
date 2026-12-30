@@ -100,16 +100,28 @@ def _succession(observations, context, incoming, outgoing):
 
 
 def _vacated_role(weeks, outgoing, incoming):
-    """Require the same non-QB starter to leave every supported lineup.
+    """Check actual starts lost, including a bye elsewhere in the schedule.
 
-    An incoming starter at any position can change the equation. Do not
-    dismiss a positional pivot, a split role or an incomplete comparison.
+    Only compare complete legal lineups. A provisional total can still show
+    who starts in the projected scenario. A player who only enters on other
+    dates cannot restore the specific starts that were surrendered.
     """
     if len(weeks) < 2 or len(outgoing) != 1 or outgoing[0].position not in ('RB', 'WR', 'TE'):
         return None
     player = outgoing[0].asset_id.removeprefix('player:')
-    if all(row.get('state') == 'supported' and player in row['left']
-           and not incoming.keys() & set(row['entered']) for row in weeks.values()):
+    lost = 0
+    for row in weeks.values():
+        if row.get('state') not in ('supported', 'provisional'):
+            return None
+        if any((row.get('phases', {}).get(phase) or {}).get('state') != 'complete'
+               for phase in ('pre', 'post')):
+            return None
+        if player not in row['left']:
+            continue
+        if incoming.keys() & set(row['entered']):
+            return None
+        lost += 1
+    if lost >= 2:
         return outgoing[0].position
     return None
 
@@ -179,8 +191,8 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
                                      'Secure another playable QB or ask for a stronger return before selling.')
         if facts.get('vacated_role') and not premium:
             return _decision('NEGOTIATE FOR MORE',
-                             f"{cost} Your {facts['vacated_role']} starts every reviewed week. "
-                             "No incoming player starts in those projections and no first comes back.",
+                             f"{cost} Your {facts['vacated_role']} is projected to start in multiple weeks. "
+                             "No incoming player projects to start in those same weeks and no first comes back.",
                              "Ask for a projected starter or stronger draft capital before selling.")
         if competing and not facts.get('younger_starter') and (distant or not premium):
             why = (f'The first pick arrives in {min(p["year"] for p in picks)}.' if distant

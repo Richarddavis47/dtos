@@ -44,7 +44,7 @@
         if (method.unpriced_count) box.append(node('p', `${label}: ${method.unpriced_count} without a personal value${method.dependent_slot_count ? ` · ${method.dependent_slot_count} depend on prices elsewhere in your saved order` : ''}.`));
       }
       if (preview.proposed.missing_quote_count) box.append(node('p', `Saved assets missing a compatible Market quote: ${preview.proposed.missing_quote_count}.`));
-      const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Market prices prepared ${window.dtosEasternTime(preview.generated_at)}`)); box.append(source);
+      const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Market prices prepared ${preview.generated_at ? window.dtosEasternTime(preview.generated_at) : 'on an unrecorded date'}`)); box.append(source);
       if (preview.eligibility_change_count) {
         box.append(node('h3', 'Quote changes since your last review'));
         for (const change of preview.eligibility_changes) box.append(node('p', `${change.label}: ${change.change}.`));

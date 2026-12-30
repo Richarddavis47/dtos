@@ -152,6 +152,21 @@ def complement_id(player_price, pick, opportunities, assets, donor):
     return min(choices)[2] if choices else None
 
 
+def ordered_swaps(complementary, reserves):
+    """Preserve the strongest two-sided opportunities before reserve probes.
+
+    A club may receive only a few slots in the round-robin. An extra reserve
+    idea must not push an existing complementary pair beyond that cutoff.
+    """
+    seen = set()
+    for row in (*complementary, *reserves):
+        _, sale, buy, pick = row
+        key = sale['asset_id'], buy['asset_id'], pick
+        if key not in seen:
+            seen.add(key)
+            yield row
+
+
 def reserve_upgrades(outgoing, incoming, own, other, assets, targets, picks):
     """Probe unused depth plus an exact pick, including same-position trades.
 

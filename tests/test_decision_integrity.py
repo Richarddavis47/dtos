@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-from services.trade_exchange_candidates import reserve_upgrades
+from services.trade_exchange_candidates import ordered_swaps, reserve_upgrades
 from services.trade_franchise import _vacated_role, assess
 from services.trade_search_guidance import assessed_cost, search_guidance
 from services.trade_search_policy import SearchFunnel
@@ -83,6 +83,14 @@ class DecisionTests(unittest.TestCase):
         self.assertEqual([(s["asset_id"], t["asset_id"], k) for _, s, t, k in offers],
                          [("a", "b", "2029-R2-2")])
 
+        # Even a short partner turn retains both complementary structures.
+        score, sale, buy, pick = offers[0]
+        original = [(score, sale, {"asset_id": "c"}, pick), (score, sale, buy, pick)]
+        different_right = (score, sale, buy, "2029-R2-3")
+        queue = list(ordered_swaps(original, [different_right, *offers]))
+        self.assertEqual(queue[:2], original)
+        self.assertEqual(queue, [*original, different_right])
+
     def test_spare_is_not_just_an_owned_asset(self):
         self.assertFalse(bids())
         self.assertFalse(bids(active="own", available=False))
@@ -90,11 +98,15 @@ class DecisionTests(unittest.TestCase):
         self.assertTrue(bids(active="own", surplus=False, seller="other"))
 
     def test_role_requires_repeated_start_and_no_incoming_starter(self):
-        week = dict(state="supported", left=["a"], entered=["c"])
+        full = {"pre": {"state": "complete"}, "post": {"state": "complete"}}
+        week = dict(state="supported", left=["a"], entered=["c"], phases=full)
         weeks = {1: week, 2: week.copy()}
         self.assertEqual(_vacated_role(weeks, [role("a")], {"b": role("b")}), "WR")
         self.assertIsNone(_vacated_role(weeks, [role("a")], {"c": role("c")}))
-        for change in (dict(state="provisional"), dict(left=[])):
+        mixed = {1: dict(week, left=[], entered=["b"]), 2: week, 3: dict(week, state="provisional")}
+        self.assertEqual(_vacated_role(mixed, [role("a")], {"b": role("b")}), "WR")
+        for change in (dict(state="provisional", phases={}), dict(state="unavailable"),
+                       dict(phases={**full, "post": {"state": "partial"}}), dict(left=[])):
             self.assertIsNone(_vacated_role({1: week, 2: dict(week, **change)}, [role("a")], {}))
 
     def test_rebuild_production_loss_and_compensation(self):

@@ -9,7 +9,7 @@ from hashlib import sha256
 import json
 from time import perf_counter
 
-from services.trade_exchange_candidates import capital_swaps, complement_id, reserve_upgrades, spare_weeks
+from services.trade_exchange_candidates import capital_swaps, complement_id, ordered_swaps, reserve_upgrades, spare_weeks
 from src.core.intelligence.team_strength import compatible_profile
 from src.core.intelligence import lineup_slot_eligible as _eligible, TradeProposal, generate_proposals
 
@@ -186,20 +186,13 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
             picks = priced_picks(active)
             swaps = capital_swaps(outgoing, incoming, own, other, own_assets, other_assets, picks)
             admission = workspace.get('candidate_admission')
+            extra = ()
             if workspace.get('recover_upgrades') and admission and admission.capacity_supported:
                 sales = {k: a for k, a in own_assets.items() if k not in protected and k not in excluded
                          and k in admission.active[active]}
                 targets = [r for r in incoming if r['asset_id'] in admission.active[rid]]
                 extra = reserve_upgrades(outgoing, targets, own, other, sales, other_assets, picks)
-                # Interleave one new structure before spending the remaining
-                # partner slots on repeated combinations. Keep all hard caps.
-                swaps = extra[:1] + swaps[:1] + extra[1:] + swaps[1:]
-            seen_swaps = set()
-            for _, sale, buy, pick_id in swaps:
-                signature = sale['asset_id'], buy['asset_id'], pick_id
-                if signature in seen_swaps:
-                    continue
-                seen_swaps.add(signature)
+            for _, sale, buy, pick_id in ordered_swaps(swaps, extra):
                 pairs.append({'partner_id': rid, 'send': sale, 'receive': buy, 'pick_id': pick_id,
                               'type': 'COMPLEMENTARY_SUPPORTED_SLOT_OPPORTUNITY',
                               'league_id': profile['league_id'], 'season': profile['season'],

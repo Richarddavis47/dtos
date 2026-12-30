@@ -249,6 +249,7 @@ class CapitalBrowserTests(unittest.TestCase):
             try:
                 page = browser.new_page(viewport=dict(width=320, height=432))
                 page.set_content("<main></main>")
+                page.add_script_tag(path=Path("static/js/eastern-time.js"))
                 page.add_script_tag(content=script)
                 for row, scope in [
                     (partial, dict(league="league", roster=1)),

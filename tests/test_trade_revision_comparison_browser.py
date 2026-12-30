@@ -16,6 +16,7 @@ class TradeRevisionComparisonBrowserTests(TestCase):
         requests = []
         page.on('request', lambda request: requests.append(request.url))
         page.set_content('<button id="review">Review</button><div id="tray"></div><section id="panel" hidden></section>')
+        page.add_script_tag(path=source.with_name('eastern-time.js'))
         page.add_script_tag(path=source)
         page.evaluate("""() => {
             const scope = {binding:'fixture', league:'league-1qb', roster:1};

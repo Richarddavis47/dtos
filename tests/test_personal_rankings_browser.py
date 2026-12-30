@@ -15,7 +15,7 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright
 from starlette.staticfiles import StaticFiles
@@ -76,6 +76,11 @@ class PersonalEditorFixture:
                            market_model=lambda: self.market, page=page))
         if page_renderer is not None:
             app.mount("/static", StaticFiles(directory="static"))
+        else:
+            # The isolated editor omits the full application's shared static routes.
+            @app.get("/static/js/eastern-time.js")
+            def clock_script():
+                return FileResponse("static/js/eastern-time.js", media_type="text/javascript")
         self.client = TestClient(app, base_url='https://dtos.test')
         self.client.cookies.set('dtos_session', self.token)
 
