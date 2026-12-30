@@ -1,0 +1,198 @@
+file,line,operation,source_excerpt
+components/commissioner.py,12,readable_time,"from src.ui.customer_experience import plain_reason, readable_time, source_details"
+components/commissioner.py,86,readable_time,"events += (f'<article class=""cd-event""><time>{escape(readable_time(event.occurred_at))}</time>'"
+components/commissioner.py,91,readable_time,"return f'<section class=""cd-section""><div class=""cd-section-head""><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {cx.readable_time(briefing.since_label)}</p></div><span c"
+components/commissioner.py,242,readable_time,"transactions = """".join(f'<div class=""cd-mini-row""><b>{escape(item[""type_label""])}</b><span>{escape(readable_time(item[""timestamp""]))}</span></div>' for item in snapshot[""transactions""]) or '<p cl"
+components/commissioner.py,250,readable_time,"health_html = f'<div class=""cd-mini-row""><b>{escape(health[""status""])}</b><span>Last sync {escape(readable_time(health[""last_sync""]))}</span></div>' + (f'<p class=""warn"">{escape(health[""error""])}"
+components/decision_history.py,7,readable_time,from src.ui.customer_experience import readable_time
+components/decision_history.py,93,readable_time,"time = readable_time(event.get(""occurred_at"")) if event.get(""occurred_at"") else """""
+components/decision_history.py,110,readable_time,"outcome = f'{_text(move[""player""])} · {_text(move[""type""])} · {_text(readable_time(move[""date""]))}'"
+components/franchise_value.py,40,astimezone,when = instant(at).astimezone(cx.EASTERN)
+components/franchise_value.py,41,strftime,"return when.strftime(""%b %d, %Y · %H:%M:%S %Z"" if when.second else ""%b %d, %Y · %H:%M %Z"")"
+components/franchise_value.py,400,astimezone,"start, finish = start.astimezone(cx.EASTERN), finish.astimezone(cx.EASTERN)"
+components/franchise_value.py,403,strftime,"body += (svg + f'<text y=""157"">{start.strftime(pattern)}</text>'"
+components/franchise_value.py,404,strftime,"+ (f'<text y=""157"" x=""298"" text-anchor=""end"">{finish.strftime(pattern)}</text>' if duration else """")"
+components/franchise_value.py,492,exact_time,"f""<p>Retrieved {cx.exact_time(v)} · """
+components/franchise_value.py,493,exact_time,"+ (f""provider update {cx.exact_time(u)}"" if u else ""provider update time unknown"")"
+components/front_office_intelligence.py,56,eastern_day,dates = sorted({cx.eastern_day(clock) for clock in row['observed']})
+components/front_office_planning.py,478,eastern_day,"points += f""<p>Results checked {e(cx.eastern_day(str(report['observed_at'])))}</p>"""
+components/front_office_planning.py,605,eastern_day,"f""{move['kind'].replace('_', ' ').title()} · {cx.eastern_day((move['date'] or 'Date not recorded')) if move['date'] else 'Date not recorded'} · {title}"","
+components/front_office_planning.py,1102,eastern_day,"content += f""<p>{len(rows)} matching rookies · Class list checked {e(cx.eastern_day(room['observed']))}</p>"""
+components/front_office_planning.py,1225,eastern_day,"f""League history with dates · {cx.eastern_day(report['first_supported_completion'])} to {cx.eastern_day(report['latest_supported_completion'])}."""
+components/manager_findings.py,155,readable_time,"f""<h4>Neutral Market · {escape(cx.readable_time(result['at']))}</h4>"""
+components/manager_findings.py,180,readable_time,"f""<p>Since {escape(cx.readable_time(result['prior']))} · {movement['total']:+,} points. """
+components/manager_findings.py,230,eastern_day,"html += f"" {escape(cx.eastern_day(move['date']))}."""
+components/manager_report.py,12,readable_time,"from src.ui.customer_experience import counted, readable_time"
+components/manager_report.py,202,readable_time,"f""Last calculated · {escape(readable_time(score.generated_at))}.</p>"""
+components/manager_seasons.py,109,eastern_day,"when = cx.eastern_day(move[""date""]) if move[""date""] else str(sample[""season""])"
+components/offseason_plan.py,132,eastern_day,"support += f'<p>Neutral Market {move[""change""]:+,.2f} since {e(cx.eastern_day(move[""start""]))}.</p>'"
+components/offseason_plan.py,186,readable_time,from src.ui.customer_experience import readable_time
+components/offseason_plan.py,188,readable_time,"period = f'{readable_time(row[""start""])} to {readable_time(row[""end""])}'"
+components/player_opportunities.py,51,eastern_day,return e(cx.eastern_day(value))
+components/scenarios.py,372,readable_time,"line += f""<p>Oldest included projection · {e(cx.readable_time(weekly['observed']))}</p>"""
+components/scenarios.py,515,eastern_day,"text = f""<p>{e(GOALS[p['goal']])} · {e(cx.eastern_day(p['stamp']))}</p>"""
+components/scenarios.py,567,eastern_day,"+ e(cx.eastern_day(x[""stamp""]))"
+components/scenarios.py,590,readable_time,"+ f""<p>{e(GOALS[p['goal']])} · Assessed {e(cx.readable_time(p['stamp']))} · Private</p>"""
+components/scenarios.py,675,eastern_day,"+ cx.eastern_day(x[""evaluated_at""])"
+components/trade_hindsight.py,57,eastern_day,"f'<small>Ownership checked {_text(cx.eastern_day(row[""as_of""]))}</small></li>' for row in side[""held""])"
+components/trade_hindsight.py,60,eastern_day,"f'<li><a href=""{_text(hop[""url""])}"">{_text(cx.eastern_day(hop[""date""]))} completed exchange</a> · '"
+routes/fois.py,27,readable_time,"from src.ui.customer_experience import plain_reason, readable_time, source_details"
+routes/fois.py,83,readable_time,calculated = readable_time(score.generated_at)
+routes/fois.py,514,readable_time,"details = technical_details(((""Last calculated"", readable_time(score.generated_at)),"
+routes/fois.py,538,eastern_day,"f'<li data-fois-history=""true""><b>HISTORICAL SNAPSHOT</b> · {escape(cx.eastern_day(row.generated_at))} · '"
+routes/historical_assets.py,24,readable_time,"from src.ui.customer_experience import readable_time, source_details"
+routes/historical_assets.py,152,exact_time,"f'<tr><td>{escape(str(item[""season""]))}<p>{cx.exact_time(item.get(""occurred_at""))}</p></td><td>{event_link(item)}</td><td>{escape(str(item.get(""from_franchise_name"") or ""Original owner unavailabl"
+routes/historical_assets.py,235,exact_time,"observation_note = '<p>Current owner observed as of ' + cx.exact_time(holding.get('as_of')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if ra"
+routes/historical_assets.py,240,exact_time,+ ' · as of ' + cx.exact_time(endpoint.get('as_of')) + ' · DTOS Sleeper retrieval/sync observation. This does not establish uninterrupted ownership.</p>') if dossier.get('selected_player_id') els
+routes/historical_assets.py,254,readable_time,"observed = ('<p class=""muted"">Owner last observed: ' + escape(readable_time(holding.get('as_of'))) + '.</p>') if raw_owner else ''"
+routes/history.py,10,readable_time,from src.ui.customer_experience import readable_time
+routes/history.py,160,readable_time,"<details class=""card technical-details""><summary>How much history is recorded?</summary><p><b>Archive status</b> · {escape(progress['display_status'])}</p><p>{progress['completed_steps']} of {pro"
+routes/home.py,32,readable_time,from src.ui.customer_experience import readable_time
+routes/home.py,308,readable_time,"f'<p><b>{escape(str(item.get(""type_label"") or ""League activity""))}</b><br><span class=""muted"">{escape(readable_time(item.get(""timestamp"")))}</span></p>'"
+routes/market.py,8,readable_time,"from src.ui.customer_experience import plain_reason, readable_time"
+routes/market.py,210,readable_time,shown = readable_time(observed_at)
+routes/market.py,227,exact_time,"f'{cx.exact_time(trend.get(""comparison_end_at""))}. This is separate from the retained checkpoint count.</p>')"
+routes/market.py,777,exact_time,"f'<li>{escape(name.replace(""_"", "" "").title())}: {float(row[""change""]):+,.2f} Market points since {cx.exact_time(row[""observed_at""])}</li>'"
+routes/market.py,953,readable_time,freshness = f' Updated {escape(readable_time(prepared_at))}.' if prepared_at else ''
+routes/market.py,954,exact_time,freshness_detail = ('<details><summary>Exact update time</summary><p>' + cx.exact_time(prepared_at) + '</p></details>') if prepared_at else ''
+routes/scenarios.py,56,readable_time,"cx.readable_time(date),"
+routes/settings.py,15,readable_time,from src.ui.customer_experience import readable_time
+routes/settings.py,155,readable_time,"f' Last compatible Market preparation · {escape(readable_time(prices[""updated_at""]))}.'"
+routes/teams.py,20,readable_time,"from src.ui.customer_experience import plain_reason, readable_time"
+routes/teams.py,162,readable_time,prepared_at = readable_time(assessment.projection_as_of)
+routes/teams.py,414,readable_time,"f'<article class=""thq-event""><time>{escape(readable_time(event[""timestamp""]))}</time><span class=""thq-event-type"">{escape(event[""type""])}</span><span class=""thq-event-assets"">{escape(event[""actio"
+routes/teams.py,705,readable_time,source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
+routes/teams.py,743,readable_time,"<section class=""thq-section""><details class=""thq-strength-detail"" id=""my-team-advanced""><summary>Calculations and sources</summary><div class=""thq-evidence-body""><p>League evidence updated: {esca"
+routes/trade_shortlist.py,15,readable_time,"from src.ui.customer_experience import plain_reason, readable_time, trade_verdict"
+routes/trade_shortlist.py,80,readable_time,"f'<p>Saved evaluation from <time datetime=""{escape(when)}"">{escape(readable_time(when))}</time></p>'"
+routes/transactions.py,9,readable_time,from src.ui.customer_experience import readable_time
+routes/transactions.py,156,readable_time,return readable_time(timestamp)
+routes/transactions.py,172,readable_time,"f'<td>{escape(readable_time(row[""occurred_at""]))}</td>'"
+routes/transactions.py,213,readable_time,"f'<td class=""tx-time""><b>{readable_time(transaction[""timestamp""])}</b></td>'"
+routes/transactions.py,575,readable_time,"f'<div class=""muted"">{readable_time(transaction[""timestamp""])}</div>'"
+routes/transactions.py,595,readable_time,observed_date = escape(readable_time(observed_at))
+routes/valuation.py,19,readable_time,"from src.ui.customer_experience import readable_time, source_details"
+routes/valuation.py,310,readable_time,"body = f'''<h2>Automated Market Calibration</h2><p>See how closely DTOS prices match Market values for this league. Player scoring is separate.</p><p>Last checked {escape(readable_time(result[""ge"
+routes/valuation.py,369,readable_time,"date = "" · "" + escape(readable_time(generated_at)) if generated_at else """""
+routes/valuation.py,374,readable_time,date = escape(readable_time(generated_at))
+routes/valuation.py,390,readable_time,date = readable_time(sleeper_sync)
+services/attention_changes.py,13,astimezone,return parsed.astimezone(timezone.utc) if parsed.tzinfo else None
+services/commissioner.py,27,astimezone,return parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+services/commissioner.py,152,strftime,"since_label=since.strftime(""%Y-%m-%d %H:%M UTC""),"
+services/franchise_value.py,27,astimezone,return dt.astimezone(timezone.utc) if dt.tzinfo else None
+services/home_changes.py,11,eastern_day,from src.ui.customer_experience import eastern_day
+services/home_changes.py,440,eastern_day,"f'{previous[0]:,} → {current_price[0]:,}. Earlier quote {eastern_day(previous[1])}.',"
+services/manager_coaching.py,5,eastern_day,"from src.ui.customer_experience import counted, eastern_day"
+services/manager_coaching.py,93,eastern_day,"start, end = eastern_day(portfolio[""prior""]), eastern_day(portfolio[""at""])"
+services/planning_activity.py,82,eastern_day,from src.ui.customer_experience import eastern_day
+services/planning_activity.py,83,eastern_day,"dates = [eastern_day(e[""date""]) for e in selected if e[""date""]]"
+services/team_headquarters.py,221,astimezone,"updated = last_updated.astimezone(timezone.utc).strftime(""%Y-%m-%d %H:%M UTC"")"
+services/team_headquarters.py,224,astimezone,"updated = datetime.fromisoformat(str(last_updated)).astimezone(timezone.utc).strftime(""%Y-%m-%d %H:%M UTC"")"
+services/trade_explanation.py,7,readable_time,"from src.ui.customer_experience import plain_reason, readable_time"
+services/trade_explanation.py,470,readable_time,"brief += paragraph(f""Sleeper projection observation: {readable_time(projection.get('source_observed_at'))}."")"
+services/trade_explanation.py,472,readable_time,"brief += paragraph(f""Sleeper results for this league. Observation: {readable_time(production.get('observed_at'))}."")"
+services/trade_lineup_detail.py,13,readable_time,from src.ui.customer_experience import readable_time
+services/trade_lineup_detail.py,324,readable_time,publication = readable_time(row['published_at'])
+services/trade_lineup_detail.py,326,readable_time,observation = 'Sleeper projections observed ' + readable_time(timestamps[0])
+services/trade_lineup_detail.py,328,readable_time,observation += ' through ' + readable_time(timestamps[-1])
+services/transactions.py,183,strftime,"""timestamp"": created_at.strftime(""%Y-%m-%d %H:%M UTC"")"
+src/ui/canonical_production.py,4,readable_time,from src.ui.customer_experience import readable_time
+src/ui/canonical_production.py,81,readable_time,+ '</td><td>' + escape('Observation: ' + str(row.get('observation_boundary') or 'Unknown') + ' · Exact receipt: ' + cx.readable_time(row.get('retrieved_at')) + ' · ' + ('current at retrieval' if 
+src/ui/canonical_production.py,99,readable_time,+ '<p>Updated: ' + escape(readable_time(production.get('updated_at'))) + '</p>'
+src/ui/canonical_production.py,102,readable_time,+ ' · Preparation observed: ' + escape(cx.readable_time(production.get('updated_at'))) + '</p>'
+src/ui/customer_experience.py,4,ZoneInfo,from zoneinfo import ZoneInfo
+src/ui/customer_experience.py,7,ZoneInfo,"EASTERN = ZoneInfo(""America/New_York"")"
+src/ui/customer_experience.py,14,eastern_day,def eastern_day(value):
+src/ui/customer_experience.py,23,astimezone,return clock.astimezone(EASTERN).date().isoformat()
+src/ui/customer_experience.py,28,exact_time,def exact_time(value):
+src/ui/customer_experience.py,31,readable_time,label = readable_time(value)
+src/ui/customer_experience.py,37,astimezone,local = clock.astimezone(EASTERN)
+src/ui/customer_experience.py,42,readable_time,def readable_time(value: object) -> str:
+src/ui/customer_experience.py,54,astimezone,clock = clock.astimezone(EASTERN)
+src/ui/design_system.py,8,readable_time,"from .customer_experience import plain_reason, readable_time"
+src/ui/design_system.py,88,exact_time,detail = cx.exact_time(last_updated)
+src/ui/design_system.py,93,readable_time,"freshness = (f'<div class=""ds-freshness"">League data updated: <b>{escape(readable_time(last_updated))}</b>'"
+src/ui/franchise_timeline.py,5,readable_time,from src.ui.customer_experience import readable_time
+src/ui/franchise_timeline.py,79,eastern_day,"body += ('<p>Observed completion dates: <time datetime=""' + escape(first) + '"">' + escape(cx.eastern_day(first))"
+src/ui/franchise_timeline.py,80,eastern_day,"+ '</time> to <time datetime=""' + escape(last) + '"">' + escape(cx.eastern_day(last)) + '</time>.</p>') if first and last else '<p>Completion date window unknown; no supported completion times are"
+src/ui/franchise_timeline.py,100,readable_time,completed = readable_time(ref.get('completion_at'))
+src/ui/franchise_timeline.py,123,exact_time,freshness.append('Week ' + text(week) + (': retrieved ' + (cx.exact_time(row['retrieved_at']) if row.get('retrieved_at') else 'at an unrecorded time') if week in s['acquired'] else ': no compatib
+src/ui/franchise_timeline.py,125,exact_time,"+ ('. Recorded attempt: ' + text(row['state'].replace('_',' ')) + ' at ' + (cx.exact_time(row['last_attempt_at']) if row.get('last_attempt_at') else 'an unrecorded time') if row else ''))"
+src/ui/franchise_timeline.py,147,readable_time,date = readable_time(raw_time) if raw_time else ('Week ' + str(r['week']) + '; exact time unavailable' if r['week'] is not None else 'Exact event time unavailable')
+src/ui/franchise_timeline.py,166,exact_time,+ '<p>Exact event timestamp: ' + cx.exact_time(raw_time) + '</p><p>' + text(attribution_summary) + '</p></details></article>')
+src/ui/home_changes.py,5,readable_time,from src.ui.customer_experience import readable_time
+src/ui/home_changes.py,10,readable_time,"f'<p>{escape(row[""detail""])}</p><small>{escape(readable_time(row[""date""]))}</small> '"
+src/ui/home_changes.py,23,readable_time,title += f'<p>Since your review on {escape(readable_time(previous))}.</p>'
+src/ui/home_trade_news.py,271,exact_time,"+ "" · Provider update timestamp: "" + (cx.exact_time(source) if source else ""Not recorded"")"
+src/ui/home_trade_news.py,272,exact_time,"+ "" · Retrieval timestamp: "" + (cx.exact_time(retrieved) if retrieved else ""Not recorded"")"
+src/ui/home_trade_news.py,344,astimezone,"date = datetime.fromisoformat(card[""completed_at""]).astimezone(cx.EASTERN).strftime(""%b %d"")"
+src/ui/home_trade_news.py,391,readable_time,"f'{cx.readable_time(stamp)}</time></p>' if stamp else """")"
+src/ui/home_trade_news.py,403,readable_time,"+ cx.readable_time(card[""completed_at""])"
+src/ui/league_sync_status.py,5,readable_time,from src.ui.customer_experience import readable_time
+src/ui/league_sync_status.py,30,readable_time,"stamp = f'<time datetime=""{escape(update.updated_at)}"">{escape(readable_time(update.updated_at))}</time>'"
+src/ui/lineup_review.py,15,astimezone,"f'{instant.astimezone(cx.EASTERN).strftime(""%a %b %d, %H:%M %Z"")}</time>')"
+src/ui/lineup_review.py,125,exact_time,"f""<details><summary>{summary}</summary>{change_details}{totals}<p>Roster checked {checked}. Roster retrieved {cx.exact_time(review['observed_at'])}; projections prepared """
+src/ui/lineup_review.py,126,exact_time,"f""{cx.exact_time(review['projection_observed_at'])}. These are retrieval/preparation times, not a guaranteed provider update time. """
+src/ui/market_directory.py,29,astimezone,"start, end = (stamp.astimezone(EASTERN) if stamp.tzinfo else stamp for stamp in (start, end))"
+src/ui/market_facts.py,5,readable_time,from src.ui.customer_experience import readable_time
+src/ui/market_facts.py,30,readable_time,source_label = readable_time(source)
+src/ui/market_facts.py,31,readable_time,retrieval_label = readable_time(retrieved)
+src/ui/market_facts.py,53,exact_time,"+ f'Provider update timestamp: {cx.exact_time(clock.get(""source_updated_at"")) if clock.get(""source_updated_at"") else ""Not recorded""} · '"
+src/ui/market_facts.py,54,exact_time,"+ f'Retrieval timestamp: {cx.exact_time(clock.get(""retrieved_at"")) if clock.get(""retrieved_at"") else ""Not recorded""}</p>'"
+src/ui/market_movement.py,7,readable_time,from src.ui.customer_experience import readable_time
+src/ui/market_movement.py,12,readable_time,"start_at, end_at = (escape(readable_time(trend[key])) for key in ('comparison_start_at', 'comparison_end_at'))"
+src/ui/market_roster_relevance.py,4,exact_time,from src.ui.customer_experience import exact_time
+src/ui/market_roster_relevance.py,76,exact_time,"f""<p>Exact comparison dates: {exact_time(trend['comparison_start_at'])} → {exact_time(trend['comparison_end_at'])}.</p><p>Saved prices reviewed: {text(trend.get('checkpoint_count', 'Not recorded'"
+src/ui/matchup_season.py,7,readable_time,from src.ui.customer_experience import readable_time
+src/ui/matchup_season.py,26,exact_time,"content += f'<p>Periodically refreshed score evidence · observed {cx.exact_time(desk.get(""observed_at""))}. This is retrieval time; provider update time is unavailable.</p>'"
+src/ui/matchup_season.py,110,astimezone,"parts.append(f'<small>Recorded <time datetime=""{observed.isoformat()}"">{observed.astimezone(cx.EASTERN):%b %d, %Y %H:%M %Z}</time></small>')"
+src/ui/matchup_season.py,170,readable_time,from src.ui.customer_experience import readable_time
+src/ui/matchup_season.py,173,readable_time,"return f'<time data-local-kickoff datetime=""{escape(value, quote=True)}"">{escape(readable_time(value))}</time>'"
+src/ui/matchup_season.py,287,astimezone,"technical += f'<p>{escape(side[""team""])} · Sleeper starting slots observed {lineup_clock.astimezone(cx.EASTERN):%b %d, %Y %H:%M %Z} before kickoff.</p>'"
+src/ui/matchup_season.py,308,readable_time,observed = readable_time(view.get('week_observed_at'))
+src/ui/matchup_season.py,314,readable_time,prepared = readable_time(view.get('week_projection_prepared_at'))
+src/ui/recent_workload.py,7,readable_time,from src.ui.customer_experience import readable_time
+src/ui/recent_workload.py,29,eastern_day,"first, last = (datetime.fromisoformat(cx.eastern_day(games[i][""date""])) for i in (0, -1))"
+src/ui/recent_workload.py,32,strftime,"return d.strftime(""%b"") + "" "" + str(d.day)"
+src/ui/recent_workload.py,129,readable_time,"cx.readable_time(row.get(""date"")),"
+src/ui/recent_workload.py,179,readable_time,"+ escape(readable_time(receipt.get(""checked_at"")))"
+src/ui/season_performance.py,7,readable_time,from src.ui.customer_experience import readable_time
+src/ui/season_performance.py,120,readable_time,"+ ' Week observations: ' + '; '.join(f""Week {r['week']}: {readable_time(r['observed_at'])}"" + (' (retained)' if r['retained'] else '') for r in view['weeks'] + [item for item in view['recent'] if"
+src/ui/season_performance.py,121,readable_time,"+ f"" Sleeper results retrieved: {readable_time(view['observed_at'])}."")"
+src/ui/source_provenance.py,55,astimezone,"return value.astimezone(cx.EASTERN).strftime(""%b %d, %Y %H:%M %Z"")"
+src/ui/source_provenance.py,78,exact_time,"clocks = """".join(""<li>"" + cx.exact_time(stamp) + qualifier + ""</li>"""
+src/ui/trade_timeline.py,8,readable_time,from src.ui.customer_experience import readable_time
+src/ui/trade_timeline.py,53,exact_time,intervals = ''.join('<li>' + (cx.exact_time(i.get('acquired_at')) if i.get('acquired_at') else 'Acquisition time unavailable') + ' → '
+src/ui/trade_timeline.py,54,exact_time,+ (cx.exact_time(i.get('disposed_at')) if i.get('disposed_at') else 'No verified exit time') + ' · '
+src/ui/trade_timeline.py,142,readable_time,+ ' · observed ' + safe(readable_time(p.get('observed_at'))) + '</li>' for p in providers)
+src/ui/trade_timeline.py,152,readable_time,"attachment = ('<p>Saved assessment attached <time datetime=""' + safe(attachment_time) + '"">' + safe(readable_time(attachment_time)) + '</time>.</p>' if attachment_time"
+src/ui/trade_timeline.py,156,readable_time,observed = readable_time(row.get('observed_at'))
+src/ui/trade_timeline.py,162,readable_time,<p>Source: {safe(names)} · {safe(units)}</p>{age}<p>Quote observed: {safe(readable_time(row.get('observed_at')))}</p>
+src/ui/trade_timeline.py,166,readable_time,<p>Quote observed {observation} · Source known to DTOS {safe(readable_time(row.get('source_knowledge_at')))}</p>{attachment}
+src/ui/trade_timeline.py,203,readable_time,<p>{escape(readable_time(package['occurred_at']))} · {escape(' ↔ '.join(p['name'] for p in package['participants']))}</p>
+src/ui/trade_timeline.py,209,readable_time,"<details><summary>Package source</summary><p>Sleeper completed trade · recorded at <time datetime=""{escape(package['occurred_at'])}"">{cx.readable_time(package['occurred_at'])}</time>.</p></detail"
+src/ui/trade_timeline.py,252,readable_time,"(cx.readable_time(m[""occurred_at""]) if m[""occurred_at""] else None)"
+src/ui/trade_timeline.py,253,readable_time,"or f""Between {cx.readable_time(m['time_bounds'][0])} and {cx.readable_time(m['time_bounds'][1])} · exact selection time unavailable"""
+src/ui/trade_timeline.py,264,exact_time,"current_state = f""<p class='timeline-state'>Pick consumed → <a class='timeline-link' href='{href(endpoint['url'])}?from_trade={quote(origin_id, safe='')}'>{safe(endpoint['name'])}</a> · Current o"
+src/ui/trade_timeline.py,266,exact_time,"current_state = f""<p>Current observed owner: {safe(branch.get('current_observed_owner_name') or 'Unavailable')} · as of {cx.exact_time((branch.get('current_owner_observation') or {}).get('as_of')"
+src/ui/trade_timeline.py,278,readable_time,date = readable_time(event['occurred_at']) if event['occurred_at'] else 'Selection date uncertain'
+src/ui/trade_timeline.py,285,exact_time,"last_note = f""<p>Last admitted event: {safe(last['type'].replace('_', ' '))} · {cx.exact_time(last.get('occurred_at')) if last.get('occurred_at') else 'bounded draft time'} · {safe(', '.join(last"
+src/ui/trade_timeline.py,318,readable_time,trade_date = readable_time(model.get('occurred_at'))
+src/ui/trade_timeline.py,319,exact_time,"precise_date = (f'<p>Exact transaction timestamp: {cx.exact_time(model[""occurred_at""])}</p>'"
+src/ui/trade_timeline.py,357,exact_time,"items.append(f""<li>{cx.exact_time(first.get('occurred_at'))} · {escape(first['event_type'].replace('_', ' ').title())} · {escape(', '.join(outgoing) or 'Source')} → {escape(', '.join(incoming) or"
+static/js/eastern-time.js,3,DateTimeFormat,"const format = new Intl.DateTimeFormat('en-US', {"
+static/js/eastern-time.js,7,dtosEasternTime,window.dtosEasternTime = value => {
+static/js/home-opportunities.js,51,DateTimeFormat,"time.textContent = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', weekday:'short', hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(deadline);"
+static/js/local-kickoff.js,2,DateTimeFormat,"const format = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York',"
+static/js/personal_rankings.js,47,dtosEasternTime,"const source = node('details'); source.append(node('summary', 'Market data used'), node('p', `Market prices prepared ${preview.generated_at ? window.dtosEasternTime(preview.generated_at) : 'on an"
+static/js/personal_rankings.js,81,toLocaleString,"? number.toLocaleString(undefined, {maximumFractionDigits: 2}) : 'Unavailable';"
+static/js/trade_comparison.js,385,dtosEasternTime,"disclosure.append(node('small', 'Captured ' + window.dtosEasternTime(entry.context?.identity?.captured_at) + '. Values and conclusions belong to this offer’s original assessment.'));"
+static/js/trade_workspace.js,549,dtosEasternTime,"node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Provider updated ' + window.dtosEasternTime(f.source_updated_at) : 'Provider update time unknown'}${f"
+static/js/trade_workspace.js,559,dtosEasternTime,"[quote.source_updated_at ? 'Provider updated ' + window.dtosEasternTime(quote.source_updated_at) : 'Provider update time unknown',"
+static/js/trade_workspace.js,560,dtosEasternTime,quote.retrieved_at && 'DTOS retrieved ' + window.dtosEasternTime(quote.retrieved_at)].filter(Boolean).join(' · ')));
+static/js/trade_workspace.js,1330,dtosEasternTime,"if (date) period.append(node('small', 'Sleeper projection publication ' + window.dtosEasternTime(date)));"
+static/js/trade_workspace.js,1437,dtosEasternTime,status.textContent = 'Evaluated ' + window.dtosEasternTime(record.evaluated_at) +
+static/js/trade_workspace.js,1653,dtosEasternTime,const day = window.dtosEasternTime(recorded);
+static/js/trade_workspace.js,2131,dtosEasternTime,const label = t => window.dtosEasternTime(new Date(t).toISOString());
+static/js/trade_workspace.js,2146,dtosEasternTime,"const time = node('time', window.dtosEasternTime(stamp));"
+static/lineup-review.js,28,DateTimeFormat,"const formatter = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York',"
