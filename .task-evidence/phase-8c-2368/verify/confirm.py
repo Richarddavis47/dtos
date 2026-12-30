@@ -28,11 +28,12 @@ def git(*a):return run('git',*a,cwd=folder)
 def read(f):return json.loads(f.read_text())
 def download(p,auth=False):
  cmd=['gh','api','repos/'+repo+'/'+p,'-H','Accept: application/octet-stream'] if auth else ['curl','-sfL','--retry','2',p]
+ if auth and p.startswith('actions/'):cmd=cmd[:3]
  for i in range(3):
   out=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
   if not out.returncode:return out.stdout
   time.sleep(3)
- raise RuntimeError('Download failed for '+p)
+ raise RuntimeError('Download failed for '+p+' '+str(re.findall(r'HTTP [0-9]+',out.stderr.decode(errors='ignore'))))
 def seal(p):
  dest=p/'SHA256SUMS'
  dest.write_text(''.join(h(f.read_bytes())+'  '+f.name+'\n' for f in sorted(p.iterdir()) if f.is_file() and f!=dest))
@@ -347,7 +348,7 @@ All 23 release attachments, totaling 519,510,572 bytes, were independently downl
 
 An independent read confirmed the expected ready response, live response, welcome and sign-in. Protected My DTOS and team inspection APIs returned 401. Eight served scripts, styles and font paths matched the merged tree byte for byte. Authenticated inline styles were covered in the application tests. The public probes cannot verify the signed-in page.
 
-Render recorded the deployment from 23:10:11 UTC. Through 23:16:16 UTC the available log filters returned no server-error responses, application error or critical entries, or exception and traceback matches. Application log data was available. The request log filter also returned no readiness records, so request log completeness cannot be confirmed. Use the successful direct HTTP observations as independent evidence. The original local polling sequence was interrupted and is not presented as continuous uptime.
+Render recorded the deployment from 23:10:11 UTC. Through 23:16:16 UTC the available log filters returned no server-error responses, application error or critical entries, or exception and traceback matches. Application log data was available. The request log filter also returned no readiness records, so request log completeness cannot be confirmed. Use the successful direct HTTP observations as independent evidence. The first recovery reader used the release-file media type on the Actions ZIP endpoint. GitHub rejected that download. The corrected reader uses the same two request types as the publisher and retains checksum verification. The original local polling sequence was interrupted and is not presented as continuous uptime.
 
 The [independent recovery job](https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}) verifies and exports the record. The application and evidence branches are separate. The immutable release contains the larger validation archives. The screen archive includes {len(screens)} references and examples. Download the evidence archive for checksums, tests, scope tables, receipts and the offline consistency check."""
 md=md.replace('@@RELEASE@@',release)
