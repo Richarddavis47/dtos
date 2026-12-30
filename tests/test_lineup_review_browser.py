@@ -540,7 +540,9 @@ class LineupRecheckBrowserTests(unittest.TestCase):
                     fallback = panel.get_by_role("region", name="Lineup fallback")
                     self.assertIn("If Example BQ 1 is ruled out, Example R 1 can cover RB.", fallback.inner_text())
                     game_lock = fallback.locator("time").first
-                    self.assertIn(local.strftime("%b ") + str(local.day), game_lock.inner_text())
+                    eastern = game.astimezone(ZoneInfo("America/New_York"))
+                    self.assertIn(eastern.strftime("%b ") + str(eastern.day), game_lock.inner_text())
+                    self.assertIn(eastern.tzname(), game_lock.inner_text())
                     self.assertEqual(datetime.fromisoformat(game_lock.get_attribute("datetime")), game)
                     self.assertIn("Submitted lineup last checked:", panel.inner_text())
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)

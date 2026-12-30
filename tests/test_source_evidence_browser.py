@@ -1,6 +1,8 @@
 """Codex-operated isolated authenticated real routes and released scripts, not Scout live acceptance."""
 
 import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import os
 from pathlib import Path
 import unittest
@@ -12,6 +14,18 @@ from src.core.intelligence import roster_diagnostics as diagnostics
 
 
 class SourceEvidenceBrowserTests(unittest.TestCase):
+    def assert_observation_clocks(self, panel, expected, *, trade=False):
+        clocks = panel.locator("time").evaluate_all("rows => rows.map(t => [t.dateTime, t.innerText])")
+        by_instant = dict(clocks)
+        for stamp in expected:
+            self.assertIn(stamp, by_instant)
+            local = datetime.fromisoformat(stamp).astimezone(ZoneInfo("America/New_York"))
+            if trade:
+                label = f"{local:%b} {local.day}, {local.year}, {local:%H:%M %Z}"
+            else:
+                label = local.replace(tzinfo=None).isoformat(sep=" ") + " " + local.tzname()
+            self.assertEqual(by_instant[stamp], label)
+
     def test_high_cardinality_phone_and_desktop(self):
         captures = json.loads(
             Path("tests/fixtures/dynamic_league_settings.json").read_text()
@@ -101,12 +115,10 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
                                             self.assertIsNotNone(
                                                 panel.get_attribute("open")
                                             )
-                                            for stamp in diagnostics.team_diagnostics(
-                                                f.data, rid, f.service.snapshot()
-                                            )["evidence"]["source_observations"]:
-                                                self.assertIn(
-                                                    stamp, panel.inner_text()
-                                                )
+                                            self.assert_observation_clocks(
+                                                panel,
+                                                diagnostics.team_diagnostics(f.data, rid, f.service.snapshot())["evidence"]["source_observations"],
+                                            )
                                             self.assertGreater(
                                                 float(
                                                     provenance.evaluate(
@@ -196,10 +208,11 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
                                     panel.locator(":scope > summary").focus()
                                     panel.locator(":scope > summary").press("Enter")
                                     self.assertTrue(panel.evaluate("e=>e.open"))
-                                    for stamp in diagnostics.team_diagnostics(
-                                        f.data, 1, f.service.snapshot()
-                                    )["evidence"]["source_observations"]:
-                                        self.assertIn(stamp, panel.inner_text())
+                                    self.assert_observation_clocks(
+                                        panel,
+                                        diagnostics.team_diagnostics(f.data, 1, f.service.snapshot())["evidence"]["source_observations"],
+                                        trade=True,
+                                    )
                                     panel.locator(":scope > summary").click()
                                 self.assertLessEqual(
                                     page.evaluate(
