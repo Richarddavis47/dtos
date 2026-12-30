@@ -30,6 +30,11 @@ main.dt8 .ds-shell .top.compact-top {
 .dt8 .ds-shell .compact-top .account-context summary b {
   padding-left:10px;border-left:1px solid #707074;font-size:1rem
 }
+/* Long names stay readable in the switcher without pushing down the page. */
+.dt8 .compact-top .account-context:not([open]) summary b {
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.dt8 .compact-top .account-context[open] summary {flex-wrap:wrap}
 .dt8 .compact-top .account-context summary:after {margin:0;color:var(--copy)}
 .dt8 .compact-top:has(details[open]) {align-items:start}
 .dt8 .ds-shell .compact-top:has(details[open]) aside {grid-column:1/-1;grid-row:2}
