@@ -1,5 +1,6 @@
 """Read-only FOIS General Manager Intelligence APIs and pages."""
 from __future__ import annotations
+from src.ui import customer_experience as cx
 
 from dataclasses import asdict
 from html import escape
@@ -534,7 +535,7 @@ def create_fois_router(
                     if activity:
                         activity_html = '<p>Supported completed trades from up to 25 retained profile references. Historical actors follow season observations; exact takeover timing is not inferred. Activity links do not revalidate grades; retained historical assessments remain NOT REVALIDATED.</p><ul>' + ''.join(activity) + '</ul>'
             historical_rows = "".join(
-                f'<li data-fois-history="true"><b>HISTORICAL SNAPSHOT</b> · {escape(row.generated_at[:10])} · '
+                f'<li data-fois-history="true"><b>HISTORICAL SNAPSHOT</b> · {escape(cx.eastern_day(row.generated_at))} · '
                 f'{row.overall_score if row.overall_score is not None else "Not assessed"} {escape(row.overall_letter_grade or "")}</li>'
                 for row in reversed(history or ())
             ) or "<li>No earlier manager grades were saved.</li>"

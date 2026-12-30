@@ -546,7 +546,7 @@
     if (a.market_fact) {
       const f = a.market_fact;
       details.append(node('p', f.unavailability_reason || `${f.freshness} · ${f.evidence_coverage.join(', ')} · Evidence confidence ${f.confidence}/100`),
-        node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Provider updated ' + f.source_updated_at : 'Provider update time unknown'}${f.retrieved_at ? ' · DTOS retrieved ' + f.retrieved_at : ''}`));
+        node('small', `${f.fallback ? 'Last valid provider evidence · ' : ''}${f.source_updated_at ? 'Provider updated ' + window.dtosEasternTime(f.source_updated_at) : 'Provider update time unknown'}${f.retrieved_at ? ' · DTOS retrieved ' + window.dtosEasternTime(f.retrieved_at) : ''}`));
       details.dataset.marketGeneration = f.generation;
     } else {
       const original = team(a.original_roster_id)?.team_name;
@@ -556,8 +556,8 @@
         node('p', a.pick_tier_label || 'Draft position could not be verified.'),
         node('p', a.pick_price_label || (quote?.provider ? 'Price from ' + quote.provider : 'No compatible Market price for this pick.')));
       if (quote?.source_updated_at || quote?.retrieved_at) details.append(node('small',
-        [quote.source_updated_at ? 'Provider updated ' + quote.source_updated_at : 'Provider update time unknown',
-          quote.retrieved_at && 'DTOS retrieved ' + quote.retrieved_at].filter(Boolean).join(' · ')));
+        [quote.source_updated_at ? 'Provider updated ' + window.dtosEasternTime(quote.source_updated_at) : 'Provider update time unknown',
+          quote.retrieved_at && 'DTOS retrieved ' + window.dtosEasternTime(quote.retrieved_at)].filter(Boolean).join(' · ')));
     }
     details.style.overflowWrap = 'anywhere'; details.style.minWidth = '0';
     return details;
@@ -1327,7 +1327,7 @@
             period.append(node('p', label + ' · ' + starterText + ' · ' + reserveText + gaps +
               (quality === 'provisional' ? ' · backup evidence provisional' : '') + '.'));
           }
-          if (date) period.append(node('small', 'Sleeper projection publication ' + date.slice(0, 10)));
+          if (date) period.append(node('small', 'Sleeper projection publication ' + window.dtosEasternTime(date)));
           group.append(period);
         }
         body.append(group);
@@ -1434,8 +1434,8 @@
       if (entry.baseline.projection !== comparisonEnvironment().projection)
         changes.push('The prepared projection basis changed or is unavailable.');
       if (changes.length) entry.context.stale_reason = changes.join(' ');
-      status.textContent = 'Evaluated ' + record.evaluated_at.slice(0, 16).replace('T', ' ') +
-        ' UTC · Original evaluation · NOT REVALIDATED.';
+      status.textContent = 'Evaluated ' + window.dtosEasternTime(record.evaluated_at) +
+        ' · Original evaluation · NOT REVALIDATED.';
       for (const change of changes) box.append(node('p', change, 'tw-drawback'));
       const add = node('button', 'Open saved offer in comparison', 'ds-action'); add.type = 'button';
       add.onclick = () => {
@@ -1650,7 +1650,7 @@
     const recorded = context?.identity?.captured_at;
     const date = typeof recorded === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(recorded) ? new Date(recorded) : null;
     if (!date || !Number.isFinite(date.getTime())) return 'Saved evaluation. Evaluation date wasn’t recorded.';
-    const day = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium', timeZone: 'UTC'}).format(date);
+    const day = window.dtosEasternTime(recorded);
     return 'Saved evaluation from ' + day + '.';
   }
   function contextQualification(context, proposal = selected) {
@@ -2128,7 +2128,7 @@
     // Presentation only: canonical qualification remains authoritative.
     const original = [...new Set((evidence.source_observations || []).map(String))];
     const valid = original.map(t => /(?:Z|[+-]\d{2}:\d{2})$/.test(t) ? Date.parse(t) : NaN).filter(t => Number.isFinite(t) && t <= Date.now()).sort((a,b) => a-b);
-    const label = t => new Date(t).toISOString().replace('T', ' ').slice(0,16) + ' UTC';
+    const label = t => window.dtosEasternTime(new Date(t).toISOString());
     const parts = ['Projection updates: ' + projectionTimingText(evidence), valid.length + ' distinct source observations'];
     if (valid.length) parts.push(valid.length === 1 ? 'Observed ' + label(valid[0]) : 'Earliest ' + label(valid[0]) + '; latest ' + label(valid[valid.length-1]));
     if (valid.length !== original.length || !original.length) parts.push('Some source update times cannot be verified; provenance is incomplete');
@@ -2140,7 +2140,15 @@
     const detail = node('details', '', 'diagnostic-source-provenance');
     detail.append(node('summary', 'Detailed source provenance'), node('p', 'Original source observations; retrieval and refresh attempts do not reset source age. Fresh before 1 hour; Aging from 1 hour; Stale from 6 hours.'));
     const scroll = node('div'); scroll.style.cssText = 'max-height:24rem;overflow:auto;overflow-wrap:anywhere'; scroll.tabIndex = 0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-label','Complete source observations');
-    const list = node('ul'); for (const stamp of original) if (Number.isFinite(Date.parse(stamp))) list.append(node('li',stamp));
+    const list = node('ul');
+    for (const stamp of original) {
+      if (!Number.isFinite(Date.parse(stamp))) continue;
+      const time = node('time', window.dtosEasternTime(stamp));
+      time.dateTime = stamp;
+      const row = node('li');
+      row.append(time);
+      list.append(row);
+    }
     scroll.append(list.children.length ? list : node('p','No source observation times could be verified.')); detail.append(scroll);
     detail.append(node('p', 'Sleeper projection evidence.'));
     for (const limitation of evidence.limitations || []) detail.append(node('p', limitation));
@@ -2676,6 +2684,18 @@
     panel.setAttribute('aria-label', 'What to do next');
     if (info.status === 'incomplete') panel.append(node('strong', 'Too little information to decide'));
     if (body.quiet_state) panel.append(node('p', customerText(body.quiet_state)));
+    const example = info.example;
+    if (example && !body.results?.length && example.recommendation === false) {
+      const names = ids => ids.map(id => assetName(id)).join(' + ');
+      const other = team(example.partner)?.team_name || 'The other team';
+      const detail = node('details', null, 'tw-search-example');
+      detail.append(node('summary', 'Why a projected upgrade fell short'),
+        node('p', 'Do not send as shown. Give ' + names(example.sent) + ' for ' + names(example.received) + '.'),
+        node('p', 'You gain ' + example.active_weekly.toFixed(2) + ' projected points per week. ' +
+          other + ' would lose ' + Math.abs(example.partner_weekly).toFixed(2) + '.'),
+        node('p', 'Try a starter they can use before adding picks. Recheck both lineups. Hold if that erases your gain.'));
+      panel.append(detail);
+    }
     const sides = info.space_sides || {};
     if (sides.active || sides.partner) {
       const line = [sides.active && 'Your team in ' + sides.active, sides.partner && 'the other team in ' + sides.partner].filter(Boolean);

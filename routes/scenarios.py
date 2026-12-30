@@ -1,4 +1,5 @@
 """Explicit, account-bound planning. A GET never saves, refreshes or runs Trade."""
+from src.ui import customer_experience as cx
 
 import json
 from urllib.parse import parse_qsl
@@ -52,7 +53,7 @@ def incoming(entry, m, year):
     original = " · ".join(
         str(x)[:90]
         for x in [
-            str(date or "Date unknown")[:16],
+            cx.readable_time(date),
             summary.get("mode"),
             summary.get("strategy"),
             summary.get("verdict"),

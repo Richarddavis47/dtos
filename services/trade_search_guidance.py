@@ -55,6 +55,33 @@ def record_outcome(funnel, field, row, filtered):
             break
 
 
+def _negotiation_example(funnel):
+    """One rejected, fully assessed route. Never infer a price or consent.
+
+    Explorations already respect the customer's filters and have a bounded
+    shortlist. Use only comparable production and preserve the actual parties.
+    """
+    from services.trade_lineup_evidence import number
+
+    for row in funnel.explorations:
+        if row.get('search_result_type') != 'COUNTERPARTY LIMITED':
+            continue
+        result = row['evaluation']
+        if ('personal_value_evidence' in result
+                and (result.get('personal_value_evidence') or {}).get('availability') != 'full'):
+            continue
+        fits = result['dimensions']['strategic_fit']
+        gain, cost = (fits[k]['production_evidence'].get('mean_weekly_delta') for k in ('active', 'partner'))
+        if not (number(gain) and number(cost) and round(gain, 2) > 0 > round(cost, 2)):
+            continue
+        proposal = row['proposal']
+        if not proposal.get('partner_roster_id') or not all(proposal.get(k) for k in ('assets_sent', 'assets_received')):
+            continue
+        return {'sent': proposal['assets_sent'], 'received': proposal['assets_received'],
+                'partner': proposal['partner_roster_id'], 'active_weekly': gain, 'partner_weekly': cost,
+                'recommendation': False}
+
+
 def search_guidance(funnel, displayed, *, projection_available=True):
     """Called only after search completion. Deferrals and conflicts return separately."""
     if any(r['evaluation'].get('generated_trade_eligible') is True
@@ -78,6 +105,8 @@ def search_guidance(funnel, displayed, *, projection_available=True):
         code, count = funnel.hold_reasons.most_common(1)[0]
         hold = {'count': count, 'explanation': _HOLD[code]}
     return {'status': status, 'evaluated': total, 'limits': limits, 'action': action,
+            'example': (_negotiation_example(funnel) if status == 'bounded' and not displayed
+                        and not funnel.outcomes['optional'] and not funnel.outcomes['outside'] else None),
             'space_sides': dict(funnel.space_sides), 'hold': hold,
             'at_limit': total >= funnel.budget, 'recommendation': False}
 
@@ -103,6 +132,9 @@ def assessed_cost(evaluation, blocker):
         if (evaluation.get('legality') or {}).get('execution_status') == 'REQUIRES ROSTER RESOLUTION':
             return _REASON['space'][0]
         return _REASON['invalid'][0]
+    decision = evaluation.get('franchise_decision') or {}
+    if decision.get('withhold') and decision.get('reason') and decision.get('next_step'):
+        return decision['reason'] + ' ' + decision['next_step']
     if blocker == 'COUNTERPARTY LIMITED':
         impact = (evaluation.get('lineup_impact') or {}).get('partner') or {}
         if impact.get('delta') is not None and impact['delta'] < 0:

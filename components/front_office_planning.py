@@ -1,4 +1,5 @@
 """Manager-facing planning views. Links open existing tools. No mutations or search."""
+from src.ui import customer_experience as cx
 
 from collections import Counter
 from html import escape
@@ -474,7 +475,7 @@ def season(data, ctx, query):
         else "<p>Scoring rank needs matching coverage for the league.</p>"
     )
     if report.get("observed_at"):
-        points += f"<p>Results checked {e(str(report['observed_at'])[:10])}</p>"
+        points += f"<p>Results checked {e(cx.eastern_day(str(report['observed_at'])))}</p>"
     if report["reason"]:
         points += f"<p>{e(report['reason'])} {positions(report['missing'])}</p>"
     if report["retained"]:
@@ -601,7 +602,7 @@ def season(data, ctx, query):
             )
         title = move["players"][0]["name"] if move["players"] else "Draft capital"
         actions += details(
-            f"{move['kind'].replace('_', ' ').title()} · {(move['date'] or 'Date not recorded')[:10] if move['date'] else 'Date not recorded'} · {title}",
+            f"{move['kind'].replace('_', ' ').title()} · {cx.eastern_day((move['date'] or 'Date not recorded')) if move['date'] else 'Date not recorded'} · {title}",
             f"<p>Cost · {e(move['cost'])}</p>" + lines,
         )
     actions = actions or (
@@ -1098,7 +1099,7 @@ def draft(ctx, own, picks, portfolio, room, query, data):
             and int(raw) < len(rows)
             else 0
         )
-        content += f"<p>{len(rows)} matching rookies · Class list checked {e(room['observed'][:10])}</p>"
+        content += f"<p>{len(rows)} matching rookies · Class list checked {e(cx.eastern_day(room['observed']))}</p>"
         for row in rows[offset : offset + 16]:
             line = (
                 (
@@ -1221,7 +1222,7 @@ def partner_history(view, rid):
         and report.get("latest_supported_completion")
     ):
         parts.append(
-            f"League history with dates · {report['first_supported_completion'][:10]} to {report['latest_supported_completion'][:10]}."
+            f"League history with dates · {cx.eastern_day(report['first_supported_completion'])} to {cx.eastern_day(report['latest_supported_completion'])}."
         )
     if not parts:
         parts.append(

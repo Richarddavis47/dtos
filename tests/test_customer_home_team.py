@@ -192,7 +192,7 @@ class CustomerTeamPresentationTests(unittest.TestCase):
 
     def test_existing_normalized_transaction_clock_is_not_lost(self):
         from src.ui.customer_experience import readable_time
-        self.assertEqual(readable_time('2026-11-13 12:30 UTC'), 'Nov 13, 2026 · 12:30 UTC')
+        self.assertEqual(readable_time('2026-11-13 12:30 UTC'), 'Nov 13, 2026 · 07:30 EST')
 
     def test_empty_home_does_not_turn_missing_rosters_into_weakness(self):
         from routes.home import create_home_router

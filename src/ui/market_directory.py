@@ -1,6 +1,7 @@
 """Compact presentation of already prepared Market results."""
 
-from datetime import datetime, timezone
+from datetime import datetime
+from src.ui.customer_experience import EASTERN
 from html import escape
 
 from src.core.market_trends.models import has_comparable_movement
@@ -25,7 +26,7 @@ def _window(trend):
         try:
             start, end = (datetime.fromisoformat(trend[key].replace("Z", "+00:00"))
                           for key in ("comparison_start_at", "comparison_end_at"))
-            start, end = (stamp.astimezone(timezone.utc) if stamp.tzinfo else stamp for stamp in (start, end))
+            start, end = (stamp.astimezone(EASTERN) if stamp.tzinfo else stamp for stamp in (start, end))
             return f"{start:%b} {start.day}–{end:%b} {end.day}"
         except (ValueError, TypeError, AttributeError):
             pass

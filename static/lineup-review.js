@@ -1,4 +1,4 @@
-/* Local clocks and an explicit, scoped recheck through the existing league sync. */
+/* Eastern clocks and an explicit, scoped recheck through the existing league sync. */
 (() => {
   let timer;
   const check = () => {
@@ -25,11 +25,12 @@
     });
     if (document.querySelector('[data-review-until]')) timer = setTimeout(check, delay);
   };
-  const formatter = new Intl.DateTimeFormat(undefined, {
+  const formatter = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York',
     weekday: 'short', month: 'short', day: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   });
   document.querySelectorAll('[data-lineup-local-time]').forEach(element => {
+    if (!/(Z|[+-]\d{2}:\d{2})$/.test(element.dateTime)) return;
     const value = Date.parse(element.dateTime);
     if (Number.isFinite(value)) element.textContent = formatter.format(value);
   });

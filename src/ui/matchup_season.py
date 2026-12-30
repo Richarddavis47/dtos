@@ -1,4 +1,5 @@
 """Season navigation and disclosure over prepared matchup evidence."""
+from src.ui import customer_experience as cx
 from html import escape
 from src.core.intelligence.lineup_review import timestamp
 from src.core.player_value_projection.sleeper_actuals import actual_display
@@ -22,7 +23,7 @@ def render_desk(desk, *, sides=()):
         content += '<p>Comparison uses source-listed lineup projections, separately from the optimal lineup shown above.</p>'
         content += ''.join(f'<p>{escape(angle["text"])}</p>' for angle in desk.get('angles', []))
     elif mode == 'live':
-        content += f'<p>Periodically refreshed score evidence · observed {escape(str(desk.get("observed_at") or "Unavailable"))}. This is retrieval time; provider update time is unavailable.</p>'
+        content += f'<p>Periodically refreshed score evidence · observed {cx.exact_time(desk.get("observed_at"))}. This is retrieval time; provider update time is unavailable.</p>'
         content += '<p>Players remaining, win probability and lead-change history are unavailable.</p>'
     else:
         by_roster = {side['roster_id']: side for side in sides}
@@ -106,7 +107,7 @@ def lineup_projection_summary(side, period, *, pregame=False):
         parts.append(f'<small>No full projection · {escape(note)}.</small>')
     observed = timestamp(side.get('pregame_observed_at'))
     if observed:
-        parts.append(f'<small>Recorded <time datetime="{observed.isoformat()}">{observed:%b %d, %Y %H:%M} UTC</time></small>')
+        parts.append(f'<small>Recorded <time datetime="{observed.isoformat()}">{observed.astimezone(cx.EASTERN):%b %d, %Y %H:%M %Z}</time></small>')
     return '<span class="matchup-projected">' + ''.join(parts) + '</span>'
 
 
@@ -283,7 +284,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
             for side in sides:
                 lineup_clock = timestamp(side.get('pregame_lineup_observed_at'))
                 if lineup_clock:
-                    technical += f'<p>{escape(side["team"])} · Sleeper starting slots observed {lineup_clock:%b %d, %Y %H:%M} UTC before kickoff.</p>'
+                    technical += f'<p>{escape(side["team"])} · Sleeper starting slots observed {lineup_clock.astimezone(cx.EASTERN):%b %d, %Y %H:%M %Z} before kickoff.</p>'
         if view['period'] != 'historical':
             for side in sides:
                 optimal = side.get('optimal') or {}

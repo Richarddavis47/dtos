@@ -99,6 +99,21 @@ def _succession(observations, context, incoming, outgoing):
     return dict(below_reserve=below_reserve, possible_reserve=possible_reserve, proven_role=repeated)
 
 
+def _vacated_role(weeks, outgoing, incoming):
+    """Require the same non-QB starter to leave every supported lineup.
+
+    An incoming starter at any position can change the equation. Do not
+    dismiss a positional pivot, a split role or an incomplete comparison.
+    """
+    if len(weeks) < 2 or len(outgoing) != 1 or outgoing[0].position not in ('RB', 'WR', 'TE'):
+        return None
+    player = outgoing[0].asset_id.removeprefix('player:')
+    if all(row.get('state') == 'supported' and player in row['left']
+           and not incoming.keys() & set(row['entered']) for row in weeks.values()):
+        return outgoing[0].position
+    return None
+
+
 def assess(ours, theirs, slots, observations, incoming, names, facts, season):
     """Use the existing materiality, league slots and admitted matchup comparisons."""
     goal = (ours.get('manager_strategy') or {}).get('strategy')
@@ -162,6 +177,11 @@ def assess(ours, theirs, slots, observations, incoming, names, facts, season):
                     return _decision('HOLD YOUR QB', f'{cost} Week {week} already depends on uncertain QB cover. '
                                      'After the deal there is no projected backup.',
                                      'Secure another playable QB or ask for a stronger return before selling.')
+        if facts.get('vacated_role') and not premium:
+            return _decision('NEGOTIATE FOR MORE',
+                             f"{cost} Your {facts['vacated_role']} starts every reviewed week. "
+                             "No incoming player starts in those projections and no first comes back.",
+                             "Ask for a projected starter or stronger draft capital before selling.")
         if competing and not facts.get('younger_starter') and (distant or not premium):
             why = (f'The first pick arrives in {min(p["year"] for p in picks)}.' if distant
                    else 'No first-round pick comes back.')
@@ -215,6 +235,7 @@ def protect(data, result, proposal, reader, inputs):
             return
         outgoing = [a for a in proposal.assets_sent if a.kind == 'player']
         incoming = {a.asset_id.removeprefix('player:'): a for a in proposal.assets_received if a.kind == 'player'}
+        facts['vacated_role'] = _vacated_role(view['sides']['active'], outgoing, incoming)
         facts['sells_qb'] = any(a.position == 'QB' for a in outgoing)
         # Age alone never establishes a succession path. Require a player
         # entering the projected lineup in the same role as a departing starter.

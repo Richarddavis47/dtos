@@ -44,6 +44,7 @@ def _discovery_limit(data):
 
 
 _STATIC_ROOT = Path(__file__).resolve().parents[1] / "static"
+_CLOCK_JS = (_STATIC_ROOT / "js" / "eastern-time.js").read_text(encoding="utf-8")
 _WORKSPACE_JS = (_STATIC_ROOT / "js" / "trade_workspace.js").read_text(encoding="utf-8")
 _COMPARISON_JS = (_STATIC_ROOT / "js" / "trade_comparison.js").read_text(encoding="utf-8")
 _WORKSPACE_CSS = (_STATIC_ROOT / "css" / "trade_workspace.css").read_text(encoding="utf-8")
@@ -179,6 +180,10 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         response = PersonalTradeResponse(encoded, context=context, verify=lambda: fence(payload))
         fence(payload)
         return response
+
+    @router.get("/static/js/eastern-time.js", include_in_schema=False)
+    async def clock_script() -> Response:
+        return Response(_CLOCK_JS, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
     @router.get("/static/js/strategy_session.js", include_in_schema=False)
     async def strategy_script() -> Response:

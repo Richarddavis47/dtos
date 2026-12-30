@@ -101,7 +101,8 @@ class HistoryFinalSourceBrowserTests(unittest.TestCase):
                     sources.press('Enter')
                     self.assertTrue(sources.locator('..').evaluate('(e)=>e.open'))
                     self.assertIn('DTOS Sleeper retrieval/sync observations', sources.locator('..').inner_text())
-                    self.assertIn('2026-10-13T02:00:00Z', page.locator('main').inner_text())
+                    self.assertIn('2026-10-12 22:00:00 EDT', page.locator('main').inner_text())
+                    self.assertGreater(page.locator('main time[datetime="2026-10-13T02:00:00Z"]').count(), 0)
                     self.assertEqual(len(requests), before_sources)
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
                     self.measurements.append({'trade': trade, 'width': width, 'height': height,

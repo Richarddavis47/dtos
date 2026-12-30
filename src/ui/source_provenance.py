@@ -1,6 +1,7 @@
 """Bounded presentation over prepared diagnostic facts; no solving or source reads."""
+from src.ui import customer_experience as cx
 
-from datetime import datetime, timezone
+from datetime import datetime
 from html import escape
 
 from src.core.projection_intelligence.sleeper_provider import source_update_time
@@ -51,7 +52,7 @@ def source_presentation(evidence, identity=None, *, now=None):
     if valid:
 
         def label(value):
-            return value.astimezone(timezone.utc).strftime("%b %d, %Y %H:%M UTC")
+            return value.astimezone(cx.EASTERN).strftime("%b %d, %Y %H:%M %Z")
 
         parts.append(
             "Observed " + label(valid[0])
@@ -74,7 +75,7 @@ def source_presentation(evidence, identity=None, *, now=None):
     summary = (
         '<p class="diagnostic-source-summary">' + escape(" · ".join(parts)) + ".</p>"
     )
-    clocks = "".join("<li><time>" + escape(stamp) + "</time>" + qualifier + "</li>"
+    clocks = "".join("<li>" + cx.exact_time(stamp) + qualifier + "</li>"
                      for stamp, qualifier in display_clocks)
     if unknown:
         summary_note = ('One recorded entry has no verified source update time.' if unknown == 1

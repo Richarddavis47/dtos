@@ -1,6 +1,42 @@
 """Bounded presentation helpers. No evidence acquisition or qualification."""
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from html import escape
+from zoneinfo import ZoneInfo
+
+
+EASTERN = ZoneInfo("America/New_York")
+
+
+def _clock(raw):
+    return datetime.fromisoformat(raw.removesuffix(" UTC") + "+00:00" if raw.endswith(" UTC") else raw.replace("Z", "+00:00"))
+
+
+def eastern_day(value):
+    """Calendar labels keep bare days. Only instants cross day boundaries."""
+    raw = str(value or "").strip()
+    try:
+        if len(raw) == 10:
+            return date.fromisoformat(raw).isoformat()
+        clock = _clock(raw)
+        if clock.tzinfo is None:
+            return clock.date().isoformat()
+        return clock.astimezone(EASTERN).date().isoformat()
+    except (ValueError, TypeError, OverflowError):
+        return "Date unavailable"
+
+
+def exact_time(value):
+    """Keep the original instant machine-readable, including fractional seconds."""
+    raw = str(value or "").strip()
+    label = readable_time(value)
+    if label == "Time not recorded":
+        return label
+    if len(raw) > 10:
+        clock = _clock(raw)
+        if clock.tzinfo is not None:
+            local = clock.astimezone(EASTERN)
+            label = local.replace(tzinfo=None).isoformat(sep=" ") + " " + local.tzname()
+    return f'<time datetime="{escape(raw)}">{escape(label)}</time>'
 
 
 def readable_time(value: object) -> str:
@@ -12,12 +48,11 @@ def readable_time(value: object) -> str:
         if len(raw) == 10:
             day = date.fromisoformat(raw)
             return f'{day:%b} {day.day}, {day.year}'
-        clock = (datetime.strptime(raw, '%Y-%m-%d %H:%M UTC').replace(tzinfo=timezone.utc)
-                 if raw.endswith(' UTC') else datetime.fromisoformat(raw.replace('Z', '+00:00')))
+        clock = _clock(raw)
         if clock.tzinfo is None:
             return f'{clock:%b} {clock.day}, {clock.year} · {clock:%H:%M} (timezone not recorded)'
-        clock = clock.astimezone(timezone.utc)
-        return f'{clock:%b} {clock.day}, {clock.year} · {clock:%H:%M} UTC'
+        clock = clock.astimezone(EASTERN)
+        return f'{clock:%b} {clock.day}, {clock.year} · {clock:%H:%M %Z}'
     except (ValueError, TypeError, OverflowError):
         return 'Time not recorded'
 

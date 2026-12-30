@@ -1,4 +1,5 @@
 """Plain-language views over the admitted historical trade comparison."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from src.ui.intelligence_presentation import lineup_slot_label
@@ -53,10 +54,10 @@ def render_outcome(model, comparison, *, preview_url, lineup_url):
                         f'Original assets at current prices: {_points(side["kept_subtotal"])}. '
                         'A whole-package difference could not be established.')
         held = "".join(f'<li><a href="{_text(row["url"])}">{_text(row["label"])}</a> · {_points(row["price"])} '
-                       f'<small>Ownership checked {_text(row["as_of"][:10])}</small></li>' for row in side["held"])
+                       f'<small>Ownership checked {_text(cx.eastern_day(row["as_of"]))}</small></li>' for row in side["held"])
         sent = "".join(f'<li>{_text(row["name"])} · {_points(row["price"])}</li>' for row in side["sent"])
         hops = "".join(
-            f'<li><a href="{_text(hop["url"])}">{_text(hop["date"][:10])} completed exchange</a> · '
+            f'<li><a href="{_text(hop["url"])}">{_text(cx.eastern_day(hop["date"]))} completed exchange</a> · '
             f'{_text(", ".join(hop["sent"]))} → {_text(", ".join(hop["received"]))}. '
             f'{"Exclusive return followed." if hop["exclusive"] else "Shared package; its return stays together."}</li>'
             for hop in side["hops"])

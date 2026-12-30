@@ -1,4 +1,5 @@
 """Server-rendered, read-only Franchise Value and Dynasty Value views."""
+from src.ui import customer_experience as cx
 
 from datetime import timedelta
 from statistics import median
@@ -36,8 +37,8 @@ def delta(new, old):
 
 
 def stamp(at):
-    when = instant(at)
-    return when.strftime("%b %d, %Y · %H:%M:%S UTC" if when.second else "%b %d, %Y · %H:%M UTC")
+    when = instant(at).astimezone(cx.EASTERN)
+    return when.strftime("%b %d, %Y · %H:%M:%S %Z" if when.second else "%b %d, %Y · %H:%M %Z")
 
 
 def box(label, value):
@@ -396,13 +397,14 @@ def chart(rows, rid, q):
                 y = 128 - 110 * (v - lo) / (hi - lo) if hi != lo else 73
                 svg += f'<circle data-dot="{i}" cx="{x:.2f}" cy="{y:.2f}" r="{5 if j else 3.4}" fill="{"none" if j else "#bcf961"}" stroke="{"#78cef7" if j else "#bcf961"}"/>'
         finish = instant(end["at"])
+        start, finish = start.astimezone(cx.EASTERN), finish.astimezone(cx.EASTERN)
         same_day = start.date() == finish.date()
-        pattern = ("%H:%M:%S" if duration < 60 else "%H:%M") if same_day else "%Y-%m-%d"
+        pattern = ("%H:%M:%S %Z" if duration < 60 else "%H:%M %Z") if same_day else "%Y-%m-%d"
         body += (svg + f'<text y="157">{start.strftime(pattern)}</text>'
                  + (f'<text y="157" x="298" text-anchor="end">{finish.strftime(pattern)}</text>' if duration else "")
                  + "</svg>")
         if same_day:
-            body += f"<p>{start:%b %d, %Y} · Times in UTC</p>"
+            body += f"<p>{start:%b %d, %Y}</p>"
     suffix = "%" if key == "share" else ""
     body += (
         f"<p>● {e(names[rid])}"
@@ -487,8 +489,8 @@ def breakdown(s, rid, old, actions=None):
 
     def item(a):
         dates = "".join(
-            f"<p>Retrieved {e(v)} · "
-            + (f"provider update {e(u)}" if u else "provider update time unknown")
+            f"<p>Retrieved {cx.exact_time(v)} · "
+            + (f"provider update {cx.exact_time(u)}" if u else "provider update time unknown")
             + "</p>"
             for v, u in a["clocks"]
         )

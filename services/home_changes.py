@@ -8,6 +8,7 @@ import re
 from urllib.parse import quote
 
 from services.attention_changes import instant
+from src.ui.customer_experience import eastern_day
 from services.home_trade_news import recent_candidates
 from services.matchup_season import season_week_view
 from services.pick_watchlist import pick_key
@@ -436,7 +437,7 @@ def changes(data, roster, old, new, targets, goal, now):
         difference = current_price[0] - previous[0]
         if abs(difference) >= PRICE_POINTS and abs(difference)*100 >= previous[0]*PRICE_PERCENT:
             items.append(change('market', f'{player_name(data,pid)}: {difference:+,} Neutral Market points',
-                                f'{previous[0]:,} → {current_price[0]:,}. Earlier quote {previous[1][:10]}.',
+                                f'{previous[0]:,} → {current_price[0]:,}. Earlier quote {eastern_day(previous[1])}.',
                                 f'/market?selected=player%3A{quote(pid)}', 'Review the dated Market prices',
                                 current_price[1], magnitude=abs(difference)))
     if not (new['market'] and old['market']) or old['market'].keys() - new['market'].keys():

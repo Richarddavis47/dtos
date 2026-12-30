@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import unittest
+from zoneinfo import ZoneInfo
 from unittest.mock import AsyncMock, patch
 
 from fastapi import FastAPI
@@ -147,7 +148,8 @@ class HomeTradeNewsTests(unittest.TestCase):
             self.assertIn('Full league trade history', rendered)
             if direction:
                 self.assertIn(f'data-edge="{direction}"', rendered)
-                self.assertIn(self.now.strftime('%b %d, %Y UTC'), rendered)
+                local = self.now.astimezone(ZoneInfo('America/New_York'))
+                self.assertIn(f'{local:%b} {local.day}, {local.year} · {local:%H:%M %Z}', rendered)
             else:
                 self.assertNotIn('data-edge=', rendered)
         self.data['transactions'] = [straight]

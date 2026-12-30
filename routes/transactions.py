@@ -153,7 +153,7 @@ def _format_refresh_time(value: Any) -> str:
         return "Not yet refreshed"
     try:
         timestamp = datetime.fromisoformat(str(value))
-        return timestamp.strftime("%Y-%m-%d %H:%M UTC")
+        return readable_time(timestamp)
     except ValueError:
         return str(value)
 
@@ -210,7 +210,7 @@ def _transactions_table(view: dict[str, Any], filters: dict[str, Any]) -> str:
                         if transaction['type'] == 'trade' and transaction['status'] in {'complete', 'completed'} else '')
         rows.append(
             "<tr>"
-            f'<td class="tx-time"><b>{escape(transaction["timestamp"])}</b></td>'
+            f'<td class="tx-time"><b>{readable_time(transaction["timestamp"])}</b></td>'
             f'<td><span class="tx-type {escape(transaction["type"])}">{escape(transaction["type_label"])}</span><br><small class="muted">{escape(transaction["status"])}</small>{trade_detail}</td>'
             f'<td><div class="tx-teams">{teams}</div></td>'
             f'<td><div class="tx-assets">{assets}</div></td>'
@@ -572,7 +572,7 @@ def create_transactions_router(
 <p class="muted">Sources: {attribution} · Sleeper player, league, transaction, and trending metadata.</p></details>'''
         cards = "".join(
             '<div class="card">'
-            f'<div class="muted">{escape(transaction["timestamp"])}</div>'
+            f'<div class="muted">{readable_time(transaction["timestamp"])}</div>'
             f'<h3>{escape(transaction["type_label"])}</h3>'
             f'<div class="tx-assets">{"".join(_asset_html(asset) for asset in transaction["assets"] if asset.get("player_id") == player_id)}</div>'
             "</div>"

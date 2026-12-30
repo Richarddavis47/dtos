@@ -70,7 +70,7 @@ def _card(record, account):
         prices = f"{quote['sent']:g} sent / {quote['received']:g} received"
     identifier = escape(record['offer_id'])
     url = "/trades/trade-for?" + urlencode(dict(front_office=account.membership.roster_id, shortlist=record['offer_id']))
-    # Print the stored ISO UTC instant in readable UTC with an exact time element.
+    # Print the stored ISO UTC instant in Eastern time with an exact time element.
     when = record['evaluated_at']
     target = entry['target']
     label = target['label'] if target['label'] != target['id'] else 'Saved trade offer'

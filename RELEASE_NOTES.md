@@ -1,3 +1,10 @@
+## v1.22.152 / build 2367 — Trade options and decision times
+
+- If early Win Now searches find no qualifying offer, Recommended Trades can try unused depth plus an exact pick for a projected upgrade within the existing search limit.
+- When an evaluated upgrade would cost the other team weekly production, the empty result can show both projections and suggest a change to test. The rejected offer stays outside recommendations.
+- Rebuild asks for stronger terms when selling a regular starter costs material weekly production, no incoming player enters the projected lineup and no first comes back.
+- Customer clocks use Eastern time with EST or EDT. Kickoff, deadline and saved evaluation instants stay unchanged.
+
 ## v1.22.151 / build 2366 — Reviewing projected lineup changes
 
 - Season Performance shows how often a higher-projected lineup would have scored more, fewer or the same points as your starters. Each comparison needs a complete saved pregame lineup and verified results.

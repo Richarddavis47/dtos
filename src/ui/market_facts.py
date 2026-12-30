@@ -1,4 +1,5 @@
 """Shared readable Market provenance."""
+from src.ui import customer_experience as cx
 from dataclasses import asdict, is_dataclass
 from html import escape
 from src.ui.customer_experience import readable_time
@@ -49,8 +50,8 @@ def market_fact_html(fact) -> str:
     clock_details = clocks or ({'source_updated_at': source, 'retrieved_at': retrieved},)
     provider_times = ''.join(
         '<p>' + (f'<b>{escape(str(clock["provider"]))}</b> · ' if clock.get('provider') else '')
-        + f'Provider update timestamp: {escape(str(clock.get("source_updated_at") or "Not recorded"))} · '
-        + f'Retrieval timestamp: {escape(str(clock.get("retrieved_at") or "Not recorded"))}</p>'
+        + f'Provider update timestamp: {cx.exact_time(clock.get("source_updated_at")) if clock.get("source_updated_at") else "Not recorded"} · '
+        + f'Retrieval timestamp: {cx.exact_time(clock.get("retrieved_at")) if clock.get("retrieved_at") else "Not recorded"}</p>'
         for clock in clock_details
     )
     reason = row.get('unavailability_reason')

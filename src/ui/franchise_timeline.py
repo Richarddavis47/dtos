@@ -1,4 +1,5 @@
 """Compact factual franchise chronology over retained source evidence."""
+from src.ui import customer_experience as cx
 from html import escape
 from urllib.parse import quote
 from src.ui.customer_experience import readable_time
@@ -75,8 +76,8 @@ def _completed_trade_observations(view):
         body += '<p><b>' + label + ' transfers:</b> ' + number('acquired') + ' acquired · ' + number('sent') + ' sent. Observed net: ' + ('{:+d}'.format(counts['net']) if counts['net'] is not None else 'unknown; consideration is incomplete') + '.</p>'
     body += '<p>Observed trades only; other roster activity is separate. Remaining holdings are unknown.</p>'
     first, last = row.get('first_completion_at'), row.get('last_completion_at')
-    body += ('<p>Observed completion dates: <time datetime="' + escape(first) + '">' + escape(first[:10])
-             + '</time> to <time datetime="' + escape(last) + '">' + escape(last[:10]) + '</time> UTC.</p>') if first and last else '<p>Completion date window unknown; no supported completion times are retained.</p>'
+    body += ('<p>Observed completion dates: <time datetime="' + escape(first) + '">' + escape(cx.eastern_day(first))
+             + '</time> to <time datetime="' + escape(last) + '">' + escape(cx.eastern_day(last)) + '</time>.</p>') if first and last else '<p>Completion date window unknown; no supported completion times are retained.</p>'
     body += '<p>Franchise history · Coverage: ' + escape(row['state']) + '. Missing periods remain unknown.</p>'
     body += '<details><summary>Exact movements, coverage and supporting trades</summary><p>Each transaction is counted once for this franchise; pick transfers count assets separately.</p><p>' + escape(row['attribution']) + '</p><p>' + escape(row['reason']) + '</p>'
     body += '<p>Trade movement only. Waivers, drafts, drops and other activity also change a franchise. Beginning/end roster and capital totals are not established by these observations.</p>'
@@ -119,12 +120,12 @@ def render_franchise_timeline(view):
         freshness = []
         for week in sorted(set(s['acquired']) | {int(w) for w in observations}):
             row = observations.get(str(week)) or {}
-            freshness.append('Week ' + str(week) + (': retrieved ' + (row.get('retrieved_at') or 'at an unrecorded time') if week in s['acquired'] else ': no compatible retrieved bucket retained')
+            freshness.append('Week ' + text(week) + (': retrieved ' + (cx.exact_time(row['retrieved_at']) if row.get('retrieved_at') else 'at an unrecorded time') if week in s['acquired'] else ': no compatible retrieved bucket retained')
                 + ('; showing last-valid evidence' if row.get('retained_last_valid') else '')
-                + ('. Recorded attempt: ' + row['state'].replace('_',' ') + ' at ' + str(row.get('last_attempt_at') or 'an unrecorded time') if row else ''))
+                + ('. Recorded attempt: ' + text(row['state'].replace('_',' ')) + ' at ' + (cx.exact_time(row['last_attempt_at']) if row.get('last_attempt_at') else 'an unrecorded time') if row else ''))
         retrieved = ', '.join(map(str,s['acquired'])) or 'none established'
         empty = ', '.join(map(str,s.get('observed_empty') or [])) or 'none established'
-        timing = ('<details><summary>Period freshness</summary><ul>' + ''.join('<li>' + text(r) + '</li>' for r in freshness) + '</ul><p>Retrieval times are DTOS source observations, not transaction occurrence times. Missing periods do not imply no activity.</p></details>') if freshness else ''
+        timing = ('<details><summary>Period freshness</summary><ul>' + ''.join('<li>' + r + '</li>' for r in freshness) + '</ul><p>Retrieval times are DTOS source observations, not transaction occurrence times. Missing periods do not imply no activity.</p></details>') if freshness else ''
         cards.append(f'''<article class="card fh-season"><h4>{s['season']} · {text(s['state'].title())} transaction coverage</h4>
 <p>{text(activity)}</p><p>{len(s['acquired'])} source periods retrieved.</p>
 {('<p class="cx-risk">Showing retained history after an incomplete refresh.</p>') if any(row.get('retained_last_valid') for row in observations.values()) else ''}
@@ -162,7 +163,7 @@ def render_franchise_timeline(view):
             + ('<p>' + text(reason) + '</p>' if reason else '')
             + attribution_note + detail
             + '<details><summary>Event source</summary><p>Sleeper records for the ' + text(r['season']) + ' season.</p>'
-            + '<p>Exact event timestamp: ' + text(raw_time or 'Not recorded') + '</p><p>' + text(attribution_summary) + '</p></details></article>')
+            + '<p>Exact event timestamp: ' + cx.exact_time(raw_time) + '</p><p>' + text(attribution_summary) + '</p></details></article>')
     if not events:
         events = ['<p class="fh-empty">No supported completed events are displayed. Review season coverage above; unavailable history is not an empty history.</p>']
     attempts = ''.join('<li>' + str(r['season']) + ' · ' + text(r['kind']) + ' · ' + text(r['status']) + ': '

@@ -1,5 +1,6 @@
 """Server-rendered Front Office Intelligence dossier components."""
 from __future__ import annotations
+from src.ui import customer_experience as cx
 
 from html import escape
 from collections import Counter
@@ -52,7 +53,7 @@ def _lineup_evidence(coverage):
         facts.extend(coverage_reason(gap) for gap in row['gaps'])
         if row['state'] == 'provisional':
             facts.append('Availability or projection freshness is provisional.')
-        dates = sorted({clock[:10] for clock in row['observed']})
+        dates = sorted({cx.eastern_day(clock) for clock in row['observed']})
         if dates:
             facts.append('Recorded Sleeper projection dates: ' + ' to '.join(dict.fromkeys([dates[0], dates[-1]])) + '.')
         records.append(f'<li><b>Week {week}</b><ul>' + ''.join(f'<li>{escape(fact)}</li>' for fact in facts) + '</ul></li>')

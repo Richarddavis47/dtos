@@ -163,7 +163,7 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             handoff = (f'<p>Loading this offer replaces your editable Trade draft in this tab.</p>'
                        f'<button type="button" class="btn" data-trade-destination="calculator" '
                        f'data-trade-proposal="{terms}">Load this offer into Calculator</button>'
-                       '<script defer src="/static/js/trade_workspace.js"></script>')
+                       '<script src="/static/js/eastern-time.js" defer></script><script defer src="/static/js/trade_workspace.js"></script>')
         body += (
             '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(projected)) + '</h2>'
             + counts(projected_counts) + later

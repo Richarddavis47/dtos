@@ -1,4 +1,5 @@
 """Compact completed-trade cards; current Market is not a historical grade."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from datetime import datetime
@@ -267,8 +268,8 @@ def render_news(model, *, viewer=None, compact=False):
                     details.append(
                         _safe(provider or "Provider unavailable")
                         + " · " + _safe(label)
-                        + " · Provider update timestamp: " + _safe(source or "Not recorded")
-                        + " · Retrieval timestamp: " + _safe(retrieved or "Not recorded")
+                        + " · Provider update timestamp: " + (cx.exact_time(source) if source else "Not recorded")
+                        + " · Retrieval timestamp: " + (cx.exact_time(retrieved) if retrieved else "Not recorded")
                     )
                 if asset["kind"] == "pick":
                     q = evidence.get("quote") or {}
@@ -340,7 +341,7 @@ def render_news(model, *, viewer=None, compact=False):
             if card["consideration_partial"]
             else ""
         )
-        date = datetime.fromisoformat(card["completed_at"]).strftime("%b %d")
+        date = datetime.fromisoformat(card["completed_at"]).astimezone(cx.EASTERN).strftime("%b %d")
         trade_url = "/trades/history/" + quote(card["id"], safe="") + "?from_home=1"
         heading = ''
         if compact:
@@ -387,7 +388,7 @@ def render_news(model, *, viewer=None, compact=False):
             )
         stamp = card.get("valuation_at")
         snapshot_date = (f'<p>Current Market snapshot · <time datetime="{escape(stamp, quote=True)}">'
-                         f'{datetime.fromisoformat(stamp).strftime("%b %d, %Y UTC")}</time></p>' if stamp else "")
+                         f'{cx.readable_time(stamp)}</time></p>' if stamp else "")
         cards.append(
             opening + body + '<div class="news-footer"><a class="ds-action" href="'
             + escape(trade_url, quote=True)
@@ -399,7 +400,7 @@ def render_news(model, *, viewer=None, compact=False):
             + _safe(
                 card["clock_provenance"]
                 + " · Observed status update: "
-                + card["completed_at"]
+                + cx.readable_time(card["completed_at"])
             )
             + "</p><p>"
             + _safe(card["pricing_state"])

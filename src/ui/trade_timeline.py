@@ -1,4 +1,5 @@
 """Phone-first historical trade summary and bounded evidence disclosures."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from src.ui.customer_experience import counted
@@ -49,8 +50,8 @@ def render_production(rows, league, generation, transaction_id=''):
         if outcome:
             outcome += "<p>Broader franchise record below. These samples overlap. Do not add them together.</p>"
         observations = ''.join(f"<li>{r['season']} Week {r['week']} · {escape(r['role'])} · {points(r['points'])}{' · score conflict' if r['conflict'] else ''}</li>" for r in row['observed_weeks'])
-        intervals = ''.join('<li>' + escape(str(i.get('acquired_at') or 'Acquisition time unavailable')) + ' → '
-                            + escape(str(i.get('disposed_at') or 'No verified exit time')) + ' · '
+        intervals = ''.join('<li>' + (cx.exact_time(i.get('acquired_at')) if i.get('acquired_at') else 'Acquisition time unavailable') + ' → '
+                            + (cx.exact_time(i.get('disposed_at')) if i.get('disposed_at') else 'No verified exit time') + ' · '
                             + escape(i['reconciliation_status'].replace('_', ' ')) + '</li>' for i in row['ownership_intervals'])
         cards.append(f'''<article class="card"><h4>{escape(row['name'])} · {escape(row['recipient'])}</h4>{outcome}
 <p><b>Known observed roster subtotal: {points(row['observed_roster_points'])}</b></p><p>Started: {points(row['started_points'])} · Explicit bench: {points(row['bench_points'])} · Unknown role: {points(row['unknown_role_points'])}</p>
@@ -205,7 +206,7 @@ def render_next_exchanges(model, origin_id):
 {''.join('<p>' + escape(reason) + '</p>' for reason in package['limitations'])}
 <p>Manager names are season observations, not verified trade-time decision-makers. This is an observed continuation; missing history may conceal other movements. No value or production is divided among package assets.</p>
 <a class="timeline-link" href="{escape(link, quote=True)}">Review the full later trade</a>
-<details><summary>Package source</summary><p>Sleeper completed trade · recorded at <time datetime="{escape(package['occurred_at'])}">{escape(package['occurred_at'])}</time>.</p></details>
+<details><summary>Package source</summary><p>Sleeper completed trade · recorded at <time datetime="{escape(package['occurred_at'])}">{cx.readable_time(package['occurred_at'])}</time>.</p></details>
 </details></section>''')
     return '<section class="next-exchanges"><h3>Next observed exchanges</h3>' + ''.join(cards) + '</section>' if cards else ''
 
@@ -248,8 +249,8 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
                 else ""
             )
             when = (
-                m["occurred_at"]
-                or f"Between {m['time_bounds'][0]} and {m['time_bounds'][1]} · exact selection time unavailable"
+                (cx.readable_time(m["occurred_at"]) if m["occurred_at"] else None)
+                or f"Between {cx.readable_time(m['time_bounds'][0])} and {cx.readable_time(m['time_bounds'][1])} · exact selection time unavailable"
             )
             moves.append(
                 f"<li><b>{safe(m['type'].replace('_', ' ').title())}</b> · {safe(when)}<p>{safe(m['asset_label'])} {selected}</p><p>{owners}</p>{action}<p class='muted'>{safe(m['package_note'] or m['evidence'])}</p><details><summary>Event source</summary><p>{safe(m['source_league_id'])} · {safe(m['source_record_id'])}</p></details></li>"
@@ -260,9 +261,9 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
         endpoint = branch.get('converted_asset') or {}
         current_state = ''
         if endpoint:
-            current_state = f"<p class='timeline-state'>Pick consumed → <a class='timeline-link' href='{href(endpoint['url'])}?from_trade={quote(origin_id, safe='')}'>{safe(endpoint['name'])}</a> · Current observed owner: {safe(endpoint.get('current_observed_owner_name') or 'Unavailable')} · as of {safe(endpoint.get('as_of') or 'date unavailable')}.</p>"
+            current_state = f"<p class='timeline-state'>Pick consumed → <a class='timeline-link' href='{href(endpoint['url'])}?from_trade={quote(origin_id, safe='')}'>{safe(endpoint['name'])}</a> · Current observed owner: {safe(endpoint.get('current_observed_owner_name') or 'Unavailable')} · as of {cx.exact_time(endpoint.get('as_of'))}.</p>"
         elif branch.get('current_observed_owner'):
-            current_state = f"<p>Current observed owner: {safe(branch.get('current_observed_owner_name') or 'Unavailable')} · as of {safe((branch.get('current_owner_observation') or {}).get('as_of') or 'date unavailable')}.</p>"
+            current_state = f"<p>Current observed owner: {safe(branch.get('current_observed_owner_name') or 'Unavailable')} · as of {cx.exact_time((branch.get('current_owner_observation') or {}).get('as_of'))}.</p>"
         follow = branch.get('next_exchange') or {}
         if follow.get('trade_id'):
             index = next(i for i, p in enumerate(model['next_exchanges']) if p['trade_id'] == follow['trade_id'])
@@ -281,7 +282,7 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
                           f'<ol>{"".join(steps)}</ol><a class="timeline-link" href="#asset-trail-{len(branches)}">'
                           'See all recorded events and sources</a></li>')
         last = branch.get('last_verified_event')
-        last_note = f"<p>Last admitted event: {safe(last['type'].replace('_', ' '))} · {safe(last.get('occurred_at') or 'bounded draft time')} · {safe(', '.join(last.get('to_names') or []) or 'Ownership exit')}.</p>" if last else ''
+        last_note = f"<p>Last admitted event: {safe(last['type'].replace('_', ' '))} · {cx.exact_time(last.get('occurred_at')) if last.get('occurred_at') else 'bounded draft time'} · {safe(', '.join(last.get('to_names') or []) or 'Ownership exit')}.</p>" if last else ''
         branches.append(
             f"<section class='card' id='asset-trail-{len(branches)}'><b>{safe(branch['label'])}</b>{current_state}{last_note}<details class='timeline-asset'><summary>{len(moves)} supported subsequent events · {safe(branch['state'])}</summary><ol class='timeline-events'>{''.join(moves) or '<li>No later event admitted from prepared evidence; this is not proof of no movement.</li>'}</ol>{warnings}</details></section>"
         )
@@ -315,7 +316,7 @@ def render_timeline(model, dossier, *, return_url="/transactions", origin_id=Non
              'package. These events cannot tell us who won.</p><ul>' + ''.join(trails) + '</ul></details>'
              if trails else '<p>No later player or pick movements verified in the prepared history.</p>')
     trade_date = readable_time(model.get('occurred_at'))
-    precise_date = (f'<p>Exact transaction timestamp: {safe(model["occurred_at"])}</p>'
+    precise_date = (f'<p>Exact transaction timestamp: {cx.exact_time(model["occurred_at"])}</p>'
                     if trade_date != 'Time not recorded' else '')
     return (
         CSS
@@ -353,5 +354,5 @@ def render_ownership_events(events, *, graph=None, from_trade=None):
         if graph:
             outgoing = [graph.franchise_label(f'{graph.league_id}:franchise:{f}', first['season']) for f in outgoing]
             incoming = [graph.franchise_label(f'{graph.league_id}:franchise:{f}', first['season']) for f in incoming]
-        items.append(f"<li>{escape(str(first.get('occurred_at') or 'Date unavailable'))} · {escape(first['event_type'].replace('_', ' ').title())} · {escape(', '.join(outgoing) or 'Source')} → {escape(', '.join(incoming) or 'Left roster')} · {escape(first['event_status'])} {action}</li>")
+        items.append(f"<li>{cx.exact_time(first.get('occurred_at'))} · {escape(first['event_type'].replace('_', ' ').title())} · {escape(', '.join(outgoing) or 'Source')} → {escape(', '.join(incoming) or 'Left roster')} · {escape(first['event_status'])} {action}</li>")
     return "".join(items)

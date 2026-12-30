@@ -1,4 +1,5 @@
 """Accessible presentation of a prepared review, never a lineup submission."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from src.core.intelligence.lineup_review import timestamp
@@ -11,7 +12,7 @@ def local_check_time(value):
     if instant is None:
         return "Not recorded"
     return (f'<time data-lineup-local-time datetime="{instant.isoformat()}">'
-            f'{instant.strftime("%a %b %d, %H:%M UTC")}</time>')
+            f'{instant.astimezone(cx.EASTERN).strftime("%a %b %d, %H:%M %Z")}</time>')
 
 
 def lineup_changes(review):
@@ -121,8 +122,8 @@ def _primary_panel(review):
         change_details = f'<h4>Exact slot changes</h4>{steps}<p>{instruction}</p>' if optional else ''
         summary = 'See exact slot changes' if optional else 'Projection checks and dates'
         changes += (
-            f"<details><summary>{summary}</summary>{change_details}{totals}<p>Roster checked {checked}. Roster retrieved {escape(review['observed_at'])}; projections prepared "
-            f"{escape(review['projection_observed_at'])}. These are retrieval/preparation times, not a guaranteed provider update time. "
+            f"<details><summary>{summary}</summary>{change_details}{totals}<p>Roster checked {checked}. Roster retrieved {cx.exact_time(review['observed_at'])}; projections prepared "
+            f"{cx.exact_time(review['projection_observed_at'])}. These are retrieval/preparation times, not a guaranteed provider update time. "
             "Only supported player projections are compared. This alert expires at the first affected kickoff or when either check becomes 15 minutes old.</p></details>"
         )
     deadline = (

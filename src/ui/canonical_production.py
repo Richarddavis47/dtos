@@ -1,4 +1,5 @@
 """Render admitted Sleeper observations; no acquisition or scoring work."""
+from src.ui import customer_experience as cx
 from html import escape
 from src.ui.customer_experience import readable_time
 from src.core.player_value_projection.sleeper_actuals import actual_display
@@ -77,7 +78,7 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False,
             qualifications.append('Sleeper score changed since the preceding retained publication')
         observations.append('<tr><th scope="row">' + str(int(row['week'])) + '</th><td>' + value
             + '</td><td>' + escape(str(row['state']) + ' · ' + str(row['scope']))
-            + '</td><td>' + escape('Observation: ' + str(row.get('observation_boundary') or 'Unknown') + ' · Exact receipt: ' + str(row.get('retrieved_at') or 'Unknown') + ' · ' + ('current at retrieval' if row.get('freshness') == 'current' else str(row.get('freshness') or 'Unknown')))
+            + '</td><td>' + escape('Observation: ' + str(row.get('observation_boundary') or 'Unknown') + ' · Exact receipt: ' + cx.readable_time(row.get('retrieved_at')) + ' · ' + ('current at retrieval' if row.get('freshness') == 'current' else str(row.get('freshness') or 'Unknown')))
             + '</td><td>' + escape('; '.join(qualifications) or 'Explicit Sleeper score; participation not established') + '</td></tr>')
     periods = '; '.join('Week ' + str(key) + ': ' + str(row.get('availability') or 'unknown')
         + ' (' + str(row.get('state') or 'unknown') + ' · league ' + str(row.get('scope') or 'unknown') + ')'
@@ -98,7 +99,7 @@ def production_panel(production: dict | None, *, refresh_failed: bool = False,
             + '<p>Updated: ' + escape(readable_time(production.get('updated_at'))) + '</p>'
             + '<p>Source: ' + escape(str(production.get('source') or 'Sleeper league matchup results'))
             + ' · League: ' + escape(str(production.get('league_id') or 'Unknown'))
-            + ' · Preparation observed: ' + escape(str(production.get('updated_at') or 'Unknown')) + '</p>'
+            + ' · Preparation observed: ' + escape(cx.readable_time(production.get('updated_at'))) + '</p>'
             '<p>Each window averages only its retained completed-week score observations. Missing periods are not zero. '
             'Live or unconfirmed results are shown separately below; they are not completed-week production. '
             'League regular-season and playoff observations are identified by the league’s own calendar; these labels do not claim NFL postseason coverage.</p>'
