@@ -1,4 +1,5 @@
 """Offseason Plan presentation over existing DTOS actions and evidence."""
+from src.ui import customer_experience as cx
 
 from urllib.parse import urlencode
 
@@ -128,7 +129,7 @@ def show_targets(model):
         if sample := row["production_sample"]:
             support += f'<p>{sample["average"]:.2f} actual points per game with a recorded score across {counted(sample["count"], "week")}.</p>'
         if move := row["movement"]:
-            support += f'<p>Neutral Market {move["change"]:+,.2f} since {e(move["start"][:10])}.</p>'
+            support += f'<p>Neutral Market {move["change"]:+,.2f} since {e(cx.eastern_day(move["start"]))}.</p>'
         items += ('<article class="fp-asset"><h3>' + player_link(row["pid"], row["name"]) + '</h3>'
                   f'<p>{e(row["owner"] or "Franchise name pending")} · {e(row["fit"])} · Neutral Market {n(row["value"], "price missing")}</p>'
                   + impacts + f'<p class="offseason-risk">{e(row["risk"])}</p>'

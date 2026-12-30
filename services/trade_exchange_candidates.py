@@ -150,3 +150,58 @@ def complement_id(player_price, pick, opportunities, assets, donor):
         if weeks:
             choices.append((residual, -weeks, asset.asset_id))
     return min(choices)[2] if choices else None
+
+
+def ordered_swaps(complementary, reserves):
+    """Preserve the strongest two-sided opportunities before reserve probes.
+
+    A club may receive only a few slots in the round-robin. An extra reserve
+    idea must not push an existing complementary pair beyond that cutoff.
+    """
+    seen = set()
+    for row in (*complementary, *reserves):
+        _, sale, buy, pick = row
+        key = sale['asset_id'], buy['asset_id'], pick
+        if key not in seen:
+            seen.add(key)
+            yield row
+
+
+def reserve_upgrades(outgoing, incoming, own, other, assets, targets, picks):
+    """Probe unused depth plus an exact pick, including same-position trades.
+
+    A spare price alone is insufficient. Look for a slot the seller can use
+    or a target the seller doesn't project to start. Neither establishes
+    insurance, actual post-trade production or willingness to trade.
+    """
+    ours, theirs = _starts(own), _starts(other)
+    if not ours or not theirs or not picks:
+        return []
+
+    def lift(row):
+        return sum(w['incoming_projection'] - w['baseline_projection'] for w in row['weeks'])
+
+    buys = sorted(incoming, key=lambda row: (-lift(row), row['asset_id']))[:12]
+    sales = sorted((a for a in assets.values() if a.kind == 'player' and a.trade_value
+                    and a.position in ('QB', 'RB', 'WR', 'TE') and not ours[a.asset_id]),
+                   key=lambda a: (-a.trade_value, a.asset_id))[:12]
+    utility = {r['asset_id']: r for r in outgoing}
+    offers = []
+    for buy in buys:
+        target = targets[buy['asset_id']]
+        options = []
+        for asset in sales:
+            sale = utility.get(asset.asset_id)
+            if not sale and theirs[target.asset_id]:
+                continue
+            match = _compensation(target.trade_value - asset.trade_value, target.trade_value, picks[:24])
+            if not match:
+                continue
+            pick, gap = match
+            order = (not sale, -len(buy['weeks']), -lift(buy), gap, -lift(sale) if sale else 0,
+                     asset.asset_id, target.asset_id, pick.asset_id)
+            options.append((order, sale or {'asset_id': asset.asset_id, 'position': asset.position, 'weeks': []},
+                            buy, pick.asset_id))
+        if options:
+            offers.append(min(options, key=lambda x: x[0]))
+    return sorted(offers, key=lambda x: x[0])[:2]

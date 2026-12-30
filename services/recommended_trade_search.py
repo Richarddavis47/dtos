@@ -9,7 +9,7 @@ from hashlib import sha256
 import json
 from time import perf_counter
 
-from services.trade_exchange_candidates import capital_swaps, complement_id, spare_weeks
+from services.trade_exchange_candidates import capital_swaps, complement_id, ordered_swaps, reserve_upgrades, spare_weeks
 from src.core.intelligence.team_strength import compatible_profile
 from src.core.intelligence import lineup_slot_eligible as _eligible, TradeProposal, generate_proposals
 
@@ -183,9 +183,16 @@ def discover(data, workspace, reader, protected, excluded, *, max_theses=6, excl
         if capital_pairs:
             pairs = capital_pairs + pairs[:1] if intent == 'REBUILD' else pairs[:1] + capital_pairs[:1] if pairs else capital_pairs[:2]
         if search_phase == 2 and intent == 'WIN NOW':
-            for _, sale, buy, pick_id in capital_swaps(
-                    outgoing, incoming, own, other, own_assets,
-                    {a.asset_id: a for a in workspace['pools'][rid]}, priced_picks(active)):
+            picks = priced_picks(active)
+            swaps = capital_swaps(outgoing, incoming, own, other, own_assets, other_assets, picks)
+            admission = workspace.get('candidate_admission')
+            extra = ()
+            if workspace.get('recover_upgrades') and admission and admission.capacity_supported:
+                sales = {k: a for k, a in own_assets.items() if k not in protected and k not in excluded
+                         and k in admission.active[active]}
+                targets = [r for r in incoming if r['asset_id'] in admission.active[rid]]
+                extra = reserve_upgrades(outgoing, targets, own, other, sales, other_assets, picks)
+            for _, sale, buy, pick_id in ordered_swaps(swaps, extra):
                 pairs.append({'partner_id': rid, 'send': sale, 'receive': buy, 'pick_id': pick_id,
                               'type': 'COMPLEMENTARY_SUPPORTED_SLOT_OPPORTUNITY',
                               'league_id': profile['league_id'], 'season': profile['season'],

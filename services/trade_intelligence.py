@@ -2101,6 +2101,7 @@ def _generate_recommended(data, payload):
     preparation_seconds = perf_counter() - started
     for phase in range(3):
         trade_checkpoint()
+        workspace['recover_upgrades'] = phase == 2 and not evaluated
         discovery = discover(data, workspace, reader, protected, excluded, max_theses=(6, 24, 48)[phase],
                              excluded_families=excluded_families, search_phase=phase,
                              **({'partner_ids': partner_ids} if partner is not None else {}))

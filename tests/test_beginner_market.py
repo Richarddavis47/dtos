@@ -1,5 +1,6 @@
 """One indexed Market query contract through the released HTTP routes."""
 import unittest
+from zoneinfo import ZoneInfo
 import copy
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -67,14 +68,17 @@ class BeginnerMarketTests(unittest.TestCase):
         document = _Document(html).root
         clock = datetime.fromisoformat(self.fixture.cache.current().generated_at.replace('Z', '+00:00')).astimezone(timezone.utc)
         notice = next(item for item in _elements(document) if item['attrs'].get('role') == 'status')
-        self.assertIn(f'Updated {clock:%b} {clock.day}, {clock.year} · {clock:%H:%M} UTC.', _text(notice))
+        local = clock.astimezone(ZoneInfo('America/New_York'))
+        self.assertIn(f'Updated {local:%b} {local.day}, {local.year} · {local:%H:%M %Z}.', _text(notice))
         exact = next((item for item in _elements(document) if item['tag'] == 'details'
                       and any(child['tag'] == 'summary' and _text(child) == 'Exact update time'
                               for child in _elements(item, direct=True))), None)
         self.assertIsNotNone(exact)
         self.assertNotIn('open', exact['attrs'])
         stamp = next(child for child in _elements(exact, direct=True) if child['tag'] == 'p')
-        self.assertEqual(_text(stamp), clock.isoformat().replace('+00:00', 'Z'))
+        exact_time = next(child for child in _elements(stamp, direct=True) if child['tag'] == 'time')
+        self.assertEqual(exact_time['attrs']['datetime'], clock.isoformat().replace('+00:00', 'Z'))
+        self.assertEqual(_text(stamp), local.replace(tzinfo=None).isoformat(sep=' ') + ' ' + local.tzname())
         self.assertNotIn('SYNTHETIC_PRIVATE', html)
         self.assertNotIn('/private/market', html)
         self.assertEqual(self.get('/api/market/search?q=Denzel%20Boston').json()['results'], before)

@@ -1,5 +1,6 @@
 """Connected Historical Asset Graph APIs and dossier routes."""
 from __future__ import annotations
+from src.ui import customer_experience as cx
 
 from html import escape
 from pathlib import Path
@@ -148,7 +149,7 @@ def create_historical_assets_router(
                 return f'<a class="ds-action" href="/trades/history/{quote(event["transaction_id"], safe="")}{suffix}">{label}</a>'
             return label
         rows = "".join(
-            f'<tr><td>{escape(str(item["season"]))}<p>{escape(str(item.get("occurred_at") or "Date unavailable"))}</p></td><td>{event_link(item)}</td><td>{escape(str(item.get("from_franchise_name") or "Original owner unavailable"))}</td><td>{escape(str(item.get("to_franchise_name") or "Holder unavailable"))}</td><td>{escape(human_status(item["event_status"]))}</td></tr>'
+            f'<tr><td>{escape(str(item["season"]))}<p>{cx.exact_time(item.get("occurred_at"))}</p></td><td>{event_link(item)}</td><td>{escape(str(item.get("from_franchise_name") or "Original owner unavailable"))}</td><td>{escape(str(item.get("to_franchise_name") or "Holder unavailable"))}</td><td>{escape(human_status(item["event_status"]))}</td></tr>'
             for item in dossier["events"]
         ) or '<tr><td colspan="5">No verified ownership events are available.</td></tr>'
         selected_url = contextual_player_url(dossier['selected_player_id'].removeprefix('DTOS-P-'), from_trade=origin['transaction_id'] if origin else None) if dossier.get('selected_player_id') else None
@@ -231,12 +232,12 @@ def create_historical_assets_router(
                                  f'<p>{escape(current_position.get("pick_tier_label") or "Draft position not confirmed")}</p>'
                                  f'<p><b>{escape(price)}</b> · {escape(pick_price_text(market))}</p>{estimate_context}</div>')
         holding = dossier.get('current_owner_observation') or {}
-        observation_note = '<p>Current owner observed as of ' + escape(str(holding.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
+        observation_note = '<p>Current owner observed as of ' + cx.exact_time(holding.get('as_of')) + ' · DTOS Sleeper retrieval/sync observation, not the ownership-change or acquisition time.</p>' if raw_owner else ''
         transition_note = '<p role="status">The transition from recorded transfers to the current owner could not be verified.</p>' if dossier.get('current_owner_transition_unresolved') else ''
         last_note = '<p>Last historical holder: ' + escape(dossier.get('last_observed_holder_name') or 'No holder recorded') + ' · ' + escape(pick_reconciliation_label(dossier.get('reconciliation_status'))) + '.</p>'
         endpoint = dossier.get('selected_player_observation') or {}
         endpoint_note = ('<p>Drafted player current observed owner: ' + escape(endpoint.get('current_observed_owner_name') or 'Unavailable')
-                         + ' · as of ' + escape(str(endpoint.get('as_of') or 'date unavailable')) + ' · DTOS Sleeper retrieval/sync observation. This does not establish uninterrupted ownership.</p>') if dossier.get('selected_player_id') else ''
+                         + ' · as of ' + cx.exact_time(endpoint.get('as_of')) + ' · DTOS Sleeper retrieval/sync observation. This does not establish uninterrupted ownership.</p>') if dossier.get('selected_player_id') else ''
         status_label = ('Pick used in draft' if dossier.get('exercised') else
                         'Future draft pick' if current_pick else 'Historical or unconfirmed pick right')
         last_holder = dossier.get('last_observed_holder_name')

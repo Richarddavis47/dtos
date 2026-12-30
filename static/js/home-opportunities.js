@@ -45,10 +45,10 @@
     const focused = priority.contains(document.activeElement);
     priority.replaceChildren(heading, reason, link);
     const deadline = new Date(item?.kickoff_at);
-    if (Number.isFinite(deadline.getTime())) {
+    if (/(Z|[+-]\d{2}:\d{2})$/.test(item?.kickoff_at) && Number.isFinite(deadline.getTime())) {
       const time = document.createElement('time');
       time.dateTime = item.kickoff_at;
-      time.textContent = new Intl.DateTimeFormat(undefined, {weekday:'short', hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(deadline);
+      time.textContent = new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', weekday:'short', hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(deadline);
       reason.append(' First affected game locks ', time, '.');
     }
     if (item?.context) {

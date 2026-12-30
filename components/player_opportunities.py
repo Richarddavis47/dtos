@@ -1,4 +1,5 @@
 """Market opportunity cards. Forms are ordinary authenticated POSTs."""
+from src.ui import customer_experience as cx
 
 from urllib.parse import quote, urlencode
 from components.front_office_planning import e, link, route
@@ -47,7 +48,7 @@ def field(key, value):
 
 
 def date(value):
-    return e(str(value or "")[:10])
+    return e(cx.eastern_day(value))
 
 
 def watch_form(row, doc, ctx, q):
@@ -139,7 +140,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
         slots = ctx["slots"]
         detail += f"<p>{slots.count(row['position'])} dedicated {position} slots · {slots.count('FLEX')} Flex · {slots.count('SUPER_FLEX')} Superflex. Lineup comparisons include eligible flex slots.</p>"
     if price is not None:
-        detail += f"<p>{e(row['source'])} · retrieved {date(row['date'])} UTC."
+        detail += f"<p>{e(row['source'])} · retrieved {date(row['date'])}."
         if row.get("unknown_update"):
             detail += " The provider did not date its update."
         if not shift:

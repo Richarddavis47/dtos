@@ -1,4 +1,5 @@
 """Supporting observations for a manager report. No grade calculation."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from statistics import mean
@@ -151,7 +152,7 @@ def assets(current):
     amount = result["total"]
     subtotal, n, total, _ = result["coverage"]
     html += (
-        f"<h4>Neutral Market · {escape(result['at'][:16].replace('T', ' '))} UTC</h4>"
+        f"<h4>Neutral Market · {escape(cx.readable_time(result['at']))}</h4>"
     )
     if amount is None:
         html += f"<p>Priced subtotal · {subtotal:,} across {n} of {total} recorded assets. The full total is unconfirmed.</p>"
@@ -176,7 +177,7 @@ def assets(current):
             + "<p>Movement needs two fully priced updates on the same basis for this franchise.</p>"
         )
     html += (
-        f"<p>Since {escape(result['prior'][:16].replace('T', ' '))} UTC · {movement['total']:+,} points. "
+        f"<p>Since {escape(cx.readable_time(result['prior']))} · {movement['total']:+,} points. "
         f"Held players {movement['held_players']:+,}, held picks {movement['held_picks']:+,}, "
         f"roster changes {movement['ownership']:+,}, uncertain ownership {movement['uncertain']:+,}.</p>"
     )
@@ -226,7 +227,7 @@ def packages(study, kinds):
         incoming = move.get("received") or ", ".join(p["name"] for p in move["players"])
         html += f"<h4>{escape(incoming)}</h4><p>{escape(move['cost'])}."
         if move["date"]:
-            html += f" {escape(move['date'][:10])}."
+            html += f" {escape(cx.eastern_day(move['date']))}."
         selection = row["selection"]
         if selection:
             html += f" Original pick · {escape(selection['original'] or 'Original franchise unconfirmed')}."

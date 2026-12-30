@@ -79,7 +79,8 @@ def patterns(data, activity, rid):
     ]
     if not selected:
         return {}
-    dates = [e["date"][:10] for e in selected if e["date"]]
+    from src.ui.customer_experience import eastern_day
+    dates = [eastern_day(e["date"]) for e in selected if e["date"]]
     firsts = Counter()
     dated = [event for event in selected if event["date"] and event["complete"]]
     recent_sample = dated[:5]

@@ -382,7 +382,7 @@
       const provisional = s.lineup?.state === 'provisional' || recordedPeriod(decision.lineup_comparisons?.current_week)?.state === 'provisional' || /\bprovisional\b/i.test(String(decision.qualification || ''));
       if (s.limitation || provisional) out.append(node('p', (provisional ? 'Provisional assessment. ' : '') + 'Player availability or projection coverage is still unverified. Check the original assessment before deciding.', 'tw-comparison-qualification tw-drawback'));
       const disclosure = node('details'); disclosure.append(node('summary', 'Original assessment · both teams and evidence limits'));
-      disclosure.append(node('small', 'Captured ' + (entry.context?.identity?.captured_at || 'time unavailable') + '. Values and conclusions belong to this offer’s original assessment.'));
+      disclosure.append(node('small', 'Captured ' + window.dtosEasternTime(entry.context?.identity?.captured_at) + '. Values and conclusions belong to this offer’s original assessment.'));
       disclosure.append(node('p', 'Recorded cost: ' + s.cost), node('p', 'Their original case: ' + s.partnerReason));
       if (s.conditions !== entry.context?.evaluation?.decision_context?.decision_conditions)
         disclosure.append(node('p', 'Conditions: ' + s.conditions, 'tw-drawback'));

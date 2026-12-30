@@ -1,4 +1,5 @@
 """Plain-language recent carries and targets; source detail stays optional."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from datetime import datetime
@@ -25,12 +26,12 @@ def _number(value):
 
 
 def _dates(games):
-    first, last = (datetime.fromisoformat(games[i]["date"]) for i in (0, -1))
+    first, last = (datetime.fromisoformat(cx.eastern_day(games[i]["date"])) for i in (0, -1))
 
     def label(d):
         return d.strftime("%b") + " " + str(d.day)
 
-    return f"{label(first)} – {label(last)}, {last.year} UTC"
+    return f"{label(first)} – {label(last)}, {last.year}"
 
 
 def workload_panel(usage: dict) -> str:
@@ -125,7 +126,7 @@ def workload_panel(usage: dict) -> str:
             + escape(
                 " · ".join(
                     (
-                        str(row.get("date") or "Date not retained"),
+                        cx.readable_time(row.get("date")),
                         "Week " + str(row.get("week")),
                         str(row.get("team") or "Team not retained"),
                         "Carries: "

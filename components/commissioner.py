@@ -1,5 +1,6 @@
 """Reusable server-rendered Commissioner Desk components."""
 from __future__ import annotations
+from src.ui import customer_experience as cx
 
 from html import escape
 from typing import Any
@@ -87,7 +88,7 @@ def since_last_visit(view: dict[str, Any]) -> str:
     if not events:
         events = '<div class="cd-empty"><b>No changes observed in the available activity.</b><br>Some periods may still be missing. Check again after the next update.</div>'
     unavailable = "".join(f"<li>{escape(item)}</li>" for item in briefing.unavailable)
-    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {escape(briefing.since_label)}</p></div><span class="cd-chip">Completed moves and their components</span></div><div class="cd-counts">{counts}</div><div class="cd-events">{events}</div><details class="cd-card"><summary>What this update covers</summary><ul class="cd-unavailable">{unavailable}</ul></details></section>'
+    return f'<section class="cd-section"><div class="cd-section-head"><div><h2>What changed?</h2><p>Since your last Commissioner Desk visit · {cx.readable_time(briefing.since_label)}</p></div><span class="cd-chip">Completed moves and their components</span></div><div class="cd-counts">{counts}</div><div class="cd-events">{events}</div><details class="cd-card"><summary>What this update covers</summary><ul class="cd-unavailable">{unavailable}</ul></details></section>'
 
 
 def league_headlines(view: dict[str, Any]) -> str:

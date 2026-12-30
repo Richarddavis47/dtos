@@ -1,6 +1,7 @@
 """Codex-hosted actual ASGI routes/scripts and responsive Chromium controls."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import json
 import os
 from pathlib import Path
@@ -68,8 +69,12 @@ class DiagnosticAgingBrowserTests(unittest.TestCase):
                                 self.assertTrue(source.evaluate('e=>e.open'))
                                 observations = source.get_by_role('region', name='Complete source observations')
                                 self.assertTrue(observations.is_visible())
-                                self.assertIn('T', observations.locator('time').first.inner_text())
-                                self.assertIn(f.observed.strftime('%Y-%m-%d'), observations.inner_text())
+                                clock = observations.locator("time").first
+                                original = clock.get_attribute("datetime")
+                                self.assertIn("T", original)
+                                self.assertIn(f.observed.strftime('%Y-%m-%d'), observations.inner_html())
+                                eastern = datetime.fromisoformat(original).astimezone(ZoneInfo("America/New_York"))
+                                self.assertEqual(clock.inner_text(), eastern.replace(tzinfo=None).isoformat(sep=" ") + " " + eastern.tzname())
                                 self.assertEqual(source.locator('pre').count(), 0)
                                 self.assertIn(
                                     "Projection updates:", room.inner_text()

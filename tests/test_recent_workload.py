@@ -404,7 +404,7 @@ class RecentWorkloadRenderedTests(unittest.TestCase):
         self.assertIn("Targets increased from 2 to 5 per observed game.", html)
         self.assertIn("Carries decreased from 12 to 6 per observed game.", html)
         self.assertIn("Difference: +3 per observed game.", html)
-        self.assertIn("Sep 6 – Sep 20, 2026 UTC", html)
+        self.assertIn("Sep 6 – Sep 20, 2026", html)
         self.assertIn("Game samples and sources", html)
         api = self.fixture.client.get("/api/players/player%20one/intelligence").json()
         self.assertEqual(

@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 from urllib.parse import urlsplit
 import unittest
+from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
@@ -88,9 +89,9 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
                                         observed = row.locator('time')
                                         self.assertTrue(observed.is_visible())
                                         self.assertEqual(observed.get_attribute('datetime'), point['observed_at'])
-                                        instant = datetime.fromisoformat(point['observed_at'])
+                                        instant = datetime.fromisoformat(point['observed_at']).astimezone(ZoneInfo('America/New_York'))
                                         self.assertIn(f'{instant:%b} {instant.day}, {instant.year}', observed.inner_text())
-                                        self.assertIn(f'{instant:%H:%M} UTC', observed.inner_text())
+                                        self.assertIn(f'{instant:%H:%M %Z}', observed.inner_text())
                                         self.assertIn(f'{point["value"]:,.2f}',row.inner_text())
                                     region = preview.get_by_role('region',name='Retained Market observations')
                                     region.focus()

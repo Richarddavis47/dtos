@@ -1,4 +1,5 @@
 """Private, phone-first scenario presentation. All changes require an explicit form."""
+from src.ui import customer_experience as cx
 
 from urllib.parse import urlencode
 from components.front_office_planning import e, card, details, metric, grid, link, route
@@ -368,7 +369,7 @@ def breakdown(s):
     if weekly.get("count"):
         line += f"<p>{weekly['count']} missing projections or uncertain starters including {e(', '.join(weekly['missing']))}. A full total is withheld.</p>"
     if weekly.get("observed"):
-        line += f"<p>Oldest included projection · {e(weekly['observed'][:16].replace('T', ' '))}</p>"
+        line += f"<p>Oldest included projection · {e(cx.readable_time(weekly['observed']))}</p>"
     if weekly.get("out"):
         line += "<p>Bye or absent · " + e(", ".join(weekly["out"])) + "</p>"
     if weekly.get("starters"):
@@ -511,7 +512,7 @@ def comparison(ctx, plans, stale):
     else:
         body = '<p class="sp-warn">These plans need matching team, pricing and projection evidence and valid moves. Compare each saved result only with its own starting point.</p>'
     for p, why in zip(plans, stale):
-        text = f"<p>{e(GOALS[p['goal']])} · {e(p['stamp'][:10])}</p>"
+        text = f"<p>{e(GOALS[p['goal']])} · {e(cx.eastern_day(p['stamp']))}</p>"
         if why:
             text += (
                 '<p class="sp-warn">Changed since saving · '
@@ -563,7 +564,7 @@ def moves(ctx, doc, stale):
                 "<p>Neutral trade review · "
                 + e(x["verdict"])
                 + " · "
-                + e(x["stamp"][:10])
+                + e(cx.eastern_day(x["stamp"]))
                 + "</p>"
             )
             if x.get("qualification"):
@@ -586,7 +587,7 @@ def moves(ctx, doc, stale):
 def plan(ctx, p, stale):
     intro = (
         link(PATH, "All scenarios")
-        + f"<p>{e(GOALS[p['goal']])} · Assessed {e(p['stamp'][:16].replace('T', ' '))} UTC · Private</p>"
+        + f"<p>{e(GOALS[p['goal']])} · Assessed {e(cx.readable_time(p['stamp']))} · Private</p>"
     )
     if stale:
         intro += (
@@ -671,7 +672,7 @@ def editor(ctx, p, sim, q, index, shortlist):
         options = {
             x["offer_id"]: x["snapshot"]["target"]["label"]
             + " · "
-            + x["evaluated_at"][:10]
+            + cx.eastern_day(x["evaluated_at"])
             for x in shortlist
         }
         head += details(

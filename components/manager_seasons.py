@@ -1,4 +1,5 @@
 """Small season summaries shared by franchise history, season review and manager profiles."""
+from src.ui import customer_experience as cx
 
 from html import escape
 from src.ui.customer_experience import counted
@@ -105,7 +106,7 @@ def season_panel(data, rid, year=None, *, manager_id=None, sample=None):
     if sample["moves"]:
         body += "<h4>Recorded packages and costs</h4><ul>"
         for move in sample["moves"]:
-            when = move["date"][:10] if move["date"] else str(sample["season"])
+            when = cx.eastern_day(move["date"]) if move["date"] else str(sample["season"])
             incoming = move["received"] or ", ".join(p["name"] for p in move["players"])
             body += f"<li>{escape(when)} · {escape(incoming)} · {escape(move['cost'])}"
             if move["tid"]:

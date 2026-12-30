@@ -1,5 +1,6 @@
 """Asset Market and Dynasty Exchange read-only routes."""
 from __future__ import annotations
+from src.ui import customer_experience as cx
 
 from src.ui.market_facts import market_fact_html
 from src.ui.trading_ease import trading_ease
@@ -223,7 +224,7 @@ def _trend_checkpoint_details(trend: dict[str, Any]) -> str:
             and isinstance(current, (int, float)) and not isinstance(current, bool)
             and isfinite(current) and 0 <= current <= 1000):
         endpoint = (f'<p>Current published endpoint: <b>{current:,.2f} Market points</b> · observed '
-                    f'{escape(str(trend.get("comparison_end_at")))}. This is separate from the retained checkpoint count.</p>')
+                    f'{cx.exact_time(trend.get("comparison_end_at"))}. This is separate from the retained checkpoint count.</p>')
     return ('<section class="market-trend-checkpoints" style="min-width:0;overflow-wrap:anywhere">'
             '<h4>Retained Market observations</h4>'
             '<p>These are sparse checkpoints, not daily prices. Gaps are not filled. '
@@ -773,7 +774,7 @@ def create_market_router(
                 )
                 trade_href = "/trades" if front_office is None else f"/trades?front_office={front_office}"
                 milestone_html = "".join(
-                    f'<li>{escape(name.replace("_", " ").title())}: {float(row["change"]):+,.2f} Market points since {escape(str(row["observed_at"]))}</li>'
+                    f'<li>{escape(name.replace("_", " ").title())}: {float(row["change"]):+,.2f} Market points since {cx.exact_time(row["observed_at"])}</li>'
                     for name, row in trend["milestones"].items()
                 )
                 trend_heading = (str(trend['direction']).replace('_', ' ').upper() + ' · ' + trend['confidence'].upper() + ' CONFIDENCE'
@@ -950,7 +951,7 @@ def create_market_router(
                 from src.core.history_context.timestamps import canonical_utc_timestamp
                 prepared_at = canonical_utc_timestamp(market.generated_at)
                 freshness = f' Updated {escape(readable_time(prepared_at))}.' if prepared_at else ''
-                freshness_detail = ('<details><summary>Exact update time</summary><p>' + escape(prepared_at) + '</p></details>') if prepared_at else ''
+                freshness_detail = ('<details><summary>Exact update time</summary><p>' + cx.exact_time(prepared_at) + '</p></details>') if prepared_at else ''
                 from services.market_preparation import presentation
                 explanation = (presentation(observed)['message'] if observed['state'] == 'stale' else
                     'These prices are from the last successful update. New matching prices are not ready; current ownership is shown separately.')

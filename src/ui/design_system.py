@@ -1,5 +1,6 @@
 """DTOS Design System v2 server-rendered presentation contracts."""
 from __future__ import annotations
+from src.ui import customer_experience as cx
 
 from dataclasses import dataclass
 from html import escape
@@ -84,9 +85,14 @@ def page_header(title: str, *, league_name: str, last_updated: str | None) -> st
     task_first = presentation.variant in {"search", "identity"}
     freshness = ""
     if last_updated is not None:
+        detail = cx.exact_time(last_updated)
+        # A named sync boundary is evidence of identity, never a clock.
+        if (detail == "Time not recorded" and last_updated[:1].isalpha()
+                and last_updated.replace("-", "").replace("_", "").isalnum()):
+            detail = f"Sync reference {escape(last_updated)}"
         freshness = (f'<div class="ds-freshness">League data updated: <b>{escape(readable_time(last_updated))}</b>'
                      '<details class="cx-evidence"><summary>Exact sync time</summary>'
-                     f'<p>League Sync: <code>{escape(last_updated or "Not recorded")}</code></p></details></div>')
+                     f'<p>League Sync: <code>{detail}</code></p></details></div>')
     return f'''<header class="ds-page-header ds-page-header--{presentation.variant}" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><div><h1>{escape(title)}</h1><details class="ds-page-guide"><summary>How it works</summary><p class="ds-purpose">{escape(presentation.purpose)}</p><div class="ds-context">{escape(league_name)} · {escape(presentation.context)}</div>{freshness}{actions if task_first else ""}</details></div>{"" if task_first else actions}</header>'''
 
 

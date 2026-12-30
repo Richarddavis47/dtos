@@ -66,7 +66,7 @@ class SeasonPerformanceBrowserTests(unittest.TestCase):
                         panel.get_by_text('Weeks, coverage and sources', exact=True).focus()
                         panel.get_by_text('Weeks, coverage and sources', exact=True).press('Enter')
                         self.assertEqual(season_performance(data, 1)['generation'], 'native-fixture')
-                        self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 12:00 UTC', panel.inner_text())
+                        self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 07:00 EST', panel.inner_text())
                         self.assertNotIn('native-fixture', panel.inner_text())
                         if root:
                             page.screenshot(path=str(root / f'team-expanded-{width}.png'), full_page=True)
@@ -126,7 +126,7 @@ class SeasonPerformanceBrowserTests(unittest.TestCase):
                         self.assertIn('League comparison withheld', panel.inner_text())
                         panel.get_by_text('Weeks, coverage and sources', exact=True).click()
                         self.assertEqual(season_performance(f.f.f.data, 1)['generation'], f'partial-native-{index}')
-                        self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 12:00 UTC', panel.inner_text())
+                        self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 07:00 EST', panel.inner_text())
                         self.assertNotIn(f'partial-native-{index}', panel.inner_text())
                         page.goto('https://dtos.test/')
                         page.locator('.home-week details > summary').click()

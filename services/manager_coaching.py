@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from src.ui.customer_experience import counted
+from src.ui.customer_experience import counted, eastern_day
 from src.ui.intelligence_presentation import lineup_slot_label
 
 
@@ -90,7 +90,7 @@ def coaching_actions(current, *, own_team=False):
     draft_delta = portfolio.get("draft_delta")
     if draft_delta:
         key = "roster_construction"
-        start, end = portfolio["prior"][:10], portfolio["at"][:10]
+        start, end = eastern_day(portfolio["prior"]), eastern_day(portfolio["at"])
         actions[key] = CoachingAction(
             key, "Check which picks changed hands and which changed price.",
             f"Draft capital changed {draft_delta:+,} Market points between {start} and {end}. "

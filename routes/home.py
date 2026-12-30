@@ -252,7 +252,7 @@ def create_home_router(
         if rid:
             from services.trade_workspace_context import workspace_context
             context = escape(json.dumps(workspace_context(data, int(rid))), quote=True)
-            body += f'<div id="trade-home-boundary" hidden data-workspace-context="{context}"></div><script src="/static/js/trade_workspace.js" defer></script>'
+            body += f'<div id="trade-home-boundary" hidden data-workspace-context="{context}"></div><script src="/static/js/eastern-time.js" defer></script><script src="/static/js/trade_workspace.js" defer></script>'
         return page("Home", body)
 
     def _home_body(data: dict[str, Any], front_office: int | None, directory: dict, champion=None, *, owner_home=False, stale=None) -> str:
