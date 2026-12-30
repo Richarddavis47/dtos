@@ -25,19 +25,26 @@ def address(model, moves, mode):
                                    *[('move', ':'.join(move)) for move in moves]])
 
 
+def capacity_meter(used, limit):
+    if type(used) is not int or type(limit) is not int or limit < 1 or used < 0:
+        return ''
+    return f'<meter aria-hidden="true" min="0" max="{limit}" value="{min(used, limit)}"></meter>'
+
+
 def counts(cap):
     def count(n):
         return 'not confirmed' if n is None else str(n)
     return (
         f'<p>Active players <strong>{count(cap["active"])}</strong> of <strong>{count(cap["limit"])}</strong>'
         f' · {count(cap["starters"])} starter slots · {count(cap["bench"])} bench slots</p>'
-        '<dl class="roster-space-counts">' + ''.join(
+        + capacity_meter(cap["active"], cap["limit"])
+        + '<dl class="roster-space-counts">' + ''.join(
             f'<div><dt>{name}</dt><dd>' + (
                 f'{used} of {limit}' if used is not None and limit is not None else
                 f'{used} assigned · limit needs confirmation' if used is not None else
                 f'Assignments need confirmation · {limit} slots' if limit is not None else
                 'Limit and assignments need confirmation'
-            ) + '</dd></div>'
+            ) + '</dd>' + capacity_meter(used, limit) + '</div>'
             for name, (used, limit) in cap['reserves'].items()
         ) + '</dl>'
     )
@@ -164,7 +171,8 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
                        f'<button type="button" class="btn" data-trade-destination="calculator" '
                        f'data-trade-proposal="{terms}">Load this offer into Calculator</button>'
                        '<script src="/static/js/eastern-time.js" defer></script><script defer src="/static/js/trade_workspace.js"></script>')
-        body += (
+        current = body
+        body = (
             '<section class="card" id="roster-preview"><h2>Preview · ' + e(space_message(projected)) + '</h2>'
             + counts(projected_counts) + later
             + (f'<p>{movement}</p>' if movement else '')
@@ -175,6 +183,7 @@ def render(model, team, season, goal, window, picks, moves, mode, custom_ready, 
             + link(PATH, 'Reset preview') + '</div>'
             + '</section>'
         )
+        body += current
     if model['can_move'] and len(moves) < MAX_MOVES:
         planned = result['planned_picks'] if result else ()
         spent = result['spent'] if result else ()

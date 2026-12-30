@@ -138,11 +138,18 @@ def create_draft_router(
             )
 
         grouped_picks = "".join(
-            f'<section class="pick-round-group"><h3>{escape(season)} · Round {escape(round_number)}</h3>'
+            f'<section class="pick-round-group" id="rights-{i}"><h3>{escape(season)} · Round {escape(round_number)}</h3>'
             f'<div class="pick-asset-grid">{"".join(picks)}</div></section>'
-            for (season, round_number), picks in cards.items()
+            for i, ((season, round_number), picks) in enumerate(cards.items())
         )
+        # The league ledger counts transferred rights, not all owned selections.
+        rounds = ''.join(
+            f'<a href="#rights-{i}">{escape(season)} R{escape(number)} <b>{len(items)}</b></a>'
+            for i, ((season, number), items) in enumerate(cards.items())
+        )
+        jump = f'<nav class="club-rounds" aria-label="Current transfers by round">{rounds}</nav>' if rounds else ''
         body = (
+            '<section class="club-ledger">' + jump +
             '<p>Current traded picks are separate from past transfers. Your full owned inventory is in My Team draft capital.</p><h2>Current traded picks</h2>'
             + (grouped_picks or '<div class="ds-empty"><b>No current traded picks are established here.</b>View My Team for supported owned picks.</div>')
             + ('<details class="cx-evidence"><summary>Past or unconfirmed pick transfers · ' + str(len(historical_cards)) + '</summary><p>These recorded transfers do not establish a currently tradable pick. Open its history to check conversion and ownership.</p><div class="pick-asset-grid">' + ''.join(historical_cards) + '</div></details>' if historical_cards else '')
@@ -150,7 +157,7 @@ def create_draft_router(
             '<tr><th>Season</th><th>Round</th><th>Original Team</th>'
             '<th>Current Owner</th><th>Market price</th><th>Projected range / confidence</th><th>Exact slot</th></tr></thead><tbody>'
             + "".join(rows)
-            + "</tbody></table></div></details>"
+            + "</tbody></table></div></details></section>"
         )
         return page("Draft Picks", body)
 

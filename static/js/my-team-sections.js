@@ -7,6 +7,35 @@
 
   let shownHash;
 
+  const filter = team.querySelector('.club-search');
+  if (filter) {
+    const field = filter.querySelector('input');
+    const rooms = [...team.querySelectorAll('#full-roster .thq-room')].map(room => ({
+      room, players: [...room.querySelectorAll('.thq-player')].map(node => ({
+        node, terms: node.querySelector('.player-summary-copy').textContent.toLowerCase()
+      }))
+    }));
+    const applyFilter = () => {
+      const query = field.value.trim().toLowerCase();
+      let count = 0;
+      for (const {room, players} of rooms) {
+        const before = count;
+        for (const {node, terms} of players) {
+          node.hidden = !terms.includes(query);
+          if (!node.hidden) count++;
+        }
+        room.hidden = Boolean(query && count === before);
+      }
+      team.querySelector('.club-count').textContent = query
+        ? count ? String(count) + ' matching ' + (count === 1 ? 'player' : 'players') : 'No players match. Clear the search to see your roster.'
+        : '';
+    };
+    filter.hidden = false;
+    field.addEventListener('input', applyFilter);
+    addEventListener('pageshow', applyFilter);
+    applyFilter();
+  }
+
   function showSection() {
     shownHash = location.hash;
     const target = document.getElementById(location.hash.slice(1));

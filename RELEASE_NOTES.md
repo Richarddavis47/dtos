@@ -1,3 +1,11 @@
+## v1.22.153 / build 2368 — Home and My Team
+
+- Home leads with your next decision and shows your matchup when both teams are known. Open the league name to switch leagues.
+- My Team opens on your players. Search the roster, check positional cover or review which draft picks changed hands.
+- Lineup shows submitted and suggested projections together for supported swaps. Conditional starters carry a warning. Linked moves share one projected gain.
+- PPG uses completed games scored with your league’s rules. PROJ is the weekly forecast. Open the column notes for the sample and missing scores.
+- The Roster Space Planner puts the effect of a hypothetical move first and keeps reserve slots separate.
+
 ## v1.22.152 / build 2367 — Trade options and decision times
 
 - If early Win Now searches find no qualifying offer, Recommended Trades can try unused depth plus an exact pick for a projected upgrade within the existing search limit.

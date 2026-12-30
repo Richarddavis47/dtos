@@ -153,7 +153,7 @@ def secondary_navigation() -> str:
     return f'<details class="secondary-nav"><summary aria-label="More league tools">More tools</summary><div>{tools}</div></details>'
 
 
-def player_summary(*, player_id: str, name: str, position: str | None, nfl_team: str | None, context: str | None = None, projection: dict | None = None) -> str:
+def player_summary(*, player_id: str, name: str, position: str | None, nfl_team: str | None, context: str | None = None, projection: dict | None = None, compact: bool = False) -> str:
     """Render a reusable provider-backed player identity with safe fallback."""
     safe_id = "".join(character for character in str(player_id) if character.isalnum() or character in {"-", "_"})
     initials = "".join(part[:1] for part in name.split()[:2]).upper() or "DT"
@@ -175,7 +175,16 @@ def player_summary(*, player_id: str, name: str, position: str | None, nfl_team:
         f'<img class="player-headshot" src="https://sleepercdn.com/content/nfl/players/{escape(safe_id)}.jpg" alt="{escape(name)} headshot" loading="lazy" onerror="this.hidden=true">'
         if safe_id else ""
     )
-    return f'<span class="player-summary"><span class="player-portrait">{image}<span class="player-headshot-fallback" aria-hidden="true">{escape(initials)}</span></span><span class="player-summary-copy"><b>{escape(name)}</b><span>{position_chip(position)}{escape(metadata or "Player details unavailable")}</span>{weekly}</span></span>'
+    portrait = f'<span class="player-portrait">{image}<span class="player-headshot-fallback" aria-hidden="true">{escape(initials)}</span></span>'
+    if compact:
+        from src.ui.club import portrait as player_photo
+        portrait = player_photo(player_id)
+        if projection and projection.get('value') is not None and not projection.get('participation_label'):
+            weekly = weekly.replace('class="player-week-projection"', 'class="player-week-projection club-reader"')
+    label = escape(metadata or "Player details unavailable")
+    if compact and context and context.lower() in {'out', 'ir', 'doubtful', 'questionable', 'suspended', 'pup', 'nfi', 'bye'}:
+        label = escape(str(nfl_team or '')) + f' <span class="club-tag">{escape(context)}</span>'
+    return f'<span class="player-summary">{portrait}<span class="player-summary-copy"><b>{escape(name)}</b><span>{position_chip(position)}{label}</span>{weekly}</span></span>'
 
 
 def recommendation_panel(*, title: str, recommendation: str, confidence: int, primary_reason: str, evidence: tuple[str, ...], expected_impact: str, action_label: str, action_href: str, limitations: tuple[str, ...] = (), confidence_details: str = "") -> str:

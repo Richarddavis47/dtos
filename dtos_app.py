@@ -1084,12 +1084,14 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         if note := first_down_notice(scoring):
             error_html += f'<p class="muted" role="note">{escape(note)}</p>'
 
+    from src.ui import club
+    signed_shell = account is not None and not commissioner_chrome
     tools = secondary_navigation()
-    brand_mark = f'<a class="brand-mark" href="/" aria-label="DTOS Home">{APPLICATION_NAME}</a>'
+    brand_mark = f'<a class="brand-mark" href="/" aria-label="DTOS Home">{club.WORDMARK if signed_shell else APPLICATION_NAME}</a>'
     compact_variant = " market-top" if market_screen else ""
     account_html = account_html.replace("<!--compact-tools-->",
         "" if home_switch or league_screen else f'<div class="compact-tools">{sync_control}{tools}</div>')
-    compact_top = f'<header class="top compact-top{compact_variant}"><div class="brand">{brand_mark}</div>{account_html}</header>'
+    compact_top = f'<header class="top compact-top{compact_variant}"><div class="brand">{brand_mark}</div>{account_html}{club.ACCOUNT if signed_shell else ""}</header>'
     if home_switch:
         body = body.replace("<!--home-league-switch-->", "", 1)
         body = body.replace("<!--home-secondary-chrome-->", sync_control + tools, 1)
@@ -1113,8 +1115,11 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
                   f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '
                   'Projections, results and Market prices each have their own source dates.</p></details></footer>')
-    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {APPLICATION_NAME}</title><style>{CSS}</style>{navigation_head}</head>
-<body><main class="wrap">{"" if commissioner_chrome else standard_chrome}{error_html}{body}{"" if commissioner_chrome else footer}</main></body></html>"""
+    club_style = f'<style>{club.SHELL}</style>' if signed_shell else ''
+    club_class = ' dt8' if signed_shell else ''
+    inset = ',viewport-fit=cover' if signed_shell else ''
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1{inset}"><title>{escape(title)} · {APPLICATION_NAME}</title><style>{CSS}</style>{navigation_head}{club_style}</head>
+<body><main class="wrap{club_class}">{"" if commissioner_chrome else standard_chrome}{error_html}{body}{"" if commissioner_chrome else footer}</main></body></html>"""
     return HTMLResponse(html)
 
 

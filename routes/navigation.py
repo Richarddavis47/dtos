@@ -11,6 +11,11 @@ _STATIC = Path(__file__).resolve().parents[1] / "static"
 def create_navigation_router():
     router = APIRouter(tags=["navigation"])
 
+    @router.get("/static/fonts/outfit.woff2", include_in_schema=False)
+    async def outfit():
+        return Response((_STATIC / "fonts/outfit.woff2").read_bytes(), media_type="font/woff2",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
     @router.get("/static/js/contextual_navigation.js", include_in_schema=False)
     async def script():
         return Response(
