@@ -1,0 +1,138 @@
+name: 2367 New York clocks and rejected trade disclosure
+on:
+  push:
+    branches: [release/2367-validation]
+    paths: [.github/workflows/2367-clocks.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 779b0cce9a69e9c3011b7fa475d71965171dd93a
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 784d8614769f4f3166b596a05d7171ccc386d22c
+          persist-credentials: false
+          path: before
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = 'dd3c1ea3bc7f299325563e5bac197120d0b3125e'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2367-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2367-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+
+          mkdir -p "$RUNNER_TEMP/shots"
+          cat > "$RUNNER_TEMP/clock.py" <<'PY'
+          from pathlib import Path as P
+          from unittest.mock import patch
+          import json, os, time, hashlib, sys, re
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED='0',DTOS_FIXTURE_ROOT='/tmp',DTOS_HISTORY_STORAGE_ROOT='/tmp',SLEEPER_BASE_URL='http://127.0.0.1:9/v1')
+          from tests.lineup_review_fixture import authenticated_prepared
+          from tests import test_forecast_replay as fixture, test_trade_scout_state_browser as shop
+          from services.trade_search_guidance import search_guidance,summary_text
+          from services.trade_search_policy import SearchFunnel
+          from tests.test_trade_search_guidance import assessment
+          from tools.validation.browser_runtime import launch_chromium
+          from playwright.sync_api import sync_playwright
+          from app_metadata import BUILD_NUMBER
+          import dtos_app
+          build,sha=sys.argv[1:]
+          assert str(BUILD_NUMBER)==build
+          def snap(page,loc,case,elapsed,calls,clocks=None):
+              name=f'{build}-{case}-{page.viewport_size["width"]}'
+              path=P('/output')/(name+'.png')
+              loc.scroll_into_view_if_needed()
+              img=loc.screenshot(animations='disabled',path=str(path))
+              size=page.evaluate('document.documentElement.scrollWidth')
+              assert size<=page.viewport_size['width'],(size,name)
+              path.with_suffix('.json').write_text(json.dumps(dict(build=build,sha=sha,case=case,viewport=page.viewport_size,load_ms=elapsed,
+                  scroll_width=size,timezone=page.evaluate('Intl.DateTimeFormat().resolvedOptions().timeZone'),clocks=clocks,trade_requests=calls,
+                  sha256=hashlib.sha256(img).hexdigest())))
+              print(name,size,elapsed,clocks,flush=True)
+          viewports=[(320,432),(375,667),(390,844),(430,932),(1280,900)]
+          ctrl=fixture.ForecastReplayTests()
+          try:
+              f,data,service,now=authenticated_prepared(ctrl,empty=False,uncertain='bq',points={'bq':25})
+              with patch('services.trade_intelligence._trade_projection_service',return_value=service),sync_playwright() as w:
+                  browser=launch_chromium(w,headless=True,args=['--disable-gpu','--disable-dev-shm-usage'])
+                  for width,height in viewports:
+                      page=f.f.browser_page(browser,width,height,touch=width<1000)
+                      page.context.new_cdp_session(page).send('Emulation.setTimezoneOverride',dict(timezoneId='Asia/Tokyo'))
+                      page.set_default_timeout(8000)
+                      errors=[];calls=[]
+                      page.on('pageerror',lambda v:errors.append(str(v)));page.on('request',lambda r:calls.append('trade') if '/api/trades/' in r.url else None)
+                      start=time.perf_counter()
+                      r=page.goto('https://dtos.test/matchups/1?week=8')
+                      loc=page.locator('[data-lineup-review="actionable"]').first
+                      loc.wait_for()
+                      elapsed=round(1000*(time.perf_counter()-start),2)
+                      assert r.status==200 and 'is questionable. If cleared' in loc.inner_text()
+                      loc.locator('summary').first.click()
+                      clocks=loc.locator('time').evaluate_all('xs=>xs.map(x=>[x.dateTime,x.innerText])')
+                      if build=='2367':
+                          assert clocks and all(re.search(r'E[DS]T',v) for _,v in clocks),clocks
+                      snap(page,loc,'lineup',elapsed,len(calls),clocks)
+                      assert not calls and not errors
+                      page.close()
+                  browser.close()
+          finally:ctrl.doCleanups()
+          # Isolate the rejection disclosure with a deterministic synthetic bilateral response.
+          f=SearchFunnel(1)
+          ev=assessment()
+          ev.update(recommendation='WORTH PURSUING')
+          ev['dimensions'].update(confidence={'assessment':'HIGH'},counterparty_plausibility={'assessment':'LOW'})
+          ev['dimensions']['strategic_fit']['partner']['production_evidence']['mean_weekly_delta']=-6
+          assert not f.assessed({'evaluation':ev,'proposal':dict(active_roster_id=1,partner_roster_id=2,assets_sent=['player:a'],assets_received=['player:x'])})
+          guide=search_guidance(f,[])
+          result=dict(search_evidence=f.result(0),workflow='shop',results=[],markets=[],count=0,search_guidance=guide,quiet_state=summary_text(guide))
+          driver=shop.ScoutWorkspaceStateBrowserTests()
+          with driver.page(390,api=lambda r,p:r.fulfill(json=result)) as (page,requests):
+              driver.ready(page,'/trades/shop?asset_id=player:a')
+              start=time.perf_counter()
+              page.locator('#trade-find').click()
+              loc=page.locator('.tw-search-guidance')
+              loc.wait_for()
+              elapsed=round(1000*(time.perf_counter()-start),2)
+              if build=='2367':loc.locator('.tw-search-example summary').press('Enter')
+              for width,height in viewports:
+                  page.set_viewport_size(dict(width=width,height=height))
+                  snap(page,loc,'negotiation',elapsed,len(requests))
+              assert len(requests)==1
+          PY
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD/before:/app:ro" -v "$RUNNER_TEMP/clock.py:/clock.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app -e DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium -w /app dtos-2367-replay:validation python /clock.py 2366 784d8614769f4f3166b596a05d7171ccc386d22c
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/clock.py:/clock.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app -e DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium -w /app dtos-2367-replay:validation python /clock.py 2367 779b0cce9a69e9c3011b7fa475d71965171dd93a
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: clocks-2367
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error
