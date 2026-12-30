@@ -402,6 +402,12 @@ def review_lineup(
             {
                 "slot": before["slot"],
                 "in": {**identities[0], "player_id": pid},
+                "availability": next(
+                    (flag for flag in ("doubtful", "questionable")
+                     if flag in (player_availability(catalog, row),
+                                 str(row.get("availability") or "").casefold())),
+                    None,
+                ),
                 "out": {**identities[1], "player_id": before["player_id"]}
                 if len(identities) > 1
                 else {"name": "Empty slot", "position": None},

@@ -165,6 +165,8 @@ def capture_week(data, now):
                 else None
             )
             game, _ = player_game(data, schedule, week, pid, source, player)
+            if game.get("status") not in (None, "scheduled", "pregame"):
+                game = {}
             kickoff = timestamp(game.get("kickoff"))
             projected, evidence, _ = (
                 player_projection(snapshot, pid)
@@ -241,6 +243,10 @@ def _pool(record, league):
         return None
     players, excluded = {}, {}
     clock = timestamp(record["observed"])
+    source = timestamp(record.get("source"))
+    forecast = timestamp(record.get("forecast_at"))
+    stamped = bool(clock and source and source <= clock and forecast
+                   and forecast <= clock and record.get("projection"))
     for pid in record["members"]:
         role, position, eligible, kickoff, ref, absence, prediction = record["people"][
             pid
@@ -254,11 +260,14 @@ def _pool(record, league):
             or not eligible
             or not ref
             or not timestamp(kickoff)
+            or not clock
             or clock >= timestamp(kickoff)
         ):
             return None
         else:
-            players[pid] = [eligible, prediction, position]
+            # Keep the submitted player for hindsight, without treating
+            # confirmed absence or a missing forecast clock as playing evidence.
+            players[pid] = [eligible, prediction if stamped and not absence else None, position]
     return dict(players=players, excluded=excluded)
 
 

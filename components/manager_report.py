@@ -1,6 +1,7 @@
 """Compact manager findings. All grade arithmetic stays in the existing evaluator."""
 
 from html import escape
+from src.ui.lineup_review import forecast_result
 from components.manager_findings import assets, lineup_record, packages, trade_record
 from components.manager_seasons import acquisition_lines
 from services.manager_report import comparison_key, recent_finish, timeline
@@ -93,6 +94,7 @@ def latest_lineup(data, current):
             html += f"<p>{escape(slot.replace('SUPER_FLEX', 'Superflex'))} · {escape(new)} for {escape(old)}.</p>"
         if opportunity["forecast_gain"] is not None:
             html += f"<p>Separate pregame comparison · {opportunity['forecast_gain']:+.2f} projected points.</p>"
+            html += forecast_result(opportunity)
     elif detail.get("partial"):
         from services.season_review import label
 

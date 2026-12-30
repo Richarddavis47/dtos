@@ -7,6 +7,7 @@ from services.matchup_projections import starting_slots, historical_lineup_proje
 from services.matchup_season import number, source_player_actual
 from services.season_performance import season_performance
 from services.weekly_lineups import read_week
+from src.core.player_value_projection.sleeper_actuals import score_number
 from src.core.intelligence import (
     lineup_eligible_positions,
     SearchLineupMemo,
@@ -81,7 +82,9 @@ def eligible_snapshot(data, row, snapshot, schedule, clock):
         kickoff = player_kickoff(data, schedule, week, pid, evidence or source, p)
         if kickoff is None or clock >= kickoff:
             return None
-        pool[pid] = [list(positions), forecast, source["position"]]
+        # An unavailable submitted starter can have an actual score. Their
+        # conditional estimate cannot establish a full pregame alternative.
+        pool[pid] = [list(positions), None if state else forecast, source["position"]]
     return {"players": pool, "excluded": omitted}
 
 
@@ -126,7 +129,8 @@ def _pool(data, rows, row, week):
         ][str(row["roster_id"])]
         if not record:
             frozen = legacy.get("eligible_pool")
-        elif frozen and legacy.get("eligible_pool") and not record.get("projection"):
+        elif (frozen and legacy.get("eligible_pool") and not record.get("projection")
+              and not any(record["people"][pid][5] for pid in frozen["players"])):
             # Pregame expectations attach only to the very same set of alternatives.
             older = legacy["eligible_pool"]
             if {k: (v[0], v[2]) for k, v in older["players"].items()} == {
@@ -239,7 +243,8 @@ def _opportunity(data, rows, row, week, frozen, points):
         )
     prior = None
     projected_changes = []
-    if all(p["forecast"] is not None for p in actual):
+    replay = None
+    if all(score_number(p["forecast"]) is not None for p in actual):
         projected = solver.solve(
             [dict(p, projected_points=p["forecast"]) for p in actual], slots
         )
@@ -250,6 +255,17 @@ def _opportunity(data, rows, row, week, frozen, points):
                 2,
             )
     if prior is not None and prior > 0:
+        # Select with pregame points alone, then score those exact identities.
+        # A FLEX reshuffle is one lineup comparison, never a series of wins.
+        chosen = {entry.asset_id for entry in projected.entries}
+        realized = sum(p["projected_points"] for p in actual if p["id"] in chosen)
+        replay = dict(
+            projected=round(projected.projected_points, 2),
+            submitted_projection=round(sum(p["forecast"] for p in actual if p["id"] in starters), 2),
+            scored=round(realized, 2),
+            difference=round(realized - submitted, 2),
+            changes=len(chosen.difference(starters)),
+        )
         projected_changes = [
             (e.slot, label(data, e.asset_id))
             for e in projected.entries
@@ -268,6 +284,7 @@ def _opportunity(data, rows, row, week, frozen, points):
     return dict(
         moves=moves if gain else [],
         forecast_additions=projected_changes,
+        forecast_replay=replay,
         week=week,
         actual=round(submitted, 2),
         maximum=maximum,
