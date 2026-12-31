@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 APPLICATION_NAME = "DTOS"
-VERSION = "1.22.154"
-PRODUCT_VERSION = "1.22.154"
-BUILD_NUMBER = 2369
-RELEASE_CODENAME = "Player profiles and comparisons"
+VERSION = "1.22.155"
+PRODUCT_VERSION = "1.22.155"
+BUILD_NUMBER = 2370
+RELEASE_CODENAME = "Trade Center"
 APPLICATION_STARTED_AT = datetime.now(timezone.utc).isoformat()
 
 _REPOSITORY_ROOT = Path(__file__).resolve().parent

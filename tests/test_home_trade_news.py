@@ -149,7 +149,7 @@ class HomeTradeNewsTests(unittest.TestCase):
             if direction:
                 self.assertIn(f'data-edge="{direction}"', rendered)
                 local = self.now.astimezone(ZoneInfo('America/New_York'))
-                self.assertIn(f'{local:%b} {local.day}, {local.year} · {local:%H:%M %Z}', rendered)
+                self.assertIn(f'{local:%b} {local.day}, {local.year} · {local.hour % 12 or 12}:{local:%M %p %Z}', rendered)
             else:
                 self.assertNotIn('data-edge=', rendered)
         self.data['transactions'] = [straight]

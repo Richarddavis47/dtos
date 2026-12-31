@@ -777,7 +777,7 @@ def create_teams_router(
 {target_panel}
 {planning_navigation() if editable else ""}
 {outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
-<section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(view['last_updated'])}</small></div></section>
+<section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(readable_time(view['last_updated']))}</small></div></section>
 {season_panel(data, roster_id)}
 <section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{league_cover}{_positional_depth(view)}</section>
 <section class="thq-section">{team_observations(view.get("league_observations"), roster_id)}</section>

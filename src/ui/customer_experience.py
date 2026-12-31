@@ -25,6 +25,18 @@ def eastern_day(value):
         return "Date unavailable"
 
 
+def wall_clock(clock: datetime, *, seconds=False, fraction=False) -> str:
+    """Portable 12-hour display. Never infer a zone from the host."""
+    suffix = "AM" if clock.hour < 12 else "PM"
+    value = f"{clock.hour % 12 or 12}:{clock.minute:02}"
+    if seconds:
+        value += f":{clock.second:02}"
+        if fraction and clock.microsecond:
+            value += f".{clock.microsecond:06}"
+    zone = clock.tzname() if clock.tzinfo is not None else None
+    return f"{value} {suffix} {zone or '(timezone not recorded)'}"
+
+
 def exact_time(value):
     """Keep the original instant machine-readable, including fractional seconds."""
     raw = str(value or "").strip()
@@ -35,7 +47,7 @@ def exact_time(value):
         clock = _clock(raw)
         if clock.tzinfo is not None:
             local = clock.astimezone(EASTERN)
-            label = local.replace(tzinfo=None).isoformat(sep=" ") + " " + local.tzname()
+            label = f"{local.date()} {wall_clock(local, seconds=True, fraction=True)}"
     return f'<time datetime="{escape(raw)}">{escape(label)}</time>'
 
 
@@ -49,10 +61,9 @@ def readable_time(value: object) -> str:
             day = date.fromisoformat(raw)
             return f'{day:%b} {day.day}, {day.year}'
         clock = _clock(raw)
-        if clock.tzinfo is None:
-            return f'{clock:%b} {clock.day}, {clock.year} · {clock:%H:%M} (timezone not recorded)'
-        clock = clock.astimezone(EASTERN)
-        return f'{clock:%b} {clock.day}, {clock.year} · {clock:%H:%M %Z}'
+        if clock.tzinfo is not None:
+            clock = clock.astimezone(EASTERN)
+        return f'{clock:%b} {clock.day}, {clock.year} · {wall_clock(clock)}'
     except (ValueError, TypeError, OverflowError):
         return 'Time not recorded'
 

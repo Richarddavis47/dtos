@@ -91,7 +91,7 @@ class MarketHistoryCoverageBrowserTests(unittest.TestCase):
                                         self.assertEqual(observed.get_attribute('datetime'), point['observed_at'])
                                         instant = datetime.fromisoformat(point['observed_at']).astimezone(ZoneInfo('America/New_York'))
                                         self.assertIn(f'{instant:%b} {instant.day}, {instant.year}', observed.inner_text())
-                                        self.assertIn(f'{instant:%H:%M %Z}', observed.inner_text())
+                                        self.assertIn(f'{instant.hour % 12 or 12}:{instant:%M %p %Z}', observed.inner_text())
                                         self.assertIn(f'{point["value"]:,.2f}',row.inner_text())
                                     region = preview.get_by_role('region',name='Retained Market observations')
                                     region.focus()

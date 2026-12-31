@@ -462,7 +462,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                     "assets": [
                         {
                             **asdict(asset),
-                            "nfl_team": str((require_data().get("players") or {}).get(asset.asset_id, {}).get("team") or ""),
+                            "nfl_team": str(player.get("team") or ""),
+                            "status": str(player.get("injury_status") or player.get("status") or ""),
+                            "rookie": player.get("years_exp") in (0, "0") and player.get("years_exp") is not False,
                             "headshot_url": (
                                 f"https://sleepercdn.com/content/nfl/players/{asset.asset_id}.jpg"
                                 if asset.kind == "player" else None
@@ -480,6 +482,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                             ),
                         }
                         for asset in workspace["pools"][int(team.get("roster_id") or 0)]
+                        for player in [((data.get("players") or {}).get(asset.asset_id) or {}) if asset.kind == "player" else {}]
                     ],
                 }
                 for team in workspace["teams"]

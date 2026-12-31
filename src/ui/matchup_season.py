@@ -107,7 +107,7 @@ def lineup_projection_summary(side, period, *, pregame=False):
         parts.append(f'<small>No full projection · {escape(note)}.</small>')
     observed = timestamp(side.get('pregame_observed_at'))
     if observed:
-        parts.append(f'<small>Recorded <time datetime="{observed.isoformat()}">{observed.astimezone(cx.EASTERN):%b %d, %Y %H:%M %Z}</time></small>')
+        parts.append(f'<small>Recorded <time datetime="{observed.isoformat()}">{observed.astimezone(cx.EASTERN):%b %d, %Y} {cx.wall_clock(observed.astimezone(cx.EASTERN))}</time></small>')
     return '<span class="matchup-projected">' + ''.join(parts) + '</span>'
 
 
@@ -284,7 +284,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
             for side in sides:
                 lineup_clock = timestamp(side.get('pregame_lineup_observed_at'))
                 if lineup_clock:
-                    technical += f'<p>{escape(side["team"])} · Sleeper starting slots observed {lineup_clock.astimezone(cx.EASTERN):%b %d, %Y %H:%M %Z} before kickoff.</p>'
+                    technical += f'<p>{escape(side["team"])} · Sleeper starting slots observed {lineup_clock.astimezone(cx.EASTERN):%b %d, %Y} {cx.wall_clock(lineup_clock.astimezone(cx.EASTERN))} before kickoff.</p>'
         if view['period'] != 'historical':
             for side in sides:
                 optimal = side.get('optimal') or {}

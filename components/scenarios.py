@@ -825,15 +825,17 @@ def original_advice(move):
 
 
 def import_review(ctx, plans, sim, m, packed, doc=None, index=None):
-    def names(keys):
-        return ", ".join(sim.initial.get(k, "Ownership needs review") for k in keys)
+    def assets(keys):
+        return "".join(f"<li>{e(sim.initial.get(k, 'Ownership needs review'))}</li>" for k in keys)
 
     text = (
-        "<p>Send "
-        + e(names(m["give"]))
-        + "</p><p>Receive "
-        + e(names(m["get"]))
-        + "</p><p>Original review · "
+        '<link rel="stylesheet" href="/static/css/trade_workspace.css">'
+        '<section class="tw-studio"><div class="tw-saved-sides">'
+        '<section><h3>Send</h3><ul>'
+        + assets(m["give"])
+        + '</ul></section><section><h3>Receive</h3><ul>'
+        + assets(m["get"])
+        + '</ul></section></div></section><p>Original review · '
         + e(m["original"])
         + "</p>" + original_advice(m)
         + "<p>Ownership and prices will be checked again. The original verdict applies only to the reviewed offer.</p>"

@@ -209,7 +209,10 @@ def trade_center(view: dict) -> str:
     active = view["active_team"]
     unified = view.get("unified_recommendation")
     active_id = int(active.get("roster_id") or 0)
-    entry_actions = f'''<link rel="stylesheet" href="/static/css/trade_workspace.css"><nav class="tw-entry-actions" aria-label="Primary Trade purpose"><a href="/trades/recommended?front_office={active_id}"><b>Find Recommended Trades</b><span>Choose a goal and search for offers that work for both teams.</span></a><a href="/trades/calculator?front_office={active_id}"><b>Evaluate Trade</b><span>You supply the offer. Compare values, then evaluate both teams.</span></a></nav>'''
+    entry_actions = f'''<link rel="stylesheet" href="/static/css/trade_workspace.css">
+    <nav class="tw-entry-actions" aria-label="Primary Trade purpose">
+    <a href="/trades/recommended?front_office={active_id}"><b>Find Recommended Trades</b><span>Search by goal or position</span></a>
+    <a href="/trades/calculator?front_office={active_id}"><b>Evaluate Trade</b><span>Open the Calculator</span></a></nav>'''
     options = "".join(
         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == active_id else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
         for team in view["teams"]
@@ -223,7 +226,15 @@ def trade_center(view: dict) -> str:
         )
     )
     if view.get('search_state') == 'not_started' and not view.get('canonical_results'):
-        return f'''{TRADE_CSS}<section class="card ti-hero"><div><div class="identity-kicker">Trade Center</div><h2>{escape(str(active.get("team_name") or active.get("owner") or "Unassigned Franchise"))}</h2><p>Discover an offer or analyze one you already have.</p></div><form class="ti-selector" method="get"><label>Your team<select name="front_office" onchange="this.form.submit()">{options}</select></label></form></section>{entry_actions}<nav class="ti-workflows" aria-label="Other Trade workflows">{workflows}</nav><p class="muted">No recommendation search has run. Searches are explicit, and every offer remains hypothetical.</p>'''
+        name = escape(str(active.get("team_name") or active.get("owner") or "Unassigned Franchise"))
+        return f'''{TRADE_CSS}<section class="tw-lobby tw-studio">
+        <header><div><span class="identity-kicker">Trade Center</span><h2>{name}</h2></div>
+        <form class="ti-selector" method="get"><label>Your team<select name="front_office" onchange="this.form.submit()">{options}</select></label></form></header>
+        {entry_actions}<h3>Build an offer</h3><nav class="ti-workflows" aria-label="Other Trade workflows">{workflows}</nav>
+        <h3>Continue planning</h3><nav class="tw-library" aria-label="Saved trade tools">
+        <a href="/front-offices/shortlist"><b>Saved trades</b><span>Reopen an assessment or compare offers</span></a>
+        <a href="/front-offices/scenarios"><b>Scenarios</b><span>Plan roster changes together</span></a></nav>
+        <p class="muted">No recommendation search has run. Searches are explicit, and every offer remains hypothetical.</p></section>'''
     cards = "".join(_canonical_card({**row, "active_team_name": active.get("team_name") or row.get("active_team_name") or "Your franchise"}) for row in view.get("canonical_results", ()))
     if not cards:
         cards = '<div class="card ti-empty"><div><div class="ds-eyebrow">No clean trade right now</div><h3>No offer meets both teams’ requirements.</h3><p>DTOS checked neutral market value, roster effects, package quality, counterparty fit, and evidence confidence. Try building a proposal or targeting a specific asset.</p><div class="ti-actions"><a class="ti-action" href="/trades/create">Build a Trade</a><a class="ti-action" href="/trades/trade-for">Trade For a Player</a></div></div></div>'

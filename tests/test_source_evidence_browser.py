@@ -21,7 +21,7 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
             self.assertIn(stamp, by_instant)
             local = datetime.fromisoformat(stamp).astimezone(ZoneInfo("America/New_York"))
             if trade:
-                label = f"{local:%b} {local.day}, {local.year}, {local:%H:%M %Z}"
+                label = f"{local:%b} {local.day}, {local.year}, {local.hour % 12 or 12}:{local:%M %p %Z}"
             else:
                 label = local.replace(tzinfo=None).isoformat(sep=" ") + " " + local.tzname()
             self.assertEqual(by_instant[stamp], label)

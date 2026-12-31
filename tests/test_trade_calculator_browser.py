@@ -48,6 +48,31 @@ class CalculatorBrowserTests(unittest.TestCase):
             return route.fulfill(json={'evaluation': evaluation, 'assessment_source_identity': {'fixture': 'canonical-fixture'}})
         route.fulfill(json={'results': [offered], 'count': 1})
 
+    def test_picker_alias_exact_pick_keyboard_and_no_background_requests(self):
+        assets = self.data['teams'][0]['assets']
+        for row in assets[:2]:
+            row.update(label="D'Andre Smith Jr.", rookie=True, status='Questionable')
+        with self.fixture.page(320, workspace=self.data) as (page, requests):
+            self.fixture.ready(page, '/trades/calculator?front_office=1')
+            search = page.get_by_role('searchbox', name='Search my assets')
+            results = page.locator('#trade-sent-board button[data-asset-id]')
+            search.fill('D.ANDRE smith jr')
+            self.assertEqual(results.count(), 2)
+            self.assertIn('Questionable', results.first.inner_text())
+            self.assertIn('Rookie', results.first.inner_text())
+            search.press('Enter')
+            self.assertTrue(results.first.evaluate('n=>n===document.activeElement'))
+            results.first.click()
+            search.fill('2028 1st')
+            self.assertEqual(results.count(), 1)
+            self.assertEqual(results.first.get_attribute('data-asset-id'), 'pick:2028:1:3')
+            results.first.click()
+            search.fill('No match')
+            self.assertTrue(page.get_by_text('No matching assets.', exact=False).first.is_visible())
+            self.assertEqual(self.state(page)['currentProposal']['sent'], ['player:a', 'pick:2028:1:3'])
+            self.assertEqual(requests, [])
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
+
     def test_phone_verdict_controls_owned_selection_and_no_provider_requests(self):
         for width in (320, 375, 390):
             with self.subTest(width=width), self.fixture.page(width, workspace=self.data) as (page, requests):

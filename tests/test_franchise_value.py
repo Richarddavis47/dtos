@@ -479,7 +479,7 @@ class ValueEvidence(TestCase):
                         page.locator(".fv button").first.click()
                         slider = page.locator(".fv input[type=range]")
                         slider.press("Home")
-                        self.assertIn("Aug 31, 2026 · 20:00 EDT", page.locator(".fv output").inner_text())
+                        self.assertIn("Aug 31, 2026 · 8:00 PM EDT", page.locator(".fv output").inner_text())
                         page.locator(".fv summary").filter(
                             has_text="Biggest losses"
                         ).press("Enter")

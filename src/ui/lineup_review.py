@@ -12,7 +12,7 @@ def local_check_time(value):
     if instant is None:
         return "Not recorded"
     return (f'<time data-lineup-local-time datetime="{instant.isoformat()}">'
-            f'{instant.astimezone(cx.EASTERN).strftime("%a %b %d, %H:%M %Z")}</time>')
+            f'{instant.astimezone(cx.EASTERN).strftime("%a %b %d")}, {cx.wall_clock(instant.astimezone(cx.EASTERN))}</time>')
 
 
 def lineup_changes(review):

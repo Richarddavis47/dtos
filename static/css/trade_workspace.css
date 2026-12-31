@@ -234,3 +234,186 @@ body:has(#trade-builder) .ds-page-header>div:first-child{display:flex;flex-wrap:
 .tw-comparison :is(button,summary,h3,h4) {scroll-margin-block:76px 104px}
 .tw-comparison :is(button,summary) {min-height:44px; white-space:normal; overflow-wrap:anywhere}
 .tw-comparison :focus-visible {outline:2px solid currentColor; outline-offset:2px}
+
+/* Trade studio shares the club palette and the signed-in shell. */
+main:has(.tw-studio) {background:var(--pitch,#030304);color:var(--ink,#f9f9fa);font-family:Outfit,system-ui,sans-serif}
+.tw-studio {
+  --accent:var(--brand,#50f881);--border:var(--rule,#383a3f);--line:var(--border);
+  --surface:var(--tile,#101114);--surface-elevated:var(--raised,#17191d);
+  --muted:var(--hint,#b5b7bf);--warning:var(--risk,#ffd04a);--focus:#ffdf74;
+  --text:#f9f9fa;--text-primary:var(--text);--text-secondary:#d1d2d6;
+  max-width:1080px;margin:auto;min-width:0;font:500 .94rem/1.3 Outfit,system-ui,sans-serif;
+  color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.tw-studio :where(a,button,input,select,summary):focus-visible {outline:3px solid var(--focus);outline-offset:2px}
+.tw-studio :where(a,button,summary,input,select) {touch-action:manipulation;scroll-margin-block:72px calc(88px + env(safe-area-inset-bottom))}
+.tw-studio :is(input[type=search],select) {font:inherit;font-size:1rem;min-height:44px;min-width:0;max-width:100%;background:var(--surface-elevated);color:var(--text);border:1px solid #575a60;border-radius:9px}
+.tw-studio :is(h2,h3,h4,p,ul) {line-height:1.26}
+.tw-studio summary {min-height:44px;cursor:pointer;align-content:center}
+.tw-studio :where(p) {margin:6px 0}
+.tw-lobby header,.tw-lobby .tw-entry-actions,.tw-library,.tw-saved-grid,.tw-saved-sides {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+}
+.tw-lobby header {align-items:center;grid-template-columns:minmax(0,1fr) minmax(100px,38%)}
+.tw-lobby .ti-selector {display:grid;min-width:0}
+.tw-lobby :is(h2,h3) {margin:8px 0;font-weight:750}
+.tw-lobby .ti-workflows {display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.tw-lobby .tw-entry-actions a,.tw-lobby .ti-workflows a,.tw-library a {
+  display:grid;align-content:center;padding:12px;min-height:46px;border:1px solid var(--border);
+  border-radius:11px;background:var(--surface);color:var(--text);text-decoration:none
+}
+.tw-lobby .tw-entry-actions a:first-child {background:#072816;border-color:#19793b}
+.tw-lobby .tw-entry-actions b {font-size:1.12rem}
+.tw-lobby .ti-workflows a {position:relative;padding-right:38px}
+.tw-lobby .ti-workflows a:after {content:"›";position:absolute;inset-inline-end:14px;align-self:center;color:var(--accent);font-size:1.6rem}
+.tw-lobby .ti-workflows b,.tw-library b {color:var(--text);font-size:1rem}
+.tw-lobby nav span,.tw-library span {color:var(--muted);font-size:.87rem;margin-top:3px}
+.tw-lobby .muted {font-size:.875rem;margin-top:12px}
+.tw-studio.tw-workspace {background:transparent;border:none;padding:0 0 20px;box-shadow:none}
+.tw-studio .tw-intent-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:none;border:0;border-radius:0;border-bottom:1px solid var(--border);padding:0}
+.tw-studio .tw-intent-nav a {display:flex;align-items:center;justify-content:center;height:auto;color:var(--text-secondary);padding:6px 2px;font-size:.94rem;border-radius:0;min-height:44px;font-weight:650}
+.tw-studio .tw-intent-nav a[aria-current=page] {background:transparent;color:var(--accent);border-bottom:3px solid var(--accent)}
+.tw-studio #trade-context {font-size:.86rem;margin:6px 0;color:var(--text-secondary);font-weight:600}
+.tw-studio .tw-intent-controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tw-studio .tw-intent-controls:has(#trade-search-target) .tw-partner-controls {grid-row:2;grid-column:1/-1}
+.tw-studio .tw-control-label small {display:block}
+.tw-studio .tw-intent-controls:not(:has(#trade-search-target)) .tw-control-label small {display:inline}
+.tw-studio .tw-intent-controls :is(label,summary) {font-size:.835rem;line-height:1.25;color:var(--text-secondary);margin:0}
+.tw-studio .tw-goal-notes:not([open]),.tw-studio .tw-custom-pricing:not([open]) {margin:0}
+.tw-studio .tw-intent-controls select {margin:4px 0 0}
+.tw-studio #trade-search-readiness,.tw-studio #recommendation-status {margin:4px 0;font-size:.855rem;min-height:0}
+.tw-studio :is(.tw-draft-packages>section,.tw-boards>section,.tw-review-packages,.tw-offer,.tw-comparison,.tw-comparison-tray,.tw-library-page article,.tw-saved-sides section) {
+  background:var(--surface);border:1px solid var(--border);border-radius:11px;min-width:0;padding:9px
+}
+.tw-studio .tw-owner-header {margin:0;gap:4px}
+.tw-studio .tw-owner-header>h3 {flex:1 1 100px;margin:0;font-size:1.1rem}
+.tw-studio .tw-filters {gap:4px;margin:5px 0}
+.tw-studio .tw-filters button {flex:auto;font-size:.83rem;padding:5px;min-width:42px}
+.tw-studio .tw-side-tabs {margin:6px 0;gap:6px}
+.tw-studio .tw-side-tabs button {flex:1}
+.tw-studio .tw-asset-results {padding:0;scroll-padding-block:10px}
+.tw-studio .tw-asset-results>h4 {color:var(--accent);font-size:.9rem}
+.tw-studio .tw-asset {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-top:1px solid var(--border);margin:0;padding:3px 0}
+.tw-studio .tw-asset>button {display:flex;flex-wrap:nowrap;justify-content:space-between;gap:5px;background:none;border:1px solid transparent;padding:3px;font-size:.94rem}
+.tw-studio .tw-asset>button[aria-pressed=true] {background:#072816;border-color:var(--accent)}
+.tw-studio .tw-asset>button>strong {flex:0 0 auto;max-width:33%;color:var(--text);font-size:.84rem;overflow-wrap:anywhere}
+.tw-studio .tw-asset>button>.tw-identity,.tw-studio .tw-target>.tw-identity {
+  display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;column-gap:7px;row-gap:1px;flex:1;min-width:0
+}
+.tw-studio .tw-identity>:not(.tw-face,.tw-ticket) {grid-column:2;overflow-wrap:anywhere}
+.tw-studio .tw-identity .ds-position {width:max-content;font-size:.76rem;padding:0 4px}
+.tw-studio .tw-asset>details:only-of-type:not([open]) {grid-column:2;grid-row:1}
+.tw-studio .tw-asset>details>summary {font-size:.835rem;padding:4px;min-width:44px}
+.tw-studio .tw-asset>details[open] {grid-column:1/-1;padding:6px}
+.tw-studio .tw-status,.tw-studio .tw-obstacle {color:var(--warning);font-weight:650}
+.tw-studio :is(.tw-face,.tw-ticket) {width:36px;height:36px;flex:none;display:inline-block;position:relative;vertical-align:middle;grid-column:1;grid-row:1/6;align-self:center}
+.tw-studio .tw-face img {width:100%;height:100%;object-fit:cover}
+.tw-studio .tw-face .player-headshot-fallback {display:block;position:absolute;inset:0;background:radial-gradient(circle at center 33%,#9398a3 22%,transparent 24%),radial-gradient(ellipse 48% 44% at center 100%,#9398a3 92%,transparent 96%);border-radius:50%}
+.tw-studio .tw-ticket:before {content:"";position:absolute;inset:21% 4%;border:2px solid var(--accent);border-radius:4px}
+.tw-studio .tw-ticket:after {content:"";position:absolute;top:25%;bottom:25%;left:62%;border-left:2px dashed var(--accent)}
+.tw-studio .tw-calculator {margin:8px auto;padding:0;background:transparent;border:0}
+.tw-studio .tw-draft-packages {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tw-studio .tw-draft-packages>section {padding:7px;display:flex;flex-direction:column}
+.tw-studio .tw-draft-packages h3 {display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap;font-size:.98rem}
+.tw-studio .tw-draft-packages h3 span {color:var(--accent)}
+.tw-studio .tw-draft-packages .tw-add-asset {margin-top:auto;min-height:44px;background:#072816;border-color:#1b8441;color:var(--accent);font-weight:650}
+.tw-studio .tw-calculator-asset {display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:4px;align-items:center;margin:0;padding:5px 0}
+.tw-studio .tw-calculator-asset :is(.tw-face,.tw-ticket) {width:28px;height:28px;grid-row:1}
+.tw-studio .tw-calculator-identity {display:grid;line-height:1.16;gap:2px;min-width:0}
+.tw-studio .tw-calculator-identity :is(b,a) {font-size:.875rem}
+.tw-studio .tw-calculator-identity :is(small,strong) {font-size:.8rem}
+.tw-studio .tw-calculator-identity strong {color:var(--ink)}
+.tw-studio a.tw-player-link {font-weight:700;color:var(--ink);text-decoration:underline;text-decoration-color:#63666d;text-underline-offset:3px;min-height:0;display:inline}
+.tw-studio .tw-calculator-asset .tw-remove {min-width:44px;min-height:44px;padding:0;font-size:1.45rem;background:none;border:0;color:var(--hint)}
+.tw-studio .tw-calculator-asset .ds-badge-detail {grid-column:1/-1}
+.tw-studio .tw-draft-packages details>summary,.tw-studio .tw-draft-packages button:not(.tw-remove) {font-size:.865rem;line-height:1.2;padding:5px}
+.tw-studio .tw-draft-packages details[open] {font-size:.89rem;padding:4px;background:var(--surface-elevated)}
+.tw-studio #trade-balancing {margin:6px 0;border:0;padding:0}
+.tw-studio #trade-balancing h3 {font-size:1rem;margin:4px 0}
+.tw-studio #trade-balance-offer {width:100%}
+.tw-studio #calculator-balance-status:empty {min-height:0;margin:0}
+.tw-studio .tw-valuation-gauge {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;background:var(--surface);padding:9px;border:1px solid var(--border);margin:6px 0}
+.tw-studio .tw-valuation-gauge>* {grid-column:1/-1;min-width:0}
+.tw-studio .tw-valuation-gauge h3 {font-size:.88rem;text-align:center;color:var(--text-secondary);margin:0}
+.tw-studio .tw-gauge-totals {margin:0;gap:12px}
+.tw-studio .tw-gauge-totals>div {padding:0;border:0;background:none;text-align:start}
+.tw-studio .tw-gauge-totals>div:last-child {text-align:end}
+.tw-studio .tw-gauge-totals dt {font-size:.8rem}
+.tw-studio .tw-gauge-totals dd {font-size:1.17rem}
+.tw-studio .tw-valuation-gauge .tw-gauge-track {background:linear-gradient(to right,#ff5058 0 38%,#1598fa 38% 62%,#45f97b 62%);border:none;box-shadow:none;height:16px;margin:6px 0 1px;border-radius:5px}
+.tw-studio .tw-gauge-track:before {display:none}
+.tw-studio .tw-valuation-gauge .tw-gauge-pointer {top:-6px;width:0;height:0;border:solid transparent;border-width:14px 8px 0;border-top-color:white;transform:translateX(-50%);box-shadow:none;background:none;filter:drop-shadow(0 1px 1px #000)}
+.tw-studio .tw-gauge-labels {font-weight:700;font-size:.81rem}
+.tw-studio .tw-gauge-labels span:first-child {text-align:left}
+.tw-studio .tw-gauge-labels span:last-child {text-align:right}
+.tw-studio .tw-valuation-gauge :is(.tw-gauge-difference,.tw-market-verdict,.tw-scale-note,.tw-market-context) {order:1;margin:0;font-size:.85rem;text-align:center}
+.tw-studio .tw-valuation-gauge .tw-gauge-difference {font-size:1rem;color:var(--ink)}
+.tw-studio .tw-scale-note {color:var(--muted)}
+.tw-studio .tw-valuation-gauge .tw-market-context {text-align:start}
+.tw-studio .tw-evaluation-overview {display:grid;gap:8px}
+.tw-studio .tw-decision-first {background:var(--surface);padding:9px}
+.tw-studio .tw-decision-first .tw-offer-verdict {font-size:1.18rem}
+.tw-studio .tw-decision-first .tw-drawback,.tw-studio .tw-obstacle,.tw-studio #trade-window-closed {padding:8px;background:#29200b;border:1px solid #8d6b15;color:#ffe198;border-radius:9px}
+.tw-studio .tw-review-packages {padding:0;border:0;grid-template-columns:1fr;gap:0}
+.tw-studio .tw-review-packages>section {background:none;border:0;border-top:1px solid var(--border);padding:6px 0;border-radius:0}
+.tw-studio .tw-review-packages h4 {font-size:1rem;margin:0}
+.tw-studio .tw-review-packages ul {list-style:none;margin:0;padding:0}
+.tw-studio :is(.tw-price-line,.tw-move) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;align-items:center;padding:3px 0;min-height:44px;border-bottom:1px solid var(--border)}
+.tw-studio :is(.tw-price-line,.tw-move)>:first-child {grid-row:1}
+.tw-studio .tw-price-line strong {max-width:7rem;font-size:.89rem;text-align:right}
+.tw-studio .tw-move>span:last-child {max-width:8rem;text-align:end;color:var(--accent)}
+.tw-studio .tw-offer-effects {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:center}
+.tw-studio .tw-offer-effects p {font-size:.84rem;margin:4px 0;color:var(--text-secondary)}
+.tw-studio .tw-offer-effects p+p {border-inline-start:1px solid var(--rule)}
+.tw-studio .tw-offer-effects strong {display:block;font-size:1.48rem;font-weight:800;color:var(--text)}
+.tw-studio .tw-offer-effects .tw-up {color:var(--accent)}
+.tw-studio .tw-offer-effects .tw-down {color:var(--warning)}
+.tw-studio .tw-offer-summary {display:flex;flex-direction:column;gap:4px}
+.tw-studio .tw-offer-summary>.tw-offer-package {order:-1;margin:0;padding-block:4px;border-bottom:1px solid var(--border)}
+.tw-studio .tw-offer-summary>.tw-offer-partner {order:-2;margin:0}
+.tw-studio .tw-offer-summary .tw-decision-lead {display:flex;flex-direction:column;gap:3px}
+.tw-studio .tw-offer-summary .tw-decision-lead>p {margin:0;line-height:1.25}
+.tw-studio .tw-offer-summary .tw-offer-reason {order:-1}
+.tw-studio .tw-mini-gauge {border:none;margin:0;padding:0}
+.tw-studio .tw-mini-gauge[data-balance]:not([data-balance=incomplete]) :is(h3,.tw-gauge-totals,.tw-market-verdict,.tw-scale-note) {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+.tw-studio :is(.tw-primary-action,.tw-next-action,#trade-run,.shortlist-offer>a) {background:var(--accent);color:#06180e;font-weight:750;min-height:46px;text-align:center;border-radius:9px}
+.tw-studio .tw-comparison-grid>*,.tw-studio .tw-revision-grid>* {min-width:0;background:var(--surface)}
+.tw-studio .tw-revision-table th {color:var(--accent)}
+.tw-studio .tw-comparison h3 {font-weight:750;color:var(--text)}
+.tw-library-page .tw-saved-grid {margin:10px auto;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.tw-library-page .shortlist-offer {min-width:0;background:var(--surface);padding:12px}
+.tw-library-page .shortlist-offer h2,.tw-library-page .shortlist-offer h3 {margin:4px 0}
+.tw-library-page .tw-saved-sides section {background:var(--surface-elevated)}
+.tw-library-page ul {padding:0;list-style:none}
+.tw-library-page li {border-top:1px solid var(--border);padding:6px 0}
+.tw-library-page .ds-action {display:block;padding:12px;width:100%;margin-top:6px;min-height:44px}
+@media(max-width:370px) {
+  .tw-studio .tw-calculator-asset {grid-template-columns:minmax(0,1fr) 44px}
+  .tw-studio .tw-calculator-identity {grid-row:2;grid-column:1/-1}
+  .tw-studio .tw-price-line strong {max-width:5rem}
+}
+@media(min-width:700px) {
+  .tw-studio .tw-review-packages,.tw-studio .tw-transitions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tw-studio .tw-intent-nav {max-width:630px}
+  .tw-studio .tw-calculator {max-width:790px}
+  .tw-studio .tw-intent-controls {grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+  .tw-studio .tw-decision-first:has(.tw-review-packages) {padding:15px}
+}
+.tw-studio .tw-saved-sides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow-wrap:anywhere}
+.tw-studio .tw-saved-sides>section {padding:7px;background:var(--surface-elevated);border:1px solid var(--border);border-radius:10px}
+.tw-studio .tw-saved-sides :is(ul,ol) {padding:0;list-style:none;margin:0}
+.tw-studio .tw-saved-sides li {padding:5px 0;border-top:1px solid var(--border)}
+.tw-studio .tw-saved-sides strong {display:block;color:var(--accent);font-size:.875rem}
+.tw-studio .tw-asset details>a {display:inline-flex;min-height:44px;align-items:center;margin-right:12px}
+.tw-studio .tw-draft-packages details:not([open]) {margin:0}
+.tw-studio .tw-draft-packages details>summary {min-height:36px;color:var(--muted)}
+.tw-studio .tw-decision-first .tw-valuation-gauge h3 {font-size:.9rem;margin:0;line-height:1.2}
+.tw-studio .tw-decision-first .tw-valuation-gauge {gap:2px}
+.tw-studio .tw-decision-first .tw-gauge-totals {margin:0}
+.tw-studio .tw-asset-results {max-height:min(44dvh,28rem);overscroll-behavior:contain}
+@media (max-width:360px) {
+  .tw-studio .tw-draft-packages>section {padding:5px}
+  .tw-studio .tw-calculator-asset .tw-face,.tw-studio .tw-calculator-asset .tw-ticket {display:inline-block;grid-column:1;grid-row:1;width:26px;height:26px}
+  .tw-studio .tw-calculator-asset .tw-remove {grid-column:2;grid-row:1}
+  .tw-studio .tw-calculator-identity {grid-column:1/-1}
+}

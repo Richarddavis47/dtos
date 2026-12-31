@@ -129,5 +129,5 @@ class CanonicalTeamAssessmentTests(TestCase):
         self.assertNotIn("Legacy diagnostic:", response.text)
         self.assertIn("Submitted Sleeper lineup · projected points", response.text)
         self.assertIn("Best eligible lineup · projected points", response.text)
-        self.assertIn("Week 1 projections · prepared Aug 31, 2026 · 20:00 EDT", response.text)
+        self.assertIn("Week 1 projections · prepared Aug 31, 2026 · 8:00 PM EDT", response.text)
         self.assertNotIn(self.engine.analyze(self.data, 1).team_assessment.generation, response.text)

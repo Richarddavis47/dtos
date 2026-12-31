@@ -69,7 +69,7 @@ class BeginnerMarketTests(unittest.TestCase):
         clock = datetime.fromisoformat(self.fixture.cache.current().generated_at.replace('Z', '+00:00')).astimezone(timezone.utc)
         notice = next(item for item in _elements(document) if item['attrs'].get('role') == 'status')
         local = clock.astimezone(ZoneInfo('America/New_York'))
-        self.assertIn(f'Updated {local:%b} {local.day}, {local.year} · {local:%H:%M %Z}.', _text(notice))
+        self.assertIn(f'Updated {local:%b} {local.day}, {local.year} · {local.hour % 12 or 12}:{local:%M %p %Z}.', _text(notice))
         exact = next((item for item in _elements(document) if item['tag'] == 'details'
                       and any(child['tag'] == 'summary' and _text(child) == 'Exact update time'
                               for child in _elements(item, direct=True))), None)

@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlencode
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+from components.trade_workspace import trade_tabs
 from services.trade_workspace_context import workspace_binding
 from src.core.accounts import trade_shortlist as saved
 from src.core.request_execution import run_manager_read
@@ -52,10 +53,23 @@ def _card(record, account):
     if type(delta) in (int, float) and lineup.get('state') in ('supported', 'provisional'):
         qualifier = ' · needs confirmation' if lineup['state'] == 'provisional' else ''
         impact = f"Week {entry['baseline'].get('week', 'unverified')} · {delta:+.2f} projected starting-lineup points{qualifier}"
+    presentation = entry['context'].get('proposal_presentation') or {}
+    is_custom = s['mode'] == 'custom'
+
+    def asset_row(a, facts):
+        identifier = a['id']
+        label = a['label'] if a['label'] != identifier else 'Asset name not recorded'
+        fact = next((row for row in facts if row.get('asset_id') == identifier), {})
+        price = fact.get('personal_value' if is_custom else 'market_value')
+        display = str(price) if type(price) in (int, float) else 'Unavailable'
+        return (f'<li data-asset-id="{escape(identifier)}">{escape(label)}'
+                f'<strong>{"Custom" if is_custom else "Market"} {display}</strong></li>')
+
     assets = "".join(
-        f"<h3>{title}</h3><ul>" + "".join(
-            f"<li data-asset-id=\"{escape(a['id'])}\">{escape(a['label']) if a['label'] != a['id'] else 'Asset name not recorded'}</li>" for a in entry['assets'][side]
-        ) + "</ul>" for side, title in (('sent', 'You send'), ('received', 'You receive'))
+        f'<section><h3>{title}</h3><ul>' + "".join(
+            asset_row(a, presentation.get(key) or []) for a in entry['assets'][side]
+        ) + "</ul></section>" for side, title, key in (
+            ('sent', 'You send', 'send'), ('received', 'You receive', 'receive'))
     )
     evaluation = entry['context']['evaluation']
     plan = (evaluation.get('decision_context') or {}).get('franchise_decision') or {}
@@ -78,9 +92,10 @@ def _card(record, account):
             f'<p><strong>{escape(title)}</strong> · {escape(s["partner"])}</p>'
             f'<p>{escape(impact)}</p><p>{escape(plain_reason(s.get("cost") or "The main risk could not be verified."))}</p>'
             f'<p>Saved evaluation from <time datetime="{escape(when)}">{escape(readable_time(when))}</time></p>'
-            f'{assets}<details><summary>Original evaluation details</summary>{advice}'
-            f'<p>{mode} · {escape(prices)}</p>'
-            f'<p>{escape(plain_reason(s.get("partnerReason") or "It’s unclear how this helps the other team."))}</p></details>'
+            f'<div class="tw-saved-sides">{assets}</div><p>{mode} · {escape(prices)}</p>'
+            f'<p class="tw-obstacle">Partner · {escape(plain_reason(s.get("partnerReason") or "It’s unclear how this helps the other team."))}</p>'
+            f'<details><summary>Original evaluation details</summary>{advice}'
+            '<p>Reopen this offer for the original prices, explanations and comparison tools.</p></details>'
             f'<a class="ds-action" href="{escape(url)}">Open in Trade For comparison</a>'
             f'<form action="/front-offices/shortlist/remove" method="post">'
             f'<input type="hidden" name="csrf_token" value="{escape(account.csrf_token)}">'
@@ -104,13 +119,14 @@ def create_trade_shortlist_router(*, store, page):
         rows = await scoped(saved.read, account)
         cards = "".join(_card(row, account) for row in rows)
         return page("Trade shortlist",
-                    '<style>.shortlist-offer{overflow-wrap:anywhere}.shortlist-offer summary{min-height:44px;'
-                    'padding:10px 0}.shortlist-offer .ds-action{min-height:44px;margin:4px 0}'
-                    '.shortlist-offer form{margin-top:6px}</style>'
-                    '<header class="card"><p>Original evaluations and dates. '
-                    'Open an offer to check current evidence and decide whether to evaluate it again.</p>'
-                    '<a class="ds-action" href="/front-offices">Front Office</a></header>'
-                    + (cards or '<p>No saved offers in this league. Save a completed offer from Trade For.</p>'))
+                    '<link rel="stylesheet" href="/static/css/trade_workspace.css">'
+                    '<section class="tw-library-page tw-studio">'
+                    + trade_tabs(int(account.membership.roster_id), 'saved')
+                    + '<p>Saved evaluations keep their original evidence. Open one to compare or request a fresh review.</p>'
+                    '<nav class="tw-library"><a href="/front-offices">Front Office</a>'
+                    '<a href="/front-offices/scenarios">Scenarios</a></nav><div class="tw-saved-grid">'
+                    + (cards or '<p>No saved offers in this league. Save a completed offer from Trade For.</p>')
+                    + '</div></section>')
 
     @router.post("/api/trade-shortlist", status_code=201)
     async def save_offer(request: Request):

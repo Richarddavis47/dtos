@@ -52,7 +52,8 @@ def source_presentation(evidence, identity=None, *, now=None):
     if valid:
 
         def label(value):
-            return value.astimezone(cx.EASTERN).strftime("%b %d, %Y %H:%M %Z")
+            local = value.astimezone(cx.EASTERN)
+            return f"{local:%b %d, %Y} {cx.wall_clock(local)}"
 
         parts.append(
             "Observed " + label(valid[0])

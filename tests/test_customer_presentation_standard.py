@@ -7,15 +7,15 @@ from src.ui.design_system import DESIGN_SYSTEM_CSS, account_page_header, page_he
 class CustomerPresentationStandardTests(unittest.TestCase):
     def test_aware_clocks_use_explicit_eastern_without_changing_exact_source(self):
         raw = '2026-11-13T01:05:33.123456-05:00'
-        self.assertEqual(readable_time(raw), 'Nov 13, 2026 · 01:05 EST')
+        self.assertEqual(readable_time(raw), 'Nov 13, 2026 · 1:05 AM EST')
         html = page_header('League History', league_name='Fixture', last_updated=raw)
         self.assertIn(raw, html)
-        self.assertIn('Nov 13, 2026 · 01:05 EST', html)
+        self.assertIn('Nov 13, 2026 · 1:05 AM EST', html)
         self.assertIn('Exact sync time', html)
 
     def test_date_only_naive_unknown_clocks_do_not_gain_precision(self):
         self.assertEqual(readable_time('2026-11-13'), 'Nov 13, 2026')
-        self.assertEqual(readable_time('2026-11-13 06:05 UTC'), 'Nov 13, 2026 · 01:05 EST')
+        self.assertEqual(readable_time('2026-11-13 06:05 UTC'), 'Nov 13, 2026 · 1:05 AM EST')
         self.assertIn('timezone not recorded', readable_time('2026-11-13T01:05:00'))
         for value in (None, '', 'unknown', 'not a date'):
             self.assertEqual(readable_time(value), 'Time not recorded')
