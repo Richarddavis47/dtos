@@ -4593,6 +4593,8 @@ def verify_plan(plan):
         and re.fullmatch("[0-9a-f]{40}", plan["baseline_tree"]),
         "Customer baseline tree missing",
     )
+    if plan.get("canonical_exception") == pair.IDENTITY["canonical_exception"]:
+        require("local_canonical_entries" not in plan, "Hosted exception cannot claim local canonical evidence")
     validate_recovery_parts(plan)
     if "prior_evidence_parts" in plan:
         validate_recovery_parts(plan, family="prior")
@@ -4601,7 +4603,8 @@ def verify_plan(plan):
         "canonical_tests",
         "canonical_entries",
         "product_tests",
-        *(() if plan.get("canonical_exception") == pair.IDENTITY["canonical_exception"] else ("local_canonical_entries",)),
+        ("independent_canonical_entries" if plan.get("canonical_exception") == pair.IDENTITY["canonical_exception"]
+         else "local_canonical_entries"),
     ):
         require(
             type(plan.get(field)) is int and plan[field] > 0,

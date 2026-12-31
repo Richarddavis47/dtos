@@ -1362,6 +1362,7 @@ class PlanFinalizationTests(unittest.TestCase):
             "canonical_tests": 2,
             "canonical_entries": 3,
             "local_canonical_entries": 3,
+            "canonical_exception": None,
             "product_tests": 4,
             "recovery_sha256": "a" * 64,
             "prior_evidence_sha256": "b" * 64,

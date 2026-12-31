@@ -25,6 +25,7 @@ IDENTITY = {
     "prior_immutable_tag": "v1.22.153",
     "canonical_tests": 5189,
     "canonical_entries": 957,
+    "independent_canonical_entries": 957,
     "python_version": "3.14.3",
     "product_tests": 1110,
     "canonical_exception": "owner-authorized-independent-hosted-2369",
@@ -148,7 +149,7 @@ def inspect_canonical(plan, path, info, run_identity, root):
     if not primary:
         publish.download(f"{repo}/actions/artifacts/{info['id']}/zip", path)
     check(path.stat().st_size == info["bytes"] and publish.digest(path) == info["sha256"], "canonical bytes mismatch")
-    result = publish.verify_canonical(path, plan)
+    result = publish.verify_canonical(path, plan if primary else plan | {"canonical_entries": plan["independent_canonical_entries"]})
     with zipfile.ZipFile(path) as archive:
         state = json.loads(archive.read("container-state.json"))
         check(state["Status"] == "exited" and state["ExitCode"] == 0 and not state["OOMKilled"] and state["Pid"] == 0,

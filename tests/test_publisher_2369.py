@@ -100,3 +100,12 @@ class Build2369GuardTests(unittest.TestCase):
         for rows in ([start], [start, start, stop], [start, start | {"event": "failure"}, stop]):
             with self.subTest(rows=rows), self.assertRaises(RuntimeError):
                 guard.census(Evidence(rows))
+
+    def test_final_exception_plan_requires_the_independent_manifest(self):
+        path = Path(".github/release-plans/2369.json")
+        plan = json.loads(path.read_text())
+        publish.verify_plan(plan)
+        with self.assertRaisesRegex(RuntimeError, "independent_canonical_entries"):
+            publish.verify_plan(plan | {"independent_canonical_entries": None})
+        with self.assertRaisesRegex(RuntimeError, "cannot claim local"):
+            publish.verify_plan(plan | {"local_canonical_entries": 957})
