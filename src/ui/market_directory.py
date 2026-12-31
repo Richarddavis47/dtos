@@ -39,8 +39,9 @@ def result_row(*, asset_id, name, metadata, price, has_price, rank, query, selec
     active = selected == asset_id
     avatar = ""
     if player_link:
-        avatar = (f'<a class="market-photo" href="{escape(player_link)}" aria-label="Open {escape(name)} profile">'
-                  f'{portrait(asset_id[7:])}</a>')
+        # Keep the evidence expander as the row's single primary link.
+        avatar = (f'<span class="market-photo"><a href="{escape(player_link)}" '
+                  f'aria-label="Open {escape(name)} profile">{portrait(asset_id[7:])}</a></span>')
     elif asset_id.startswith("pick:"):
         avatar = '<span class="market-ticket" aria-hidden="true">PICK</span>'
     badge = f'<small class="market-status">{escape(status)}</small>' if status else ''
