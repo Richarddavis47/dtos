@@ -34,7 +34,7 @@ PRIMARY = (52933065659, 163880382154, "canonical-release", IDENTITY["candidate"]
 SECOND = (53012276511, 164144795036, "canonical-independent", "ffc41ea69194c1da41977ccb77a26e392346dabe")
 INVENTORY = "41fb6d98076017abecfbb1c67efd72f904bf871963df057c073809045d5206e7"
 PRIMARY_DIGEST = "717b2a3ccd18492712696ff73a267366067e8213f0195c52970109b22a61444c"
-SEALED_PLAN = "01f8d73578d1972893f93f72023c5c7637c74099d72c819eef80c7d728f67066"
+SEALED_PLAN = "279ab5dcc1d4098b298e4dbc7c01980f4fd32e27346b405bfbb26343677a8d6d"
 GATES = (
     "Committed whitespace", "Working-tree whitespace", "Staged whitespace",
     "Python compilation", "Ruff", "Dependency integrity", "Unit and regression tests",
