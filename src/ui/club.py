@@ -1,8 +1,7 @@
 """Phone-first fragments for pinned league evidence. No acquisition or persistence."""
 
 from html import escape
-from src.core.player_value_projection.sleeper_actuals import scoring_identity
-import math
+from services.player_statistics import game_samples
 from pathlib import Path
 from urllib.parse import quote
 
@@ -60,42 +59,8 @@ def matchup(view, roster_id, week):
 
 
 def game_averages(data, players):
-    """Use completed NFL games scored by the preparation for this league.
-
-    A Sleeper roster-week observation is not evidence of a game played.
-    Never fall back to the neutral methodology, the prior year or a forecast.
-    """
-    league = data.get('league') or {}
-    season = league.get('season')
-    snapshot = data.get('canonical_player_production') or {}
-    rules = data.get('scoring_settings') or league.get('scoring_settings')
-    boundary = snapshot.get('completed_week_boundary')
-    if (not league.get('league_id') or not str(season).isdigit() or not rules
-            or str(snapshot.get('league_id')) != str(league['league_id'])
-            or str(snapshot.get('season')) != str(season)
-            or type(boundary) is not int or not 1 <= boundary <= 18):
-        return {}
-    try:
-        fingerprint = scoring_identity(rules)
-    except (ValueError, TypeError):
-        return {}
-    if fingerprint != snapshot.get('scoring_fingerprint'):
-        return {}
-    result = {}
-    for player in players:
-        pid = str(player.get('id') or '')
-        sample = (snapshot.get('players') or {}).get(pid) or {}
-        analysis = sample.get('non_sleeper_analysis') or {}
-        for window in analysis.get('windows') or ():
-            points = window.get('fantasy_points')
-            weeks = window.get('weeks') or ()
-            if (window.get('label') == 'Season Average' and str(window.get('season')) == str(season)
-                    and type(points) in (float, int) and math.isfinite(points)
-                    and weeks and all(type(w) is int and 1 <= w <= boundary for w in weeks)
-                    and len(set(weeks)) == len(weeks) == window.get('scored_count') == window.get('observation_count')
-                    and not window.get('missing_components')):
-                result[pid] = (points, f'{season} · {len(weeks)} games · through Week {boundary}')
-    return result
+    samples = game_samples(data, (str(p.get('id') or '') for p in players))
+    return {pid: (sample.ppg, sample.detail) for pid, sample in samples.items()}
 
 
 def stat_head():
@@ -104,7 +69,8 @@ def stat_head():
 
 def stats(sample, projection):
     average, detail = sample or (None, 'Complete league-scored games unavailable')
-    ppg = '—' if average is None else f'{average:.2f}'
+    from src.core.player_value_projection.sleeper_actuals import actual_display
+    ppg = '—' if average is None else actual_display(average)
     value = (projection or {}).get('value')
     projected = str(projection.get('display') or value) if value is not None else '—'
     status = f'Week {projection.get("week")} projection' if value is not None else 'No supported projection'
@@ -118,7 +84,7 @@ def stat_notes(players, averages, week):
     period = f'Week {int(week)}' if week else 'weekly'
     return ('<details class="club-notes"><summary>About PPG and PROJ</summary>'
             '<p>PPG averages available completed NFL games scored under this league’s rules this season. '
-            'Only a fully scored sample is shown. It can cover fewer games than a full season. '
+            'Sleeper scores are matched to recorded NFL games. Missing scores are excluded. It can cover fewer games than a full season. '
             'Byes and missing weeks add no games. A submitted roster spot alone does not establish a game played.</p>'
             f'<p>PROJ shows the {period} Sleeper projection. A dash means we cannot verify the figure. Zero is a score.</p>'
             + ('<ul>' + lines + '</ul>' if lines else '<p>No complete game samples are available here.</p>') + '</details>')
@@ -156,6 +122,13 @@ def substitution_board(review, board=''):
             'The slot moves haven’t been verified separately.</p>' if len(rows) > 1 else '')
     if any(move.get('availability') in ('questionable', 'doubtful') for move in changes):
         note += '<p class="club-risk">If unavailable, recheck before making these moves.</p>'
+    if len(rows) > 3:
+        from src.ui.lineup_review import lineup_change_text
+        people = lineup_change_text(review)
+        if people:
+            return (totals + f'<p class="club-personnel">{escape(people)}</p>' + note
+                    + f'<details><summary>Review all {len(rows)} linked slots</summary>'
+                    + ''.join(rows) + '</details>' + board)
     return totals + ''.join(rows) + note + board
 
 

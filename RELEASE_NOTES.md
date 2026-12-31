@@ -1,3 +1,10 @@
+## v1.22.154 / build 2369 — Player profiles and comparisons
+
+- Compare two players from their profiles or Market. Review their scored games, weekly forecasts and values side by side.
+- PPG pairs completed NFL player games with your league’s recorded scores. Each player’s sample and missing results stay visible.
+- Browse Market and Opportunities with player portraits. My DTOS previews the destination of an overall rank move before you save it.
+- My Team keeps long lineup changes together and shows who enters, who sits and which conditions apply before the full list of slots.
+
 ## v1.22.153 / build 2368 — Home and My Team
 
 - Home leads with your next decision and shows your matchup when both teams are known. Open the league name to switch leagues.

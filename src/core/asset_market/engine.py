@@ -431,9 +431,17 @@ class AssetMarket:
                             parameters.append(value)
                         text = re.sub(pattern, " ", text)
                 text = re.sub(r"\b(?:picks?|draft)\b", " ", text)
+                # Work with retained indexes too. Preserve exact-ID resolution above.
+                text = re.sub(r"\s+(?:jr|sr|ii|iii|iv)\.?$", "", text.strip())
                 for token in text.split():
-                    where.append("search_text LIKE ?")
-                    parameters.append("%" + token + "%")
+                    word = re.sub(r"[.’'\u2018]", "", token)
+                    if word and word.isalpha():
+                        where.append("""(search_text LIKE ? OR
+                            replace(replace(replace(replace(search_text, '.', ''), '''', ''), '’', ''), '‘', '') LIKE ?)""")
+                        parameters.extend(("%" + token + "%", "%" + word + "%"))
+                    else:
+                        where.append("instr(search_text, ?) > 0")
+                        parameters.append(token)
         total, page = self._read_model.query(
             where, parameters, column, direction, limit, offset,
         )

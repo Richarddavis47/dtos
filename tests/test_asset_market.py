@@ -136,6 +136,12 @@ class AssetMarketTests(unittest.TestCase):
             payload=payload, season=2025, week=1, player_id=player_id,
         )
 
+    def test_directory_matches_punctuation_and_suffixes_without_wildcard_expansion(self):
+        for text in ("J.osh A’llen", "Josh Allen Jr.", "Josh Allen", "10213"):
+            with self.subTest(text=text):
+                self.assertEqual([a["asset_id"] for a in self.market.search(text)["assets"]], ["player:10213"])
+        self.assertEqual(self.market.search("J%sh")["count"], 0)
+
     def test_complete_canonical_asset_discovery_and_classification(self) -> None:
         health = self.market.health()
         self.assertEqual(health["counts"]["total"], 4)

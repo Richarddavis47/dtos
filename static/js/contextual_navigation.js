@@ -69,6 +69,10 @@
           if (origin?.startsWith(decisions + '?') && new URL(origin, location.origin).searchParams.has('history_league')) query.append(k,origin);
           continue;
         }
+        if (/^\/players\/[A-Za-z0-9_-]+$/.test(decoded) && ['compare', 'find', 'comparison_league'].includes(k)) {
+          if (v.length <= 100) query.append(k,v);
+          continue;
+        }
         if (!queryKeys.has(k)) continue;
         if (k === 'from_market' && (!v.startsWith('/market') || v.startsWith('//'))) continue;
         query.append(k,v);

@@ -1,0 +1,21 @@
+# Players, comparison and rankings
+
+These views extend the signed-in Club shell. Keep the same headshot fallback, tabular numbers, 44-pixel controls and context-bound Back. Check the original Phase 8A records at aab0619, the 8B owner reference at 37c51ef and the 8C production ledger at 581533c before changing these views.
+
+## Scoring evidence
+
+- Start with the selected league's season, scoring settings and prepared completed NFL week boundary. Reject foreign, invalid and ambiguous generations. The selected projection week never changes this season sample or backdates a current price.
+- The Season Average analysis window contains the distinct game weeks from admitted NFL player game facts. Its reconstructed points can be incomplete when the file lacks individual bonus or special teams components. Use its player-game identities independently of its scores. Require a single recorded week per game, within the completed boundary. Match exact player, league, season and week to completed Sleeper results under the same scoring fingerprint and publication generation. Skip missing, provisional or conflicting scores. No automatic zeroes. Corrections take effect with the next compatible publication. A legacy complete analysis-only window remains an explicitly separate fallback for averages, never a source of inferred per-week scores.
+- PPG divides the sum of the matched scores by their count. Sample points and scored games refer to that same set. Some appearances may be absent from either source. Never treat the sample as guaranteed full-season points or all games played. A bye, missed game or unverified week cannot be inferred from a missing row. Check the separate result history for unmatched score observations.
+- The last four refers to the four most recent scored games, even when weeks are nonconsecutive. Change compares those four with the preceding four and requires all eight. Bar heights use absolute magnitude with a signed, numeric label. Raw calculations retain precision until display. Never infer independent personnel contributions from linked slot changes.
+- League PPG ranks use players in the prepared league population with one or more matched games and a catalog identity. Overall includes all covered positions, positional rank uses primary listed position. Rank equals one plus the count with a higher displayed PPG. Ties share rank, a single eligible player has no competitive rank. Availability and rookie status do not erase prior games. Compare sample sizes, particularly after absences. Withhold scoring differences for unequal weeks. No probability or general winner is implied.
+- PROJ is the selected Sleeper week with league rules, availability and pinned projection generation. A historical projection is not delivered pre-lock advice. Actual, projected, unavailable, zero and negative remain different states.
+
+## Price and access
+
+Neutral is the price from the existing player report. Movement comes from the canonical Market trend service with dated compatible endpoints. The line, when supported, is spaced by observation. Sparse observations cannot establish intermediate prices. Historical-only changes keep their separate label. Evidence confidence and completed league trades are distinct from transaction feeds and willingness to accept.
+Custom requires a matching signed-in membership, saved order and compatible prepared Market publication. Read the existing price method and preserve partial coverage. Never fall back to Neutral. Do not write on profile or comparison reads. Keep personal information out of shared directory caches. In My DTOS, the destination hint uses the unfiltered order. The existing revision-checked command is the only way to commit a move.
+
+## Next phase
+
+In 8E carry the exact owner, original franchise, year, round and selected pricing mode through the calculator, saved reviews, Compare and Scenario. Preserve the centered blue Even band between red and green, separate strategic and partner risks, cheaper and structurally different alternatives, rejection and missing-evidence states, and a genuine positive bilateral example. No changes to trade qualification or forecasts are implied by this display contract.

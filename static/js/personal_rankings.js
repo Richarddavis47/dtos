@@ -110,12 +110,16 @@
     if (bounds.top < 12) window.scrollBy(0, bounds.top - 12);
     else if (bounds.bottom > bottom) window.scrollBy(0, bounds.bottom - bottom);
   }
+  function searchName(value) {
+    return value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f.’'‘-]/g, '').replace(/\s+/g, '');
+  }
   function filtered() {
     const search = el('personal-search').value.trim().toLocaleLowerCase(), position = el('personal-position').value;
     const ordered = state?.mode === 'custom' ? (state?.rows || []) : [...(state?.rows || [])].sort((a, b) => (a.market_rank ?? Infinity) - (b.market_rank ?? Infinity));
     return ordered.map((row, index) => ({row, index})).filter(({row}) =>
       (!position || String(row.position || (row.asset_type === 'pick' ? 'PICK' : '')).toUpperCase() === position)
-      && (!search || [row.label, row.asset_id, row.original_franchise_name, row.year, row.season].filter(Boolean).join(' ').toLocaleLowerCase().includes(search)));
+      && (!search || [row.label, row.asset_id, row.original_franchise_name, row.year, row.season].filter(Boolean).join(' ').toLowerCase().includes(search)
+        || (searchName(search) && searchName(String(row.label || '')).includes(searchName(search)))));
   }
   function assetAnchor(id) { return 'personal-asset-' + encodeURIComponent(id); }
   function revealAsset(id) {
@@ -200,6 +204,9 @@
   function render(focusKey, scrollTop, rowTop) {
     if (!state) return;
     const initialized = Boolean(state.initialized), custom = state.mode === 'custom', rankedCount = savedRankCount();
+    const summary = el('personal-price-summary');
+    summary.hidden = !initialized;
+    summary.textContent = initialized ? (state.personal_value_count == null ? 'Price count unavailable' : state.personal_value_count + ' Custom prices') + ' · ' + (custom ? 'Moves save automatically' : 'Viewing Neutral prices') : '';
     el('personal-active-method').textContent = `Custom pricing: ${state.method_label || 'Absolute Slot'} · compare methods`;
     el('personal-method-preview').disabled = busy || !ready || !initialized;
     el('personal-method-select').disabled = busy || !ready || !initialized;
@@ -264,6 +271,23 @@
       let details;
       const handle = button('↕', `Reorder or drag ${label} to another overall position`, () => { details.open = !details.open; }, `${id}:drag`);
       handle.disabled ||= !editable; handle.classList.add('personal-drag'); handle.draggable = !handle.disabled; handle.dataset.dragHandle = id; header.append(handle);
+      const imageId = /^player:([1-9][0-9]*)$/.exec(id);
+      if (row.asset_type !== 'pick' && !id.startsWith('pick:')) {
+        const avatar = node('span', null, 'club-photo personal-avatar');
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.append(node('span', null, 'player-headshot-fallback'));
+        if (imageId) {
+          const image = document.createElement('img');
+          image.width = image.height = 44;
+          image.loading = 'lazy'; image.decoding = 'async'; image.alt = '';
+          image.onerror = () => { image.hidden = true; };
+          image.src = 'https://sleepercdn.com/content/nfl/players/' + imageId[1] + '.jpg';
+          avatar.append(image);
+        }
+        header.append(avatar);
+      } else {
+        header.append(node('span', 'PICK', 'personal-ticket'));
+      }
       const rankLabel = custom ? (row.personal_rank ?? (row.custom_ranked === false ? null : rank)) : row.market_rank;
       const ownership = row.owned ? 'Your asset' : ['ownership_conflict', 'pick_ownership_unavailable'].includes(row.unavailable_code) ? 'Ownership unconfirmed' : 'Not on your franchise';
       const identity = node('div', null, 'personal-identity'); identity.append(node('strong', `${rankLabel == null ? 'Unranked' : rankLabel + '.'} ${label}`), node('span', `${row.position || 'PICK'} · ${ownership}`, 'muted')); header.append(identity); item.append(header);
@@ -292,6 +316,20 @@
       const moveLabel = node('label', 'Overall position'); moveLabel.className = 'personal-move-label';
       const input = document.createElement('input'); input.type = 'number'; input.min = '1'; input.max = String(rankedCount); input.value = String(rank); input.inputMode = 'numeric'; input.dataset.focusKey = `${id}:position`; input.setAttribute('aria-label', `Overall position for ${label}`); input.disabled = busy || !ready || !editable; moveLabel.append(input); controls.append(moveLabel);
       const moveButton = button('Move', `Move ${label} to entered overall position`, () => { const destination = Number(input.value); if (!Number.isInteger(destination) || destination < 1 || destination > rankedCount) { error('Enter an available saved ranking position.'); input.focus(); return; } move(destination); }, `${id}:move`); moveButton.disabled ||= !editable; controls.append(moveButton); editing.append(controls);
+      if (editable) {
+        const hint = node('small', '', 'personal-destination');
+        hint.setAttribute('aria-live', 'polite');
+        controls.append(hint);
+        input.addEventListener('input', () => {
+          const n = input.valueAsNumber;
+          const peer = state.rows.filter(r => r.custom_ranked !== false)[n - 1];
+          hint.textContent = !peer ? 'Enter a rank from 1 to ' + rankedCount :
+            n === rank ? 'Current rank' : (n < rank ? 'Move above ' : 'Move below ') + peer.label;
+        });
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter') { event.preventDefault(); moveButton.click(); }
+        });
+      }
       const flags = node('div', null, 'personal-flags');
       for (const [flag, caption] of [['target', 'Target acquisition'], ['avoid', 'Prefer to avoid acquiring'], ['protect', 'Protect outgoing']]) {
         const wrap = node('label', null, 'personal-flag'); const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(prefs(row)[flag]); checkbox.dataset.focusKey = `${id}:${flag}`;

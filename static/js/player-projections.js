@@ -7,6 +7,12 @@
     // Week navigation changes the projection period, not the dossier's
     // validated origin. The server rechecks league scope on a full reload.
     const origin = new URLSearchParams(location.search);
+    // The profile summary, availability and comparison must advance together.
+    if (document.querySelector('.ps-top')) {
+      origin.set('week', query.get('week'));
+      location.assign(location.pathname + '?' + origin + '#player-weekly-projections');
+      return;
+    }
     for (const key of ['from_market', 'market_league', 'from_trade', 'from_team', 'from_section', 'front_office']) {
       if (!query.has(key) && origin.has(key)) query.set(key, origin.get(key));
     }

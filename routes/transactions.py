@@ -263,6 +263,7 @@ def create_transactions_router(
     state: dict[str, Any],
     page: PageRenderer,
     store=None,
+    market_reader=None,
 ) -> APIRouter:
     """Create the Transactions Center router using shared app dependencies."""
     router = APIRouter()
@@ -467,21 +468,50 @@ def create_transactions_router(
                           from_trade: str | None = Query(default=None, max_length=100),
                           from_market: str | None = Query(default=None, max_length=1600),
                           from_decisions: str | None = Query(default=None, max_length=460),
-                          market_league: str | None = Query(default=None, max_length=100)) -> HTMLResponse:
+                          market_league: str | None = Query(default=None, max_length=100),
+                          comparison_league: str = Query(default='', max_length=100),
+                          compare: str = Query(default='', max_length=80),
+                          find: str = Query(default='', max_length=80)) -> HTMLResponse:
         await ensure_fresh()
         data = require_data()
         player = (data.get("players") or {}).get(player_id)
         if not player:
             raise HTTPException(404, "Player not found")
         active = current_league_context()
-        projection_view = await asyncio.to_thread(player_projection_view, data, player_id,
+        from services.player_comparison import player_matches, player_views
+        from services.player_projection_view import player_projection_views
+        from src.ui import player_studio
+        origin = {key: value for key, value in request.query_params.items()
+                  if key in {'front_office', 'from_team', 'from_section', 'from_market', 'from_trade',
+                             'from_decisions', 'market_league', 'week', 'matchup'}}
+        league_id = str(data["league"].get("league_id") or "")
+        if comparison_league and comparison_league != league_id:
+            raise HTTPException(409, "The league changed. Reopen this player in the current league.")
+        origin['comparison_league'] = league_id
+        other = compare if compare and compare != player_id and compare in data["players"] else None
+        if compare and not other:
+            matches = await asyncio.to_thread(player_matches, data, player_id, find)
+            name = player.get("full_name") or " ".join(
+                value for value in (player.get("first_name"), player.get("last_name")) if value
+            ) or player_id
+            return page("Compare players", player_studio.selector(player_id, name, origin, find, matches))
+        ids = [player_id, other] if other else [player_id]
+        projections = await asyncio.to_thread(player_projection_views, data, ids,
             active.projection if active else projection_service, week)
+        projection_view = projections[player_id]
         projection_view['navigation_context'] = team_origin(data, from_team, from_section)
         weekly_panel = player_projection_panel(projection_view, front_office)
         try:
             report, selected_team, teams = build_player_dossier(data, player_id, front_office)
+            reports = {player_id: report}
+            if other:
+                reports[other] = build_player_dossier(data, other, selected_team.get("roster_id"))[0]
         except ValueError as exc:
             raise HTTPException(404, str(exc)) from exc
+        studio = await asyncio.to_thread(player_views, data, reports, projections, store, market_reader)
+        if compare:
+            origin['week'] = projection_view['week']
+            return page("Compare players", player_studio.comparison(studio, origin))
         ownership = PlayerOwnershipIndex(data).resolve(player_id, int(selected_team.get("roster_id") or 0))
         view = transaction_center(
             data,
@@ -633,6 +663,7 @@ def create_transactions_router(
         body = f"""
 {TRANSACTIONS_CSS}
 {decision_back or market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
+{player_studio.STYLES}<div class="ps">{player_studio.overview(studio[0], origin, ownership)}</div>
 {player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity), history=history)}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
 {shortcuts}{space_link}

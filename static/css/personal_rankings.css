@@ -90,3 +90,34 @@ body:has(#my-dtos) .ds-page-header{display:none}
 .personal-heading{flex-wrap:wrap}
 .personal-heading>h1,.personal-heading>.dtos-page-title{flex:1 1 8rem;min-width:0}
 .personal-heading>.btn{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
+
+/* One ranked list. Editing and recovery stay in the same row. */
+body:has(.dt8 #my-dtos) {background:#030304}
+.dt8 .personal-rankings {--accent:var(--brand);--border:var(--rule);font:550 .94rem/1.25 Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.dt8 .personal-heading h1 {font-size:1.65rem;letter-spacing:-.03em}
+.dt8 .personal-mode {display:grid;grid-template-columns:1fr 1fr;background:var(--tile);border-radius:9px;padding:3px;gap:3px}
+.dt8 .personal-mode button {font-size:.94rem;padding:6px}
+.dt8 #my-dtos .personal-mode button[aria-pressed=false] {color:var(--copy);background:var(--raised);border:1px solid var(--rule)}
+.dt8 #my-dtos .personal-mode button[aria-pressed=true]::before {content:'✓ ';font-weight:800}
+.dt8 .personal-mode button[aria-pressed=true],.dt8 .personal-start {color:#031008;background:var(--brand);border-color:var(--brand)}
+.dt8 #personal-price-summary {font-size:.85rem;color:var(--brand);margin:7px 0}
+.dt8 :is(.personal-method-choice,.personal-explanation) {margin:2px 0;padding:0 7px;background:var(--tile);border-color:var(--rule)}
+.dt8 #my-dtos summary {align-content:center}
+.dt8 .personal-filters :is(input,select) {background:var(--raised);border-radius:8px;font-size:1rem}
+.dt8 .personal-pagination,.dt8 .personal-actions {gap:4px;margin:4px 0}
+.dt8 .personal-pagination :is(button,span) {font-size:.85rem;padding:6px}
+.dt8 .personal-list {gap:0;border-radius:var(--tile-radius);background:var(--tile);border:1px solid var(--rule)}
+.dt8 .personal-row {background:none;border:0;border-top:1px solid var(--rule);border-radius:0;padding:8px 6px}
+.dt8 .personal-row-heading {align-items:center;gap:4px;padding-right:47px}
+.dt8 #personal-list .personal-drag {color:var(--hint);border:none;background:none;padding:0;font-size:1.32rem}
+.dt8 .personal-ticket {color:var(--brand);font-size:.7rem;border:1px dashed;padding:2px;border-radius:3px}
+.dt8 .personal-identity strong {font-size:1rem;line-height:1.15}
+.dt8 .personal-identity>.muted,.dt8 .personal-saved-intent {font-size:.78rem}
+.dt8 .personal-values {font-size:.81rem;gap:2px 8px}
+.dt8 .personal-values span+span {color:var(--brand)}
+.dt8 .personal-destination {flex-basis:100%;font-size:.9rem;color:var(--brand)}
+.dt8 .personal-editing {background:var(--raised);padding:10px;border-radius:8px}
+.dt8 .personal-row:focus-within {box-shadow:inset 2px 0 var(--brand)}
+@media(min-width:650px){.dt8 .personal-identity {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr)}
+.dt8 .personal-identity .personal-values {grid-column:2;grid-row:1/3;align-items:center;justify-content:space-evenly;font-size:.95rem}
+.dt8 .personal-identity>.muted,.dt8 .personal-saved-intent{grid-column:1}}
