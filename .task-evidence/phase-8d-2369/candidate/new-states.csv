@@ -1,0 +1,11 @@
+feature,source,access,applicable_states,verification,result
+PPG,services/player_statistics.py,Club rows → About PPG and PROJ,"matching, partial, no overlap, zero, negative","arithmetic.csv, four.json, test_player_studio",Replay and five-player sessions
+Ranks,scoring_ranks,Player → How PPG and ranks work,"ties, cross-position, one peer","test_player_studio, tet-390",Example
+Scoring movement,src/ui/player_studio.py,Player → game log,"last four and prior four, incomplete","unsupported-390, log-390",Example
+Compare,routes/transactions.py,Player → Compare → result → Replace / Remove,"search, duplicate identity, no match, cross-league guard","test_player_studio, compare-390, four.json",Example
+Price history,MarketTrendService,Player → Value → dated observations,insufficient checkpoints and compatible movement,"player-390 and curve-390, controlled sample",Controlled 3-price history and missing endpoints
+Overall rank destination,personal_rankings.js,My DTOS → filtered Edit → number → Enter,"move, invalid target, enrollment, stale","keyboard-320, moved-390, ranking tests",Example
+Long substitution,src/ui/club.py,Lineup → personnel → review all linked slots,"six slots, player condition, no invented split",test_six_assignments_expose_personnel_retaining_the_chain,Controlled rendering
+Priority expiry,services/front_office_brief.py,Home → priority → Lineup,"expired, outside window, automatic",test_home_does_not_promote_expired_early_or_automatic_lineup_comparisons,Controlled boundary
+Draft context,routes/teams.py,Team → Picks → pricing basis,"original, acquired, traded-away and absent value",picks-390,Example
+Calibration,routes/valuation.py,Market calibration → source and history,"no comparable prices, delayed source, exports","calibration-390, dashboard tests",Example
