@@ -90,9 +90,8 @@ def create_personal_rankings_router(*, service: Any, require_data: Callable,
 <section id="my-dtos" class="personal-rankings" aria-labelledby="my-dtos-heading">
 <div class="personal-heading"><h1 id="my-dtos-heading">My DTOS</h1><a class="btn" href="/account">Account</a></div>
 <div class="personal-mode" role="group" aria-label="DTOS valuation mode"><button class="btn" id="personal-neutral" type="button" aria-pressed="true" disabled>Neutral DTOS</button><button class="btn" id="personal-custom" type="button" aria-pressed="false" disabled>Custom DTOS</button></div>
-<p id="personal-price-summary" hidden></p>
 <details class="personal-method-choice" id="personal-method-choice">
-<summary id="personal-active-method">Custom pricing: Absolute Slot · compare methods</summary>
+<summary id="personal-active-method"><span id="personal-pricing-label">Absolute Slot · Compare methods</span><span id="personal-price-summary" hidden></span></summary>
 <p class="personal-qualification" id="personal-follow-help" hidden></p>
 <p id="personal-pricing-help">Your order sets your personal values. Absolute Slot uses each saved rank; Relative Priced-Order uses the order of assets with Market prices. Preview either method before choosing. Your order and saved choices stay intact.</p>
 <div class="personal-actions"><label for="personal-method-select">Compare with<select id="personal-method-select"><option value="personal-relative-priced-order-v1">Relative</option><option value="personal-current-market-slot-curve-v1">Absolute</option></select></label><button class="btn" id="personal-method-preview" type="button" disabled>Preview method</button></div>

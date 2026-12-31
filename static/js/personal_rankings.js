@@ -206,8 +206,8 @@
     const initialized = Boolean(state.initialized), custom = state.mode === 'custom', rankedCount = savedRankCount();
     const summary = el('personal-price-summary');
     summary.hidden = !initialized;
-    summary.textContent = initialized ? (state.personal_value_count == null ? 'Price count unavailable' : state.personal_value_count + ' Custom prices') + ' · ' + (custom ? 'Moves save automatically' : 'Viewing Neutral prices') : '';
-    el('personal-active-method').textContent = `Custom pricing: ${state.method_label || 'Absolute Slot'} · compare methods`;
+    summary.textContent = initialized ? (state.personal_value_count == null ? 'Price count unavailable' : state.personal_value_count + ' Custom prices') + ' · ' + (custom ? 'Moves auto-save' : 'Viewing Neutral prices') : '';
+    el('personal-pricing-label').textContent = `${state.method_label || 'Absolute Slot'} · Compare methods`;
     el('personal-method-preview').disabled = busy || !ready || !initialized;
     el('personal-method-select').disabled = busy || !ready || !initialized;
     const review = state.method_review;

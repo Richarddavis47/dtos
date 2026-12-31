@@ -92,7 +92,7 @@ body:has(#my-dtos) .ds-page-header{display:none}
 .personal-heading>.btn{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
 
 /* One ranked list. Editing and recovery stay in the same row. */
-body:has(.dt8 #my-dtos) {background:#030304}
+
 .dt8 .personal-rankings {--accent:var(--brand);--border:var(--rule);font:550 .94rem/1.25 Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .dt8 .personal-heading h1 {font-size:1.65rem;letter-spacing:-.03em}
 .dt8 .personal-mode {display:grid;grid-template-columns:1fr 1fr;background:var(--tile);border-radius:9px;padding:3px;gap:3px}
@@ -100,7 +100,7 @@ body:has(.dt8 #my-dtos) {background:#030304}
 .dt8 #my-dtos .personal-mode button[aria-pressed=false] {color:var(--copy);background:var(--raised);border:1px solid var(--rule)}
 .dt8 #my-dtos .personal-mode button[aria-pressed=true]::before {content:'✓ ';font-weight:800}
 .dt8 .personal-mode button[aria-pressed=true],.dt8 .personal-start {color:#031008;background:var(--brand);border-color:var(--brand)}
-.dt8 #personal-price-summary {font-size:.85rem;color:var(--brand);margin:7px 0}
+#personal-price-summary:not([hidden]) {display:block;font-size:.82rem;color:var(--brand,#baf2d7);font-weight:550}
 .dt8 :is(.personal-method-choice,.personal-explanation) {margin:2px 0;padding:0 7px;background:var(--tile);border-color:var(--rule)}
 .dt8 #my-dtos summary {align-content:center}
 .dt8 .personal-filters :is(input,select) {background:var(--raised);border-radius:8px;font-size:1rem}
