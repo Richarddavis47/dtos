@@ -895,7 +895,11 @@
       summary.append(fairness);
     }
     summary.append(node('p', caption + ' · ' + result, compact ? 'tw-offer-market' : ''));
-    appendCurrentLineupSummary(summary, decision, e.provenance?.inputs?.projection_evidence?.week);
+    // Keep the deadline, pending opponent and earlier-scenario disclosure
+    // attached to the deltas when the review moves them above the package.
+    const projection = compact ? summary : node('div', null, 'tw-projection-context');
+    appendCurrentLineupSummary(projection, decision, e.provenance?.inputs?.projection_evidence?.week);
+    if (!compact) summary.append(projection);
     appendNegotiation(summary, e, decision, retained, compact);
   }
   function priceRow(id, recorded, label, mode, retained) {
@@ -989,7 +993,7 @@
       if (pricesByAsset.childElementCount) individualPrices.append(node('h4', title), pricesByAsset);
     }
     const gauge = assessedGauge(e, retained);
-    const effects = summary.querySelector('.tw-offer-effects');
+    const effects = summary.querySelector('.tw-projection-context');
     // Keep the two deltas and decision-changing cost together, ahead of
     // long packages. Price checks follow the raw totals in reading order.
     const obstacle = header.querySelector('.tw-verdict-change > .tw-trade-essentials > .tw-drawback');
