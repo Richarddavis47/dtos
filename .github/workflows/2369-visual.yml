@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 4da53abf0bb49e4cf30c1774961b5e15ed25049d
+          ref: 8d61fab1c7cb472970eec8a70a09d618739cb0d3
           persist-credentials: false
       - shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse 'HEAD^{tree}')" = '12227141252dfbda81f7c291172274d9db02d96b'
+          test "$(git rev-parse 'HEAD^{tree}')" = '25ca9b826d8d5c100f6cd8a9e8bcdf223c848b0d'
           mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
           cp requirements*.txt .validation/canonical-build/
           set -euo pipefail
