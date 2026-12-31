@@ -326,3 +326,48 @@ def visual_origins(plan, path, primary, root):
             check(sha(raw) == row["current_sha256"] and raw == package.read("customer-acceptance/" + name)
                   and record == package.read("customer-acceptance/" + name.removesuffix(".png") + ".json")
                   and json.loads(record)["no_overflow"] is True, "reviewed image or browser geometry changed")
+
+
+def recovered_preparation(plan, run, expected, current):
+    """Carry the original pre-merge certificate through the checkout-only repair."""
+    from datetime import datetime
+    from tools.release import publish
+
+    prepared = "5db662ebc9e64dfffb95f5cd83cc19a04c1c999e"
+    merge = "329c6a5e5e6a792543197c45f49baa4ea53a9347"
+    allowed_paths = {
+        ".github/workflows/canonical-release-recovery.yml",
+        ".github/release-plans/2369-draft-rehash.json",
+        "tools/release/publish.py",
+        "tools/release/guard_2369.py",
+        "tests/test_publisher_2369.py",
+    }
+    check(authorized(plan) and run["id"] == 52911058767 and run["head_sha"] == prepared
+          and run["head_branch"] == "release/2369-actions-publisher"
+          and run["actor"]["login"] == IDENTITY["actor"], "unrecognized prior preparation")
+    repo = "repos/" + IDENTITY["repository"]
+    commit = publish.api(f"{repo}/git/commits/{current}")
+    check(commit["sha"] == current and [parent["sha"] for parent in commit["parents"]] == [prepared],
+          "publisher is not the direct checkout recovery successor")
+    comparison = publish.api(f"{repo}/compare/{prepared}...{current}")
+    check(comparison["status"] == "ahead" and comparison["ahead_by"] == 1
+          and comparison["behind_by"] == 0
+          and {file["filename"] for file in comparison["files"]} == allowed_paths,
+          "checkout repair changed sealed inputs or unapproved tooling")
+
+    receipt_raw = Path(".github/release-plans/2369-draft-rehash.json").read_bytes()
+    check(sha(receipt_raw) == "f82562de7a9dcb8461c6fef56c4b34f72eafaeef6249d6b6ab7dddcf8b2e55d5",
+          "pre-merge remote readback receipt changed")
+    receipt = json.loads(receipt_raw)
+    pr = publish.api(repo + "/pulls/459")
+    check(pr["merged"] and pr["merge_commit_sha"] == merge and pr["head"]["sha"] == IDENTITY["candidate"]
+          and publish.api(repo + "/git/ref/heads/main")["object"]["sha"] == merge
+          and datetime.fromisoformat(receipt["verified_at"]) < datetime.fromisoformat(pr["merged_at"].replace("Z", "+00:00")),
+          "pre-merge custody or released source mismatch")
+    check(receipt["stage"] == "prepare" and receipt["draft"] is True and receipt["publisher"] == prepared
+          and receipt["run"] == run["id"] and receipt["release_id"] == plan["draft_id"]
+          and receipt["candidate"] == plan["candidate"] and receipt["tree"] == plan["tree"]
+          and receipt["main"] == plan["baseline"]
+          and {r["name"]: (r["bytes"], r["sha256"]) for r in receipt["attachments"]} == expected,
+          "pre-merge draft readback differs from final attachments")
+    return prepared

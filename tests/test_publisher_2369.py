@@ -109,3 +109,36 @@ class Build2369GuardTests(unittest.TestCase):
             publish.verify_plan(plan | {"independent_canonical_entries": None})
         with self.assertRaisesRegex(RuntimeError, "cannot claim local"):
             publish.verify_plan(plan | {"local_canonical_entries": 957})
+
+    def test_checkout_recovery_preserves_preparation_and_rejects_a_different_chain(self):
+        plan = json.loads(Path(".github/release-plans/2369.json").read_text())
+        receipt = json.loads(Path(".github/release-plans/2369-draft-rehash.json").read_text())
+        expected = {r["name"]: (r["bytes"], r["sha256"]) for r in receipt["attachments"]}
+        current = "c" * 40
+        prior = receipt["publisher"]
+        merge = "329c6a5e5e6a792543197c45f49baa4ea53a9347"
+        files = [".github/workflows/canonical-release-recovery.yml", ".github/release-plans/2369-draft-rehash.json",
+                 "tools/release/publish.py", "tools/release/guard_2369.py", "tests/test_publisher_2369.py"]
+        original_run = dict(id=receipt["run"], head_sha=prior, head_branch="release/2369-actions-publisher",
+                            actor={"login": plan["actor"]})
+        responses = {
+            "git/commits/" + current: {"sha": current, "parents": [{"sha": prior}]},
+            f"compare/{prior}...{current}": dict(status="ahead", ahead_by=1, behind_by=0,
+                                                files=[{"filename": f} for f in files]),
+            "pulls/459": dict(merged=True, merge_commit_sha=merge, head={"sha": plan["candidate"]},
+                              merged_at="2026-12-31T05:51:48Z"),
+            "git/ref/heads/main": {"object": {"sha": merge}},
+        }
+        def api(path):
+            return responses[path.removeprefix("repos/Richarddavis47/dtos/")]
+
+        with patch.object(publish, "api", side_effect=api):
+            self.assertEqual(guard.recovered_preparation(plan, original_run, expected, current), prior)
+            with self.assertRaisesRegex(RuntimeError, "original|unrecognized"):
+                guard.recovered_preparation(plan, original_run | {"id": 1}, expected, current)
+            altered = expected | {"canonical-original.zip": (1, "1" * 64)}
+            with self.assertRaisesRegex(RuntimeError, "differs"):
+                guard.recovered_preparation(plan, original_run, altered, current)
+            responses[f"compare/{prior}...{current}"]["files"].append({"filename": ".github/release-plans/2369.json"})
+            with self.assertRaisesRegex(RuntimeError, "sealed inputs"):
+                guard.recovered_preparation(plan, original_run, expected, current)

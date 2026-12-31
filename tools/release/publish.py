@@ -27,6 +27,7 @@ ALLOWED_PATHS = {
     "tests/test_publisher_2369.py",
     ".github/workflows/canonical-release-recovery.yml",
     ".github/release-plans/2369.json",
+    ".github/release-plans/2369-draft-rehash.json",
     ".github/release-plans/2369-recovery-001.part",
     ".github/release-plans/2369-recovery-002.part",
     ".github/release-plans/2369-recovery-003.part",
@@ -3733,8 +3734,12 @@ def verify_preparation(plan, root, expected, run_id):
     require(run_id, "Publish requires an explicit successful preparation run")
     repo = "repos/" + plan["repository"]
     run = api(repo + "/actions/runs/" + str(run_id))
+    publisher = os.environ["GITHUB_SHA"]
+    recovered = run["head_sha"] != publisher and plan.get("canonical_exception") == pair.IDENTITY["canonical_exception"]
+    if recovered:
+        publisher = pair.recovered_preparation(plan, run, expected, publisher)
     require(
-        run["head_sha"] == os.environ["GITHUB_SHA"]
+        run["head_sha"] == publisher
         and run["event"] == "workflow_dispatch"
         and run["path"] == ".github/workflows/canonical-release-recovery.yml"
         and run["conclusion"] == "success"
@@ -3751,6 +3756,10 @@ def verify_preparation(plan, root, expected, run_id):
         and not x["expired"]
     ]
     require(len(found) == 1, "Preparation certificate missing")
+    if recovered:
+        require(found[0]["id"] == 18307930995
+                and found[0]["digest"] == "sha256:c75f167742733c41a1efc8d768b3a075e185454c8a80c53d47cd02e7005043c3",
+                "Recovery requires the original pre-merge preparation certificate")
     path = root / "preparation-certificate.zip"
     download(repo + "/actions/artifacts/" + str(found[0]["id"]) + "/zip", path)
     require(
@@ -3762,7 +3771,7 @@ def verify_preparation(plan, root, expected, run_id):
         certificate = json.loads(archive.read("publication.json"))
     require(
         certificate["operation"] == "prepare"
-        and certificate["publisher"] == os.environ["GITHUB_SHA"]
+        and certificate["publisher"] == publisher
         and certificate["candidate"] == plan["candidate"]
         and certificate["tree"] == plan["tree"]
         and certificate["main"] == plan["baseline"]
@@ -3774,6 +3783,7 @@ def verify_preparation(plan, root, expected, run_id):
     require(
         actual == expected, "Prepared evidence differs from current release evidence"
     )
+    return publisher
 
 
 def prepare_or_publish(plan, root, operation, prepared_run=None):
@@ -3789,6 +3799,7 @@ def prepare_or_publish(plan, root, operation, prepared_run=None):
         "Wrong existing release target",
     )
     existing = verify_remote_assets(release, expected, complete=operation == "publish")
+    preparation_publisher = None
     if operation == "audit":
         require(
             release["draft"] and not release["immutable"],
@@ -3817,7 +3828,9 @@ def prepare_or_publish(plan, root, operation, prepared_run=None):
         verify_remote_assets(release, expected, complete=True)
         verify_remote_bytes(plan, root, expected)
     elif operation == "publish":
-        verify_preparation(plan, root, expected, prepared_run)
+        preparation_publisher = verify_preparation(plan, root, expected, prepared_run)
+        if preparation_publisher != os.environ["GITHUB_SHA"]:
+            verify_remote_bytes(plan, root, expected)
         # Recheck main/PR after downloads, before touching any tag/release metadata.
         _, latest = verify_context(plan, operation)
         require(
@@ -3914,6 +3927,8 @@ def prepare_or_publish(plan, root, operation, prepared_run=None):
         {
             "operation": operation,
             "publisher": os.environ["GITHUB_SHA"],
+            "preparation_publisher": preparation_publisher,
+            "preparation_run": prepared_run,
             "candidate": plan["candidate"],
             "tree": plan["tree"],
             "main": main,
