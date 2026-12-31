@@ -1,0 +1,165 @@
+{
+  "scope": "Render confirmed the merged commit live. Its early request metrics recorded two HTTP 502 counts. Render returned no corresponding request log rows for attribution. The follow-up window from 19:36 UTC showed zero 5xx, and the bounded post-deployment app log query returned zero errors.",
+  "workspace": "My Workspace",
+  "deploys": [
+    {
+      "id": "dep-dcras5ss728c73frpgb0",
+      "status": "live",
+      "commit": "4803e3cfed6b6759f62597c91b7328eac5d874c5",
+      "started": "2026-12-31T19:33:43.970764Z",
+      "finished": "2026-12-31T19:34:59.658296Z"
+    },
+    {
+      "id": "dep-dcquqtcs728c73b0lob0",
+      "status": "deactivated",
+      "commit": "329c6a5e5e6a792543197c45f49baa4ea53a9347",
+      "started": "2026-12-31T05:51:49.851689Z",
+      "finished": "2026-12-31T05:53:05.353489Z"
+    }
+  ],
+  "application_errors": {
+    "count": 0,
+    "hasMore": false,
+    "checked_at": "2026-12-31 19:37:01 UTC"
+  },
+  "initial_metrics": {
+    "resourceId": "srv-d9ctp8navr4c73agtnrg",
+    "timeRange": {
+      "start": "2026-12-31T19:34:59Z"
+    },
+    "metrics": [
+      {
+        "type": "http_request_count",
+        "data": [
+          {
+            "labels": [
+              {
+                "field": "statusCode",
+                "value": "200"
+              }
+            ],
+            "unit": "unitless",
+            "values": [
+              {
+                "timestamp": "2026-12-31T19:34:59Z",
+                "value": 0
+              },
+              {
+                "timestamp": "2026-12-31T19:35:29Z",
+                "value": 1
+              },
+              {
+                "timestamp": "2026-12-31T19:35:59Z",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "labels": [
+              {
+                "field": "statusCode",
+                "value": "502"
+              }
+            ],
+            "unit": "unitless",
+            "values": [
+              {
+                "timestamp": "2026-12-31T19:35:29Z",
+                "value": 1
+              },
+              {
+                "timestamp": "2026-12-31T19:35:59Z",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "initial_502s": 2,
+  "request_log_query": {
+    "count": 0,
+    "hasMore": false,
+    "events": []
+  },
+  "followup_metrics": {
+    "resourceId": "srv-d9ctp8navr4c73agtnrg",
+    "timeRange": {
+      "start": "2026-12-31T19:36:00Z"
+    },
+    "metrics": [
+      {
+        "type": "http_request_count",
+        "data": [
+          {
+            "labels": [
+              {
+                "field": "statusCode",
+                "value": "200"
+              }
+            ],
+            "unit": "unitless",
+            "values": [
+              {
+                "timestamp": "2026-12-31T19:36:00Z",
+                "value": 0
+              },
+              {
+                "timestamp": "2026-12-31T19:36:30Z",
+                "value": 4
+              },
+              {
+                "timestamp": "2026-12-31T19:37:00Z",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "labels": [
+              {
+                "field": "statusCode",
+                "value": "401"
+              }
+            ],
+            "unit": "unitless",
+            "values": [
+              {
+                "timestamp": "2026-12-31T19:36:30Z",
+                "value": 1
+              },
+              {
+                "timestamp": "2026-12-31T19:37:00Z",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "labels": [
+              {
+                "field": "statusCode",
+                "value": "502"
+              }
+            ],
+            "unit": "unitless",
+            "values": [
+              {
+                "timestamp": "2026-12-31T19:36:00Z",
+                "value": 0
+              },
+              {
+                "timestamp": "2026-12-31T19:36:30Z",
+                "value": 0
+              },
+              {
+                "timestamp": "2026-12-31T19:37:00Z",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "followup_5xx": 0
+}

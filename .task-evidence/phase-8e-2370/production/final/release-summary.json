@@ -1,0 +1,208 @@
+{
+  "release": {
+    "id": 505674095,
+    "tag": "v1.22.155",
+    "assets": 26,
+    "immutable": true,
+    "url": "https://github.com/Richarddavis47/dtos/releases/tag/v1.22.155"
+  },
+  "rollback": {
+    "id": 504904774,
+    "tag": "v1.22.154",
+    "commit": "329c6a5e5e6a792543197c45f49baa4ea53a9347",
+    "assets": 26,
+    "url": "https://github.com/Richarddavis47/dtos/releases/tag/v1.22.154"
+  },
+  "candidate": "ebac4076c09a2aff5efb884504f1c4d1faf16296",
+  "tree": "a5404e00090987500ba43b22701e889c77f4e912",
+  "merge": "4803e3cfed6b6759f62597c91b7328eac5d874c5",
+  "publisher": "6520642e491436562c2d3dbe8a45242c3f1ee0bf",
+  "prepare_run": 53025531469,
+  "publish_run": 53026147333,
+  "canonical_runs": [
+    "52933065659",
+    "53012276511"
+  ],
+  "canon_executions_per_run": 5191,
+  "canonical_gates": 10,
+  "resource_peaks": [
+    1683066880,
+    1615220736
+  ],
+  "canonical_elapsed_seconds": [
+    5128.770336866379,
+    4625.050137519836
+  ],
+  "supplemental_groups": 14,
+  "supplemental_tests": 232,
+  "supplemental_peak_bytes": 1831677952,
+  "rehashed_attachments": 26,
+  "hosted_checks": 13,
+  "home_account_scope": "Anonymous read-only production checks",
+  "render_health": {
+    "scope": "Render confirmed the merged commit live. Its early request metrics recorded two HTTP 502 counts. Render returned no corresponding request log rows for attribution. The follow-up window from 19:36 UTC showed zero 5xx, and the bounded post-deployment app log query returned zero errors.",
+    "workspace": "My Workspace",
+    "deploys": [
+      {
+        "id": "dep-dcras5ss728c73frpgb0",
+        "status": "live",
+        "commit": "4803e3cfed6b6759f62597c91b7328eac5d874c5",
+        "started": "2026-12-31T19:33:43.970764Z",
+        "finished": "2026-12-31T19:34:59.658296Z"
+      },
+      {
+        "id": "dep-dcquqtcs728c73b0lob0",
+        "status": "deactivated",
+        "commit": "329c6a5e5e6a792543197c45f49baa4ea53a9347",
+        "started": "2026-12-31T05:51:49.851689Z",
+        "finished": "2026-12-31T05:53:05.353489Z"
+      }
+    ],
+    "application_errors": {
+      "count": 0,
+      "hasMore": false,
+      "checked_at": "2026-12-31 19:37:01 UTC"
+    },
+    "initial_metrics": {
+      "resourceId": "srv-d9ctp8navr4c73agtnrg",
+      "timeRange": {
+        "start": "2026-12-31T19:34:59Z"
+      },
+      "metrics": [
+        {
+          "type": "http_request_count",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "statusCode",
+                  "value": "200"
+                }
+              ],
+              "unit": "unitless",
+              "values": [
+                {
+                  "timestamp": "2026-12-31T19:34:59Z",
+                  "value": 0
+                },
+                {
+                  "timestamp": "2026-12-31T19:35:29Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-31T19:35:59Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "statusCode",
+                  "value": "502"
+                }
+              ],
+              "unit": "unitless",
+              "values": [
+                {
+                  "timestamp": "2026-12-31T19:35:29Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-31T19:35:59Z",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "initial_502s": 2,
+    "request_log_query": {
+      "count": 0,
+      "hasMore": false,
+      "events": []
+    },
+    "followup_metrics": {
+      "resourceId": "srv-d9ctp8navr4c73agtnrg",
+      "timeRange": {
+        "start": "2026-12-31T19:36:00Z"
+      },
+      "metrics": [
+        {
+          "type": "http_request_count",
+          "data": [
+            {
+              "labels": [
+                {
+                  "field": "statusCode",
+                  "value": "200"
+                }
+              ],
+              "unit": "unitless",
+              "values": [
+                {
+                  "timestamp": "2026-12-31T19:36:00Z",
+                  "value": 0
+                },
+                {
+                  "timestamp": "2026-12-31T19:36:30Z",
+                  "value": 4
+                },
+                {
+                  "timestamp": "2026-12-31T19:37:00Z",
+                  "value": 4
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "statusCode",
+                  "value": "401"
+                }
+              ],
+              "unit": "unitless",
+              "values": [
+                {
+                  "timestamp": "2026-12-31T19:36:30Z",
+                  "value": 1
+                },
+                {
+                  "timestamp": "2026-12-31T19:37:00Z",
+                  "value": 1
+                }
+              ]
+            },
+            {
+              "labels": [
+                {
+                  "field": "statusCode",
+                  "value": "502"
+                }
+              ],
+              "unit": "unitless",
+              "values": [
+                {
+                  "timestamp": "2026-12-31T19:36:00Z",
+                  "value": 0
+                },
+                {
+                  "timestamp": "2026-12-31T19:36:30Z",
+                  "value": 0
+                },
+                {
+                  "timestamp": "2026-12-31T19:37:00Z",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "followup_5xx": 0
+  },
+  "candidate_evidence": "https://github.com/Richarddavis47/dtos/tree/57731ac622d614cb5d97bc214418ac94a842748c/.task-evidence/phase-8e-2370/candidate"
+}
