@@ -323,9 +323,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         if front_office is None:
             return page("Trade Intelligence", manager_context_selection(list(require_data().get("teams") or [])))
         data = require_data()
-        window = _closed_window(data)
-        notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
-        return page("Trade Intelligence", notice + trade_center(await view(front_office)))
+        limit = _discovery_limit(data)
+        notice = (f'<p role="status">{escape(limit[1])} You can still analyze an offer in the Calculator.</p>' if limit else '')
+        return page("Trade Intelligence", notice + trade_center(await view(front_office), search_paused=bool(limit)))
 
     async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
         await ensure_fresh()
@@ -462,7 +462,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                     "assets": [
                         {
                             **asdict(asset),
-                            "nfl_team": str((require_data().get("players") or {}).get(asset.asset_id, {}).get("team") or ""),
+                            "nfl_team": str(player.get("team") or ""),
+                            "status": str(player.get("injury_status") or player.get("status") or ""),
+                            "rookie": player.get("years_exp") in (0, "0") and player.get("years_exp") is not False,
                             "headshot_url": (
                                 f"https://sleepercdn.com/content/nfl/players/{asset.asset_id}.jpg"
                                 if asset.kind == "player" else None
@@ -480,6 +482,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
                             ),
                         }
                         for asset in workspace["pools"][int(team.get("roster_id") or 0)]
+                        for player in [((data.get("players") or {}).get(asset.asset_id) or {}) if asset.kind == "player" else {}]
                     ],
                 }
                 for team in workspace["teams"]

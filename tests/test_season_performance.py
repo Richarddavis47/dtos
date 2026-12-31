@@ -104,7 +104,7 @@ class SeasonPerformanceTests(unittest.TestCase):
             self.assertNotIn('<form', h)
             self.assertNotIn('private-season-source-generation', h)
             if not compact:
-                self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 07:00 EST', h)
+                self.assertIn('Sleeper results retrieved: Nov 1, 2026 · 7:00 AM EST', h)
 
     def test_complete_empty_and_unacquired_are_not_zero(self):
         for evidence in [dict(availability='available', rows=[]), {},

@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse
 
 from src.core.sync_status import league_update, synchronization_warning
 from src.ui.league_sync_status import LEAGUE_SYNC_STATUS_CSS, league_status_summary
-from src.ui.customer_experience import readable_time
+from src.ui.customer_experience import exact_time, readable_time
 
 from app_metadata import APPLICATION_NAME, VERSION
 from config import (
@@ -1110,7 +1110,7 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         top = f'<header class="top"><div class="brand">{brand_mark}<p>{escape(league_name)} Front Office</p></div>{sync_control}{tools}</header>'
     standard_chrome = f"""<div class="ds-shell">{top}{account_html}
 {manager_navigation("Market" if 'id="my-dtos"' in body else title, roster_id=navigation_roster_id, include_tools=False)}</div>{header}"""
-    footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: <code>{escape(str(sync))}</code>. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
+    footer = f'<footer class="footer"><details class="cx-evidence"><summary>League data · {escape(readable_time(sync))}</summary><p>Last recorded league sync: {exact_time(sync)}. Automatic refresh is scheduled every {SYNC_MINUTES} minutes while the service is active. Projections, results and Market prices keep their own source dates and qualifications.</p></details></footer>'
     if shared_status or title == "League Settings" or not sync:
         footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
                   f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '

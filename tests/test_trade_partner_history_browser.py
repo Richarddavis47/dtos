@@ -158,6 +158,8 @@ class TradePartnerHistoryBrowserTests(TestCase):
                         self.assertIn('Bryce Young (15.00)', depth.text_content())
                         gauge = overview.locator('.tw-gauge-totals dd')
                         self.assertEqual(gauge.all_inner_texts(), ['1166', '1166'])
+                        self.assertEqual(overview.locator('.tw-price-line strong').all_inner_texts(),
+                                         ['Market 480', 'Market 475', 'Market 211', 'Market 776', 'Market 390'])
                         self.assertTrue(all(amount.is_visible() for amount in gauge.all()))
                         effects = overview.locator('.tw-offer-effects')
                         self.assertRegex(effects.inner_text(), r'\+15\.10')
@@ -235,6 +237,16 @@ class TradePartnerHistoryBrowserTests(TestCase):
                             result.locator('.tw-partner-history').wait_for()
                             self.assertEqual(price_rows(), before)
                             self.assertEqual(labels.all_inner_texts(), before_labels)
+                            # Initial pageshow may happen after workspace hydration.
+                            # A redundant rankings read can mask the restored prices.
+                            page.evaluate('''async () => {
+                              const fetch = window.fetch, reads = [];
+                              try {
+                                window.fetch = (...args) => { reads.push(String(args[0])); return fetch(...args); };
+                                dispatchEvent(new PageTransitionEvent("pageshow", {persisted:false}));
+                                if (reads.some(path => path.includes("/api/my-dtos"))) throw Error("Duplicate rankings request");
+                              } finally { window.fetch = fetch; }
+                            }''')
                             self.assertNotIn('Market 600', drawer.inner_text())
                             self.assertNotIn('Renamed Fixture QB', drawer.inner_text())
                         result.locator('.tw-partner-history').click()
@@ -359,7 +371,7 @@ class TradePartnerHistoryBrowserTests(TestCase):
         def reviewed_package():
             sections = page.locator('#trade-result .tw-offer-review').first.locator('.tw-review-packages > section')
             return [
-                f"{section.locator('h4').inner_text()}: " + ' + '.join(section.locator('li').all_text_contents())
+                f"{section.locator('h4').inner_text()}: " + ' + '.join(section.locator('li .tw-asset-label').all_text_contents())
                 for section in sections.all()
             ]
         self.assertEqual(reviewed_package(), package)

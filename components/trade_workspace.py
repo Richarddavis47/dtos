@@ -3,6 +3,19 @@ from html import escape
 import json
 
 
+def trade_tabs(active: int, selected: str) -> str:
+    items = (
+        ("calculator", "Evaluate an offer", f"/trades/calculator?front_office={active}"),
+        ("find", "Find a trade", f"/trades/recommended?front_office={active}"),
+        ("saved", "Saved", "/front-offices/shortlist"),
+    )
+    tabs = "".join(
+        f'<a href="{url}"' + (' aria-current="page"' if key == selected else '') + f'>{label}</a>'
+        for key, label, url in items
+    )
+    return f'<nav class="tw-intent-nav" aria-label="Trade purpose">{tabs}</nav>'
+
+
 def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=None) -> str:
     active = int(view["active_team"]["roster_id"])
     league = getattr(view.get("manager_context"), "league_id", "")
@@ -27,8 +40,8 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     market_panel = '<section id="trade-balance" class="ti-market-balance" aria-live="polite" tabindex="-1"></section>'
     balance_controls = '<section id="trade-balancing" aria-label="Ways to even out the price"><h3>Ways to even out the price</h3><button id="trade-balance-offer" type="button" disabled aria-describedby="calculator-balance-status">Even out the price · preview options</button><p id="calculator-balance-status" class="tw-balance-status" role="status" aria-live="polite" aria-atomic="true"></p></section>'
     calculator_panel = (f'''<section class="tw-calculator" aria-label="Editable trade draft">
-<div class="tw-draft-packages"><section><h3>You send</h3><div id="calculator-sent"></div><button type="button" class="tw-add-asset" data-add-side="sent">Add asset to send</button></section>
-<section><h3>You receive</h3><div id="calculator-received"></div><button type="button" class="tw-add-asset" data-add-side="received">Add asset to receive</button></section></div>
+<div class="tw-draft-packages"><section><h3>You send<span id="tw-total-sent"></span></h3><div id="calculator-sent"></div><button type="button" class="tw-add-asset" data-add-side="sent" aria-label="Add asset to send">+ Add asset</button></section>
+<section><h3>You receive<span id="tw-total-received"></span></h3><div id="calculator-received"></div><button type="button" class="tw-add-asset" data-add-side="received" aria-label="Add asset to receive">+ Add asset</button></section></div>
 {market_panel}<p id="trade-draft-decision" class="tw-draft-pending" hidden></p><div class="tw-primary-actions"><button id="trade-run" class="tw-primary-action" type="button" disabled>Evaluate Trade</button></div>
 {balance_controls}<button id="calculator-protect" type="button">Protect assets</button></section>''' if market_editor else '')
     market_detail = '' if market_editor else f'<details class="tw-market-detail"><summary>Market Balance · acquisition-price evidence</summary>{market_panel}</details>'
@@ -70,14 +83,14 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
         name = next(team['team_name'] for team in view['teams'] if int(team['roster_id']) == scoped_partner)
         partner_scope = (f'<p><b>Search only {escape(name)}</b> · '
                          f'<a href="/trades/recommended?front_office={active}">Search all teams instead</a></p>')
-    strategy_controls = f'{strategy_open}<label class="tw-control-label" for="trade-strategy">Trade strategy <small class="tw-intent-help" id="trade-strategy-help">Not your saved goal</small></label><select id="trade-strategy" aria-label="Trade strategy" aria-describedby="trade-strategy-help trade-goal-guide" disabled><option value="">No goal</option><option value="WIN NOW">Win Now</option><option value="RETOOL">Retool</option><option value="REBUILD">Rebuild</option></select><p class="tw-intent-help" id="trade-goal-guide">Win Now prioritizes current lineup points. Retool looks to improve your roster while keeping it competitive. Rebuild prioritizes future value.</p>{strategy_close}'
+    strategy_controls = f'{strategy_open}<label class="tw-control-label" for="trade-strategy">Trade strategy <small class="tw-intent-help" id="trade-strategy-help">Not your saved goal</small></label><select id="trade-strategy" aria-label="Trade strategy" aria-describedby="trade-strategy-help trade-goal-guide" disabled><option value="">No goal</option><option value="WIN NOW">Win Now</option><option value="RETOOL">Retool</option><option value="REBUILD">Rebuild</option></select><details class="tw-goal-notes"><summary>Strategy guide</summary><p class="tw-intent-help" id="trade-goal-guide">Win Now prioritizes current lineup points. Retool looks to improve your roster while keeping it competitive. Rebuild prioritizes future value.</p></details>{strategy_close}'
     is_discovery = workflow in ('recommended', 'shop', 'trade-for')
     pick_options = '<label class="tw-check"><input id="trade-include-picks" type="checkbox" checked disabled>Include draft picks in this search</label><p class="muted">Turning picks off excludes exact current picks from generated packages only. It does not change your entered offer or saved preferences.</p>'
     optional_search = (shop_controls.replace('</details>', pick_options + '</details>') if workflow == 'shop' else f'<details id="trade-search-options"><summary>Search options · optional</summary>{recommended_controls}{pick_options}</details>') if is_discovery else ''
     if workflow == 'recommended':
         optional_search = (f'<details id="trade-search-options"><summary id="recommendation-protection-count">Protect assets &amp; options · none</summary>{search_protections}{recommended_controls}{pick_options}</details>'
             '<section id="recommendation-protection-selection" class="tw-search-protections" aria-label="Selected outgoing protections" hidden><ul id="recommendation-protection-list" aria-label="Temporary outgoing protections"></ul><button id="recommendation-protection-clear" type="button" hidden disabled>Clear search protections</button></section>')
-    intent_nav = f'<nav class="tw-intent-nav" aria-label="Trade purpose"><a href="/trades/recommended?front_office={active}" {"aria-current=page" if is_discovery else ""}>Find a trade</a><a href="/trades/calculator?front_office={active}" {"aria-current=page" if not is_discovery else ""}>Evaluate an offer</a></nav>'
+    intent_nav = trade_tabs(active, 'find' if is_discovery else 'calculator')
     target_control = ('<div class="tw-partner-controls"><label for="trade-search-target">Search target</label>'
                       '<select id="trade-search-target" disabled><option value="">Choose player or pick</option></select></div>'
                       if workflow in ('shop', 'trade-for') else '')
@@ -105,7 +118,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     )
     return f'''<link rel="stylesheet" href="/static/css/trade_workspace.css">
 {market_origin}
-<section id="trade-builder" class="card tw-workspace" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-recommendation-partner="{int(scoped_partner or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
+<section id="trade-builder" class="card tw-workspace tw-studio" data-trade-workflow="{workflow}" data-front-office="{active}" data-league="{escape(league, quote=True)}" data-preload-asset="{escape(str(asset_id or ''), quote=True)}" data-owner-roster="{int(owner_roster_id or 0)}" data-recommendation-partner="{int(scoped_partner or 0)}" data-team-need="{escape(json.dumps(view.get('team_need')), quote=True)}" data-team-need-expired="{str(bool(view.get('team_need_expired'))).lower()}">
 {heading}
 {intent_nav}
 <p id="trade-context" class="muted">Loading current league assets…</p>

@@ -38,7 +38,7 @@ def delta(new, old):
 
 def stamp(at):
     when = instant(at).astimezone(cx.EASTERN)
-    return when.strftime("%b %d, %Y · %H:%M:%S %Z" if when.second else "%b %d, %Y · %H:%M %Z")
+    return f"{when:%b %d, %Y} · {cx.wall_clock(when, seconds=bool(when.second))}"
 
 
 def box(label, value):
@@ -399,9 +399,10 @@ def chart(rows, rid, q):
         finish = instant(end["at"])
         start, finish = start.astimezone(cx.EASTERN), finish.astimezone(cx.EASTERN)
         same_day = start.date() == finish.date()
-        pattern = ("%H:%M:%S %Z" if duration < 60 else "%H:%M %Z") if same_day else "%Y-%m-%d"
-        body += (svg + f'<text y="157">{start.strftime(pattern)}</text>'
-                 + (f'<text y="157" x="298" text-anchor="end">{finish.strftime(pattern)}</text>' if duration else "")
+        def axis_label(instant):
+            return cx.wall_clock(instant, seconds=duration < 60) if same_day else instant.date().isoformat()
+        body += (svg + f'<text y="157">{axis_label(start)}</text>'
+                 + (f'<text y="157" x="298" text-anchor="end">{axis_label(finish)}</text>' if duration else "")
                  + "</svg>")
         if same_day:
             body += f"<p>{start:%b %d, %Y}</p>"

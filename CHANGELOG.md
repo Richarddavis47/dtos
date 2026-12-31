@@ -1,3 +1,10 @@
+## v1.22.155 / build 2370 — Trade Center
+
+- Build an offer side by side, search your players and picks, and inspect both packages before evaluating.
+- Compare prices across the red, blue and green value bar. Check both teams’ projected changes and the partner’s biggest obstacle separately.
+- Revisit saved prices, compare alternatives and take an offer into a scenario without losing the original assessment.
+- Read decision times on a 12-hour Eastern clock with EST or EDT. Times without a source zone stay qualified.
+
 ## v1.22.154 / build 2369 — Player profiles and comparisons
 
 - Compare two players from their profiles or Market. Review their scored games, weekly forecasts and values side by side.

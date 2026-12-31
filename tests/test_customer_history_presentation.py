@@ -179,7 +179,7 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         row = dict(asset_name='Player', value=0, match_state='EXACT', observed_at='2026-11-03T18:01:05.123456Z',
             comparison_identity=None, provider_evidence=[], admission_reason='Supported quote', quote_age_seconds=0)
         markup = _quote_card(row, 'Player')
-        self.assertIn('Nov 3, 2026 · 13:01 EST', default_text(markup))
+        self.assertIn('Nov 3, 2026 · 1:01 PM EST', default_text(markup))
         self.assertIn('2026-11-03T18:01:05.123456Z', markup)
         self.assertIn('<b>0</b>', markup)
 
@@ -204,7 +204,7 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         self.assertIn('Retrieved weeks:', markup)
         event = next(row for row in view['events'] if row['id'] == 'rendered-clock')
         self.assertEqual(event['occurred_at'], '2024-10-01T16:26:40.123000Z')
-        self.assertIn('Oct 1, 2024 · 12:26 EDT', normal)
+        self.assertIn('Oct 1, 2024 · 12:26 PM EDT', normal)
         self.assertNotIn(event['occurred_at'], normal)
         self.assertNotIn('source-linked roster-slot continuity', normal)
         self.assertIn('Exact event timestamp: <time datetime="' + event['occurred_at'], markup)
@@ -237,5 +237,5 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         detail_normal = default_text(response.text)
         self.assertNotIn('DTOS Sleeper retrieval/sync observations', detail_normal)
         self.assertIn('Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times.', response.text)
-        self.assertIn('Exact transaction timestamp: <time datetime="2026-03-01T02:07:18.497000Z">2026-02-28 21:07:18.497000 EST</time>', response.text)
-        self.assertIn('Feb 28, 2026 · 21:07 EST', detail_normal)
+        self.assertIn('Exact transaction timestamp: <time datetime="2026-03-01T02:07:18.497000Z">2026-02-28 9:07:18.497000 PM EST</time>', response.text)
+        self.assertIn('Feb 28, 2026 · 9:07 PM EST', detail_normal)

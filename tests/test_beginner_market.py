@@ -69,7 +69,7 @@ class BeginnerMarketTests(unittest.TestCase):
         clock = datetime.fromisoformat(self.fixture.cache.current().generated_at.replace('Z', '+00:00')).astimezone(timezone.utc)
         notice = next(item for item in _elements(document) if item['attrs'].get('role') == 'status')
         local = clock.astimezone(ZoneInfo('America/New_York'))
-        self.assertIn(f'Updated {local:%b} {local.day}, {local.year} · {local:%H:%M %Z}.', _text(notice))
+        self.assertIn(f'Updated {local:%b} {local.day}, {local.year} · {local.hour % 12 or 12}:{local:%M %p %Z}.', _text(notice))
         exact = next((item for item in _elements(document) if item['tag'] == 'details'
                       and any(child['tag'] == 'summary' and _text(child) == 'Exact update time'
                               for child in _elements(item, direct=True))), None)
@@ -78,7 +78,9 @@ class BeginnerMarketTests(unittest.TestCase):
         stamp = next(child for child in _elements(exact, direct=True) if child['tag'] == 'p')
         exact_time = next(child for child in _elements(stamp, direct=True) if child['tag'] == 'time')
         self.assertEqual(exact_time['attrs']['datetime'], clock.isoformat().replace('+00:00', 'Z'))
-        self.assertEqual(_text(stamp), local.replace(tzinfo=None).isoformat(sep=' ') + ' ' + local.tzname())
+        fraction = local.strftime(".%f") if local.microsecond else ""
+        expected_label = f"{local:%Y-%m-%d} {local.hour % 12 or 12}:{local:%M:%S}{fraction} {local:%p %Z}"
+        self.assertEqual(_text(stamp), expected_label)
         self.assertNotIn('SYNTHETIC_PRIVATE', html)
         self.assertNotIn('/private/market', html)
         self.assertEqual(self.get('/api/market/search?q=Denzel%20Boston').json()['results'], before)

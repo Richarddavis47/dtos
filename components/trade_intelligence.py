@@ -205,11 +205,19 @@ def _canonical_card(row: dict) -> str:
     return f'''<article class="ti-card"><div class="ti-head"><div class="ti-opportunity-label"><div class="ti-priority">{escape(trade_verdict(str(evaluation["recommendation"])))} · {escape(str(best_for).replace("_", " ").capitalize())}</div><div class="ti-confidence">{escape(str(confidence))} confidence</div></div><h3>Trade with {escape(partner)}</h3></div><div class="ti-franchises"><div class="ti-franchise"><b>{escape(active)}</b><span>Your franchise</span></div><div class="ti-arrow">⇄</div><div class="ti-franchise"><b>{escape(partner)}</b><span>Trade partner</span></div></div><div class="ti-assets"><div class="ti-package"><span>You send</span>{sent}</div><div class="ti-arrow">→</div><div class="ti-package"><span>You receive</span>{received}</div></div><div class="ti-values"><span>Neutral market: <b>{values["sent"]}</b> sent / <b>{values["received"]}</b> received</span><span>{escape(str(evaluation["perspectives"]["bilateral_reality"]))}</span></div>{impact_strip}<div class="ti-bilateral"><div class="ti-reason"><span>Why you should consider this</span>{escape(plain_reason(evaluation["why_you_would_do_it"]))}</div><div class="ti-reason"><span>Why they should consider this</span>{escape(plain_reason(evaluation["why_they_would_do_it"]))}</div></div><details class="ti-details"><summary class="ti-card-action">Review trade</summary><h4>Evidence and constraints</h4><p><b>Assessment:</b> {escape(plain_reason(evaluation["dominant_reason"]))}</p><p><b>Why now:</b> {escape(str(evaluation.get("why_now") or "No supported timing signal."))}</p><p><b>Previous trades:</b> {escape(str(historical.get("assessment") or "INSUFFICIENT EVIDENCE"))} · {escape(str(historical.get("confidence") or "LOW"))} confidence</p><ul>{history_reasons}</ul><p>The review weighs the whole offer, each team’s best projected lineup, and the reasons each manager might consider it. Previous trades can help explain this offer.</p></details>{edit_action}</article>'''
 
 
-def trade_center(view: dict) -> str:
+def trade_center(view: dict, *, search_paused: bool = False) -> str:
     active = view["active_team"]
     unified = view.get("unified_recommendation")
     active_id = int(active.get("roster_id") or 0)
-    entry_actions = f'''<link rel="stylesheet" href="/static/css/trade_workspace.css"><nav class="tw-entry-actions" aria-label="Primary Trade purpose"><a href="/trades/recommended?front_office={active_id}"><b>Find Recommended Trades</b><span>Choose a goal and search for offers that work for both teams.</span></a><a href="/trades/calculator?front_office={active_id}"><b>Evaluate Trade</b><span>You supply the offer. Compare values, then evaluate both teams.</span></a></nav>'''
+    calculator = (f'<a href="/trades/calculator?front_office={active_id}">'
+                  '<b>Evaluate Trade</b><span>Open the Calculator</span></a>')
+    search_label = 'Review search limits' if search_paused else 'Find Recommended Trades'
+    search_hint = 'Discovery paused' if search_paused else 'Search by goal or position'
+    search = (f'<a href="/trades/recommended?front_office={active_id}">'
+              f'<b>{search_label}</b><span>{search_hint}</span></a>')
+    entry_actions = ('<link rel="stylesheet" href="/static/css/trade_workspace.css">'
+                     '<nav class="tw-entry-actions" aria-label="Primary Trade purpose">'
+                     + (calculator + search if search_paused else search + calculator) + '</nav>')
     options = "".join(
         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == active_id else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
         for team in view["teams"]
@@ -223,7 +231,15 @@ def trade_center(view: dict) -> str:
         )
     )
     if view.get('search_state') == 'not_started' and not view.get('canonical_results'):
-        return f'''{TRADE_CSS}<section class="card ti-hero"><div><div class="identity-kicker">Trade Center</div><h2>{escape(str(active.get("team_name") or active.get("owner") or "Unassigned Franchise"))}</h2><p>Discover an offer or analyze one you already have.</p></div><form class="ti-selector" method="get"><label>Your team<select name="front_office" onchange="this.form.submit()">{options}</select></label></form></section>{entry_actions}<nav class="ti-workflows" aria-label="Other Trade workflows">{workflows}</nav><p class="muted">No recommendation search has run. Searches are explicit, and every offer remains hypothetical.</p>'''
+        name = escape(str(active.get("team_name") or active.get("owner") or "Unassigned Franchise"))
+        return f'''{TRADE_CSS}<section class="tw-lobby tw-studio">
+        <header><div><span class="identity-kicker">Trade Center</span><h2>{name}</h2></div>
+        <form class="ti-selector" method="get"><label>Your team<select name="front_office" onchange="this.form.submit()">{options}</select></label></form></header>
+        {entry_actions}<h3>Build an offer</h3><nav class="ti-workflows" aria-label="Other Trade workflows">{workflows}</nav>
+        <h3>Continue planning</h3><nav class="tw-library" aria-label="Saved trade tools">
+        <a href="/front-offices/shortlist"><b>Saved trades</b><span>Reopen an assessment or compare offers</span></a>
+        <a href="/front-offices/scenarios"><b>Scenarios</b><span>Plan roster changes together</span></a></nav>
+        <p class="muted">No recommendation search has run. Searches are explicit, and every offer remains hypothetical.</p></section>'''
     cards = "".join(_canonical_card({**row, "active_team_name": active.get("team_name") or row.get("active_team_name") or "Your franchise"}) for row in view.get("canonical_results", ()))
     if not cards:
         cards = '<div class="card ti-empty"><div><div class="ds-eyebrow">No clean trade right now</div><h3>No offer meets both teams’ requirements.</h3><p>DTOS checked neutral market value, roster effects, package quality, counterparty fit, and evidence confidence. Try building a proposal or targeting a specific asset.</p><div class="ti-actions"><a class="ti-action" href="/trades/create">Build a Trade</a><a class="ti-action" href="/trades/trade-for">Trade For a Player</a></div></div></div>'

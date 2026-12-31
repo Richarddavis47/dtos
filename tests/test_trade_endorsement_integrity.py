@@ -220,6 +220,34 @@ class EndorsementIntegrityTests(unittest.TestCase):
             self.assertEqual(row['evaluation'], manual)
             self.assertNotIn(manual['recommendation'], ('REJECT', 'NOT WORTH IT'))
 
+    def test_bilateral_offer_in_the_authenticated_calculator(self):
+        self.configure(sent=400, received=400, delta=4, spare_qb=False)
+        from tests import test_trade_decision_http_browser as browser_fixtures
+        harness = browser_fixtures.DecisionHTTPBrowserTests()
+        harness.setUp()
+        self.addCleanup(harness.doCleanups)
+        harness.data, harness.f = self.data, self.publisher
+        self.enterContext(patch('services.trade_intelligence._trade_projection_service',
+                                return_value=self.publisher.reader))
+        self.enterContext(patch('src.core.projection_intelligence.projection_service',
+                                self.publisher.reader))
+        with harness.browser(390, 844) as page:
+            harness.ready(page)
+            page.select_option('#trade-partner', '2')
+            page.select_option('#trade-strategy', 'RETOOL')
+            harness.select(page, 'sent', '1q')
+            harness.select(page, 'received', '2w')
+            page.get_by_role('button', name='Evaluate Trade', exact=True).click()
+            result = page.locator('#trade-result .tw-evaluation-overview').first
+            result.wait_for()
+            evaluation = harness.responses[-1]['evaluation']
+            self.assertEqual(evaluation['recommendation'], 'WORTH PURSUING')
+            self.assertTrue(evaluation['generated_trade_eligible'])
+            self.assertEqual(result.locator('.tw-gauge-totals dd').all_inner_texts(), ['400', '400'])
+            self.assertEqual(result.locator('.tw-valuation-gauge').get_attribute('data-balance'), 'even')
+            self.assertEqual(result.locator('.tw-offer-effects strong').all_inner_texts(), ['+4.00', '+8.00'])
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+
     def test_released_client_renders_rejection_at_supported_phone_widths(self):
         from tests import test_trade_decision_http_browser as browser_fixtures
         harness = browser_fixtures.DecisionHTTPBrowserTests()

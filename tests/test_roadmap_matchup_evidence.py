@@ -180,7 +180,7 @@ class RoadmapMatchupEvidenceTests(unittest.TestCase):
         self.addCleanup(browser.close)
         for case, league_id, team, expected in (
             ('partial', DAY, 'Day Traders', 'Known submitted-starter subtotal'),
-            ('saved', DAY, 'Day Traders', 'Recorded Nov 19, 2026 08:00 EST'),
+            ('saved', DAY, 'Day Traders', 'Recorded Nov 19, 2026 8:00 AM EST'),
             ('proof-without-clock', DAY, 'Day Traders', 'Pregame projection'),
             ('unverified-capture', DAY, 'Day Traders', 'DTOS couldn’t verify that the saved projection was from before kickoff'),
             ('missing', GRANITE, 'Granite Gridiron', 'No pregame projection was saved for Week 11.'),

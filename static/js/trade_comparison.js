@@ -350,8 +350,9 @@
       if (timing?.reason) out.append(node('p', timing.reason, 'tw-timing-note'));
       const prices = node('details', null, 'tw-asset-prices');
       prices.append(node('summary', 'Individual asset prices'));
+      const sides = node('div', null, 'tw-saved-sides');
       for (const [side, title, factSide] of [['sent', 'You send', 'send'], ['received', 'You receive', 'receive']]) {
-        out.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
+        const column = node('section'); column.append(node('h5', title)); const list = node('ol'); list.setAttribute('aria-label', title + ' in original asset order');
         const facts = entry.context?.proposal_presentation?.[factSide];
         const details = node('ul');
         for (const item of entry.assets[side]) {
@@ -362,10 +363,10 @@
             if (amounts.length) details.append(node('li', item.label + ' · ' + amounts.join(' · ')));
           }
         }
-        out.append(list);
+        column.append(list); sides.append(column);
         if (details.childElementCount) prices.append(node('h5', title), details);
       }
-      out.append(node('p', price(s.neutral, 'Neutral Market at evaluation')));
+      out.append(sides, node('p', price(s.neutral, 'Neutral Market at evaluation')));
       if (s.mode === 'custom') out.append(node('p', price(s.personal, 'Your Custom values · ' + (s.method === 'personal-current-market-slot-curve-v1' ? 'Absolute slot' : s.method === 'personal-relative-priced-order-v1' ? 'Relative priced order' : 'method not retained'))),
         node('small', 'Personal value does not establish the counterparty’s willingness or change Neutral Market.'));
       if (prices.childElementCount > 1) out.append(prices);

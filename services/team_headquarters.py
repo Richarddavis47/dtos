@@ -217,15 +217,14 @@ def build_team_headquarters(
     organization = intelligence.front_office_model.reports[roster_id]
     team_intelligence = intelligence.roster.team_intelligence[roster_id]
     rank = team_intelligence.overall.rank
-    if isinstance(last_updated, datetime):
-        updated = last_updated.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    elif last_updated:
+    updated = str(last_updated or "Unavailable")
+    if last_updated:
         try:
-            updated = datetime.fromisoformat(str(last_updated)).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            stamp = last_updated if isinstance(last_updated, datetime) else datetime.fromisoformat(updated)
+            if stamp.tzinfo is not None:
+                updated = stamp.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         except ValueError:
-            updated = str(last_updated)
-    else:
-        updated = "Unavailable"
+            pass  # Preserve the source label without inferring the server zone.
     from services.my_team_overview import roster_overview
     from services.franchise_outlook import franchise_outlook
     overview = roster_overview(data, intelligence, players)
