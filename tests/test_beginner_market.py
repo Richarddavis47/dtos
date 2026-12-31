@@ -78,7 +78,9 @@ class BeginnerMarketTests(unittest.TestCase):
         stamp = next(child for child in _elements(exact, direct=True) if child['tag'] == 'p')
         exact_time = next(child for child in _elements(stamp, direct=True) if child['tag'] == 'time')
         self.assertEqual(exact_time['attrs']['datetime'], clock.isoformat().replace('+00:00', 'Z'))
-        self.assertEqual(_text(stamp), local.replace(tzinfo=None).isoformat(sep=' ') + ' ' + local.tzname())
+        fraction = local.strftime(".%f") if local.microsecond else ""
+        expected_label = f"{local:%Y-%m-%d} {local.hour % 12 or 12}:{local:%M:%S}{fraction} {local:%p %Z}"
+        self.assertEqual(_text(stamp), expected_label)
         self.assertNotIn('SYNTHETIC_PRIVATE', html)
         self.assertNotIn('/private/market', html)
         self.assertEqual(self.get('/api/market/search?q=Denzel%20Boston').json()['results'], before)

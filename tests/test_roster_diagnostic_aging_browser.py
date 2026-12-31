@@ -74,7 +74,9 @@ class DiagnosticAgingBrowserTests(unittest.TestCase):
                                 self.assertIn("T", original)
                                 self.assertIn(f.observed.strftime('%Y-%m-%d'), observations.inner_html())
                                 eastern = datetime.fromisoformat(original).astimezone(ZoneInfo("America/New_York"))
-                                self.assertEqual(clock.inner_text(), eastern.replace(tzinfo=None).isoformat(sep=" ") + " " + eastern.tzname())
+                                fraction = eastern.strftime(".%f") if eastern.microsecond else ""
+                                expected_label = f"{eastern:%Y-%m-%d} {eastern.hour % 12 or 12}:{eastern:%M:%S}{fraction} {eastern:%p %Z}"
+                                self.assertEqual(clock.inner_text(), expected_label)
                                 self.assertEqual(source.locator('pre').count(), 0)
                                 self.assertIn(
                                     "Projection updates:", room.inner_text()

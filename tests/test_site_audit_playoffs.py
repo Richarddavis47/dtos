@@ -36,6 +36,11 @@ class SiteAuditPlayoffTests(unittest.TestCase):
             'trade_deadline': 13, 'last_scored_leg': 13, 'trade_review_days': 0, 'disable_trades': 0})
         workspace = fixture.client.get('/api/trades/workspace').json()
         self.assertEqual(workspace['closed_trade_window'], DEADLINE_PASSED)
+        landing = fixture.client.get('/trades?front_office=1')
+        self.assertEqual(landing.status_code, 200)
+        self.assertIn(DEADLINE_PASSED, landing.text)
+        self.assertLess(landing.text.index('Evaluate Trade'), landing.text.index('Review search limits'))
+        self.assertNotIn('Find Recommended Trades', landing.text)
         payload = dict(fixture.payload, workspace_context=workspace['workspace_context'])
         headers = {'X-CSRF-Token': fixture.csrf}
         with patch('routes.trades.run_trade_operation', side_effect=AssertionError('Discovery started')) as expensive:

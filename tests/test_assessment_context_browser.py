@@ -135,6 +135,12 @@ class AssessmentContextBrowserTests(unittest.TestCase):
                             "Saved evaluation from",
                             page.locator("#trade-result").inner_text(),
                         )
+                        # A long draft on a short phone must not paint asset
+                        # buttons on top of the restored decision.
+                        self.assertTrue(page.locator(".tw-asset-results:visible").evaluate_all(
+                            "lists => lists.every(el => el.scrollHeight <= el.clientHeight + 1 "
+                            "|| ['auto','scroll'].includes(getComputedStyle(el).overflowY))"
+                        ))
                         page.get_by_role(
                             "button", name="Reevaluate Trade", exact=True
                         ).click()

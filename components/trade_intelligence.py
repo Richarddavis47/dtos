@@ -205,14 +205,19 @@ def _canonical_card(row: dict) -> str:
     return f'''<article class="ti-card"><div class="ti-head"><div class="ti-opportunity-label"><div class="ti-priority">{escape(trade_verdict(str(evaluation["recommendation"])))} · {escape(str(best_for).replace("_", " ").capitalize())}</div><div class="ti-confidence">{escape(str(confidence))} confidence</div></div><h3>Trade with {escape(partner)}</h3></div><div class="ti-franchises"><div class="ti-franchise"><b>{escape(active)}</b><span>Your franchise</span></div><div class="ti-arrow">⇄</div><div class="ti-franchise"><b>{escape(partner)}</b><span>Trade partner</span></div></div><div class="ti-assets"><div class="ti-package"><span>You send</span>{sent}</div><div class="ti-arrow">→</div><div class="ti-package"><span>You receive</span>{received}</div></div><div class="ti-values"><span>Neutral market: <b>{values["sent"]}</b> sent / <b>{values["received"]}</b> received</span><span>{escape(str(evaluation["perspectives"]["bilateral_reality"]))}</span></div>{impact_strip}<div class="ti-bilateral"><div class="ti-reason"><span>Why you should consider this</span>{escape(plain_reason(evaluation["why_you_would_do_it"]))}</div><div class="ti-reason"><span>Why they should consider this</span>{escape(plain_reason(evaluation["why_they_would_do_it"]))}</div></div><details class="ti-details"><summary class="ti-card-action">Review trade</summary><h4>Evidence and constraints</h4><p><b>Assessment:</b> {escape(plain_reason(evaluation["dominant_reason"]))}</p><p><b>Why now:</b> {escape(str(evaluation.get("why_now") or "No supported timing signal."))}</p><p><b>Previous trades:</b> {escape(str(historical.get("assessment") or "INSUFFICIENT EVIDENCE"))} · {escape(str(historical.get("confidence") or "LOW"))} confidence</p><ul>{history_reasons}</ul><p>The review weighs the whole offer, each team’s best projected lineup, and the reasons each manager might consider it. Previous trades can help explain this offer.</p></details>{edit_action}</article>'''
 
 
-def trade_center(view: dict) -> str:
+def trade_center(view: dict, *, search_paused: bool = False) -> str:
     active = view["active_team"]
     unified = view.get("unified_recommendation")
     active_id = int(active.get("roster_id") or 0)
-    entry_actions = f'''<link rel="stylesheet" href="/static/css/trade_workspace.css">
-    <nav class="tw-entry-actions" aria-label="Primary Trade purpose">
-    <a href="/trades/recommended?front_office={active_id}"><b>Find Recommended Trades</b><span>Search by goal or position</span></a>
-    <a href="/trades/calculator?front_office={active_id}"><b>Evaluate Trade</b><span>Open the Calculator</span></a></nav>'''
+    calculator = (f'<a href="/trades/calculator?front_office={active_id}">'
+                  '<b>Evaluate Trade</b><span>Open the Calculator</span></a>')
+    search_label = 'Review search limits' if search_paused else 'Find Recommended Trades'
+    search_hint = 'Discovery paused' if search_paused else 'Search by goal or position'
+    search = (f'<a href="/trades/recommended?front_office={active_id}">'
+              f'<b>{search_label}</b><span>{search_hint}</span></a>')
+    entry_actions = ('<link rel="stylesheet" href="/static/css/trade_workspace.css">'
+                     '<nav class="tw-entry-actions" aria-label="Primary Trade purpose">'
+                     + (calculator + search if search_paused else search + calculator) + '</nav>')
     options = "".join(
         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == active_id else ""}>{escape(str(team.get("owner") or team.get("team_name")))}</option>'
         for team in view["teams"]

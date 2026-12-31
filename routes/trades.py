@@ -323,9 +323,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         if front_office is None:
             return page("Trade Intelligence", manager_context_selection(list(require_data().get("teams") or [])))
         data = require_data()
-        window = _closed_window(data)
-        notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
-        return page("Trade Intelligence", notice + trade_center(await view(front_office)))
+        limit = _discovery_limit(data)
+        notice = (f'<p role="status">{escape(limit[1])} You can still analyze an offer in the Calculator.</p>' if limit else '')
+        return page("Trade Intelligence", notice + trade_center(await view(front_office), search_paused=bool(limit)))
 
     async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
         await ensure_fresh()

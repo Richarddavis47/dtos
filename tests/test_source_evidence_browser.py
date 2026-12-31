@@ -23,7 +23,8 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
             if trade:
                 label = f"{local:%b} {local.day}, {local.year}, {local.hour % 12 or 12}:{local:%M %p %Z}"
             else:
-                label = local.replace(tzinfo=None).isoformat(sep=" ") + " " + local.tzname()
+                fraction = local.strftime(".%f") if local.microsecond else ""
+                label = f"{local:%Y-%m-%d} {local.hour % 12 or 12}:{local:%M:%S}{fraction} {local:%p %Z}"
             self.assertEqual(by_instant[stamp], label)
 
     def test_high_cardinality_phone_and_desktop(self):
