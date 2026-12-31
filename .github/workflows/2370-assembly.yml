@@ -1,0 +1,87 @@
+name: Assemble sealed build 2370 evidence
+on:
+  push:
+    branches: [release/2370-assembly]
+    paths: [.github/workflows/2370-assembly.yml, .github/2370-assembly/**]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+concurrency:
+  group: dtos-2370-evidence-assembly
+  cancel-in-progress: false
+jobs:
+  seal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: controls
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/2370-assembly
+      - uses: actions/checkout@v4
+        with:
+          path: candidate-evidence
+          ref: 57731ac622d614cb5d97bc214418ac94a842748c
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .task-evidence/phase-8e-2370/candidate
+      - uses: actions/checkout@v4
+        with:
+          path: publisher
+          ref: release/2370-actions-publisher
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/release
+            tests/test_release_publisher.py
+            tests/test_publisher_2370.py
+            .github/workflows/canonical-release-recovery.yml
+          sparse-checkout-cone-mode: false
+      - name: Verify, assemble and seal exact-source evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: "1"
+          DTOS_DRAFT_ID: '505674095'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTOR" = Richarddavis47
+          test "$GITHUB_REPOSITORY" = Richarddavis47/dtos
+          test "$(git -C publisher rev-parse HEAD)" = f74e63a76bb437bf45b777ade2705737206b7396
+          test -z "$(git -C publisher status --porcelain)"
+          base="$PWD"
+          export DTOS_EVIDENCE_INPUT="$base/input"
+          export DTOS_ASSEMBLY="$base/staging"
+          export PYTHONPATH="$base/publisher"
+          mkdir -p input staging results
+          ln -s "$base/candidate-evidence/.task-evidence/phase-8e-2370/candidate" input/staged
+          ln -s "$base/publisher" staging/tooling
+          cp "$base/controls/.github/2370-assembly/"*.* staging/
+          cd staging
+          python seal.py
+          cp records/*.json "$base/results/"
+          cd "$base/publisher"
+          python -m unittest discover -v -s tests -p 'test_*publisher*.py' 2>&1 | tee "$base/results/publisher-regression-original.log"
+          python -m compileall -q tools/release tests/test_release_publisher.py tests/test_publisher_2370.py
+          git diff --check
+          python "$base/staging/verify.py" "$base/results"
+          cp .github/release-plans/2370.json "$base/results/final-plan.json"
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --sparse -- .github/release-plans/2370.json .github/release-plans/2370-*.part tools/release/guard_2370.py
+          git diff --cached --check -- tools/release/guard_2370.py .github/release-plans/2370.json
+          git diff --cached --numstat -- '.github/release-plans/*.part' | tee "$base/results/transport-binary-classification.tsv"
+          awk 'BEGIN{count=0} {if ($1!="-" || $2!="-") exit 1; count++} END{if (count<2) exit 1}' "$base/results/transport-binary-classification.tsv"
+          git commit -m 'Seal build 2370 exact-source release evidence'
+          git push origin HEAD:refs/heads/release/2370-actions-publisher
+          git rev-parse HEAD | tee "$base/results/publisher-head.txt"
+      - name: Preserve assembly and regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-2370-sealed-results
+          path: results/
+          if-no-files-found: error
+          retention-days: 14
