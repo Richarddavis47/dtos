@@ -1,0 +1,118 @@
+name: 2370 Constrained Trade For display
+on:
+  push:
+    branches: [release/2370-validation]
+    paths: [.github/workflows/2370-find.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 86f2bdf664d4744c154530cbb62257b56fb86b1e
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = '13c7b1ad314586e562e6414cedee25d6c32170f1'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements*.txt .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2370-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2370-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+
+          mkdir -p "$RUNNER_TEMP/shots"
+          cat > "$RUNNER_TEMP/view.py" <<'PY'
+          """Constrain the fixture's discovery request at the authenticated test transport, keep production responses intact."""
+          from tests.test_trade_endorsement_integrity import EndorsementIntegrityTests,patch
+          from tests.test_trade_decision_http_browser import DecisionHTTPBrowserTests
+          from pathlib import Path
+          from time import perf_counter
+          import json
+          out=Path('/output')
+          exclude=['1qb','1w','1wb','2028-R1-21','2028-R2-21','2028-R4-21','2q','2qb','2wb','2028-R1-22','2028-R2-22','2028-R4-22']
+          def inspect(positive):
+           t=EndorsementIntegrityTests();t.setUp()
+           try:
+            if positive:t.configure(sent=400,received=400,delta=4,spare_qb=False)
+            h=DecisionHTTPBrowserTests();h.setUp();t.addCleanup(h.doCleanups)
+            h.data,h.f=t.data,t.publisher
+            t.enterContext(patch('services.trade_intelligence._trade_projection_service',return_value=t.publisher.reader))
+            t.enterContext(patch('src.core.projection_intelligence.projection_service',t.publisher.reader))
+            t.enterContext(patch('services.sleeper.sleeper_get',side_effect=AssertionError('prepared fixture attempted provider request')))
+            raw=h.auth.client.request
+            def isolated(method,path,**opts):
+             if method=='POST' and path.split('?')[0]=='/api/trades/generate':
+              payload=json.loads(opts['content'])
+              assert payload['workflow']=='trade_for' and payload['asset_id']=='2w'
+              opts['content']=json.dumps(dict(payload,excluded_assets=exclude)).encode()
+             return raw(method,path,**opts)
+            t.enterContext(patch.object(h.auth.client,'request',side_effect=isolated))
+            kind='qualified' if positive else 'empty'
+            for w,ht in [(390,844),(320,432),(375,667),(430,932),(768,1024),(1280,900)]:
+             with h.browser(w,ht) as p:
+              h.ready(p,'/trades/trade-for?asset_id=2w&front_office=1')
+              p.locator('#trade-target:not([hidden])').wait_for()
+              p.select_option('#trade-strategy','RETOOL' if positive else 'REBUILD')
+              n=len(h.requests)
+              start=perf_counter()
+              with p.expect_response(lambda r:r.url.endswith('/api/trades/generate')) as resp:
+               p.locator('#trade-find').click()
+              b=resp.value.json()
+              assert resp.value.status==200 and len(h.requests)==n+1
+              print(kind,w,b.get('result_state'),len(b.get('results',[])),flush=True)
+              p.wait_for_function("document.querySelector('#trade-builder').getAttribute('aria-busy')!=='true'")
+              p.wait_for_timeout(140)
+              root=p.locator('#trade-result')
+              got=1000*(perf_counter()-start)
+              def snap(label,sel):
+               sel.first.evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
+               p.wait_for_timeout(90)
+               p.screenshot(path=out/f'{label}-{w}.png')
+               assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+              snap(kind,root)
+              note=dict(width=w,order='first' if w==390 else 'subsequent',input_exclusions=exclude,items=len(b['results']),state=b.get('result_state'),click_to_response_plus_settle_ms=got,excerpt=root.inner_text()[:310],generate_http=next(m for m in reversed(h.measurements) if m['path']=='/api/trades/generate'))
+              if positive:
+               e=b['results'][0]['evaluation']
+               sides=[e['dimensions']['strategic_fit'][s]['production_evidence']['mean_weekly_delta'] for s in ('active','partner')]
+               note.update(label=e['recommendation'],prices=e['values'],weekly=sides)
+               assert e['recommendation']=='WORTH PURSUING' and e['generated_trade_eligible']
+               assert sides==[4,8] and e['values']['sent']==e['values']['received']==400
+               assert 'WORTH PURSUING' in root.inner_text().upper()
+               snap('offer',root.locator('.tw-offer'))
+              else:assert b['results']==[] and root.inner_text().strip()
+              assert len(h.requests)==n+1
+              (out/f'{kind}-{w}.json').write_text(json.dumps(note,indent=1))
+           finally:t.doCleanups()
+          inspect(True)
+          inspect(False)
+          PY
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none -v "$PWD:/app:ro" -v "$RUNNER_TEMP/view.py:/view.py:ro" -v "$RUNNER_TEMP/shots:/output" -e PYTHONPATH=/app dtos-2370-replay:validation bash -ec 'cat /sys/fs/cgroup/{memory.max,memory.swap.max,cpu.max}; python /view.py; cat /sys/fs/cgroup/{memory.peak,memory.events}; grep -x "oom_kill 0" /sys/fs/cgroup/memory.events' 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2370-find
+          path: ${{ runner.temp }}/shots
+          retention-days: 14
+          if-no-files-found: error
