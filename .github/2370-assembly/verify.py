@@ -45,6 +45,7 @@ with tempfile.TemporaryDirectory() as work:
         else:
             method(recovery, plan)
     with ZipFile(recovery) as package:
+        publish.verify_handoff(package.read("SCOUT_HANDOFF.md"), plan)
         for key, files, method in [
             ("local-preflight", ("result.json", "raw.log", "SHA256SUMS"), publish.verify_preflight),
             ("restoration-unused", ("evidence/result.json", "raw.log", "prior-study.zip", "SHA256SUMS"), publish.verify_restoration_unused),
