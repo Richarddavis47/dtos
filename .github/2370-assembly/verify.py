@@ -1,5 +1,6 @@
 """Run the same native evidence validators before the operational publisher."""
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -7,6 +8,7 @@ from zipfile import ZipFile
 from tools.release import publish, guard_2370 as guard
 
 results = Path(sys.argv[1])
+raw = Path(os.environ["DTOS_ASSEMBLY"]) / "raw"
 plan = json.loads(Path(".github/release-plans/2370.json").read_text())
 assert guard.authorized(plan)
 publish.verify_plan(plan)
@@ -17,8 +19,8 @@ with tempfile.TemporaryDirectory() as work:
     prior = publish.materialize_prior_evidence(plan, work)
     publish.verify_prior_evidence(prior, plan)
     visual = publish.verify_customer_acceptance(recovery, plan)
-    guard.visual_origins(plan, recovery, Path("../raw/canonical-original.zip"), work)
-    second = Path("../raw/canonical-independent-original.zip")
+    guard.visual_origins(plan, recovery, raw / "canonical-original.zip", work)
+    second = raw / "canonical-independent-original.zip"
     assert publish.verify_canonical(second, plan)["passed"]
     for method in (publish.verify_source_health_tests, publish.verify_customer_experience_tests,
                    publish.verify_acquisition_tests, publish.verify_normal_execution_tests,
