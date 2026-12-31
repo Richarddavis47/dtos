@@ -30,6 +30,45 @@ jobs:
         run: |
           mkdir -p .validation/canonical-build .validation/canonical-release/observer .validation/canonical-fixture
           cp requirements.txt requirements-validation.txt .validation/canonical-build/
+          cat > .validation/canonical-build/primary-constraints.txt <<'CONSTRAINTS'
+          annotated-doc==0.0.7
+          annotated-types==0.9.0
+          anyio==4.17.0
+          argon2-cffi==25.1.0
+          argon2-cffi-bindings==26.2.0
+          certifi==2026.11.20
+          cffi==2.1.1
+          click==8.5.1
+          cryptography==50.0.2
+          fastapi==0.170.8
+          greenlet==3.5.6
+          h11==0.16.0
+          httpcore==1.0.9
+          httptools==0.9.0
+          httpx==0.29.0
+          idna==3.22
+          opentelemetry-api==1.45.3
+          pillow==12.3.0
+          playwright==1.63.0
+          psutil==7.2.2
+          pwdlib==0.4.2
+          pycparser==3.12
+          pydantic==2.14.4
+          pydantic_core==2.50.5
+          pyee==13.0.1
+          python-dotenv==1.2.5
+          PyYAML==6.0.5
+          ruff==0.16.9
+          starlette==1.11.2
+          typing-inspection==0.4.5
+          typing_extensions==4.16.0
+          tzdata==2026.6
+          uvicorn==0.58.0
+          uvloop==0.24.0
+          watchfiles==1.3.0
+          websockets==17.4
+          CONSTRAINTS
+          echo 'ed3f6599c981677f3843474bd9ee2cc36d6063973b7cf3888a4d50cab3a8eff3  .validation/canonical-build/primary-constraints.txt' | sha256sum --check
           cat > .validation/canonical-release/runner.py <<'PY'
           """Run the unchanged canonical validator in an enforced disposable cgroup."""
           import hashlib
@@ -364,14 +403,15 @@ jobs:
           cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
           ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
           RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
-          COPY requirements.txt requirements-validation.txt /build/
-          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          COPY requirements.txt requirements-validation.txt primary-constraints.txt /build/
+          RUN python -m pip install --no-cache-dir -c /build/primary-constraints.txt -r /build/requirements-validation.txt
           WORKDIR /app
           DOCKER
           docker build --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
           docker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
           docker image inspect --format '{{.Id}}' dtos-canonical-release:validation >.validation/canonical-release/image-id.txt
           docker run --rm --network none dtos-canonical-release:validation python -m pip freeze >.validation/canonical-release/dependencies.txt
+          cmp .validation/canonical-build/primary-constraints.txt .validation/canonical-release/dependencies.txt
       - name: Run unchanged ten-gate validator under actual 2 GiB
         timeout-minutes: 152
         env:

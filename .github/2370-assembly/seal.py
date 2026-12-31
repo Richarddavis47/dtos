@@ -171,7 +171,7 @@ def seal():
     for group, run in supplement_runs.items():
         check_run = get_run(run)
         job, = publish.api(f"{REPO}/actions/runs/{run}/jobs")["jobs"]
-        assert check_run["head_sha"] == guard.SECOND[3]
+        assert check_run["head_sha"] == "7e5a6a8a1ea66cfdd0433fc2b85792d515c63441"
         name = f"2370-{group}" + ("" if group == "runtime" else "-final")
         item = get_artifact(run, name)
         original(item["id"], RAW / f"{group}.zip")
@@ -191,6 +191,9 @@ def seal():
             yield name, (EVIDENCE / "controls" / name).read_bytes()
         for name in ("environment.json", "environment-1.json"):
             yield name, (EVIDENCE / "recovery" / name).read_bytes()
+        yield "dependency-drift.json", (STAGING / "dependency-drift.json").read_bytes()
+        yield "exact-dependencies.txt", (STAGING / "primary-constraints.txt").read_bytes()
+        yield "independent-rejected-trace.jsonl", (STAGING / "independent-rejected-trace.jsonl").read_bytes()
 
     def recovery_items():
         for group, entries in guard.GROUPS.items():
@@ -231,9 +234,9 @@ def seal():
         baseline_snapshot_aliases=[dict(commit="fff1623d450c7c820aff35d0010974e6cd7dbd48", tree=source["baseline_tree"], pr=459)],
         expected_test_count=5191, capital_tests=14, market_roster_tests=21, roster_source_scope_tests=20,
         franchise_progress_tests=16, acquisition_tests=20, fixture_isolation_tests=10,
-        prior_jobs=[163844736978, 163838186500],
+        prior_jobs=[163844736978, 163838186500, 164093613029, 164144469370],
         prior_attempts=[{"id":n,"attempt":1} for n in (52915621303, 52918656691, 52920200208, 52922158156)],
-        prior_runs=[],
+        prior_runs=[52997040528, 53012181443],
         template_scope="One owner-authorized exact-source execution-location exception for v1.22.155 build 2370.",
         recovery_file=".github/release-plans/2370-recovery.zip", prior_evidence_file=".github/release-plans/2370-prior.zip",
         recovery_sha256=copies["recovery"]["sha256"], prior_evidence_sha256=copies["prior"]["sha256"],
