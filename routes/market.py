@@ -694,7 +694,7 @@ def create_market_router(
                 compact_owner = "Free Agent" if ownership_state == "FREE_AGENT" else owner_label
                 if ownership_state == "OWNED_BY_ME":
                     compact_owner = str(owner.get("team_name") or owner.get("owner") or "My Team")
-                metadata = " · ".join(filter(None, (row.get("position"), compact_owner)))
+                metadata = " · ".join(filter(None, (row.get("position"), row.get("nfl_team"), compact_owner)))
                 if asset_id.startswith("pick:"):
                     pick_context = row.get('pick_context') or {}
                     metadata = " · ".join(item for item in (compact_owner, pick_context.get('tier_label'),
@@ -718,7 +718,20 @@ def create_market_router(
                     if projection:
                         projection_html = (f'<p class="muted">Week {int(projection["week"])} · '
                                            f'Sleeper {escape(projection["display"])}</p>')
+                directory_link = ""
+                status = ""
+                pid = asset_id.removeprefix("player:")
+                if asset_id.startswith("player:") and pid in (data.get("players") or {}):
+                    from urllib.parse import quote
+                    target = "/players/" + quote(pid, safe="")
+                    directory_link = target + "?" + _market_query(
+                        from_market="/market?" + detail_query, market_league=selected_league,
+                        front_office=front_office)
+                    status = data["players"][pid].get("injury_status") or ""
+                    if active:
+                        evidence_links += f'<a class="ds-action" href="{escape(directory_link)}&amp;compare=choose&amp;comparison_league={escape(selected_league)}">Compare players</a>'
                 market_cards.append(result_row(
+                    player_link=directory_link, status=status,
                     asset_id=asset_id, name=display_name, metadata=metadata,
                     price=shown("market_value").removesuffix(".0") if price is not None else "—",
                     has_price=price is not None, rank=rank, query=query, selected=selected,
@@ -877,7 +890,7 @@ def create_market_router(
                 </details><input type="hidden" name="limit" value="{limit}">{front_office_input}</form>'''
             display_rows = (
                 '<div class="market-row-columns" aria-hidden="true"><span>Asset</span><span>Value</span>'
-                '<span>Observed change</span><span></span></div>'
+                '<span>Change</span><span></span></div>'
                 + ''.join(market_cards)
             ) if market_cards else f'<div class="ds-empty">{empty_html}</div>'
             body = f'''<div class="market-directory" data-market-dataset="{escape(market.dataset_version[:12])}">{mode}{form}<!--market-opportunity-links-->

@@ -9,7 +9,7 @@
   const priority = document.getElementById('home-priority');
   const teamUrl = '/teams/' + rid;
   const priorityMessages = {
-    ready: ['No clear priority right now', 'Your team data doesn’t point to a clear next move.'],
+    ready: ['No clear priority right now', 'No immediate action stands out. Lineup changes surface here only with a current check and a lock within 48 hours. Check My Team for earlier comparisons.'],
     insufficient_evidence: ['Not enough team data yet', 'Open My Team to see which details are available.'],
     error: ['Team brief couldn’t load', 'Review My Team or reload Home to try again.'],
     source_changed: ['Team data changed', 'Review My Team or reload Home to see the latest brief.'],

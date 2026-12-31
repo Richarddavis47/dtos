@@ -307,8 +307,25 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
             category_table = _details_table("Category comparisons", ("Category", "Audited", "Comparable", "Median difference", "Confidence", "Status", "Impact"), category_rows,
                                             f"Comparable assets have both prices. With fewer than {MINIMUM_CATEGORY_SAMPLE} comparisons, a category stays under review. Confidence averages the evidence scores for those assets.")
             diagnostics = _details_table("Valuation diagnostics", ("Diagnostic", "Assets"), diagnostic_rows)
-            body = f'''<h2>Automated Market Calibration</h2><p>See how closely DTOS prices match Market values for this league. Player scoring is separate.</p><p>Last checked {escape(readable_time(result["generated_at"]))}</p><div class="grid">{cards}</div>{scoring_method}<h2>Evidence used for prices</h2>{intelligence_cards}{provider_table}{category_table}{diagnostics}<h2>Calibration Recommendations</h2><div class="grid">{recommendations}</div>'''
-            return page("Market Calibration Dashboard", body)
+            body = f"""
+<link rel="stylesheet" href="/static/css/market_directory.css">
+<section class="market-audit" aria-label="Market price evidence">
+<header aria-label="Automated Market Calibration"><small>Last checked {escape(readable_time(result["generated_at"]))}</small><a class="ds-action" href="/market">Market</a></header>
+<div class="audit-overview">{cards}</div>
+<p>This measures how closely prices agree. Player scoring and trade outcomes are separate.</p>
+{scoring_method}
+<nav aria-label="Calibration sections">
+<a href="#source-check">Sources</a><a href="#price-reviews">Reviews</a><a href="#price-export">Exports</a></nav>
+<section id="source-check"><h2>Evidence used for prices</h2>
+{intelligence_cards}{provider_table}{category_table}{diagnostics}</section>
+<section id="price-reviews"><h2>Calibration Recommendations</h2>
+<div class="grid">{recommendations}</div></section>
+<details id="price-export"><summary>History and price exports</summary>
+<a href="/api/valuation/calibration/history">Calibration history (JSON)</a>
+<a href="/api/valuation/export.csv">Asset prices (CSV)</a>
+<a href="/api/valuation/export.json">Asset prices (JSON)</a></details>
+</section>"""
+            return page("Market calibration", body)
 
     @router.get("/assets")
     async def valuation_assets(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=1000), asset_type: str | None = None) -> Any:

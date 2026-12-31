@@ -1,0 +1,64 @@
+/* Phase 8C shell tokens. One layout for profiles and comparisons. */
+.ps,.dt8:has(.ps) {--accent:var(--brand,#50f881);--border:var(--rule,#383a3f);--surface:var(--tile,#101114);--background:var(--pitch,#030304)}
+.ps {font:550 .94rem/1.32 Outfit,system-ui,sans-serif;color:var(--ink,#fff);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ps :is(h2,h3,p,ol) {margin:0}
+.ps :is(a,summary,button){min-height:44px;align-content:center;cursor:pointer}
+.ps a {color:var(--brand,#50f881);display:inline-block}
+.ps .ps-primary {color:#041408;background:var(--brand,#50f881);border-radius:9px;padding:0 14px;border:0;font-weight:750}
+.ps :is(h2,h3){font-size:1.12rem;line-height:1.15;font-weight:780;letter-spacing:-.02em}
+.ps small,.ps header span,.ps-card>p,.ps .ps-method p {color:var(--copy,#d1d2d6);font-size:.84rem}
+.ps-top {display:grid;gap:10px}
+.ps-person {display:flex;gap:12px;align-items:center}
+.ps-person h2 {font-size:clamp(1.28rem,6vw,1.9rem);margin-bottom:6px}
+.ps .ps-person .club-photo {width:clamp(68px,22vw,100px);height:clamp(72px,22vw,100px);flex:none}
+.ps-badge {display:inline-block;color:var(--brand,#50f881);font-size:.75rem;border:1px solid currentColor;border-radius:5px;padding:1px 5px}
+.ps .watch,.ps .ps-alert {color:var(--risk,#ffd04a)}
+.ps .ps-alert {background:#291d04;padding:8px 10px;border-radius:8px}
+.ps-metrics,.ps-table>div,.ps-pair,.ps-top nav,.ps-grid {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center}
+.ps-metrics>div {font-size:clamp(.68rem,2.9vw,.83rem);font-weight:650;color:#d1d2d6}
+.ps-metrics>div+div {border-left:1px solid var(--rule,#383a3f)}
+.ps-metrics strong {display:block;font-size:clamp(1.04rem,4.6vw,1.5rem);font-weight:800;color:#fff}
+.ps-top nav {align-items:center;border-bottom:1px solid var(--rule,#383a3f);padding-bottom:6px;gap:4px}
+.ps-top nav a {font-weight:720;padding-inline:4px}
+.ps .ps-card,.ps-method {background:var(--tile,#101114);border:1px solid var(--rule,#383a3f);border-radius:var(--tile-radius,11px);padding:12px;min-width:0}
+.ps .ps-card {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;align-content:start}
+.ps-grid {gap:10px;text-align:left}
+.ps-card header,.ps-card li,.ps-results a {display:flex;align-items:center;justify-content:space-between;gap:7px}
+.ps-card header span {text-align:right}
+.ps-card :is(details,li),.ps-results a,.ps-table>div {border-top:1px solid var(--rule,#383a3f)}
+.ps .ps-method {padding-block:0}
+.ps-method p,.ps-card li {padding:6px 0}
+.ps-card ol {padding:0}
+.ps-bars {display:flex;gap:6px;align-items:flex-end}
+.ps-bar {display:grid;gap:4px;text-align:center;flex:1;font-size:.88rem}
+.ps-bar span {color:#c1c3ca;font-size:.78rem}
+.ps-bar i {background:var(--brand,#50f881);border-radius:5px 5px 0 0;min-height:2px}
+.ps-bar.loss i {background:#ff858b}
+.ps-bar.flat i {background:#c1c3ca}
+.ps-line {width:100%;height:52px;color:var(--risk,#ffd04a)}
+.ps-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ps-search input {min-width:0;font:inherit;font-size:1rem}
+.ps .ps-results a {display:flex;justify-content:start;color:#fff;padding:6px 0}
+.ps-results small,.ps-table small {display:block}
+.ps-results b {margin-left:auto;color:var(--brand,#50f881)}
+.ps-pair {gap:10px}
+.ps-pair .ps-person {display:grid;justify-items:center;gap:5px}
+.ps-pair .ps-person h2 {font-size:1.04rem}
+.ps-table>div {padding:10px 0;align-items:center;gap:5px}
+.ps-table>div>span {font-size:.8rem;color:#c1c3ca}
+.ps-table>div:nth-child(-n+4) b {font-size:1.1rem}
+.ps :is(summary,button,a,input):focus-visible {outline:2px solid var(--brand,#50f881);outline-offset:2px}
+.ps [id] {scroll-margin-block:12px 96px}
+.dt8:has(.ps) .ai-header-grid,.dt8:has(.ps) .ai-context {margin-block:6px;gap:6px}
+.ps .ps-intro {padding:0;border:0}
+.ps .ai-player-identity {margin:0}
+.ps .ps-reason {display:grid;gap:5px;grid-column:1/-1}
+.ps .ai-takeaway a {display:inline;text-decoration:underline}
+.ps .ps-top {row-gap:7px}
+.ps .ps-top small {grid-column:1/-1}
+.ps .ai-takeaway {font-size:.97rem;font-weight:700;line-height:1.26}
+.ps .ai-summary-limit {font-size:.86rem;line-height:1.34;color:var(--copy,#d1d2d6)}
+.dt8:has(.ps) .ai-header-grid .ai-context {padding:10px}
+
+@media(max-width:730px){.ps-grid {grid-auto-flow:row;grid-template-columns:minmax(0,1fr)}}
+@media(min-width:731px){.ps-top {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}.ps-top nav {grid-column:1/-1}.ps-table>div {font-size:1.1rem}}

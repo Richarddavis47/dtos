@@ -1,5 +1,6 @@
 """Market opportunity cards. Forms are ordinary authenticated POSTs."""
 from src.ui import customer_experience as cx
+from src.ui.club import portrait
 
 from urllib.parse import quote, urlencode
 from components.front_office_planning import e, link, route
@@ -106,7 +107,8 @@ def card(row, ctx, q, doc=None, *, brief=False):
         if brief
         else f'<a href="/players/{target}">{name}</a> · {position}'
     )
-    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><h2>{heading}</h2><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "No matching Market price"}</strong></div>'
+    photo = "" if brief else portrait(pid)
+    body = f'<article class="fp-card opportunity" id="op-{e(pid)}"><header class="op-title">{photo}<h2>{heading}</h2></header><div class="op-line"><strong class="fp-caption">{e(a)}</strong><strong>Neutral · {price if price is not None else "No matching Market price"}</strong></div>'
     if brief:
         body += f"<p>{e(ctx['name'])} · {e(ctx['goal'] or 'No saved goal')}</p>"
     if not brief:
@@ -114,6 +116,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
     if ctx.get("personal_label"):
         value = ctx["custom"].get("player:" + pid)
         body += f"<p>Custom · {ctx['personal_label']} · {value if value is not None else 'No supported personal price'}</p>"
+    body += f'<p class="op-why">{e(row["why"])}</p>'
     movement = price_movement(row.get('market_comparison') or {}, 'player:' + pid)
     if movement:
         body += f'<p>{movement}</p>'
@@ -123,7 +126,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
         body += f"<p>{shift['prior']:g} → {price:g} · {shift['change']:+g} points<br><small>{date(shift['start'])} to {date(shift['end'])} · {e(row['source'])}</small></p>"
     if row["signal"] and row["signal"] != a:
         body += f"<p>Market signal · {row['signal']}. For {e(ctx['name'])} · {a}.</p>"
-    body += f"<p>{e(row['why'])}</p>"
+
     if "gain" in f:
         body += f"<p>Week {f['week']} · +{f['gain']:g} projected starting points before outgoing cost.</p>"
     if "loss" in f:

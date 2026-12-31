@@ -113,18 +113,19 @@ def _primary_panel(review, *, compact=False, board=''):
         if compact:
             from src.ui.club import substitution_board
             changes += substitution_board(review, board)
-        if optional:
+        folded = compact and len(review["changes"]) > 3 and bool(lineup_change_text(review))
+        if optional and not folded:
             label = ' class="club-reader"' if compact and gain and gain >= 1 else ''
             changes += f"<p{label}>{escape(lineup_change_text(review))}</p>"
-        if not optional:
+        if not optional and not folded:
             changes += f"{steps}<p>{instruction}</p>"
         checked = local_check_time(review["observed_at"])
         totals = ''
         if review.get('baseline') is not None and review.get('suggested_projection') is not None and not review.get('empty_slots'):
             totals = (f"<p>Submitted starters: {review['baseline']:.2f} projected points. "
                       f"Suggested starters: {review['suggested_projection']:.2f} projected points.</p>")
-        change_details = f'<h4>Exact slot changes</h4>{steps}<p>{instruction}</p>' if optional else ''
-        summary = 'See exact slot changes' if optional else 'Projection checks and dates'
+        change_details = f'<h4>Exact slot changes</h4>{steps}<p>{instruction}</p>' if optional and not folded else ''
+        summary = 'See exact slot changes' if optional and not folded else 'Projection checks and dates'
         changes += (
             f"<details><summary>{summary}</summary>{change_details}{totals}<p>Roster checked {checked}. Roster retrieved {cx.exact_time(review['observed_at'])}; projections prepared "
             f"{cx.exact_time(review['projection_observed_at'])}. These are retrieval/preparation times, not a guaranteed provider update time. "

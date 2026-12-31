@@ -102,3 +102,49 @@
   .market-row-price {font-size:1.0625rem}
   .market-search-row .btn {padding-inline:10px}
 }
+
+/* Club directory: price and dated change share a rail, the photo opens the profile. */
+
+.dt8:has(.market-directory) {--accent:var(--brand);--surface:var(--tile);--border:var(--rule);--text:var(--ink);--muted:var(--hint);font-family:Outfit,system-ui,sans-serif}
+.dt8 .market-directory {font-variant-numeric:tabular-nums}
+.dt8 .market-mode,.dt8 .market-position-tabs {background:var(--raised);border:1px solid var(--rule);border-radius:10px;gap:2px;padding:3px}
+.dt8 .market-directory :is(.market-mode,.market-position-tabs) a {border:none;border-radius:7px;color:var(--copy);font-size:.88rem;min-height:42px}
+.dt8 .market-directory a:is([aria-current=true],[aria-current=page]),.dt8 .market-search-form button {background:var(--brand);color:#031008;font-weight:760}
+.dt8 .market-search-form input {font-size:1rem;background:var(--raised);border:1px solid #64666b;border-radius:8px}
+.dt8 .market-search-form {margin:8px 0}
+.dt8 .market-more-filters,.dt8 .market-results-intro {margin-block:0}
+.dt8 .market-list {border:1px solid var(--rule);border-radius:var(--tile-radius);background:var(--tile);gap:0}
+.dt8 .market-result {display:grid;grid-template-columns:minmax(0,1fr);background:none;border:0;border-top:1px solid var(--rule);border-radius:0}
+.dt8 .market-result:has(>.market-photo,>.market-ticket) {grid-template-columns:44px minmax(0,1fr)}
+.dt8 .market-row-detail {grid-column:1/-1}
+.dt8 .market-photo>a {display:grid;place-items:center;min-width:44px;min-height:44px}
+.dt8 .market-photo,.dt8 .market-ticket {display:grid;place-items:center;min-height:44px;color:var(--brand);font-size:.78rem}
+.dt8 .market-ticket {align-self:center;font-weight:800;border:1px dashed currentColor;margin-left:5px;min-height:28px;border-radius:4px}
+.dt8 .market-directory a.market-row,.dt8 .market-row-columns {grid-template-columns:minmax(0,1fr) minmax(44px,13%) minmax(60px,20%) 9px;gap:4px;padding:6px 7px}
+.dt8 .market-row-columns {margin-left:44px}
+.dt8 .market-row-price,.dt8 .market-row-change {border:none;padding:0}
+.dt8 .market-row-change small {font-size:.72rem}
+.dt8 .market-status {color:var(--risk);font-weight:750}
+.dt8 .market-results input,.dt8 .market-directory :is(a,summary,button,input) {scroll-margin-block:12px 92px}
+@media(min-width:950px){.dt8 .market-directory {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}
+.dt8 .market-directory>* {grid-column:1/-1}.dt8 #market-results{grid-column:1}.dt8 #market-movers {grid-column:2;margin-top:0}}
+
+/* Use the directory's price and evidence hierarchy in the source report. */
+.market-audit {color:var(--ink,#fafafa);display:grid;gap:10px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.market-audit :is(p,h2,h3) {margin:0}
+.market-audit header,.market-audit nav {display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.market-audit h2 {font-size:1.12rem}
+.market-audit :is(header small,h3,.muted) {font-size:.84rem;color:var(--copy,#c7c9cc)}
+.market-audit :is(details,section,.card) {border:1px solid var(--rule,#393a40);border-radius:11px;padding:10px;background:var(--tile,#101114);min-width:0}
+.market-audit :is(a,summary) {min-height:44px;align-content:center;color:var(--brand,#50f881);font-weight:700}
+.market-audit a {display:block}
+.market-audit nav a {text-align:center;flex:1;border-block:1px solid var(--rule,#393a40)}
+.market-audit [id] {scroll-margin-block:80px}
+.market-audit :is(.audit-overview,.grid) {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.market-audit .card p b {font-size:1.1rem;line-height:1.25}
+.market-audit .audit-overview .card:first-child p b {font-size:1.35rem}
+.market-audit .card p {margin-block:4px}
+.market-audit section>*+* {margin-top:9px}
+.market-audit details {padding-block:0}
+.market-audit details[open] {padding-bottom:10px}
+.market-audit header small {flex:1}

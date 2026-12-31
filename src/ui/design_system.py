@@ -40,6 +40,12 @@ def _presentation(title: str) -> PagePresentation:
     }
     if normalized in planning:
         return PagePresentation(planning[normalized], "Franchise planning", "Front Office", "/front-offices", "My Team", "/teams", variant="search")
+    if normalized == "market calibration":
+        return PagePresentation("Review price agreement, coverage and delayed sources.",
+                                "Market calibration", "Open Market", "/market", variant="search")
+    if normalized in {"compare players", "market opportunities"}:
+        return PagePresentation("Compare production, availability and price for the selected league.",
+                                "Player research", "Open Market", "/market", variant="search")
     if normalized in ("asset market", "market"):
         return PagePresentation("Find a player or pick, check the owner and compare Neutral prices.", "Asset Market", "View teams", "/teams", variant="search")
     if "executive profile" in normalized:

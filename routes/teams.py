@@ -305,7 +305,12 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
     for key, pick in sorted(watched.items()):
         if key not in seen:
             groups.setdefault(key[0], []).append(pick)
+    shared_note = None
     if watched:
+        notes = {pick.get('watch_change') for pick in watched.values()}
+        if len(watched) > 1 and len(notes) == 1 and not any(
+                pick.get('previous_tier') or pick.get('exact_slot_established') for pick in watched.values()):
+            shared_note = next(iter(notes))
         comparable = [row for row in watched.values() if row['previous_tier']]
         changes = sum(row['previous_tier'] != row['projected_range'].title() for row in comparable)
         unchanged = len(comparable) - changes
@@ -314,6 +319,8 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
         sections.append(f'<p class="muted">{len(watched)} watched · {changes} tier changes · '
                         f'{unchanged} unchanged · {len(watched)-changes-unchanged} without a tier comparison. '
                         f'{dates}Estimates follow the original team, even after a trade. Confirmed slots take priority.</p>')
+        if shared_note:
+            sections.append(f'<p class="muted">All watched picks · {escape(shared_note)}</p>')
     for year, picks in sorted(groups.items(), key=lambda item: str(item[0])):
         rows = []
         for pick in picks:
@@ -342,11 +349,13 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
             if range_note and _present_label(identity.get('projected_range_confidence')):
                 range_note += ' · ' + str(identity['projected_range_confidence'])
             if identity.get('pick_tier_label'):
-                range_note = ' · ' + identity['pick_tier_label'] + ' · ' + pick_price_text(market)
+                range_note = ' · ' + identity['pick_tier_label']
+            price_detail = (f'<details><summary>Price basis</summary>{escape(pick_price_text(market))}</details>'
+                            if identity.get('pick_tier_label') else '')
             change = pick.get('watch_change')
             if change and ' → ' in change and (market.get('quote') or {}).get('pick_type') == 'generic_round':
                 change += ' The provider quotes one price for this round, so a tier change can leave the price unchanged.'
-            movement = f'<small>{escape(change)}</small>' if change else ''
+            movement = f'<small>{escape(change)}</small>' if change and change != shared_note else ''
             team_id = str(view['team']['roster_id'])
             origin_label = 'Original franchise unresolved' if not original else 'Ownership incomplete'
             if exact:
@@ -357,7 +366,7 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
             owner_name = pick.get('current_owner') or (
                 view['team'].get('team_name') if str(owner) == team_id else None
             ) or (f'Franchise {owner}' if exact else 'Unconfirmed')
-            rows.append(f'<article class="thq-pick"><div><b><svg class="club-ticket" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 2H22V7a3 3 0 0 0 0 6v5H2v-5a3 3 0 0 0 0-6ZM8 4v3m0 2v3m0 2v2M11 8h8m-8 4h5"/></svg>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(owner_name))}</small><small>{escape(market_label + range_note)}</small>{movement}<div class="thq-actions">{actions}</div></div></article>')
+            rows.append(f'<article class="thq-pick"><div><b><svg class="club-ticket" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 2H22V7a3 3 0 0 0 0 6v5H2v-5a3 3 0 0 0 0-6ZM8 4v3m0 2v3m0 2v2M11 8h8m-8 4h5"/></svg>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(owner_name))}</small><small>{escape(market_label + range_note)}</small>{movement}{price_detail}<div class="thq-actions">{actions}</div></div></article>')
         sections.append(f'<section class="thq-pick-year"><h3>{escape(str(year))}</h3>{"".join(rows)}</section>')
     return "".join(sections) or '<p class="muted">No owned future pick evidence is available.</p>'
 

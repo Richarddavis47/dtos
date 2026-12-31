@@ -94,7 +94,7 @@ def _scoped_rank_summary(scoped_ranks: dict) -> str:
 def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict], *,
                    weekly_projection_html: str | None = None, ownership: dict | None = None,
                    market_position: dict | None = None, global_market_rank: dict | None = None, previous=None,
-                   has_outlook=False, history=None) -> str:
+                   has_outlook=False, history=None, studio=None, origin=None) -> str:
     profile = report.profile
     options = "".join(
         f'<option value="{int(team.get("roster_id") or 0)}" {"selected" if int(team.get("roster_id") or 0) == int(selected_team.get("roster_id") or 0) else ""}>{escape(str(team.get("verified_franchise_name") or team.get("team_name") or team.get("owner")))}</option>'
@@ -170,21 +170,36 @@ def player_dossier(report: PlayerReport, selected_team: dict, teams: list[dict],
         trend = (escape(value.production.trend) if value.production.trend not in (None, '', 'Unavailable')
                  else 'Needs comparable scoring periods.')
         integrated = f'''<p class="muted"><b>Price comparison:</b> {calibration}. {escape(warning)}</p><section class="ai-sections"><article class="ai-card"><h3>Independent Evidence · Market price 0–1000</h3><ul><li><b>DTOS Intrinsic:</b> {_number(value.dtos_dynasty.value)}</li><li><b>Market Consensus:</b> {_number(value.market_consensus.value, gap="No compatible Market quote")}</li><li><b>Normalized Market Range:</b> {escape(market_range)}</li><li><b>Canonical Value Gap:</b> {_number(value.value_gap, gap="Requires a Market price and a validated DTOS value")}</li><li><b>Win-Now / Rebuild:</b> {_number(value.contender.value)} / {_number(value.rebuilder.value)}</li><li><b>Posture:</b> {escape(value.market_posture)}</li><li><b>Provider Evidence:</b> {escape(providers)}</li></ul>{trading_ease(value.trade_liquidity.value, history)}</article>{weekly_outlook}<article class="ai-card"><h3>Production</h3><ul><li><b>Season Average:</b> {production_average}</li><li><b>Consistency:</b> {_number(value.production.consistency, gap="Needs more comparable games")}</li><li><b>Trend:</b> {trend}</li><li><b>Status:</b> {escape(value.production.status.value)}</li></ul></article><article class="ai-card"><h3>Positional Context</h3>{_scoped_rank_summary(scoped)}<ul><li><b>Roster Dynasty Position Rank:</b> {value.positional.dynasty_rank if value.positional.dynasty_rank is not None else "No supported roster dynasty rank is published"}</li><li><b>Roster Weekly Position Rank:</b> {value.positional.weekly_rank if value.positional.weekly_rank is not None else "No verified weekly rank for this player on the selected roster"}</li><li><b>Tier:</b> {escape(value.positional.tier)}</li><li><b>Scarcity:</b> {_number(value.positional.scarcity)}</li><li><b>Replacement Gap:</b> {_number(value.positional.replacement_gap, signed=True)}</li></ul><details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{"".join(f"<li>{escape(item)}</li>" for item in value.evidence)}</ul></details></article></section>'''
-    return f"""
-{ASSET_CSS}
-<div class="ai-header-grid">
+    guidance = escape(takeaway)
+    if studio is not None and has_outlook:
+        guidance = guidance.replace("Player outlook", f'<a href="#op-{escape(player_id)}">Player outlook</a>', 1)
+    decision = (f'<p class="ai-takeaway">{guidance}</p>'
+                f'<p class="ai-summary-limit"><b>Concern or uncertainty:</b> {escape(concern)}</p>')
+    scope = (f'<form method="get"><label for="front_office">Viewing for</label>'
+             f'<select id="front_office" name="front_office" onchange="this.form.submit()">{options}</select></form>')
+    if studio is not None:
+        from src.ui import player_studio
+        # Keep the qualified decision in the first player panel. Statistics and
+        # their disclosure controls follow it. This is the only identity block.
+        summary = player_studio.STYLES + player_studio.overview(studio, origin or {}, ownership, decision)
+        header = f'<section class="card ai-context" aria-label="Ownership and fit">{actions_html}{market_rank}{scope}</section>'
+        followup = ""
+    else:
+        summary = ""
+        header = f"""
 <section class="card ai-context" aria-label="Player details">
 <div class="ai-player-identity">{player_summary(player_id=player_id, name=profile.name, position=profile.position, nfl_team=nfl_team_label)}</div>
 {actions_html}
 <div class="ai-summary-market" data-availability="{market_availability}"><b>Market:</b> <strong>{escape(market_value)}</strong><small>Neutral Market value</small></div>
 {market_rank}
-</section>
+</section>"""
+        followup = f'<section class="card ai-context" aria-label="Player decision summary">{decision}{scope}</section>'
+    return f"""
+{ASSET_CSS}{summary}
+<div class="ai-header-grid">
+{header}
 {weekly_projection_html or ""}
-</div>
-<section class="card ai-context" aria-label="Player decision summary">
-<p class="ai-takeaway">{escape(takeaway)}</p><p class="ai-summary-limit"><b>Concern or uncertainty:</b> {escape(concern)}</p>
-<form method="get"><label for="front_office">Viewing for</label><select id="front_office" name="front_office" onchange="this.form.submit()">{options}</select></form>
-</section>
+</div>{followup}
 <details class="ai-evidence" id="player-value-evidence"><summary>Valuation, fit and source evidence</summary>{primary_recommendation}<section class="ai-values">{values}</section>{integrated}</details>
 <details class="ai-evidence cx-evidence"><summary>Player strengths, risks and context</summary><section class="ai-sections"><article class="ai-card"><h3>Supported strengths</h3><ul>{strengths}</ul></article><article class="ai-card"><h3>Risks and uncertainty</h3><ul>{weaknesses}</ul></article>{f'<article class="ai-card"><h3>Supported outlook</h3><ul>{opportunity}</ul></article>' if opportunity else ""}<article class="ai-card"><details class="ai-evidence"><summary>Player Snapshot</summary><p>{escape(report.executive_summary)}</p><ul>{snapshot_html}</ul><p><b>Archetypes:</b> {escape(", ".join(report.archetypes))}</p></details></article><article class="ai-card"><h3>Risk assessment · {escape(report.risk.level)} ({report.risk.score}/100)</h3><details class="ai-evidence"><summary>Supporting Evidence</summary><ul>{risk_evidence}</ul></details></article></section>{forecast_html}</details>
 """

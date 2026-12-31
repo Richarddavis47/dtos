@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from src.ui.customer_experience import EASTERN
+from src.ui.club import portrait
 from html import escape
 
 from src.core.market_trends.models import has_comparable_movement
@@ -34,8 +35,16 @@ def _window(trend):
 
 
 def result_row(*, asset_id, name, metadata, price, has_price, rank, query, selected, trend,
-               projection_html="", evidence_link=""):
+               projection_html="", evidence_link="", player_link="", status=""):
     active = selected == asset_id
+    avatar = ""
+    if player_link:
+        # Keep the evidence expander as the row's single primary link.
+        avatar = (f'<span class="market-photo"><a href="{escape(player_link)}" '
+                  f'aria-label="Open {escape(name)} profile">{portrait(asset_id[7:])}</a></span>')
+    elif asset_id.startswith("pick:"):
+        avatar = '<span class="market-ticket" aria-hidden="true">PICK</span>'
+    badge = f'<small class="market-status">{escape(status)}</small>' if status else ''
     if has_comparable_movement(trend, asset_id):
         amount = trend["magnitude"]
         change = f"{amount:+,.2f}".rstrip("0").rstrip(".") if amount else "0"
@@ -50,10 +59,10 @@ def result_row(*, asset_id, name, metadata, price, has_price, rank, query, selec
         f'<!--market-active-relevance-->{projection_html}{evidence_link}</div>' if active else ''
     )
     return (
-        f'<article class="market-result" data-asset-id="{escape(asset_id)}"{focus}>'
+        f'<article class="market-result" data-asset-id="{escape(asset_id)}"{focus}>{avatar}'
         f'<a class="market-asset market-row" href="{href}" '
         f'aria-expanded="{str(active).lower()}"{" aria-controls=\"market-row-detail\"" if active else ""}>'
-        f'<span class="market-row-name"><b>{escape(name)}</b><small>{escape(metadata)}</small>'
+        f'<span class="market-row-name"><b>{escape(name)}</b><small>{escape(metadata)}</small>{badge}'
         f'<span class="market-rank market-visually-hidden">Result #{rank}</span></span>'
         f'<span class="market-row-price" data-availability="{str(has_price).lower()}">'
         f'<span class="market-visually-hidden">Value: </span>{escape(price)}</span>'

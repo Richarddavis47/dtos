@@ -1401,6 +1401,7 @@ app.include_router(
 
 app.include_router(
     create_transactions_router(
+        market_reader=current_personal_market,
         store=lambda: account_store,
         ensure_fresh=ensure_fresh,
         refresh_transactions=sync_current_transactions,
