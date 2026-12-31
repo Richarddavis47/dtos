@@ -104,23 +104,24 @@ METHOD = ('<details class="ps-method"><summary>How PPG and ranks work</summary>'
           'Market and personal order are separate. A dash means insufficient evidence.</p></details>')
 
 
-def overview(row, origin, ownership):
+def overview(row, origin, ownership, decision):
     sample, proj = row["sample"], row["projection"]
     price, custom = row["price"], row["custom"]
     risk = proj.get("participation_label") or (proj.get("gap_label") if proj["value"] is None else "")
     warning = f'<p class="ps-alert">{escape(risk)}</p>' if risk else ""
     compare = link(row["pid"], origin, compare="choose", week=proj["week"])
-    return f"""<section class="ps-top" aria-label="Player overview">
-<div>{_identity(row)}<small>{escape(ownership["label"])}</small></div>
+    return f"""<div class="ps"><section class="ai-context ps-intro" aria-label="Player details">
+<div class="ps-top"><div class="ai-player-identity">{_identity(row)}<small>{escape(ownership["label"])}</small></div>
 <div class="ps-metrics">
 <div><strong>{_number(sample.ppg if sample else None)}</strong>PPG</div>
 <div><strong>{escape(str(proj["display"])) if proj["value"] is not None else "—"}</strong>PROJ · W{proj["week"]}</div>
-<div><strong>{_number(price,price=True)}</strong>MARKET</div>
+<div><strong>{_number(price,price=True)}</strong><span title="Neutral Market value">MARKET</span></div>
 <div><strong>{_number(custom,price=True)}</strong>CUSTOM</div></div>
 <small>PPG ranks · {_ranks(row)}{f' · {len(sample.weeks)} games' if sample else ''}</small>
-{warning}<nav aria-label="Player shortcuts"><a href="#game-log">Game log</a>
-<a href="#price-history">Value</a><a class="ps-primary" href="{compare}">Compare</a></nav>
-</section><div class="ps-grid">{_scoring(row)}{_market(row)}</div>{METHOD}"""
+{warning}<section aria-label="Player decision summary" class="ps-reason">{decision}</section>
+<nav aria-label="Player shortcuts"><a href="#game-log">Game log</a>
+<a href="#price-history">Value</a><a class="ps-primary" href="{compare}">Compare</a></nav></div>
+</section><div class="ps-grid">{_scoring(row)}{_market(row)}</div>{METHOD}</div>"""
 
 
 def selector(pid, name, origin, query, matches):

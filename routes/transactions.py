@@ -663,8 +663,7 @@ def create_transactions_router(
         body = f"""
 {TRANSACTIONS_CSS}
 {decision_back or market_back or team_return or matchup_return or trade_return or '<a class="back" href="/transactions">← Back to Transactions Center</a>'}
-{player_studio.STYLES}<div class="ps">{player_studio.overview(studio[0], origin, ownership)}</div>
-{player_dossier(report, selected_team, teams, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity), history=history)}
+{player_dossier(report, selected_team, teams, studio=studio[0], origin=origin, weekly_projection_html=weekly_panel, ownership=ownership, market_position=context.get('rostered_market_position'), global_market_rank=context.get('global_market_rank'), previous=previous, has_outlook=bool(opportunity), history=history)}
 <p class="player-reported-status">Sleeper reported status: {escape(human_status(player.get("injury_status") or player.get("status"), fallback="Sleeper did not report a status"))}</p>
 {shortcuts}{space_link}
 {opportunity}
