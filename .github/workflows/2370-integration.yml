@@ -1,0 +1,182 @@
+name: DTOS 2370 Trade integration
+on:
+  push:
+    branches: [release/2370-validation]
+    paths: [.github/workflows/2370-integration.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assess:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: de186345573278306b1ae25ac95366ef4fe5419f
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 329c6a5e5e6a792543197c45f49baa4ea53a9347
+          path: baseline
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate/.validation/canonical-build candidate/.validation/canonical-release freeze results bench
+          cp candidate/requirements*.txt candidate/.validation/canonical-build/
+          test "$(git -C candidate rev-parse 'HEAD^{tree}')" = 5ec2f534caa10af5a0015ee1eac63846ceaaa795
+          (cd candidate
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt /build/
+          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --file .validation/canonical-build/Dockerfile --tag dtos-2370-replay:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-2370-replay:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+
+          )
+          docker image inspect dtos-2370-replay:validation -f '{{.Id}}' > results/image.txt
+          docker run --rm --network none dtos-2370-replay:validation python -m pip freeze > results/dependencies.txt
+          cat >bench/screens.py <<'PY'
+          from tests.test_trade_partner_history_browser import TradePartnerHistoryBrowserTests,package_replay,patch,sync_playwright,launch_chromium
+          from pathlib import Path
+          from time import perf_counter
+          import json,sys,resource
+          root=Path('/output')/sys.argv[1]
+          root.mkdir(exist_ok=True)
+          h=TradePartnerHistoryBrowserTests()
+          helper,f=h.fixture()
+          r=package_replay.TradePackageAdjustmentTests()
+          r.setUp()
+          h.addCleanup(r.doCleanups)
+          f.editor.data.clear();f.editor.data.update(r.data)
+          f.capital.reader=r.projections
+          h.enterContext(patch('services.trade_intelligence._trade_projection_service',return_value=r.projections))
+          h.enterContext(patch('src.core.projection_intelligence.projection_service',r.projections))
+          h.enterContext(patch('services.sleeper.sleeper_get',side_effect=AssertionError('Unexpected provider')))
+          b=launch_chromium(h.enterContext(sync_playwright()),headless=True)
+          h.addCleanup(b.close)
+          try:
+           for w,t in [(390,844),(320,432),(375,667),(430,932),(768,1024),(1280,900),(844,390)]:
+            if len(sys.argv)>2 and str(w) not in sys.argv[2:]:continue
+            p,log,_,_,errors=helper.page(b,f,w,t)
+            start=perf_counter()
+            def shot(key,focus=None):
+             if focus:p.locator(focus).first.evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
+             p.wait_for_timeout(95)
+             p.screenshot(path=root/f'{key}-{w}.png')
+             meta=p.evaluate('''()=>({overflow:document.documentElement.scrollWidth-innerWidth,height:document.documentElement.scrollHeight,dom:document.getElementsByTagName("*").length,images:document.images.length,requests:performance.getEntriesByType("resource").length,load:performance.getEntriesByType("navigation")[0].duration,heap:performance.memory?.usedJSHeapSize})''')
+             print(w,key,meta['overflow'],errors,flush=True)
+             (root/f'{key}-{w}.json').write_text(json.dumps(dict(meta,width=w,screen=key,errors=errors,actions=[path for method,path,code in log if method=='POST'],cpu=resource.getrusage(resource.RUSAGE_SELF).ru_utime,rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)))
+            p.goto(helper.origin+'/trades?front_office=1');shot('entry')
+            helper.ready(p);shot('manual')
+            p.select_option('#trade-partner','2');p.select_option('#trade-strategy','WIN NOW')
+            for side,ids in [('sent',('nix','young',package_replay.PICK)),('received',('burrow','skattebo'))]:
+             if p.locator('[data-side='+side+']').is_visible():p.locator('[data-side='+side+']').click()
+             for id in ids:
+              target=p.locator(f'#trade-{side}-board button[data-asset-id="{id}"]')
+              if id=='nix':
+               search=p.locator('#trade-sent-board input[type=search]')
+               t0=perf_counter();search.fill('Ni');lat=perf_counter()-t0
+               shot('picker','#trade-board');search.fill('')
+              target.click()
+              if id=='young':shot('partial','.tw-calculator')
+            shot('draft','.tw-calculator')
+            with p.expect_response(lambda res:res.url.endswith('/api/trades/evaluate')) as res:
+             t0=perf_counter();p.locator('#trade-run').click()
+            p.locator('#trade-result .tw-evaluation-overview').first.wait_for()
+            evaluation=perf_counter()-t0
+            payload=res.value.json()
+            if w==390:
+             (root/'response.json').write_text(json.dumps(payload,indent=1))
+             (root/'markup.html').write_text(p.locator('#trade-builder').inner_html())
+            shot('result','#trade-result');shot('review','.tw-evaluation-overview')
+            (root/f'latency-{w}.json').write_text(json.dumps(dict(search_ms=1000*lat,eval_ms=evaluation*1000)))
+            p.close()
+          finally:h.doCleanups()
+          PY
+          cat >bench/gallery_run.py <<'PY'
+          from tests.test_trade_endorsement_integrity import EndorsementIntegrityTests,patch
+          from tests.test_trade_decision_http_browser import DecisionHTTPBrowserTests
+          from pathlib import Path
+          import json,sys,time
+          root=Path('/output')/sys.argv[1]
+          root.mkdir(exist_ok=True)
+          def run(positive):
+           t=EndorsementIntegrityTests(); t.setUp()
+           try:
+            if positive:t.configure(sent=400,received=400,delta=4,spare_qb=False)
+            h=DecisionHTTPBrowserTests();h.setUp();t.addCleanup(h.doCleanups)
+            h.data,h.f=t.data,t.publisher
+            t.enterContext(patch('services.trade_intelligence._trade_projection_service',return_value=t.publisher.reader))
+            t.enterContext(patch('src.core.projection_intelligence.projection_service',t.publisher.reader))
+            label='positive' if positive else 'reject'
+            for w,ht in [(390,844),(320,432),(375,667),(430,932),(768,1024),(1280,900)]:
+             with h.browser(w,ht) as p:
+              h.ready(p);p.select_option('#trade-partner','2');p.select_option('#trade-strategy','RETOOL' if positive else 'REBUILD')
+              h.select(p,'sent','1q');h.select(p,'received','2w')
+              p.get_by_role('button',name='Evaluate Trade',exact=True).click()
+              sel=p.locator('#trade-result .tw-evaluation-overview').first
+              sel.wait_for()
+              e=h.responses[-1]['evaluation']
+              if positive:
+               assert e['recommendation']=='WORTH PURSUING' and e['generated_trade_eligible']
+               assert [e['dimensions']['strategic_fit'][side]['production_evidence']['mean_weekly_delta'] for side in ('active','partner')]==[4,8]
+              else:t.assert_unfavorable(e)
+              sel.evaluate('e=>e.scrollIntoView({block:"start",behavior:"instant"})')
+              p.wait_for_timeout(100)
+              p.screenshot(path=root/f'{label}-{w}.png')
+              d=dict(screen=label,width=w,overflow=p.evaluate("document.documentElement.scrollWidth-innerWidth"),market=e['values'],decision=e['recommendation'],eligible=e['generated_trade_eligible'],sides=[e['dimensions']['strategic_fit'][k]['production_evidence']['mean_weekly_delta'] for k in ('active','partner')],http=h.measurements[-1],text=sel.inner_text()[:1150])
+              (root/f'{label}-{w}.json').write_text(json.dumps(d))
+              print(label,w,d['decision'],d['sides'],d['overflow'],flush=True)
+           finally:t.doCleanups()
+          run(True);run(False)
+          PY
+          test "$(git -C baseline rev-parse 'HEAD^{tree}')" = b567566906e67b1ed0d0fa8b3119fc0843aeb414
+          for source in candidate baseline;do git -C "$source" log -1 --format='%H %T'; done | tee results/checkout.txt
+          common=(--rm --init --network none --memory 2g --memory-swap 2g --cpus 2 -v "$PWD/bench:/bench:ro" -v "$PWD/results:/output" -e PYTHONPATH=/app -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/app)
+          rc=0
+          for source in candidate baseline;do
+            docker run "${common[@]}" -v "$PWD/$source:/app" -e TAG="$source" dtos-2370-replay:validation bash -ec '
+              cd /sys/fs/cgroup
+              test "$(cat memory.max)" = 2147483648
+              test "$(cat memory.swap.max)" = 0
+              test "$(cat cpu.max)" = "200000 100000"
+              cat memory.max memory.swap.max cpu.max memory.events
+              cd /app
+              ret=0
+              python /bench/screens.py "$TAG" || ret=1
+              python /bench/gallery_run.py "$TAG" || ret=1
+              if [[ $TAG = candidate ]]; then
+                python -m unittest -v tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_bilateral_offer_in_the_authenticated_calculator tests.test_trade_scout_state_browser.ScoutWorkspaceStateBrowserTests.test_real_api_exact_conflict_visible_without_automatic_relaxation tests.test_personal_trade_browser tests.test_customer_home_team.CustomerHomeTeamHTTPTests tests.test_customer_home_team.CustomerHomeFailureBrowserTests tests.test_trade_partner_history_browser.TradePartnerHistoryBrowserTests.test_manual_evaluation_keeps_visible_recorded_asset_prices tests.test_trade_p2_browser tests.test_trade_decision_http_browser tests.test_trade_actionability_browser || ret=1
+              fi
+              cd /sys/fs/cgroup
+              cat memory.peak cpu.stat memory.events
+              grep -x "oom 0" memory.events
+              grep -x "oom_kill 0" memory.events
+              exit "$ret"
+            ' 2>&1 | tee "results/$source.log" || rc=1
+          done
+          exit "$rc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: integration-2370
+          path: results/
+          retention-days: 14
+          if-no-files-found: warn
