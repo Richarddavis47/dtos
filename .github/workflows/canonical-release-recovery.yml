@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: canonical-release-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: dtos-${{ github.event.pull_request.head.sha || github.sha }}-canonical
+  cancel-in-progress: false
 
 env:
   NODE_OPTIONS: --max-old-space-size=256
@@ -36,7 +36,7 @@ jobs:
       - name: Prepare disposable validation harness
         run: |
           mkdir -p .validation/canonical-build .validation/canonical-release/observer .validation/canonical-fixture
-          cp requirements.txt requirements-validation.txt .validation/canonical-build/
+          cp requirements.txt requirements-validation.txt tools/validation/canonical.lock .validation/canonical-build/
           cat > .validation/canonical-release/runner.py <<'PY'
           """Run the unchanged canonical validator in an enforced disposable cgroup."""
           import hashlib
@@ -370,15 +370,24 @@ jobs:
           printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
           cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
           ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
-          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
-          COPY requirements.txt requirements-validation.txt /build/
-          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium=156.0.8078.159-1~deb12u1 chromium-common=156.0.8078.159-1~deb12u1 git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt canonical.lock /build/
+          RUN python -m pip install --no-cache-dir -c /build/canonical.lock -r /build/requirements-validation.txt
           WORKDIR /app
           DOCKER
-          docker build --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker build --label dtos.runtime="$(python3 -c 'from tools.validation.release_pair import runtime_key; print(runtime_key())')" --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
           docker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
           docker image inspect --format '{{.Id}}' dtos-canonical-release:validation >.validation/canonical-release/image-id.txt
           docker run --rm --network none dtos-canonical-release:validation python -m pip freeze >.validation/canonical-release/dependencies.txt
+          cmp tools/validation/canonical.lock .validation/canonical-release/dependencies.txt
+          grep -Fx 'Python 3.14.3' .validation/canonical-release/environment.txt
+          grep -F 'Chromium 156.0.8078.159 ' .validation/canonical-release/environment.txt
+          sha256sum requirements.txt requirements-validation.txt tools/validation/{canonical.lock,validate_release.py,generate_sanitized_market_fixture.py} .github/workflows/canonical-release-recovery.yml .validation/canonical-release/{runner.py,observer/sitecustomize.py} > .validation/canonical-release/input-digests.txt
+          docker run --rm --network none dtos-canonical-release:validation cat /etc/os-release >.validation/canonical-release/os-release.txt
+          grep -Fx 'VERSION_CODENAME=bookworm' .validation/canonical-release/os-release.txt
+          printf '%s\n' "$image_digest" >.validation/canonical-release/base-digest.txt
+          printf '%s %s %s %s\n' "$RUNNER_OS" "$RUNNER_ARCH" "$ImageOS" "$ImageVersion" >.validation/canonical-release/host.txt
+          docker run --rm --network none dtos-canonical-release:validation dpkg-query -W >.validation/canonical-release/packages.txt
       - name: Run unchanged ten-gate validator under actual 2 GiB
         timeout-minutes: 152
         env:
@@ -398,6 +407,14 @@ jobs:
             docker inspect --format '{{json .State}}' dtos-canonical-release > .validation/canonical-release/container-state.json
             docker logs dtos-canonical-release > .validation/canonical-release/container.log 2>&1
           fi
+      - name: Retire owned container
+        if: always()
+        run: |
+          set -euo pipefail
+          cid="$(docker inspect --format '{{.Id}}' dtos-canonical-release)"
+          docker rm -f "$cid"
+          test -z "$(docker ps -a -q --filter id="$cid")"
+          jq -n --arg cid "$cid" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '{container:$cid,run:$run,attempt:$attempt,container_absent_after:true}' > .validation/canonical-release/container-cleanup.json
       - name: Upload source-pinned raw validation and phone evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -406,10 +423,6 @@ jobs:
           path: .validation/canonical-release/
           if-no-files-found: error
           retention-days: 14
-      - name: Retire owned container
-        if: always()
-        run: |
-          if docker inspect dtos-canonical-release >/dev/null 2>&1; then docker rm -f dtos-canonical-release; fi
 
   publish-2191:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, 'v1.21.91')
