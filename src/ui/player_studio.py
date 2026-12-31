@@ -156,22 +156,28 @@ def comparison(rows, origin):
         context += ' · Different positions and lineup eligibility.'
     metrics = []
 
-    def pair(label, values, difference=False, price=False):
+    def pair(label, values, difference=False, price=False, labels=None):
         x, y = values
         delta = ""
         if difference and score_number(x) is not None and score_number(y) is not None:
             gap = abs(x-y)
             delta = f'<small>Gap {_number(gap,price=price)}</small>'
         vx, vy = (escape(v) if isinstance(v, str) else _number(v,price=price) for v in values)
+        if labels:
+            vx, vy = (escape(str(label)) if value is not None else "—"
+                      for value, label in zip(values, labels))
         metrics.append(f'<div><b>{vx}</b><span>{label}{delta}</span><b>{vy}</b></div>')
 
     pair("Market", [r["price"] for r in rows], True, True)
     pair("Custom", [r["custom"] for r in rows], True, True)
-    pair(f"PROJ · W{week}", [r["projection"]["value"] for r in rows], True)
+    pair(f"PROJ · W{week}", [r["projection"]["value"] for r in rows], True,
+         labels=[r["projection"]["display"] for r in rows])
     pair("Week status", [r["projection"].get("participation_label") or r["projection"].get("gap_label")
                          if r["projection"]["value"] is None else r["projection"].get("participation_label") or "Projected" for r in rows])
     pair("PPG", [s.ppg if s else None for s in (a,b)], equal)
     pair("Last 4 PPG", [_window(s) for s in (a,b)], equal)
+    if any(r["projection"].get("eligibility_note") for r in rows):
+        pair("Eligibility", [r["projection"].get("eligibility_note") or r["profile"].position for r in rows])
     pair("Scored games", [str(len(s.weeks)) if s else None for s in (a,b)])
     pair("Sample pts", [fsum(v for _, v in s.games) if s and s.games else None for s in (a,b)], equal)
     pair("PPG ranks", [_ranks(r) for r in rows])

@@ -124,6 +124,10 @@ class MarketCalibrationDashboardTests(unittest.TestCase):
         dashboard = client.get("/valuation/calibration")
         self.assertEqual(dashboard.status_code, 200)
         self.assertIn("Automated Market Calibration", dashboard.text)
+        for href in ("/market", "/api/valuation/calibration/history", "/api/valuation/export.csv", "/api/valuation/export.json"):
+            self.assertIn(f'href="{href}"', dashboard.text)
+        self.assertIn('id="source-check"', dashboard.text)
+        self.assertIn('id="price-reviews"', dashboard.text)
 
     def test_dashboard_runs_cpu_reports_off_the_event_loop(self) -> None:
         data, state = calibration_fixture()

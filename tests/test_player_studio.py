@@ -110,6 +110,25 @@ class PlayerStudioTests(TestCase):
         self.assertEqual([r[1] for r in player_matches(data, "1", "D'Andre")], ["2", "3"])
         self.assertEqual(len(player_matches(data, "", "DAndre Example Jr")), 3)
 
+    def test_home_does_not_promote_expired_early_or_automatic_lineup_comparisons(self):
+        from datetime import datetime, timedelta, timezone
+        from services.front_office_brief import first_action
+
+        now = datetime(2026, 12, 24, 17, tzinfo=timezone.utc)
+        for hours, expiry, actionable, mode, show in (
+            (48, 1, True, 'manual', True), (49, 1, True, 'manual', False),
+            (3, 0, True, 'manual', False), (0, 1, True, 'manual', False),
+            (3, 1, False, 'manual', False), (3, 1, True, 'best_ball', False),
+        ):
+            with self.subTest(hours=hours, expiry=expiry, actionable=actionable, mode=mode):
+                plan = dict(kickoff_deadline=(now + timedelta(hours=hours)).isoformat(),
+                            valid_until=(now + timedelta(minutes=expiry)).isoformat(),
+                            actionable=actionable)
+                action = first_action({"roster_id": 1}, 17, plan, [], [], now=now, format_=mode)
+                self.assertEqual(bool(action), show)
+                if show:
+                    self.assertEqual(action["href"], "/teams/1#lineup-action")
+
     def test_six_assignments_expose_personnel_retaining_the_chain(self):
         people = [dict(player_id=str(i), name=f"Player {i}") for i in range(1, 8)]
         changes = [dict(slot="FLEX", out=old, **{"in": new}, availability="questionable" if i == 5 else None)
