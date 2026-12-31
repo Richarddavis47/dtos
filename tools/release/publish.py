@@ -3437,6 +3437,12 @@ def collect(plan, root):
         local_roster_source_scope = verify_roster_source_scope(
             recovery, plan, prefix="local-canonical/roster-source-scope/"
         )
+        activation_deferral = verify_activation_deferral(
+            recovery, plan, prefix="local-canonical/activation/"
+        )
+        front_office_workflow = verify_front_office_workflow(
+            recovery, plan, prefix="local-canonical/front-office-workflow/"
+        )
         arrangement = {"canonical_execution_count": 2, "local_canonical_executed": True}
         hosted_supplements = {}
     partner_history_links = verify_partner_history_links(
@@ -3445,12 +3451,6 @@ def collect(plan, root):
     team_need_handoff = verify_team_need_handoff(recovery, plan, prefix="team-need/")
     recommended_protections = verify_recommended_protections(
         recovery, plan, prefix="protections/"
-    )
-    activation_deferral = verify_activation_deferral(
-        recovery, plan, prefix="local-canonical/activation/"
-    )
-    front_office_workflow = verify_front_office_workflow(
-        recovery, plan, prefix="local-canonical/front-office-workflow/"
     )
     completed_trade_observations = verify_completed_trade_browser(
         recovery, plan, prefix="feature/"

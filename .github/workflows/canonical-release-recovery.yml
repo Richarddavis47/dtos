@@ -438,11 +438,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Fetch candidate, baseline and reviewed baseline refs
+        run: |
+          git fetch --no-tags --depth=1 origin main refs/pull/459/head refs/pull/458/head
+          test "$(git rev-parse 'fff1623d450c7c820aff35d0010974e6cd7dbd48^{tree}')" = b567566906e67b1ed0d0fa8b3119fc0843aeb414
+          test "$(git rev-parse '9b552ef8969ab43379f795087f26ec1cafed8f1a^{tree}')" = dee529236d2f172389cd34f7353cfed3af0250db
       - name: Publisher guard regression and compilation
         run: |
           python -m unittest -v tests.test_release_publisher tests.test_publisher_2369
