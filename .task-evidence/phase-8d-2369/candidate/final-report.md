@@ -13,8 +13,8 @@ Start with [the phone gallery](Owner-gallery.pdf) or [the scoring replay](covera
 | Released version | [v1.22.153](https://github.com/Richarddavis47/dtos/releases/tag/v1.22.153) • 2368 • PR 458 |
 | Production main | `9b552ef8969ab43379f795087f26ec1cafed8f1a` |
 | Released tree | `dee529236d2f172389cd34f7353cfed3af0250db` |
-| Candidate | [7316e9e](https://github.com/Richarddavis47/dtos/commit/7316e9ed150b15c14d7f627f8dcd5c92c46d8544) · `7316e9ed150b15c14d7f627f8dcd5c92c46d8544` |
-| Candidate tree | `0c053c3a366631aecab9386a318764348b29aadd` |
+| Candidate | [fff1623](https://github.com/Richarddavis47/dtos/commit/fff1623d450c7c820aff35d0010974e6cd7dbd48) · `fff1623d450c7c820aff35d0010974e6cd7dbd48` |
+| Candidate tree | `b567566906e67b1ed0d0fa8b3119fc0843aeb414` |
 | Work branch | `feat/v1.22.154-phase-8d` |
 | Production Render deploy | `dep-dcqouks9v7es73e4dif0` |
 | Previous immutable release | ID 504619801 · 23 attachments · retained rollback reference |
@@ -91,21 +91,23 @@ The frozen Goff for Jones and exact 2027 third replay matched the 2368 record in
 
 The [owner gallery](Owner-gallery.pdf) pairs candidate captures with the previous entry screen and the closest approved reference. A new comparison has no previous pair view. Its source is the 8A comparison concept. Opportunity and calibration use a related 8B Market reference. The phone review distinguishes the baseline application, design fixtures and working application fixtures. It includes stale revisions, failed saves, the ghost portrait, a missing projection, inconsistent sample periods, and the chart with numerical history. See visual-review.csv and both full-resolution screen archives.
 
-The local review used Chromium on prepared disposable application routes at 320 × 432, 375 × 812, 390 × 844, 430 × 932, 768 × 1024, 1280 × 900 and 844 × 390. It included keyboard disclosure, tap, reduced motion, 125% root text and a shortened 320 × 294 editor viewport. The width audit recorded no horizontal document overflow across 187 observations. These are repeated states. The initial series is from 8d61fab. The final revision recaptured all affected profile widths and game logs, the four-format comparison, the revision and dated-price examples and the timings. Older captures of unchanged surfaces are explicitly supporting design evidence. They do not substitute for exact-head release validation. On the 390px fixture the summary panel starts at 111px, the takeaway near 294px and the risk near 338px. The earlier hosted failure measured the panel itself at 696px in its phone fixture. Layouts and timing of these two fixtures differ. See positions.json.
+The local review used Chromium on prepared disposable application routes at 320 × 432, 375 × 812, 390 × 844, 430 × 932, 768 × 1024, 1280 × 900 and 844 × 390. It included keyboard disclosure, tap, reduced motion, 125% root text and a shortened 320 × 294 editor viewport. The width audit recorded no horizontal document overflow across 188 observations. These are repeated states. The current gallery and timings use the final application revision. On the 390px fixture the summary panel starts at 111px, the takeaway near 294px and the risk near 338px. The earlier hosted failure measured the panel itself at 696px in its phone fixture. Layouts and timing of these two fixtures differ. See positions.json.
 
-The portrait grid, numerical alignment and shorter summaries suit the 8B direction. The retained risk, failed-sync notice and recovery controls intentionally take more space than a clean mockup. Desktop uses the wider arrangement for scoring and value panels. At the smallest height, scroll to reach the end of the warning and comparison actions. The physical iOS keyboard, Safari, VoiceOver and human comprehension remain unverified. Browser overlap checks alone cannot prove usability.
+The portrait grid, numerical alignment and shorter summaries suit the 8B direction. The retained risk, failed-sync notice and recovery controls intentionally take more space than a clean mockup. Desktop uses the wider arrangement for scoring and value panels. At the smallest height, scroll to reach the end of the warning and comparison actions. The isolated 42-asset editor test now fits the first title. In the complete shell with navigation and recovery messages, the shortest viewport still needs a scroll to see the first player. The physical iOS keyboard, Safari, VoiceOver and human comprehension remain unverified. Browser overlap checks alone cannot prove usability.
 
 | Page | First 2368 → 2369 ms | Repeat median ms | Requests | Median document nodes |
 |---|---:|---:|---:|---:|
-| Home | 1,331 → 822 | 362 → 345 | 10 → 10 | 327 → 327 |
-| Roster | 576 → 704 | 379 → 364 | 14 → 14 | 904 → 911 |
-| Player | 344 → 381 | 278 → 278 | 8 → 8 | 731 → 807 |
-| Market | 179 → 300 | 212 → 227 | 5 → 10 | 383 → 404 |
-| Comparison | new · 212 | 196 | 6 | 265 |
+| Home | 1,176 → 1,007 | 394 → 412 | 10 → 10 | 327 → 327 |
+| Roster | 713 → 663 | 430 → 428 | 14 → 14 | 904 → 911 |
+| Player | 461 → 628 | 270 → 287 | 8 → 8 | 731 → 807 |
+| Market | 244 → 320 | 228 → 258 | 5 → 10 | 383 → 409 |
+| Comparison | new · 225 | 228 | 6 | 265 |
 
-Each page used one first visit and five repeats in a 390px Chromium fixture with local portrait responses. The timer includes navigation and browser settlement. The first visit shares a browser process with other pages. These are descriptive observations, not a network-load or human-speed study. Run-to-run variation is large. The 8C slowdown is not established as reproducible. The roster cold observation did increase. Its median shift was about 0.244 on both versions and the candidate maximum was 0.273. This needs further device investigation. Market added five portrait requests for the visible sample. No repeated same-URL request or Trade evaluation/discovery appeared in the timing run. Player, Market and comparison views read prepared inputs. The browser request counter cannot audit an external provider by itself.
+Timing used one first visit and five repeats per page in a 390px Chromium fixture. The first visit shares a browser process with other pages. The measurement includes navigation and browser settlement, with local portrait responses. To reduce the time gap between runs, the final measurement paired the candidate immediately with the original main checkout. Earlier baselines and candidate timings are preserved separately in development-timing.csv. No previous sample certifies a later revision.
 
-The harness high-water resident reading was 139,056 versus 139,456 KiB. The candidate’s per-page repeat median browser heap ranged from about 11.2 to 13.6 MB. These cumulative measurements describe a small fixture and are separate from kernel-enforced release limits. CPU, sizes, DOM, requests and layout shift are in latency.csv and latency-summary.csv. The evidence does not justify replacing the shell or a broad cache change.
+Home was about 169 ms faster on first visit and 17 ms slower on the repeat median. Roster was about 51 ms faster on first visit and 2 ms faster on repeats. Both retained their request counts and mostly the same markup. Player and Market repeat medians rose by about 18 and 30 ms. The profile includes an additional 76 document nodes for evidence, comparison and log panels. Market added five lazy portrait requests in the five-player example. Roster layout shift around 0.24 remains worth device investigation on both revisions. The candidate comparison measured about 0.119. The small number of sequential observations, variable system load and local responses prevent a reliable speedup claim or attribution of the earlier 8C slowdown. No changes to loading order or caching were justified from those figures alone.
+
+The measured requests show no repeated same-URL call within a navigation or automatic Trade evaluation or discovery in the timing run. The player and comparison paths read prepared evidence. These browser counts cannot establish external service traffic by themselves. The harness high-water resident reading was 139,804 versus 139,328 KiB. The candidate’s per-page repeat median browser heap ranged from about 10.9 to 12.8 MB. These cumulative measurements describe the small fixture and are separate from release containment. CPU, sizes, DOM, requests and layout shifts are in latency.csv and latency-summary.csv.
 
 # Preservation and acceptance ledger
 
@@ -142,7 +144,7 @@ For individual attestation, prioritize populated price histories across correcti
 
 The initial legacy compatibility test found an extra label on the complete historical average. The candidate restores the original text. A new fixture initially omitted its settings mapping and was repaired. Other isolated runs could not set up a trade evaluation or prepare a Market because the shared workspace was already above the memory admission budget. Those runs remain failures. Later narrower successes do not replace them. The publisher-stage diagnostic included 18 failures due to the missing final 2369 release plan. That plan depends on actual validation and supplemental evidence. No dummy plan was created. See check-inventory.csv for named tests and original log digests.
 
-Early screenshot harness runs used a working directory without static assets or an incomplete player catalog. The fixed harness mounted the application assets and supplied all five players. The first two PR heads put the summary under scoring charts. Their My Team browser jobs found a 696.17px offset against a strict 300px limit. The corrected structure places the active context before charts and retains the test. The in-flight canonical jobs for superseded heads were canceled by the workflow. Their status records and failure extracts stay separate. Neither old run certifies this candidate.
+Early screenshot harness runs used a working directory without static assets or an incomplete player catalog. The fixed harness mounted the application assets and supplied all five players. The first two PR heads put the summary under scoring charts. Their My Team browser jobs found a 696.17px offset against a strict 300px limit. The corrected structure places the active context before charts and retains the test. Product Browser then identified two additional issues. At 320 × 432 the first title ended at 487.125px. Market and player styles also overrode the shared document background in 32 signed route combinations. The coverage notice now shares the pricing disclosure, and black surfaces apply to the content area. The two original failing browser tests passed locally in 285.356 seconds without changing any tests. Canonical runs superseded during execution were canceled. A subsequent hosted canonical on 2f78336 completed the 5,189-test regression step with three errors. The new portrait and the Market evidence expander were both direct row links, making the keyboard target ambiguous at all three tested widths. The separate portrait link now sits in its own image cell. The primary link alone toggles evidence. The local indexed fixture could not start due to the memory guard. The source-pinned 2 GiB directory job 163729106251 passed both real tests, including the keyboard and Trade return checks at 320, 390 and 1280 pixels. The portrait link and primary action also passed separate focus, touch and return checks in the local disposable fixture. See prior-canonical-failure.json and previous-product-failures.json. Older successes do not certify the final candidate.
 
 The local launcher verified the candidate, tree and workflow bootstrap and stopped at docker ps before it could start the standard container. The managed Docker endpoint was unreachable. The 32 GiB system volume had no available space and the session had no administrator access. The parent 16 GiB cgroup includes historical in-memory files. Its earlier OOM events cannot serve as a clean run’s resource receipt. A process limit, unsandboxed test, another hosted job or the old build’s pass would not meet the established local requirement.
 
@@ -154,24 +156,24 @@ The local launcher verified the candidate, tree and workflow bootstrap and stopp
 
 # Validation and production readback
 
-This evidence snapshot was assembled with production checked at 2026-12-31 00:31:47 UTC. The linked PR is the authority for later job transitions. The candidate is a draft pending mandatory release evidence. No production discovery, customer change or operator bypass was used.
+This evidence snapshot was assembled with production checked at 2026-12-31 02:37:26 UTC. The linked PR is the authority for later job transitions. The candidate is a draft pending mandatory release evidence. No production discovery, customer change or operator bypass was used.
 
 | Candidate check | Outcome | Job |
 |---|---|---|
-| beginner-navigation | success | [163672764730](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764730) |
-| canonical-release | in progress | [163672894272](https://github.com/Richarddavis47/dtos/actions/runs/52869999438/job/163672894272) |
-| cgroup-lifecycle (archive-warmed) | success | [163672764355](https://github.com/Richarddavis47/dtos/actions/runs/52869999445/job/163672764355) |
-| cgroup-lifecycle (combined-read) | success | [163672764033](https://github.com/Richarddavis47/dtos/actions/runs/52869999445/job/163672764033) |
-| cgroup-lifecycle (ordinary) | success | [163672764315](https://github.com/Richarddavis47/dtos/actions/runs/52869999445/job/163672764315) |
-| historical-trade-timeline | success | [163672764656](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764656) |
-| my-team-browser | in progress | [163672764749](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764749) |
-| product-browser | in progress | [163672764617](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764617) |
-| projection-display-cross-version | success | [163672764309](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764309) |
-| public-welcome-browser | in progress | [163672764653](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764653) |
-| publish-2191 | skipped | [163672896580](https://github.com/Richarddavis47/dtos/actions/runs/52869999438/job/163672896580) |
-| resident-refresh-memory | success | [163672764755](https://github.com/Richarddavis47/dtos/actions/runs/52869999442/job/163672764755) |
-| tooling (ubuntu-24.04) | success | [163672764058](https://github.com/Richarddavis47/dtos/actions/runs/52869999480/job/163672764058) |
-| tooling (windows-latest) | success | [163672764435](https://github.com/Richarddavis47/dtos/actions/runs/52869999480/job/163672764435) |
+| beginner-navigation | success | [163729123320](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123320) |
+| canonical-release | in progress | [163729123308](https://github.com/Richarddavis47/dtos/actions/runs/52886878942/job/163729123308) |
+| cgroup-lifecycle (archive-warmed) | success | [163729123516](https://github.com/Richarddavis47/dtos/actions/runs/52886878921/job/163729123516) |
+| cgroup-lifecycle (combined-read) | success | [163729123348](https://github.com/Richarddavis47/dtos/actions/runs/52886878921/job/163729123348) |
+| cgroup-lifecycle (ordinary) | success | [163729123044](https://github.com/Richarddavis47/dtos/actions/runs/52886878921/job/163729123044) |
+| historical-trade-timeline | success | [163729123163](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123163) |
+| my-team-browser | in progress | [163729123214](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123214) |
+| product-browser | in progress | [163729122876](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729122876) |
+| projection-display-cross-version | success | [163729123228](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123228) |
+| public-welcome-browser | in progress | [163729123083](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123083) |
+| publish-2191 | skipped | [163729125221](https://github.com/Richarddavis47/dtos/actions/runs/52886878942/job/163729125221) |
+| resident-refresh-memory | in progress | [163729123229](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123229) |
+| tooling (ubuntu-24.04) | success | [163729122649](https://github.com/Richarddavis47/dtos/actions/runs/52886878894/job/163729122649) |
+| tooling (windows-latest) | success | [163729123019](https://github.com/Richarddavis47/dtos/actions/runs/52886878894/job/163729123019) |
 
 The legacy publish-2191 job is disabled for this PR. It is excluded from the 13 checks. The independent visual runners checked out the candidate commit, asserted its application tree and used a 2 GiB network-isolated container, zero additional swap and a two-CPU limit. Both completed. The artifact hashes are in visual-receipts.json. The preliminary standing review includes the account, ranking recovery, history, weekly report, public welcome and Trade screens. The ranking fixture exercises recovery. The separate signed editor and two-session tests cover actual writes. The Burrow screen retains its separate partner loss and the reason to negotiate.
 
