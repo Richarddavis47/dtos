@@ -1,0 +1,9 @@
+# Owner authorization for DTOS build 2369
+
+Richard authorized a one-time execution-location change for **v1.22.154 / build 2369** in the existing Codex thread on December 31, 2026. The approval applies to candidate `fff1623d450c7c820aff35d0010974e6cd7dbd48`, application tree `b567566906e67b1ed0d0fa8b3119fc0843aeb414` and PR #459 on `feat/v1.22.154-phase-8d`. The current production and rollback reference is immutable build 2368. The authorization leaves validation, memory, swap, CPU, evidence, preparation, publisher and deployment safeguards in effect.
+
+The prior executor had no writable system disk space and its managed Docker daemon failed after recovery attempts. The recovery record includes the original observations and identifies the storage and Docker dependency. [Recovery evidence](https://github.com/Richarddavis47/dtos/tree/0f4aa6fede5d58c580239325e6aaaef8bdaaf27b/.task-evidence/phase-8d-2369/recovery)
+
+Build 2360 is the execution precedent. Build 2369 uses the current canonical validator and current release safeguards. The second GitHub runner uses a separately pinned checkout, independent kernel and process receipts, isolated binary fixtures and the same test census. Supplemental recovery and focused scripts derive from the prior release controls and run in separate limited containers. The complete plan is sealed and admits only the candidate above. [Build 2360 precedent](https://github.com/Richarddavis47/dtos/releases/tag/v1.22.145)
+
+The publisher checks both job and workflow identities, archive bytes, test inventories, runtime, resource accounting, runner distinction, cleanup and native evidence controls. It uses the standard two-phase guarded publication. The candidate code and the normal validation workflows on main retain their existing contract. PR #449 stays outside this release.

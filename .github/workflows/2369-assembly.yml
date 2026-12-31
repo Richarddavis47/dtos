@@ -1,0 +1,124 @@
+name: Build 2369 sealed release evidence
+on:
+  push:
+    branches: [release/2369-validation]
+    paths: [.github/workflows/2369-assembly.yml]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+concurrency:
+  group: dtos-2369-evidence-assembly
+  cancel-in-progress: false
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: controls
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/2369-assembly
+      - uses: actions/checkout@v4
+        with:
+          path: candidate-evidence
+          ref: b3396f2857c855e422b1a69063a51d1aa63b6f2b
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .task-evidence/phase-8d-2369/candidate
+      - uses: actions/checkout@v4
+        with:
+          path: publisher
+          ref: release/2369-actions-publisher
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/release
+            tests/test_release_publisher.py
+            tests/test_publisher_2369.py
+            .github/workflows/canonical-release-recovery.yml
+          sparse-checkout-cone-mode: false
+      - name: Verify, assemble and seal build-specific evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTOR" = Richarddavis47
+          test "$GITHUB_REPOSITORY" = Richarddavis47/dtos
+          test "$(git -C publisher rev-parse HEAD)" = 5f93990d1692ab33cb9e50a22e95c2f5fa0a69a1
+          test -z "$(git -C publisher status --porcelain)"
+          base="$PWD"
+          export DTOS_EVIDENCE_INPUT="$base/input"
+          export DTOS_ASSEMBLY="$base/staging"
+          export DTOS_BASELINE_VISUAL="$base/controls/.github/2369-assembly/inputs/previous"
+          export PYTHONPATH="$base/publisher"
+          mkdir -p input staging results
+          ln -s "$base/candidate-evidence/.task-evidence/phase-8d-2369/candidate" input/staged
+          ln -s "$base/publisher" staging/tooling
+          cp "$base/controls/.github/2369-assembly/inputs/"*.* staging/
+          cp staging/{local-preflight.log,final-local-preflight.log,publisher-tests.log} input/
+          cd staging
+          python "$base/controls/.github/2369-assembly/prepare-hosted-inputs.py"
+          python "$base/controls/.github/2369-assembly/compose-visual.py"
+          python "$base/controls/.github/2369-assembly/build-evidence.py" | tee "$base/results/assembly.json"
+          cp independent-canonical-receipt.json supplement-receipts.json "$base/results/"
+          cd "$base/publisher"
+          python -m unittest discover -v -s tests -p 'test_*publisher*.py' 2>&1 | tee "$base/results/publisher-regression-original.log"
+          python -m compileall -q tools/release tests/test_release_publisher.py tests/test_publisher_2369.py
+          git diff --check
+          python - "$base/results" <<'PY'
+          import json, tempfile, sys, zipfile
+          from pathlib import Path
+          from tools.release import publish, guard_2369 as guard
+          plan=json.loads(Path(".github/release-plans/2369.json").read_text())
+          assert guard.authorized(plan)
+          with tempfile.TemporaryDirectory() as tmp:
+              tmp=Path(tmp)
+              recovery=publish.materialize_recovery(plan,tmp)
+              prior=publish.materialize_prior_evidence(plan,tmp)
+              publish.verify_prior_evidence(prior,plan)
+              verification=publish.verify_customer_acceptance(recovery,plan)
+              second=Path("../staging/raw/canonical-independent-original.zip")
+              assert publish.verify_canonical(second,plan)["passed"]
+              for f in (publish.verify_source_health_tests,publish.verify_customer_experience_tests,publish.verify_acquisition_tests,publish.verify_normal_execution_tests,publish.verify_franchise_progress_tests,publish.verify_capital_test_execution,publish.verify_market_roster_tests,publish.verify_roster_source_scope_tests):
+                  f(second,plan)
+              summaries=guard.inspect_supplements(plan,recovery)
+              for method, prefix in [(publish.verify_acquisition_recovery,None),(publish.verify_completed_trade_cases,None),(publish.verify_draft_capital,"local-capital-capture/"),(publish.verify_partner_history_links,"partner-history/"),(publish.verify_team_need_handoff,"team-need/"),(publish.verify_recommended_protections,"protections/"),(publish.verify_franchise_progress_browser,"feature/"),(publish.verify_completed_trade_browser,"feature/"),(publish.verify_source_health_tests,"source-preservation/"),(publish.verify_normal_execution_tests,"fixture-isolation/")]:
+                  if prefix:
+                      method(recovery,plan,prefix=prefix)
+                  else:
+                      method(recovery,plan)
+              with zipfile.ZipFile(recovery) as package:
+                  for key,files,method in [
+                      ("local-preflight",("result.json","raw.log","SHA256SUMS"),publish.verify_preflight),
+                      ("restoration-unused",("evidence/result.json","raw.log","prior-study.zip","SHA256SUMS"),publish.verify_restoration_unused),
+                      ("local-restoration-unused",("evidence/result.json","raw.log","prior-study.zip","SHA256SUMS"),publish.verify_actuals_restoration),
+                      ("local-resident-refresh",("evidence/result.json","raw.log","SHA256SUMS"),publish.verify_resident_refresh)
+                  ]:
+                      archive=tmp/(key+".zip")
+                      publish.make_zip(archive,{name:package.read(key+"/"+name) for name in files})
+                      method(archive,plan)
+              dest=Path(sys.argv[1])
+              publish.write_json(dest/"reassembly-verification.json",dict(passed=True,plan_seal=guard.seal(plan),visual=verification,supplements=summaries))
+          PY
+          cp .github/release-plans/2369.json "$base/results/final-plan.json"
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --sparse -- .github/release-plans/2369.json .github/release-plans/2369-*.part tools/release/guard_2369.py
+          git diff --cached --check -- tools/release/guard_2369.py .github/release-plans/2369.json
+          git diff --cached --numstat -- '.github/release-plans/*.part' | tee "$base/results/transport-binary-classification.tsv"
+          awk 'BEGIN{count=0} {if ($1!="-" || $2!="-") exit 1; count++} END{if (count<2) exit 1}' "$base/results/transport-binary-classification.tsv"
+          git commit -m 'Seal build 2369 exact-source release evidence'
+          git push origin HEAD:refs/heads/release/2369-actions-publisher
+          git rev-parse HEAD | tee "$base/results/publisher-head.txt"
+      - name: Preserve preparation inputs and regression outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-2369-sealed-results
+          path: results/
+          if-no-files-found: error
+          retention-days: 14
