@@ -1,0 +1,36 @@
+path,operation,handler,source,line,scope
+/api/crawl/trades,router.get,crawl_trades,routes/crawl.py,102,Unchanged
+/api/crawl/history/trades,router.get,crawl_history_trades,routes/crawl.py,181,Unchanged
+/api/history/players/{player_id}/trades,router.get,player_trades,routes/historical_assets.py,114,Unchanged
+/api/trades/history/{transaction_id},router.get,historical_trade_api,routes/historical_assets.py,277,Supporting API or mounted asset
+/api/history/trades/coverage,router.get,historical_trade_coverage,routes/historical_assets.py,286,Unchanged
+/trades/history/{transaction_id},router.get,historical_trade_page,routes/historical_assets.py,290,Linked historical review
+/trades/history/{transaction_id}/production,router.get,historical_trade_production,routes/historical_assets.py,332,Linked historical review
+/trades,router.get,inspect_trades,routes/inspect.py,307,Existing inspection endpoint
+/front-offices/shortlist,router.get,shortlist_page,routes/trade_shortlist.py,117,Workspace
+/api/trade-shortlist,router.post,save_offer,routes/trade_shortlist.py,132,Supporting API or mounted asset
+/api/trade-shortlist/{offer_id},router.get,read_offer,routes/trade_shortlist.py,145,Supporting API or mounted asset
+/front-offices/shortlist/remove,router.post,remove_offer,routes/trade_shortlist.py,155,Supporting API or mounted asset
+/static/js/trade_workspace.js,router.get,workspace_script,routes/trades.py,193,Supporting API or mounted asset
+/static/js/trade_comparison.js,router.get,comparison_script,routes/trades.py,197,Supporting API or mounted asset
+/static/css/trade_workspace.css,router.get,workspace_styles,routes/trades.py,201,Supporting API or mounted asset
+/api/trades/home-opportunities,router.get,home_opportunities,routes/trades.py,209,Supporting API or mounted asset
+/trades,router.get,trades_page,routes/trades.py,321,Workspace
+/trades/create,router.get,create_trade_page,routes/trades.py,390,Workspace
+/trades/calculator,router.get,calculator_page,routes/trades.py,394,Workspace
+/trades/trade-for,router.get,trade_for_page,routes/trades.py,398,Workspace
+/trades/shop,router.get,shop_asset_page,routes/trades.py,402,Workspace
+/trades/recommended,router.get,recommended_trades_page,routes/trades.py,406,Workspace
+/api/trades,router.get,trades_api,routes/trades.py,412,Unchanged
+/api/trades/workspace,router.get,trade_workspace,routes/trades.py,433,Supporting API or mounted asset
+/api/trades/calculate,router.post,calculate_trade,routes/trades.py,518,Supporting API or mounted asset
+/api/trades/balance,router.post,balance_trade,routes/trades.py,529,Supporting API or mounted asset
+/api/trades/evaluate,router.post,evaluate_trade,routes/trades.py,540,Supporting API or mounted asset
+/api/trades/generate,router.post,generate_trades,routes/trades.py,564,Supporting API or mounted asset
+/api/trades/assist,router.post,assist_trade,routes/trades.py,604,Supporting API or mounted asset
+/api/trades/alternatives,router.post,trade_alternatives,routes/trades.py,616,Supporting API or mounted asset
+/api/trades/assets,router.get,trade_assets,routes/trades.py,628,Supporting API or mounted asset
+/api/trades/compare,router.post,compare_trades,routes/trades.py,641,Supporting API or mounted asset
+/front-offices/scenarios,router.get,open_planner,routes/scenarios.py,415,Scenario
+/front-offices/scenarios,router.post,change_plan,routes/scenarios.py,419,Scenario
+/front-offices/roster-space,router.get,roster_space,routes/roster_space.py,30,Linked return

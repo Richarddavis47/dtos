@@ -1,0 +1,14 @@
+--- a/.github/workflows/canonical-release-recovery.yml
++++ b/.github/workflows/canonical-release-recovery.yml
+@@ -443,6 +443,11 @@
+       - uses: actions/setup-python@v5
+         with:
+           python-version: '3.12'
++      - name: Fetch and verify build 2369 rollback object before admission
++        run: |
++          git fetch --no-tags origin 329c6a5e5e6a792543197c45f49baa4ea53a9347 refs/pull/459/head
++          test "$(git rev-parse '329c6a5e5e6a792543197c45f49baa4ea53a9347^{tree}')" = b567566906e67b1ed0d0fa8b3119fc0843aeb414
++          test "$(git rev-parse 'fff1623d450c7c820aff35d0010974e6cd7dbd48^{tree}')" = b567566906e67b1ed0d0fa8b3119fc0843aeb414
+       - name: Publisher guard regression and compilation
+         run: |
+           python -m unittest -v tests.test_release_publisher

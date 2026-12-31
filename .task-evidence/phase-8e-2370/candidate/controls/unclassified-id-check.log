@@ -1,0 +1,22 @@
+error counts [('baseline', 0), ('candidate', 0)]
+study baseline 102 13368 129 59 95 79 10450 74
+study candidate 102 13368 129 59 95 79 10450 74
+win baseline 54 7891 66 29 40 41 7831 31
+win candidate 54 7891 66 29 40 41 7831 31
+panel baseline 38 4553 207 109 156 7 3929 124
+panel candidate 38 4553 207 109 156 7 3929 124
+extra baseline 8 1730 9 5 14 6 1553 9
+extra candidate 8 1730 9 5 14 6 1553 9
+changes 148 [('0-blind', ['funnel']), ('0-club-1', ['funnel']), ('0-club-3', ['funnel'])] offer changes Counter()
+reference 1295 Counter({(True, False): 1283, (True, True): 12})
+changes by field Counter({'funnel': 148})
+Additional pair differences []
+Input mismatch False
+Raw checks [('baseline', 3, 2630, 495300608), ('candidate', 3, 2614, 495497216)]
+Panels 347 948
+Source ['9ec6e04c18e8d3c4aea1ccf40f0f8f75bd9febcf d6251ab36326dfe4da055bd78a9a7c8e3cfd6cb6', '329c6a5e5e6a792543197c45f49baa4ea53a9347 b567566906e67b1ed0d0fa8b3119fc0843aeb414']
+Traceback (most recent call last):
+  File "/tmp/p8e/substantive.py", line 53, in <module>
+    assert all(r['exact_assessments_equal'] and r['exact_returns_equal'] and r['exact_construction_equal'] for r in tally)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

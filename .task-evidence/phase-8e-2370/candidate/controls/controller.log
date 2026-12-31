@@ -1,0 +1,11 @@
+Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?
+Traceback (most recent call last):
+  File "/tmp/p8e/app/../local/launch-local.py", line 26, in <module>
+    assert not subprocess.check_output(["docker", "ps", "-q"]).strip(), "Wait for other validation containers"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['docker', 'ps', '-q']' returned non-zero exit status 1.

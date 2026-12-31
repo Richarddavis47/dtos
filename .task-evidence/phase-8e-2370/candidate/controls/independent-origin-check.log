@@ -1,0 +1,25 @@
+error counts [('baseline', 0), ('candidate', 0)]
+study baseline 102 13368 129 59 95 79 10450 74
+study candidate 102 13368 129 59 95 79 10450 74
+win baseline 54 7891 66 29 40 41 7831 31
+win candidate 54 7891 66 29 40 41 7831 31
+panel baseline 38 4553 207 109 156 7 3929 124
+panel candidate 38 4553 207 109 156 7 3929 124
+extra baseline 8 1730 9 5 14 6 1553 9
+extra candidate 8 1730 9 5 14 6 1553 9
+changes 148 [('0-blind', ['funnel']), ('0-club-1', ['funnel']), ('0-club-3', ['funnel'])] offer changes Counter()
+reference 1295 Counter({(True, False): 1283, (True, True): 12})
+changes by field Counter({'funnel': 148})
+Additional pair differences []
+Input mismatch False
+Raw checks [('baseline', 3, 3404, 495718400), ('candidate', 3, 3354, 493666304)]
+Panels 347 948
+Source ['ebac4076c09a2aff5efb884504f1c4d1faf16296 a5404e00090987500ba43b22701e889c77f4e912', '329c6a5e5e6a792543197c45f49baa4ea53a9347 b567566906e67b1ed0d0fa8b3119fc0843aeb414']
+Compared 148 15 errors 12 time-independent changes 0 [] control paths [('independent3[].eid', 86)]
+Fields [('funnel.timings_seconds.candidate_generation', 148), ('funnel.timings_seconds.total_workflow', 148), ('funnel.reuse.lineup_seconds', 147), ('funnel.timings_seconds.shared_evaluation', 147), ('funnel.historical_context_duration_ms', 78), ('funnel.timings_seconds.discovery', 70), ('funnel.timings_seconds.preparation', 70), ('funnel.timings_seconds.publication_verification', 70), ('funnel.timings_seconds.reason_derivation', 70), ('funnel.reuse.lineup_cache.retained_bytes', 68), ('assessment_records[].eid', 39), ('funnel.reuse.lineup_cache.entries', 28), ('funnel.reuse.lineup_hits', 9), ('funnel.reuse.lineup_misses', 9)]
+reference differences 126 39 86 [('independent3', 'independent3[].eid'), ('independent3', 'independent3[].eid'), ('independent3', 'independent3[].eid'), ('independent3', 'independent3[].eid')]
+Traceback (most recent call last):
+  File "/tmp/p8e/substantive.py", line 113, in <module>
+    assert not missing
+           ^^^^^^^^^^^
+AssertionError
