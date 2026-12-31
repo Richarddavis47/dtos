@@ -2,7 +2,7 @@
 
 **Build 2369 · v1.22.154 · [Pull request 459](https://github.com/Richarddavis47/dtos/pull/459)**
 
-**Decision — hold production on build 2368.** The candidate repairs a real cause of missing PPG and adds an interactive player comparison, a scoring log, dated price history and a faster way to make one ranking change. The required local validation container could not start. There is no 2369 release, production deployment or owner acceptance. See the validation appendix for the latest job outcomes and the exact recovery point.
+**Decision — hold production on build 2368.** The candidate repairs a real cause of missing PPG and adds an interactive player comparison, a scoring log, dated price history and a faster way to make one ranking change. All 13 applicable GitHub checks passed. The required local validation container could not start. There is no 2369 release, production deployment or owner acceptance. See the validation appendix for the latest job outcomes and the exact recovery point.
 
 Start with [the phone gallery](Owner-gallery.pdf) or [the scoring replay](coverage.csv). The images are actual application renders with disposable accounts. Prices, roster membership, ages, injuries, availability and projection examples in these fixtures are illustrative. The score audit separately uses recorded results. Do not interpret a fixture as a quote or a result on Richard’s account.
 
@@ -111,7 +111,9 @@ The measured requests show no repeated same-URL call within a navigation or auto
 
 # Preservation and acceptance ledger
 
-preservation.csv keeps all 936 source rows including 170 assigned to 8D. interactions.csv keeps 1,052 states and transitions including 163 assigned to 8D. They retain original IDs, previous destination, source or producer key, original interaction, applicable state, new location, path, test reference and review status. post-2360.csv is inherited context. new-states.csv separately records the new work. The visual and test examples attach to 69 of the 170 fields. The other 101 still need individual confirmation. The inherited 84 unconfirmed 8C entries stay traceable, including 10 with overlapping examples here. An example is narrower than parity. No route-level check closes every field, state or prior obligation.
+preservation.csv keeps all 936 source rows including 170 assigned to 8D. interactions.csv keeps 1,052 states and transitions including 163 assigned to 8D. They retain original IDs, previous destination, source or producer key, original interaction, applicable state, new location, path, test reference and review status. post-2360.csv is inherited context. new-states.csv separately records the new work. The 170 fields include 69 screen examples and 80 further fields linked to specific passing assertions on the final application source. The remaining 21 have neither. The 84 inherited unconfirmed 8C rows include 10 screen examples, 29 separate assertion examples and 45 with neither. No historical sign-off was overwritten.
+
+[Review queue](review-queue.csv) prioritizes the gaps for both phases. [Field assertions](field-assertions.csv) gives the exact test, immutable source line link, suite and narrow result. A service test can establish a calculation without showing where it appears on a phone. A component test or screenshot can establish the wording of one state without confirming its lifecycle. Repeated test modules alone do not count as examples. No route-level check closes every field, state or prior obligation.
 
 For individual attestation, prioritize populated price histories across corrections, historical dossier details and exclusions, calibration exports, suspended or stale personal methods, exact pick permutations, ownership filters, pending preparation, bye recommendations and watch controls. Missing provider evidence, a suppressed rank, an incomparable period or unavailable ownership information can be correct. Record the reason before classifying any dash as a regression. Account-specific coverage, physical mobile behavior and final release gates are open.
 
@@ -134,7 +136,7 @@ For individual attestation, prioritize populated price histories across correcti
 | 13 | Addressed | Expiry, linked slots, picks, performance and inherited gaps. The original Home event cannot be diagnosed retrospectively. |
 | 14 | Responsive evidence | 390px reference and six additional dimensions. Physical Safari and keyboard still open. |
 | 15 | Mapped | Full inventories, scoped examples, open per-state verification. This is not a sitewide parity certificate. |
-| 16 | Partial | See focused, hosted, Goff and standing browser evidence. Local canonical and supplemental receipts remain required. |
+| 16 | Partial | All hosted checks passed. See focused, Goff and standing browser evidence. Local canonical and supplemental receipts remain required. |
 | 17 | Blocked locally | Hosted evidence is independent. No local kernel-enforced pass. |
 | 18 | Held | No preparation, release attachment readback, merge, publication or deployment. Production remains on 2368. |
 | 19 | Preserved | No full Trade, League, account or billing redesign. |
@@ -156,27 +158,44 @@ The local launcher verified the candidate, tree and workflow bootstrap and stopp
 
 # Validation and production readback
 
-This evidence snapshot was assembled with production checked at 2026-12-31 02:37:26 UTC. The linked PR is the authority for later job transitions. The candidate is a draft pending mandatory release evidence. No production discovery, customer change or operator bypass was used.
+This evidence snapshot was assembled with production checked at 2026-12-31 03:45:43 UTC. The linked PR is the authority for later job transitions. The candidate is a draft pending mandatory release evidence. No production discovery, customer change or operator bypass was used.
 
 | Candidate check | Outcome | Job |
 |---|---|---|
 | beginner-navigation | success | [163729123320](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123320) |
-| canonical-release | in progress | [163729123308](https://github.com/Richarddavis47/dtos/actions/runs/52886878942/job/163729123308) |
+| canonical-release | success | [163729123308](https://github.com/Richarddavis47/dtos/actions/runs/52886878942/job/163729123308) |
 | cgroup-lifecycle (archive-warmed) | success | [163729123516](https://github.com/Richarddavis47/dtos/actions/runs/52886878921/job/163729123516) |
 | cgroup-lifecycle (combined-read) | success | [163729123348](https://github.com/Richarddavis47/dtos/actions/runs/52886878921/job/163729123348) |
 | cgroup-lifecycle (ordinary) | success | [163729123044](https://github.com/Richarddavis47/dtos/actions/runs/52886878921/job/163729123044) |
 | historical-trade-timeline | success | [163729123163](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123163) |
-| my-team-browser | in progress | [163729123214](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123214) |
-| product-browser | in progress | [163729122876](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729122876) |
+| my-team-browser | success | [163729123214](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123214) |
+| product-browser | success | [163729122876](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729122876) |
 | projection-display-cross-version | success | [163729123228](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123228) |
-| public-welcome-browser | in progress | [163729123083](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123083) |
+| public-welcome-browser | success | [163729123083](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123083) |
 | publish-2191 | skipped | [163729125221](https://github.com/Richarddavis47/dtos/actions/runs/52886878942/job/163729125221) |
-| resident-refresh-memory | in progress | [163729123229](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123229) |
+| resident-refresh-memory | success | [163729123229](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729123229) |
 | tooling (ubuntu-24.04) | success | [163729122649](https://github.com/Richarddavis47/dtos/actions/runs/52886878894/job/163729122649) |
 | tooling (windows-latest) | success | [163729123019](https://github.com/Richarddavis47/dtos/actions/runs/52886878894/job/163729123019) |
 
-The legacy publish-2191 job is disabled for this PR. It is excluded from the 13 checks. The independent visual runners checked out the candidate commit, asserted its application tree and used a 2 GiB network-isolated container, zero additional swap and a two-CPU limit. Both completed. The artifact hashes are in visual-receipts.json. The preliminary standing review includes the account, ranking recovery, history, weekly report, public welcome and Trade screens. The ranking fixture exercises recovery. The separate signed editor and two-session tests cover actual writes. The Burrow screen retains its separate partner loss and the reason to negotiate.
+The legacy publish-2191 job is disabled for this PR. It is excluded from the 13 checks. The independent visual runners checked out the candidate commit, asserted its application tree and used a 2 GiB network-isolated container, zero additional swap and a two-CPU limit. Both completed. The artifact hashes are in visual-receipts.json. The standing review includes the account, ranking recovery, history, weekly report, public welcome and Trade screens. The ranking fixture exercises recovery. The separate signed editor and two-session tests cover actual writes. The Burrow screen retains its separate partner loss and the reason to negotiate.
 
-standing-visuals.csv contains 28 comparisons against the 2368 archive, including 4 images with pixel differences. An open job is not a pass. The remaining 48 standing screenshots depend on the final hosted canonical artifact. The local and hosted release proofs are incomplete in this snapshot.
+standing-visuals.csv contains 76 comparisons against the 2368 archive, including 17 images with pixel differences. 
+
+All 76 reported no horizontal overflow. Inspection of the first-screen panels and direct comparison of full image sizes and pixels found 59 unchanged captures. The profile, Market and My DTOS surfaces account for 12 changed captures. Four Commissioner images changed only in the Eastern visit time. At 390px, the other difference was confined to a 51 × 14 pixel region in the My Team goal selector. Both crops read “No goal”. The default text and resource URL sets matched. Those five differences did not change a customer decision.
+
+## Final hosted evidence
+
+**All 13 applicable PR checks passed** on the candidate identified on page one. [Canonical job 163729123308](https://github.com/Richarddavis47/dtos/actions/runs/52886878942/job/163729123308) passed the ten gates in hosted-gates.csv, including 5,189 test executions. Python 3.14.3 ran for 3,851.13 seconds inside the two-CPU, 2 GiB, no-swap container with networking disabled. Kernel peak was 1,651,445,760 bytes (1.54 GiB) with zero OOM and zero kill events. This is the hosted validator interval. Queue and setup time are separate.
+
+[Product Browser](https://github.com/Richarddavis47/dtos/actions/runs/52886878859/job/163729122876) reported 833, 38 and 239 successful executions in three batches. The 1,110 executions overlap canonical coverage. hosted-executions.csv records each identifier and its multiplicity. regression-index.csv groups related checks. Additional hosted jobs covered My Team, first use, public welcome, historical transactions, projection compatibility, resident memory, three Market lifecycle modes and Linux and Windows tooling. Two pinned supplemental investigation jobs separately checked the keyboard directory and four-format disposable journeys.
+
+All 15 original hosted validation archives were downloaded and their byte counts, SHA-256 digests and applicable original-archive guards checked. The canonical manifest verified 957 entries. See hosted-artifacts-verified.json, host-canonical-verified.json, validation-runs.json and canonical-resources.json. The portable record retains checksums and results. Raw CI archives remain subject to GitHub retention and must be retained by the publisher for release. These are CI artifacts. Build 2369 has no verified draft release attachments, preparation certificate or publication certificate.
+
+## Decision at handoff
+
+The local launcher could not reach the managed Docker daemon and no local validation container ran. The system volume still had zero available bytes on recheck. The mandatory local canonical run, dependent supplemental validation and publisher workflow remain open. The repository remains on the previous immutable release. GitHub main, Render, readiness and liveness all agree on build 2368. The owner’s account was untouched. No authorized signed-in production session was available. Physical iPhone Safari testing remains outstanding.
+
+A managed recovery of Docker and storage with the workspace preserved is the next dependency. Resume at the local launcher from the exact PR head after verifying available memory and storage. If evidence expires or the application changes, renew the affected checks under the standing rules. Do not release until the local, supplemental, review and preparation requirements above are satisfied. No action in this report authorizes bypassing them.
+
 
 The compact ZIP contains text, inventories and receipts. The gallery, full report PDF and two full-resolution screenshot archives are individual downloads in the same directory. SHA256SUMS records the byte content of each deliverable relative to this evidence commit. No account data exports or private raw league snapshots are bundled.
