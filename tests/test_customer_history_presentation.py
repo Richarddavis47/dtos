@@ -237,5 +237,5 @@ class CustomerHistoryPresentationTests(unittest.TestCase):
         detail_normal = default_text(response.text)
         self.assertNotIn('DTOS Sleeper retrieval/sync observations', detail_normal)
         self.assertIn('Current-owner as-of dates, where recorded, describe DTOS Sleeper retrieval/sync observations, not acquisition or ownership-change times.', response.text)
-        self.assertIn('Exact transaction timestamp: <time datetime="2026-03-01T02:07:18.497000Z">2026-02-28 21:07:18.497000 EST</time>', response.text)
+        self.assertIn('Exact transaction timestamp: <time datetime="2026-03-01T02:07:18.497000Z">2026-02-28 9:07:18.497000 PM EST</time>', response.text)
         self.assertIn('Feb 28, 2026 · 9:07 PM EST', detail_normal)

@@ -1004,11 +1004,9 @@
     while (packages.nextSibling) followUp.append(packages.nextSibling);
     header.append(followUp);
     if (moves) packages.after(moves);
-    const nextSteps = header.querySelector('.tw-verdict-change > .tw-trade-essentials');
     const comparison = node('div', null, 'tw-assessed-price');
     comparison.append(gauge);
-    if (nextSteps) nextSteps.before(comparison);
-    else summary.after(comparison);
+    summary.append(comparison);
     const adjustment = e.package_adjustment;
     if (adjustment?.active?.explanation || adjustment?.partner?.explanation) {
       const panel = node('section', null, 'tw-trade-essentials');
@@ -2735,11 +2733,12 @@
     if (!preview) {
       const facts = row.proposal_presentation || row.proposal.preview_presentation;
       for (const [title, ids, rows] of [['You send: ',row.proposal.assets_sent,facts?.send],['You receive: ',row.proposal.assets_received,facts?.receive]]) {
-        const line = node('p', title, 'tw-offer-package');
+        const line = node('p', null, 'tw-offer-package');
         ids.forEach((id, i) => {
           if (i) line.append(' + ');
-          const current = asset(id);
-          line.append(portrait(current), node('b', packageText([id], rows, retained)));
+          line.append(portrait(asset(id)));
+          if (!i) line.append(title);
+          line.append(node('b', packageText([id], rows, retained)));
         });
         card.append(line);
       }
