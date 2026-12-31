@@ -318,7 +318,7 @@ def visual_origins(plan, path, primary, root):
     check(run["head_sha"] == VISUAL_WORKFLOW and run["conclusion"] == "success"
           and run["head_branch"] == "release/2370-validation"
           and run["path"] == ".github/workflows/2370-visual.yml", "standing visual run mismatch")
-    with zipfile.ZipFile(path) as package, zipfile.ZipFile(primary) as canonical,             zipfile.ZipFile(other["images"]) as images, zipfile.ZipFile(other["extra"]) as extra:
+    with zipfile.ZipFile(path) as package, zipfile.ZipFile(primary) as canonical,             zipfile.ZipFile(other["standing"]) as standing:
         originals = {"hosted": canonical, "standing": standing}
         rows = list(csv.DictReader(io.StringIO(package.read("phase-8e/standing-visuals.csv").decode())))
         decision = json.loads(package.read("customer-acceptance/evidence.json"))
