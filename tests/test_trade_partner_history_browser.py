@@ -237,6 +237,16 @@ class TradePartnerHistoryBrowserTests(TestCase):
                             result.locator('.tw-partner-history').wait_for()
                             self.assertEqual(price_rows(), before)
                             self.assertEqual(labels.all_inner_texts(), before_labels)
+                            # Initial pageshow may happen after workspace hydration.
+                            # A redundant rankings read can mask the restored prices.
+                            page.evaluate('''async () => {
+                              const fetch = window.fetch, reads = [];
+                              try {
+                                window.fetch = (...args) => { reads.push(String(args[0])); return fetch(...args); };
+                                dispatchEvent(new PageTransitionEvent("pageshow", {persisted:false}));
+                                if (reads.some(path => path.includes("/api/my-dtos"))) throw Error("Duplicate rankings request");
+                              } finally { window.fetch = fetch; }
+                            }''')
                             self.assertNotIn('Market 600', drawer.inner_text())
                             self.assertNotIn('Renamed Fixture QB', drawer.inner_text())
                         result.locator('.tw-partner-history').click()

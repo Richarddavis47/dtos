@@ -239,7 +239,6 @@
     finally { checkingPersonal = false; }
   }
   addEventListener('focus', checkPersonalRevision);
-  addEventListener('pageshow', async event => { if (event.persisted && window.dtosNavigation && !(await window.dtosNavigation.verify())) return; if (workspace) checkPersonalRevision(); });
   function personalPayload() { const p = workspace?.personalization; return p ? {override_saved_protections: [...session.overrideSavedProtections], valuation_mode: valuationMode, personal_revision: p.revision, personal_market_generation: p.market_generation, personal_baseline_generation: p.baseline_generation} : {}; }
   function payload() { return {...personalPayload(), workflow: flow, strategy: el('trade-strategy').value || null, active_roster_id: active, partner_roster_id: partner(), assets_sent: [...selected.sent], assets_received: [...selected.received], protected_assets: [...session.protectedAssets], excluded_assets: [...session.excludedAssets], asset_id: flow === 'shop' ? session.requiredOutgoingAsset || selected.sent[0] : session.requiredIncomingAsset || selected.received[0], workspace_context: workspace.workspace_context}; }
   function persist(updateHistory = true, draftSession = session) {
@@ -3518,6 +3517,9 @@
         comparison?.refresh();
         persist();
       }
+      // A new document already reads current authorized workspace revisions.
+      // Recheck after a cached return, once restored and context-verified.
+      checkPersonalRevision();
     }
   });
   matchMedia('(max-width:760px)').addEventListener('change', () => { if (workspace) paint(); });
