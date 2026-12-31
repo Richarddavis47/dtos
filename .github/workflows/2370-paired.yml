@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 86f2bdf664d4744c154530cbb62257b56fb86b1e
+          ref: a8406b2d4a192317cdb09e0d3038a0fe2cc0cffd
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -661,7 +661,7 @@ jobs:
           set -euo pipefail
           mkdir -p candidate/.validation/canonical-build candidate/.validation/canonical-release freeze results bench
           cp candidate/requirements*.txt candidate/.validation/canonical-build/
-          test "$(git -C candidate rev-parse 'HEAD^{tree}')" = 13c7b1ad314586e562e6414cedee25d6c32170f1
+          test "$(git -C candidate rev-parse 'HEAD^{tree}')" = 3a270910bda2bfedb4396d13d11f267e970c890b
           (cd candidate
           image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
           image_ref="docker.io/library/python@$image_digest"
