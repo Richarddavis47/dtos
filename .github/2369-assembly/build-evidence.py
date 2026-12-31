@@ -57,6 +57,9 @@ def writer(path, items, manifest_path, manifest):
                 assert raw.startswith(b"\x89PNG\r\n\x1a\n"), name
             elif name.endswith(".pdf"):
                 assert raw.startswith(b"%PDF-"), name
+            elif name == "local-resident-refresh/inputs/projections.sqlite3":
+                assert raw.startswith(b"SQLite format 3\x00")
+                assert guard.sha(raw) == "43541f6a3c738d0ebeac0794cdfd7c009bd27f450816919315b824b512a7b708"
             elif name.endswith(".zip"):
                 assert raw.startswith(b"PK\x03\x04"), name
                 with ZipFile(io.BytesIO(raw)) as z:
