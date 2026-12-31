@@ -407,8 +407,8 @@ main:has(.tw-studio) {background:var(--pitch,#030304);color:var(--ink,#f9f9fa);f
 .tw-studio .tw-asset details>a {display:inline-flex;min-height:44px;align-items:center;margin-right:12px}
 .tw-studio .tw-draft-packages details:not([open]) {margin:0}
 .tw-studio .tw-draft-packages details>summary {min-height:36px;color:var(--muted)}
-.tw-studio .tw-decision-first .tw-valuation-gauge h3 {font-size:.9rem;margin:0;line-height:1.2}
-.tw-studio .tw-decision-first .tw-valuation-gauge {gap:2px}
+.tw-studio #trade-result .tw-valuation-gauge h3 {font-size:.9rem;margin:0;line-height:1.2}
+.tw-studio .tw-assessed-price .tw-valuation-gauge {gap:2px}
 .tw-studio .tw-decision-first .tw-gauge-totals {margin:0}
 .tw-studio .tw-asset-results {max-height:min(44dvh,28rem);overscroll-behavior:contain}
 @media (max-width:360px) {
@@ -416,4 +416,32 @@ main:has(.tw-studio) {background:var(--pitch,#030304);color:var(--ink,#f9f9fa);f
   .tw-studio .tw-calculator-asset .tw-face,.tw-studio .tw-calculator-asset .tw-ticket {display:inline-block;grid-column:1;grid-row:1;width:26px;height:26px}
   .tw-studio .tw-calculator-asset .tw-remove {grid-column:2;grid-row:1}
   .tw-studio .tw-calculator-identity {grid-column:1/-1}
+}
+.tw-studio .tw-terms {display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.tw-studio .tw-terms>p {padding:8px 0;border-top:1px solid var(--border);margin:0}
+.tw-studio .tw-terms strong {display:block;font-size:.85rem;color:var(--accent);margin-bottom:3px}
+.tw-studio .tw-terms>p:first-child,.tw-studio .tw-terms>small {grid-column:1/-1}
+.tw-studio .tw-search-guidance {background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px}
+.tw-studio .tw-search-guidance>strong {display:block;margin-top:8px}
+.tw-studio .tw-search-example,.tw-studio .tw-other-offers {border-inline-start:3px solid var(--warning);padding-left:9px}
+.tw-studio .tw-excluded,.tw-studio .tw-other-offers h3 {font-weight:750;color:var(--warning)}
+.tw-studio .tw-offer[data-outcome=declined] {border-inline-start:3px solid var(--warning)}
+.tw-studio .tw-offer[data-outcome=qualified] {border-block-start:2px solid var(--accent)}
+.tw-studio .tw-other-offers .tw-next-action,.tw-studio .tw-offer[data-outcome=declined] .tw-next-action {background:var(--surface-elevated);border:1px solid var(--border);color:var(--text)}
+/* Selected chips have an extra disclosure. Give the name a complete row. */
+.tw-studio .tw-asset.tw-selected {grid-template-columns:minmax(0,1fr)}
+.tw-studio .tw-asset.tw-selected>button {flex-wrap:wrap}
+.tw-studio .tw-asset.tw-selected>button>.tw-identity {flex:1 1 190px;min-width:min(190px,100%)}
+.tw-studio .tw-asset.tw-selected>button>strong {max-width:100%;text-align:right}
+.tw-studio .tw-asset.tw-selected>details:only-of-type:not([open]) {grid-column:1;grid-row:auto}
+.tw-studio .tw-offer.tw-offer-summary {padding:9px}
+.tw-studio .tw-offer-summary .tw-decision-first {padding:0}
+.tw-studio .tw-offer-summary .tw-offer-effects {padding:1px 0}
+.tw-studio .tw-offer-summary .tw-offer-effects p {line-height:1.22;margin:2px 0}
+.tw-studio .tw-offer-summary>.tw-offer-package :is(.tw-face,.tw-ticket) {width:26px;height:26px}
+.tw-studio .tw-offer-summary .tw-mini-gauge .tw-gauge-track {height:12px}
+.tw-studio .tw-offer-summary .tw-mini-gauge .tw-gauge-difference {font-size:.875rem}
+@media (max-width:374px) {
+  .tw-studio .tw-intent-controls {grid-template-columns:minmax(0,1fr)}
+  .tw-studio .tw-intent-controls:has(#trade-search-target) .tw-partner-controls {grid-row:auto}
 }

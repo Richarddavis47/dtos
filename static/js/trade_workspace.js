@@ -795,7 +795,7 @@
   function appendNegotiation(target, e, d, recorded = false, compact = false) {
     const guide = window.DTOSOfferComparison.negotiation(e, d, !recorded && Boolean(workspace?.closed_trade_window));
     if (!guide) return;
-    const body = node('div');
+    const body = node('div', null, 'tw-terms');
     const line = (label, text) => {
       const p = node('p');
       p.append(node('strong', label + ' '), document.createTextNode(customerText(text)));
@@ -932,7 +932,7 @@
         const current = retained ? null : asset(row.asset_id);
         const name = record?.label || (current ? label(current) : row.label || 'Name not recorded');
         const line = node('div', null, 'tw-move');
-        line.append(portrait(current), node('b', name), node('span',action));
+        line.append(portrait(current), node('b', name), node('span', action.replaceAll('SUPER_FLEX', 'Superflex')));
         section.append(line);
       };
       for (const row of before) {
@@ -956,7 +956,10 @@
     const incentive = decision.package_fairness?.partner_incentive;
     const partnerPackage = e.package_adjustment?.partner;
     if (change) {
-      const panel = node('section', null, 'tw-trade-essentials tw-verdict-change');
+      const group = node('div', null, 'tw-verdict-change');
+      header.append(group);
+      group.append(summary);
+      const panel = node('section', null, 'tw-trade-essentials');
       if (partnerPackage?.blocks_recommendation && partnerPackage.explanation) {
         panel.append(node('p', 'Why they may say no: ' + customerText(partnerPackage.explanation), 'tw-drawback'));
       }
@@ -966,7 +969,7 @@
       if (incentive) panel.append(node('p', 'Why they might consider it: ' + customerText(incentive)));
       if (change.detail) panel.append(disclosure('Why this matters', node('p', customerText(change.detail))));
       if (betterOffer) panel.append(betterOffer);
-      header.append(panel);
+      group.append(panel);
     }
     const packages = node('div', null, 'tw-review-packages');
     const individualPrices = node('div');
@@ -988,11 +991,25 @@
     }
     const gauge = assessedGauge(e, retained);
     const effects = summary.querySelector('.tw-offer-effects');
-    summary.firstElementChild.after(packages, gauge, effects);
-    const obstacle = header.querySelector('.tw-verdict-change > .tw-drawback');
-    if (obstacle) summary.firstElementChild.after(obstacle);
+    // Keep the two deltas and decision-changing cost together, ahead of
+    // long packages. Price checks follow the raw totals in reading order.
+    const obstacle = header.querySelector('.tw-verdict-change > .tw-trade-essentials > .tw-drawback');
+    summary.firstElementChild.after(effects);
+    if (obstacle) effects.after(obstacle);
     const moves = lineupMoves(e, decision, presentation, retained);
-    if (moves) effects.after(moves);
+    const fairness = summary.querySelector('.tw-package-fairness');
+    if (fairness) (obstacle || effects).after(fairness);
+    (fairness || obstacle || effects).after(packages);
+    // Routine explanations and negotiation stay accessible beneath price.
+    const followUp = node('div', null, 'tw-review-next');
+    while (packages.nextSibling) followUp.append(packages.nextSibling);
+    header.append(followUp);
+    if (moves) packages.after(moves);
+    const nextSteps = header.querySelector('.tw-verdict-change > .tw-trade-essentials');
+    const comparison = node('div', null, 'tw-assessed-price');
+    comparison.append(gauge);
+    if (nextSteps) nextSteps.before(comparison);
+    else summary.after(comparison);
     const adjustment = e.package_adjustment;
     if (adjustment?.active?.explanation || adjustment?.partner?.explanation) {
       const panel = node('section', null, 'tw-trade-essentials');
@@ -1007,7 +1024,7 @@
         panel.append(node('p', 'It’s unclear how this helps the other team.', 'tw-drawback'));
       details.append(node('p', 'DTOS checks the best players exchanged, both teams’ starters and backups, picks and open roster spots. Those checks affect recommendations. The gauge adds up individual prices.'));
       panel.append(disclosure('See the package checks for both teams', details));
-      header.append(panel);
+      comparison.append(panel);
     }
     if (individualPrices.childElementCount) {
       const prices = disclosure('Individual asset prices', individualPrices, 'tw-asset-prices');
@@ -2698,6 +2715,8 @@
       return review;
     }
     const card = node('article', null, preview ? 'tw-offer tw-offer-review' : 'tw-offer tw-offer-summary');
+    if (['REJECT', 'NOT WORTH IT', 'NOT EXECUTABLE'].includes(finalVerdict(e))) card.dataset.outcome = 'declined';
+    else if (!row.exploration && !retained && !balance && qualifiedOffer(row)) card.dataset.outcome = 'qualified';
     if (row.exploration) card.append(node('p', e.package_adjustment?.partner?.counterparty_direction_unconfirmed
       ? 'It’s unclear how this helps the other team.' : 'Exploratory only · not a recommendation', 'tw-drawback'));
     if (retained) card.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
@@ -2838,6 +2857,7 @@
       const names = ids => ids.map(id => assetName(id)).join(' + ');
       const other = team(example.partner)?.team_name || 'The other team';
       const detail = node('details', null, 'tw-search-example');
+      panel.append(node('span', 'Rejected example · do not send', 'tw-excluded'));
       detail.append(node('summary', 'Why a projected upgrade fell short'),
         node('p', 'Do not send as shown. Give ' + names(example.sent) + ' for ' + names(example.received) + '.'),
         node('p', 'You gain ' + example.active_weekly.toFixed(2) + ' projected points per week. ' +
@@ -3096,7 +3116,7 @@
       else if (!qualified.length && !relatedOnly) out.append(node('p', customerText(body.quiet_state) || 'No offer is endorsed as Worth Pursuing in this search. Optional or limited offers are shown separately.'));
       appendRankedOffers(out, qualified, body.results);
       if (other.length) {
-        const section = node('section'); section.setAttribute('aria-label', 'Other evaluated offers · not qualified');
+        const section = node('section', null, 'tw-other-offers'); section.setAttribute('aria-label', 'Other evaluated offers · not qualified');
         section.append(node('h3', relatedOnly ? 'Open the related packages to see the qualified option' : 'Other evaluated offers · not qualified'));
         appendRankedOffers(section, other, body.results);
         out.append(section);

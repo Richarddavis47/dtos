@@ -5,8 +5,8 @@ import json
 
 def trade_tabs(active: int, selected: str) -> str:
     items = (
-        ("calculator", "Calculator", f"/trades/calculator?front_office={active}"),
-        ("find", "Find trades", f"/trades/recommended?front_office={active}"),
+        ("calculator", "Evaluate an offer", f"/trades/calculator?front_office={active}"),
+        ("find", "Find a trade", f"/trades/recommended?front_office={active}"),
         ("saved", "Saved", "/front-offices/shortlist"),
     )
     tabs = "".join(
