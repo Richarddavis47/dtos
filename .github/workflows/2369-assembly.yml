@@ -2,7 +2,9 @@ name: Build 2369 sealed release evidence
 on:
   push:
     branches: [release/2369-validation]
-    paths: [.github/workflows/2369-assembly.yml]
+    paths:
+      - .github/workflows/2369-assembly.yml
+      - .github/2369-assembly/**
 permissions:
   contents: write
   actions: read
