@@ -18,7 +18,6 @@ REPO = "Richarddavis47/dtos"
 WORKFLOW = ".github/workflows/canonical-release-recovery.yml"
 LOCK = "tools/validation/canonical.lock"
 SCRATCH = 8 * 1024**3
-STAGES = ("independent", "runtime", "source-preservation", "focused")
 HEX = r"[a-f0-9]{40}"
 
 
@@ -50,7 +49,9 @@ def classify(probe):
     """Only observed, pre-execution infrastructure conditions can change location."""
     require(probe["stage"] == "preflight" and probe["application_started"] is False, "execution already started")
     if probe["daemon"] is False:
-        require(probe["reason"] in {"no_socket", "daemon_offline", "docker_missing"}, "unverified daemon error")
+        require(probe["reason"] in {"daemon_offline", "docker_missing"}, "unverified daemon error")
+        if probe["reason"] == "daemon_offline":
+            require(re.fullmatch(r"[a-f0-9]{64}", probe["diagnostic"]), "missing daemon evidence")
         return "executor"
     require(probe["daemon"] is True, "missing Docker receipt")
     require(probe["controllers"] in ("1", "2"), "no controller observation")
@@ -154,6 +155,23 @@ def reconcile(first, second):
                     and sample["memory.swap.max"] == sample["memory.swap.current"] == "0"
                     and events["oom"] == events["oom_kill"] == "0" and quota == 2 * period and period > 0,
                     "resource enforcement")
+
+
+def verify_runtime(archive, source):
+    """Bind the sealed bootstrap, package inventory, and actual image runtime to the source."""
+    def checksum(name):
+        return digest(archive.read(name))
+    require(checksum("dependencies.txt") == source["inputs"][LOCK], "unapproved dependency selection")
+    rows = archive.read("input-digests.txt").decode().splitlines()
+    parsed = {path: sha for sha, path in (line.split() for line in rows)}
+    require(len(parsed) == len(rows) == len(source["inputs"]) + 2
+            and all(parsed.get(name) == value for name, value in source["inputs"].items()), "bootstrap inputs")
+    for path in ("runner.py", "observer/sitecustomize.py"):
+        require(parsed[".validation/canonical-release/" + path] == checksum(path), "observer mismatch")
+    require(archive.read("host.txt").startswith(b"Linux X64 ubuntu24 ")
+            and b"VERSION_CODENAME=bookworm" in archive.read("os-release.txt")
+            and re.fullmatch(rb"sha256:[a-f0-9]{64}", archive.read("base-digest.txt").strip()), "runtime identity")
+    return {name: checksum(name) for name in ("base-digest.txt", "os-release.txt", "input-digests.txt", "packages.txt")}
 
 
 def recover(runs, head, workflow, name):

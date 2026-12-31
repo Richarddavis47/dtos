@@ -23,7 +23,8 @@ def render_report(report, league_name, season, week):
 </style>'''
     if not report or state == 'unavailable':
         return style + header + '<p>No report is ready for this league and week. Choose a week with recorded results; missing results are not treated as zero.</p></section>'
-    body = ''
+    from src.ui.league_board import reports_nav
+    body = ""
     if report['stories']:
         body += '<section aria-labelledby="report-leads"><h3 id="report-leads">Top stories</h3>'
         for story in report['stories']:
@@ -49,4 +50,4 @@ def render_report(report, league_name, season, week):
         body += '<p>' + ' · '.join(counted(n, name) for key, name in (('trade', 'trade'), ('waiver', 'waiver action'), ('free_agent', 'free-agent action')) if (n := counts[key])) + '</p>'
         body += '<p>Recorded moves for this week. Counts describe activity, not decision quality.</p></section>'
     body += '<details><summary>Report evidence and limitations</summary><p>Results use recorded scores and submitted lineups. No current projections or later player outcomes are used to judge historical decisions. Historical franchise labels do not attribute decisions to today’s manager. Missing historical comparisons do not imply no change.</p></details>'
-    return style + header + body + '</section>'
+    return style + header + body + reports_nav() + '</section>'

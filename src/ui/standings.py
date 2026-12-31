@@ -110,6 +110,9 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
         if indicators:
             evidence_rows.append(f'<div id="standing-evidence-{rid}"><h3>{escape(str(team.get("team_name") or "Franchise"))}</h3><div class="standing-indicators">{indicators}</div></div>')
         if league_hub:
+            from src.ui.league_board import mark
+            title = (f'<span class="lb-trophy">🏆 {champion[0]} franchise</span>'
+                     if champion and champion[1] == rid else "")
             compact_rank = str(ranks[rid]) if rid in ranks else f'{placement[0]}–{placement[1]}' if placement else '—'
             rank_label = rank_text if placement or rid in ranks else 'Rank unavailable'
             record_text = record if record not in {'Not started', 'Record unavailable'} else '—'
@@ -117,7 +120,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
             rows.append(
                 f'<tr class="{"standings-you" if own else ""}" data-roster-id="{rid}">'
                 f'<td class="league-rank" aria-label="{rank_label}">{compact_rank}</td>'
-                f'<th scope="row" class="league-team"><a href="/teams/{rid}">{escape(str(team.get("team_name") or "Franchise"))}</a>{own}{qualified}</th>'
+                f'<th scope="row" class="league-team"><a href="/teams/{rid}">{mark(team)}<span>{escape(str(team.get("team_name") or "Franchise"))}{own}{title}</span></a>{qualified}</th>'
                 f'<td class="league-record" aria-label="{escape(record)}">{record_text}</td>'
                 f'<td class="league-pf" aria-label="Points For: {points[0]}">{points_text}</td>'
                 f'<td>{_streak_cell(streak_results)}</td><td>{_movement_cell(ranks.get(rid), movement["ranks"].get(rid))}</td></tr>'
@@ -147,7 +150,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
         return (
             '<section class="standings-panel league-standings" aria-labelledby="league-standings-title">'
             '<div class="league-section-heading"><h2 id="league-standings-title">Standings</h2>'
-            '<a href="/teams">Team details</a></div>'
+            '<a href="/teams">Team details</a><a href="/teams#power">Power rankings</a></div>'
             f'<p class="muted league-reporting-week">{reporting} · {source}</p>{limitation}'
             '<table class="league-standings-table" aria-label="League standings"><colgroup>'
             '<col class="league-col-rank"><col><col class="league-col-record"><col class="league-col-pf">'

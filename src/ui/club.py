@@ -9,6 +9,7 @@ from src.ui.intelligence_presentation import lineup_slot_label
 
 ROOT = Path(__file__).resolve().parents[2] / "static"
 SHELL = (ROOT / "css" / "club.css").read_text(encoding="utf-8")
+LEAGUE = (ROOT / "css" / "league_board.css").read_text(encoding="utf-8")
 WORDMARK = '<svg class="mark" viewBox="0 0 141 26" aria-label="DTOS" role="img"><g transform="skewX(-22) translate(11 1)"><path fill="#29ff55" d="M11 2h10v3H10ZM5 10h16v3H4ZM0 18h21v3H-1Z"/><path fill="#fff" fill-rule="evenodd" d="M24 1h17q9 0 9 10v2q0 10-9 10H24Zm8 6v10h7q3 0 3-5t-3-5ZM51 1h25v6h-8v16h-8V7h-9ZM87 1h9q8 0 8 10v2q0 10-9 10h-9q-9 0-9-10v-2Q77 1 87 1Zm2 6q-4 0-4 5t4 5h3q4 0 4-5t-4-5ZM131 1h-17q-8 0-8 7t7 7h8q3 0 1 2h-16v6h17q8 0 8-7t-7-7h-8q-3 0-1-2h16Z"/></g></svg>'
 ACCOUNT = ('<a class="club-account" href="/account" aria-label="Open account">'
            '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">'

@@ -24,15 +24,16 @@ def matchup_week_control(data, selected):
     return f'<nav class="league-week-control" aria-label="Matchup preview week">{previous}<strong>Week {selected}</strong>{following}</nav>'
 
 
-def league_heading():
+def league_heading(control=""):
     return (f'<header class="league-heading" data-dtos-component="page-header" '
-            f'data-design-system="{DESIGN_SYSTEM_VERSION}"><h1>League</h1></header>')
+            f'data-design-system="{DESIGN_SYSTEM_VERSION}"><h1>League</h1>{control}</header>')
 
 
-def matchup_preview(week, view, viewer, week_control):
+def matchup_preview(week, view, viewer, week_control, teams=()):
+    from src.ui.league_board import mark
     all_href = f'/matchups?week={week}'
     identity, sides = next(iter(view.get("groups", {}).items()), (None, []))
-    has_matchup = identity is not None and view.get("availability") == "available"
+    has_matchup = identity is not None and len(sides) == 2 and view.get("availability") == "available"
     all_action = '' if has_matchup else ' data-dtos-action="primary"'
     heading = (f'<div class="league-section-heading"><h2 id="league-matchup-title">Week {week} matchups</h2>'
                f'<a href="{all_href}"{all_action}>All matchups</a></div>')
@@ -51,9 +52,10 @@ def matchup_preview(week, view, viewer, week_control):
     else:
         state = view["states"][identity]
         label = {"pregame": "Projected points", "in-game": "Live score", "final": "Final score"}[state]
-        scores = []
-        for side in sides:
+        scores, totals = [], []
+        for side in sorted(sides, key=lambda s: s.get("roster_id") != viewer):
             value = side["projection"] if state == "pregame" else side["actual"]
+            totals.append(value)
             score = ('—' if value is None else f'{value:.2f}' if state == "pregame" else actual_display(value))
             missing = ''
             if value is None and state == 'pregame':
@@ -61,11 +63,19 @@ def matchup_preview(week, view, viewer, week_control):
             elif value is None:
                 missing = '<small>Score unavailable</small>'
             name = escape(str(side["team"]))
-            scores.append(f'<div><b>{name}</b><strong>{score}</strong>{missing}</div>')
+            team = next((t for t in teams if t.get("roster_id") == side["roster_id"]), side)
+            scores.append(f'<div>{mark(team)}<span><b>{name}</b><strong>{score}</strong>{missing}</span></div>')
         query = urlencode({"week": week})
         href = f'/matchups/{escape(identity, quote=True)}?{query}'
         future = '<small>Based on the source-listed lineup. Future submissions may change.</small>' if view["period"] == "future" else ''
-        content = (f'<div class="card league-matchup-preview" data-game-state="{state}">'
-                   f'<div class="league-score-pair">{"".join(scores)}</div><p>{label}</p>{future}'
-                   f'<a class="ux-primary-action" data-dtos-action="primary" href="{href}">View matchup</a></div>')
+        margin = ""
+        if len(totals) == 2 and None not in totals:
+            margin = f" · {totals[0] - totals[1]:+.2f}"
+        qualifier = " · Week only" if view.get("round_weeks") else ""
+        if view["period"] == "saved":
+            qualifier += " · Saved week"
+        content = (f'<div class="league-matchup-preview" data-game-state="{state}">'
+                   f'<div class="lb-lights">{label}{qualifier}{margin}</div>'
+                   f'<div class="league-score-pair">{scores[0]}<small>vs</small>{scores[1]}</div>{future}'
+                   f'<a class="lb-open" data-dtos-action="primary" href="{href}">View matchup</a></div>')
     return f'<section class="league-matchup" aria-labelledby="league-matchup-title">{heading}{week_control}{content}</section>'
