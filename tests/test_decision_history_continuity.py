@@ -2,6 +2,7 @@
 from copy import deepcopy
 from contextlib import ExitStack
 from dataclasses import replace
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -46,6 +47,15 @@ def publish_market(data, price, at, *, player='a', fmt='dynasty_2qb'):
     return universe
 
 
+class ReplayClock(datetime):
+    """Last eligible day for this July 4 sparse checkpoint, independent of CI time."""
+    instant = datetime(2026, 12, 31, 12, tzinfo=timezone.utc)
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.instant.astimezone(tz) if tz else cls.instant.replace(tzinfo=None)
+
+
 class DecisionHistoryFixture:
     def __init__(self):
         self.f = personal.PersonalRankingsTradeHTTPTests('test_calculator_keeps_canonical_and_personal_costs_distinct')
@@ -63,7 +73,12 @@ class DecisionHistoryFixture:
                 market_context_id='fictional-compatible-format', provider_evidence=observations)
         publish_market(self.data, 250, '2026-08-31T12:00:00+00:00')
         self.f.editor.market.data = deepcopy(self.data)
+        # The disposable database defaults ingestion to SQLite wall time. Match
+        # ingestion to each fictional observation so the as-of guard still runs.
+        with self.memory._connect() as db:
+            db.execute("UPDATE global_market_observations SET created_at = observed_at")
         self.stack = ExitStack()
+        self.stack.enter_context(patch('src.core.market_trends.service.datetime', ReplayClock))
         self.stack.enter_context(patch('src.core.trade_intelligence.evidence_context.intelligence_checkpoint_store', self.memory))
         from src.core.gm_behavioral_intelligence.diagnostics import league_gm_observations
         self.stack.enter_context(patch.object(league_gm_observations, '_cache',
@@ -94,6 +109,11 @@ class DecisionTrendContinuityTests(unittest.TestCase):
         self.assertEqual(current['checkpoint_count'], 4)
         self.assertEqual(current['asset_id'], 'player:a')
         self.assertTrue(current['provenance']['current_endpoint_comparable'])
+        self.assertEqual((current['latest_checkpoint_age_days'], current['confidence']), (180, 'medium'))
+        with patch.object(ReplayClock, 'instant', datetime(2027, 1, 1, 12, tzinfo=timezone.utc)):
+            older = self.context().trends_by_asset['a']
+        self.assertEqual((older['latest_checkpoint_age_days'], older['confidence']), (181, 'low'))
+        self.assertEqual(older['magnitude'], current['magnitude'])
         evidence('trend-join', {'scope': 'Fictional compatible quotes through actual producer and sparse store',
             'canonical': expected, 'trade': current, 'trade_key': 'a'})
 
