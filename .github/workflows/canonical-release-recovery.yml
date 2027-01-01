@@ -4,6 +4,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_operation:
+        description: Validate normally or run the separately guarded publisher
+        type: choice
+        options: [validate, audit, prepare, publish]
+        default: validate
+        required: true
+      preparation_run_id:
+        description: Required only for publish; successful preparation on this tooling revision
+        type: string
+        default: ''
   push:
     branches: [main]
     paths: ['.github/workflows/canonical-release-recovery.yml']
@@ -13,14 +24,14 @@ permissions:
 
 concurrency:
   group: canonical-release-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.release_operation == '' || inputs.release_operation == 'validate' }}
 
 env:
   NODE_OPTIONS: --max-old-space-size=256
 
 jobs:
   canonical-release:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.release_operation == '' || inputs.release_operation == 'validate')
     runs-on: ubuntu-24.04
     # Preserve the growing4399-test corpus after the measured80-minute
     # timeout. Full-local controls took99.3-106.9minutes; identical Product
@@ -36,7 +47,7 @@ jobs:
       - name: Prepare disposable validation harness
         run: |
           mkdir -p .validation/canonical-build .validation/canonical-release/observer .validation/canonical-fixture
-          cp requirements.txt requirements-validation.txt .validation/canonical-build/
+          cp requirements.txt requirements-validation.txt tools/validation/canonical.lock .validation/canonical-build/
           cat > .validation/canonical-release/runner.py <<'PY'
           """Run the unchanged canonical validator in an enforced disposable cgroup."""
           import hashlib
@@ -370,15 +381,24 @@ jobs:
           printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
           cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
           ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
-          RUN apt-get update && apt-get install -y --no-install-recommends chromium git && rm -rf /var/lib/apt/lists/*
-          COPY requirements.txt requirements-validation.txt /build/
-          RUN python -m pip install --no-cache-dir -r /build/requirements-validation.txt
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium=156.0.8078.159-1~deb12u1 chromium-common=156.0.8078.159-1~deb12u1 git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt canonical.lock /build/
+          RUN python -m pip install --no-cache-dir -c /build/canonical.lock -r /build/requirements-validation.txt
           WORKDIR /app
           DOCKER
-          docker build --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker build --label dtos.runtime="$(python3 -c 'from tools.validation.release_pair import runtime_key; print(runtime_key())')" --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
           docker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
           docker image inspect --format '{{.Id}}' dtos-canonical-release:validation >.validation/canonical-release/image-id.txt
           docker run --rm --network none dtos-canonical-release:validation python -m pip freeze >.validation/canonical-release/dependencies.txt
+          cmp tools/validation/canonical.lock .validation/canonical-release/dependencies.txt
+          grep -Fx 'Python 3.14.3' .validation/canonical-release/environment.txt
+          grep -F 'Chromium 156.0.8078.159 ' .validation/canonical-release/environment.txt
+          sha256sum requirements.txt requirements-validation.txt tools/validation/{canonical.lock,validate_release.py,generate_sanitized_market_fixture.py} .github/workflows/canonical-release-recovery.yml .validation/canonical-release/{runner.py,observer/sitecustomize.py} > .validation/canonical-release/input-digests.txt
+          docker run --rm --network none dtos-canonical-release:validation cat /etc/os-release >.validation/canonical-release/os-release.txt
+          grep -Fx 'VERSION_CODENAME=bookworm' .validation/canonical-release/os-release.txt
+          printf '%s\n' "$image_digest" >.validation/canonical-release/base-digest.txt
+          printf '%s %s %s %s\n' "$RUNNER_OS" "$RUNNER_ARCH" "$ImageOS" "$ImageVersion" >.validation/canonical-release/host.txt
+          docker run --rm --network none dtos-canonical-release:validation dpkg-query -W >.validation/canonical-release/packages.txt
       - name: Run unchanged ten-gate validator under actual 2 GiB
         timeout-minutes: 152
         env:
@@ -398,6 +418,14 @@ jobs:
             docker inspect --format '{{json .State}}' dtos-canonical-release > .validation/canonical-release/container-state.json
             docker logs dtos-canonical-release > .validation/canonical-release/container.log 2>&1
           fi
+      - name: Retire owned container
+        if: always()
+        run: |
+          set -euo pipefail
+          cid="$(docker inspect --format '{{.Id}}' dtos-canonical-release)"
+          docker rm -f "$cid"
+          test -z "$(docker ps -a -q --filter id="$cid")"
+          jq -n --arg cid "$cid" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '{container:$cid,run:$run,attempt:$attempt,container_absent_after:true}' > .validation/canonical-release/container-cleanup.json
       - name: Upload source-pinned raw validation and phone evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -406,10 +434,84 @@ jobs:
           path: .validation/canonical-release/
           if-no-files-found: error
           retention-days: 14
-      - name: Retire owned container
-        if: always()
+
+  guarded-release-publisher:
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["audit","prepare","publish"]'), inputs.release_operation)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      checks: read
+      pull-requests: read
+      actions: read
+    concurrency:
+      group: dtos-guarded-release-2273
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch candidate, baseline and reviewed baseline refs
         run: |
-          if docker inspect dtos-canonical-release >/dev/null 2>&1; then docker rm -f dtos-canonical-release; fi
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main refs/pull/461/head refs/pull/460/head 4803e3cfed6b6759f62597c91b7328eac5d874c5 c468e90142f6190a8eef5de3e312d768523c640b refs/tags/v1.22.155:refs/tags/v1.22.155
+          test "$(git rev-parse 'v1.22.155^{commit}')" = 4803e3cfed6b6759f62597c91b7328eac5d874c5
+          test "$(git rev-parse '750fb899c4849fcd24310b69d2af77166cedb0a1^{tree}')" = 076ddd7f7a6b22f4412f8297ec195bc676b3f8d0
+          test "$(git rev-parse '4803e3cfed6b6759f62597c91b7328eac5d874c5^{tree}')" = a5404e00090987500ba43b22701e889c77f4e912
+          test "$(git rev-parse 'ebac4076c09a2aff5efb884504f1c4d1faf16296^{tree}')" = a5404e00090987500ba43b22701e889c77f4e912
+          git show c468e90142f6190a8eef5de3e312d768523c640b:.github/release-plans/2371-execution.json | cmp - .github/release-plans/2371-execution.json
+          git show 750fb899c4849fcd24310b69d2af77166cedb0a1:tools/validation/release_pair.py | cmp - tools/release/release_pair.py
+          git diff --name-only 4803e3cfed6b6759f62597c91b7328eac5d874c5 750fb899c4849fcd24310b69d2af77166cedb0a1 -- .github tools/validation tools/release > "$RUNNER_TEMP/reviewed-tools"
+          python - "$RUNNER_TEMP/reviewed-tools" <<'PYBOUND'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          lane = json.loads(Path(".github/release-plans/2371-execution.json").read_bytes())
+          assert Path(sys.argv[1]).read_text().splitlines() == sorted(lane["protected"])
+          for name, digest in (lane["protected"] | lane["plan"]["binding"]["inputs"]).items():
+              raw = subprocess.check_output(["git", "show", "750fb899c4849fcd24310b69d2af77166cedb0a1:" + name])
+              assert hashlib.sha256(raw).hexdigest() == digest
+          PYBOUND
+      - name: Publisher guard regression and compilation
+        run: |
+          python -m unittest -v tests.test_release_publisher tests.test_publisher_2371
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          git diff --check
+      - name: Verify pinned evidence and execute the authorized release phase
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_OPERATION: ${{ inputs.release_operation }}
+          PREPARATION_RUN_ID: ${{ inputs.preparation_run_id }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/release/2371-actions-publisher
+          test "$GITHUB_ACTOR" = Richarddavis47
+          arguments=()
+          if [ "$RELEASE_OPERATION" = publish ]; then
+            test -n "$PREPARATION_RUN_ID"
+            arguments+=(--prepared-run "$PREPARATION_RUN_ID")
+          fi
+          python -m tools.release.publish --plan .github/release-plans/2371.json --operation "$RELEASE_OPERATION" "${arguments[@]}"
+      - name: Preserve release admission and outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guarded-release-2371-${{ inputs.release_operation }}-${{ github.run_id }}
+          path: |
+            .validation/guarded-release/outcome.json
+            .validation/guarded-release/publication.json
+            .validation/guarded-release/readiness.json
+            .validation/guarded-release/production-smoke.json
+            .validation/guarded-release/assets/VALIDATION.json
+            .validation/guarded-release/assets/evidence-manifest.json
+            .validation/guarded-release/assets/SHA256SUMS
+            .validation/guarded-release/assets/prior-attempts.json
+          if-no-files-found: error
+          retention-days: 14
+
 
   publish-2191:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, 'v1.21.91')
