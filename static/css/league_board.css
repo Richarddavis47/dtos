@@ -1,0 +1,190 @@
+/* Signed-in League pages share the Club palette, numerals and navigation. */
+main.dt8:has(.league-hub,.season-week-nav,.lb-links,.lb-power,.fois-profile,.weekly-report,.playoff-checklist) {
+  --accent:var(--brand);--accent-primary:var(--brand);--surface:var(--tile);--surface-2:var(--raised);
+  --border:var(--rule);--text:var(--ink);--muted:var(--hint);
+  background:var(--pitch);color:var(--ink);font:480 .96rem/1.38 Outfit,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.dt8 :is(.lb-links,.lb-breakdown,.lb-power,.lb-form,.lb-week,.lb-profile,.lb-capital,.league-matchup-preview,.lb-note) {
+  min-width:0;margin-block:8px;border-radius:var(--tile-radius);background:var(--tile);border:1px solid var(--rule);padding:12px
+}
+.dt8 .lb-links {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;gap:1px}
+.dt8 .lb-links a {display:grid;place-items:center;text-align:center;min-height:44px;padding:2px;font-weight:680;color:var(--ink);font-size:.875rem}
+.dt8 .lb-links a+a {border-left:1px solid var(--rule)}
+.dt8 .lb-links a:is(:hover,:focus-visible),.dt8 .lb-links [aria-current]{background:#0c3020;color:var(--brand)}
+.dt8 :is(.lb-links,.lb-power,.league-hub,.season-matchup,.fois-profile,.manager-report,.weekly-report) :focus-visible {
+  outline:3px solid var(--brand);outline-offset:-2px;border-radius:6px
+}
+.dt8 .league-hub {gap:8px;margin:auto;max-width:1050px}
+.dt8 .league-heading {gap:3px}
+.dt8 .league-heading h1 {font-size:1.65rem;letter-spacing:-.03em}
+.dt8 .league-week-control {margin:0}
+.dt8 .league-week-control strong {padding:0 4px;font-size:.91rem}
+.dt8 .league-hub .league-section-heading {gap:5px}
+.dt8 .league-hub .league-section-heading a {font-size:.86rem;font-weight:650;text-decoration:none}
+.dt8 .league-hub .league-section-heading h2 {margin-right:auto;font-size:1.18rem}
+.dt8 .league-matchup-preview,.dt8 .season-matchup .season-sides,.dt8 .lb-week,.dt8 .lb-profile,.dt8 .foi-hero {
+  background:radial-gradient(ellipse at 50% 140%,#155c32 0%,transparent 68%),linear-gradient(140deg,#053222,#02130e 48%,#062a1a);
+  color:var(--ink);border:1px solid #236645;text-align:center;overflow-wrap:anywhere
+}
+.dt8 .league-matchup-preview {padding:0;gap:5px;margin:0;position:relative;isolation:isolate;overflow:hidden}
+.dt8 .league-matchup-preview:before {
+  content:"";position:absolute;bottom:44px;inset-inline:0;height:34%;z-index:-1;
+  background:repeating-linear-gradient(0deg,#6aff8526 0 1px,transparent 1px 12px),
+  repeating-linear-gradient(90deg,#6aff8526 0 1px,transparent 1px 35px);
+  transform:perspective(65px) rotateX(40deg);transform-origin:center
+}
+.dt8 .lb-lights {font-size:.86rem;letter-spacing:.025em;text-align:center;font-weight:820;font-style:italic;padding:8px 4px 1px}
+.dt8 .lb-lights:before,.dt8 .lb-lights:after {content:"";display:inline-block;border-top:2px solid var(--brand);width:1em;margin:0 5px 4px}
+.dt8 .league-score-pair {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:3px;padding:4px}
+.dt8 .league-score-pair>div {display:flex;align-items:center;gap:5px;padding:0;justify-content:center}
+.dt8 .league-score-pair>div:last-child {flex-direction:row-reverse;color:var(--ink)}
+.dt8 .league-score-pair>div>span {min-width:0}
+.dt8 .league-score-pair strong {display:block;line-height:1.1;font-size:clamp(1.25rem,6vw,2rem)}
+.dt8 .league-score-pair small {display:block}
+.dt8 .lb-open {display:grid;place-items:center;min-height:44px;color:var(--brand);font-weight:790;border-top:1px solid #236645;background:#02160ed9}
+.dt8 .lb-open::after {content:"›";position:absolute;right:14px;font-size:1.5rem}
+.lb-mark {position:relative;display:inline-grid;place-items:center;flex:none;width:32px;aspect-ratio:1;color:var(--brand,#50f881)}
+.lb-mark .club-crest,.dt8 .lb-mark .club-crest {width:100%;max-width:100%;height:100%}
+.lb-mark img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.lb-mark img[hidden]{display:none}
+.dt8 .league-score-pair .lb-mark {width:clamp(25px,9vw,46px)}
+.dt8 :is(.league-score-pair,.season-sides)>:last-child .lb-mark {color:var(--risk)}
+.dt8 .league-hub .lb-links {margin:0}
+.dt8 .league-standings {gap:5px}
+.dt8 .league-team .lb-mark {width:21px;margin-right:4px}
+.dt8 .league-team a>span:last-child{min-width:0}
+.dt8 .league-team .ds-you {font-size:.72rem;margin-left:4px;padding:0 3px}
+.dt8 .league-standings-table .standings-you {background:#09291b;color:var(--brand)}
+.dt8 .standings-you .league-team a {color:var(--brand)}
+.dt8 .league-team .lb-trophy {display:block;color:var(--risk);font-size:.75rem}
+.dt8 .league-standings-table .league-cutoff td {text-align:left;padding:6px;color:var(--risk)}
+.dt8 .league-standings-table .league-cutoff small {display:inline;margin-left:5px}
+.dt8 .league-standings-table .league-col-streak {width:12%}
+.dt8 .league-standings-table .league-col-change {width:12%}
+.dt8 .league-standings-table .league-col-pf {width:18%}
+.dt8 .league-standings-table .league-col-record {width:16%}
+.dt8 .league-standings-table .league-col-rank {width:7%}
+.dt8 .league-standings-table thead th {white-space:normal;overflow-wrap:anywhere}
+.dt8 .league-standings-table .league-pf {font-size:.81rem}
+.dt8 .league-standings-table tr[data-roster-id] {height:46px}
+.dt8 .league-hub .card,.dt8 .season-matchup.card,.dt8 .matchup-heading.card,.dt8 .fois-profile .card,
+.dt8 .fois-leader.card,.dt8 .fp:has(.lb-links) .fp-card,.dt8 .weekly-report article,.dt8 .foi-card,.dt8 .playoff-checklist-card {
+  border-radius:var(--tile-radius);background:var(--tile);border:1px solid var(--rule);padding:12px;box-shadow:none;min-width:0
+}
+.dt8 .season-week-nav {gap:4px;justify-content:space-between;margin:4px 0}
+.dt8 .season-week-nav a,.dt8 .season-week-nav button {font-size:.86rem;padding:6px}
+.dt8 .season-week-nav form {width:auto;flex:1 1 134px;gap:4px;flex-wrap:wrap}
+.dt8 .season-week-nav .lb-step {font-size:1.4rem;justify-content:center;width:44px}
+.dt8 .season-week-nav label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dt8 .season-week-nav select {min-width:0;width:auto;flex:1 1 85px;padding:4px}
+.dt8 .season-week-nav button {min-width:44px}
+main.dt8 .matchup-heading.card {padding:0 2px;border:0;background:none;margin:0}
+.dt8 .matchup-heading h2 {font-size:1rem;color:var(--brand)}
+main.dt8 .season-matchup .matchup-card-link {padding:0}
+.dt8 .matchup-card-side {display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:3px;text-align:center}
+.dt8 .matchup-card-side .matchup-team {flex-direction:column;gap:3px;text-align:center}
+.dt8 .matchup-card-side .matchup-team small {display:block}
+.dt8 .season-sides .matchup-card-side .matchup-team b a {min-height:32px}
+.dt8 .season-sides .matchup-card-side .matchup-projected {margin:0;justify-content:space-between}
+.dt8 .matchup-card-side .matchup-score {margin:0}
+.dt8 .matchup-card-side:only-child {grid-column:1/-1}
+.dt8 .season-week-nav select,.dt8 .season-week-nav button {min-height:44px}
+.dt8 .season-week-nav button,.dt8 .weekly-report button,.dt8 .fp:has(.lb-links) button {background:var(--brand);color:#05150c;font-weight:720}
+.dt8 .season-overview summary,.dt8 .season-matchup summary,.dt8 .lb-form summary,.dt8 .lb-breakdown summary,.dt8 .fois-leader summary {min-height:44px;align-content:center}
+.dt8 .matchup-heading h2,.dt8 .matchup-heading p,.dt8 .lb-breakdown p,.dt8 .lb-breakdown h3,.dt8 .lb-form h3,.dt8 .lb-form p {margin:2px 0}
+.dt8 .matchup-heading p,.dt8 .lb-breakdown p,.dt8 .lb-form p {font-size:.9rem;color:var(--copy)}
+.dt8 .season-matchup .matchup-status {margin:0 0 6px;color:var(--brand);text-align:center;font-weight:730}
+.dt8 .season-matchup .season-sides {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:10px}
+.dt8 .season-sides .matchup-team {justify-content:center;align-items:center;flex-wrap:wrap}
+.dt8 .matchup-team b {font-size:1rem}
+.dt8 .matchup-team small,.dt8 .matchup-card-side small {font-size:.8rem;color:var(--copy)}
+.dt8 .matchup-team a {display:inline-flex;align-items:center;min-height:44px}
+.dt8 .matchup-projected b {font-size:1.45rem}
+.dt8 .matchup-score+.matchup-projected b {font-size:.96rem}
+.dt8 .season-matchup .matchup-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dt8 .matchup-pair>div+div {padding-left:7px;border-left:1px solid var(--rule)}
+.dt8 .matchup-pair .player-summary,.dt8 .matchup-player-points {flex-wrap:wrap}
+.dt8 .matchup-pair .player-summary-copy {min-width:min(100%,68px)}
+.dt8 .matchup-pair .player-summary-copy b {font-size:.94rem}
+.dt8 .matchup-player .matchup-player-points small,.dt8 .matchup-player .player-summary-copy>span {font-size:.78rem}
+.dt8 .matchup-player .matchup-player-points b {font-size:1rem}
+.dt8 .matchup-player-points>span {flex:1 1 80px}
+.dt8 .matchup-slot {color:var(--brand);font-size:.82rem;font-weight:720}
+.dt8 .lb-swing {display:grid;align-items:center;grid-template-columns:minmax(50px,22%) minmax(58px,auto) minmax(0,1fr);gap:8px;min-height:32px}
+.dt8 .lb-swing strong {color:var(--brand)}
+.dt8 .lb-swing[data-side=left] strong {color:var(--risk)}
+.dt8 .lb-axis,.dt8 .lb-meter {display:block;height:9px;border-radius:6px;position:relative;background:#303337}
+.dt8 .lb-axis:before {content:"";position:absolute;left:50%;top:-5px;width:1px;height:19px;background:var(--ink)}
+.dt8 .lb-axis i,.dt8 .lb-meter i {position:absolute;display:block;height:100%;border-radius:6px;background:var(--brand)}
+.dt8 [data-side=left] .lb-axis i {background:var(--risk)}
+.dt8 .lb-note {border-left:3px solid var(--risk);color:var(--copy)}
+.dt8 .lb-form h2 {color:var(--brand);font-size:1.38rem}
+.dt8 .lb-form h3 {font-size:1rem;margin-top:10px}
+.dt8 .lb-power summary,.dt8 .lb-profile,.dt8 .lb-week {display:flex;align-items:center;gap:10px;min-height:48px}
+.dt8 .lb-power summary b {flex:1}
+.dt8 .lb-power summary:after {content:"+"}
+.dt8 .lb-power details[open] summary:after {content:"−"}
+.dt8 .lb-rank,.dt8 .lb-power strong {color:var(--brand)}
+.dt8 .lb-power details {border-top:1px solid var(--rule)}
+.dt8 .lb-week {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));align-items:end;text-align:center}
+.dt8 .lb-week span {display:grid;gap:2px;font-size:.88rem;line-height:1.25}
+.dt8 .lb-week :is(strong,b) {font-size:1.45rem;font-variant-numeric:tabular-nums}
+.dt8 .lb-week [data-score] {white-space:nowrap;font-size:clamp(1.12rem,5vw,1.5rem)}
+.dt8 .lb-week strong {color:var(--brand)}
+.dt8 .lb-profile {text-align:left}
+.dt8 .lb-profile .lb-mark {width:54px}
+.dt8 .lb-profile :is(p,h2),.dt8 .fois-leader :is(p,h3) {margin:1px 0}
+.dt8 .fois-profile>.summary-grid,.dt8 .fp:has(.lb-links) .fp-grid:not(.fp-horizons) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:6px}
+.dt8 .fois-profile>.summary-grid .metric,.dt8 .fp:has(.lb-links) .fp-metric {display:flex;flex-direction:column;text-align:left;align-items:start;padding:8px;border-radius:8px;background:var(--raised);border:0;min-width:0}
+.dt8 .fois-profile>.summary-grid .metric b,.dt8 .fp:has(.lb-links) .fp-metric strong {font-size:1.28rem;color:var(--brand)}
+.dt8 .lb-meter {margin:7px 0}
+.dt8 .fois-leaderboard {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px}
+main.dt8 .fois-leader.card {display:grid;grid-template-columns:1fr auto;gap:6px;align-content:start;align-items:center}
+.dt8 .fois-leader>div:nth-child(2) {grid-row:1;grid-column:1/-1}
+.dt8 .fois-leader .fois-score {grid-row:2;grid-column:2;text-align:right}
+.dt8 .fois-leader .fois-score b {font-size:1.6rem;color:var(--brand)}
+.dt8 .fois-leader :is(details,.lb-insight,.ds-action) {grid-column:1/-1}
+.dt8 .fois-leader .ds-action {min-height:44px;text-align:center;background:#09311b;color:var(--brand)}
+.dt8 .weekly-report [aria-labelledby=report-leads] article:first-of-type,.dt8 .fp .fp-horizons.fp-card,.dt8 .playoff-checklist-card:first-child {border-color:#20734b;background:#061e13}
+.dt8 .weekly-report article p {margin:0;line-height:1.38}
+.dt8 .weekly-report form {gap:6px}
+.dt8 .weekly-report input {display:block;max-width:6rem}
+@media(max-width:370px){
+  .dt8 .league-standings-table .league-col-pf {width:21%}
+  .dt8 .league-standings-table .league-col-streak {width:15%}
+  .dt8 .league-standings-table .league-col-change {width:14%}
+  .dt8 .league-team .lb-mark {display:none}
+  .dt8 .league-score-pair>div {flex-direction:column}
+  .dt8 .lb-links a {font-size:.8rem}
+}
+@media(min-width:900px){
+  .dt8 .league-hub {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:10px 20px}
+  .dt8 .league-hub>* {grid-column:2}
+  .dt8 .league-hub .league-heading {grid-area:1/1/2/3}
+  .dt8 .league-hub .league-standings {grid-area:2/1/18/2}
+  .dt8 .season-matchup {max-width:900px;margin-inline:auto}
+  .dt8 .lb-form,.dt8 .lb-week,.dt8 .lb-power {padding:16px}
+  .dt8 .lb-form h2 {font-size:1.7rem}
+}
+
+.dt8 .weekly-report header {display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.dt8 .weekly-report header h2,.dt8 .weekly-report header p {margin:0}
+.dt8 .weekly-report header p,.dt8 .weekly-report article a,.dt8 .fois-count b {color:var(--brand)}
+.dt8 .weekly-report [aria-labelledby=report-leads] article {padding:10px 12px 2px;margin:6px 0}
+.dt8 .weekly-report [aria-labelledby=report-leads] article:first-of-type p {font-size:1.18rem;font-weight:710}
+.dt8 .weekly-report article a {min-height:44px}
+.dt8 .manager-grade-nav {display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:4px;padding:4px 0;margin:0}
+.dt8 .manager-grade-nav a {font-size:.84rem;line-height:1.2;min-height:44px;text-align:center;padding:4px;align-content:center}
+.dt8 #gm-rankings h2,.dt8 .fois-leader :is(p,h3),.dt8 .fois-count {margin:3px 0}
+.dt8 .lb-rules summary {min-height:44px;align-content:center}
+.dt8 .fois-leader .fois-score span {display:block}
+.dt8 .fois-leader :is(.fois-rank,.fois-score) {max-width:100%;min-width:0;white-space:normal}
+main.dt8 .fois-leader.card {grid-template-columns:1fr minmax(0,1fr)}
+.dt8 .fois-leader h3 a {color:var(--ink);font-size:1.15rem}
+.dt8 .fois-leader>div:nth-child(2)>p:first-child,.dt8 .fois-count,.dt8 [data-fois-availability] {font-size:.87rem;color:var(--copy)}
+.dt8 .fois-leader>details {grid-column:1/-1}
+.dt8:has(.season-week-nav) .lineup-review {margin:6px 0;padding:10px}
+.dt8:has(.season-week-nav) .lineup-review :is(h3,p) {margin:0 0 4px}
+.dt8 .lb-power~.grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.dt8 .lb-power~.grid :is(.team-head,.metric,.team-head>div) {min-width:0;white-space:normal}

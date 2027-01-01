@@ -300,7 +300,11 @@ def card(data, score, comparisons, current, retained, *, own_team=False):
         line = (
             f'<span style="display:block;font-weight:400">{note}</span>' if note else ""
         )
-        body += f'<details class="cx-evidence"><summary>{title} · {value}{line}</summary>{content}</details>'
+        bar = ""
+        if key != "lineup" and c and c.normalized_score is not None and 0 <= c.normalized_score <= 100:
+            bar = (f'<span class="lb-meter" aria-hidden="true">'
+                   f'<i style="width:{c.normalized_score:.2f}%"></i></span>')
+        body += f'<details class="cx-evidence"><summary>{title} · {value}{bar}{line}</summary>{content}</details>'
     return body + (
         "<p>Lineup results are shown separately. The five graded areas keep their original weights. "
         "Missing grades are left out. Ranks require matching seasons and measurements.</p></section>"

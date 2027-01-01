@@ -477,6 +477,25 @@ def create_teams_router(
         data = require_data()
         teams = data["teams"]
         directory = build_team_directory(data)
+        from src.ui.league_board import mark
+        ranking = []
+        for team in teams:
+            rid = int(team["roster_id"])
+            profile = directory[rid]
+            rank = profile.get("rank")
+            name = escape(str(team["team_name"]))
+            comparison = escape(profile.get("weekly_comparison") or "Weekly lineup comparison is not ready.")
+            grade = escape(str(profile["grade"])) if profile.get("grade") not in (None, "", "Unavailable") else "—"
+            ranking.append((rank or 999, rid, (
+                f'<details><summary><span class="lb-rank">{f"#{rank}" if rank else "—"}</span>'
+                f'{mark(team)}<b>{name}</b><strong>{grade}</strong></summary>'
+                f'<p>{comparison}</p><a class="ds-action" href="/teams/{rid}">View roster and evidence</a></details>')))
+        power = ('<section id="power" class="lb-power"><h2>Power rankings</h2>'
+                 '<p>Team assessment · separate from the league record and manager grades. Open a team for its weekly comparison.</p>'
+                 + ('<p class="lb-note">A dash means there is no supported assessment for that team yet.</p>'
+                    if any(item[0] == 999 for item in ranking) else '')
+                 + "".join(item[2] for item in sorted(ranking))
+                 + '<a class="ds-action" href="/league">League standings</a></section>')
         cards = []
         for team in teams:
             starters = sum(player.get("roster_slot") == "Starter" for player in team.get("players") or [])
@@ -496,7 +515,7 @@ def create_teams_router(
             cards.append(
                 f'<a class="card team team-link" href="/teams/{team["roster_id"]}"><div class="team-head">{_franchise_portrait(team)}<div><div class="identity-kicker">Manager: {escape(team["owner"])}</div><h3 class="franchise-name">{escape(team["team_name"])}{you_badge(data, int(team["roster_id"]))}</h3></div>{grade}</div>{result}{comparison}<div class="summary-grid">{performance}<div class="metric"><b>{len(team["players"])}</b><span>Players</span></div><div class="metric"><b>{firsts}</b><span>Future 1sts</span></div></div><p class="muted">{starters} starters · {len(team.get("picks_owned", []))} total future picks</p><span class="team-open">View team <span aria-hidden="true">→</span></span></a>'
             )
-        return page("Teams", '<h2>League Franchises</h2><p class="muted">Choose a team to see its roster, projected lineup and draft picks.</p><div class="grid">' + "".join(cards) + "</div>")
+        return page("Teams", power + '<h2>League Franchises</h2><p class="muted">Choose a team to see its roster, projected lineup and draft picks.</p><div class="grid">' + "".join(cards) + "</div>")
 
     @router.get("/teams/{roster_id}/playoff-lineup", response_class=HTMLResponse)
     async def team_playoff_lineup(roster_id: int) -> HTMLResponse:

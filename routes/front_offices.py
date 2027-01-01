@@ -84,13 +84,14 @@ def create_front_offices_router(*, store=None, market_reader=None, ensure_fresh:
         await ensure_fresh()
         from routes.player_opportunities import highlights
         notice = await run_manager_read(lambda: highlights(require_data(),store(),front_office)) if store else ""
+        from src.ui.league_board import reports_nav
         response = page(
             "Front Office Intelligence",
-            '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
+            reports_nav() + front_office_center(await view(request, front_office))
+            + '<p><a class="ds-action" href="/front-offices/shortlist">Trade shortlist</a></p>'
             + decision_link()
             + navigation()
-            + notice
-            + front_office_center(await view(request, front_office)),
+            + notice,
         )
         response.headers["Cache-Control"] = "private, no-store"
         return response

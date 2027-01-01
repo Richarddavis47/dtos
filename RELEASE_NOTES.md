@@ -1,3 +1,9 @@
+## v1.22.156 / build 2371 — League and matchups
+
+- See your selected matchup alongside the standings. Explore weekly opponents, team assessments and reports from League.
+- Check the scoring edge by assigned lineup slot when both sets of player scores add up. Projected edges stay separate from actual results and completed playoff rounds.
+- Compare your scoring with the league on weeks with a full set of scores. Review coaching evidence, future picks and manager grades separately.
+
 ## v1.22.155 / build 2370 — Trade Center
 
 - Build an offer side by side, search your players and picks, and inspect both packages before evaluating.

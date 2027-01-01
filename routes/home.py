@@ -443,6 +443,7 @@ def create_home_router(
         start = settings.get('playoff_week_start')
         playoff_href = f'/teams/{viewer}#season-so-far' if viewer else (
             f'/matchups?week={start}' if type(start) is int and 1 <= start <= 18 else None)
+        from src.ui.league_board import reports_nav
         visual_standings = render_standings(data, league_hub=True, playoff_href=playoff_href)
         if viewer:
             visual_standings += '<a class="ds-action" href="/front-offices/planning?view=dynasty">Dynasty Value standings</a>'
@@ -480,8 +481,10 @@ def create_home_router(
             f'<a class="card" href="{href}">{label}</a>'
             for label, href in (("Transactions", "/transactions"), ("Draft Capital", "/picks"), ("History", "/history"))
         ) + '</nav>'
+        control = matchup_week_control(data, selected)
+        preview = matchup_preview(selected, view, viewer, "", teams) if not (preseason and week is None and not view.get("groups")) else ""
         body = ('<link rel="stylesheet" href="/static/css/league_hub.css"><div class="league-hub">'
-                + league_heading() + visual_standings + matchup_preview(selected, view, viewer, matchup_week_control(data, selected))
+                + league_heading(control) + preview + reports_nav() + visual_standings
                 + recap + links + '<p><a class="ds-action" href="/front-offices#potential-partners">Trade partners &amp; tendencies</a></p>' + preseason_analysis + observations_html
                 + '<details class="cx-evidence"><summary>Manager grades and specialist tools</summary>'
                 + '<a class="ds-action" href="/fois">Manager grades (FOIS)</a><!--league-secondary-chrome--></details></div>')

@@ -249,6 +249,9 @@ class SeasonMatchupTests(unittest.TestCase):
         self.assertIn('Week 17: 70.00', body)
         self.assertIn('Complete round score: <b>220.00', body)
         self.assertIn('A team 1 wins the round', body)
+        self.assertIn('Final round score</small><b>220.00</b><small>Week 17 · 70.00', body)
+        self.assertIn('Final round score</small><b>190.00</b><small>Week 17 · 90.00', body)
+        self.assertNotIn('Final round score', render_season_week(partial))
 
     def test_active_route_round_trip_restores_exact_league_view(self):
         first, first_service, _ = fixture()

@@ -374,21 +374,22 @@ def create_fois_router(
             peers[row.gm_id].get(None, {}).get("rank", len(scores) + 1),
             (row.gm_name or "").casefold(), row.gm_id or "",
         ))
+        shared_retained = bool(ranked_scores) and all(_retained(row) for row in ranked_scores)
         cards = "".join(
             f'<article class="card fois-leader" data-fois-current="true" data-fois-rank="{comparison.get("rank", "unavailable")}" data-fois-gm="{escape(score.gm_id or "")}">'
             f'<div class="fois-rank"><span>Peer rank</span><b>{exact_rank(comparison.get("rank"), comparison.get("size"))}</b></div>'
             f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
             + ('<p class="muted">DTOS has not checked this grade against current evidence.</p>'
-               if _retained(score) else '')
+               if _retained(score) and not shared_retained else '')
             + '</div>'
             f'<div class="fois-score"><b>{score.overall_score if score.overall_score is not None else "—"}</b><span>{escape(score.overall_letter_grade or "Insufficient evidence")}</span></div>'
             + source_details(_grade_evidence_html(score) + (
                 '<p>RETAINED / NOT REVALIDATED</p>'
                 if _retained(score) else ''),
                 summary="Grade evidence")
-            + f'<div>{highlights(score, _retained(score))}</div>'
-            f'<a class="ds-action" href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}" data-api-profile="/api/fois/leagues/{escape(score.league_id)}/gms/{escape(score.gm_id or "")}">Open Executive Profile</a></article>'
+            + (f'<div class="lb-insight">{highlights(score, False)}</div>' if not _retained(score) else '')
+            + f'<a class="ds-action" href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}" data-api-profile="/api/fois/leagues/{escape(score.league_id)}/gms/{escape(score.gm_id or "")}">Open Executive Profile</a></article>'
             for score in ranked_scores
             for comparison in [peers[score.gm_id].get(None, {})]
         )
@@ -411,7 +412,8 @@ def create_fois_router(
         else:
             health = service.repository.canonical_health(selected_league_id, FOIS_MODEL_VERSION)
             content = (
-                f'<p class="fois-count" data-fois-leaderboard-count="{len(ranked_scores)}">Manager profiles shown · <b>{len(ranked_scores)}</b></p>'
+                ('<p class="lb-note">Earlier assessments only. DTOS has not checked these grades against current evidence.</p>' if shared_retained and (current_league_context() is None or current_league_context().fois_state == 'ready') else '')
+                + f'<p class="fois-count" data-fois-leaderboard-count="{len(ranked_scores)}">Manager profiles shown · <b>{len(ranked_scores)}</b></p>'
                 f'<section id="executive-profiles" class="fois-leaderboard">{cards}</section>'
                 '<details class="technical-details"><summary>Profile coverage and integrity</summary>'
                 f'<p>Duplicate current profiles: {health["duplicate_current_count"]}</p>'
@@ -419,6 +421,7 @@ def create_fois_router(
             )
 
         profile_link = '<a href="#executive-profiles">Manager profiles</a>' if ranked_scores else ''
+        from src.ui.league_board import reports_nav
         body = (
             '<style>.fois-leader:not([data-fois-rank=unavailable]) .fois-rank b{'
             'display:block;width:auto;height:auto;border:0;white-space:nowrap;font-size:16px}'
@@ -429,8 +432,10 @@ def create_fois_router(
             f'<a href="#gm-rankings">Manager rankings</a>{profile_link}'
             '<a href="/history">Franchise and manager history</a></nav>'
             '<section id="gm-rankings"><h2>Manager grades in this league</h2>'
-            '<p class="muted">Manager Report Cards compare matching seasons, graded areas and samples. Ties share a rank. League standings are separate.</p>'
-            f'{content}</section>'
+            '<details class="lb-rules"><summary>How these grades compare</summary>'
+            '<p class="muted">Manager Report Cards compare matching seasons, graded areas and samples. Ties share a rank. League standings are separate.</p></details>'
+
+            f'{content}</section>' + reports_nav()
         )
         return HTMLResponse(body)
 
@@ -596,7 +601,9 @@ def create_fois_router(
             if area:
                 query.update(area=area, period=period)
             back = "Compare managers" if area else "GM Leaderboard"
-            body = f'''<a class="back" href="/fois?{escape(urlencode(query))}">← {back}</a><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p>
+            from src.ui.league_board import mark
+            badge = mark({"team": score.franchise_name or score.gm_name})
+            body = f'''<a class="back" href="/fois?{escape(urlencode(query))}">← {back}</a><header class="lb-profile">{badge}<div><p class="eyebrow">MANAGER PROFILE</p><h2>{escape(score.gm_name or "General Manager")}</h2><p>{escape(score.franchise_name or "Current franchise")}</p></div></header>
     <p>{escape(_grade_status(score))}</p>{preservation}
     <div class="summary-grid"><article class="metric"><b>{exact_rank(rank, comparison.get("size")) if rank is not None else "Not ranked"}</b><span>Comparable managers</span></article><article class="metric"><b>{score.overall_score if score.overall_score is not None else "Not graded"} {escape(score.overall_letter_grade or "")}</b><span>Overall manager grade</span>{'<p>More past results are needed for an overall grade.</p>' if score.overall_score is None else ''}</article></div>
     {report}<section class="card"><h3>Executive Summary</h3><p>{escape(_grade_status(score))}. See the category grades above.</p><p><b>Management momentum:</b> {escape(human_status(score.management_momentum))}</p><p class="muted">Completed seasons alone do not establish movement. A comparable historical momentum assessment is required.</p></section>{explanation_html}

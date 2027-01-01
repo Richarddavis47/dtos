@@ -1,5 +1,6 @@
 """Season navigation and disclosure over prepared matchup evidence."""
 from src.ui import customer_experience as cx
+from src.ui.league_board import breakdown, closest, mark
 from html import escape
 from src.core.intelligence.lineup_review import timestamp
 from src.core.player_value_projection.sleeper_actuals import actual_display
@@ -50,10 +51,11 @@ def week_navigation(calendar: dict, selected: int, overview: list | None = None)
                               ("Next week", [w for w in weeks if w > selected])):
         if candidates:
             target = candidates[-1] if label.startswith("Previous") else candidates[0]
-            links.append(f'<a class="button" href="/matchups?week={target}">{label}</a>')
+            symbol = "‹" if label.startswith("Previous") else "›"
+            links.append(f'<a class="button lb-step" href="/matchups?week={target}" aria-label="{label}">{symbol}</a>')
     current = calendar.get('current_week')
     if current in weeks and current != selected:
-        links.append(f'<a class="button" href="/matchups?week={current}">Current week</a>')
+        links.append(f'<a class="button" href="/matchups?week={current}" aria-label="Current week">Now</a>')
     options = "".join(f'<option value="{w}"{" selected" if w == selected else ""}>Week {w}</option>' for w in weeks)
     week_links = "".join(f'<a href="/matchups?week={w}" aria-label="Browse Week {w}"'
                        f'{" aria-current=page" if w == selected else ""}>Week {w}</a>' for w in weeks)
@@ -63,21 +65,19 @@ def week_navigation(calendar: dict, selected: int, overview: list | None = None)
             '<nav class="season-week-nav" aria-label="Matchup week navigation">'
             + "".join(links) + '<form action="/matchups" method="get">'
             f'<label for="matchup-week">Week</label><select id="matchup-week" name="week" data-report-period autocomplete="off">{options}</select>'
-            '<button type="submit">Go to week</button></form></nav>'
+            '<button type="submit" aria-label="Go to week">Go</button></form></nav>'
             f'<details class="season-overview"><summary>Season schedule · browse a week</summary><div>{week_links}</div><ul>{schedule}</ul></details>')
 
 
 def _team_identity(side, *, linked=False):
     name = escape(str(side['team']))
-    avatar = str(side.get('avatar') or '')
-    image = (f'<img class="matchup-avatar" src="https://sleepercdn.com/avatars/thumbs/{escape(avatar)}" alt="" loading="lazy">'
-             if avatar and all(c.isalnum() or c in {'-', '_'} for c in avatar) else '<span class="matchup-avatar initials" aria-hidden="true">' + name[:1] + '</span>')
+    image = mark(side)
     title = f'<a href="/teams/{side["roster_id"]}">{name}</a>' if linked else name
     own = '<span class="ds-badge ds-you">You</span>' if side.get('is_viewer') else ''
     return f'<div class="matchup-team">{image}<div><b>{title}</b>{own}<small>{escape(str(side.get("owner") or ""))}</small></div></div>'
 
 
-def lineup_projection_summary(side, period, *, pregame=False):
+def lineup_projection_summary(side, period, *, pregame=False, automatic=False):
     """Label full and partial projections separately, with actionable coverage."""
     total, known = side['projection'], side['known_subtotal']
     label = 'Pregame projection' if period == 'historical' else 'Submitted-lineup projection · Sleeper'
@@ -85,6 +85,8 @@ def lineup_projection_summary(side, period, *, pregame=False):
         label = 'Source-listed lineup projection · Sleeper'
     elif pregame:
         label = 'Pregame projection · Sleeper submitted lineup'
+    if automatic and period != 'historical':
+        label = 'Source lineup projection · Best Ball'
     parts = []
     if total is not None:
         parts.append(f'<small>{label}</small><b>{total:.2f}</b>')
@@ -157,7 +159,8 @@ def _aligned_roster(sides, week, identity, state, *, format_='manual'):
             body += '<p>No players listed in this source section.</p>'
         for index in range(max(map(len, groups), default=0)):
             rows = [group[index] if index < len(group) else None for group in groups]
-            slot = lineup_slot_label(next((p['slot'] for p in rows if p), '')) if key == 'lineup' else ''
+            slots = [lineup_slot_label(p['slot']) if p else '—' for p in rows] if key == 'lineup' else []
+            slot = ' / '.join(dict.fromkeys(slots))
             cells = ''.join(_player_cell(p, week, identity, state, starter=key == 'lineup', team_label=side['team'])
                             for p, side in zip(rows, sides))
             body += f'<div class="matchup-roster-row"><div class="matchup-slot">{escape(slot)}</div><div class="matchup-pair">{cells}</div></div>'
@@ -200,7 +203,7 @@ def render_playoff_watch(sides, state):
         cards.append(f'<h4>{escape(side["team"])}</h4><p>{label} · <b>{score}</b></p>'
                      + remaining + finished + limits)
     return ('<section aria-label="Playoff Matchup Watch"><h3>Playoff Matchup Watch</h3>'
-            '<p>Game times and published NFL results from nflverse. Kickoffs use your device’s time zone when available.</p>'
+            '<p>Game times and published NFL results from nflverse. Kickoffs use Eastern time.</p>'
             + ''.join(cards) + '</section><script src="/static/js/local-kickoff.js" defer></script>') if cards else ''
 
 
@@ -218,6 +221,8 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
     description = ('Historical source lineups and scores. Current projections are never used as historical pregame evidence.'
                    if view['period'] == 'historical' else 'Official scores and Sleeper submitted-lineup projections, kept separate.')
     if format_ == 'automatic':
+        if view['period'] != 'historical':
+            description = 'Official scores and source lineup projections, kept separate.'
         description += ' Sleeper selects the scoring lineup automatically.'
     elif format_ == 'unknown' and view['period'] != 'historical':
         description += ' Your league’s lineup format could not be confirmed.'
@@ -232,20 +237,30 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                           and (matchup_id is None or identity == matchup_id))
     if recheck and not own_reviews and matchup_id is None:
         own_reviews = lineup_recheck_panel(recheck, None)
-    body = nav + (own_reviews if matchup_id is None else '') + f'<section class="card matchup-heading"><h2>{escape(heading)}</h2><p>{escape(description)}</p></section>'
+    body = nav + f'<section class="card matchup-heading"><h2>{escape(heading)}</h2><p>{escape(description)}</p></section>'
     if own_reviews:
         body += '<script src="/static/lineup-review.js" defer></script>'
+        if matchup_id is None and any(
+            (s.get('lineup_review') or {}).get('actionable') or (s.get('lineup_review') or {}).get('absence')
+            for group in view['groups'].values() for s in group if s.get('is_viewer')
+        ):
+            body += own_reviews
+            own_reviews = ''
     if not view['opponents_locked']:
-        return body + (own_reviews if matchup_id is not None else '') + '<section class="card"><h3>Playoff opponents not established</h3><p>Projected seeding is not a locked matchup. Playoff-window strength remains opponent-independent.</p><a href="/teams">View team strength</a></section>'
+        return body + own_reviews + '<section class="card"><h3>Playoff opponents not established</h3><p>Projected seeding is not a locked matchup. Playoff-window strength remains opponent-independent.</p><a href="/teams">View team strength</a></section>'
     byes = ''.join(f'<section class="card"><h3><a href="/teams/{side["roster_id"]}">{escape(side["team"])}</a></h3><p>First-round bye · qualified for the playoffs. No opponent or game score is assigned.</p></section>' for side in view.get('byes') or [])
     if view['availability'] != 'available':
-        return body + (own_reviews if matchup_id is not None else '') + byes + '<section class="card"><h3>This week is not ready</h3><p>Choose a week with available results, or retry the normal league refresh when it is available.</p></section>'
+        return body + own_reviews + byes + '<section class="card"><h3>This week is not ready</h3><p>Choose a week with available results, or retry the normal league refresh when it is available.</p></section>'
+    featured = closest(view)
     cards = []
     ordered = sorted(view['groups'].items(), key=lambda item: (not any(s.get('is_viewer') for s in item[1]), item[0]))
     for identity, sides in ordered:
         if matchup_id is not None and matchup_id != identity:
             continue
         state = view['states'].get(identity, 'pregame')
+        feature = ('<div class="lb-lights">Matchup of the week</div>'
+                   '<small>Closest projected margin among fully projected pregame pairs. '
+                   'Ties favor more combined points, then matchup ID.</small>') if featured == identity else ''
         status = {'final': 'Final', 'in-game': 'In progress', 'pregame': 'Pregame'}[state]
         if view['round_weeks'] and not view['round_complete'] and state == 'final':
             status = 'Component week final · round unresolved'
@@ -258,10 +273,20 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                 else:
                     leader = sides[0 if values[0] > values[1] else 1]['team']
                     comparison = leader + (' wins the round' if view['round_complete'] and view['round_weeks'] else ' leads this component week' if view['round_weeks'] and state == 'final' else ' has the projected edge' if state == 'pregame' else ' wins' if state == 'final' else ' leads')
+        if len(sides) == 2 and None not in values and values[0] != values[1]:
+            comparison += f" · {abs(values[0] - values[1]):.2f} pts"
         blocks = []
         for side in sides:
             actual = f'<span class="matchup-score"><small>{"Final score" if state == "final" else "Actual score"}</small><b>{actual_display(side["actual"])}</b></span>' if state != 'pregame' else ''
-            projected = lineup_projection_summary(side, view['period'], pregame=state == 'pregame')
+            if len(view.get('round_weeks') or ()) > 1 and state != 'pregame':
+                component = f'<small>Week {week} · {actual_display(side["actual"])}</small>'
+                if view['round_complete'] and side.get('round_actual') is not None:
+                    actual = (f'<span class="matchup-score"><small>Final round score</small>'
+                              f'<b>{actual_display(side["round_actual"])}</b>{component}</span>')
+                else:
+                    actual = (f'<span class="matchup-score"><small>Week {week} score</small>'
+                              f'<b>{actual_display(side["actual"])}</b><small>Round pending</small></span>')
+            projected = lineup_projection_summary(side, view['period'], pregame=state == 'pregame', automatic=format_ == 'automatic')
             if view['period'] == 'future':
                 projected += '<small>Source-listed lineup projection · future submission not established.</small>'
             blocks.append('<section class="matchup-card-side">' + _team_identity(side, linked=matchup_id is not None) + actual + projected + '</section>')
@@ -273,12 +298,19 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         unassigned = '<p>Opponent unassigned. This alone does not establish a playoff bye or elimination.</p>' if len(sides) < 2 else ''
         bracket = (view.get('bracket_labels') or {}).get(identity, '')
         bracket_label = f'<small>{escape(bracket)}</small>' if bracket else ''
-        content = f'<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{unassigned}'
+        content = f'{feature}<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{unassigned}'
         if matchup_id is None:
             label = 'Open Week ' + str(week) + ' matchup: ' + ' versus '.join(s['team'] for s in sides)
             content = f'<a class="matchup-card-link" aria-label="{escape(label)}" href="/matchups/{escape(identity)}?week={week}">{content}</a>'
         else:
-            content = content + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state, format_=format_)
+            rounds = ""
+            if view.get("round_weeks") and len(view["round_weeks"]) > 1:
+                for side in sides:
+                    parts = " · ".join(f'Week {r["week"]} · {_points(r["actual"])}' for r in side.get("round_scores") or ())
+                    if parts:
+                        total = _points(side.get("round_actual")) if view["round_complete"] else "Pending"
+                        rounds += f'<p>{escape(side["team"])} · {parts} · Round {total}</p>'
+            content += rounds + breakdown(sides, state, component=week if len(view.get("round_weeks") or ()) > 1 else None) + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state, format_=format_)
         technical = '<details class="matchup-evidence"><summary>Lineup and projection evidence</summary><p>' + escape(coverage) + '</p>'
         if view['period'] == 'historical':
             for side in sides:
@@ -316,5 +348,5 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                              if prepared == 'Time not recorded' else f'DTOS prepared this week’s Sleeper projections on {prepared}.')
     else:
         projection_timing = 'The lineup projection section explains any missing data for this week.'
-    return (body + byes + ''.join(cards) + '<details class="matchup-evidence"><summary>Source and coverage</summary>'
+    return (body + byes + ''.join(cards) + (own_reviews if matchup_id is None else '') + '<details class="matchup-evidence"><summary>Source and coverage</summary>'
             + f'<p>{escape(recorded)}</p><p>{escape(projection_timing)}</p></details>')

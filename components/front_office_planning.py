@@ -3,6 +3,7 @@ from src.ui import customer_experience as cx
 
 from collections import Counter
 from html import escape
+from src.ui.league_board import season_form, reports_nav
 from src.ui.lineup_review import forecast_result
 from statistics import median
 from src.ui.customer_experience import counted
@@ -410,7 +411,11 @@ def coaching(data, ctx, query):
                      f"That slot finished {abs(gap):.2f} points below the other teams compared this week. "
                      "One week alone cannot establish a roster weakness.</p>")
     body += link("/teams/" + str(rid), "Review roster depth" if report["automatic"] else "Check upcoming byes and availability")
-    return choose + card(title, body)
+    against_label = n(against, "Unconfirmed")
+    opponent = f'<b data-score>{against_label}</b>' if against is not None else f'<b>{against_label}</b>'
+    lead = (f'<div class="lb-week"><span>Week {week} · {"Playoff component" if report.get("playoff_week") else "Official points"}'
+            f'<strong data-score>{actual:.2f}</strong></span><span>Opponent{opponent}</span></div>')
+    return choose + lead + card(title, body)
 
 
 def season(data, ctx, query):
@@ -631,6 +636,7 @@ def season(data, ctx, query):
     )
     return (
         links
+        + season_form(report)
         + card(f"{year} · Season results", points)
         + insights
         + efficiency_panel(ctx, report)
@@ -837,6 +843,8 @@ def window(data, ctx, own, picks, portfolio, query):
                                       "The assessed lineup for this week is stronger against peers than the recorded all-play results.")
     return (
         outlook_horizons(model, current)
+        + (f'<aside class="lb-capital"><b>Recorded future picks</b><p>{e(by_year)}</p>'
+           f'<a class="ds-action" href="/teams/{rid}#team-picks">Check exact ownership</a></aside>' if by_year else "")
         + card("Competitive window evidence", body + outlook_positions(model) + old_horizons + longer)
         + '<div id="league-franchise-outlook">' + card("League comparison", comparison) + "</div>"
     )
@@ -1267,7 +1275,8 @@ def render(data, rid, goal, personal, query, *, choices=None, controls=None):
     return (
         '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp" data-franchise-planning>'
         + f'<p class="fp-caption">{e(team_name(ctx, rid))} · {e(ctx["league"].get("name") or "Selected league")}</p>'
-        + history + body
+        + (reports_nav() if key in {"season", "coaching", "window"} else "")
+        + body + history
         + navigation(key)
         + "</div>"
     )
