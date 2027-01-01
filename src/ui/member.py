@@ -50,7 +50,7 @@ def account_card(context, team_name, manager, store):
     return f"""
 <section class="card member">
 <div class="member-id">{crest(team)}<div><small>Active league: {escape(m.league_name or m.league_id)}</small>
-<h2>{escape(team)}</h2><span class="muted">{league_caption(m, manager)}</span></div></div>
+<h2>Your team: <b>{escape(team)}</b></h2><span class="muted">{league_caption(m, manager)}</span></div></div>
 <div class="account-actions"><a class="btn ds-action primary" data-dtos-action="primary" data-action-id="open-front-office" href="/">Open DTOS</a>
 <a href="/account/leagues">Your leagues</a></div></section>
 <section class="card"><h2>{escape(context.display_name)}</h2>
