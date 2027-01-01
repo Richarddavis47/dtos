@@ -278,6 +278,14 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         blocks = []
         for side in sides:
             actual = f'<span class="matchup-score"><small>{"Final score" if state == "final" else "Actual score"}</small><b>{actual_display(side["actual"])}</b></span>' if state != 'pregame' else ''
+            if len(view.get('round_weeks') or ()) > 1 and state != 'pregame':
+                component = f'<small>Week {week} · {actual_display(side["actual"])}</small>'
+                if view['round_complete'] and side.get('round_actual') is not None:
+                    actual = (f'<span class="matchup-score"><small>Final round score</small>'
+                              f'<b>{actual_display(side["round_actual"])}</b>{component}</span>')
+                else:
+                    actual = (f'<span class="matchup-score"><small>Week {week} score</small>'
+                              f'<b>{actual_display(side["actual"])}</b><small>Round pending</small></span>')
             projected = lineup_projection_summary(side, view['period'], pregame=state == 'pregame', automatic=format_ == 'automatic')
             if view['period'] == 'future':
                 projected += '<small>Source-listed lineup projection · future submission not established.</small>'
@@ -302,7 +310,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                     if parts:
                         total = _points(side.get("round_actual")) if view["round_complete"] else "Pending"
                         rounds += f'<p>{escape(side["team"])} · {parts} · Round {total}</p>'
-            content += rounds + breakdown(sides, state) + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state, format_=format_)
+            content += rounds + breakdown(sides, state, component=week if len(view.get("round_weeks") or ()) > 1 else None) + render_playoff_watch(sides, state) + own_reviews + f'<p><a class="ds-action" href="/matchups?week={week}">All Week {week} matchups</a></p>' + _aligned_roster(sides, week, identity, state, format_=format_)
         technical = '<details class="matchup-evidence"><summary>Lineup and projection evidence</summary><p>' + escape(coverage) + '</p>'
         if view['period'] == 'historical':
             for side in sides:

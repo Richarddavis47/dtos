@@ -77,13 +77,15 @@ def difference_bar(label, delta, scale):
             f'<span class="lb-axis" aria-hidden="true"><i style="width:{pct:.3f}%;left:{start:.3f}%"></i></span></div>')
 
 
-def breakdown(sides, state):
+def breakdown(sides, state, *, component=None):
     if len(sides) != 2:
         return ""
     left, right = sides
     if right.get("is_viewer"):
         left, right = right, left
     label = "Projected" if state == "pregame" else "Final" if state == "final" else "Current"
+    if component is not None:
+        label = f"Week {int(component)} · {label}"
     field = "projection" if state == "pregame" else "actual"
     values = slot_totals([left, right], field)
     if not values:
