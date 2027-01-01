@@ -36,7 +36,7 @@ PRIMARY = (53111543819, 164466399022, 'canonical-release', '1342aba5852920e7d968
 SECOND = (53111560857, 164466452930, 'canonical-independent', '67fa52b295199ec0fb4f883518a5cb8a28ee66bf')
 INVENTORY = "fd810a4e98297e3d9c3ebb55991b3e1059b162b13469916507653c1d8ec53b04"
 PRIMARY_DIGEST = "59403e8634dc8bfb924c053168a5e31fcc8662cfe724c4797f392866d01900b8"
-SEALED_PLAN = "unsealed"
+SEALED_PLAN = "c3bf679cba7c1849214d56461398f1d6d9f688103806ad18de142c535d4a5cbe"
 GATES = (
     "Committed whitespace", "Working-tree whitespace", "Staged whitespace",
     "Python compilation", "Ruff", "Dependency integrity", "Unit and regression tests",
