@@ -32,6 +32,7 @@ from src.ui.render_cache import GenerationRenderCache
 from src.ui.front_office_brief import CSS as BRIEF_CSS
 from src.ui.customer_experience import readable_time
 from src.ui.standings import render_standings
+from src.ui import home_dashboard as hq
 from src.ui.league_hub import league_heading, matchup_preview, matchup_week_control
 from src.platform.league_context import current_league_context
 from src.core.request_execution import run_manager_read
@@ -189,10 +190,11 @@ def create_home_router(
         from src.core.intelligence.league_clock import saved_week
 
         stale = saved_week(data)
-        cache_key = (retained_generation, front_office, repr(directory), champion, viewer, owner_home, data.get("week"), stale)
+        marks = hq.team_marks(data) if owner_home else {}
+        cache_key = (retained_generation, tuple(marks.items()), front_office, repr(directory), champion, viewer, owner_home, data.get("week"), stale)
 
         def render_body() -> bytes:
-            return _home_body(data, front_office, directory, champion, owner_home=owner_home, stale=stale).encode("utf-8")
+            return _home_body(data, front_office, directory, champion, marks, owner_home=owner_home, stale=stale).encode("utf-8")
 
         body = home_body_render_cache.get_or_build(
             cache_key, generation, render_body,
@@ -210,7 +212,7 @@ def create_home_router(
                 from src.core.projection_intelligence import projection_service
                 service = active.projection if active else projection_service
                 preview = season_week_view(data, week, service, preview_roster_id=viewer)
-                body = body.replace('<!--home-pair-->', matchup(preview, viewer, week), 1)
+                body = body.replace('<!--home-pair-->', matchup(preview, viewer, week, marks=marks), 1)
             except (KeyError, AttributeError, ValueError, TypeError):
                 # Incomplete schedules leave the existing weekly links usable.
                 logging.getLogger(__name__).debug("Home matchup is not prepared", exc_info=True)
@@ -222,10 +224,14 @@ def create_home_router(
                 model = dict(message='Saved Home reviews are temporarily unavailable. You can still use your current league information.')
             if model:
                 model.pop('evidence', None)
-                body = body.replace('<!--home-what-changed-->', markup(**model))
+                body = body.replace('<!--home-what-changed-->', markup(**model, data=data, mark=marks.get(viewer, '')))
         if owner_home and active is not None:
             readiness = playoff_readiness(data, viewer, active.projection, now=now)
             body = body.replace('<!--home-playoff-readiness-->', render_playoff_readiness(readiness))
+            if not stale and selected and (lead := hq.playoff_lead(readiness)):
+                start = body.index('<!--home-brief-start-->')
+                end = body.index('<!--home-brief-end-->')
+                body = body[:start] + lead + body[end:]
         news_data = capture_news_data(data)
         candidates, limitations = recent_candidates(news_data, now=now)
         news_key = (news_identity(news_data, candidates, now), viewer, tuple(limitations))
@@ -235,7 +241,11 @@ def create_home_router(
                          '<a href="/front-offices">View Front Office history</a></p>' if stale
                          else opportunity_section(int(rid or 0)))
         body = body.replace('<!--home-opportunities-->', '<style>' + OPPORTUNITY_CSS + BRIEF_CSS + '</style>' + opportunities)
-        body = body.replace('<!--home-trade-news-->', '<style>' + NEWS_CSS + '</style>' + render_news(json.loads(news), viewer=viewer, compact=owner_home))
+        model = json.loads(news)
+        feed = render_news(model, viewer=viewer, compact=owner_home, marks=marks)
+        if owner_home and selected:
+            feed += hq.activity(normalize_transactions(data), marks, {card['id'] for card in model['cards']})
+        body = body.replace('<!--home-trade-news-->', '<style>' + NEWS_CSS + '</style>' + feed)
         # Outside the body cache: optional analytics can fail or recover without
         # changing roster/Market facts. No generation is triggered by this read.
         if active is not None and active.fois_state in {'pending', 'unavailable', 'retained'}:
@@ -269,7 +279,7 @@ def create_home_router(
             body += f'<div id="trade-home-boundary" hidden data-workspace-context="{context}"></div><script src="/static/js/eastern-time.js" defer></script><script src="/static/js/trade_workspace.js" defer></script>'
         return page("Home", body)
 
-    def _home_body(data: dict[str, Any], front_office: int | None, directory: dict, champion=None, *, owner_home=False, stale=None) -> str:
+    def _home_body(data: dict[str, Any], front_office: int | None, directory: dict, champion, marks, *, owner_home=False, stale=None) -> str:
         teams = data.get("teams") or []
         team = _selected_team(data, front_office)
         selector = _team_selector(data, team)
@@ -284,7 +294,7 @@ def create_home_router(
         competitive = f'#{outlook.get("rank", "—")} in the {ranking_label}' if outlook.get("rank") else MODEL_NOTE
         header = f'''<article class="ux-feature home-command"><p class="identity-kicker">Your team · {escape(str(team.get("owner") or "Unassigned"))}</p><h2>{escape(str(team.get("team_name") or "Franchise"))}{you_badge(data, roster_id)}</h2><div class="home-record">{standing_badge(standings_order(data)["ranks"].get(roster_id), derived=True)}{champion_badge(champion, roster_id)}<b>{escape("Preseason · official record not started" if preseason else "Official record: " + record)}</b></div><div class="ux-feature-actions"><a class="ux-primary-action" href="/teams/{roster_id}">Open My Team</a><a class="ux-secondary-action" href="/trades?front_office={roster_id}">Build a trade</a></div></article>'''
         space_link = '<a class="ds-action" href="/front-offices/roster-space">Plan roster space</a>' if owner_home else ''
-        secondary = f'''<div class="home-secondary-controls">{selector}<details class="ds-home-detail"><summary>Team overview and shortcuts</summary><p>Team comparison: {escape(competitive)}. This is separate from official standings.</p><a class="ds-action" href="/teams/{roster_id}#full-roster">Roster · {len(team.get("players") or [])} players</a> <a class="ds-action" href="/teams/{roster_id}#draft-capital">Capital · {len(team.get("picks_owned") or [])} future picks</a>{space_link}<a class="ds-action" href="/league">League overview</a></details></div>'''
+        secondary = f'''<div class="home-secondary-controls">{selector}<details class="ds-home-detail"><summary>Team overview and shortcuts</summary><p>Team comparison: {escape(competitive)}. This is separate from official standings.</p><a class="ds-action" href="/teams/{roster_id}#full-roster">Roster · {len(team.get("players") or [])}</a> <a class="ds-action" href="/teams/{roster_id}#draft-capital">Future picks · {len(team.get("picks_owned") or [])}</a>{space_link}<a class="ds-action" href="/league">League overview</a></details></div>'''
 
 
         from services.weekly_report import weekly_facts
@@ -309,7 +319,10 @@ def create_home_router(
         rank_html = '<div class="podium-grid">' + "".join(
             f'<a class="podium-card" data-rank="{int(view["rank"])}" href="/teams/{rid}"><span class="podium-rank">#{escape(str(view["rank"]))}</span><h3>{escape(str(row.get("team_name") or "Team"))}</h3><p>{escape("Team assessment" if preseason else record_evidence(row.get("wins"), row.get("losses"), row.get("ties"), season_started=True))}</p></a>'
             for index, (rid, row, view) in enumerate(rankings[:3], start=1)
-        ) + '</div>' + ('<div class="card">' + ''.join(f'<p><a href="/teams/{int(row.get("roster_id") or 0)}">{escape(str(row.get("team_name") or "Team"))}</a>: {escape(directory.get(int(row.get("roster_id") or 0), {}).get("weekly_comparison") or "This week’s lineup comparison is not ready. Current projections and player availability are needed.")}</p>' for row in teams) + '<p>Individual strengths are shown separately; DTOS does not yet calculate a validated overall team grade.</p></div>' if not rankings else '') + '<p><a href="/teams">Open team assessments →</a></p>'
+        ) + '</div>' if rankings else hq.comparisons(teams, directory, roster_id if owner_home else None, marks)
+        if rankings and owner_home and any(view.get("weekly") for view in directory.values()):
+            rank_html += '<h3>Projected lineup comparison</h3>' + hq.comparisons(teams, directory, roster_id, marks)
+        rank_html += '<p><a class="hq-all" href="/teams/power#power">Open team assessments →</a></p>'
 
         matchups = []
         for matchup_id, sides in sorted(current_matchup_groups(data).items())[:5]:
@@ -317,7 +330,7 @@ def create_home_router(
             matchups.append(f'<a class="ux-action" href="/matchups/{escape(str(matchup_id))}"><span><b>{escape(names)}</b><p>Week {escape(str(data.get("week") or "—"))} matchup</p></span><span>→</span></a>')
         matchup_html = '<div class="card ux-action-list">' + ("".join(matchups) or '<p class="muted">No current matchup pairing is available.</p>') + "</div>"
 
-        recent = normalize_transactions(data)[:5]
+        recent = [] if owner_home else normalize_transactions(data)[:5]
         activity_html = '<div class="card">' + ("".join(
             f'<p><b>{escape(str(item.get("type_label") or "League activity"))}</b><br><span class="muted">{escape(readable_time(item.get("timestamp")))}</span></p>'
             for item in recent
@@ -329,7 +342,7 @@ def create_home_router(
             '<details class="ds-home-detail"><summary>Team comparisons</summary>' + _section("Team Assessment Rankings" if rankings else "Projected lineup comparison", "Team assessments, separate from official standings" if rankings else "This week’s best projected legal lineups, with coverage shown for each team", rank_html) + '</details>'
             + '<details class="ds-home-detail"><summary>All matchups this week</summary>' + _section("Matchups this week", "Scores and projections from Sleeper", matchup_html) + '</details>'
             + '<details class="ds-home-detail"><summary>Market and league activity</summary>' + _section("Market Movers", "Observed Market changes", '<div class="card"><p class="muted">See value changes supported by recorded Market observations.</p><a href="/market#market-movers">View Market movement →</a></div>')
-            + _section("League Activity", "Recent recorded transactions", activity_html)
+            + ('' if owner_home else _section("League Activity", "Recent recorded transactions", activity_html))
             + _section("My Assets", "Roster and draft capital", assets_html) + '</details>'
         )
         if owner_home:
@@ -366,15 +379,17 @@ def create_home_router(
             shortcuts = ''.join(f'<a href="{escape(href, quote=True)}">{label}<span aria-hidden="true">›</span></a>'
                                 for label, href in destinations)
             header = f'''<header class="ux-feature home-command home-team" data-signed-home data-dtos-component="page-header">
-              <h1>{escape(str(team.get("team_name") or "Your franchise"))}{you_badge(data, roster_id)}</h1>
+              <div class="hq-identity">{marks.get(roster_id, '')}
+                <h1>{escape(str(team.get("team_name") or "Your franchise"))}{you_badge(data, roster_id)}</h1>
+                {champion_badge(champion, roster_id)}</div>
               <!--home-league-switch-->
-              {stats_html}{champion_badge(champion, roster_id)}
+              {stats_html}
             </header>'''
             priority = f'''<section class="home-first" aria-labelledby="home-first-heading">
               <h2 id="home-first-heading">Do this first</h2>
               <div id="home-priority" aria-live="polite">
-                <h3>Checking your next step</h3><p>Review your roster while the team brief loads.</p>
-                <a class="ux-primary-action" data-dtos-action="primary" href="/teams/{roster_id}">Open My Team</a>
+                <!--home-brief-start--><h3>Checking your next step</h3><p>Checking lineup locks and team priorities…</p>
+                <a class="ux-primary-action" data-dtos-action="primary" href="/teams/{roster_id}">Open My Team</a><!--home-brief-end-->
               </div>
             </section>'''
             if stale:
@@ -398,21 +413,25 @@ def create_home_router(
                 this_week = this_week.replace(
                     f'<a href="/teams/{roster_id}#team-byes">Upcoming bye weeks<span aria-hidden="true">›</span></a>', ''
                 )
-            from services.value_archive import home_change
-            change = home_change(data, roster_id)
-            movement = (f'<a class="ds-action" href="/front-offices/planning?view=value">Franchise Value · {change:+,} Neutral points since last update</a>' if change else '')
-            return (header + '<div class="club-home">' + priority + '<!--home-pair-->' + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
-                    + '</div><!--home-league-update-->'
-                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-what-changed--><!--home-pick-movement--><!--home-trade-news-->' + movement
+            if preseason and not stale:
+                this_week = this_week.replace('This Week', 'Draft preparation').replace(
+                    f'<a href="{escape(matchup_href, quote=True)}">Week {report_week} matchup',
+                    f'<a href="/teams/{roster_id}#draft-capital">Draft capital'
+                )
+            return ('<style>' + hq.CSS + '</style><div class="franchise-home">' + header
+                    + '<div class="club-home">' + priority + '<!--home-pair-->' + f'<nav class="home-shortcuts" aria-label="Team shortcuts">{shortcuts}</nav>'
+                    + '</div><!--home-what-changed--><div class="hq-panels"><div>'
+                    + this_week + '<!--home-playoff-readiness--><!--home-trade-window--><!--home-pick-movement-->'
+                    + hq.value_panel(data, roster_id) + '</div><div><!--home-trade-news--></div></div>'
                     + '<details class="ds-home-detail" id="home-brief-details"><summary>Front Office Brief and trade tools</summary><!--home-opportunities--></details>'
                     + '<details class="ds-home-detail"><summary>League standings</summary>'
-                    + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion))
+                    + _section('Standings', 'Records and scoring from Sleeper', render_standings(data, champion=champion, marks=marks))
                     + '</details>'
                     + '<details class="ds-home-detail" id="home-more-tools"><summary>More team and league tools</summary>'
                     + '<!--home-secondary-chrome-->' + secondary
                     + deeper
                     + '<a class="ds-action" href="/front-offices/planning?view=coaching">Weekly Coaching Report</a>'
-                    + '<a class="ds-action" href="/fois">Manager grades</a></details>')
+                    + '<a class="ds-action" href="/fois">Manager grades</a></details><div class="hq-sync"><!--home-league-update--></div></div>')
 
 
         body = (

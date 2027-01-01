@@ -79,7 +79,7 @@ def _market_edge(card):
             f'<p class="news-advantage"><b>{_safe(verdict)}</b></p></div>')
 
 
-def render_news(model, *, viewer=None, compact=False):
+def render_news(model, *, viewer=None, compact=False, marks=None):
     cards = []
     for card in model["cards"]:
         sides, complete_sides = [], []
@@ -348,7 +348,7 @@ def render_news(model, *, viewer=None, compact=False):
             teams_layout = ' news-teams-pair' if len(card["sides"]) == 2 else ''
             heading = ('<div class="news-head-teams' + teams_layout + '">'
                        + ' <span aria-hidden="true">↔</span> '.join(
-                           '<b>' + _safe(side["name"] + (" · You" if str(viewer) == side["roster_id"] else "")) + '</b>'
+                           '<b>' + (marks or {}).get(int(side["roster_id"]) if str(side["roster_id"]).isdigit() else None, '') + _safe(side["name"] + (" · You" if str(viewer) == side["roster_id"] else "")) + '</b>'
                            for side in card["sides"])
                        + '</div>')
         opening = (
@@ -412,9 +412,12 @@ def render_news(model, *, viewer=None, compact=False):
             + "</ul><p>Trade season " + _safe(card["season"]) + ".</p></details></div></article>"
         )
     if not cards:
-        cards = [
-            '<p class="muted news-quiet">No completed league trades in the past seven days with supported completion-time evidence.</p>'
-        ]
+        quiet = 'No completed league trades in the past seven days with supported completion-time evidence.'
+        if compact:
+            quiet = 'No completed league trades verified in 7 days.'
+            if model['limitations']:
+                quiet += ' Coverage is limited.'
+        cards = [f'<p class="muted news-quiet">{quiet}</p>']
     limits = "".join("<p>" + _safe(s) + "</p>" for s in model["limitations"])
     title = "Recent league trades" if compact else "League Trade News"
     history = ('<a class="news-history" aria-label="Full league trade history" href="/transactions?scope=all_history&amp;type=trade&amp;status=complete">View all trades&nbsp;→</a>'

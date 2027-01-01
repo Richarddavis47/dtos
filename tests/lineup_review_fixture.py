@@ -103,7 +103,7 @@ def prepared(
                 fantasy_positions=[pos],
                 team=player_team,
                 status="Active",
-                injury_status=("Out" if label in absences else "Questionable" if label == uncertain else None) if rid == 1 else None,
+                injury_status=("Out" if label in absences else "Questionable" if label in (uncertain if isinstance(uncertain, tuple) else (uncertain,)) else None) if rid == 1 else None,
                 roster_slot="Starter" if pid in starters else "Bench",
                 starter_index=starters.index(pid) if pid in starters else None,
             )

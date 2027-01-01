@@ -53,6 +53,15 @@ def render_playoff_readiness(view):
         if watch and not (absence or {}).get('actionable'):
             risk += (f'<p class="home-playoff-risk"><b>Conditional watch</b> · {escape(watch["name"])} '
                      f'at {escape(lineup_slot_label(watch["slot"]))}. Open the checklist to review the backup plan.</p>')
+        check = (view.get('submitted') or {}).get('checklist') or {}
+        if check.get('reason'):
+            risk += f'<p>{escape(check["reason"])}</p>'
+        if others := check.get('unresolved'):
+            evidence = ''.join(f'<li><b>{escape(row["subject"])}</b> · {escape(row["reason"])}</li>' for row in others)
+            risk += (f'<details class="hq-unresolved"><summary>Needs a recheck · {len(others)}</summary>'
+                     f'<ul>{evidence}</ul></details>')
+        if risk:
+            risk = '<div data-live-watch>' + risk + '</div>'
         missing = list(dict.fromkeys(lineup_slot_label(slot) for slot in optimal.get('unsupported_slots') or ()))
         if missing:
             risk += '<p>No supported projected starter for ' + escape(', '.join(missing)) + '.</p>'

@@ -123,6 +123,11 @@ class AssessmentCoverageTests(unittest.TestCase):
                 else:
                     self.assertIn('This week’s lineup comparison is not ready.', lead)
                     self.assertIn('Current projections and player availability are needed.', lead)
+                    # The pending view still links to league-wide assessments.
+                    # Exclude only its fragment and SVG paint from the rank check.
+                    self.assertIn('href="/teams/power#power"', lead)
+                    lead = lead.replace('href="/teams/power#power"', '')
+                    lead = re.sub(r'(<path )fill="#[0-9a-fA-F]{6}"', r'\1', lead)
                 self.assertNotIn('#', lead)
 
     def test_rendered_incomplete_lineup_retains_known_coverage_on_both_surfaces(self):

@@ -385,7 +385,7 @@ def _attach_round(sides, weeks, schedule, completed, current, selected, cutoff):
 
 def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
                      review_roster_id: int | None = None, preview_roster_id: int | None = None,
-                     lineup_only_roster_id: int | None = None, playoff_checklist=False, now=None) -> dict:
+                     lineup_only_roster_id: int | None = None, playoff_checklist=False, home_checklist=False, now=None) -> dict:
     """Pin one projection generation; never substitute another week/league."""
     from src.core.intelligence.league_clock import saved_week
     from src.core.intelligence.lineup_review import lineup_format
@@ -556,17 +556,19 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         if lineup_only:
             observed_at = evidence.get('observed_at') or prepared.get('observed_at')
             retained = bool(refresh.get('retained_publication'))
-            if playoff_checklist and format_ == 'manual' and not stale:
+            if (playoff_checklist or home_checklist) and format_ == 'manual' and not stale:
                 from services.playoff_lineup import checklist
-                side['optimal'], _, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
+                side['optimal'], display, weekly_strength = _prepared_optimal_lineup(strength, snapshot, week, rid, players, season, league_id)
                 side['weekly_context'] = weekly_strength
                 side['checklist'] = checklist(data, side, snapshot, strength, week=week,
                                              observed_at=observed_at, retained_projection=retained, now=now)
-            elif format_ == 'manual' and not stale:
+            if not playoff_checklist and format_ == 'manual' and not stale:
                 from src.core.intelligence.lineup_absence import review_absence
                 side['absence'] = review_absence(data, side, snapshot, strength, week=week, observed_at=observed_at,
                                                 retained_projection=retained, now=now)
-                if not side['absence'] and not side['empty_slots'] and week == current:
+                if home_checklist:
+                    side['fallback'] = side['checklist'].get('fallback')
+                elif not side['absence'] and not side['empty_slots'] and week == current:
                     from src.core.intelligence.lineup_fallback import read_fallback
                     side['fallback'] = read_fallback(data, side, snapshot, strength, week=week,
                                                      observed_at=observed_at, retained_projection=retained, now=now)
@@ -611,6 +613,9 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         submitted = (groups.get('own') or [None])[0]
         if playoff_checklist:
             return {'submitted': submitted, 'projection_reason': None if snapshot else projection_reason}
+        if submitted and 'checklist' in submitted:
+            return {'submitted': submitted, 'optimal': submitted['optimal'],
+                    'starters': display, 'projection_reason': None if snapshot else projection_reason}
         optimal, display, _ = _prepared_optimal_lineup(
             strength, snapshot, week, lineup_only_roster_id, players, season, league_id)
         return {'submitted': submitted, 'optimal': optimal,

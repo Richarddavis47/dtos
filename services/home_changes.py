@@ -328,9 +328,9 @@ def transaction_items(data, roster, old, now, targets):
     return items, affected, picks, complete
 
 
-def change(kind, title, detail, href, action, date, *, urgent=False, magnitude=0):
+def change(kind, title, detail, href, action, date, *, urgent=False, magnitude=0, pid=None):
     return dict(kind=kind, title=title, detail=detail, href=href, action=action, date=date,
-                urgent=urgent, magnitude=magnitude)
+                urgent=urgent, magnitude=magnitude, **({"player_id": pid} if pid else {}))
 
 
 def pick_name(data, identity):
@@ -387,10 +387,10 @@ def changes(data, roster, old, new, targets, goal, now):
             if was and status and was != status and (was in ABSENCES or status in ABSENCES):
                 items.append(change('lineup', f'{name}’s availability changed', f'{was.title()} → {status.title()}.',
                                     f'/players/{quote(pid)}?from_team={roster}', 'Check player availability', date,
-                                    urgent=slot == 'Starter' and status in ABSENCES))
+                                    pid=pid, urgent=slot == 'Starter' and status in ABSENCES))
             elif previous_slot and slot and slot != previous_slot and ({previous_slot, slot} & {'IR', 'Taxi'}):
                 items.append(change('lineup', f'{name} moved on your roster', f'{previous_slot} → {slot}.',
-                                    f'/teams/{roster}#full-roster', 'Check roster and lineup eligibility', date))
+                                    f'/teams/{roster}#full-roster', 'Check roster and lineup eligibility', date, pid=pid))
     old_line, new_line = old['lineup'], new['lineup']
     if not (new['week'] and old['week'] == new['week'] and old['basis'] == new['basis']
             and old_line.get('submitted') is not None and new_line.get('submitted') is not None):
@@ -418,7 +418,7 @@ def changes(data, roster, old, new, targets, goal, now):
                 if any(item['kind'] == 'lineup' and item['title'].startswith(player_name(data, pid)) for item in items):
                     continue
                 items.append(change('lineup', f'{player_name(data,pid)} may miss this start', f'Saved lineup evidence: {label(reason)}.',
-                                    f'/matchups?week={new["week"]}', 'Check the submitted lineup', date, urgent=True))
+                                    f'/matchups?week={new["week"]}', 'Check the submitted lineup', date, urgent=True, pid=pid))
     for pid, current_price in new['market'].items():
         if pid in affected or not (pid in (former or {}) and pid in (current or {}) or pid in targets):
             continue
@@ -428,7 +428,7 @@ def changes(data, roster, old, new, targets, goal, now):
             if known_asset and pid in old.get('market_checked', ()):
                 items.append(change('market', f'Neutral Market price now recorded for {player_name(data,pid)}',
                                     f'{current_price[0]:,} points. A previous price could not be confirmed.',
-                                    f'/market?selected=player%3A{quote(pid)}', 'View price evidence', current_price[1]))
+                                    f'/market?selected=player%3A{quote(pid)}', 'View price evidence', current_price[1], pid=pid))
             continue
         if current_price[2] != previous[2] or instant(current_price[1]) <= instant(previous[1]):
             if current_price[2] != previous[2]:
@@ -439,7 +439,7 @@ def changes(data, roster, old, new, targets, goal, now):
             items.append(change('market', f'{player_name(data,pid)}: {difference:+,} Neutral Market points',
                                 f'{previous[0]:,} → {current_price[0]:,}. Earlier quote {eastern_day(previous[1])}.',
                                 f'/market?selected=player%3A{quote(pid)}', 'Review the dated Market prices',
-                                current_price[1], magnitude=abs(difference)))
+                                current_price[1], magnitude=abs(difference), pid=pid))
     if not (new['market'] and old['market']) or old['market'].keys() - new['market'].keys():
         limitations.append('Market')
     for key, now_pick in new['picks'].items():
