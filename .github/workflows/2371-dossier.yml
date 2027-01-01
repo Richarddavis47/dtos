@@ -1,0 +1,54 @@
+name: 2371 dossier and season preflight
+on:
+  push:
+    branches: [release/2371-dossier-750fb899c484]
+    paths: [.github/workflows/2371-dossier.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dossier:
+    if: github.actor == 'Richarddavis47' && github.repository == 'Richarddavis47/dtos'
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 750fb899c4849fcd24310b69d2af77166cedb0a1
+          persist-credentials: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{tree}')" = '076ddd7f7a6b22f4412f8297ec195bc676b3f8d0'
+          mkdir -p .validation/canonical-{build,release} "$RUNNER_TEMP/shots"
+          cp requirements.txt requirements-validation.txt tools/validation/canonical.lock .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium=156.0.8078.159-1~deb12u1 chromium-common=156.0.8078.159-1~deb12u1 git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt canonical.lock /build/
+          RUN python -m pip install --no-cache-dir -c /build/canonical.lock -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --label dtos.runtime="$(python3 -c 'from tools.validation.release_pair import runtime_key; print(runtime_key())')" --file .validation/canonical-build/Dockerfile --tag dtos-canonical-release:validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-canonical-release:validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          docker image inspect --format '{{.Id}}' dtos-canonical-release:validation >.validation/canonical-release/image-id.txt
+          docker run --rm --network none dtos-canonical-release:validation python -m pip freeze >.validation/canonical-release/dependencies.txt
+          cmp tools/validation/canonical.lock .validation/canonical-release/dependencies.txt
+          grep -Fx 'Python 3.14.3' .validation/canonical-release/environment.txt
+          grep -F 'Chromium 156.0.8078.159 ' .validation/canonical-release/environment.txt
+          docker run --rm --init --memory 2g --memory-swap 2g --cpus 2 --network none --volume "$PWD:/app" -w /app dtos-canonical-release:validation sh -ec '
+            cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/cpu.max
+            python -m unittest -v tests.test_asset_market.AssetMarketTests.test_player_dossier_cache_eviction_is_bounded_and_failures_are_not_cached tests.test_asset_market.AssetMarketTests.test_player_dossier_cache_is_single_flight_and_bounded tests.test_historical_asset_graph tests.test_league_season_boundary tests.test_history_progress_presentation
+            cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events'
