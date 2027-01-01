@@ -1,0 +1,302 @@
+path,method,endpoint,source,kind,surface
+/openapi.json,GET,openapi,framework,service,Service or supporting request. No separate page
+/docs,GET,swagger_ui_html,framework,service,Service or supporting request. No separate page
+/docs/oauth2-redirect,GET,swagger_ui_redirect,framework,service,Service or supporting request. No separate page
+/redoc,GET,redoc_html,framework,service,Service or supporting request. No separate page
+/account/franchise-goal,POST,save_franchise_goal,routes/accounts.py:124,action,Account action
+/account,GET,account_home,routes/accounts.py:206,read,P01
+/account/sign-in,GET,sign_in_page,routes/accounts.py:219,read,P02
+/account/sign-in,POST,sign_in,routes/accounts.py:224,action,P02
+/account/create,GET,create_page,routes/accounts.py:242,read,P03
+/account/create,POST,create_account,routes/accounts.py:247,action,P03
+/account/recover,GET,recover_page,routes/accounts.py:266,read,P04
+/account/recover,POST,recover_account,routes/accounts.py:271,action,P04
+/account/logout,POST,logout,routes/accounts.py:293,action,Account action
+/account/sleeper,GET,sleeper_page,routes/accounts.py:306,read,P05
+/account/sleeper,POST,link_sleeper,routes/accounts.py:314,action,P05
+/account/leagues,GET,leagues_page,routes/accounts.py:332,read,P06
+/account/leagues/import,POST,import_league,routes/accounts.py:395,action,Account action
+/account/leagues/{league_id},POST,add_league,routes/accounts.py:423,action,Account action
+/account/leagues/{league_id}/activate,POST,activate_league,routes/accounts.py:456,action,Account action
+/api/account,GET,account_api,routes/accounts.py:471,service,Service or supporting request. No separate page
+/api/account/health,GET,account_health_api,routes/accounts.py:479,service,Service or supporting request. No separate page
+/api/account/leagues,GET,account_leagues_api,routes/accounts.py:487,service,Service or supporting request. No separate page
+/api/account/active-league,GET,active_league_api,routes/accounts.py:502,service,Service or supporting request. No separate page
+/api/account/active-league,POST,set_active_league_api,routes/accounts.py:513,service,Service or supporting request. No separate page
+/health,GET,health,routes/api.py:51,read,Service or supporting request. No separate page
+/health/live,GET,health_live,routes/api.py:57,read,Service or supporting request. No separate page
+/health/ready,GET,health_ready,routes/api.py:61,read,Service or supporting request. No separate page
+/api/status,GET,api_status,routes/api.py:69,service,Service or supporting request. No separate page
+/api/platform/health,GET,platform_health,routes/api.py:74,service,Service or supporting request. No separate page
+/api/data/providers,GET,data_providers,routes/api.py:78,service,Service or supporting request. No separate page
+/api/data/health,GET,data_health,routes/api.py:84,service,Service or supporting request. No separate page
+/api/data/history/{category}/{key},GET,data_history,routes/api.py:88,service,Service or supporting request. No separate page
+/api/data/trend/{category}/{key},GET,data_trend,routes/api.py:94,service,Service or supporting request. No separate page
+/api/data/consensus/{category}/{key},GET,data_consensus,routes/api.py:99,service,Service or supporting request. No separate page
+/api/data/{category}/{key},GET,unified_data,routes/api.py:108,service,Service or supporting request. No separate page
+/api/data/refresh/{category},POST,refresh_data,routes/api.py:118,service,Service or supporting request. No separate page
+/api/intelligence,GET,unified_intelligence,routes/api.py:127,service,Service or supporting request. No separate page
+/api/league,GET,api_league,routes/api.py:145,service,Service or supporting request. No separate page
+/api/players,GET,api_players,routes/api.py:187,service,Service or supporting request. No separate page
+/api/players/{player_id}/intelligence,GET,api_player_intelligence,routes/api.py:194,service,Service or supporting request. No separate page
+/sync,POST,manual_sync,routes/api.py:221,action,Customer action
+/welcome,GET,welcome,routes/public_entry.py:22,read,P28
+/welcome/,GET,canonical_welcome,routes/public_entry.py:27,read,P28 alias
+/api/leagues/runtime,GET,runtime_health,routes/league_runtime.py:22,service,Service or supporting request. No separate page
+/api/leagues/resources,GET,resources,routes/league_runtime.py:42,service,Service or supporting request. No separate page
+/api/leagues/resources/measure,POST,measure_resources,routes/league_runtime.py:46,service,Service or supporting request. No separate page
+/api/leagues/{league_id}/runtime,GET,league_health,routes/league_runtime.py:54,service,Service or supporting request. No separate page
+/api/leagues/{league_id}/runtime,POST,hydrate_league,routes/league_runtime.py:72,service,Service or supporting request. No separate page
+/api/intelligence-memory/health,GET,health,routes/intelligence_memory.py:26,service,Service or supporting request. No separate page
+/api/intelligence-memory/market/health,GET,market_health,routes/intelligence_memory.py:50,service,Service or supporting request. No separate page
+/api/intelligence-memory/market/observations,GET,market_observations,routes/intelligence_memory.py:54,service,Service or supporting request. No separate page
+/api/intelligence-memory/market/assets/{asset_id:path}/timeline,GET,market_timeline,routes/intelligence_memory.py:69,service,Service or supporting request. No separate page
+/api/intelligence-memory/leagues/{league_id}/discover,POST,discover,routes/intelligence_memory.py:83,service,Service or supporting request. No separate page
+/api/intelligence-memory/leagues/{league_id}/seasons/{season}/cache,POST,cache_season,routes/intelligence_memory.py:99,service,Service or supporting request. No separate page
+/api/brain,GET,brain_index,routes/valuation.py:82,service,Service or supporting request. No separate page
+/api/brain/health,GET,brain_health,routes/valuation.py:88,service,Service or supporting request. No separate page
+/api/brain/migration,GET,brain_migration,routes/valuation.py:93,service,Service or supporting request. No separate page
+/api/brain/assets/{asset_id:path},GET,brain_asset,routes/valuation.py:98,service,Service or supporting request. No separate page
+/api/brain/timeline/{asset_id:path},GET,brain_timeline,routes/valuation.py:107,service,Service or supporting request. No separate page
+/brain,GET,brain_dashboard,routes/valuation.py:239,read,P43
+/valuation/calibration,GET,valuation_calibration_dashboard,routes/valuation.py:258,read,P44
+/api/valuation,GET,valuation_index,routes/valuation.py:34,service,Service or supporting request. No separate page
+/api/valuation/status,GET,valuation_status,routes/valuation.py:39,service,Service or supporting request. No separate page
+/api/valuation/providers,GET,valuation_providers,routes/valuation.py:43,service,Service or supporting request. No separate page
+/api/valuation/normalization-inputs,GET,normalization_inputs,routes/valuation.py:49,service,Service or supporting request. No separate page
+/api/valuation/evidence,GET,valuation_evidence,routes/valuation.py:117,service,Service or supporting request. No separate page
+/api/valuation/evidence/{asset_id:path},GET,valuation_asset_evidence,routes/valuation.py:123,service,Service or supporting request. No separate page
+/api/valuation/confidence,GET,valuation_confidence,routes/valuation.py:131,service,Service or supporting request. No separate page
+/api/valuation/coverage,GET,valuation_coverage,routes/valuation.py:136,service,Service or supporting request. No separate page
+/api/valuation/agreement,GET,valuation_agreement,routes/valuation.py:141,service,Service or supporting request. No separate page
+/api/valuation/explanation,GET,valuation_explanation,routes/valuation.py:146,service,Service or supporting request. No separate page
+/api/valuation/timeline,GET,valuation_timeline,routes/valuation.py:156,service,Service or supporting request. No separate page
+/api/valuation/diagnostics,GET,valuation_diagnostics,routes/valuation.py:163,service,Service or supporting request. No separate page
+/api/valuation/providers/{provider_id}/status,GET,provider_status,routes/valuation.py:168,service,Service or supporting request. No separate page
+/api/valuation/providers/{provider_id}/coverage,GET,provider_coverage,routes/valuation.py:173,service,Service or supporting request. No separate page
+/api/valuation/providers/{provider_id}/reliability,GET,provider_reliability,routes/valuation.py:178,service,Service or supporting request. No separate page
+/api/valuation/providers/{provider_id}/history,GET,provider_history,routes/valuation.py:183,service,Service or supporting request. No separate page
+/api/valuation/providers/{provider_id},GET,provider_detail,routes/valuation.py:189,service,Service or supporting request. No separate page
+/api/valuation/provider-consensus,GET,provider_consensus,routes/valuation.py:194,service,Service or supporting request. No separate page
+/api/valuation/provider-agreement,GET,provider_agreement,routes/valuation.py:199,service,Service or supporting request. No separate page
+/api/valuation/observed-market,GET,observed_market,routes/valuation.py:204,service,Service or supporting request. No separate page
+/api/valuation/league-market,GET,league_market,routes/valuation.py:209,service,Service or supporting request. No separate page
+/api/valuation/calibration,GET,valuation_calibration,routes/valuation.py:218,service,Service or supporting request. No separate page
+/api/valuation/calibration/categories,GET,valuation_calibration_categories,routes/valuation.py:222,service,Service or supporting request. No separate page
+/api/valuation/calibration/recommendations,GET,valuation_calibration_recommendations,routes/valuation.py:227,service,Service or supporting request. No separate page
+/api/valuation/calibration/history,GET,valuation_calibration_history,routes/valuation.py:232,service,Service or supporting request. No separate page
+/api/valuation/assets,GET,valuation_assets,routes/valuation.py:333,service,Service or supporting request. No separate page
+/api/valuation/export.json,GET,valuation_json_export,routes/valuation.py:339,service,Service or supporting request. No separate page
+/api/valuation/export.csv,GET,valuation_csv_export,routes/valuation.py:344,service,Service or supporting request. No separate page
+/api/valuation/assets/{asset_id:path},GET,valuation_asset,routes/valuation.py:349,service,Service or supporting request. No separate page
+/api/projections,GET,projections,routes/projections.py:24,service,Service or supporting request. No separate page
+/api/projections/health,GET,health,routes/projections.py:38,service,Service or supporting request. No separate page
+/api/projections/providers,GET,providers,routes/projections.py:42,service,Service or supporting request. No separate page
+/api/projections/accuracy,GET,accuracy,routes/projections.py:46,service,Service or supporting request. No separate page
+/api/projections/players/{player_id},GET,player,routes/projections.py:50,service,Service or supporting request. No separate page
+/api/projections/weeks/{week},GET,week,routes/projections.py:57,service,Service or supporting request. No separate page
+/api/audit/projections/current,GET,projections_current,routes/audit.py:43,service,Service or supporting request. No separate page
+/api/audit/projections/current.csv,GET,projections_current_csv,routes/audit.py:52,service,Service or supporting request. No separate page
+/api/crawl,GET,crawl_index,routes/crawl.py:63,service,Service or supporting request. No separate page
+/api/crawl/snapshot,GET,crawl_snapshot,routes/crawl.py:84,service,Service or supporting request. No separate page
+/api/crawl/teams,GET,crawl_teams,routes/crawl.py:88,service,Service or supporting request. No separate page
+/api/crawl/front-offices,GET,crawl_front_offices,routes/crawl.py:97,service,Service or supporting request. No separate page
+/api/crawl/trades,GET,crawl_trades,routes/crawl.py:101,service,Service or supporting request. No separate page
+/api/crawl/transactions,GET,crawl_transactions,routes/crawl.py:105,service,Service or supporting request. No separate page
+/api/crawl/matchups,GET,crawl_matchups,routes/crawl.py:116,service,Service or supporting request. No separate page
+/api/crawl/picks,GET,crawl_picks,routes/crawl.py:120,service,Service or supporting request. No separate page
+/api/crawl/standings,GET,crawl_standings,routes/crawl.py:134,service,Service or supporting request. No separate page
+/api/crawl/history,GET,crawl_history,routes/crawl.py:156,service,Service or supporting request. No separate page
+/api/crawl/history/seasons,GET,crawl_history_seasons,routes/crawl.py:160,service,Service or supporting request. No separate page
+/api/crawl/history/matchups,GET,crawl_history_matchups,routes/crawl.py:164,service,Service or supporting request. No separate page
+/api/crawl/history/standings,GET,crawl_history_standings,routes/crawl.py:168,service,Service or supporting request. No separate page
+/api/crawl/history/playoffs,GET,crawl_history_playoffs,routes/crawl.py:172,service,Service or supporting request. No separate page
+/api/crawl/history/transactions,GET,crawl_history_transactions,routes/crawl.py:176,service,Service or supporting request. No separate page
+/api/crawl/history/trades,GET,crawl_history_trades,routes/crawl.py:180,service,Service or supporting request. No separate page
+/api/crawl/history/drafts,GET,crawl_history_drafts,routes/crawl.py:184,service,Service or supporting request. No separate page
+/api/crawl/history/players,GET,crawl_history_players,routes/crawl.py:188,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id},GET,crawl_player_history,routes/crawl.py:192,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/weekly,GET,crawl_player_weekly,routes/crawl.py:200,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/usage,GET,crawl_player_usage,routes/crawl.py:204,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/values,GET,crawl_player_values,routes/crawl.py:215,service,Service or supporting request. No separate page
+/api/crawl/history/teams,GET,crawl_team_history,routes/crawl.py:219,service,Service or supporting request. No separate page
+/api/crawl/history/import-status,GET,crawl_import_status,routes/crawl.py:233,service,Service or supporting request. No separate page
+/api/crawl/history/completeness,GET,crawl_import_completeness,routes/crawl.py:241,service,Service or supporting request. No separate page
+/api/crawl/history/providers,GET,crawl_history_providers,routes/crawl.py:249,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/stats,GET,crawl_player_stats,routes/crawl.py:253,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/fantasy,GET,crawl_player_fantasy,routes/crawl.py:257,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/availability,GET,crawl_player_availability,routes/crawl.py:261,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/aggregates,GET,crawl_player_aggregates,routes/crawl.py:271,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/signals,GET,crawl_player_signals,routes/crawl.py:279,service,Service or supporting request. No separate page
+/api/crawl/history/player/{player_id}/data-quality,GET,crawl_player_data_quality,routes/crawl.py:283,service,Service or supporting request. No separate page
+/api/crawl/history/data-quality,GET,crawl_data_quality,routes/crawl.py:294,service,Service or supporting request. No separate page
+/robots.txt,GET,robots,routes/crawl.py:302,read,Service or supporting request. No separate page
+/sitemap.xml,GET,sitemap,routes/crawl.py:307,read,Service or supporting request. No separate page
+/picks,GET,picks_page,routes/draft.py:28,read,P07
+/front-offices/roster-space,GET,roster_space,routes/roster_space.py:29,read,P47
+/front-offices/scenarios,GET,open_planner,routes/scenarios.py:414,read,P48
+/front-offices/scenarios,POST,change_plan,routes/scenarios.py:418,action,P48
+/market/opportunities,GET,opportunities,routes/player_opportunities.py:110,read,P46
+/market/opportunities/watch,POST,watch_change,routes/player_opportunities.py:175,action,Customer action
+/static/css/franchise-planning.css,GET,planning_styles,routes/front_offices.py:67,read,Shared asset
+/front-offices,GET,front_offices_page,routes/front_offices.py:82,read,P08
+/front-offices/decisions,GET,decisions,routes/front_offices.py:99,read,P09
+/front-offices/planning,GET,planning,routes/front_offices.py:142,read,P10
+/front-offices/planning/preferences,POST,offseason_preference,routes/front_offices.py:187,action,Service or supporting request. No separate page
+/api/offseason-plan/protections,GET,offseason_protections,routes/front_offices.py:252,service,Service or supporting request. No separate page
+/api/front-offices,GET,front_offices_api,routes/front_offices.py:277,service,Service or supporting request. No separate page
+/front-offices/shortlist,GET,shortlist_page,routes/trade_shortlist.py:116,read,P39
+/api/trade-shortlist,POST,save_offer,routes/trade_shortlist.py:131,service,Service or supporting request. No separate page
+/api/trade-shortlist/{offer_id},GET,read_offer,routes/trade_shortlist.py:144,service,Service or supporting request. No separate page
+/front-offices/shortlist/remove,POST,remove_offer,routes/trade_shortlist.py:154,action,Service or supporting request. No separate page
+/api/fois,GET,root,routes/fois.py:165,service,Service or supporting request. No separate page
+/api/fois/status,GET,status,routes/fois.py:172,service,Service or supporting request. No separate page
+/api/fois/model,GET,model,routes/fois.py:176,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/calculate,POST,calculate,routes/fois.py:182,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id},GET,league,routes/fois.py:206,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/rankings,GET,rankings,routes/fois.py:213,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms,GET,gms,routes/fois.py:229,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id},GET,gm,routes/fois.py:233,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/timeline,GET,timeline,routes/fois.py:237,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/health,GET,league_health,routes/fois.py:249,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/results,GET,results,routes/fois.py:267,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/trading,GET,trading,routes/fois.py:271,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/roster-construction,GET,roster,routes/fois.py:275,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/drafting,GET,drafting,routes/fois.py:279,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/evidence,GET,evidence,routes/fois.py:283,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/gms/{gm_id}/resume,GET,resume,routes/fois.py:289,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/franchises/{franchise_id}/history,GET,franchise_history,routes/fois.py:302,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/compare,GET,compare,routes/fois.py:308,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/franchises/{franchise_id},GET,franchise,routes/fois.py:317,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/franchises/{franchise_id}/categories,GET,categories,routes/fois.py:324,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/franchises/{franchise_id}/metrics,GET,metrics,routes/fois.py:329,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/franchises/{franchise_id}/results,GET,legacy_results,routes/fois.py:334,service,Service or supporting request. No separate page
+/api/fois/leagues/{league_id}/completeness,GET,completeness,routes/fois.py:342,service,Service or supporting request. No separate page
+/fois,GET,fois_page,routes/fois.py:457,read,P11
+/fois/gms/{gm_id},GET,gm_profile_page,routes/fois.py:488,read,P12
+/commissioner,GET,commissioner_home,routes/hq.py:29,read,P13
+/static/css/league_hub.css,GET,league_styles,routes/home.py:83,read,Shared asset
+/,GET,home,routes/home.py:88,read,P18
+/api/home/review-changes,POST,acknowledge_changes,routes/home.py:139,service,Service or supporting request. No separate page
+/league,GET,league,routes/home.py:427,read,P19
+/history,GET,league_history_page,routes/history.py:104,read,P14
+/api/history/seasons,GET,history_season_index,routes/history.py:171,service,Service or supporting request. No separate page
+/api/history/seasons/{season},GET,history_season_api,routes/history.py:175,service,Service or supporting request. No separate page
+/api/history/seasons/{season}/standings,GET,history_season_standings,routes/history.py:183,service,Service or supporting request. No separate page
+/api/history/seasons/{season}/playoffs,GET,history_season_playoffs,routes/history.py:191,service,Service or supporting request. No separate page
+/api/history/seasons/{season}/weeks,GET,history_season_weeks,routes/history.py:202,service,Service or supporting request. No separate page
+/api/history/seasons/{season}/transactions,GET,history_season_transactions,routes/history.py:209,service,Service or supporting request. No separate page
+/api/history/seasons/{season}/draft,GET,history_season_draft,routes/history.py:216,service,Service or supporting request. No separate page
+/api/history/seasons/{season}/leaders,GET,history_season_leaders,routes/history.py:225,service,Service or supporting request. No separate page
+/history/{season:int},GET,history_season_page,routes/history.py:232,read,P15
+/history/player/{player_id},GET,player_history_page,routes/history.py:321,read,P16
+/history/team/{franchise_id:path},GET,team_history_page,routes/history.py:342,read,P17
+/static/js/history-production.js,GET,production_script,routes/historical_assets.py:41,read,Shared asset
+/api/history/assets,GET,asset_directory,routes/historical_assets.py:51,service,Service or supporting request. No separate page
+/api/history/assets/{asset_id},GET,asset_identity,routes/historical_assets.py:65,service,Service or supporting request. No separate page
+/api/history/assets/{asset_id}/events,GET,asset_events,routes/historical_assets.py:76,service,Service or supporting request. No separate page
+/api/history/assets/{asset_id}/ownership,GET,ownership_intervals,routes/historical_assets.py:94,service,Service or supporting request. No separate page
+/api/history/players/{player_id},GET,player_history,routes/historical_assets.py:99,service,Service or supporting request. No separate page
+/api/history/players/{player_id}/seasons,GET,player_seasons,routes/historical_assets.py:103,service,Service or supporting request. No separate page
+/api/history/players/{player_id}/transactions,GET,player_transactions,routes/historical_assets.py:108,service,Service or supporting request. No separate page
+/api/history/players/{player_id}/trades,GET,player_trades,routes/historical_assets.py:114,service,Service or supporting request. No separate page
+/api/picks/{pick_id},GET,pick_api,routes/historical_assets.py:119,service,Service or supporting request. No separate page
+/api/picks/{pick_id}/history,GET,pick_history_api,routes/historical_assets.py:126,service,Service or supporting request. No separate page
+/picks/{pick_id},GET,pick_page,routes/historical_assets.py:133,read,P20
+/api/trades/history/{transaction_id},GET,historical_trade_api,routes/historical_assets.py:279,service,Service or supporting request. No separate page
+/api/history/trades/coverage,GET,historical_trade_coverage,routes/historical_assets.py:288,service,Service or supporting request. No separate page
+/trades/history/{transaction_id},GET,historical_trade_page,routes/historical_assets.py:292,read,P21
+/trades/history/{transaction_id}/production,GET,historical_trade_production,routes/historical_assets.py:334,read,P22
+/api/history/transactions,GET,historical_transactions,routes/historical_assets.py:372,service,Service or supporting request. No separate page
+/api/history/franchises/{roster_id},GET,franchise_history,routes/historical_assets.py:394,service,Service or supporting request. No separate page
+/api/history/coverage,GET,historical_coverage,routes/historical_assets.py:398,service,Service or supporting request. No separate page
+/api/search,GET,unified_search,routes/historical_assets.py:415,service,Service or supporting request. No separate page
+/search,GET,search_page,routes/historical_assets.py:438,read,P23
+/api/inspect/operations,GET,catalog,routes/operations_inspect.py:63,service,Service or supporting request. No separate page
+/api/inspect/operations/{operation},GET,inspect,routes/operations_inspect.py:70,service,Service or supporting request. No separate page
+/api/inspect,GET,inspection_index,routes/inspect.py:97,service,Service or supporting request. No separate page
+/api/inspect/pages,GET,inspect_pages,routes/inspect.py:101,service,Service or supporting request. No separate page
+/api/inspect/live,GET,live_root,routes/inspect.py:105,service,Service or supporting request. No separate page
+/api/inspect/live/health,GET,live_health,routes/inspect.py:112,service,Service or supporting request. No separate page
+/api/inspect/live/surfaces,GET,live_surfaces,routes/inspect.py:116,service,Service or supporting request. No separate page
+/api/inspect/live/surfaces/{surface_id},GET,live_surface,routes/inspect.py:124,service,Service or supporting request. No separate page
+/api/inspect/live/teams,GET,live_teams,routes/inspect.py:133,service,Service or supporting request. No separate page
+/api/inspect/live/matchups,GET,live_matchups,routes/inspect.py:145,service,Service or supporting request. No separate page
+/api/inspect/live/matchups/{matchup_id},GET,live_matchup,routes/inspect.py:157,service,Service or supporting request. No separate page
+/api/inspect/live/players,GET,live_players,routes/inspect.py:165,service,Service or supporting request. No separate page
+/api/inspect/live/picks,GET,live_picks,routes/inspect.py:188,service,Service or supporting request. No separate page
+/api/inspect/live/seasons,GET,live_seasons,routes/inspect.py:209,service,Service or supporting request. No separate page
+/api/inspect/live/apis,GET,live_apis,routes/inspect.py:219,service,Service or supporting request. No separate page
+/api/inspect/live/search,GET,live_search,routes/inspect.py:228,service,Service or supporting request. No separate page
+/api/inspect/pages/{page_id},GET,inspect_page,routes/inspect.py:270,service,Service or supporting request. No separate page
+/api/inspect/team/{roster_id},GET,inspect_team,routes/inspect.py:285,service,Service or supporting request. No separate page
+/api/inspect/player/{player_id},GET,inspect_player,routes/inspect.py:292,service,Service or supporting request. No separate page
+/api/inspect/front-office/{roster_id},GET,inspect_front_office,routes/inspect.py:299,service,Service or supporting request. No separate page
+/api/inspect/trades,GET,inspect_trades,routes/inspect.py:306,service,Service or supporting request. No separate page
+/api/inspect/fois,GET,inspect_fois,routes/inspect.py:310,service,Service or supporting request. No separate page
+/api/inspect/valuation,GET,inspect_valuation,routes/inspect.py:357,service,Service or supporting request. No separate page
+/api/inspect/market,GET,inspect_market,routes/inspect.py:402,service,Service or supporting request. No separate page
+/api/inspect/brain,GET,inspect_brain,routes/inspect.py:435,service,Service or supporting request. No separate page
+/api/inspect/site-map,GET,inspection_site_map,routes/inspect.py:450,service,Service or supporting request. No separate page
+/api/inspect/schema,GET,inspection_schema,routes/inspect.py:469,service,Service or supporting request. No separate page
+/api/inspect/health,GET,inspection_health,routes/inspect.py:475,service,Service or supporting request. No separate page
+/reports/weekly,GET,report_page,routes/weekly_report.py:16,read,P26
+/static/js/local-kickoff.js,GET,kickoff_script,routes/matchups.py:191,read,Shared asset
+/static/lineup-review.js,GET,lineup_review_script,routes/matchups.py:195,read,Shared asset
+/static/css/matchups.css,GET,matchup_styles,routes/matchups.py:199,read,Shared asset
+/matchups,GET,matchups_page,routes/matchups.py:220,read,P24
+/matchups/{matchup_id},GET,matchup_detail_page,routes/matchups.py:225,read,P25
+/static/fonts/outfit.woff2,GET,outfit,routes/navigation.py:14,read,Shared asset
+/static/js/contextual_navigation.js,GET,script,routes/navigation.py:19,read,Shared asset
+/static/css/contextual_navigation.css,GET,stylesheet,routes/navigation.py:27,read,Shared asset
+/api/account/navigation-context,GET,context,routes/navigation.py:35,service,Service or supporting request. No separate page
+/static/js/market_preparation.js,GET,script,routes/market_preparation.py:13,read,Shared asset
+/api/account/market-preparation,GET,status,routes/market_preparation.py:23,service,Service or supporting request. No separate page
+/static/js/personal_rankings.js,GET,script,routes/personal_rankings.py:74,read,Shared asset
+/static/css/personal_rankings.css,GET,stylesheet,routes/personal_rankings.py:79,read,Shared asset
+/account/my-dtos,GET,editor,routes/personal_rankings.py:84,read,P27
+/api/my-dtos,GET,state,routes/personal_rankings.py:153,service,Service or supporting request. No separate page
+/api/my-dtos,POST,command,routes/personal_rankings.py:169,service,Service or supporting request. No separate page
+/static/css/market_directory.css,GET,directory_stylesheet,routes/market.py:247,read,Shared asset
+/api/market,GET,market_index,routes/market.py:298,service,Service or supporting request. No separate page
+/api/market/health,GET,market_health,routes/market.py:312,service,Service or supporting request. No separate page
+/api/market/assets,GET,market_assets,routes/market.py:377,service,Service or supporting request. No separate page
+/api/market/assets/{asset_id:path},GET,market_asset,routes/market.py:408,service,Service or supporting request. No separate page
+/api/market/search,GET,market_search,routes/market.py:433,service,Service or supporting request. No separate page
+/api/market/trending,GET,market_trending,routes/market.py:450,service,Service or supporting request. No separate page
+/market,GET,market_page,routes/market.py:582,read,P45
+/settings,GET,settings_page,routes/settings.py:84,read,P29
+/static/js/my-team-sections.js,GET,my_team_script,routes/teams.py:464,read,Shared asset
+/static/css/my-team.css,GET,my_team_styles,routes/teams.py:469,read,Shared asset
+/teams,GET,teams_page,routes/teams.py:474,read,P30
+/teams/power,GET,teams_page,routes/teams.py:474,read,P30 direct directory
+/teams/{roster_id}/playoff-lineup,GET,team_playoff_lineup,routes/teams.py:521,read,P31
+/teams/{roster_id},GET,team_detail_page,routes/teams.py:536,read,P32
+/static/js/player-projections.js,GET,player_projection_script,routes/transactions.py:268,read,Shared asset
+/transactions,GET,transactions_page,routes/transactions.py:274,read,P40
+/transactions/refresh,POST,transactions_refresh,routes/transactions.py:429,action,Service or supporting request. No separate page
+/players/{player_id}/projections,GET,player_week_projection,routes/transactions.py:448,read,P41
+/players/{player_id},GET,player_page,routes/transactions.py:463,read,P42
+/static/js/eastern-time.js,GET,clock_script,routes/trades.py:184,read,Shared asset
+/static/js/strategy_session.js,GET,strategy_script,routes/trades.py:188,read,Shared asset
+/static/js/trade_workspace.js,GET,workspace_script,routes/trades.py:192,read,Shared asset
+/static/js/trade_comparison.js,GET,comparison_script,routes/trades.py:196,read,Shared asset
+/static/css/trade_workspace.css,GET,workspace_styles,routes/trades.py:200,read,Shared asset
+/static/js/home-opportunities.js,GET,opportunity_script,routes/trades.py:204,read,Shared asset
+/api/trades/home-opportunities,GET,home_opportunities,routes/trades.py:208,service,Service or supporting request. No separate page
+/trades,GET,trades_page,routes/trades.py:320,read,P33
+/trades/create,GET,create_trade_page,routes/trades.py:389,read,P34
+/trades/calculator,GET,calculator_page,routes/trades.py:393,read,P35
+/trades/trade-for,GET,trade_for_page,routes/trades.py:397,read,P36
+/trades/shop,GET,shop_asset_page,routes/trades.py:401,read,P37
+/trades/recommended,GET,recommended_trades_page,routes/trades.py:405,read,P38
+/api/trades,GET,trades_api,routes/trades.py:411,service,Service or supporting request. No separate page
+/api/trades/workspace,GET,trade_workspace,routes/trades.py:432,service,Service or supporting request. No separate page
+/api/trades/calculate,POST,calculate_trade,routes/trades.py:517,service,Service or supporting request. No separate page
+/api/trades/balance,POST,balance_trade,routes/trades.py:528,service,Service or supporting request. No separate page
+/api/trades/evaluate,POST,evaluate_trade,routes/trades.py:539,service,Service or supporting request. No separate page
+/api/trades/generate,POST,generate_trades,routes/trades.py:563,service,Service or supporting request. No separate page
+/api/trades/assist,POST,assist_trade,routes/trades.py:603,service,Service or supporting request. No separate page
+/api/trades/alternatives,POST,trade_alternatives,routes/trades.py:615,service,Service or supporting request. No separate page
+/api/trades/assets,GET,trade_assets,routes/trades.py:627,service,Service or supporting request. No separate page
+/api/trades/compare,POST,compare_trades,routes/trades.py:640,service,Service or supporting request. No separate page

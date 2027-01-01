@@ -1,0 +1,26 @@
+{
+  "initial": {
+    "run": 53122490315,
+    "job": 164500718136,
+    "source": "673fe3e6c4a87a57421e3de94de7999b221455ee",
+    "result": "failed",
+    "step": "Prior archive type check",
+    "message": "UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte",
+    "fix": "Accept only the inspected JPEG with exact prior path, byte markers, token screening and the original SHA-256. Preserved payload, tested altered image and unknown file rejection. No application, execution evidence or publisher changes.",
+    "local": {
+      "bytes": 731756,
+      "sha256": "0b6c0c8601d28e2423e1869809dd04ed4bb9ecaac56dff38c1518e25120a343d",
+      "entries": 41
+    }
+  },
+  "second": {
+    "run": 53122636666,
+    "job": 164501189066,
+    "source": "a332df9406525cc8d567f0d340899239422d711f",
+    "publisher": "295e7e3506e88f060ddfb2e85ef8126eb738ab42",
+    "artifact": 18393953906,
+    "digest": "28d37ccc1dffd0a73c301c39a24be9788ce141dd5cd3d1bc918239a44bedbd6a",
+    "result": "Failed after 194 passing regressions. Standing archive lookup retained phase-8f/standing-visuals.csv while staging used phase-8g.",
+    "fix": "Bind visual_origins to phase-8g/standing-visuals.csv. Retain original run, file population, raw-byte comparisons, geometry and source checks. The assembly workflow expects the new publisher parent."
+  }
+}

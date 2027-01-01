@@ -1,0 +1,5 @@
+# Pre-release attempts
+
+The CSV fingerprints original local logs before sanitization. The text files retain the error lines, with long inline HTML, credential material, request records and private paths excluded. The early 390px images show the week lines and missing rank presentation before the last layout fix. Compare the final images in after-screens-2.zip. Do not aggregate overlapping preliminary counts.
+
+The local scratch gate and a full Docker backing volume were independent of these application probes. The release plan does not convert a failed check into a pass. Each named real test has to pass inside both isolated executions. Public onboarding was a mistyped module, not a skipped test. The first stage registration stopped before the hosted primary was available. The controller resumed against the existing primary. The downloaded supplement verifier also needed its application PYTHONPATH removed to avoid importing the wrong tools package. No replacement validation was needed for those invocations.
