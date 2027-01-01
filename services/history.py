@@ -506,7 +506,8 @@ def start_background_backfill(fetch: Any, *, league_id: str | None = None) -> as
 
                 source = SleeperHistoricalSource()
                 chain = await source.discover(selected_league)
-                current = datetime.now(timezone.utc).year
+                # Never archive an active postseason as a completed season on January 1.
+                current = canonical_history_store.active_league_season(selected_league) or datetime.now(timezone.utc).year
                 manifest = {
                     "root_league_id": selected_league,
                     "year_one": chain.year_one,
@@ -920,6 +921,8 @@ def _build_season_archive_section(
 def season_index(league_id: str) -> dict[str, Any]:
     rows = history_records(league_id, "league_season", limit=100)["records"]
     seasons = sorted({int(row["season"]) for row in rows}, reverse=True)
+    current = canonical_history_store.active_league_season(league_id) if historical_store is canonical_history_store else None
+    current = current or date.today().year
     return {
         "schema_version": HISTORICAL_SCHEMA_VERSION,
         "seasons": [
@@ -927,7 +930,7 @@ def season_index(league_id: str) -> dict[str, Any]:
                 "season": season,
                 "route": f"/history/{season}",
                 "api_route": f"/api/history/seasons/{season}",
-                "state": "current" if season == date.today().year else "historical",
+                "state": "current" if season == current else "historical",
             }
             for season in seasons
         ],
@@ -1207,7 +1210,12 @@ def canonical_history_progress(
     current_year: int | None = None,
 ) -> dict[str, Any]:
     """Return league progress from the configured durable checkpoint universe."""
-    selected_year = current_year or datetime.now().year
+    # A single NFL season can straddle New Year. Prefer the active league
+    # observation until a renewal is registered. Preserve explicit archive scopes.
+    selected_year = current_year
+    if historical_store is canonical_history_store and selected_year is None:
+        selected_year = historical_store.active_league_season(league_id)
+    selected_year = selected_year or datetime.now().year
     if historical_store is canonical_history_store:
         cached = sorted(historical_store._cache_index(league_id))
         manifest = historical_store.season_chain(league_id) or {}

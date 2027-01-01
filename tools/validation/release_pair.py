@@ -196,7 +196,7 @@ def recover(runs, head, workflow, name):
 def independent_workflow(plan):
     source = binding()
     require(eligible(plan, source) != "local", "healthy local executor")
-    branch = f"release/{source['build']}-independent"
+    branch = f"release/{source['build']}-independent-{source['source'][:12]}"
     name = f"{source['build']}-independent"
     raw = Path(WORKFLOW).read_text().split("\n  publish-2191:", 1)[0]
     job = raw.split("  canonical-release:\n", 1)[1].split("    runs-on:", 1)[1]

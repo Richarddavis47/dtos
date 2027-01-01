@@ -179,6 +179,17 @@ class CanonicalHistoryStore:
     def identity_generations(self) -> dict[str, int]:
         return {"mapping": self._generation, "observations": self._generation}
 
+    def active_league_season(self, league_id: str) -> int | None:
+        """Return the registered league's season, including January postseason games."""
+        with self._lock:
+            league = (self._current.get(str(league_id)) or {}).get("league")
+            if not isinstance(league, dict) or str(league.get("league_id") or "") != str(league_id):
+                return None
+            season = str(league.get("season") or "")
+        if len(season) == 4 and season.isascii() and season.isdecimal() and 2000 <= int(season) <= 2100:
+            return int(season)
+        return None
+
     def _cache_index(self, league_id: str) -> dict[int, str]:
         from .recovery import HistoricalCheckpoints
         return {**HistoricalCheckpoints(sleeper_season_cache.root).index(league_id),

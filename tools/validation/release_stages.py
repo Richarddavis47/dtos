@@ -51,6 +51,7 @@ def supplement(stage, plan, base):
     replacements = dict(zip(PREVIOUS, (src["source"], src["tree"], base, output("git", "rev-parse", base + "^{tree}"))))
     result = re.sub("|".join(PREVIOUS), lambda m: replacements[m.group()], old)
     result = re.sub(r"(?<![0-9a-f])2370(?![0-9a-f])", str(src["build"]), result)
+    result = result.replace(f"release/{src['build']}-independent]", f"release/{src['build']}-independent-{src['source'][:12]}]")
     result = result.replace("jobs:\n  supplement:", f"""concurrency:
   group: dtos-{src['source']}-{stage}
   cancel-in-progress: false
@@ -146,7 +147,7 @@ def launch(plan, folder):
         print("Run the mandatory local canonical and supplements. Hosted primary receipt saved.")
         return
     build = src["build"]
-    branch = f"release/{build}-independent"
+    branch = f"release/{build}-independent-{src['source'][:12]}"
     prefix = f".github/workflows/{build}-"
     files = {prefix+"independent.yml": independent_workflow(plan)}
     specs = {prefix+"independent.yml": f"independent-{build}-2g-python314"}

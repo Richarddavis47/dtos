@@ -124,7 +124,10 @@ class CanonicalHistoryProgressTests(unittest.TestCase):
         self.checkpoint(broad, 2026, "pending")
         narrow = self.create_job((2026,))
         self.checkpoint(narrow, 2026, "pending")
-        with patch("services.history.historical_store", self.store):
+        # The retired importer has no live league. Preserve the six-season fixture's as-of clock.
+        from datetime import datetime
+        with patch("services.history.historical_store", self.store), patch("services.history.datetime") as clock:
+            clock.now.return_value = datetime(2026, 12, 31)
             status = __import__("services.history", fromlist=["import_status"]).import_status("L")
         self.assertEqual(status["canonical_history_progress"]["completed_steps"], 5)
         self.assertEqual(status["canonical_history_progress"]["total_steps"], 6)

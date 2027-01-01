@@ -796,7 +796,11 @@ class HistoricalStoreMigrationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             cache = SleeperSeasonCache(Path(directory) / "cache")
             metadata = MinimalMetadataStore(Path(directory) / "metadata.sqlite3")
-            with patch.object(history, "LEAGUE_ID", "L"), patch.object(
+            # The chain is a 2026 in-season capture, even if run in a later calendar year.
+            from src.core.history_context.store import CanonicalHistoryStore
+            active = CanonicalHistoryStore()
+            active.update_current("L", {"league": {"league_id": "L", "season": "2026", "status": "in_season"}})
+            with patch.object(history, "canonical_history_store", active), patch.object(history, "LEAGUE_ID", "L"), patch.object(
                 history, "sleeper_season_cache", cache,
             ), patch.object(
                 history, "minimal_metadata_store", metadata,
