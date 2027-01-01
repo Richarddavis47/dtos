@@ -111,6 +111,9 @@ class HomeRecheckBrowserTests(TestCase):
         client.app.include_router(dtos_app.create_home_router(ensure_fresh=AsyncMock(), require_data=lambda: fixture.data,
                                                             page=dtos_app.page, generation_provider=lambda: self.id()))
         client.app.mount('/static', StaticFiles(directory='static'))
+        from tests.test_playoff_readiness import FOUR_TEAM_BRACKET
+        healthy, fresh_reader, _ = prepared(self, league_id='league-1', playoff_week_start=8,
+                                             league_status='post_season', bracket_rows=FOUR_TEAM_BRACKET)
         with sync_playwright() as pw:
             browser = launch_chromium(pw, headless=True)
             try:
@@ -169,6 +172,13 @@ class HomeRecheckBrowserTests(TestCase):
                     self.assertIn('recheck', priority.inner_text())
                 page.reload(wait_until='networkidle')
                 self.assertIn('recheck', priority.inner_text())
+                # A later complete, healthy observation must release the warning.
+                fixture.data.update(healthy)
+                with patch('routes.home.current_league_context',
+                           return_value=SimpleNamespace(projection=fresh_reader, fois_state='current')):
+                    page.reload(wait_until='networkidle')
+                    self.assertFalse(priority.locator('[data-needs-recheck],.hq-alert').count())
+                    self.assertNotIn('Lineup advice needs a recheck', priority.inner_text())
                 self.assertFalse(posts)
             finally:
                 browser.close()

@@ -772,7 +772,6 @@ def create_teams_router(
                 stats = {}
                 weekly_comparison(view['team_intelligence'], data['week'], compact=True, diagnostics=comparison, summary=stats)
                 if stats:
-                    basis = weekly_comparison(view['team_intelligence'], data['week'], diagnostics=comparison)
                     lineup_headline = team_hub.outlook(data['week'], stats, len(comparison['teams']))
         if not lineup_headline:
             from src.core.intelligence.team_strength import compatible_profile
