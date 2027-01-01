@@ -82,7 +82,7 @@ def validate_lane():
 
 def check(condition, reason):
     if not condition:
-        raise RuntimeError("Build 2370 execution exception: " + reason)
+        raise RuntimeError("Build 2371 independent validation: " + reason)
 
 
 def sha(raw):
@@ -350,7 +350,7 @@ def visual_origins(plan, path, primary, root):
     run = publish.api(f"{repo}/actions/runs/{VISUAL_RECOVERY['standing'][0]}")
     check(run["head_sha"] == VISUAL_WORKFLOW and run["conclusion"] == "success"
           and run["head_branch"] == "release/2371-validation-750fb899c484"
-          and run["path"] == ".github/workflows/2370-visual.yml", "standing visual run mismatch")
+          and run["path"] == ".github/workflows/2371-visual.yml", "standing visual run mismatch")
     with zipfile.ZipFile(path) as package, zipfile.ZipFile(primary) as canonical,             zipfile.ZipFile(other["standing"]) as standing:
         originals = {"hosted": canonical, "standing": standing}
         rows = list(csv.DictReader(io.StringIO(package.read("phase-8f/standing-visuals.csv").decode())))
