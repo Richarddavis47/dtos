@@ -1,6 +1,6 @@
 # Independent Scout assignment for DTOS Home
 
-Review v1.22.158, build 2373 from [PR 463](https://github.com/Richarddavis47/dtos/pull/463). Validated candidate 98b34bab3f2592378a27b8afe146c53725351e0b and application tree 0c0a6b0d07c3caa62980e802cc0a702004f089fa. Compare the published squash tree with this tree. Use v1.22.157 build 2372 as rollback and visual baseline. Review only Home and the destinations it depends on.
+Review v1.22.158, build 2373 from [PR 463](https://github.com/Richarddavis47/dtos/pull/463). Validated candidate 587b7a3342ab46fb9f6fe59a4fa597f60248622e and application tree de9f8a1a64d5ea3d91a9962264999e297eeff3d8. Compare the published squash tree with this tree. Use v1.22.157 build 2372 as rollback and visual baseline. Review only Home and the destinations it depends on.
 
 ## Safety and evidence
 
