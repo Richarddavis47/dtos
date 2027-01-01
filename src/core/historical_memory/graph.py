@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 from collections import OrderedDict
 
+from src.core.historical_memory.season_state import SeasonState, classify_season
 from src.core.historical_memory.models import (
     HISTORICAL_ASSET_GRAPH_SCHEMA_VERSION,
     HISTORICAL_SCHEMA_VERSION,
@@ -27,6 +28,15 @@ from src.core.history_context.assets import draft_selection_id, future_pick_id, 
 COMPLETED_STATUSES = {"complete", "completed"}
 FAILED_STATUSES = {"failed", "failure"}
 PLAYER_DOSSIER_CACHE_LIMIT = 128
+
+
+def _open_scoring_season() -> int:
+    """Use the same NFL boundary for summaries and their cached dossiers."""
+    today = datetime.now(timezone.utc).date()
+    previous = today.year - 1
+    if today.month == 1 and classify_season(previous, today=today).state == SeasonState.ACTIVE:
+        return previous
+    return today.year
 
 
 def canonical_player_id(sleeper_player_id: str) -> str:
@@ -88,7 +98,7 @@ class HistoricalAssetGraph:
         self._exact_lineages = {}
         self._transaction_archive_cache: list[dict[str, Any]] | None = None
         self._coverage_cache: dict[str, Any] | None = None
-        self._player_dossiers: OrderedDict[tuple[str, str, str, str], dict[str, Any]] = OrderedDict()
+        self._player_dossiers: OrderedDict[tuple[str, str, str, str, int], dict[str, Any]] = OrderedDict()
         self._player_dossier_build_count = 0
         self._player_dossier_hits = 0
         self._cache_metadata: dict[str, Any] = {}
@@ -430,7 +440,7 @@ class HistoricalAssetGraph:
         for row in rows:
             by_season.setdefault(int(row["season"]), []).append(row)
         summaries = []
-        current_year = datetime.now(timezone.utc).year
+        open_season = _open_scoring_season()
         for season, season_rows in sorted(by_season.items()):
             observed = [row for row in season_rows if row["payload"].get("fantasy_points") is not None]
             points = round(sum(float(row["payload"]["fantasy_points"]) for row in observed), 2) if observed else None
@@ -456,7 +466,7 @@ class HistoricalAssetGraph:
                 completeness_percentage=round(100 * len(weeks) / 18, 1),
                 missing_weeks=tuple(sorted(expected - weeks)),
                 source_record_ids=tuple(sorted(str(row["source_record_id"]) for row in season_rows)),
-                status="in_progress" if season >= current_year else "complete" if len(weeks) == 18 else "incomplete",
+                status="in_progress" if season >= open_season else "complete" if len(weeks) == 18 else "incomplete",
             )
             summary_row = asdict(summary)
             summary_row['unknown_role_appearances'] = sum(row['payload'].get('starter') is None for row in season_rows)
@@ -510,6 +520,7 @@ class HistoricalAssetGraph:
             str(self._cache_metadata.get("dataset_version") or "unversioned"),
             HISTORICAL_ASSET_GRAPH_SCHEMA_VERSION,
             canonical_id,
+            _open_scoring_season(),
         )
         with self._index_lock:
             cached = self._player_dossiers.get(cache_key)

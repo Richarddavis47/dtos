@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -124,7 +125,20 @@ class HistoricalAssetGraphTests(unittest.TestCase):
         self.assertNotIn("ROOT:franchise:3", {row["franchise_id"] for row in intervals})
 
     def test_season_summaries_preserve_scoring_versions_and_in_progress_state(self) -> None:
-        summaries = self.graph().player_season_summaries("p1")
+        graph = self.graph()
+        with patch("src.core.historical_memory.graph.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+            december = graph.player_dossier("p1")["season_summaries"]
+            clock.now.return_value = datetime(2027, 1, 1, 0, 0, 1, tzinfo=timezone.utc)
+            summaries = graph.player_season_summaries("p1")
+            self.assertEqual(december, summaries)
+            self.assertEqual(graph.player_dossier("p1")["season_summaries"], summaries)
+            # Once the scoring window ends, missing games still count as missing.
+            clock.now.return_value = datetime(2027, 2, 1, tzinfo=timezone.utc)
+            closed = next(r for r in graph.player_dossier("p1")["season_summaries"] if r["season"] == 2026)
+            self.assertEqual(closed["status"], "incomplete")
+            self.assertEqual(closed["fantasy_points"], 12.0)
+            self.assertIn(2, closed["missing_weeks"])
         by_season = {row["season"]: row for row in summaries}
         self.assertNotEqual(
             by_season[2025]["scoring_settings_version"],
