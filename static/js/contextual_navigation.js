@@ -219,7 +219,7 @@
     const team = document.querySelector('[data-my-team-sections]');
     if (team) {
       entry.teamFilter = team.querySelector('.club-search input')?.value.slice(0,96) || '';
-      entry.teamFolds = Array.from(team.querySelectorAll('details[open]:not([id])'), homeKey).slice(0,128);
+      entry.teamFolds = Array.from(team.querySelectorAll('details[open]:not([data-bye-week])'), homeKey).slice(0,128);
     }
     const valueFolds = document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details');
     if (valueFolds.length) entry.valueFolds = Array.from(valueFolds, (d,i)=>d.open ? i : -1).filter(i=>i>=0).slice(0,64);
@@ -272,7 +272,9 @@
         restoreHome(document.querySelector('.franchise-home'));
         const picker = document.querySelector('.franchise-home #front-office');
         if (picker && entry.selector && [...picker.options].some(o => o.value === entry.selector.id)) {
-          picker.closest('details').open = true;
+          for (let node = picker.parentElement; node; node = node.parentElement) {
+            if (node.tagName === 'DETAILS') node.open = true;
+          }
           picker.value = entry.selector.id;
         }
         const field = document.querySelector('[data-my-team-sections] .club-search input');
@@ -280,7 +282,7 @@
           field.value = entry.teamFilter;
           field.dispatchEvent(new Event('input'));
         }
-        document.querySelectorAll('[data-my-team-sections] details:not([id])').forEach(d => {
+        document.querySelectorAll('[data-my-team-sections] details:not([data-bye-week])').forEach(d => {
           if (entry.teamFolds?.includes(homeKey(d))) d.open = true;
         });
         if (entry.valueFolds) document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details').forEach((d,i)=>{ d.open=entry.valueFolds.includes(i); });

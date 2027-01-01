@@ -449,7 +449,7 @@ def _timeline(view: dict[str, Any], graph=None) -> str:
         f'<article class="thq-event"><time>{escape(readable_time(event["timestamp"]))}</time><span class="thq-event-type">{escape(event["type"])}</span><span class="thq-event-assets">{escape(event["actions"])}{team_hub.moves(event, view)}</span><a href="{escape(event_url(event))}">View</a></article>'
         for event in view["timeline"]
     )
-    return rows or '<div class="card muted">No recent cached transactions involve this team.</div>'
+    return rows or '<div class="card muted">No recent moves for this team in the available activity.</div>'
 
 
 def _franchise_portrait(team: dict[str, Any]) -> str:
@@ -765,15 +765,15 @@ def create_teams_router(
         assessment_outlook = view['outlook']
         comparison = prepared_comparison(data, view['projection_snapshot'])
         from services.team_assessment_presentation import weekly_comparison
-        lineup_headline = ''
+        lineup_headline = basis = ''
         if comparison and data.get('week') is not None:
             row = (comparison.get('teams') or {}).get(str(roster_id)) or {}
             if row.get('optimal_points') is not None and (row.get('evidence') or {}).get('calculation_supported'):
                 stats = {}
                 weekly_comparison(view['team_intelligence'], data['week'], compact=True, diagnostics=comparison, summary=stats)
-                details = weekly_comparison(view['team_intelligence'], data['week'], diagnostics=comparison)
                 if stats:
-                    lineup_headline = team_hub.outlook(data['week'], stats, len(comparison['teams']), details)
+                    basis = weekly_comparison(view['team_intelligence'], data['week'], diagnostics=comparison)
+                    lineup_headline = team_hub.outlook(data['week'], stats, len(comparison['teams']))
         if not lineup_headline:
             from src.core.intelligence.team_strength import compatible_profile
             profile = compatible_profile(data, view['projection_snapshot'])
@@ -791,8 +791,8 @@ def create_teams_router(
                     required = len(slots)
                     source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
                     lineup_headline = team_hub.outlook(week, dict(points=points, rank=rank, count=len(peers),
-                        covered=count, expected=required, provisional=True), len(weekly),
-                        f'Sleeper projections prepared {source_time}. Availability and projection coverage can change.')
+                        covered=count, expected=required, provisional=True), len(weekly))
+                    basis = f'Sleeper projections prepared {source_time}. Availability and projection coverage can change.'
         from services.team_trade_need import prepared_need
         assessment_outlook = {**assessment_outlook, 'trade_need': prepared_need(data, roster_id, comparison) if editable and not stale else None}
         body = f"""
@@ -816,7 +816,7 @@ def create_teams_router(
 {roster_shortcuts(has_targets=bool(target_panel), planner_href=SPACE_PATH if space_link else None)}
 <section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary>{roster_filter}{team_hub.rank_key(team_players, ranks)}<div class="thq-roster">{_roster_rooms(view, averages, ranks)}</div>{stat_notes}</details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
 {f'<div class="club-space">{space_link}</div>' if space_link else ''}
-{outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id, headline=lineup_headline)}
+{outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id, headline=lineup_headline, basis=basis)}
 <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(readable_time(view['last_updated']))}</small></div></section>
 {season_panel(data, roster_id)}
 <section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div><p class="team-rule">Optimal lineup scenarios · Test one absence at a time. Zero loss doesn’t mean safe to trade. Check locks before moving anyone.</p>{league_cover}{_positional_depth(view)}</section>
@@ -824,7 +824,7 @@ def create_teams_router(
 {'<h2 class="report-title">Reports &amp; planning</h2>' + planning_navigation() if editable else ""}
 <section class="thq-section">{team_observations(view.get("league_observations"), roster_id)}</section>
 <section class="team-history"><h3 id="my-team-activity">Activity and franchise history</h3><div class="thq-timeline">{activity_html}</div>
-<h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p>
+<h3>Franchise History</h3><div class="team-facts"><span><b>{historical_seasons}</b>Recorded seasons</span><span><b>{historical_transactions}</b>Recorded transactions</span></div><details><summary>Past grades are historical</summary><p>Historical FOIS grades are RETAINED / NOT REVALIDATED.</p></details>
 <nav class="fo-links"><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a></nav></section>
 <section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(readable_time(view["last_updated"]))}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View Sleeper starting slots</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
 </section>

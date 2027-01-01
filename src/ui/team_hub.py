@@ -32,7 +32,7 @@ def availability(player, status, projection, projected):
     return status, (f'<p class="player-participation-note">{escape(plain_reason(note))}</p>' if note else '')
 
 
-def outlook(week, stats, total, detail):
+def outlook(week, stats, total):
     qualifier = ' · Provisional' if stats['provisional'] else ''
     return (f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2>'
             f'<p>Week {int(week)} · DTOS optimal lineup{qualifier}</p>'
@@ -40,7 +40,7 @@ def outlook(week, stats, total, detail):
             f'<span><b>{stats["covered"]}/{stats["expected"]}</b>slots</span>'
             f'<span><b>#{stats["rank"]}</b>team rank</span></div>'
             f'<small>{stats["count"]} comparable teams ({total} total) · <a href="#team-lineup">Submitted lineup ›</a></small>'
-            f'<details><summary>Projection basis and freshness</summary><p>{escape(detail)}</p></details></section>')
+            '</section>')
 
 
 def replacements(diagnostic, players, locked):
@@ -86,7 +86,7 @@ def replacements(diagnostic, players, locked):
 
 def moves(event, view):
     rid = str(view['team']['roster_id'])
-    parties = ''.join((view.get('marks') or {}).get(t.get('roster_id'), '') + escape(t.get('team_name') or '')
+    parties = ''.join((view.get('marks') or {}).get(int(t['roster_id']), '') + escape(t.get('team_name') or '')
                       for t in event.get('teams', ()) if str(t.get('roster_id')) != rid)
     rows = []
     for asset in event['assets']:
@@ -96,5 +96,10 @@ def moves(event, view):
             if src != dst:
                 direction = '<b class="take">+</b>' if dst else '<b class="give">−</b>'
         image = portrait(asset['player_id']) if asset.get('player_id') else ''
-        rows.append(f'<span class="team-move">{direction}{image}{escape(str(asset["label"]))}</span>')
+        label = str(asset['label'])
+        if asset.get('original'):
+            label += ' · From ' + str(asset['original'])
+        if asset.get('player_id'):
+            label += ' · ' + ' '.join(str(asset[k]) for k in ('position', 'nfl_team') if asset.get(k))
+        rows.append(f'<span class="team-move">{direction}{image}{escape(label)}</span>')
     return (f'<span class="team-move">↔ {parties}</span>' if parties else '') + (''.join(rows) or ' · No asset detail available')

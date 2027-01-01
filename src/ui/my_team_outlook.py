@@ -17,7 +17,7 @@ def roster_shortcuts(*, has_targets=False, planner_href=None):
 {targets_link}{planner}</nav>'''
 
 
-def outlook_panel(outlook, *, editable, roster_id, headline=""):
+def outlook_panel(outlook, *, editable, roster_id, headline="", basis=""):
     rows = [('Current position', outlook['brief']), ('Main strength', outlook['strength']),
             ('Depth and uncertainty', outlook['concern']), ('Future flexibility', outlook['future'])]
     unprepared = outlook.get('comparison_prepared') is False
@@ -62,6 +62,7 @@ def outlook_panel(outlook, *, editable, roster_id, headline=""):
     details = ('<details id="my-team-outlook-evidence" class="thq-strength-detail">'
                '<summary aria-label="Why this outlook? Expand the assessment and evidence" aria-describedby="my-team-outlook-lead">'
                + (heading + lead if unprepared else '<span>Why this outlook?</span>') + '</summary>'
+               + (f'<p>{escape(basis)}</p>' if basis else '')
                + f'<p>{escape(outlook["position"])}</p>'
                + (f'<p>{escape(outlook["brief"])}</p>' if unprepared else '')
                + ''.join(f'<p><b>{label}:</b> {escape(text)}</p>' for label, text in rows[1:])

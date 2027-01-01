@@ -40,7 +40,7 @@ def evidence_html(diagnostic, players, source_identity=None):
                    else "Starter or reserve support changes. Check depth before trading.")
         rows.append(
             f'<li class="absence-cost"><strong>{escape(names.get(pid, "Player name unavailable"))}</strong>'
-            f'<b><span class="club-reader">removing this player costs </span>{escape(impact)}</b>'
+            f'<b>Loss · <span class="club-reader">removing this player costs </span>{escape(impact)}</b>'
             f'<span>{escape(change)}</span><small>{escape(support)}</small></li>'
         )
     visible = "".join(rows[:2])
