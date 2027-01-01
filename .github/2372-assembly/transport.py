@@ -56,6 +56,10 @@ def writer(path, items, manifest_path, manifest):
             assert name not in seen, name
             if name.endswith(".png"):
                 assert raw.startswith(b"\x89PNG\r\n\x1a\n"), name
+            elif name == "account-label/review.jpg":
+                assert raw.startswith(bytes.fromhex("ffd8ff")) and raw.endswith(bytes.fromhex("ffd9"))
+                assert guard.sha(raw) == "b1a8b2685e01e7e0ca526ba9ea02c5c1637e67e9854151e08b61adce5e942767"
+                assert not publish.TOKEN.search(raw), name
             elif name.endswith(".pdf"):
                 assert raw.startswith(b"%PDF-"), name
             elif name == "local-resident-refresh/inputs/projections.sqlite3":
