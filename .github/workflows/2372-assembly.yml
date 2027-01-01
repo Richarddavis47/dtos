@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_ACTOR" = Richarddavis47
           test "$GITHUB_REPOSITORY" = Richarddavis47/dtos
-          test "$(git -C publisher rev-parse HEAD)" = 295e7e3506e88f060ddfb2e85ef8126eb738ab42
+          test "$(git -C publisher rev-parse HEAD)" = 62e3110aeee3b6e3c5f1492b8e4d9c3278023f54
           test -z "$(git -C publisher status --porcelain)"
           base="$PWD"
           export DTOS_EVIDENCE_INPUT="$base/input"
