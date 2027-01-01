@@ -1,0 +1,26 @@
+ CHANGELOG.md                               |   6 +
+ RELEASE_NOTES.md                           |   6 +
+ app_metadata.py                            |   8 +-
+ routes/home.py                             |  63 +++++---
+ services/home_changes.py                   |  14 +-
+ services/matchup_season.py                 |  15 +-
+ services/playoff_lineup.py                 |   8 +-
+ services/playoff_readiness.py              |   7 +-
+ services/sleeper.py                        |   1 +
+ services/team_assessment_presentation.py   |   5 +-
+ services/team_headquarters.py              |  11 +-
+ src/ui/club.py                             |   6 +-
+ src/ui/home_changes.py                     |  27 ++--
+ src/ui/home_dashboard.py                   | 221 +++++++++++++++++++++++++++++
+ src/ui/home_trade_news.py                  |  13 +-
+ src/ui/home_trade_opportunities.py         |   5 +-
+ src/ui/playoff_readiness.py                |   9 ++
+ src/ui/standings.py                        |  12 +-
+ static/css/home.css                        |  97 +++++++++++++
+ static/js/contextual_navigation.js         |  51 ++++++-
+ static/js/home-opportunities.js            |  36 ++++-
+ tests/lineup_review_fixture.py             |   2 +-
+ tests/test_decision_history_continuity.py  |  20 +++
+ tests/test_home_priorities.py              | 147 +++++++++++++++++++
+ tests/test_team_assessment_presentation.py |   5 +
+ 25 files changed, 721 insertions(+), 74 deletions(-)
