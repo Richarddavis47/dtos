@@ -150,7 +150,7 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
         return (
             '<section class="standings-panel league-standings" aria-labelledby="league-standings-title">'
             '<div class="league-section-heading"><h2 id="league-standings-title">Standings</h2>'
-            '<a href="/teams">Team details</a><a href="/teams#power">Power rankings</a></div>'
+            '<a href="/teams">Team details</a><a href="/teams/power#power">Power rankings</a></div>'
             f'<p class="muted league-reporting-week">{reporting} · {source}</p>{limitation}'
             '<table class="league-standings-table" aria-label="League standings"><colgroup>'
             '<col class="league-col-rank"><col><col class="league-col-record"><col class="league-col-pf">'

@@ -8,7 +8,8 @@ from typing import Any, Awaitable, Callable
 from src.core.league_runtime import LeagueRuntime, RuntimeState
 
 
-def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, Any]], Awaitable[Any]]) -> None:
+def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, Any]], Awaitable[Any]],
+                        *, retry_on_pressure: bool = True) -> None:
     """One optional, lifecycle-owned attempt; browsing never waits or retries it."""
     name = 'dtos-league-fois'
     if perf_counter() < runtime.lifecycle.get('fois_retry_after_monotonic', 0):
@@ -74,6 +75,11 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
                 if context is not None:
                     context.fois_state = 'retained' if retained else 'unavailable'
                 runtime.fois_publication_revision += 1
+                if deferred and retry_on_pressure and context is not None:
+                    # The cooldown used to expire without a wakeup. Allow one
+                    # resident retry after transient pressure, outside the flight
+                    # and its locks. Never carry a data snapshot across the wait.
+                    _schedule_grade_retry(runtime, generate, runtime.fois_publication_revision)
         else:
             async with runtime.fois_publication_lock:
                 if not compatible():
@@ -89,6 +95,24 @@ def ensure_fois_refresh(runtime: LeagueRuntime, generate: Callable[[dict[str, An
         runtime.lifecycle['fois_duration_ms'] = round((perf_counter() - started) * 1000, 3)
 
     task = asyncio.create_task(maintain(), name=name)
+    runtime.background_tasks.add(task)
+    task.add_done_callback(runtime.background_tasks.discard)
+
+
+def _schedule_grade_retry(runtime, generate, revision):
+    async def retry():
+        await asyncio.sleep(max(0, runtime.lifecycle['fois_retry_after_monotonic'] - perf_counter()))
+        if (runtime.status != RuntimeState.WARM or runtime.fois_publication_revision != revision
+                or runtime.lifecycle.get('fois_generation') != 'deferred'):
+            return
+        from src.platform.fois_admission import FOISMemoryDeferred, require_fois_headroom
+        try:
+            require_fois_headroom()
+        except FOISMemoryDeferred:
+            return
+        ensure_fois_refresh(runtime, generate, retry_on_pressure=False)
+
+    task = asyncio.create_task(retry(), name='dtos-league-grade-retry')
     runtime.background_tasks.add(task)
     task.add_done_callback(runtime.background_tasks.discard)
 

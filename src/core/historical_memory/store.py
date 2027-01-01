@@ -1717,6 +1717,7 @@ class HistoricalStore:
     ) -> tuple[str, ...]:
         """Search historical player IDs and aliases with bounded SQL results."""
         pattern = f"%{query.casefold()}%"
+        compact = ''.join(c for c in query.casefold() if c.isalnum())
         with self.connection() as connection:
             rows = connection.execute(
                 """SELECT player_id FROM (
@@ -1727,8 +1728,10 @@ class HistoricalStore:
                     SELECT provider_player_id FROM player_identity
                     WHERE lower(provider_player_id) LIKE ?
                        OR lower(coalesce(display_name, '')) LIKE ?
+                       OR (? <> '' AND replace(replace(replace(replace(replace(
+                           lower(display_name), '.', ''), ' ', ''), '-', ''), char(39), ''), '’', '') LIKE ?)
                 ) ORDER BY player_id LIMIT ?""",
-                (league_id, pattern, pattern, pattern, limit),
+                (league_id, pattern, pattern, pattern, compact, f"%{compact}%", limit),
             ).fetchall()
         return tuple(str(row[0]) for row in rows)
 

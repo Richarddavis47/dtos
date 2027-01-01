@@ -249,7 +249,10 @@ def create_valuation_router(*, ensure_fresh: EnsureFresh, require_data: RequireD
                 '<p>Coverage shows how many eligible players and picks have prices. Agreement measures how closely independent sources match.</p>',
                 summary="About price evidence",
             )
-            body = '<h2>Evidence for this league</h2>' + evidence + details
+            from src.ui.collection import section_links
+            links = section_links("Explore price evidence", (("Market", "/market"),
+                                  ("Calibration", "/valuation/calibration"), ("Sources", "/settings?view=sync#sync-status")))
+            body = '<h2>Evidence for this league</h2>' + links + evidence + details
             return page("Analysis tools", body)
 
         @root.get("/valuation/calibration", response_class=HTMLResponse, tags=["valuation"])

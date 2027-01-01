@@ -1119,6 +1119,9 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
     if signed_shell and any(key in body for key in ('league-hub', 'season-week-nav', 'fois-profile', 'gm-rankings',
                                    'lb-', 'weekly-report', 'foi-hero', 'playoff-checklist')):
         club_style += f'<style>{club.LEAGUE}</style>'
+    if any(marker in body for marker in ('record-heading', 'section-links', 'record-search', 'member-rules', 'season-track')):
+        from src.ui.collection import CSS as collection_css
+        club_style += f'<style>{collection_css}</style>'
     club_class = ' dt8' if signed_shell else ''
     inset = ',viewport-fit=cover' if signed_shell else ''
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1{inset}"><title>{escape(title)} · {APPLICATION_NAME}</title><style>{CSS}</style>{navigation_head}{club_style}</head>

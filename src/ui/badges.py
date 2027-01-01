@@ -154,3 +154,16 @@ def champion_badge(champion: tuple[int, int] | None, roster_id: int) -> str:
         f"{champion[0]} defending champion. Basis: the completed season’s Sleeper winners-bracket championship result for this league.",
         "champion",
     )
+
+
+def franchise_season_result(data, season, roster_id, rank):
+    """A season record belongs to the franchise seat, independently of its manager."""
+    place = '#' + escape(str(rank))
+    if type(rank) is int and rank > 0:
+        suffix = 'th' if 11 <= rank % 100 <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(rank % 10, 'th')
+        place = f'{rank}{suffix}'
+    year = escape(str(season))
+    text = f'<b>{year} regular season · {place}</b>'
+    if defending_champion(data) == (int(season), roster_id):
+        text += f'<br><b>🏆 {year} postseason · League champion</b>'
+    return f'<p>{text}<br><small>Franchise record · Ownership and league rules may have changed.</small></p>'

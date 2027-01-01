@@ -212,6 +212,11 @@ def _coaching(view):
 
 
 def render_decisions(view):
+    from src.ui.collection import record_heading, section_links, crest
+    context = record_heading(view['team'], ' · '.join(map(str, view['selected'])),
+                             icon=crest(view['team']), note=view['league'])
+    jump = section_links("Decision history sections", (("Records", "#decision-list"),
+                         ("Change filters", "#decision-options"), ("Coverage", "#decision-coverage")))
     filter_params = dict(league=view["league_id"], seasons=",".join(map(str, view["selected"])),
                          roster=view["roster"], kind=view.get("category"), asset=view.get("asset"),
                          week=view.get("week"))
@@ -281,13 +286,13 @@ def render_decisions(view):
     return (
         '<link rel="stylesheet" href="/static/css/franchise-planning.css">'
         '<section class="fp decision-history" data-franchise-planning><a class="ds-action" href="/front-offices">Front Office</a>'
-        f'<p>{_text(view["team"])} · {_text(view["league"])}</p>{form}{reset}'
+        f'{context}{jump}<div id="decision-options">{form}</div>{reset}'
         '<p>Review what the franchise received, what it gave up and what happened afterward.</p>'
-        f'{lessons}<details><summary>See history coverage</summary>'
+        f'{lessons}<details id="decision-coverage"><summary>See history coverage</summary>'
         + (f'<ul>{coverage}</ul>' if coverage else '<p>No recorded transaction coverage for this period.</p>')
         + '<p>Season records follow the franchise. An earlier move may predate the current manager.</p></details>'
         + _summary(view["samples"] if view["stable_source"] else [])
         + (_trade_counts(view["completed_trade_observations"]) if view["stable_source"] else "")
-        + '<h2>Recorded decisions</h2>'
+        + '<h2 id="decision-list">Recorded decisions</h2>'
         f'{listing}<nav aria-label="Decision pages">{" ".join(pager)}</nav></section>'
     )

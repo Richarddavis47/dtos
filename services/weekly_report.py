@@ -51,6 +51,8 @@ def weekly_facts(data, week, projection_service=None, *, cached_season=None):
                'round_result_available': round_final, 'round_winner': round_winner,
                'round_scores': round_scores, 'bracket': view['bracket_labels'].get(mid),
                'margin': float(abs(Decimal(str(sides[0]['actual'])) - Decimal(str(sides[1]['actual'])))) if final else None}
+        if pair and all(s.get('round_to_date') is not None for s in sides):
+            row['round_to_date'] = {s['roster_id']: s['round_to_date'] for s in sides}
         packet['matchups'].append(row)
         packet['fact_trace'][identity] = {'reference': source, 'generation': view['generation'], 'matchup_id': mid}
         for side in sides:

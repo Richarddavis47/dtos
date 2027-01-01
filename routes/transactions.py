@@ -4,7 +4,6 @@ from __future__ import annotations
 from src.core.sync_status import synchronization_warning
 
 import asyncio
-from datetime import datetime
 from html import escape
 from src.ui.customer_experience import readable_time
 from pathlib import Path
@@ -118,6 +117,8 @@ def _asset_html(asset: dict[str, Any]) -> str:
         )
     else:
         label = f'<a href="/picks/{quote(str(asset["canonical_pick_id"]))}">{escape(str(asset["label"]))}</a>' if asset.get('canonical_pick_id') else f'<b>{escape(str(asset["label"]))}</b>'
+    from src.ui.club import portrait
+    visual = portrait(asset['player_id']) if asset['kind'] == 'player' else ''
     movement_parts = []
     if asset.get("source_id"):
         movement_parts.append(
@@ -132,7 +133,7 @@ def _asset_html(asset: dict[str, Any]) -> str:
     movement = " · ".join(movement_parts) or escape(str(asset["action"]))
     return (
         '<div class="tx-asset"><div class="tx-asset-main">'
-        f'<span class="position-badge">{escape(str(asset["position"]))}</span>'
+        f'{visual}<span class="position-badge">{escape(str(asset["position"]))}</span>'
         f"{label}</div><div class=\"tx-movement\">{movement}</div></div>"
     )
 
@@ -151,11 +152,7 @@ def _sort_heading(
 def _format_refresh_time(value: Any) -> str:
     if not value:
         return "Not yet refreshed"
-    try:
-        timestamp = datetime.fromisoformat(str(value))
-        return readable_time(timestamp)
-    except ValueError:
-        return str(value)
+    return readable_time(value)
 
 
 def _historical_archive_row(row: dict[str, Any]) -> str:
@@ -388,9 +385,13 @@ def create_transactions_router(
                              ("Search", search), ("Season", season), ("Week", week)):
             if value not in (None, ""):
                 active_filters.append(f"{label}: {value}")
+        from src.ui.collection import section_links
+        quick = section_links("Activity periods", [(label, "/transactions?" + _query(filters, scope=value, page=1))
+                                                  for value, label in scopes.items()])
         summary_html = "".join(f"<li>{escape(item)}</li>" for item in active_filters)
         body = f"""
 {TRANSACTIONS_CSS}
+{quick}
 {refresh_alert}
 <ul class="tx-active-filters" aria-label="Active transaction filters">{summary_html}</ul>
 <details class="card tx-disclosure"><summary>Search and filters</summary>

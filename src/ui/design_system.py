@@ -40,6 +40,15 @@ def _presentation(title: str) -> PagePresentation:
     }
     if normalized in planning:
         return PagePresentation(planning[normalized], "Franchise planning", "Front Office", "/front-offices", "My Team", "/teams", variant="search")
+    if normalized == "teams":
+        return PagePresentation("League-wide assessments and franchise rosters.", "Team directory",
+                                "League standings", "/league", variant="search")
+    if normalized in {"league history", "decision history", "commissioner desk"} or normalized.endswith(
+            ("season archive", "historical performance", "pick details", "franchise history", "historical trade timeline")):
+        return PagePresentation("Follow the selected league and check recorded evidence separately from current assessments.",
+                                "League records", "League", "/league", variant="search")
+    if normalized == "search":
+        return PagePresentation("Search this league and its recorded history.", "Search", "League History", "/history", variant="search")
     if normalized == "market calibration":
         return PagePresentation("Review price agreement, coverage and delayed sources.",
                                 "Market calibration", "Open Market", "/market", variant="search")
@@ -119,6 +128,8 @@ def manager_navigation(title: str, *, roster_id: int | None = None, include_tool
     normalized = title.casefold()
     if title == "Home":
         active = "Home"
+    elif title == "Teams" and roster_id:
+        active = "League"
     elif "headquarters" in normalized or title in {"Teams", "My Team"}:
         active = "My Team"
     elif "trade" in normalized:
@@ -149,7 +160,7 @@ def secondary_navigation() -> str:
     """The existing tool destinations, usable beside the shared account shell."""
     secondary = (
         ("Manager grades · FOIS", "/fois"), ("Commissioner", "/commissioner"),
-        ("History", "/history"), ("Transactions", "/transactions"),
+        ("Search", "/search"), ("History", "/history"), ("Transactions", "/transactions"),
         ("Weekly Report", "/reports/weekly"),
         ("Draft Capital", "/picks"), ("Analysis tools", "/brain"),
         ("Calibration", "/valuation/calibration"), ("Settings", "/settings"),

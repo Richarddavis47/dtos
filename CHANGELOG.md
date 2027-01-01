@@ -1,3 +1,10 @@
+## v1.22.157 / build 2372 — Accounts and league history
+
+- See both weeks of an active championship together, with the current week and the provisional combined score clearly separated.
+- Open league-wide Power Rankings directly from League. Check regular-season placement separately from a verified postseason title.
+- Review saved manager grades with their calculation date. A deferred calculation can retry once when capacity returns.
+- Find your Sleeper team, change leagues, check update status and explore player history, completed trades and exact draft rights in the compact DTOS layout.
+
 ## v1.22.156 / build 2371 — League and matchups
 
 - See your selected matchup alongside the standings. Explore weekly opponents, team assessments and reports from League.

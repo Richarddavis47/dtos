@@ -780,16 +780,17 @@ def window(data, ctx, own, picks, portfolio, query):
             str(ctx["league"]["league_id"]), years_past[0], "standings"
         )["standings"]
         old = next((t for t in prior if str(t["roster_id"]) == str(rid)), None)
-        if old and old.get("rank"):
+        if old and old.get("rank") and sum(str(t["roster_id"]) == str(rid) for t in prior) == 1:
             rank = ctx["ranks"].get(rid)
             if (rank and len(prior) == len(ctx["teams"]) and type(old["rank"]) is int
                     and len([t for t in prior if str(t["roster_id"]) == str(rid)]) == 1):
                 places = old["rank"] - rank
                 movement = "up" if places > 0 else "down"
-                comparison += (f"<p>Standings · #{old['rank']} last time and #{rank} now in a {len(prior)}-team league. "
+                comparison += (f"<p>Regular-season standings · #{old['rank']} last time and #{rank} now in a {len(prior)}-team league. "
                                + (f"Currently {movement} {abs(places)}." if places else "Same position so far.")
                                + " The current order can still change.</p>")
-            comparison += f"<p>This franchise finished #{e(old['rank'])} in {years_past[0]}. Ownership and league rules may have changed.</p>"
+            from src.ui.badges import franchise_season_result
+            comparison += franchise_season_result(data, years_past[0], rid, old['rank'])
     structures = league_structures(data, ctx["assessment"])
     model = structures.get(rid)
     active_horizon = {"next": 1, "later": 2}.get(query.get("horizon"), 0)

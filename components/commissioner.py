@@ -265,10 +265,13 @@ def commissioner_desk(view: dict[str, Any]) -> str:
         COMMISSIONER_DESK_CSS
         + '<div class="cd-shell">'
         + commissioner_header(view)
-        + since_last_visit(view)
-        + unified_recommendation_panel(view)
-        + front_office_summary(view)
-        + league_headlines(view)
+        + '<nav class="section-links" aria-label="Commissioner sections"><a href="#desk-activity">Activity</a>'
+          '<a href="#desk-actions">Priorities</a><a href="#desk-franchise">Franchise</a>'
+          '<a href="#desk-headlines">Headlines</a></nav>'
+        + '<div id="desk-activity">' + since_last_visit(view) + '</div>'
+        + '<div id="desk-actions">' + unified_recommendation_panel(view) + '</div>'
+        + '<div id="desk-franchise">' + front_office_summary(view) + '</div>'
+        + '<div id="desk-headlines">' + league_headlines(view) + '</div>'
         + source_details(league_opportunity_dashboard(view) + league_intelligence(view), summary="Detailed Evidence · league assessments")
         + league_snapshot(view)
         + '<p class="cd-footer-note">Facts before interpretation · Explainable recommendations · Uncertainty disclosed</p></div>'

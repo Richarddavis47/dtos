@@ -17,7 +17,12 @@ from src.core.league_runtime import LeagueRuntimeDeferred, LeagueRuntimeError
 from src.core.team_identity import account_franchise_name
 from src.platform.account_context import SESSION_COOKIE, current_account
 from src.platform.runtime_errors import PRIVATE_HEADERS, log_runtime_failure, runtime_error_response
+from src.ui.club import ROOT, crest
+from src.ui.member import account_card, account_steps, league_caption
 from src.ui.design_system import DESIGN_SYSTEM_CSS, account_page_header
+
+
+MEMBER_CSS = (ROOT / 'css' / 'member.css').read_text(encoding='utf-8')
 
 
 def _shell(title: str, body: str, *, purpose: str = "Manage your account and connected leagues.", status_code: int = 200) -> HTMLResponse:
@@ -27,17 +32,19 @@ def _shell(title: str, body: str, *, purpose: str = "Manage your account and con
     header = with_back(account_page_header(title, purpose=purpose), back)
     css += '.auth,.auth *{box-sizing:border-box}.auth input,.auth select{font-size:16px}.auth .card{overflow-wrap:anywhere}.auth .account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.auth .account-actions>a{min-height:44px;display:inline-flex;align-items:center}'
     progress = r"""<script>(()=>{
-      const forms=[...document.forms].filter(f=>/\/account\/(sleeper|leagues(?:\/|$))/.test(f.getAttribute('action')||''));
+      const forms=document.querySelectorAll('form[method=post]');
       for(const form of forms){const button=form.querySelector('button[type=submit]');if(!button)continue;
         const label=button.textContent;form.addEventListener('submit',()=>{
           button.disabled=true;button.setAttribute('aria-busy','true');
           const status=document.createElement('p');status.setAttribute('role','status');status.dataset.accountProgress='true';
-          status.textContent=form.getAttribute('action')==='/account/sleeper'?'Connecting to Sleeper…':'Preparing your league…';
+          const path=form.getAttribute('action');
+          status.textContent=path==='/account/sleeper'?'Connecting to Sleeper…':
+            path.startsWith('/account/leagues')?'Preparing your league…':'Please wait…';
           button.textContent=status.textContent;form.append(status);
         });addEventListener('pageshow',()=>{button.disabled=false;button.removeAttribute('aria-busy');button.textContent=label;form.querySelector('[data-account-progress]')?.remove();});
       }
     })();</script>"""
-    return HTMLResponse(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · DTOS</title><style>{DESIGN_SYSTEM_CSS}{css}</style>{navigation_head}</head><body><main class="auth">{header}{body}</main>{progress}</body></html>', status_code=status_code, headers={"Cache-Control": "no-store"})
+    return HTMLResponse(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{escape(title)} · DTOS</title><style>{DESIGN_SYSTEM_CSS}{css}{MEMBER_CSS}</style>{navigation_head}</head><body class="member-page"><main class="auth">{account_steps(title)}{header}{body}</main>{progress}</body></html>', status_code=status_code, headers={"Cache-Control": "no-store"})
 
 
 def _source_unavailable(*, identity: bool = False) -> HTMLResponse:
@@ -206,12 +213,13 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
         if not context.membership:
             return RedirectResponse("/account/leagues", status_code=303)
         team_name = account_franchise_name(context, context.membership, runtime_manager)
-        return _shell("Account", f'<section class="card"><h2>{escape(context.display_name)}</h2><p>Sleeper username: <b>{escape(context.sleeper_username or "Connected account")}</b> <span class="muted">(DTOS hasn’t verified account ownership)</span></p><p>Active league: <b>{escape(context.membership.league_name or context.membership.league_id)}</b><br>Your team: <b>{escape(team_name or "Team name not recorded")}</b></p><p class="account-actions"><a class="btn ds-action primary" data-dtos-action="primary" data-action-id="open-front-office" href="/">Open DTOS</a><a href="/account/leagues">Your leagues</a><a href="/account/my-dtos">Custom Rankings</a></p><form method="post" action="/account/logout"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">Log out</button></form></section>', purpose="Review your Sleeper account and open your active team.")
+        return _shell("Account", account_card(context, team_name, runtime_manager, service.store),
+                      purpose="Review your Sleeper account and open your active team.")
 
     @router.get("/account/sign-in")
     async def sign_in_page(error: str = "") -> HTMLResponse:
-        message = '<p class="error">Sign-in failed. Check your details and try again.</p>' if error else ""
-        return _shell("Sign in", f'<section class="card" aria-label="DTOS sign-in">{message}<form class="grid" method="post" action="/account/sign-in"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="sign-in" type="submit">Sign in</button></form><p><a href="/account/recover">Recover your account</a></p><p class="muted">New to DTOS? <a href="/account/create">Create an account</a>.</p></section>', purpose="Use the username and password you chose for DTOS.")
+        message = '<p role="alert" class="error">Sign-in failed. Check your details and try again.</p>' if error else ""
+        return _shell("Sign in", f'<section class="card" aria-label="DTOS sign-in">{message}<form class="grid" method="post" action="/account/sign-in"><label>Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="sign-in" type="submit">Sign in</button></form><p><a href="/account/recover">Recover your account</a></p><p class="muted">New to DTOS? <a href="/account/create">Create an account</a>.</p></section>', purpose="Use the username and password you chose for DTOS.")
 
     @router.post("/account/sign-in")
     async def sign_in(request: Request) -> Response:
@@ -233,8 +241,8 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
 
     @router.get("/account/create")
     async def create_page(error: str = "") -> HTMLResponse:
-        message = f'<p class="error">{escape(error)}</p>' if error else ""
-        return _shell("Create account", f'<section class="card"><h2>Create your DTOS account</h2>{message}<form class="grid" method="post" action="/account/create"><label>Display name<input name="display_name" autocomplete="name" required></label><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="create-account" type="submit">Create account</button></form><p class="muted">Choose a username and a password of at least 12 characters. After setup, DTOS asks for your Sleeper username to find your teams.</p></section>', purpose="Create your DTOS account, then connect Sleeper.")
+        message = f'<p role="alert" class="error">{escape(error)}</p>' if error else ""
+        return _shell("Create account", f'<section class="card"><h2>Create your DTOS account</h2>{message}<form class="grid" method="post" action="/account/create"><label>Display name<input name="display_name" autocomplete="name" required></label><label>Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="create-account" type="submit">Create account</button></form><p class="muted">Choose a username and a password of at least 12 characters. After setup, DTOS asks for your Sleeper username to find your teams.</p></section>', purpose="Create your DTOS account, then connect Sleeper.")
 
     @router.post("/account/create")
     async def create_account(request: Request) -> Response:
@@ -248,7 +256,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             account_id, recovery_codes = service.create_account(values.get("username", ""), values.get("display_name", ""), values.get("password", ""))
         except Exception as exc:
             service.store.record_auth_result(None, "account_creation", "failure", client_digest)
-            return _shell("Create account", f'<section class="card"><h1>We could not create that account.</h1><p class="error">{escape(str(exc) if isinstance(exc, ValueError) else "Choose a different username and try again.")}</p><p><a href="/account/create">Try again</a></p></section>')
+            return _shell("Create account", f'<section class="card"><h1>We could not create that account.</h1><p role="alert" class="error">{escape(str(exc) if isinstance(exc, ValueError) else "Choose a different username and try again.")}</p><p><a href="/account/create">Try again</a></p></section>')
         service.store.record_auth_result(account_id, "account_creation", "success", client_digest)
         token, _ = service.new_session(account_id)
         response = _recovery_page(recovery_codes)
@@ -257,8 +265,8 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
 
     @router.get("/account/recover")
     async def recover_page(error: str = "") -> HTMLResponse:
-        message = '<p class="error">Recovery failed. Check the account name and unused code.</p>' if error else ""
-        return _shell("Recover account", f'<section class="card"><h2>Recover your DTOS account</h2>{message}<form class="grid" method="post" action="/account/recover"><label>Username<input name="username" autocomplete="username" required></label><label>One-time recovery code<input type="password" name="recovery_code" autocomplete="one-time-code" required></label><label>New password<input type="password" name="new_password" autocomplete="new-password" minlength="12" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="recover-account" type="submit">Reset password</button></form></section>', purpose="Use a one-time recovery code to restore secure account access.")
+        message = '<p role="alert" class="error">Recovery failed. Check the account name and unused code.</p>' if error else ""
+        return _shell("Recover account", f'<section class="card"><h2>Recover your DTOS account</h2>{message}<form class="grid" method="post" action="/account/recover"><label>Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" required></label><label>One-time recovery code<input type="password" name="recovery_code" autocomplete="one-time-code" required></label><label>New password<input type="password" name="new_password" autocomplete="new-password" minlength="12" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="recover-account" type="submit">Reset password</button></form></section>', purpose="Use a one-time recovery code to restore secure account access.")
 
     @router.post("/account/recover")
     async def recover_account(request: Request) -> Response:
@@ -271,7 +279,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
         try:
             recovered = service.recover(values.get("username", ""), values.get("recovery_code", ""), values.get("new_password", ""))
         except ValueError as exc:
-            return _shell("Recover account", f'<section class="card"><h1>Recovery failed.</h1><p class="error">{escape(str(exc))}</p><a href="/account/recover">Try again</a></section>')
+            return _shell("Recover account", f'<section class="card"><h1>Recovery failed.</h1><p role="alert" class="error">{escape(str(exc))}</p><a href="/account/recover">Try again</a></section>')
         if recovered is None:
             service.store.record_auth_result(None, "credential_recovery", "failure", client_digest)
             return RedirectResponse("/account/recover?error=1", status_code=303)
@@ -300,8 +308,8 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
         context = current_account()
         if context is None:
             return RedirectResponse("/account/sign-in", status_code=303)
-        message = f'<p class="error">{escape(error)}</p>' if error else ""
-        return _shell("Connect Sleeper", f'<section class="card"><h2>Connect your Sleeper account</h2><p>Enter the username shown in your Sleeper profile. DTOS uses it to find your leagues and teams. Your team name can be different.</p>{message}<form class="grid" method="post" action="/account/sleeper"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper username<input name="sleeper_username" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="connect-sleeper" type="submit">Find my Sleeper account</button></form><p class="muted">Sleeper lets DTOS find public account information. It does not provide proof that you control that account.</p></section>', purpose="Find your Sleeper leagues, then choose your team.")
+        message = f'<p role="alert" class="error">{escape(error)}</p>' if error else ""
+        return _shell("Connect Sleeper", f'<section class="card"><h2>Connect your Sleeper account</h2><p>Enter the username shown in your Sleeper profile. DTOS uses it to find your leagues and teams. Your team name can be different.</p>{message}<form class="grid" method="post" action="/account/sleeper"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper username<input name="sleeper_username" autocapitalize="none" spellcheck="false" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="connect-sleeper" type="submit">Find my Sleeper account</button></form><p class="muted">Sleeper lets DTOS find public account information. It does not provide proof that you control that account.</p></section>', purpose="Find your Sleeper leagues, then choose your team.")
 
     @router.post("/account/sleeper")
     async def link_sleeper(request: Request) -> Response:
@@ -318,7 +326,7 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             return _source_unavailable(identity=True)
         except (ValueError, sqlite3.IntegrityError) as exc:
             detail = str(exc) if isinstance(exc, ValueError) else "That Sleeper account is already linked to another DTOS account."
-            return _shell("Connect Sleeper", f'<section class="card"><h1>We could not connect that Sleeper account.</h1><p class="error">{escape(detail)}</p><a href="/account/sleeper">Try again</a></section>')
+            return _shell("Connect Sleeper", f'<section class="card"><h1>We could not connect that Sleeper account.</h1><p role="alert" class="error">{escape(detail)}</p><a href="/account/sleeper">Try again</a></section>')
         return RedirectResponse("/account/leagues", status_code=303)
 
     @router.get("/account/leagues")
@@ -376,8 +384,13 @@ def create_accounts_router(*, service: AccountService, runtime_manager: Any) -> 
             name = account_franchise_name(context, membership, runtime_manager)
             franchise_label = (f'<p>Your team: <b>{escape(name or "Team name not recorded")}</b></p>' if connected
                                else '<p>DTOS will look for the team linked to your Sleeper account.</p>')
-            cards.append(f'<article class="card"><h2>{escape(str(league.get("name") or "Sleeper league"))}</h2>{active_label}{franchise_label}<p>{coverage}</p>{f"<p>History: {escape(years)}</p>" if years else ""}<form method="post" action="{escape(action)}"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">{state}</button></form></article>')
-        return _shell("Your leagues", f'{saved_notice}<p class="muted">Choose the league you want to use. The Active league label shows which league is open now.</p>{"".join(cards) or "<section class=\"card\"><h2>No eligible leagues found</h2><p>Check the linked Sleeper username or try again later.</p></section>"}<section class="card"><h2>Add another league</h2><p>Enter a Sleeper league ID. DTOS can add the league only when your Sleeper account matches exactly one team.</p><form class="grid" method="post" action="/account/leagues/import"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper league ID<input name="league_id" inputmode="numeric" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="import-league" type="submit">Add to DTOS</button></form></section>', purpose="Choose a connected league or add another league you belong to.")
+            league_name = str(league.get("name") or "Sleeper league")
+            caption = league_caption(membership, runtime_manager) if connected else ""
+            if caption:
+                caption = f'<small class="muted">{caption}</small>'
+            selected = ' aria-current="true"' if is_active else ''
+            cards.append(f'<article class="card"{selected}>{active_label}<h2 class="member-id">{crest(league_name)}{escape(league_name)}</h2>{franchise_label}{caption}<p>{coverage}</p>{f"<p>History: {escape(years)}</p>" if years else ""}<form method="post" action="{escape(action)}"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><button class="btn" type="submit">{state}</button></form></article>')
+        return _shell("Your leagues", f'{saved_notice}<div class="league-list">{"".join(cards) or "<section class=\"card\"><h2>No eligible leagues found</h2><p>Check the linked Sleeper username or try again later.</p></section>"}</div><section class="card"><h2>Add another league</h2><p>Enter a Sleeper league ID. DTOS can add the league only when your Sleeper account matches exactly one team.</p><form class="grid" method="post" action="/account/leagues/import"><input type="hidden" name="csrf_token" value="{escape(context.csrf_token)}"><label>Sleeper league ID<input name="league_id" inputmode="numeric" required></label><button class="btn ds-action primary" data-dtos-action="primary" data-action-id="import-league" type="submit">Add to DTOS</button></form></section>', purpose="Choose a connected league or add another league you belong to.")
 
     @router.post("/account/leagues/import")
     async def import_league(request: Request) -> Response:

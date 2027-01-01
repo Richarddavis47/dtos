@@ -257,6 +257,7 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
     for identity, sides in ordered:
         if matchup_id is not None and matchup_id != identity:
             continue
+        from src.ui.round_score import round_headline
         state = view['states'].get(identity, 'pregame')
         feature = ('<div class="lb-lights">Matchup of the week</div>'
                    '<small>Closest projected margin among fully projected pregame pairs. '
@@ -275,7 +276,16 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                     comparison = leader + (' wins the round' if view['round_complete'] and view['round_weeks'] else ' leads this component week' if view['round_weeks'] and state == 'final' else ' has the projected edge' if state == 'pregame' else ' wins' if state == 'final' else ' leads')
         if len(sides) == 2 and None not in values and values[0] != values[1]:
             comparison += f" · {abs(values[0] - values[1]):.2f} pts"
+        board = round_headline(view, sides, state)
+        multi = len(view.get('round_weeks') or ()) > 1
+        if board and not view['round_complete']:
+            a, b = sides
+            gap = a[board[0]] - b[board[0]]
+            comparison = 'Round level' if not gap else f"{(a if gap > 0 else b)['team']} leads the round by {abs(gap):.2f}"
+        elif multi and not board:
+            comparison = f'Week {week} only · ' + comparison
         blocks = []
+        weekly = []
         for side in sides:
             actual = f'<span class="matchup-score"><small>{"Final score" if state == "final" else "Actual score"}</small><b>{actual_display(side["actual"])}</b></span>' if state != 'pregame' else ''
             if len(view.get('round_weeks') or ()) > 1 and state != 'pregame':
@@ -286,9 +296,15 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
                 else:
                     actual = (f'<span class="matchup-score"><small>Week {week} score</small>'
                               f'<b>{actual_display(side["actual"])}</b><small>Round pending</small></span>')
+            if board and not view['round_complete']:
+                actual = (f'<span class="matchup-score"><small>Combined round so far</small>'
+                          f'<b>{side[board[0]]:.2f}</b></span>')
             projected = lineup_projection_summary(side, view['period'], pregame=state == 'pregame', automatic=format_ == 'automatic')
             if view['period'] == 'future':
-                projected += '<small>Source-listed lineup projection · future submission not established.</small>'
+                projected = f'<div>{projected}<small>Source-listed lineup projection · future submission not established.</small></div>'
+            if board:
+                weekly.append(f'<section><strong>{escape(side["team"])}</strong>{projected}</section>')
+                projected = ''
             blocks.append('<section class="matchup-card-side">' + _team_identity(side, linked=matchup_id is not None) + actual + projected + '</section>')
         coverage = ' · '.join(f'{s["team"]}: {s["supported_slots"]}/{s["expected_slots"]} projected slots' for s in sides)
         if any(s.get('empty_slots') for s in sides):
@@ -299,12 +315,17 @@ def render_season_week(view: dict, *, matchup_id: str | None = None) -> str:
         bracket = (view.get('bracket_labels') or {}).get(identity, '')
         bracket_label = f'<small>{escape(bracket)}</small>' if bracket else ''
         content = f'{feature}<div class="matchup-status">{status} · {escape(comparison)}</div>{bracket_label}<div class="season-sides">{"".join(blocks)}</div>{unassigned}'
+        if board:
+            content += f'<p class="lb-note">{board[1]}<br>{board[3]}</p>'
+            if not view['round_complete']:
+                content += '<small>Provisional · lineup projections cover a full week. Remaining points are not established.</small>'
+            content += f'<details><summary>Week {week} projections and coverage</summary>{"".join(weekly)}</details>'
         if matchup_id is None:
             label = 'Open Week ' + str(week) + ' matchup: ' + ' versus '.join(s['team'] for s in sides)
             content = f'<a class="matchup-card-link" aria-label="{escape(label)}" href="/matchups/{escape(identity)}?week={week}">{content}</a>'
         else:
             rounds = ""
-            if view.get("round_weeks") and len(view["round_weeks"]) > 1:
+            if not board and view.get("round_weeks") and len(view["round_weeks"]) > 1:
                 for side in sides:
                     parts = " · ".join(f'Week {r["week"]} · {_points(r["actual"])}' for r in side.get("round_scores") or ())
                     if parts:

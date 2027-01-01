@@ -50,11 +50,14 @@ def matchup_preview(week, view, viewer, week_control, teams=()):
             note = "A matchup for your team has not been confirmed for this week."
         content = f'<p class="card">{note}</p>'
     else:
+        from src.ui.round_score import round_headline
         state = view["states"][identity]
         label = {"pregame": "Projected points", "in-game": "Live score", "final": "Final score"}[state]
         scores, totals = [], []
-        for side in sorted(sides, key=lambda s: s.get("roster_id") != viewer):
-            value = side["projection"] if state == "pregame" else side["actual"]
+        ordered = sorted(sides, key=lambda s: s.get("roster_id") != viewer)
+        board = round_headline(view, ordered, state)
+        for side in ordered:
+            value = side[board[0]] if board else side["projection"] if state == "pregame" else side["actual"]
             totals.append(value)
             score = ('—' if value is None else f'{value:.2f}' if state == "pregame" else actual_display(value))
             missing = ''
@@ -72,6 +75,9 @@ def matchup_preview(week, view, viewer, week_control, teams=()):
         if len(totals) == 2 and None not in totals:
             margin = f" · {totals[0] - totals[1]:+.2f}"
         qualifier = " · Week only" if view.get("round_weeks") else ""
+        if board:
+            label, qualifier, margin = board[1], "", " · " + board[2]
+            future = f'<small>{board[3]}</small>' + future
         if view["period"] == "saved":
             qualifier += " · Saved week"
         content = (f'<div class="league-matchup-preview" data-game-state="{state}">'
