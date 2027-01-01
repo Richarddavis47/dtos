@@ -11,17 +11,25 @@
   if (filter) {
     const field = filter.querySelector('input');
     const rooms = [...team.querySelectorAll('#full-roster .thq-room')].map(room => ({
-      room, players: [...room.querySelectorAll('.thq-player')].map(node => ({
-        node, terms: node.querySelector('.player-summary-copy').textContent.toLowerCase()
-      }))
+      room, players: [...room.querySelectorAll('.thq-player')].map(node => {
+        const copy = node.querySelector('.player-summary-copy');
+        const chip = copy.querySelector('.ds-position');
+        // Search fields independently. WR next to BUF must never match RB.
+        const position = (chip?.dataset.position || chip?.textContent || '').toLowerCase();
+        const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+        const fields = [];
+        while (walker.nextNode()) fields.push(walker.currentNode.data);
+        return {node, position, terms: fields.join(' ').toLowerCase()};
+      })
     }));
     const applyFilter = () => {
       const query = field.value.trim().toLowerCase();
+      const byPosition = ['qb', 'rb', 'wr', 'te', 'def'].includes(query);
       let count = 0;
       for (const {room, players} of rooms) {
         const before = count;
-        for (const {node, terms} of players) {
-          node.hidden = !terms.includes(query);
+        for (const {node, terms, position} of players) {
+          node.hidden = byPosition ? position !== query : !terms.includes(query);
           if (!node.hidden) count++;
         }
         room.hidden = Boolean(query && count === before);
