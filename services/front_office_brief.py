@@ -137,7 +137,7 @@ def prepared_first_action(data, roster_id, profile, reader, items):
     if team is None:
         return None
     week = data.get('week')
-    review, weeks, matchup = {}, None, None
+    review, weeks, matchup, watch = {}, None, None, None
     window, _ = planning_window(league, week)
     if window == 'future':
         items = [item for item in items if item['family'] != 'offer']
@@ -163,6 +163,7 @@ def prepared_first_action(data, roster_id, profile, reader, items):
                 side = next((side for side in sides if side['roster_id'] == roster_id), None)
                 if side is not None:
                     review, matchup = side.get('lineup_review') or {}, matchup_id
+                    watch = side.get('open_watch') if not side.get('games_finished') else None
                     break
     absence = review.get('absence') if format_ == 'manual' else None
     if absence and absence['actionable']:
@@ -171,6 +172,8 @@ def prepared_first_action(data, roster_id, profile, reader, items):
                     kickoff_at=absence.get('kickoff_deadline'),
                     valid_until=absence['valid_until'], verified_at=absence['verified_at'])
     priority = first_action(team, week, review, weeks, items, format_=format_)
+    if watch and not (priority or {}).get('valid_until'):
+        return watch
     if not absence:
         return priority
     if priority:

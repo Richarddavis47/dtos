@@ -199,6 +199,7 @@ def _timeline(data: dict[str, Any], roster_id: int) -> list[dict[str, Any]]:
                 "timestamp": transaction["timestamp"],
                 "created_ms": transaction["created_ms"],
                 "assets": assets,
+                "teams": transaction["teams"],
                 "actions": (", ".join(f"{count} {action.lower()}" for action, count in sorted(actions.items())) or "Team involved")
                 if completed else 'No completed roster move verified',
             }

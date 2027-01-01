@@ -1,3 +1,10 @@
+## v1.22.159 / build 2374 — My Team and lineup checks
+
+- See season points ranks within the measured player pool, weekly projections and availability together on your roster.
+- Compare who sits, who enters and what happens to projected points. Check linked slot changes, byes and exact picks.
+- Explore franchise activity, backup cover and planning reports. Open source details in small groups.
+- Keep unresolved starters in view on Home when a lineup check expires and return to your place after visiting another franchise.
+
 ## v1.22.158 / build 2373 — Franchise Home
 
 - See submitted playoff starters who need attention together, including conditional coverage, first lock and unverified backup plans.

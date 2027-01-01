@@ -579,6 +579,16 @@ def _compute(inputs, snapshot, key):
                 else reserve
             )
             removals[player["id"]] = {
+                # Capture identities and changed assignments from the two
+                # existing solutions. No extra solve or name-based matching.
+                "replacement_ids": [
+                    p["id"] for p in remaining if p["id"] in after_ids - primary_ids
+                ],
+                "linked_moves": [
+                    (e.asset_id, old.slot, e.slot)
+                    for e in after.entries for old in base.entries
+                    if old.asset_id == e.asset_id and old.slot != e.slot
+                ] if after is not base else [],
                 "replacement_names": [
                     p["name"] for p in remaining if p["id"] in after_ids - primary_ids
                 ],

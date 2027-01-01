@@ -62,7 +62,22 @@ def team_observations(report, roster_id):
     row = (report or {}).get('teams', {}).get(str(roster_id))
     if not row:
         return '<p>Completed trade history is not available for this franchise. No activity total can be confirmed.</p>'
-    return CSS + '<section class="gm-observations" data-gm-franchise="' + _text(roster_id) + '"><h2>Completed trade activity</h2><p>' + _text(row['summary']) + '</p><p class="muted">' + _text(report['coverage']['explanation']) + '</p>' + _activity(report, roster_id) + _evidence(report, row) + '</section>'
+    facts = row['franchise']
+    counts = (((report.get('activity') or {}).get('teams') or {}).get(str(roster_id)) or {}).get('franchise')
+    verified = report['coverage'].get('state') in {'observed', 'observed_zero'}
+    stats = [('Trades', facts['trades']), ('Picks in', supported_asset_count(facts, 'incoming', 'pick')),
+             ('Picks out', supported_asset_count(facts, 'outgoing', 'pick'))]
+    if counts is not None:
+        stats.extend([('Waivers won', counts.get('completed_waivers')),
+                      ('Failed claims', (counts.get('waiver_attempts') or {}).get('failed')),
+                      ('Adds', counts.get('completed_adds')), ('Drops', counts.get('completed_drops'))])
+    cells = ''.join(f'<span><b>{_text(value) if value or (verified and value is not None) else "—"}</b>{label}</span>'
+                    for label, value in stats)
+    return (CSS + f'<section class="gm-observations" data-gm-franchise="{_text(roster_id)}"><h2>Completed trade activity</h2>'
+            '<small>Observed franchise history · Managers can change</small>'
+            f'<div class="team-facts">{cells}</div><p class="muted">{_text(report["coverage"]["explanation"])}</p>'
+            '<details><summary>Waivers and trade patterns</summary><p>' + _text(row['summary']) + '</p>'
+            + _activity(report, roster_id) + '</details>' + _evidence(report, row) + '</section>')
 
 
 def league_observations(intelligence, data, active_id):

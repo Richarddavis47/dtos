@@ -1,7 +1,7 @@
 """Team directory and Front Office Headquarters presentation routes."""
 from __future__ import annotations
 
-from src.ui import club
+from src.ui import club, team_hub
 
 from html import escape
 import json
@@ -209,7 +209,7 @@ def _assignment(label, player, locked=False):
     return " · ".join(dict.fromkeys(item for item in (label, status, "Locked" if locked else "") if item))
 
 
-def _roster_rooms(view: dict[str, Any], averages=None) -> str:
+def _roster_rooms(view: dict[str, Any], averages=None, ranks=None) -> str:
     labels = {"QB": "Quarterbacks", "RB": "Running Backs", "WR": "Wide Receivers", "TE": "Tight Ends", "Other": "Other Players"}
     rooms, source_rows = [], []
     groups = {**view["roster_groups"], "Other": view["other_players"]}
@@ -246,10 +246,12 @@ def _roster_rooms(view: dict[str, Any], averages=None) -> str:
                 status = special_status if special_status in {'IR', 'PUP', 'NFI'} else human_status(raw_status)
             action = ('<a class="thq-action" href="' + escape('/trades/shop?' + urlencode({'front_office': view['team']['roster_id'], 'asset_id': pid, 'owner_roster_id': view['team']['roster_id']})) + '" aria-label="Shop ' + escape(player['name']) + '">Shop</a>') if view['can_shop'] else ''
             metadata = ([f'Market value: {price:g}'] if price is not None else []) + ([str(player['roster_slot'])] if _present_label(player.get('roster_slot')) else [])
-            participation = ('<p class="player-participation-note">' + escape(plain_reason(projection['participation_note'])) + '</p>') if projection and projection.get('participation_note') else ''
+            if player.get('roster_slot') == 'IR':
+                metadata[-1] = 'Fantasy IR'
+            status, participation = team_hub.availability(player, status, projection, has_projection)
             precision = '<small class="player-projection-qualification">Sleeper display precision unverified.</small>' if has_projection and projection.get('display_reason') else ''
             metrics = club.stats((averages or {}).get(pid), projection)
-            rows.append(f'<article class="thq-player"><div><a href="{escape(target)}">{player_summary(player_id=pid, name=str(player["name"]), position=str(player.get("position") or "Other"), nfl_team=str(player.get("team") or "Unknown"), context=status, projection=compact_projection, compact=True)}{metrics}</a>{participation}{precision}<div class="thq-player-meta">{escape(" · ".join(metadata))}</div>{action}</div></article>')
+            rows.append(f'<article class="thq-player"><div><a href="{escape(target)}">{player_summary(player_id=pid, name=str(player["name"]), position=str(player.get("position") or "Other"), nfl_team=str(player.get("team") or "Unknown"), context=status, projection=compact_projection, compact=True, roster=True, season_rank=(ranks or {}).get(pid))}{metrics}</a>{participation}{precision}<div class="thq-player-meta">{escape(" · ".join(metadata))}</div>{action}</div></article>')
             facts = [f'Reported availability: {player["availability_status"]}.' if has_status else 'Availability not reported; participation remains unknown.']
             if has_projection:
                 facts.append(f'Week {projection["week"]} Sleeper projection: {projection["display"]}.')
@@ -259,12 +261,14 @@ def _roster_rooms(view: dict[str, Any], averages=None) -> str:
                 facts.append('No supported Market price is available for this player.')
             facts.extend(projection[key] for key in ('participation_note', 'display_reason') if projection and projection.get(key))
             source_rows.append('<li data-roster-player-evidence="' + escape(pid, quote=True) + '"><b>' + escape(player['name']) + '</b>: ' + escape(' '.join(facts)) + '</li>')
-        rooms.append(f'<section class="thq-room"><div class="thq-room-head"><span>{labels[position]}</span><span>{len(players)} players</span></div>{club.stat_head() if rows else ""}{"".join(rows) or "<p class=muted>No players currently rostered.</p>"}</section>')
+        rooms.append(f'<section class="thq-room"><div class="thq-room-head"><span>{labels[position]}</span><span>{len(players)} player{"s" if len(players)!=1 else ""}</span></div>{club.stat_head() if rows else ""}{"".join(rows) or "<p class=muted>No players currently rostered.</p>"}</section>')
     week = 'Week ' + str(next(iter(weeks))) if len(weeks) == 1 else 'Weekly'
-    summary = (f'<aside id="roster-evidence-summary" role="note"><p>{escape(week)} projections: <b>{projected}/{total}</b> available · '
-               f'Availability: <b>{reported}/{total}</b> reported · Market prices: <b>{priced}/{total}</b> available.</p>'
-               '<p>Unreported availability remains unknown. A projection does not confirm playing time; missing projections or prices are not zero.</p>'
-               '<details><summary>Player-by-player availability and projection coverage</summary><ul>' + ''.join(source_rows) + '</ul></details></aside>')
+    summary = (f'<aside id="roster-evidence-summary" role="note"><div class="team-facts">'
+               f'<span>{escape(week)} projections: <b>{projected}/{total}</b></span>'
+               f'<span>Availability: <b>{reported}/{total}</b></span><span>Market prices: <b>{priced}/{total}</b></span></div>'
+               '<details><summary>Player-by-player availability and projection coverage</summary>'
+               '<p>Unreported availability remains unknown. A projection does not confirm playing time. Missing projections or prices are not zero.</p>'
+               '<ul>' + ''.join(source_rows) + '</ul></details></aside>')
     # Keep the roster itself close to its heading on a phone. The heading has
     # the compact projection count; the one full coverage explanation follows
     # the players, while player-specific playing-time risks remain beside them.
@@ -336,7 +340,9 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
                     market = canonical_pick_market(pick, market_data or {})
             price = market.get('normalized_market_price')
             value = f'{price:g}' if price is not None else 'Unavailable'
-            title = f'{year} Round {pick.get("round", "?")} · {pick.get("original_team") or "Original franchise unavailable"}'
+            names = view.get('franchise_names') or {}
+            mark = (view.get('marks') or {}).get(int(original), '') if exact else ''
+            title = f'{year} Round {pick.get("round", "?")} · {names.get(str(original)) or pick.get("original_team") or "Original franchise unavailable"}'
             actions = ''
             if exact:
                 dossier = '/picks/' + canonical_pick_id(year, pick['round'], original) + '?' + urlencode({'front_office': view['team']['roster_id'], 'from_team': view['team']['roster_id']})
@@ -363,10 +369,10 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
                                 if str(original) == team_id else 'Acquired pick')
                 if str(owner) != team_id:
                     origin_label = 'Traded away'
-            owner_name = pick.get('current_owner') or (
+            owner_name = names.get(str(owner)) or pick.get('current_owner') or (
                 view['team'].get('team_name') if str(owner) == team_id else None
             ) or (f'Franchise {owner}' if exact else 'Unconfirmed')
-            rows.append(f'<article class="thq-pick"><div><b><svg class="club-ticket" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 2H22V7a3 3 0 0 0 0 6v5H2v-5a3 3 0 0 0 0-6ZM8 4v3m0 2v3m0 2v2M11 8h8m-8 4h5"/></svg>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(owner_name))}</small><small>{escape(market_label + range_note)}</small>{movement}{price_detail}<div class="thq-actions">{actions}</div></div></article>')
+            rows.append(f'<article class="thq-pick"><div><b>{mark}<svg class="club-ticket" viewBox="0 0 24 20" aria-hidden="true"><path d="M2 2H22V7a3 3 0 0 0 0 6v5H2v-5a3 3 0 0 0 0-6ZM8 4v3m0 2v3m0 2v2M11 8h8m-8 4h5"/></svg>{escape(title)}</b><small>{origin_label} · Owned by: {escape(str(owner_name))}</small><small>{escape(market_label + range_note)}</small>{movement}{price_detail}<div class="thq-actions">{actions}</div></div></article>')
         sections.append(f'<section class="thq-pick-year"><h3>{escape(str(year))}</h3>{"".join(rows)}</section>')
     return "".join(sections) or '<p class="muted">No owned future pick evidence is available.</p>'
 
@@ -421,14 +427,14 @@ def _positional_depth(view):
         elif expendable:
             lead = 'Possible movable depth is identified; review the removal cost before trading.'
         else:
-            lead = 'Review this position’s starting contribution and backup options.'
-        lead_html = '<p>' + escape(lead) + '</p>' if evidence.get('calculation_supported') or len(qualifications[qualification]) == 1 else ''
-        starting = f'{facts["starting_count"]} players in {escape(facts["lineup_basis"])}'
+            lead = ''
+        lead_html = '<p>' + escape(lead) + '</p>' if lead and (evidence.get('calculation_supported') or len(qualifications[qualification]) == 1) else ''
+        starting = f'{facts["starting_count"]} player{"s" if facts["starting_count"] != 1 else ""} in {escape(facts["lineup_basis"])}'
         if number(facts.get('starting_points')) is not None:
             starting += f' · {points} Sleeper-projected points'
         reserve = (f'<p>Backup projections: <b>{facts["reserve_covered"]}/{facts["reserve_expected"]}</b> covered.'
                    + (f' Best supported backup: {backup} points.' if number(facts.get('best_reserve_points')) is not None else '') + '</p>') if facts['reserve_expected'] else ''
-        rows.append(f'<article class="thq-kpi"><h3>{position}</h3>{club.replacement(diagnostic, names)}{lead_html}{qualification_html}<p>{starting}</p>{reserve}{"<p>Review before moving: " + escape(expendable) + "</p>" if expendable else ""}<details><summary>Replacement options and calculations</summary><p>{escape(explanation)}</p><p>{facts["required_slots"]} required slots · {facts["eligible_flex_slots"]} eligible flex slots · {escape(facts["availability"])}</p><p>Current-week evidence; not a sale recommendation or long-term value grade. Scenarios must not be summed.</p>{details}</details></article>')
+        rows.append(f'<article class="thq-kpi"><h3>{position}</h3>{team_hub.replacements(diagnostic, view['team'].get('players') or [], view.get('locked') or set())}{lead_html}{qualification_html}<p>{starting}</p>{reserve}{"<p>Review before moving: " + escape(expendable) + "</p>" if expendable else ""}<details><summary>Replacement options and calculations</summary><p>{escape(explanation)}</p><p>{facts["required_slots"]} required slots · {facts["eligible_flex_slots"]} eligible flex slots · {escape(facts["availability"])}</p><p>Current-week evidence; not a sale recommendation or long-term value grade. Scenarios must not be summed.</p>{details}</details></article>')
     return '<div class="thq-cards">' + ''.join(rows) + '</div>' + shared_html
 
 
@@ -438,7 +444,7 @@ def _timeline(view: dict[str, Any], graph=None) -> str:
         resolved = resolver(str(event['id'])) if callable(resolver) else None
         return resolved['url'] if isinstance(resolved, dict) and isinstance(resolved.get('url'), str) else '/transactions?q=' + quote(str(event['id']))
     rows = "".join(
-        f'<article class="thq-event"><time>{escape(readable_time(event["timestamp"]))}</time><span class="thq-event-type">{escape(event["type"])}</span><span class="thq-event-assets">{escape(event["actions"])} · {escape(", ".join(str(asset["label"]) for asset in event["assets"]) or "No asset detail available")}</span><a href="{escape(event_url(event))}">View</a></article>'
+        f'<article class="thq-event"><time>{escape(readable_time(event["timestamp"]))}</time><span class="thq-event-type">{escape(event["type"])}</span><span class="thq-event-assets">{escape(event["actions"])}{team_hub.moves(event, view)}</span><a href="{escape(event_url(event))}">View</a></article>'
         for event in view["timeline"]
     )
     return rows or '<div class="card muted">No recent cached transactions involve this team.</div>'
@@ -493,7 +499,7 @@ def create_teams_router(
                 f'<p>{comparison}</p><a class="ds-action" href="/teams/{rid}">View roster and evidence</a></details>')))
         power = ('<section id="power" class="lb-power"><h2>Power rankings</h2>'
                  '<p>Team assessment · separate from the league record and manager grades. Open a team for its weekly comparison.</p>'
-                 + ('<p class="lb-note">A dash means there is no supported assessment for that team yet.</p>'
+                 + ('<p class="lb-note">A dash means there is no supported assessment for that team yet. Weekly projected points can still be compared separately.</p>'
                     if any(item[0] == 999 for item in ranking) else '')
                  + "".join(item[2] for item in sorted(ranking))
                  + '<a class="ds-action" href="/league">League standings</a></section>')
@@ -562,6 +568,9 @@ def create_teams_router(
         watch_enabled = editable and (account is None or account.membership.league_id == league_id)
         from services.pick_watchlist import watchlist
 
+        from src.ui.home_dashboard import team_marks
+        view['marks'] = team_marks(data)
+        view['franchise_names'] = {str(t['roster_id']): t.get('team_name') for t in data['teams']}
         watched = await run_manager_read(lambda: watchlist(data, roster_id)) if watch_enabled else {}
         picks_html = await run_manager_read(lambda: _draft_capital(view, watched, data.get('market_data'), own_franchise=editable))
         picks_caption = ('Pick watchlist · your holdings and original picks held elsewhere'
@@ -572,7 +581,7 @@ def create_teams_router(
                                          refresh_evidence=getattr(service, 'refresh_evidence', lambda snapshot: {}))
         view['projection_views'] = await run_manager_read(lambda: player_projection_views(data,
             [str(player['id']) for players in (*view['roster_groups'].values(), view['other_players']) for player in players], pinned_service))
-        avatar = _franchise_portrait(team) if team.get("avatar") else club.crest(team.get("team_name") or "Team")
+        avatar = view['marks'].get(roster_id) or club.crest(team.get('team_name') or 'Team')
         summary = "".join(f'<article><h3>{escape(label)}</h3><p>{escape(text)}</p></article>' for label, text in view["summary"].items())
         performance = view["performance"]
         performance_metrics = (
@@ -611,8 +620,11 @@ def create_teams_router(
         starters = [player for player in team.get("players") or [] if player.get("roster_slot") == "Starter"]
         card_projections = view['projection_views']
         team_players = team.get('players') or []
-        averages = club.game_averages(data, team_players)
-        stat_notes = club.stat_notes(team_players, averages, view['overview']['projection_week'])
+        from services.player_statistics import game_samples, season_ranks
+        samples = game_samples(data)
+        ranks = season_ranks(data, samples)
+        averages = {pid: (sample.ppg, sample.detail) for pid, sample in samples.items()}
+        stat_notes = club.stat_notes(team_players, averages, view['overview']['projection_week'], ranks)
         roster_filter = ('<label class="club-search" hidden><span class="club-reader">Find a player</span>'
                          '<input type="search" placeholder="Search roster by name or position" autocomplete="off"></label>'
                          '<span class="club-count" role="status"></span>')
@@ -621,7 +633,7 @@ def create_teams_router(
             (_assignment(str(player.get('roster_slot') or 'Assignment unknown'), player), str(player.get('id') or ''),
              player.get('name') or 'Unknown player')
             for player in team_players if player.get('roster_slot') in ('Bench', 'IR', 'Taxi')
-        ], card_projections, averages)
+        ], card_projections, averages, ranks)
         lineup_alert = ''
         lineup_fallback = ''
         playoff_link = ''
@@ -682,18 +694,24 @@ def create_teams_router(
                 from datetime import datetime, timezone
                 locked = club.locked_starters(data, own_side, prepared_strength, view['projection_snapshot'], datetime.now(timezone.utc))
                 review = own_side.get('lineup_review') or {}
-                if review.get('actionable'):
+                from services.playoff_lineup import open_watch
+                watch = open_watch(data, own_side, view['projection_snapshot'], prepared_strength, data['week']) if own_side and not own_side.get('games_finished') else None
+                if review.get('actionable') or (review.get('absence') or {}).get('actionable'):
                     lineup_alert = ('<div id="lineup-action">'
                                     + review_panel({**review, 'fallback': None}, compact=True,
-                                                   board=club.suggested_slots(own_side, card_projections, averages))
+                                                   board=club.suggested_slots(own_side, card_projections, averages, ranks))
                                     + '</div>')
                 fallback = review.get('fallback')
+                if watch and not lineup_alert and not (fallback or {}).get('moves'):
+                    lineup_alert = ('<aside class="lineup-review"><h3>Lineup advice needs a recheck</h3>'
+                                    f'<p>{escape(watch["reason"])}</p></aside>')
                 if not own_side and uncertain_starter:
                     fallback = {'reason': 'The current submitted lineup is not prepared for review.'}
             lineup_fallback = lineup_recheck_panel(recheck, fallback)
             if lineup_alert or lineup_fallback:
                 lineup_assets = ('<link rel="stylesheet" href="/static/css/matchups.css">'
                                  '<script src="/static/lineup-review.js" defer></script>')
+        view['locked'] = locked
         starter_label = "Submitted starter" if format_ == "manual" else "Sleeper scoring slot"
         lineup_title = "Submitted Starting Lineup" if format_ == "manual" else "Sleeper Starting Slots"
         starter_summary = "submitted starters" if format_ == "manual" else "starting slots"
@@ -706,7 +724,7 @@ def create_teams_router(
             upcoming_byes = ('<section id="upcoming-byes"><h2>Upcoming bye weeks</h2>'
                              '<p>Update your league to check upcoming byes.</p></section>')
         starter_cards = "".join(
-            f'<a class="card" href="{escape(contextual_player_url(str(player.get("id") or ""), from_team=roster_id, section="my-team-submitted", week=view["overview"]["projection_week"]))}">{player_summary(player_id=str(player.get("id") or ""), name=str(player.get("name") or "Unknown player"), position=str(player.get("position") or ""), nfl_team=str(player.get("team") or player.get("nfl_team") or "Free Agent"), context=_assignment(starter_label, player, str(player.get("id")) in locked), projection=card_projections.get(str(player.get("id") or "")), compact=True)}{club.stats(averages.get(str(player.get("id"))), card_projections.get(str(player.get("id"))))}</a>'
+            f'<a class="card" href="{escape(contextual_player_url(str(player.get("id") or ""), from_team=roster_id, section="my-team-submitted", week=view["overview"]["projection_week"]))}">{player_summary(player_id=str(player.get("id") or ""), name=str(player.get("name") or "Unknown player"), position=str(player.get("position") or ""), nfl_team=str(player.get("team") or player.get("nfl_team") or "Free Agent"), context=_assignment(starter_label, player, str(player.get("id")) in locked), projection=card_projections.get(str(player.get("id") or "")), compact=True, roster=True, season_rank=ranks.get(str(player.get("id"))))}{club.stats(averages.get(str(player.get("id"))), card_projections.get(str(player.get("id"))))}</a>'
             for player in starters
         ) or '<div class="ds-empty"><b>No starting lineup is available.</b>Sleeper has not supplied a current starter assignment.</div>'
         from src.ui.team_strength import strength_panel
@@ -745,10 +763,11 @@ def create_teams_router(
         if comparison and data.get('week') is not None:
             row = (comparison.get('teams') or {}).get(str(roster_id)) or {}
             if row.get('optimal_points') is not None and (row.get('evidence') or {}).get('calculation_supported'):
-                text = weekly_comparison(view['team_intelligence'], data['week'], compact=True, diagnostics=comparison)
+                stats = {}
+                weekly_comparison(view['team_intelligence'], data['week'], compact=True, diagnostics=comparison, summary=stats)
                 details = weekly_comparison(view['team_intelligence'], data['week'], diagnostics=comparison)
-                lineup_headline = (f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2><p><b>{escape(text)}</b></p>'
-                                   f'<details><summary>Projection basis and freshness</summary><p>{escape(details)}</p></details></section>')
+                if stats:
+                    lineup_headline = team_hub.outlook(data['week'], stats, len(comparison['teams']), details)
         if not lineup_headline:
             from src.core.intelligence.team_strength import compatible_profile
             profile = compatible_profile(data, view['projection_snapshot'])
@@ -765,11 +784,9 @@ def create_teams_router(
                     rank = 1 + sum(value > points for value in peers)
                     required = len(slots)
                     source_time = readable_time((view['projection_snapshot'] or {}).get('generated_at'))
-                    lineup_headline = (
-                        f'<section class="thq-lineup-headline"><h2>Starting lineup outlook</h2><p><b>Provisional · Week {week} · '
-                        f'{points:.2f} projected points · {count}/{required} slots · #{rank} of {len(peers)} comparable teams</b></p>'
-                        f'<details><summary>Projection basis and freshness</summary><p>Sleeper projections prepared {escape(source_time)}. '
-                        'Availability and projection coverage can change.</p></details></section>')
+                    lineup_headline = team_hub.outlook(week, dict(points=points, rank=rank, count=len(peers),
+                        covered=count, expected=required, provisional=True), len(weekly),
+                        f'Sleeper projections prepared {source_time}. Availability and projection coverage can change.')
         from services.team_trade_need import prepared_need
         assessment_outlook = {**assessment_outlook, 'trade_need': prepared_need(data, roster_id, comparison) if editable and not stale else None}
         body = f"""
@@ -791,18 +808,19 @@ def create_teams_router(
 </nav>
 <section id="team-roster" data-team-section aria-label="Roster">
 {roster_shortcuts(has_targets=bool(target_panel), planner_href=SPACE_PATH if space_link else None)}
-<section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary>{roster_filter}<div class="thq-roster">{_roster_rooms(view, averages)}</div>{stat_notes}</details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
+<section class="thq-section" id="full-roster"><details class="thq-strength-detail" id="my-team-roster" open><summary>Full Roster · {escape(_roster_projection_coverage(view))}</summary>{roster_filter}{team_hub.rank_key(team_players, ranks)}<div class="thq-roster">{_roster_rooms(view, averages, ranks)}</div>{stat_notes}</details><details class="thq-strength-detail" id="my-team-key-players"><summary>Key players by Market value</summary>{_key_players(view)}</details></section>
 {f'<div class="club-space">{space_link}</div>' if space_link else ''}
-{lineup_headline}
-{target_panel}
-{planning_navigation() if editable else ""}
-{outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id)}
+{outlook_panel(assessment_outlook, editable=editable, roster_id=roster_id, headline=lineup_headline)}
 <section class="thq-section thq-team-goal" aria-labelledby="team-goal-title"><h2 id="team-goal-title">Franchise goal</h2><div class="thq-strategy">{strategy_control}<small>League evidence updated: {escape(readable_time(view['last_updated']))}</small></div></section>
 {season_panel(data, roster_id)}
-<section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div>{league_cover}{_positional_depth(view)}</section>
+<section class="thq-section" id="positional-depth"><div class="thq-section-head"><h2>Starter strength and positional depth</h2><span>{escape('Week ' + str(overview['projection_week']) + ' · ' if overview['projection_week'] is not None else 'Current roster · ')}Lineup and backup projections from Sleeper</span></div><p class="team-rule">Optimal lineup scenarios · Test one absence at a time. Zero loss doesn’t mean safe to trade. Check locks before moving anyone.</p>{league_cover}{_positional_depth(view)}</section>
+{target_panel}
+{'<h2 class="report-title">Reports &amp; planning</h2>' + planning_navigation() if editable else ""}
 <section class="thq-section">{team_observations(view.get("league_observations"), roster_id)}</section>
-<p><a class="thq-action" href="#my-team-activity">Activity and franchise history</a></p>
-<section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(readable_time(view["last_updated"]))}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View Sleeper starting slots</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><h3 id="my-team-activity">Activity</h3><div class="thq-timeline">{activity_html}</div><h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
+<section class="team-history"><h3 id="my-team-activity">Activity and franchise history</h3><div class="thq-timeline">{activity_html}</div>
+<h3>Franchise History</h3><p>{historical_seasons} retained seasons · {historical_transactions} transactions. Historical FOIS grades are RETAINED / NOT REVALIDATED.</p>
+<nav class="fo-links"><a class="thq-action" href="{franchise_history_url}">Franchise History</a><a class="thq-action" href="/history">League History</a><a class="thq-action" href="/front-offices?front_office={roster_id}">View franchise analysis</a></nav></section>
+<section class="thq-section"><details class="thq-strength-detail" id="my-team-advanced"><summary>Calculations and sources</summary><div class="thq-evidence-body"><p>League evidence updated: {escape(readable_time(view["last_updated"]))}. Selected strategy overrides inferred direction and never changes Market prices.</p><p>Comparison ranks include only franchises with complete evidence for that named dimension. Coverage is evidence support, not an outcome probability. Overall dynasty utility and competitive-window aggregates remain unavailable without an approved model.</p><div class="thq-grades">{_team_intelligence(view)}</div>{_decision_horizons(view)}{multi_horizon_html}<p><a class="thq-record-link" href="#my-team-submitted">View Sleeper starting slots</a></p><h3>Roster facts</h3><p>{escape(roster_summary)} · {view['snapshot']['total_picks']} owned picks</p><div class="thq-cards">{_asset_cards(view['snapshot'])}</div><h3>Current Team Performance</h3><div class="thq-performance">{performance_cards}</div><div class="thq-summary">{summary}</div><details><summary>About future forecasts</summary><div class="thq-future-grid">{future}</div></details></div></details></section>
 </section>
 <section id="team-lineup" data-team-section aria-label="Lineup">
 <h2 class="thq-tab-heading">Lineup</h2>{playoff_link}{lineup_assets}{lineup_alert}{lineup_fallback}

@@ -76,8 +76,14 @@ def source_presentation(evidence, identity=None, *, now=None):
     summary = (
         '<p class="diagnostic-source-summary">' + escape(" · ".join(parts)) + ".</p>"
     )
-    clocks = "".join("<li>" + cx.exact_time(stamp) + qualifier + "</li>"
-                     for stamp, qualifier in display_clocks)
+    # Keep exact timestamps available to keyboard and non-scripted clients.
+    # No precision is discarded, even when a feed reports many per second.
+    groups = []
+    for start in range(0, len(display_clocks), 12):
+        chunk = display_clocks[start:start + 12]
+        rows = "".join("<li>" + cx.exact_time(stamp) + qualifier + "</li>" for stamp, qualifier in chunk)
+        groups.append(f'<details><summary>Original times · {start + 1}–{start + len(chunk)}</summary><ul>{rows}</ul></details>')
+    clocks = ''.join(groups)
     if unknown:
         summary_note = ('One recorded entry has no verified source update time.' if unknown == 1
                         else f'{unknown} recorded entries have no verified source update time.')
@@ -92,7 +98,7 @@ def source_presentation(evidence, identity=None, *, now=None):
         + "<p>Original source observations; retrieval and refresh attempts do not reset source age. Fresh before 1 hour; Aging from 1 hour; Stale from 6 hours.</p>"
         '<div style="max-height:24rem;overflow:auto;overflow-wrap:anywhere" tabindex="0" role="region" aria-label="Complete source observations">'
         + (
-            "<ul>" + clocks + "</ul>"
+            clocks
             if clocks
             else "<p>No verified source observation time is recorded.</p>"
         )

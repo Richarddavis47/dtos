@@ -1,5 +1,6 @@
 """Compact disclosure for the prepared two-week bye outlook."""
 from html import escape
+from src.ui.club import portrait
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 
@@ -133,9 +134,11 @@ def upcoming_byes_panel(weeks, players, *, active, league_id=None, season=None, 
             pickup = (f'<a class="thq-action" id="bye-pickup-{week}" href="/market?{escape(query)}">'
                       f'Find Week {week} {needs} cover</a>')
         description = finding(row)
+        affected = ''.join(f'<span class="bye-player">{portrait(pid)}<span>{_indexed_slot(slots, index)} · {names.get(pid, "Unnamed player")}</span></span>'
+                           for index, pid in row['bye_starters'])
         return (f'<details class="thq-bye-week" name="team-bye-weeks" id="bye-week-{week}" data-nav-disclosure '
                 f'data-bye-week="{week}" data-bye-state="{row["state"]}">'
-                f'<summary><span><b>Week {week} bye plan</b><small>{description}</small></span></summary>'
+                f'<summary><span><b>Week {week} bye plan</b><small>{description}</small>{affected}</span></summary>'
                 f'<div class="thq-bye-content">{notes}'
                 + ('<p class="thq-bye-warning">Recheck availability before kickoff. Set your lineup in Sleeper.</p>' if movers and format_ == 'manual' else '')
                 + f'<div class="thq-bye-actions">{pickup}'

@@ -553,6 +553,9 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
                 "actual": score, **projection_fields,
                 "lineup_review_baseline": review_baseline if not historical else None,
                 "coverage": "complete" if complete else "partial" if supported else "unavailable"}
+        if (lineup_only or review_roster_id is not None) and current_status and format_ == 'manual' and not stale:
+            from services.playoff_lineup import open_watch
+            side['open_watch'] = open_watch(data, side, snapshot, strength, week, now=now)
         if lineup_only:
             observed_at = evidence.get('observed_at') or prepared.get('observed_at')
             retained = bool(refresh.get('retained_publication'))

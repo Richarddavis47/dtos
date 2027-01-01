@@ -34,6 +34,11 @@ def _identity(row, url=""):
             f'<span>{escape(meta)}</span> <b class="ps-badge {badge}">{status}</b></div></div>')
 
 
+def _season(row):
+    rank = row.get('season_rank')
+    return escape(rank.detail) if rank else 'No comparable total'
+
+
 def _ranks(row):
     return " · ".join(f"{escape(pos)} #{n} of {size}" for pos, (n, size) in row["ranks"].items()) or "—"
 
@@ -99,6 +104,9 @@ METHOD = ('<details class="ps-method"><summary>How PPG and ranks work</summary>'
           '<p>PPG averages the listed completed games under this league’s scoring. Sleeper scores need '
           'matching NFL game records. Byes and unverified games are omitted. Zeroes and negatives count. '
           'The sample may miss games. Recent PPG needs four scored games.</p>'
+          '<p>Season points rank uses primary position and completed games through the stated week. '
+          'The measured pool only includes players with scores for every recorded appearance. '
+          'Players outside this league’s results can be missing. Tied totals share a place.</p>'
           '<p>PPG ranks cover players with matched scores in this league’s prepared sample. '
           'Ties at two decimals share a rank. One game qualifies, so small samples can move quickly. '
           'Market and personal order are separate. A dash means insufficient evidence.</p></details>')
@@ -117,6 +125,7 @@ def overview(row, origin, ownership, decision):
 <div><strong>{escape(str(proj["display"])) if proj["value"] is not None else "—"}</strong>PROJ · W{proj["week"]}</div>
 <div><strong>{_number(price,price=True)}</strong><span title="Neutral Market value">MARKET</span></div>
 <div><strong>{_number(custom,price=True)}</strong>CUSTOM</div></div>
+<small>Season points · {_season(row)}</small>
 <small>PPG ranks · {_ranks(row)}{f' · {len(sample.weeks)} games' if sample else ''}</small>
 {warning}<section aria-label="Player decision summary" class="ps-reason">{decision}</section>
 <nav aria-label="Player shortcuts"><a href="#game-log">Game log</a>
@@ -181,6 +190,7 @@ def comparison(rows, origin):
         pair("Eligibility", [r["projection"].get("eligibility_note") or r["profile"].position for r in rows])
     pair("Scored games", [str(len(s.weeks)) if s else None for s in (a,b)])
     pair("Sample pts", [fsum(v for _, v in s.games) if s and s.games else None for s in (a,b)], equal)
+    pair("Season points rank", [_season(r) for r in rows])
     pair("PPG ranks", [_ranks(r) for r in rows])
     evidence = "".join(f'<section class="ps-card"><h3>{escape(r["profile"].name)}</h3>'
                        f'{_movement(r)}{_scoring(r, "game-log-" + str(i))}</section>' for i, r in enumerate(rows))

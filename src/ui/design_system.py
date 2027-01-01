@@ -170,7 +170,7 @@ def secondary_navigation() -> str:
     return f'<details class="secondary-nav"><summary aria-label="More league tools">More tools</summary><div>{tools}</div></details>'
 
 
-def player_summary(*, player_id: str, name: str, position: str | None, nfl_team: str | None, context: str | None = None, projection: dict | None = None, compact: bool = False) -> str:
+def player_summary(*, player_id: str, name: str, position: str | None, nfl_team: str | None, context: str | None = None, projection: dict | None = None, compact: bool = False, season_rank=None, roster=False) -> str:
     """Render a reusable provider-backed player identity with safe fallback."""
     safe_id = "".join(character for character in str(player_id) if character.isalnum() or character in {"-", "_"})
     initials = "".join(part[:1] for part in name.split()[:2]).upper() or "DT"
@@ -201,7 +201,28 @@ def player_summary(*, player_id: str, name: str, position: str | None, nfl_team:
     label = escape(metadata or "Player details unavailable")
     if compact and context and context.lower() in {'out', 'ir', 'doubtful', 'questionable', 'suspended', 'pup', 'nfi', 'bye'}:
         label = escape(str(nfl_team or '')) + f' <span class="club-tag">{escape(context)}</span>'
-    return f'<span class="player-summary">{portrait}<span class="player-summary-copy"><b>{escape(name)}</b><span>{position_chip(position)}{label}</span>{weekly}</span></span>'
+    chip = position_chip(position)
+    if roster:
+        chip = chip or f'<span class="ds-position">{escape(str(position or "—"))}</span>'
+        if season_rank and season_rank.position == position:
+            description = escape(season_rank.detail)
+            chip = (f'<span class="ds-position" data-position="{escape(position)}" title="{description}" '
+                    f'aria-label="Season points · {description}">{escape(position)}{season_rank.rank}*</span>')
+        badges = {'ir': ('IR', 'NFL injured reserve'), 'injured reserve': ('IR', 'NFL injured reserve'),
+                  'out': ('OUT', 'Out'), 'questionable': ('Q', 'Questionable'), 'doubtful': ('D', 'Doubtful'),
+                  'suspended': ('SUSP', 'Suspended'), 'bye': ('BYE', 'Bye week'), 'pup': ('PUP', 'Physically unable to perform'),
+                  'nfi': ('NFI', 'Non-football injury'), 'inactive': ('INACT', 'Inactive')}
+        parts = [escape(str(nfl_team or 'FA'))]
+        for item in (context or '').split(' · '):
+            if item.lower() in badges:
+                short, full = badges[item.lower()]
+                parts.append(f'<span class="club-tag" title="{full}" aria-label="{full}">{short}<span class="club-reader"> {full}</span></span>')
+            elif item:
+                parts.append(escape(item))
+        label = ' · '.join(parts)
+        if projection and projection.get('participation_label'):
+            weekly = weekly.replace('class="player-week-projection"', 'class="player-week-projection club-reader"')
+    return f'<span class="player-summary">{portrait}<span class="player-summary-copy"><b>{escape(name)}</b><span>{chip}{label}</span>{weekly}</span></span>'
 
 
 def recommendation_panel(*, title: str, recommendation: str, confidence: int, primary_reason: str, evidence: tuple[str, ...], expected_impact: str, action_label: str, action_href: str, limitations: tuple[str, ...] = (), confidence_details: str = "") -> str:
