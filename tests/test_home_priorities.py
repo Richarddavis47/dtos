@@ -127,5 +127,21 @@ class FranchiseHomeTests(unittest.TestCase):
                 self.assertGreater(page.evaluate('scrollY'), 0)
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 320)
                 self.assertFalse(posts)
+                # A delayed Brief expands after the first scroll restoration.
+                # Back must still return to the visible Trade shortcut.
+                page.locator('#home-brief-details > summary').tap()
+                more = page.get_by_role('link', name='Explore more trades', exact=False)
+                more.evaluate('e => e.scrollIntoView({block:"center",behavior:"instant"})')
+                with page.expect_navigation(wait_until='domcontentloaded'):
+                    more.tap()
+                page.go_back(wait_until='networkidle')
+                more.wait_for()
+                page.wait_for_function('''() => {
+                    const a = document.querySelector('#home-brief-details a[href*="trades/recommended"]');
+                    if (!a) return false;
+                    const box = a.getBoundingClientRect();
+                    return box.top >= 0 && box.bottom <= innerHeight;
+                }''')
+                self.assertFalse(posts)
             finally:
                 browser.close()

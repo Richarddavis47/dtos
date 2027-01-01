@@ -147,6 +147,9 @@
         entries:x.entries.map(e=>({id:e.id,pos:e.pos,url:e.url,
           scroll:Number.isFinite(e.scroll)?Math.max(0,Math.min(1000000,e.scroll)):0,
           focusId:typeof e.focusId==='string'?e.focusId.slice(0,80):'',focusHref:safeUrl(e.focusHref),
+          homeAnchor:e.homeAnchor && safeUrl(e.homeAnchor.href) && Number.isFinite(e.homeAnchor.y)
+            && Number.isSafeInteger(e.homeAnchor.index) && e.homeAnchor.index >= 0
+            ? {href:safeUrl(e.homeAnchor.href),index:e.homeAnchor.index,y:e.homeAnchor.y} : null,
           homeFolds:Array.isArray(e.homeFolds) ? e.homeFolds.filter(Number.isSafeInteger).slice(0,64) : [],
           valueFolds:Array.isArray(e.valueFolds) ? e.valueFolds.filter(Number.isSafeInteger).slice(0,64) : [],
           openByeWeeks:Array.isArray(e.openByeWeeks) ? e.openByeWeeks.filter(byeWeekId).slice(0, 2) : []})),
@@ -180,12 +183,24 @@
     for (const ch of value) key = (Math.imul(key, 31) + ch.codePointAt(0)) | 0;
     return key;
   }
+  function homeLinks(href) {
+    return [...document.querySelectorAll('.franchise-home a[href], details[data-fois-availability] a[href]')]
+      .filter(a => safeUrl(a.href) === href);
+  }
   function restoreHome(root) {
     if (!entry?.homeFolds?.length || !root) return;
-    root.querySelectorAll('details').forEach(d => { if (entry.homeFolds.includes(homeKey(d))) d.open = true; });
+    const folds = root.matches('.franchise-home')
+      ? document.querySelectorAll('.franchise-home details, details[data-fois-availability]')
+      : root.querySelectorAll('details');
+    folds.forEach(d => { if (entry.homeFolds.includes(homeKey(d))) d.open = true; });
   }
   document.addEventListener('dtos:home-brief', () => {
-    if (restoring) restoreHome(document.getElementById('home-opportunity-cards'));
+    if (!restoring || !entry?.homeFolds?.length) return;
+    restoreHome(document.getElementById('home-opportunity-cards'));
+    // The brief can arrive after pageshow, when the short loading view
+    // has clamped the saved scroll offset. Reapply after layout settles.
+    // Trusted interaction cancels restoration, even inside the frame.
+    requestAnimationFrame(restoreView);
   });
   function record() {
     if (!entry) return;
@@ -195,7 +210,7 @@
     entry.focusId = active?.id?.slice(0,80) || '';
     entry.focusHref = active?.closest('a[href]') ? safeUrl(active.closest('a[href]').href) : null;
     const home = document.querySelector('.franchise-home');
-    if (home) entry.homeFolds = Array.from(home.querySelectorAll('details[open]'), homeKey).slice(0,64);
+    if (home) entry.homeFolds = Array.from(document.querySelectorAll('.franchise-home details[open], details[data-fois-availability][open]'), homeKey).slice(0,64);
     const valueFolds = document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details');
     if (valueFolds.length) entry.valueFolds = Array.from(valueFolds, (d,i)=>d.open ? i : -1).filter(i=>i>=0).slice(0,64);
     entry.openByeWeeks = Array.from(document.querySelectorAll('details[data-bye-week][open]'), d => d.id)
@@ -254,8 +269,15 @@
       if (focused && focused !== document.body && focused !== document.documentElement && focused !== lastRestoredFocus) {restoring=false;return;}
       let focus = entry.focusId ? document.getElementById(entry.focusId) : null;
       if (!focus && entry.focusHref) focus=[...document.querySelectorAll('a[href]')].find(a=>safeUrl(a.href)===entry.focusHref);
+      // Anchor the tapped Home link across async brief and table-height changes.
+      // Counts disambiguate repeated links without persisting customer text.
+      const saved = entry.homeAnchor;
+      const origin = saved && document.querySelector('.franchise-home') && homeLinks(saved.href)[saved.index];
+      const found = origin && origin.getClientRects().length;
+      if (found) focus = origin;
       if (focus && !focus.disabled && focus.getClientRects().length) {lastRestoredFocus=focus;focus.focus({preventScroll:true});}
-      scrollTo({top:Number.isFinite(entry.scroll)?entry.scroll:0,behavior:'instant'});
+      const top = found ? scrollY + origin.getBoundingClientRect().top - Math.min(innerHeight - 96, Math.max(0, saved.y)) : entry.scroll;
+      scrollTo({top:Number.isFinite(top)?top:0,behavior:'instant'});
     };
     requestAnimationFrame(apply);
   }
@@ -328,6 +350,9 @@
     if(event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     const a=event.target.closest('a[href]');if(!a||a===back||a.download||a.target&&a.target!=='_self')return;
     const to=safeUrl(a.href);if(!to)return;
+    if (a.closest('.franchise-home, details[data-fois-availability]') && document.querySelector('.franchise-home')) {
+      entry.homeAnchor={href:to,index:homeLinks(to).indexOf(a),y:a.getBoundingClientRect().top};
+    } else delete entry.homeAnchor;
     record();ledger.pending={from:entry.id,to,until:now()+30000};save();
     if(a.closest('.manager-nav') && new URL(to,location.origin).pathname==='/trades'){
       try {
