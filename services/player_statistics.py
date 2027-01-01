@@ -26,6 +26,8 @@ class GameSample:
             return f"{self.season} · {count} games · through Week {self.through}"
         source = "Sleeper scores"
         extra = f" · {self.unmatched} games without scores" if self.unmatched else ""
+        if self.unmatched == 1:
+            extra = " · 1 game without a score"
         return f"{self.season} · {count} games · through Week {self.through} · {source}{extra}"
 
 

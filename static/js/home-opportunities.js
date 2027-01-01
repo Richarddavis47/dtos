@@ -33,6 +33,9 @@
     showPriority(null, 'expired');
     document.querySelectorAll('.home-playoff [data-live-watch]').forEach(e => e.hidden = true);
   }
+  if (recheck && Number.isFinite(endOfWatch)) {
+    priorityExpiry = setTimeout(() => showPriority(null, 'ready'), Math.max(0, endOfWatch - elapsed() + 5));
+  }
   if (watch && !recheck) {
     setTimeout(expireWatch, Math.max(0, duration - elapsed()));
     addEventListener('pageshow', expireWatch);

@@ -31,10 +31,9 @@ def outlook_panel(outlook, *, editable, roster_id, headline=""):
              f'<a class="thq-action" href="/trades/recommended?front_office={roster_id}">Recommended Trades</a>') if editable else ''
     choices = escape(json.dumps(goal_options(roster_id), separators=(',', ':')), quote=True) if editable else '{}'
     heading = '<h2 id="my-team-outlook-title">Your roster at a glance</h2>'
-    lead = (f'<p id="my-team-outlook-lead">Comparison pending: lineup and depth. {escape(outlook["future_summary"])}</p>'
-            if unprepared else ''.join('<p' + (' id="my-team-outlook-lead"' if label == 'Current position' else '')
-                + f'><b>{label}:</b> {escape(text)}</p>' for label, text in rows))
-    if not unprepared:
+    if unprepared:
+        lead = f'<p id="my-team-outlook-lead">Comparison pending: lineup and depth. {escape(outlook["future_summary"])}</p>'
+    else:
         summaries = []
         if not headline:
             summaries.append(('Lineup', outlook['brief']))
@@ -43,14 +42,17 @@ def outlook_panel(outlook, *, editable, roster_id, headline=""):
             summaries.append(('Main strength:', 'No verified edge. ' + strength.split(' This observation')[0]))
         else:
             summaries.append(('Main strength:', strength))
-        summaries.append(('Depth watch', outlook['concern'].split(';')[0]))
+        concern = outlook['concern']
+        if concern.startswith('Some starter projections'):
+            concern = 'Backup comparisons incomplete. Unknown depth is not a weakness.'
+        summaries.append(('Depth watch', concern.split(';')[0]))
         summaries.append(('Future flexibility:', outlook['future'].split('. This is future')[0]))
         lead = ('<div id="my-team-outlook-lead">' + ''.join(
             f'<div class="team-read"><strong>{escape(label)}</strong><span>{escape(text)}</span></div>'
             for label, text in summaries) + '</div>')
     groups = {}
     for text in dict.fromkeys(outlook['details']):
-        if text == outlook['position']:
+        if text in (outlook['position'], outlook['strength'], outlook['future'], outlook['concern']):
             continue
         pos, _, evidence = text.partition(': ')
         if pos in ('QB', 'WR', 'RB', 'TE') and evidence:

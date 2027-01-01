@@ -202,6 +202,8 @@ def _roster_projection_coverage(view: dict[str, Any]) -> str:
 
 
 def _assignment(label, player, locked=False):
+    if label == "IR":
+        label = "Fantasy IR"
     raw = str(player.get("availability_status") or "").strip()
     status = ""
     if _present_label(raw) and raw.lower() != "active":
@@ -434,7 +436,7 @@ def _positional_depth(view):
             starting += f' · {points} Sleeper-projected points'
         reserve = (f'<p>Backup projections: <b>{facts["reserve_covered"]}/{facts["reserve_expected"]}</b> covered.'
                    + (f' Best supported backup: {backup} points.' if number(facts.get('best_reserve_points')) is not None else '') + '</p>') if facts['reserve_expected'] else ''
-        rows.append(f'<article class="thq-kpi"><h3>{position}</h3>{team_hub.replacements(diagnostic, view['team'].get('players') or [], view.get('locked') or set())}{lead_html}{qualification_html}<p>{starting}</p>{reserve}{"<p>Review before moving: " + escape(expendable) + "</p>" if expendable else ""}<details><summary>Replacement options and calculations</summary><p>{escape(explanation)}</p><p>{facts["required_slots"]} required slots · {facts["eligible_flex_slots"]} eligible flex slots · {escape(facts["availability"])}</p><p>Current-week evidence; not a sale recommendation or long-term value grade. Scenarios must not be summed.</p>{details}</details></article>')
+        rows.append(f'<article class="thq-kpi"><h3>{position}</h3>{team_hub.replacements(diagnostic, view.get('lineup_people') or view['team'].get('players') or [], view.get('locked') or set())}{lead_html}{qualification_html}<p>{starting}</p>{reserve}{"<p>Review before moving: " + escape(expendable) + "</p>" if expendable else ""}<details><summary>Replacement options and calculations</summary><p>{escape(explanation)}</p><p>{facts["required_slots"]} required slots · {facts["eligible_flex_slots"]} eligible flex slots · {escape(facts["availability"])}</p><p>Current-week evidence; not a sale recommendation or long-term value grade. Scenarios must not be summed.</p>{details}</details></article>')
     return '<div class="thq-cards">' + ''.join(rows) + '</div>' + shared_html
 
 
@@ -617,9 +619,13 @@ def create_teams_router(
         from src.core.intelligence.lineup_review import lineup_format
         format_ = lineup_format(data.get("league") or {})
         stale = saved_week(data)
-        starters = [player for player in team.get("players") or [] if player.get("roster_slot") == "Starter"]
+        available = {str(p['id']): p.get('availability_status')
+                     for players in (*view['roster_groups'].values(), view['other_players']) for p in players}
+        team_players = [{**p, 'availability_status': available.get(str(p.get('id')))}
+                        for p in team.get('players') or []]
+        starters = [p for p in team_players if p.get('roster_slot') == 'Starter']
         card_projections = view['projection_views']
-        team_players = team.get('players') or []
+        view['lineup_people'] = team_players
         from services.player_statistics import game_samples, season_ranks
         samples = game_samples(data)
         ranks = season_ranks(data, samples)

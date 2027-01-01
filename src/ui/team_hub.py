@@ -69,7 +69,7 @@ def replacements(diagnostic, players, locked):
                            for i, name in enumerate(scenario.get('replacement_names') or ()))
         if not incoming:
             incoming = '<span>No verified replacement</span>'
-        change = f'{-loss if loss else 0:+.2f} projected' if loss is not None else 'Impact unknown'
+        change = f'{-loss if round(loss, 2) else 0:+.2f} projected' if loss is not None else 'Impact unknown'
         moves = ''.join(f'<li>{escape(str((people.get(key) or {}).get("name") or "Player"))} · '
                         f'{escape(lineup_slot_label(before))} → {escape(lineup_slot_label(after))}</li>'
                         for key, before, after in scenario.get('linked_moves') or ())
