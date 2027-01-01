@@ -64,6 +64,8 @@ jobs:
           cd staging
           cmp 2371-execution.json tooling/.github/release-plans/2371-execution.json
           cmp release_pair.py tooling/tools/release/release_pair.py
+          mkdir -p .github/release-plans
+          cp 2371-execution.json .github/release-plans/2371-execution.json
           python seal.py
           cp records/*.json "$base/results/"
           cd "$base/publisher"
