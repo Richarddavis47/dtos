@@ -30,6 +30,11 @@ FAILED_STATUSES = {"failed", "failure"}
 PLAYER_DOSSIER_CACHE_LIMIT = 128
 
 
+def _search_name(value):
+    # Search aliases only. No change to canonical identity or historical attribution.
+    return ''.join(c for c in str(value or '').casefold() if c.isalnum())
+
+
 def _open_scoring_season() -> int:
     """Use the same NFL boundary for summaries and their cached dossiers."""
     today = datetime.now(timezone.utc).date()
@@ -1124,6 +1129,11 @@ class HistoricalAssetGraph:
         needle = query.strip().casefold()
         if not needle:
             return []
+        alias = _search_name(needle)
+
+        def matches(label):
+            return needle in str(label or '').casefold() or bool(alias and alias in _search_name(label))
+
         results: dict[tuple[str, str], dict[str, Any]] = {}
         current_players = self.current_data.get("players") or {}
         raw_player_ids = set(
@@ -1133,13 +1143,13 @@ class HistoricalAssetGraph:
             str(player_id)
             for player_id, player in current_players.items()
             if needle in str(player_id).casefold()
-            or needle in str(player.get("full_name") or "").casefold()
+            or matches(player.get("full_name"))
             or needle in str(player.get("first_name") or "").casefold()
             or needle in str(player.get("last_name") or "").casefold()
         )
-        for raw_id in raw_player_ids:
+        for raw_id in sorted(raw_player_ids):
             identity = self.player_identity(raw_id)
-            if needle in raw_id.casefold() or needle in identity["display_label"].casefold() or needle in identity["canonical_id"].casefold():
+            if needle in raw_id.casefold() or matches(identity["display_label"]) or needle in identity["canonical_id"].casefold():
                 results[("player", identity["canonical_id"])] = {
                     "canonical_id": identity["canonical_id"], "result_type": "player",
                     "display_label": identity["display_label"],
@@ -1177,7 +1187,7 @@ class HistoricalAssetGraph:
         for row in self._records("franchise_identity"):
             payload = row["payload"]
             label = str(payload.get("dtos_display_name") or payload.get("sleeper_username") or row["franchise_id"])
-            if needle in label.casefold() or needle in str(row["franchise_id"]).casefold():
+            if matches(label) or needle in str(row["franchise_id"]).casefold():
                 results[("franchise", str(row["franchise_id"]))] = {
                     "canonical_id": row["franchise_id"], "result_type": "franchise",
                     "display_label": label, "resolution_status": "resolved",

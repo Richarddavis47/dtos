@@ -64,9 +64,12 @@ def form(ctx, action, text, doc=None, body="", **args):
 
 
 def shell(ctx, body):
+    from src.ui.collection import record_heading, crest
+    identity = record_heading(ctx['name'], 'Preview only · ' + str(ctx['hidden']['season']),
+                              icon=crest(ctx['name']), note=ctx['league'])
     return (
         '<link rel="stylesheet" href="/static/css/franchise-planning.css"><div class="fp sp" data-scenario-planner>'
-        f'<p class="fp-caption">Preview only · {e(ctx["name"])} · {e(ctx["league"])} · {ctx["hidden"]["season"]}</p>'
+        + identity
         + body
         + "</div>"
     )
@@ -122,10 +125,10 @@ def home(ctx, plans):
         )
     prompt = ("Select your saved plan to compare it with your current team."
               if len(plans) == 1 else "Choose up to three plans to compare with your current team.")
-    return launch + card(
+    return card(
         "Your plans",
         f'<form method="get" action="{PATH}"><p>{prompt}</p>{choices}{submit("Compare scenarios")}</form>',
-    )
+    ) + launch
 
 
 def num(n, unit=""):

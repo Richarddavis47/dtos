@@ -471,6 +471,7 @@ def create_teams_router(
         return Response((TEAM_ASSETS / "css/my-team.css").read_text(encoding="utf-8"),
                         media_type="text/css", headers={"Cache-Control": "no-cache"})
 
+    @router.get("/teams/power", response_class=HTMLResponse)
     @router.get("/teams", response_class=HTMLResponse)
     async def teams_page() -> HTMLResponse:
         await ensure_fresh()
@@ -488,7 +489,7 @@ def create_teams_router(
             grade = escape(str(profile["grade"])) if profile.get("grade") not in (None, "", "Unavailable") else "—"
             ranking.append((rank or 999, rid, (
                 f'<details><summary><span class="lb-rank">{f"#{rank}" if rank else "—"}</span>'
-                f'{mark(team)}<b>{name}</b><strong>{grade}</strong></summary>'
+                f'{mark(team)}<b>{name}{you_badge(data, rid)}</b><strong>{grade}</strong></summary>'
                 f'<p>{comparison}</p><a class="ds-action" href="/teams/{rid}">View roster and evidence</a></details>')))
         power = ('<section id="power" class="lb-power"><h2>Power rankings</h2>'
                  '<p>Team assessment · separate from the league record and manager grades. Open a team for its weekly comparison.</p>'

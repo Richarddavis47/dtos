@@ -343,6 +343,46 @@ def playoff_starter_watch(data, side, schedule, week, *, now):
             'verified_kickoffs': verified_kickoffs, 'unverified': missing_slots + len(gaps)}
 
 
+def _attach_round(sides, weeks, schedule, completed, current, selected, cutoff):
+    """Pair by bracket seats across components. A week ID only joins rows within that week."""
+    seats = {s['roster_id'] for s in sides}
+    for side in sides:
+        side.update(round_scores=[], round_actual=None, round_to_date=None)
+    through = min(selected, current, cutoff or 18)
+    for leg in weeks:
+        evidence = schedule.get(str(leg)) or {}
+        rows = evidence.get('rows') or []
+        pair = [row for row in rows if row['roster_id'] in seats]
+        values = {}
+        if (evidence.get('availability') == 'available' and len(pair) == 2
+                and {r['roster_id'] for r in pair} == seats
+                and pair[0].get('matchup_id') is not None
+                and sum(r.get('matchup_id') == pair[0]['matchup_id'] for r in rows) == 2
+                and pair[1].get('matchup_id') == pair[0]['matchup_id']):
+            for row in pair:
+                override = number(row.get('custom_points'))
+                values[row['roster_id']] = override if override is not None else number(row.get('points'))
+        # The provider publishes 0–0 placeholders. A live opponent can verify a zero.
+        if leg > completed and not (leg == current <= through and any(values.values())):
+            values.clear()
+        for side in sides:
+            side['round_scores'].append({'week': leg, 'actual': values.get(side['roster_id'])})
+
+    def total(key, end):
+        components = [[r['actual'] for r in side['round_scores'] if r['week'] <= end] for side in sides]
+        if all(row and None not in row for row in components):
+            for side, scores in zip(sides, components):
+                side[key] = float(sum(Decimal(str(value)) for value in scores))
+
+    if completed >= weeks[-1]:
+        total('round_actual', weeks[-1])
+    elif len(weeks) > 1 and completed >= through - 1:
+        end = min(through, completed)
+        if through == current and any(r['actual'] is not None for s in sides for r in s['round_scores'] if r['week'] == current):
+            end = current
+        total('round_to_date', end)
+
+
 def season_week_view(data: dict, week: int, projection_service, *, evidence_through_week: int | None = None,
                      review_roster_id: int | None = None, preview_roster_id: int | None = None,
                      lineup_only_roster_id: int | None = None, playoff_checklist=False, now=None) -> dict:
@@ -564,22 +604,6 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
             side["games_finished"] = watch["all_final"]
             if component:
                 side["playoff_watch"] = watch
-        if component:
-            round_scores = []
-            for component_week in component:
-                rows = (prepared.get('weeks') or {}).get(str(component_week), {}).get('rows') or []
-                source = next((r for r in rows if r['roster_id'] == rid), {})
-                value = number(source.get('custom_points'))
-                if value is None:
-                    value = number(source.get('points'))
-                # Future 0-0 source placeholders are not played component scores.
-                if component_week > completed and not (component_week == current and value is not None and value != 0
-                        and (evidence_through_week is None or component_week <= evidence_through_week)):
-                    value = None
-                round_scores.append({'week': component_week, 'actual': value})
-            full = completed >= max(component) and all(r['actual'] is not None for r in round_scores)
-            side['round_actual'] = float(sum((Decimal(str(r['actual'])) for r in round_scores), Decimal(0))) if full else None
-            side['round_scores'] = round_scores
         mid = row.get("matchup_id")
         key = str(mid) if mid is not None else f"unassigned-{rid}"
         groups.setdefault(key, []).append(side)
@@ -597,6 +621,8 @@ def season_week_view(data: dict, week: int, projection_service, *, evidence_thro
         # of roster identities, not a coincidentally equal source number.
         groups = {key: sides for key, sides in groups.items()
                   if len(sides) == 2 and frozenset(s["roster_id"] for s in sides) in postseason["pairs"]}
+        for sides in groups.values():
+            _attach_round(sides, component, prepared.get('weeks') or {}, completed, current, week, evidence_through_week)
         bracket_labels = {key: postseason["pairs"][frozenset(s["roster_id"] for s in sides)] for key, sides in groups.items()}
     states = {key: "final" if historical else "pregame" if week > current else matchup_game_state(
         {'week': week}, [{"points": side["actual"]} for side in sides]) for key, sides in groups.items()}

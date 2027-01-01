@@ -12,6 +12,7 @@ from src.core.history_context.coverage import list_state
 from src.core.history_context.transaction_periods import admitted_metadata, compatible
 from src.core.sync_status import league_update
 from src.platform.league_context import current_league_context
+from src.ui.collection import section_links
 from src.ui.customer_experience import readable_time
 from src.ui.intelligence_presentation import human_status, lineup_slot_label
 from src.ui.league_sync_status import league_status_summary, market_status_details
@@ -146,7 +147,7 @@ def create_settings_router(
 <h2>Your league rules</h2>
 <section class="card"><h3>Lineup and roster spots</h3><p>{positions}</p>{order}<p class="muted">Rules below belong to the active league.</p></section>
 <div class="grid">
-  <div class="card ds-table-wrap"><h3>Scoring Settings</h3><table><tbody>{scoring_rows}</tbody></table></div>
+  <details class="card ds-table-wrap"><summary>Scoring Settings</summary><table><tbody>{scoring_rows}</tbody></table></details>
   <details class="card ds-table-wrap"><summary>Additional league settings</summary><h3>League Settings</h3><table><tbody>{setting_rows}</tbody></table></details>
 </div>
 """ if data else '<p>League rules will appear after a usable league update is available.</p>'
@@ -155,10 +156,15 @@ def create_settings_router(
             f' Last compatible Market preparation · {escape(readable_time(prices["updated_at"]))}.'
             if prices and prices.get("updated_at") else ""
         )
+        shortcuts = section_links("League and personal settings", (
+            ("Account", "/account"), ("Your leagues", "/account/leagues"),
+            ("Custom Rankings", "/account/my-dtos"), ("Strategy", "/front-offices")))
         body = f"""
+<section class="member-rules">
+{shortcuts}
+{league_status_summary(update, details=True)}{previous}
 <details class="card" id="sync-status"{' open' if focus_status else ''}><summary>Sync Status</summary>
   <h2>{escape(update.league_name)}</h2>
-  {league_status_summary(update, details=True)}{previous}
   <h3>What you can use</h3>
   <ul>
     <li><b>League views.</b> {'You can review saved rosters, lineups and results where evidence is available.' if update.has_data else 'DTOS needs a usable league update to show rosters, lineups and results.'}</li>
@@ -173,7 +179,7 @@ def create_settings_router(
     </tbody></table>
   </div>
 <div class="ds-table-wrap"><h3>Data sources</h3><p class="muted">Shows the source records prepared for the selected league. Check My Team or Market for the evidence available for a specific player or pick.</p><table><thead><tr><th>Source</th><th>Prepared evidence</th></tr></thead><tbody>{provider_rows}</tbody></table></div></details>
-{league_rules}
+{league_rules}</section>
 """
         return page("League Settings", body)
 

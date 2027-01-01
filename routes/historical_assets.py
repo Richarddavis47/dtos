@@ -1,5 +1,6 @@
 """Connected Historical Asset Graph APIs and dossier routes."""
 from __future__ import annotations
+from src.ui.collection import record_heading, search_item
 from src.ui import customer_experience as cx
 
 from html import escape
@@ -264,7 +265,9 @@ def create_historical_assets_router(
         decision_origin = decision_return(from_decisions, selected_league())
         decision_back = (f'<a class="back" href="{escape(decision_origin)}">← Back to Decision History</a>'
                          if decision_origin else '')
-        body = f'''<section class="pick-dossier"><h2>{escape(pick_title)}</h2><p>{status_label}</p>
+        heading = record_heading(pick_title, "Draft selection" if dossier.get("exercised") else "Draft right",
+                                 icon='<span class="pick-emblem" aria-hidden="true">#</span>')
+        body = f'''<section class="pick-dossier">{heading}<p>{status_label}</p>
 <div class="summary-grid"><article class="metric"><b>{escape(owner_name)}</b><span>{owner_label}</span></article><article class="metric"><b>{escape(original_name)}</b><span>{original_label}</span></article></div>
 {observed}{ownership_gap}{transition_note}{current_valuation}<div class="card"><h3>Draft selection</h3><p>{selected}</p><p>{trade_action}</p><p class="muted">{draft_note}</p></div>
 <details class="card"><summary>Recorded ownership movements</summary><div class="ds-table-wrap" tabindex="0" role="region" aria-label="Pick ownership history"><table class="pick-history-table"><caption>Verified ownership events for this exact pick</caption><thead><tr><th>Season</th><th>Event</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>{rows}</tbody></table></div></details>{context_details}</section>'''
@@ -446,11 +449,11 @@ def create_historical_assets_router(
                 "match_reason": "canonical GM name",
             } for score in fois_service.repository.league(selected, FOIS_MODEL_VERSION)
               if needle in (score.gm_name or "").casefold())
-        results = "".join(
-            f'<li><a href="{escape(str(row["canonical_url"]))}">{escape(str(row["display_label"]))}</a> <span class="pill">{escape(str(row["result_type"]).replace("_", " ").title())}</span><br><small>{escape(human_status(row.get("historical_availability") or row.get("resolution_status")))}</small></li>'
-            for row in rows
-        ) or ("<li>No matching current or historical assets were found.</li>" if needle else "<li>Enter a name, pick or transaction to search.</li>")
-        body = f'''<h2>DTOS Search</h2><form method="get"><label for="q">Players, picks, franchises, trades, or transaction IDs</label><input id="q" name="q" value="{escape(q)}"><button class="btn" type="submit">Search</button></form><div class="card"><ul>{results}</ul></div>'''
+        results = "".join(search_item(row) for row in rows) or ("<li>No matching current or historical assets were found.</li>" if needle else "<li>Enter a name, pick or transaction to search.</li>")
+        league = require_data().get('league') or {}
+        heading = record_heading(league.get('name') or 'Active league', 'DTOS Search',
+                                 note="Current identities and recorded league history")
+        body = f'''<section class="record-search">{heading}<form role="search" method="get"><label for="q">Players, picks, franchises, trades, or transaction IDs</label><input id="q" type="search" name="q" enterkeyhint="search" value="{escape(q)}"><button class="btn" type="submit">Search</button></form><ul>{results}</ul></section>'''
         return page("Search", body)
 
     return router

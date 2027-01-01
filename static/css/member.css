@@ -1,0 +1,39 @@
+@font-face{font-family:Outfit;src:url(/static/fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body.member-page{--background:#030304;--surface:#101114;--border:#383a3f;--text:#f9f9fa;--accent:#50f881;--muted:#bdc1ca;color-scheme:dark;font:1rem/1.4 Outfit,system-ui,sans-serif}
+.member-page .auth{padding:max(14px,env(safe-area-inset-top)) clamp(12px,4vw,24px) max(24px,env(safe-area-inset-bottom));max-width:560px;overflow-wrap:anywhere}
+.member-page .account-brand{display:flex;align-items:center;border-bottom:1px solid var(--border);padding:3px 0 14px}
+.account-brand svg{width:108px}
+.auth .setup{display:flex;gap:5px;padding:0;list-style:none;font-size:.85rem}
+.auth .setup li{flex:1;border-top:2px solid var(--border);padding-top:6px;color:var(--muted);text-align:center}
+.auth .setup [aria-current]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.auth .ds-page-header{display:block;padding:12px 0 4px;border:none;background:none;margin:0}
+.auth .ds-eyebrow,.auth .ds-context{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.auth h1,.auth h2,.auth p{margin:0}
+.auth h1{font-size:1.5rem}
+.auth h2{font-size:1.15rem}
+.auth .ds-purpose,.auth p{font-size:.925rem;color:var(--muted);margin:5px 0}
+.auth .card{display:grid;min-width:0;gap:8px;border-radius:12px;padding:15px;margin:12px 0}
+.auth .card>*{min-width:0}
+.auth .member,.auth article[aria-current]{border-color:#218851;background:#071c13}
+.auth .member-id{display:flex;gap:12px;align-items:center}
+.auth .club-crest{flex:0 0 44px;color:var(--accent);width:44px}
+.auth .member b,.auth article[aria-current] b,.auth .member-id small{color:var(--accent)}
+.auth .member-id h2{font-size:1.32rem}
+.auth .member-id .muted,.auth .card small{font-size:.84rem}
+.auth .member-links{display:grid}
+.auth .member-links a{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:47px;border-top:1px solid var(--border);font-weight:600;text-decoration:none}
+.auth .member-links small{color:var(--muted);text-align:right}
+.auth .signout button{color:var(--text);background:var(--surface);border:1px solid var(--border)}
+.auth .grid{grid-template-columns:minmax(0,1fr)}
+.auth input{font:inherit;font-size:16px;color:var(--text);padding:11px}
+.auth label{color:var(--text)}
+.auth button.btn{font:700 1rem Outfit,system-ui,sans-serif;width:100%;min-height:46px}
+.auth .card p a{display:inline-flex;align-items:center;min-height:42px}
+.auth :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.auth .btn:disabled{opacity:.7}
+.auth .error{border-left:3px solid currentColor;padding-left:10px}
+.auth .league-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
+.auth .league-list article{margin:0;gap:4px}
+.auth .league-list p{margin:0}
+.auth .league-list form{margin-top:6px}
+@media(min-width:740px){.member-page .auth:has(.league-list){max-width:960px}.auth .league-list{grid-template-columns:repeat(2,minmax(0,1fr))}.auth .league-list article{align-content:space-between}}

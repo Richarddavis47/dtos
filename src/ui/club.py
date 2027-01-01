@@ -33,14 +33,17 @@ def matchup(view, roster_id, week):
     for match, sides in view.get('groups', {}).items():
         if len(sides) != 2 or sum(side['roster_id'] == roster_id for side in sides) != 1:
             continue
+        from src.ui.round_score import round_headline
         state = view['states'].get(match)
         if state not in ('pregame', 'in-game', 'final'):
             continue
         before = state == 'pregame'
         cards, points = [], []
-        for side in sorted(sides, key=lambda s: s['roster_id'] != roster_id):
+        ordered = sorted(sides, key=lambda s: s['roster_id'] != roster_id)
+        board = round_headline(view, ordered, state)
+        for side in ordered:
             name = str(side['team'])
-            value = side['projection'] if before else side['actual']
+            value = side[board[0]] if board else side['projection'] if before else side['actual']
             points.append(value)
             if value is None:
                 label = f'Partial · {side["supported_slots"]}/{side["expected_slots"]}' if before else 'No score'
@@ -53,8 +56,13 @@ def matchup(view, roster_id, week):
             margin = round(points[0] - points[1], 2)
             label = (f'Projected lead · +{margin:.2f}' if margin > 0 else
                      f'Projected deficit · {margin:.2f}' if margin < 0 else 'Projected tie')
+        title = f'Week {int(week)} matchup'
+        if board:
+            title, label = board[1], board[2] + '<br>' + board[3]
+        elif len(view.get('round_weeks') or []) > 1:
+            label += ' · Week only'
         href = f'/matchups/{quote(str(match), safe="")}?week={int(week)}'
-        return (f'<a class="club-match" href="{href}"><b>Week {int(week)} matchup</b>'
+        return (f'<a class="club-match" href="{href}"><b>{title}</b>'
                 f'<div>{cards[0]}<small>vs</small>{cards[1]}</div><em>{label} ›</em></a>')
     return ''
 

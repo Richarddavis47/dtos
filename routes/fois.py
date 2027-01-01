@@ -60,7 +60,7 @@ def _availability_notice(service):
     context = current_league_context()
     if context is not None and context.runtime.lifecycle.get('fois_generation') == 'deferred':
         return ('<p role="status">Manager-grade preparation is waiting to keep your league available. '
-                'Wait for other preparation to finish, then retry. '
+                'DTOS will check available memory again during preparation. '
                 'Any saved grades are from the last calculation. '
                 'Your league, roster, Market and Trade remain usable.</p>')
     if context is None or context.fois_state == 'ready':
@@ -375,10 +375,11 @@ def create_fois_router(
             (row.gm_name or "").casefold(), row.gm_id or "",
         ))
         shared_retained = bool(ranked_scores) and all(_retained(row) for row in ranked_scores)
+        common_date = (shared_retained and len({_grade_status(row) for row in ranked_scores}) == 1)
         cards = "".join(
             f'<article class="card fois-leader" data-fois-current="true" data-fois-rank="{comparison.get("rank", "unavailable")}" data-fois-gm="{escape(score.gm_id or "")}">'
             f'<div class="fois-rank"><span>Peer rank</span><b>{exact_rank(comparison.get("rank"), comparison.get("size"))}</b></div>'
-            f'<div><p>{escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
+            f'<div><p>{"Saved grade" if common_date else escape(_grade_status(score))}</p><h3><a href="/fois/gms/{escape(score.gm_id or "")}?league_id={escape(score.league_id)}">{escape(score.gm_name or "GM")}</a></h3>'
             f'<p class="muted">{escape(score.franchise_name or "Current franchise")}</p>'
             + ('<p class="muted">DTOS has not checked this grade against current evidence.</p>'
                if _retained(score) and not shared_retained else '')
@@ -413,6 +414,7 @@ def create_fois_router(
             health = service.repository.canonical_health(selected_league_id, FOIS_MODEL_VERSION)
             content = (
                 ('<p class="lb-note">Earlier assessments only. DTOS has not checked these grades against current evidence.</p>' if shared_retained and (current_league_context() is None or current_league_context().fois_state == 'ready') else '')
+                + (f'<p class="lb-note">{escape(_grade_status(ranked_scores[0]))} · applies to every manager below.</p>' if common_date else '')
                 + f'<p class="fois-count" data-fois-leaderboard-count="{len(ranked_scores)}">Manager profiles shown · <b>{len(ranked_scores)}</b></p>'
                 f'<section id="executive-profiles" class="fois-leaderboard">{cards}</section>'
                 '<details class="technical-details"><summary>Profile coverage and integrity</summary>'

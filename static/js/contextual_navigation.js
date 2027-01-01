@@ -1,6 +1,11 @@
 /* Bounded, tab-local route history. Client state is never authorization. */
 (() => {
   'use strict';
+  // Legacy fragments never reach the server, where /teams selects My Team.
+  if (location.pathname === '/teams' && location.hash === '#power') {
+    location.replace('/teams/power#power');
+    return;
+  }
   const scope = document.querySelector('meta[name="dtos-navigation-scope"]')?.content;
   const back = document.getElementById('dtos-back');
   if (!scope || !back) return;
@@ -78,7 +83,8 @@
         query.append(k,v);
       }
       // Action/refresh/credential parameters are never replayed by Back.
-      const keepHash = teamHash(u.hash) && /^\/teams(?:\/\d+)?\/?$/.test(u.pathname)
+      const keepHash = u.pathname === '/teams/power' && u.hash === '#power'
+        || teamHash(u.hash) && /^\/teams(?:\/\d+)?\/?$/.test(u.pathname)
         || completedTrade && u.hash === '#trade-outcome' && (query.has('outcome') || query.has('keep'))
         || outlook && u.hash === '#league-franchise-outlook';
       return (u.pathname.replace(/\/$/, '') || '/') + (query.size ? '?' + query : '') + (keepHash ? u.hash : '');
@@ -100,6 +106,7 @@
     if (u.pathname === '/account/my-dtos') return 'My DTOS';
     if (u.pathname.startsWith('/trades/history/')) return 'Trade history';
     if (u.pathname === team + '/playoff-lineup') return 'Playoff lineup checklist';
+    if (u.pathname === '/teams/power') return 'Power rankings';
     if (first === 'teams' && !['/teams',team].includes(u.pathname)) return 'Team details';
     if (u.hash === '#positional-depth') return 'Depth';
     if (u.hash === '#draft-capital') return 'Capital';
@@ -114,6 +121,7 @@
       && identity(supplied) !== identity(safeUrl(location.href) || '/')) return supplied;
     if (p.startsWith('/players/') || p.startsWith('/picks/')) return p.startsWith('/players/') ? '/market' : '/picks';
     if (p === team + '/playoff-lineup') return team + '#team-lineup';
+    if (p === '/teams/power') return '/league';
     if (p.startsWith('/teams') && teamHash(location.hash)) return team;
     if (p.startsWith('/trades/')) return '/trades';
     if (p.startsWith('/account/')) return '/account';

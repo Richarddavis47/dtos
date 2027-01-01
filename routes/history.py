@@ -7,6 +7,7 @@ from typing import Callable
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse
+from src.ui.collection import record_heading, section_links, portrait, crest
 from src.ui.customer_experience import readable_time
 from src.ui.season_history import season_history_summary, season_draft_selections, season_postseason_results
 from src.ui.intelligence_presentation import human_status, historical_availability
@@ -151,12 +152,15 @@ def create_history_router(
         archive_summary = ('Season cards show prepared records. Missing weeks may still be awaiting evidence.'
                            if season_cards else historical_availability(progress) + '.')
         season_cards = season_cards or '<article class="card"><p class="muted">No season records are prepared.</p></article>'
+        browse = section_links("Browse history", (
+            ("Completed trades", "/transactions?scope=all_history&type=trade&status=complete"),
+            ("Find an asset", "/search"), ("Decisions", "/front-offices/decisions")))
         body = f"""
-<h2>League History</h2>
+<h2>League History</h2>{browse}
 <p class="muted">Explore past seasons, completed moves and the story of each franchise.</p>
 <div class="summary-grid"><article class="metric"><b>{seasons['count']}</b><span>Seasons</span></article><article class="metric"><b>{standings['count']}</b><span>Recorded team seasons</span></article><article class="metric"><b>{quality['blocking_count']}</b><span>Coverage gaps to review</span></article><article class="metric"><b>{escape(human_status(progress['status']))}</b><span>Archive preparation</span></article></div>
 <p class="history-evidence-summary">{escape(archive_summary)}</p>
-<h3>Choose a season</h3><div class="grid">{season_cards}</div>
+<h3>Choose a season</h3><div class="season-track">{season_cards}</div>
 <details class="card technical-details"><summary>How much history is recorded?</summary><p><b>Archive status</b> · {escape(progress['display_status'])}</p><p>{progress['completed_steps']} of {progress['total_steps']} seasons checked{percentage}.</p><p><b>First archive import</b> · {escape(human_status(initial_import.get('status')))}</p><p><b>Completed seasons</b> · {escape(completed_seasons)}</p>{pending_detail}<p>Sources checked · {escape(', '.join(item['name'] for item in providers['providers'])) or 'No sources recorded yet'}.</p><p>Last recorded progress · {escape(readable_time(latest_job.get('last_progress_at')))}.</p></details>
 <p><a class="btn" href="/search">Find a player or pick in history</a></p>
 <details class="cx-evidence"><summary>Download historical evidence</summary><p><a class="btn" href="/api/crawl/history" download="dtos-league-history.json">Download league history</a> <a class="btn" href="/api/history/coverage" download="dtos-history-coverage.json">Download source coverage</a></p></details>
@@ -291,20 +295,22 @@ def create_history_router(
         standings_table = ('<div class="ds-table-wrap" role="region" aria-label="Season standings" tabindex="0"><table>'
                            '<thead><tr><th>Rank</th><th>Team</th><th>GM</th><th>Record</th><th>PF</th><th>PA</th><th>Postseason</th></tr></thead>'
                            f'<tbody>{standings}</tbody></table></div>') if standings else '<p>No standings are available for this season yet.</p>'
-        standings_section = f'<section class="card"><h3>{escape(standing_heading)}</h3>{provisional}{standing_note}{standings_table}</section>'
+        standings_section = f'<section id="archive-table" class="card"><h3>{escape(standing_heading)}</h3><small>Regular-season placement is separate from the postseason result.</small>{provisional}{standing_note}{standings_table}</section>'
         active = archive.get('state') == 'current'
         podium = f"""<div class="season-podium"><article class="season-champion"><span class="identity-kicker">{season} Champion</span><h3 class="{'status-trophy' if champion.get('team_name') else ''}">{escape(str(champion.get('team_name') or 'Pending / unavailable'))}</h3></article><article class="season-runner-up"><span>Runner-up</span><b>{escape(str(runner_up.get('team_name') or 'Pending / unavailable'))}</b></article></div>"""
         achievements = season_history_summary(archive)
+        browse = section_links("Season sections", (("Standings", "#archive-table"),
+                               ("Weeks", "#archive-weeks"), ("Leaders", "#archive-leaders"), ("Draft", "#archive-draft")))
         body = f"""
-<a class="back" href="/history">← History Index</a><h2>{season} Season Archive</h2>
+<a class="back" href="/history">← History Index</a><h2>{season} Season Archive</h2>{browse}
 <p><b>Status:</b> {escape(archive['display_status'])}</p><p class="muted">{escape(status_detail)}</p>
 {standings_section if active else podium + achievements}
 <p class="season-counts"><b>{archive['counts']['matchups']}</b> Recorded matchups across {len(archive["weeks"])} weeks · <b>{archive['counts']['transactions']}</b> Transactions</p>
 {"" if active else standings_section}
-<section class="card"><h3>Weekly Results</h3>{weeks}</section>
+<section id="archive-weeks" class="card"><h3>Weekly Results</h3>{weeks}</section>
 {podium + achievements if active else ""}
-<section class="card"><h3>Season Leaders</h3><ol>{leaders}</ol></section>
-<div class="grid"><article class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Published Sleeper bracket · final placements pending.' if archive['playoffs'].get('brackets') else 'Published bracket unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
+<section id="archive-leaders" class="card"><h3>Season Leaders</h3><ol>{leaders}</ol></section>
+<div class="grid"><article id="archive-draft" class="card"><h3>Draft</h3><p>{archive['counts']['draft_picks']} recorded selections. Coverage reflects selections retained from Sleeper.</p><details><summary>View recorded draft selections</summary>{season_draft_selections(archive)}</details><details class="cx-evidence"><summary>Draft source data</summary><a class="ds-action" href="/api/history/seasons/{season}/draft">Draft evidence (JSON)</a></details></article><article class="card"><h3>Transactions</h3><p>{archive['counts']['transactions']} recorded moves. Open source coverage for checked and missing periods.</p><a class="ds-action" href="/transactions?scope=all_history&season={season}&type=trade&status=complete">Explore completed trades</a><details><summary>Source transaction evidence</summary><a class="ds-action" href="/api/history/seasons/{season}/transactions">Transaction evidence (JSON)</a></details></article><article class="card"><h3>Postseason</h3><p>{'Verified results available.' if archive['availability']['playoffs'] else 'Published Sleeper bracket · final placements pending.' if archive['playoffs'].get('brackets') else 'Published bracket unavailable.'}</p><details><summary>View recorded playoff results</summary>{season_postseason_results(archive)}</details><details class="cx-evidence"><summary>Postseason source data</summary><a class="ds-action" href="/api/history/seasons/{season}/playoffs">Postseason evidence (JSON)</a></details></article></div>
 """
         from src.ui.trade_timeline import render_source_coverage
         from components.decision_history import decision_link
@@ -330,7 +336,7 @@ def create_history_router(
         )
         return page(
             f"{name} — Historical Performance",
-            f'{return_link}<a class="back" href="{escape(player_url)}">← Back to connected Player Dossier</a><h2>{escape(name)} · Historical Performance</h2><p class="muted">Observed season production is not a trade-benefit total. Weekly gaps are not connected or converted to zero.</p><div class="grid">{seasons or "<p>Historical scoring unavailable; no production total is inferred.</p>"}</div><div class="card"><h3>Usage</h3><p>{escape(career["usage"]["reason"])}</p></div>',
+            f'{return_link}<a class="back" href="{escape(player_url)}">← Back to connected Player Dossier</a>{record_heading(name, "Historical Performance", icon=portrait(player_id), note="Current player identity · recorded seasons below")}<p class="muted">Observed season production is not a trade-benefit total. Weekly gaps are not connected or converted to zero.</p><div class="grid">{seasons or "<p>Historical scoring unavailable; no production total is inferred.</p>"}</div><div class="card"><h3>Usage</h3><p>{escape(career["usage"]["reason"])}</p></div>',
         )
 
     @router.get("/history/team/{franchise_id:path}", response_class=HTMLResponse)
@@ -394,6 +400,6 @@ def create_history_router(
         outcomes = (season_panel(facts, roster_id, prior)
                     if str((facts.get("league") or {}).get("league_id")) == str(selected) and events_page == 1 else "")
         timeline = render_franchise_timeline(timeline_view)
-        return page(f"{current_name} — Franchise History", f'<h2>Franchise History</h2>{decision}{trades_link}{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
+        return page(f"{current_name} — Franchise History", f'{record_heading(current_name, "Franchise History", icon=crest(current_name), note=f"Season {season}" if season else "Managers shown by observed season")}<nav class="section-links" aria-label="Franchise records">{decision}{trades_link}</nav>{outcomes}{timeline}<details class="cx-evidence"><summary>Past managers, roster snapshots and retained assessments</summary><p>Managers are season observations; exact takeover dates remain unavailable.</p><ul>{names}</ul><h3>Observed season roster snapshots</h3><div class="grid">{roster_cards}</div><h3>Competitive Direction Over Time</h3><p>These saved assessments reflect the evidence at the time.</p><div class="grid">{trajectory}</div></details>')
 
     return router

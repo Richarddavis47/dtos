@@ -91,6 +91,10 @@ def compose_report(packet, *, lead_limit=4):
             text = f'{name} has a matchup in progress; the result is not final.'
         else:
             text = f'{name}: completed weekly result evidence is unavailable.'
+        match = matches.get(team.get('matchup_reference'), {})
+        running = match.get('round_to_date', {})
+        if rid in running:
+            text = f"{name} · combined round so far {_score(running[rid])}. " + text
         around.append({'roster_id': rid, 'text': text, 'status': status, 'fact_references': references})
     return {'league_id': packet['league_id'], 'season': packet['season'], 'week': packet['week'],
             'state': packet['state'], 'methodology': METHOD,
