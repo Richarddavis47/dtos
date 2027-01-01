@@ -393,6 +393,7 @@ async def _sync_sleeper(
                     "team_name": franchise_name or owner.get("display_name") or "Unassigned Franchise",
                     "verified_franchise_name": franchise_name,
                     "avatar": owner.get("avatar"),
+                    "franchise_avatar": (roster.get("metadata") or {}).get("avatar"),
                     "official_standing_rank": settings.get("rank"),
                     **record_fields(settings),
                     "division": settings.get("division"),

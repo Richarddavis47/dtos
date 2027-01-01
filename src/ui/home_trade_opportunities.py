@@ -12,7 +12,10 @@ def section(roster_id):
 
 def brief_text(text):
     text = plain_reason(str(text))
-    return text if len(text) <= 240 else text[:237].rstrip() + "…"
+    if len(text) <= 240:
+        return text
+    end = text.rfind(". ", 0, 240)
+    return text[:end + 1] if end > 30 else text
 
 
 def cards(rows, roster_id):

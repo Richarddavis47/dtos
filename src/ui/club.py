@@ -24,7 +24,7 @@ def crest(name):
             f'<text x="27" y="35" font-size="18" font-weight="800" fill="white" text-anchor="middle">{escape(initials)}</text></svg>')
 
 
-def matchup(view, roster_id, week):
+def matchup(view, roster_id, week, *, marks=None):
     """Same pinned preview and score authority as League. Only show our pairing."""
     from src.core.player_value_projection.sleeper_actuals import actual_display
 
@@ -50,7 +50,7 @@ def matchup(view, roster_id, week):
                 display = f'<small>{label}</small>'
             else:
                 display = '<strong>' + (f'{value:.2f}' if before else actual_display(value)) + '</strong>'
-            cards.append(f'<div>{crest(name)}<span><b>{escape(name)}</b>{display}</span></div>')
+            cards.append(f'<div>{(marks or {}).get(side["roster_id"]) or crest(name)}<span><b>{escape(name)}</b>{display}</span></div>')
         label = {'pregame': 'Projected points', 'in-game': 'Live score', 'final': 'Final score'}[state]
         if before and None not in points:
             margin = round(points[0] - points[1], 2)
@@ -59,6 +59,8 @@ def matchup(view, roster_id, week):
         title = f'Week {int(week)} matchup'
         if board:
             title, label = board[1], board[2] + '<br>' + board[3]
+            if marks and (view.get('bracket_labels') or {}).get(match):
+                title = escape(view['bracket_labels'][match]) + ' · ' + title
         elif len(view.get('round_weeks') or []) > 1:
             label += ' · Week only'
         href = f'/matchups/{quote(str(match), safe="")}?week={int(week)}'

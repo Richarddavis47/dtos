@@ -147,6 +147,7 @@
         entries:x.entries.map(e=>({id:e.id,pos:e.pos,url:e.url,
           scroll:Number.isFinite(e.scroll)?Math.max(0,Math.min(1000000,e.scroll)):0,
           focusId:typeof e.focusId==='string'?e.focusId.slice(0,80):'',focusHref:safeUrl(e.focusHref),
+          homeFolds:Array.isArray(e.homeFolds) ? e.homeFolds.filter(Number.isSafeInteger).slice(0,64) : [],
           valueFolds:Array.isArray(e.valueFolds) ? e.valueFolds.filter(Number.isSafeInteger).slice(0,64) : [],
           openByeWeeks:Array.isArray(e.openByeWeeks) ? e.openByeWeeks.filter(byeWeekId).slice(0, 2) : []})),
         pending:x.pending && typeof x.pending.from==='string' && safeUrl(x.pending.to) && x.pending.until>=now() && x.pending.until<=now()+30000 ? {from:x.pending.from,to:safeUrl(x.pending.to),until:x.pending.until,replace:x.pending.replace===true}:null,
@@ -166,6 +167,26 @@
     }
   }
   function meta() { return history.state?.dtosNavigation; }
+  // Only disclosure keys enter the existing tab + account + league ledger.
+  // Do not save markup, review forms or the dynamically changing suggestions.
+  function homeKey(node) {
+    let value = '';
+    for (let parent = node; parent; parent = parent.parentElement?.closest('details')) {
+      const item = parent.closest('[data-news-trade],[id^="standing-evidence-"]');
+      value += (item?.dataset.newsTrade || item?.id || '') + '/' +
+        (parent.id || parent.querySelector(':scope > summary')?.textContent.trim() || '');
+    }
+    let key = 0;
+    for (const ch of value) key = (Math.imul(key, 31) + ch.codePointAt(0)) | 0;
+    return key;
+  }
+  function restoreHome(root) {
+    if (!entry?.homeFolds?.length || !root) return;
+    root.querySelectorAll('details').forEach(d => { if (entry.homeFolds.includes(homeKey(d))) d.open = true; });
+  }
+  document.addEventListener('dtos:home-brief', () => {
+    if (restoring) restoreHome(document.getElementById('home-opportunity-cards'));
+  });
   function record() {
     if (!entry) return;
     const url = safeUrl(location.href); if (url) entry.url = url;
@@ -173,6 +194,8 @@
     const active = document.activeElement;
     entry.focusId = active?.id?.slice(0,80) || '';
     entry.focusHref = active?.closest('a[href]') ? safeUrl(active.closest('a[href]').href) : null;
+    const home = document.querySelector('.franchise-home');
+    if (home) entry.homeFolds = Array.from(home.querySelectorAll('details[open]'), homeKey).slice(0,64);
     const valueFolds = document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details');
     if (valueFolds.length) entry.valueFolds = Array.from(valueFolds, (d,i)=>d.open ? i : -1).filter(i=>i>=0).slice(0,64);
     entry.openByeWeeks = Array.from(document.querySelectorAll('details[data-bye-week][open]'), d => d.id)
@@ -221,6 +244,7 @@
       if (!active || !restoring) return;
       if (restoreByeOnReturn) {
         restoreByeOnReturn = false;
+        restoreHome(document.querySelector('.franchise-home'));
         if (entry.valueFolds) document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details').forEach((d,i)=>{ d.open=entry.valueFolds.includes(i); });
         if (entry.openByeWeeks) for (const details of document.querySelectorAll('details[data-bye-week]')) {
           details.open = entry.openByeWeeks.includes(details.id);

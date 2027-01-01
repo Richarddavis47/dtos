@@ -1,3 +1,9 @@
+## v1.22.158 / build 2373 — Franchise Home
+
+- See submitted playoff starters who need attention together, including conditional coverage, first lock and unverified backup plans.
+- Follow your franchise and opponent on the scoreboard, scan changes since your last review and see who moved in league transactions.
+- Compare projected lineups, open league-wide assessments and inspect Neutral franchise value without changing your review checkpoint.
+
 ## v1.22.157 / build 2372 — Accounts and league history
 
 - See both weeks of an active championship together, with the current week and the provisional combined score clearly separated.

@@ -96,7 +96,13 @@ def checklist(data, side, snapshot, strength, *, week, observed_at, retained_pro
         elif starter['projection'] is None:
             reason = starter.get('availability_reason') or 'Sleeper’s projection for this slot is missing.'
         if reason:
-            result['unresolved'].append({'subject': subject, 'reason': reason})
+            issue = {'subject': subject, 'reason': reason, 'player_id': pid}
+            if (status in UNCERTAIN and starter['identity_available'] and not starter['participation_gap']
+                    and status == player_availability(catalog.get(pid) or {}, None)):
+                issue['watch'] = status.title()
+                if kickoff:
+                    issue['slot_lock_at'] = kickoff.isoformat()
+            result['unresolved'].append(issue)
         if kickoff is not None:
             expiry = min(expiry, kickoff)
     result['actions'].sort(key=lambda action: timestamp(action['kickoff_deadline']))

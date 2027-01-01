@@ -9,7 +9,7 @@
   const priority = document.getElementById('home-priority');
   const teamUrl = '/teams/' + rid;
   const priorityMessages = {
-    ready: ['No clear priority right now', 'No immediate action stands out. Lineup changes surface here only with a current check and a lock within 48 hours. Check My Team for earlier comparisons.'],
+    ready: ['No clear priority right now', 'No urgent move in the latest brief. Check My Team for comparisons outside the 48-hour lock window.'],
     insufficient_evidence: ['Not enough team data yet', 'Open My Team to see which details are available.'],
     error: ['Team brief couldn’t load', 'Review My Team or reload Home to try again.'],
     source_changed: ['Team data changed', 'Review My Team or reload Home to see the latest brief.'],
@@ -18,8 +18,31 @@
     expired: ['Lineup advice needs a recheck', 'The lineup check expired. Open My Team to recheck it.'],
   };
   let priorityExpiry, displayedPriority;
+  // The checklist and the brief have different preparation lifecycles.
+  // Never let a later inventory suggestion erase an open lineup concern.
+  const watch = priority?.querySelector('[data-checklist-until]');
+  const duration = Date.parse(watch?.dataset.checklistUntil) - Date.parse(watch?.dataset.verified);
+  const elapsed = () => Math.max(performance.now(), Date.now() - performance.timeOrigin);
+  function expireWatch() {
+    if (!watch?.isConnected || elapsed() < duration) return;
+    showPriority(null, 'expired');
+    document.querySelectorAll('.home-playoff [data-live-watch]').forEach(e => e.hidden = true);
+  }
+  if (watch) {
+    setTimeout(expireWatch, Math.max(0, duration - elapsed()));
+    addEventListener('pageshow', expireWatch);
+    document.addEventListener('visibilitychange', expireWatch);
+  }
   function showPriority(item, state, requestStartedAt, gap) {
     if (!priority) return;
+    if (watch?.isConnected && !['context_changed','source_changed','expired'].includes(state)) {
+      if (elapsed() < duration) return;
+      state = 'expired';
+      item = null;
+    }
+    if (state === 'context_changed' || state === 'source_changed') {
+      document.querySelectorAll('.home-playoff [data-live-watch]').forEach(e => e.hidden = true);
+    }
     const remaining = item?.valid_until
       ? Date.parse(item.valid_until) - Date.parse(item.verified_at) - (performance.now() - requestStartedAt)
       : null;
@@ -36,6 +59,10 @@
     const heading = document.createElement('h3'), reason = document.createElement('p');
     const link = document.createElement('a');
     const [title, explanation] = priorityMessages[state] || priorityMessages.ready;
+    const section = priority.closest('.home-first');
+    section?.classList.toggle('hq-routine', !item?.kickoff_at && state !== 'expired');
+    const label = document.getElementById('home-first-heading');
+    if (label) label.textContent = item ? 'Do this first' : 'Team brief';
     heading.textContent = item?.title || title;
     reason.textContent = item?.reason || (state === 'insufficient_evidence' && gap) || explanation;
     link.textContent = item?.action || 'Open My Team';
@@ -111,7 +138,7 @@
         cards.replaceChildren(); metadata = null; displayedIdentity = null;
         if (detail?.code === 'league_week_outdated') {
           find.disabled = true;
-          showPriority({title:'Update your league',reason:detail.message,href:'/',action:'Open league update'}, 'ready');
+          showPriority({title:'Update your league',reason:detail.message,href:'/',action:'Open league update'}, 'source_changed');
         } else {
           showPriority(null, 'source_changed');
         }
@@ -134,7 +161,10 @@
       if (body.strategy !== (window.dtosStrategy.get(context) || '')) { cards.replaceChildren(); return load(); }
       if (initial && (locks().protected_assets.length || locks().excluded_assets.length)) return load();
       const html = body.brief_html ?? body.html;
-      if (cards.innerHTML !== html) cards.innerHTML = html;
+      if (cards.innerHTML !== html) {
+        cards.innerHTML = html;
+        document.dispatchEvent(new Event('dtos:home-brief'));
+      }
       showPriority(body.priority, body.priority_state, requestStartedAt, body.priority_limit);
       // Keep the pick evidence in the brief, with a single route to the picks
       // when that exact action has already been promoted to the top of Home.

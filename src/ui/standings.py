@@ -42,7 +42,7 @@ def _movement_cell(current, previous):
     return f'<span class="league-rank-change" role="img" data-direction="{direction}" aria-label="Rank {direction} {abs(delta)}"><span aria-hidden="true">{arrow}{sign}{abs(delta)}</span></span>'
 
 
-def render_standings(data, *, champion=None, league_hub=False, playoff_href=None):
+def render_standings(data, *, champion=None, league_hub=False, playoff_href=None, marks=None):
     order = standings_order(data)
     ranks = order['ranks']
     source_ranks = official_ranks(data)
@@ -84,6 +84,8 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
         rank = f'<span class="standing-rank">{rank_text}</span>'
         avatar = str(team.get('avatar') or '')
         image = f'<img class="matchup-avatar" src="https://sleepercdn.com/avatars/thumbs/{escape(avatar)}" alt="" loading="lazy">' if avatar and all(c.isalnum() or c in {'-', '_'} for c in avatar) else ''
+        if marks:
+            image = marks.get(rid, '')
         record = 'Not started' if preseason else record_evidence(team.get('wins'), team.get('losses'), team.get('ties'), season_started=True)
         values = [number(team.get(field)) for field in ('points_for', 'points_against')]
         points = ['Not started' if preseason else 'Unavailable' if v is None else f'{v:.2f}' for v in values]
@@ -98,11 +100,11 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
             indicators += f'<p>Sleeper-supplied rank #{source_ranks[rid]}; statistical order remains separate from final seeding.</p>'
         inline = {1: '🥇', 2: '🥈', 3: '🥉'}.get(ranks.get(rid), '')
         if champion and champion[1] == rid:
-            inline += f'<a href="#standing-evidence-{rid}" aria-label="Defending champion evidence for {escape(str(team.get("team_name") or "Franchise"))}">🏆</a>'
-        for badge in (streak, change):
+            inline += f'<a href="#standing-evidence-{rid}" data-explain="champion" aria-label="Defending champion evidence for {escape(str(team.get("team_name") or "Franchise"))}">🏆</a>'
+        for kind, badge in (("streak", streak), ("movement", change)):
             if badge:
                 label = badge.split('<summary>', 1)[1].split('</summary>', 1)[0]
-                inline += f'<a href="#standing-evidence-{rid}" aria-label="Streak or movement evidence for {escape(str(team.get("team_name") or "Franchise"))}">{label}</a>'
+                inline += f'<a href="#standing-evidence-{rid}" data-explain="{kind}" aria-label="Streak or movement evidence for {escape(str(team.get("team_name") or "Franchise"))}">{label}</a>'
         if league_hub:
             indicators = f'<p>Points Against: {points[1]}</p>' + indicators
             if streak_gap:
@@ -163,4 +165,4 @@ def render_standings(data, *, champion=None, league_hub=False, playoff_href=None
     return ('<link rel="stylesheet" href="/static/css/matchups.css"><section class="card standings-panel" aria-label="League standings">'
             f'<p class="muted">Sleeper records and points · DTOS-organized order</p>{limitation}<table class="compact-standings"><thead><tr><th scope="col">Franchise / rank</th><th scope="col">Record</th><th scope="col">PF</th><th scope="col">PA</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
             f'{details}</section>'
-            "<script>document.querySelectorAll('.standings-panel a[href^=\"#standing-evidence-\"]').forEach(a=>a.addEventListener('click',()=>{document.getElementById('standings-evidence').open=true;}));</script>")
+            "<script>document.querySelectorAll('.standings-panel a[href^=\"#standing-evidence-\"]').forEach(a=>a.addEventListener('click',()=>{document.getElementById('standings-evidence').open=true;document.getElementById(a.hash.slice(1))?.querySelectorAll('details[data-badge]').forEach(d=>{d.open=d.dataset.badge===a.dataset.explain;});}));</script>")

@@ -20,6 +20,11 @@ def build_team_directory(data: dict[str, Any], *, prepared_only: bool = False) -
     teams = data.get("teams") or []
     if not teams:
         return {}
+    def comparison_fields(card, diagnostic):
+        summary = {}
+        text = weekly_comparison(card, data.get('week'), diagnostics=diagnostic, summary=summary)
+        return {'weekly_comparison': text, 'weekly': summary}
+
     active_id = min(int(team.get("roster_id") or 0) for team in teams)
     if prepared_only:
         context = intelligence_orchestrator.context(data, active_id)
@@ -38,9 +43,9 @@ def build_team_directory(data: dict[str, Any], *, prepared_only: bool = False) -
                 return {}
             return {int(team['roster_id']): {
                 'rank': None,
-                'weekly_comparison': weekly_comparison(SimpleNamespace(
+                **comparison_fields(SimpleNamespace(
                     league_id=str((data.get('league') or {}).get('league_id') or ''),
-                    roster_id=int(team['roster_id'])), data.get('week'), diagnostics=comparison),
+                    roster_id=int(team['roster_id'])), comparison),
             } for team in teams}
     else:
         result = intelligence_orchestrator.analyze(data, active_id, include_trade_opportunities=False)
@@ -54,7 +59,7 @@ def build_team_directory(data: dict[str, Any], *, prepared_only: bool = False) -
             "playoff_odds": card.playoff_odds,
             "championship_odds": card.championship_odds,
             "grade": card.overall.grade,
-            "weekly_comparison": weekly_comparison(card, data.get("week"), diagnostics=comparison),
+            **comparison_fields(card, comparison),
         }
         for roster_id, card in intelligence.items()
     }

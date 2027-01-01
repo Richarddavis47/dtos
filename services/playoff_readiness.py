@@ -90,7 +90,12 @@ def playoff_readiness(data, roster_id, reader, *, now=None):
     week, state = result['week'], result['state']
     if state in {'bye', 'eliminated'}:
         return result
-    view = season_week_view(data, week, reader, lineup_only_roster_id=roster_id, now=now)
+    # Pin the same submitted slots, projections and clock for both the
+    # readiness details and the lead. A single fallback cannot describe
+    # the other questionable starters who lack a verified backup.
+    include = bool(result.get('checklist_href') and result['evidence'] and state != 'unconfirmed')
+    view = season_week_view(data, week, reader, lineup_only_roster_id=roster_id,
+                            home_checklist=include, now=now)
     submitted = (view['submitted'] or {}) if result['evidence'] else {}
     absence = submitted.get('absence')
     if absence and absence['actionable'] and state != 'confirmed':

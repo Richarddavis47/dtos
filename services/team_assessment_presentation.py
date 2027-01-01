@@ -15,7 +15,7 @@ def prepared_comparison(data, snapshot=None):
     return {**diagnostic, 'required_slot_count': sum(str(slot).upper() not in BENCH_SLOTS for slot in slots)}
 
 
-def weekly_comparison(card, week, *, compact=False, diagnostics=None):
+def weekly_comparison(card, week, *, compact=False, diagnostics=None, summary=None):
     gap = (f'Week {week} projected lineup comparison needs compatible current availability, '
            'league, week and scoring evidence. A matching prepared comparison is not available.')
     short_gap = f'Week {week} · Comparison pending: current availability and source evidence need matching preparation.'
@@ -50,6 +50,9 @@ def weekly_comparison(card, week, *, compact=False, diagnostics=None):
         return short_gap if compact else gap + (' ' + ' '.join(reasons) if reasons else '')
     rank = 1 + sum(value > points for value in supported)
     provisional = qualification.get('conclusion_state') != 'current'
+    if summary is not None:
+        summary.update(points=points, rank=rank, count=len(supported), covered=covered,
+                       expected=expected, provisional=provisional)
     qualifier = 'Provisional · ' if provisional else ''
     reason = ' '.join(qualification.get('limitations') or []) if provisional else ''
     if provisional and not reason:

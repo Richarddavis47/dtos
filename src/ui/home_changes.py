@@ -5,29 +5,32 @@ from html import escape
 from src.ui.customer_experience import readable_time
 
 
-def _item(row):
-    return (f'<li><strong>{escape(row["title"])}</strong>'
-            f'<p>{escape(row["detail"])}</p><small>{escape(readable_time(row["date"]))}</small> '
-            f'<a class="ds-action" href="{escape(row["href"], quote=True)}">{escape(row["action"])}</a></li>')
+def _item(row, data, mark):
+    from src.ui.club import portrait
+    pid = row.get('player_id')
+    player = ((data or {}).get('players') or {}).get(pid) or {}
+    info = ' · '.join(str(player[k]) for k in ('position', 'team') if player.get(k))
+    category = {'market': 'Market', 'standings': 'League', 'lineup': 'Lineup', 'activity': 'Activity',
+                'offers': 'Trade', 'picks': 'Draft'}.get(row['kind'], 'Update')
+    icon = portrait(pid) if pid else mark
+    return (f'<li><a class="hq-change" href="{escape(row["href"], quote=True)}" data-kind="{row["kind"]}">'
+            f'{icon}<span><small>{category} · {escape(readable_time(row["date"]))}</small>'
+            f'<strong>{escape(row["title"])}</strong> {escape(info)}'
+            f'<span>{escape(row["detail"])}</span><small>{escape(row["action"])} ›</small></span></a></li>')
 
 
-def markup(*, previous=None, items=(), limitations=(), form=None, message=None):
+def markup(*, previous=None, items=(), limitations=(), form=None, message=None, data=None, mark=''):
     title = ('<section class="card home-change-review" id="home-what-changed" aria-labelledby="home-change-title">'
-             '<style>.home-change-review{overflow-wrap:anywhere}.home-change-review h2{margin-top:0}'
-             '.home-change-review ul{padding-inline-start:20px;margin:10px 0}'
-             '.home-change-review li~li{margin-top:12px}.home-change-review li p{margin:3px 0}'
-             '.home-change-review li small{color:var(--muted)}.home-change-review .ds-action{min-height:44px}'
-             '.home-change-review summary{min-height:44px;align-content:center;cursor:pointer}</style>'
              '<h2 id="home-change-title">What’s changed since your last visit</h2>')
     if previous:
         title += f'<p>Since your review on {escape(readable_time(previous))}.</p>'
     if message:
         title += f'<p>{escape(message)}</p>'
     if items:
-        title += '<ul>' + ''.join(_item(row) for row in items[:3]) + '</ul>'
+        title += '<ul>' + ''.join(_item(row, data, mark) for row in items[:3]) + '</ul>'
         if len(items) > 3:
             title += (f'<details><summary>See more changes ({len(items)-3})</summary><ul>'
-                      + ''.join(_item(row) for row in items[3:]) + '</ul></details>')
+                      + ''.join(_item(row, data, mark) for row in items[3:]) + '</ul></details>')
     if limitations:
         title += '<p>Limited comparison for: ' + escape(', '.join(limitations)) + '.</p>'
     if form:
