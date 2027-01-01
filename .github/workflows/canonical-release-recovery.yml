@@ -4,6 +4,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_operation:
+        description: Validate normally or run the separately guarded publisher
+        type: choice
+        options: [validate, audit, prepare, publish]
+        default: validate
+        required: true
+      preparation_run_id:
+        description: Required only for publish; successful preparation on this tooling revision
+        type: string
+        default: ''
   push:
     branches: [main]
     paths: ['.github/workflows/canonical-release-recovery.yml']
@@ -12,15 +23,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: dtos-${{ github.event.pull_request.head.sha || github.sha }}-canonical
-  cancel-in-progress: false
+  group: canonical-release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.release_operation == '' || inputs.release_operation == 'validate' }}
 
 env:
   NODE_OPTIONS: --max-old-space-size=256
 
 jobs:
   canonical-release:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && (github.event_name != 'workflow_dispatch' || inputs.release_operation == '' || inputs.release_operation == 'validate')
     runs-on: ubuntu-24.04
     # Preserve the growing4399-test corpus after the measured80-minute
     # timeout. Full-local controls took99.3-106.9minutes; identical Product
@@ -423,6 +434,84 @@ jobs:
           path: .validation/canonical-release/
           if-no-files-found: error
           retention-days: 14
+
+  guarded-release-publisher:
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["audit","prepare","publish"]'), inputs.release_operation)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      checks: read
+      pull-requests: read
+      actions: read
+    concurrency:
+      group: dtos-guarded-release-2273
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch candidate, baseline and reviewed baseline refs
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main refs/pull/462/head refs/pull/461/head 8f21b984d64ba33745628c5dcd249de6c7cf94b4 67fa52b295199ec0fb4f883518a5cb8a28ee66bf refs/tags/v1.22.156:refs/tags/v1.22.156
+          test "$(git rev-parse 'v1.22.156^{commit}')" = 8f21b984d64ba33745628c5dcd249de6c7cf94b4
+          test "$(git rev-parse '1342aba5852920e7d968c9287a84e5b0e29b86bb^{tree}')" = 48d701a8bbfb56231452bf441357aba9f5c71537
+          test "$(git rev-parse '8f21b984d64ba33745628c5dcd249de6c7cf94b4^{tree}')" = 076ddd7f7a6b22f4412f8297ec195bc676b3f8d0
+          test "$(git rev-parse '750fb899c4849fcd24310b69d2af77166cedb0a1^{tree}')" = 076ddd7f7a6b22f4412f8297ec195bc676b3f8d0
+          git show 67fa52b295199ec0fb4f883518a5cb8a28ee66bf:.github/release-plans/2372-execution.json | cmp - .github/release-plans/2372-execution.json
+          git show 1342aba5852920e7d968c9287a84e5b0e29b86bb:tools/validation/release_pair.py | cmp - tools/release/release_pair.py
+          git diff --name-only 8f21b984d64ba33745628c5dcd249de6c7cf94b4 1342aba5852920e7d968c9287a84e5b0e29b86bb -- .github tools/validation tools/release > "$RUNNER_TEMP/reviewed-tools"
+          python - "$RUNNER_TEMP/reviewed-tools" <<'PYBOUND'
+          import hashlib, json, subprocess, sys
+          from pathlib import Path
+          lane = json.loads(Path(".github/release-plans/2372-execution.json").read_bytes())
+          assert Path(sys.argv[1]).read_text().splitlines() == sorted(lane["protected"])
+          for name, digest in (lane["protected"] | lane["plan"]["binding"]["inputs"]).items():
+              raw = subprocess.check_output(["git", "show", "1342aba5852920e7d968c9287a84e5b0e29b86bb:" + name])
+              assert hashlib.sha256(raw).hexdigest() == digest
+          PYBOUND
+      - name: Publisher guard regression and compilation
+        run: |
+          python -m unittest -v tests.test_release_publisher tests.test_publisher_2372
+          python -m compileall -q tools/release tests/test_release_publisher.py
+          git diff --check
+      - name: Verify pinned evidence and execute the authorized release phase
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_OPERATION: ${{ inputs.release_operation }}
+          PREPARATION_RUN_ID: ${{ inputs.preparation_run_id }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/release/2372-actions-publisher
+          test "$GITHUB_ACTOR" = Richarddavis47
+          arguments=()
+          if [ "$RELEASE_OPERATION" = publish ]; then
+            test -n "$PREPARATION_RUN_ID"
+            arguments+=(--prepared-run "$PREPARATION_RUN_ID")
+          fi
+          python -m tools.release.publish --plan .github/release-plans/2372.json --operation "$RELEASE_OPERATION" "${arguments[@]}"
+      - name: Preserve release admission and outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guarded-release-2372-${{ inputs.release_operation }}-${{ github.run_id }}
+          path: |
+            .validation/guarded-release/outcome.json
+            .validation/guarded-release/publication.json
+            .validation/guarded-release/readiness.json
+            .validation/guarded-release/production-smoke.json
+            .validation/guarded-release/assets/VALIDATION.json
+            .validation/guarded-release/assets/evidence-manifest.json
+            .validation/guarded-release/assets/SHA256SUMS
+            .validation/guarded-release/assets/prior-attempts.json
+          if-no-files-found: error
+          retention-days: 14
+
 
   publish-2191:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, 'v1.21.91')
