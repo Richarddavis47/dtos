@@ -47,7 +47,7 @@ def source_presentation(evidence, identity=None, *, now=None):
         "Projection updates: "
         + projection_timing_text(evidence).rstrip(".")
         + (" (this roster comparison)" if scoped else ""),
-        f"{len(valid)} distinct source observations" + (" across the full publication" if scoped else ""),
+        f"{len(valid)} distinct source observation{'' if len(valid) == 1 else 's'}" + (" across the full publication" if scoped else ""),
     ]
     if valid:
 
@@ -78,8 +78,10 @@ def source_presentation(evidence, identity=None, *, now=None):
     )
     # Keep exact timestamps available to keyboard and non-scripted clients.
     # No precision is discarded, even when a feed reports many per second.
-    groups = []
-    for start in range(0, len(display_clocks), 12):
+    # In the advanced panel the first receipt is readable immediately.
+    # Even a very large publication exposes only that one exact time at rest.
+    groups = [f'<p>{cx.exact_time(stamp)}{note}</p>' for stamp, note in display_clocks[:1]]
+    for start in range(1, len(display_clocks), 12):
         chunk = display_clocks[start:start + 12]
         rows = "".join("<li>" + cx.exact_time(stamp) + qualifier + "</li>" for stamp, qualifier in chunk)
         groups.append(f'<details><summary>Original times · {start + 1}–{start + len(chunk)}</summary><ul>{rows}</ul></details>')

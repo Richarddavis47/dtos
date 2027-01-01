@@ -65,7 +65,12 @@ def team_observations(report, roster_id):
     facts = row['franchise']
     counts = (((report.get('activity') or {}).get('teams') or {}).get(str(roster_id)) or {}).get('franchise')
     verified = report['coverage'].get('state') in {'observed', 'observed_zero'}
-    stats = [('Trades', facts['trades']), ('Picks in', supported_asset_count(facts, 'incoming', 'pick')),
+    trades = facts['trades']
+    trade_label = (f"{trades} observed trade{'' if trades == 1 else 's'}"
+                   if trades or verified else 'Trade count unconfirmed')
+    gaps = ' · Trade details incomplete' if facts.get('incomplete_composition') else ''
+    attribution = 'Franchise history can include trades before the current manager.'
+    stats = [('Picks in', supported_asset_count(facts, 'incoming', 'pick')),
              ('Picks out', supported_asset_count(facts, 'outgoing', 'pick'))]
     if counts is not None:
         stats.extend([('Waivers won', counts.get('completed_waivers')),
@@ -74,7 +79,7 @@ def team_observations(report, roster_id):
     cells = ''.join(f'<span><b>{_text(value) if value or (verified and value is not None) else "—"}</b>{label}</span>'
                     for label, value in stats)
     return (CSS + f'<section class="gm-observations" data-gm-franchise="{_text(roster_id)}"><h2>Completed trade activity</h2>'
-            '<small>Observed franchise history · Managers can change</small>'
+            f'<b>{_text(trade_label + gaps)}</b><br><small>{attribution}</small>'
             f'<div class="team-facts">{cells}</div><p class="muted">{_text(report["coverage"]["explanation"])}</p>'
             '<details><summary>Waivers and trade patterns</summary><p>' + _text(row['summary']) + '</p>'
             + _activity(report, roster_id) + '</details>' + _evidence(report, row) + '</section>')
