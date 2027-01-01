@@ -1,0 +1,296 @@
+name: DTOS 2373 focused-final
+on:
+  push:
+    branches: [release/2373-independent-09f09b8990e8]
+    paths: [.github/workflows/2373-focused-final.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dtos-09f09b8990e82ab273d4172de8753c78b056d35d-focused-final
+  cancel-in-progress: false
+jobs:
+  supplement:
+    if: github.actor == 'Richarddavis47' && github.repository == 'Richarddavis47/dtos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 09f09b8990e82ab273d4172de8753c78b056d35d
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results harness
+          cat >harness/observe.py <<'PY'
+          import json, os, subprocess, sys, time, pathlib
+          from datetime import datetime, timezone
+          path=pathlib.Path("/sys/fs/cgroup")
+          def value(k): return (path/k).read_text().strip()
+          def stamp(): return datetime.now(timezone.utc).isoformat()
+          def snapshot():
+           result={k:value(k) for k in ["memory.max","memory.swap.max","memory.peak","cpu.max","memory.events","memory.swap.current"]}
+           quota,period=map(int,result["cpu.max"].split())
+           ev=dict(line.split() for line in result["memory.events"].splitlines())
+           assert quota==2*period and period>0 and result["memory.max"]=="2147483648" and result["memory.swap.max"]=="0" and result["memory.swap.current"]=="0",result
+           assert 0 < int(result["memory.peak"])<=2147483648 and int(ev["oom"])==int(ev["oom_kill"])==0,result
+           assert set(os.listdir("/sys/class/net"))=={"lo"} and os.statvfs(path).f_flag & os.ST_RDONLY
+           return result
+          initial=snapshot()
+          start=stamp()
+          members={}
+          process=subprocess.Popen(sys.argv[1:])
+          def observe():
+           group=pathlib.Path("/proc/self/cgroup").read_text()
+           for pid in value("cgroup.procs").split():
+              proc=pathlib.Path("/proc")/pid
+              try:
+                 kind=(proc/"comm").read_text().strip()
+                 actual=(proc/"cgroup").read_text()
+              except (FileNotFoundError,ProcessLookupError):continue
+              assert actual==group
+              members.setdefault(kind,[]); bucket=members[kind]
+              if pid not in bucket and len(bucket)<50:bucket.append(pid)
+          while process.poll() is None:
+           observe()
+           time.sleep(.045)
+          end=stamp()
+          observed=snapshot()
+          others=set(value("cgroup.procs").split())-{str(os.getpid()),"1"}
+          p=pathlib.Path(os.environ["DTOS_RECEIPT"])
+          r=dict(schema=1,location="github-hosted",repository=os.environ["RECEIPT_REPO"],run=int(os.environ["RECEIPT_RUN"]),attempt=int(os.environ["RECEIPT_ATTEMPT"]),job=os.environ["RECEIPT_JOB"],workflow_commit=os.environ["RECEIPT_SHA"],source=os.environ["DTOS_EXPECTED_HEAD"],tree=os.environ["DTOS_EXPECTED_TREE"],started=start,finished=end,before=initial,after=observed,cgroup=pathlib.Path("/proc/self/cgroup").read_text(),members=members,remaining=sorted(others),command=sys.argv[1:],exit_code=process.returncode,passed=process.returncode==0 and not others)
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          print("DTOS_SUPPLEMENT",r,flush=True)
+          assert r["passed"],r
+
+          PY
+          cp harness/observe.py results/
+          export DTOS_EXPECTED_HEAD=09f09b8990e82ab273d4172de8753c78b056d35d
+          export DTOS_EXPECTED_TREE=f93b70c3922659d7a32c27e55ce51f90de70f533
+          result_dir="$PWD/results"
+          harness_dir="$PWD/harness"
+          cd candidate
+          test "$(git rev-parse HEAD)" = "$DTOS_EXPECTED_HEAD"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$DTOS_EXPECTED_TREE"
+          test -z "$(git status --porcelain)"
+          mkdir -p .validation/canonical-build .validation/canonical-release
+          cp requirements.txt requirements-validation.txt tools/validation/canonical.lock .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium=156.0.8078.159-1~deb12u1 chromium-common=156.0.8078.159-1~deb12u1 git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt canonical.lock /build/
+          RUN python -m pip install --no-cache-dir -c /build/canonical.lock -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --label dtos.runtime="$(python3 -c 'from tools.validation.release_pair import runtime_key; print(runtime_key())')" --file .validation/canonical-build/Dockerfile --tag dtos-browser-validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-browser-validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          docker image inspect --format '{{.Id}}' dtos-browser-validation >.validation/canonical-release/image-id.txt
+          docker run --rm --network none dtos-browser-validation python -m pip freeze >.validation/canonical-release/dependencies.txt
+          cmp tools/validation/canonical.lock .validation/canonical-release/dependencies.txt
+          grep -Fx 'Python 3.14.3' .validation/canonical-release/environment.txt
+          grep -F 'Chromium 156.0.8078.159 ' .validation/canonical-release/environment.txt
+          cp .validation/canonical-release/image-build.log "$result_dir/image.log"
+          docker image inspect --format '{{.Id}}' dtos-browser-validation >"$result_dir/image-id.txt"
+          printf '%s %s\n' "$DTOS_EXPECTED_HEAD" "$DTOS_EXPECTED_TREE" >"$result_dir/source.txt"
+          docker run --rm --network none dtos-browser-validation python -m pip freeze >"$result_dir/dependencies.txt"
+          export NODE_OPTIONS=--max-old-space-size=256
+          run_bounded() {
+            local name="$1" output="$2"
+            shift 2
+            mkdir -p "$output"
+            local id code=0
+            id=$(docker create --init --memory=2g --memory-swap=2g --cpus=2 --network=none \
+              -v "$PWD:$PWD:${APP_MOUNT_MODE:-ro}" -v "$harness_dir:/harness:ro" -v "$output:/proof" -w "$PWD" \
+              -e DTOS_EXPECTED_HEAD -e DTOS_EXPECTED_TREE -e NODE_OPTIONS -e DTOS_RECEIPT=/proof/resource.json \
+              -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0="$PWD" \
+              -e RECEIPT_REPO="$GITHUB_REPOSITORY" -e RECEIPT_RUN="$GITHUB_RUN_ID" -e RECEIPT_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              -e RECEIPT_JOB="$GITHUB_JOB" -e RECEIPT_SHA="$GITHUB_SHA" \
+              dtos-browser-validation python /harness/observe.py "$@")
+            docker start -a "$id" 2>&1 | tee "$output/raw.log" || code=$?
+            docker inspect --format '{{json .State}}' "$id" > "$output/container-state.json"
+            docker inspect --format '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.NanoCpus}} {{.HostConfig.NetworkMode}}' "$id" > "$output/container-limits.txt"
+            docker rm "$id" || return 1
+            test -z "$(docker ps -a -q --filter id="$id")" || return 1
+            printf '%s\n' "$id" > "$output/removed-container.txt"
+            test "$code" = 0 || return 1
+            python - "$output/container-state.json" <<'PY'
+          import json,sys
+          state=json.load(open(sys.argv[1]))
+          assert state["ExitCode"]==0 and state["Pid"]==0 and not state["OOMKilled"] and not state["Running"] and not state["Error"],state
+          PY
+            test -z "$(git status --porcelain)"
+          }
+
+          cat > "$harness_dir/focused.py" <<'PY'
+          import json,os,sys,re,hashlib,subprocess,unittest
+          from pathlib import Path
+          from collections import Counter
+          from datetime import datetime,timezone
+
+          out=Path("/proof")
+          sets=json.loads(Path("/harness/populations.json").read_text())
+          mode=sys.argv[1]
+          root=Path.cwd()
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          tree=subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip()
+          status=lambda:subprocess.check_output(["git","status","--porcelain"],text=True).splitlines()
+          assert not status() and head==os.environ["DTOS_EXPECTED_HEAD"] and tree==os.environ["DTOS_EXPECTED_TREE"]
+          os.environ.update({
+           "DTOS_ACQUISITION_EVIDENCE":str(out/"acquisition"),
+           "DTOS_COMPARE_EVIDENCE":str(out if mode=="capital" else out/"comparison"),
+           "DTOS_PARTNER_HISTORY_EVIDENCE":str(out if mode=="partner-history" else out/"partner-history"),
+           "DTOS_TRADE_RESTORATION_EVIDENCE":str(out/"restoration"),
+           "DTOS_TEAM_NEED_EVIDENCE":str(out if mode=="team-need" else out/"team-need"),
+           "DTOS_PROTECTIONS_EVIDENCE":str(out if mode=="protections" else out/"protections"),
+           "DTOS_COMPLETED_TRADE_OBSERVATIONS_EVIDENCE":str(out if mode=="feature" else out/"feature"),
+           "PYTHONDONTWRITEBYTECODE":"1",
+          })
+          sys.path.insert(0,str(root))
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+           os.environ["DTOS_"+key+"_FILE"]="/tmp/dtos-2373-"+key.lower()+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0",SLEEPER_BASE_URL="http://127.0.0.1:9/v1",DTOS_FIXTURE_ROOT="/tmp",DTOS_SLEEPER_SEASON_CACHE_ROOT="/tmp/season-cache",DTOS_HISTORY_STORAGE_ROOT="/tmp/dtos-history")
+          expected=sets[mode]
+          loader=unittest.TestLoader()
+          suite=loader.loadTestsFromNames(expected)
+          assert not loader.errors,loader.errors
+          def tests(s):
+           for t in s:
+              if isinstance(t,unittest.TestSuite):yield from tests(t)
+              else:yield t.id()
+          ids=list(tests(suite))
+          assert len(set(ids))==len(ids)
+          if mode=="focused-exact":assert len(ids)==126 and ids==expected
+          (out/"inventory.json").write_text(json.dumps(ids,indent=2))
+          with (out/"tests.jsonl").open("w") as events:
+           class Result(unittest.TextTestResult):
+              def record(self,event,test):print(json.dumps(dict(event=event,test=test.id().removeprefix("tests."))),file=events,flush=True)
+              def startTest(self,test):self.record("start",test);super().startTest(test)
+              def stopTest(self,test):self.record("stop",test);super().stopTest(test)
+              def addError(self,test,err):self.record("error",test);super().addError(test,err)
+              def addFailure(self,test,err):self.record("failure",test);super().addFailure(test,err)
+              def addSkip(self,test,reason):self.record("skip",test);super().addSkip(test,reason)
+           result=unittest.TextTestRunner(verbosity=2,resultclass=Result).run(suite)
+          rootcg=Path("/sys/fs/cgroup")
+          event=dict(row.split() for row in (rootcg/"memory.events").read_text().splitlines())
+          d=dict(commit=head,tree=tree,dirty=status(),observed_at=datetime.now(timezone.utc).isoformat(),tests=result.testsRun,
+                 failures=len(result.failures),errors=len(result.errors),skipped=len(result.skipped),
+                 passed=result.wasSuccessful() and not result.skipped and not status(),memory_limit=int((rootcg/"memory.max").read_text()),peak=int((rootcg/"memory.peak").read_text()),events=event,location="github-hosted")
+          (out/"result.json").write_text(json.dumps(d,indent=2)+"\n")
+          print("DTOS_TESTS",mode,d,flush=True)
+          assert d["passed"] and result.testsRun==len(ids)
+          if mode=="feature":
+              exec(compile(Path("/harness/feature.py").read_bytes(),"feature.py","exec"))
+
+          PY
+          cat > "$harness_dir/feature.py" <<'PY'
+          import hashlib
+          import json
+          from copy import deepcopy
+          from pathlib import Path
+          from tests import test_completed_trade_observations as comparison
+          from tests import test_trade_timeline as source
+
+          def replay(action):
+              fixture=comparison.CompletedTradeObservationTests()
+              fixture.setUp()
+              try:
+                  return action(fixture)
+              finally:
+                  fixture.doCleanups()
+
+          def multi(f):
+              trade=f.trade()
+              trade["draft_picks"].append(deepcopy(trade["draft_picks"][0]))
+              f.f.past({"1":[trade,deepcopy(trade)],"2":[deepcopy(trade)]})
+              return f.row()
+
+          def partial(f):
+              f.f.past({"1":[f.trade(draft_picks=[f.pick(), f.pick(None,2,1)])]})
+              return f.row()
+
+          def empty(f):
+              f.f.past({"1":[f.trade(draft_picks=[])]})
+              return f.row()
+
+          digest=hashlib.sha256(source.SOURCE.read_bytes()).hexdigest()
+          assert digest=="012de53aeefa4cfb4cb7de717910fa829f399b23d6f6ad7962598afe8c76833f"
+          rows=[dict(case=name,summary=replay(fn)) for name,fn in [
+              ("retained_day",lambda f:f.row("4",season=2026)),
+              ("multi_team",multi),("partial_pick",partial),("supported_zero",empty),
+              ("unknown",lambda f:f.row()),
+          ]]
+          raw=json.loads(source.SOURCE.read_text())
+          trade={}
+          def collect(node):
+              if isinstance(node,dict):
+                  if "transaction_id" in node:
+                      trade[str(node["transaction_id"])]=node
+                  for v in node.values():collect(v)
+              elif isinstance(node,list):
+                  for v in node:collect(v)
+          collect(raw)
+          origin="1333655835015942144"
+          terminal="1414718106177122304"
+          assert origin in trade and terminal in trade
+          from collections import Counter
+          fields=("completed_trades","firsts_received","firsts_sent","receiving_trades","sending_trades")
+          observed={}
+          raw_ids={ref["transaction_id"] for ref in rows[0]["summary"]["references"]}
+          natives=[trade[x] for x in raw_ids]
+          assert len(natives)==2 and all(x["type"]=="trade" and x["status"]=="complete" for x in natives)
+          firsts_received=[p for x in natives for p in x.get("draft_picks",[]) if p["round"]==1 and str(p["owner_id"])=="4"]
+          firsts_sent=[p for x in natives for p in x.get("draft_picks",[]) if p["round"]==1 and str(p["previous_owner_id"])=="4"]
+          expected=dict(zip(fields,(len(natives),len(firsts_received),len(firsts_sent),
+              sum(any(p["round"]==1 and str(p["owner_id"])=="4" for p in x.get("draft_picks",[])) for x in natives),
+              sum(any(p["round"]==1 and str(p["previous_owner_id"])=="4" for p in x.get("draft_picks",[])) for x in natives))))
+          assert expected=={k:rows[0]["summary"][k] for k in fields}
+          result=dict(head=head,tree=tree,working_tree_clean=not status(),live_observation=False,
+              source_fixture_sha256=digest,raw_retained_expectations=expected,cases=rows)
+          (out/"feature.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("FEATURE_CASES",[(r["case"],[r["summary"][k] for k in fields]) for r in rows])
+
+          PY
+          cat > "$harness_dir/populations.json" <<'JSON'
+          {"focused-exact": ["tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_cheaper_rejection_or_low_bilateral_support_cannot_win", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_custom_values_never_supply_neutral_cost", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_distinct_cost_and_fit_retained_without_rewriting_evaluation", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_duplicate_wrong_owner_and_invalid_pick_stay_unknown", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_equivalent_pick_dedup_cannot_hide_lower_exact_pick_cost", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_explicit_zero_supported", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_extra_incoming_assets_separated_from_gross_and_net", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_fair_remains_optional_not_promoted", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_incompatible_units_or_partial_evidence_cannot_win", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_missing_price_does_not_win_or_become_zero", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_no_eligible_offers_is_empty_not_a_fabricated_tier", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_same_offer_gets_both_roles_once", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_selection_is_pure_no_search_or_repair", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_shape_pruning_cannot_hide_cheaper_same_shape", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_stale_pool_prices_do_not_reprice_retained_evaluation", "tests.test_trade_for_acquisition.AcquisitionSelectionTests.test_ties_use_existing_fit_order_without_rounding", "tests.test_trade_for_acquisition_browser.AcquisitionBrowserTests.test_cost_fit_preview_comparison_back_reload_are_readonly", "tests.test_trade_for_acquisition_browser.AcquisitionBrowserTests.test_same_offer_roles_not_duplicate_and_unknown_cost_is_explicit", "tests.test_trade_for_acquisition_integration.AcquisitionIntegrationTests.test_actual_bounded_search_keeps_cost_minimum_from_all_eligible_assessments", "tests.test_trade_for_acquisition_integration.AcquisitionIntegrationTests.test_granite_shaped_and_superflex_lineups_keep_shared_evaluator_values", "tests.test_batch5_trade_for.TradeForTests.test_all_protected_performs_no_shared_evaluations", "tests.test_batch5_trade_for.TradeForTests.test_constraints_apply_before_search_and_missing_preparation_stays_quiet", "tests.test_batch5_trade_for.TradeForTests.test_equivalent_fourth_swap_does_not_fill_another_offer_slot", "tests.test_batch5_trade_for.TradeForTests.test_excluded_target_is_explicitly_unavailable_not_substituted", "tests.test_batch5_trade_for.TradeForTests.test_mid_search_evidence_changes_discard_results", "tests.test_batch5_trade_for.TradeForTests.test_optional_target_acquisition_preserves_bilateral_safeguards", "tests.test_batch5_trade_for.TradeForTests.test_outgoing_ownership_and_constraints_use_current_pool", "tests.test_batch5_trade_for.TradeForTests.test_pick_target_moves_by_exact_identity_not_round", "tests.test_batch5_trade_for.TradeForTests.test_position_diversity_survives_price_proximity_pruning", "tests.test_batch5_trade_for.TradeForTests.test_positive_workflow_keeps_fair_and_fewer_than_three", "tests.test_batch5_trade_for.TradeForTests.test_projection_publication_during_search_discards_results", "tests.test_batch5_trade_for.TradeForTests.test_specific_foreign_target_is_required", "tests.test_batch5_trade_for.TradeForTests.test_target_is_constrained_before_candidate_selection", "tests.test_batch5_trade_for.TradeForTests.test_target_owner_is_resolved_again_and_old_partner_rejected", "tests.test_batch5_trade_for.TradeForTests.test_trade_for_and_manual_use_identical_shared_result", "tests.test_batch5_trade_for.TradeForTests.test_wrong_league_runtime_rejected_before_construction", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_adjustment_funnel_records_instruction_pruning_and_assessment_separately", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_alternatives_preserve_shop_asset_preview_and_diagnostics_conserve", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_exact_acquired_pick_fields_survive_search_and_evaluation", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_impossible_shop_locks_explain_exact_relaxation", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_make_cheaper_evaluated_preview_preserves_original_and_target", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_missing_history_survives_with_disclosure_and_bad_counterparty_does_not", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_near_miss_is_assessed_package_with_actual_blocker", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_positive_average_does_not_hide_a_supported_horizon_cost", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_progressive_search_expands_only_when_first_pass_is_insufficient", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_proposal_locks_remain_hard_independent_of_strategy", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_protect_exact_player_and_one_pick_other_picks_still_usable", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_recommended_diverse_top_five_and_next_page", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_recommended_fewer_than_five_are_shown", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_required_projection_missing_is_honest_not_a_history_veto", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_shop_player_and_pick_keep_exact_asset_all_teams_and_optional_partner", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_trade_for_actual_owner_retained_target_and_varied_shapes", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_unknown_counterparty_intent_does_not_erase_concrete_capital_or_production_story", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_unpriced_target_is_missing_evidence_before_any_evaluation", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_unsupported_goal_before_search", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_weak_history_reference_does_not_create_high_confidence_or_veto", "tests.test_trade_discovery_repair.DiscoveryRepairTests.test_younger_changes_return_when_supported_without_changing_fixed_target", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_budget_exhaustion_is_explicit_and_remaining_candidates_not_claimed_bad", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_constructor_rejects_wrong_owner_and_invalid_exact_pick", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_empty_repair_distinguishes_legality_evidence_counterparty_and_strategy", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_equal_cost_is_not_cheaper_and_full_precision_is_retained", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_equivalent_pick_variants_do_not_fill_all_slots", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_evaluated_rejections_show_exact_reason_not_generic_failure", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_first_candidate_fails_second_is_still_evaluated", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_full_160_evaluation_budget_is_enforced_on_progressive_failure", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_funnel_conserves_every_construction_and_evaluation", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_malformed_constructed_candidate_cannot_drop_required_target", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_missing_candidate_price_is_disclosed_without_blocking_priced_routes", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_missing_current_price_does_not_invent_comparison", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_no_cheaper_construction_explains_preserved_anchor", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_player_and_exact_pick_locks_other_fourth_is_usable", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_progressive_package_change_reaches_credible_second_phase", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_required_shop_anchor_and_trade_for_target_are_not_removed", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_scout_763_to_751_is_actually_evaluated_and_returned", "tests.test_make_it_cheaper_completeness.CheaperRepairCompletenessTests.test_several_cheaper_packages_return_ranked_subset_and_stop_usefully", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_actual_adjust_and_alternatives_preserve_targets_and_neutral_counterparty", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_custom_calculator_and_balance_change_personal_cost_without_market_or_lineup_changes", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_custom_reassessment_does_not_run_an_extra_lineup_solver", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_missing_personal_price_is_unavailable_but_genuine_zero_remains_numeric", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_neutral_counterparty_loss_still_blocks_personally_plausible_prices", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_personal_upgrade_does_not_price_the_counterpartys_return_or_veto_eligibility", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_saved_exact_protections_block_generated_outgoing_but_not_manual_assessment", "tests.test_personal_trade_workflows.PersonalTradeWorkflowTests.test_seeded_custom_actual_shop_trade_for_and_recommended_preserve_canonical_evidence", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_all_discovery_and_adjust_results_agree_with_manual_evaluator", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_canonical_contender_window_resolves_win_now_without_changing_guard", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_complementary_400_exchange_retains_four_and_eight_point_gains", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_complete_http_evaluation_and_trade_for_do_not_promote_scout_case", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_material_win_now_overpay_is_preserved_and_sources_do_not_change", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_materiality_boundary_reuses_existing_weekly_threshold", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_missing_market_remains_uncertain_and_genuine_zero_remains_supported", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_player_plus_exact_pick_cannot_bypass_the_same_severe_loss_guard", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_policy_generation_invalidates_old_assessment_without_changing_facts", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_released_client_renders_rejection_at_supported_phone_widths", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_reported_scout_case_cannot_be_favorably_promoted", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_severe_loss_is_not_promoted_under_any_explicit_strategy", "tests.test_trade_endorsement_integrity.EndorsementIntegrityTests.test_tiny_zero_negative_and_unknown_gains_do_not_rescue_overpay", "tests.test_offer_comparison.OfferComparisonTests.test_complete_and_explicit_zero_use_the_same_recorded_roster", "tests.test_offer_comparison.OfferComparisonTests.test_each_required_identity_and_current_baseline_is_checked", "tests.test_offer_comparison.OfferComparisonTests.test_five_pick_variants_share_a_trade_idea_without_merging_other_player_returns", "tests.test_offer_comparison.OfferComparisonTests.test_stale_provisional_missing_and_conflicting_numbers_are_withheld", "tests.test_offer_comparison.OfferComparisonTests.test_target_comparison_requires_matching_goal_mode_and_complete_weeks", "tests.test_offer_comparison.OfferComparisonTests.test_untrusted_stored_entries_are_bounded_before_rendering", "tests.test_offer_comparison.OfferComparisonTests.test_valuation_modes_do_not_blend_and_retention_does_not_claim_currentness", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_added_exact_pick_explains_recorded_value_lineup_and_verdict", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_aged_publication_reload_withholds_shared_numbers_and_keeps_original_offers", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_custom_and_neutral_values_remain_attached_to_their_actual_evaluations", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_phone_two_real_evaluations_keep_packages_costs_and_exact_draft", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_recommendations_compare_without_adoption_and_league_switch_discards_scope", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_superflex_replacement_removal_and_missing_depth_stay_independent", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_supported_offer_effect_survives_an_incomplete_other_lineup", "tests.test_offer_comparison_browser.OfferComparisonBrowserTests.test_two_actual_source_generations_cannot_share_a_lineup_comparison", "tests.test_trade_resource_admission.TradeMemoryPolicyTests.test_clean_file_allowance_is_half_bounded_and_not_free_memory", "tests.test_trade_resource_admission.TradeMemoryPolicyTests.test_dirty_shared_unknown_and_inconsistent_file_evidence_never_invents_credit", "tests.test_trade_resource_admission.TradeMemoryPolicyTests.test_raw_headroom_and_unknown_telemetry", "tests.test_trade_resource_admission.TradeMemoryPolicyTests.test_trade_reservation_excludes_sync_fois_history_and_duplicate_search", "tests.test_trade_resource_admission.TradeResourceHTTPTests.test_deferral_is_503_not_zero_results_and_never_exposes_telemetry", "tests.test_trade_resource_admission.TradeResourceHTTPTests.test_one_qb_supported_legal_pre_post_and_unchanged_source", "tests.test_trade_resource_admission.TradeResourceHTTPTests.test_workspace_observes_readiness_without_starting_or_reclaiming_work", "tests.test_trade_resource_admission.TradeThreadLifetimeTests.test_actual_cancellation_drains_thread_before_releasing_ownership", "tests.test_trade_resource_admission.TradeThreadLifetimeTests.test_admission_does_not_change_any_completed_trade_math_or_strategy", "tests.test_trade_resource_admission.TradeThreadLifetimeTests.test_real_execution_and_failure_release_the_lease", "tests.test_trade_resource_admission.TradeThreadLifetimeTests.test_real_timeout_and_disconnect_stop_work_without_a_completed_result", "tests.test_trade_resource_admission.TradeThreadLifetimeTests.test_recovery_removes_only_expired_entries_and_retains_live_values", "tests.test_trade_navigation_identity.TradeNavigationIdentityTests.test_every_generation_guard_preserves_discard_policy_and_distinct_error", "tests.test_trade_navigation_identity.TradeNavigationIdentityTests.test_real_account_league_session_and_franchise_isolation_with_colliding_ids", "tests.test_trade_navigation_identity.TradeNavigationIdentityTests.test_real_evidence_publication_rejects_mixed_search_not_authenticated_identity"], "fixture-isolation": ["tests.test_rebuild_discovery_browser.RebuildDiscoveryBrowserTests.test_real_unseeded_generation_and_zero_results_at_four_viewports", "tests.test_rebuild_roster_space_browser.RebuildRosterSpaceBrowserTests.test_full_rosters_unseeded_strategies_and_qualified_zero_states_at_four_sizes", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_custom_neutral_modes_and_saved_rankings_survive_discovery", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_failure_retry_is_safe_and_does_not_reset_inputs", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_four_viewports_controls_results_disclosures_and_focus", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_initial_reads_never_discover_and_intent_routes_are_distinct", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_preparation_failure_retry_and_ready_controls", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_progress_duplicate_cancel_strategy_and_late_response", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_targeted_shop_entry_keeps_context_but_explicit_search_focuses_result", "tests.test_00_trade_workflow_experience.TradeWorkflowExperienceTests.test_unseeded_goals_and_exact_pick_exclusions_are_request_only"], "harness-contract-exact": ["tests.test_canonical_harness_lifecycle.CanonicalHarnessLifecycleTests.test_ci_budget_and_resource_contract_remain_bounded", "tests.test_canonical_harness_lifecycle.CanonicalHarnessLifecycleTests.test_nonzero_result_is_not_converted_to_success", "tests.test_canonical_harness_lifecycle.CanonicalHarnessLifecycleTests.test_real_normal_execution_completes", "tests.test_canonical_harness_lifecycle.CanonicalHarnessLifecycleTests.test_timeout_stops_detached_writer_before_manifest_sealing"], "capital": ["tests.test_trade_capital_browser"], "feature": ["tests.test_franchise_trade_progress", "tests.test_completed_trade_observations", "tests.test_completed_trade_observations_browser"], "partner-history": ["tests.test_trade_partner_history", "tests.test_trade_partner_history_browser"], "team-need": ["tests.test_team_trade_need", "tests.test_team_trade_need_browser"], "protections": ["tests.test_recommended_protections_browser"], "data-focus-exact": ["tests.test_my_team_league_depth", "tests.test_my_team_league_depth_browser", "tests.test_player_studio"]}
+          JSON
+          cp "$harness_dir/"{focused.py,feature.py,populations.json} "$result_dir/"
+          export APP_MOUNT_MODE=rw
+          rc=0
+          for mode in $(python -c 'import sys,json;print(*json.load(open(sys.argv[1])))' "$harness_dir/populations.json");do
+           echo "RUNNING $mode"
+           (
+             set -e
+             if [[ "$mode" == harness-contract-exact ]]; then
+               run_bounded "$mode" "$result_dir/$mode" sh -c 'python -m ruff check --no-cache tests/test_canonical_harness_lifecycle.py && exec python /harness/focused.py harness-contract-exact' || exit 1
+             else
+               run_bounded "$mode" "$result_dir/$mode" python /harness/focused.py "$mode" || exit 1
+             fi
+             cp "$result_dir/$mode/raw.log" "$result_dir/$mode/original-console.log"
+           ) || rc=1
+          done
+          test "$rc" = 0
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2373-focused-final
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
