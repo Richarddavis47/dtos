@@ -1,0 +1,246 @@
+name: DTOS 2371 source-preservation-final
+on:
+  push:
+    branches: [release/2371-independent-46d27ed11f80]
+    paths: [.github/workflows/2371-source-preservation-final.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dtos-46d27ed11f80d13c8cf2c07f611963c0e71d3aef-source-preservation-final
+  cancel-in-progress: false
+jobs:
+  supplement:
+    if: github.actor == 'Richarddavis47' && github.repository == 'Richarddavis47/dtos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 46d27ed11f80d13c8cf2c07f611963c0e71d3aef
+          path: candidate
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 4803e3cfed6b6759f62597c91b7328eac5d874c5
+          path: baseline
+          fetch-depth: 1
+          persist-credentials: false
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir results harness
+          cat >harness/observe.py <<'PY'
+          import json, os, subprocess, sys, time, pathlib
+          from datetime import datetime, timezone
+          path=pathlib.Path("/sys/fs/cgroup")
+          def value(k): return (path/k).read_text().strip()
+          def stamp(): return datetime.now(timezone.utc).isoformat()
+          def snapshot():
+           result={k:value(k) for k in ["memory.max","memory.swap.max","memory.peak","cpu.max","memory.events","memory.swap.current"]}
+           quota,period=map(int,result["cpu.max"].split())
+           ev=dict(line.split() for line in result["memory.events"].splitlines())
+           assert quota==2*period and period>0 and result["memory.max"]=="2147483648" and result["memory.swap.max"]=="0" and result["memory.swap.current"]=="0",result
+           assert 0 < int(result["memory.peak"])<=2147483648 and int(ev["oom"])==int(ev["oom_kill"])==0,result
+           assert set(os.listdir("/sys/class/net"))=={"lo"} and os.statvfs(path).f_flag & os.ST_RDONLY
+           return result
+          initial=snapshot()
+          start=stamp()
+          members={}
+          process=subprocess.Popen(sys.argv[1:])
+          def observe():
+           group=pathlib.Path("/proc/self/cgroup").read_text()
+           for pid in value("cgroup.procs").split():
+              proc=pathlib.Path("/proc")/pid
+              try:
+                 kind=(proc/"comm").read_text().strip()
+                 actual=(proc/"cgroup").read_text()
+              except (FileNotFoundError,ProcessLookupError):continue
+              assert actual==group
+              members.setdefault(kind,[]); bucket=members[kind]
+              if pid not in bucket and len(bucket)<50:bucket.append(pid)
+          while process.poll() is None:
+           observe()
+           time.sleep(.045)
+          end=stamp()
+          observed=snapshot()
+          others=set(value("cgroup.procs").split())-{str(os.getpid()),"1"}
+          p=pathlib.Path(os.environ["DTOS_RECEIPT"])
+          r=dict(schema=1,location="github-hosted",repository=os.environ["RECEIPT_REPO"],run=int(os.environ["RECEIPT_RUN"]),attempt=int(os.environ["RECEIPT_ATTEMPT"]),job=os.environ["RECEIPT_JOB"],workflow_commit=os.environ["RECEIPT_SHA"],source=os.environ["DTOS_EXPECTED_HEAD"],tree=os.environ["DTOS_EXPECTED_TREE"],started=start,finished=end,before=initial,after=observed,cgroup=pathlib.Path("/proc/self/cgroup").read_text(),members=members,remaining=sorted(others),command=sys.argv[1:],exit_code=process.returncode,passed=process.returncode==0 and not others)
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          print("DTOS_SUPPLEMENT",r,flush=True)
+          assert r["passed"],r
+
+          PY
+          cp harness/observe.py results/
+          export DTOS_EXPECTED_HEAD=46d27ed11f80d13c8cf2c07f611963c0e71d3aef
+          export DTOS_EXPECTED_TREE=e955046843bd96dbba96f13c0e91fc2bfd3d3123
+          result_dir="$PWD/results"
+          harness_dir="$PWD/harness"
+          cd candidate
+          test "$(git rev-parse HEAD)" = "$DTOS_EXPECTED_HEAD"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$DTOS_EXPECTED_TREE"
+          test -z "$(git status --porcelain)"
+          mkdir -p .validation/canonical-build .validation/canonical-release
+          cp requirements.txt requirements-validation.txt tools/validation/canonical.lock .validation/canonical-build/
+          set -euo pipefail
+          image_digest=sha256:c6f0b5b3a167963de3cc7cd97fe1a5d07105c8d27f47507ab31d648b533b05c7
+          image_ref="docker.io/library/python@$image_digest"
+          pull_log=.validation/canonical-release/base-image-pull.log
+          if ! docker pull "$image_ref" 2>&1 | tee "$pull_log"; then
+            # The public cache serves the same pinned Python 3.14.3 Bookworm manifest.
+            grep -Eiq '429 Too Many Requests|toomanyrequests:|unauthorized: incorrect username or password' "$pull_log"
+            image_ref="mirror.gcr.io/library/python@$image_digest"
+            docker pull "$image_ref"
+          fi
+          echo "Resolved Python image: $image_ref"
+          printf 'FROM %s\n' "$image_ref" > .validation/canonical-build/Dockerfile
+          cat >> .validation/canonical-build/Dockerfile <<'DOCKER'
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 DTOS_CHROMIUM_EXECUTABLE=/usr/bin/chromium
+          RUN apt-get update && apt-get install -y --no-install-recommends chromium=156.0.8078.159-1~deb12u1 chromium-common=156.0.8078.159-1~deb12u1 git && rm -rf /var/lib/apt/lists/*
+          COPY requirements.txt requirements-validation.txt canonical.lock /build/
+          RUN python -m pip install --no-cache-dir -c /build/canonical.lock -r /build/requirements-validation.txt
+          WORKDIR /app
+          DOCKER
+          docker build --label dtos.runtime="$(python3 -c 'from tools.validation.release_pair import runtime_key; print(runtime_key())')" --file .validation/canonical-build/Dockerfile --tag dtos-browser-validation .validation/canonical-build 2>&1 | tee .validation/canonical-release/image-build.log
+          docker run --rm dtos-browser-validation sh -c 'python --version && chromium --version && python -m pip check' | tee .validation/canonical-release/environment.txt
+          docker image inspect --format '{{.Id}}' dtos-browser-validation >.validation/canonical-release/image-id.txt
+          docker run --rm --network none dtos-browser-validation python -m pip freeze >.validation/canonical-release/dependencies.txt
+          cmp tools/validation/canonical.lock .validation/canonical-release/dependencies.txt
+          grep -Fx 'Python 3.14.3' .validation/canonical-release/environment.txt
+          grep -F 'Chromium 156.0.8078.159 ' .validation/canonical-release/environment.txt
+          cp .validation/canonical-release/image-build.log "$result_dir/image.log"
+          docker image inspect --format '{{.Id}}' dtos-browser-validation >"$result_dir/image-id.txt"
+          printf '%s %s\n' "$DTOS_EXPECTED_HEAD" "$DTOS_EXPECTED_TREE" >"$result_dir/source.txt"
+          docker run --rm --network none dtos-browser-validation python -m pip freeze >"$result_dir/dependencies.txt"
+          export NODE_OPTIONS=--max-old-space-size=256
+          run_bounded() {
+            local name="$1" output="$2"
+            shift 2
+            mkdir -p "$output"
+            local id code=0
+            id=$(docker create --init --memory=2g --memory-swap=2g --cpus=2 --network=none \
+              -v "$PWD:$PWD:${APP_MOUNT_MODE:-ro}" -v "$harness_dir:/harness:ro" -v "$output:/proof" -w "$PWD" \
+              -e DTOS_EXPECTED_HEAD -e DTOS_EXPECTED_TREE -e NODE_OPTIONS -e DTOS_RECEIPT=/proof/resource.json \
+              -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0="$PWD" \
+              -e RECEIPT_REPO="$GITHUB_REPOSITORY" -e RECEIPT_RUN="$GITHUB_RUN_ID" -e RECEIPT_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+              -e RECEIPT_JOB="$GITHUB_JOB" -e RECEIPT_SHA="$GITHUB_SHA" \
+              dtos-browser-validation python /harness/observe.py "$@")
+            docker start -a "$id" 2>&1 | tee "$output/raw.log" || code=$?
+            docker inspect --format '{{json .State}}' "$id" > "$output/container-state.json"
+            docker inspect --format '{{json .HostConfig.Memory}} {{json .HostConfig.MemorySwap}} {{json .HostConfig.NanoCpus}} {{.HostConfig.NetworkMode}}' "$id" > "$output/container-limits.txt"
+            docker rm "$id" || return 1
+            test -z "$(docker ps -a -q --filter id="$id")" || return 1
+            printf '%s\n' "$id" > "$output/removed-container.txt"
+            test "$code" = 0 || return 1
+            python - "$output/container-state.json" <<'PY'
+          import json,sys
+          state=json.load(open(sys.argv[1]))
+          assert state["ExitCode"]==0 and state["Pid"]==0 and not state["OOMKilled"] and not state["Running"] and not state["Error"],state
+          PY
+            test -z "$(git status --porcelain)"
+          }
+
+          cat > "$harness_dir/focused.py" <<'PY'
+          import json,os,sys,re,hashlib,subprocess,unittest
+          from pathlib import Path
+          from collections import Counter
+          from datetime import datetime,timezone
+
+          out=Path("/proof")
+          sets=json.loads(Path("/harness/populations.json").read_text())
+          mode=sys.argv[1]
+          root=Path.cwd()
+          head=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          tree=subprocess.check_output(["git","rev-parse","HEAD^{tree}"],text=True).strip()
+          status=lambda:subprocess.check_output(["git","status","--porcelain"],text=True).splitlines()
+          assert not status() and head==os.environ["DTOS_EXPECTED_HEAD"] and tree==os.environ["DTOS_EXPECTED_TREE"]
+          os.environ.update({
+           "DTOS_ACQUISITION_EVIDENCE":str(out/"acquisition"),
+           "DTOS_COMPARE_EVIDENCE":str(out if mode=="capital" else out/"comparison"),
+           "DTOS_PARTNER_HISTORY_EVIDENCE":str(out if mode=="partner-history" else out/"partner-history"),
+           "DTOS_TRADE_RESTORATION_EVIDENCE":str(out/"restoration"),
+           "DTOS_TEAM_NEED_EVIDENCE":str(out if mode=="team-need" else out/"team-need"),
+           "DTOS_PROTECTIONS_EVIDENCE":str(out if mode=="protections" else out/"protections"),
+           "DTOS_COMPLETED_TRADE_OBSERVATIONS_EVIDENCE":str(out if mode=="feature" else out/"feature"),
+           "PYTHONDONTWRITEBYTECODE":"1",
+          })
+          sys.path.insert(0,str(root))
+          for key in ("CACHE","PROJECTION_DB","METADATA_DB","INTELLIGENCE_CHECKPOINT","FOIS_DB","HISTORY_DB","ACCOUNT_DB"):
+           os.environ["DTOS_"+key+"_FILE"]="/tmp/dtos-2371-"+key.lower()+(".json" if key=="CACHE" else ".sqlite3")
+          os.environ.update(DTOS_DURABLE_HISTORY_REQUIRED="0",SLEEPER_BASE_URL="http://127.0.0.1:9/v1",DTOS_FIXTURE_ROOT="/tmp",DTOS_SLEEPER_SEASON_CACHE_ROOT="/tmp/season-cache",DTOS_HISTORY_STORAGE_ROOT="/tmp/dtos-history")
+          expected=sets[mode]
+          loader=unittest.TestLoader()
+          suite=loader.loadTestsFromNames(expected)
+          assert not loader.errors,loader.errors
+          def tests(s):
+           for t in s:
+              if isinstance(t,unittest.TestSuite):yield from tests(t)
+              else:yield t.id()
+          ids=list(tests(suite))
+          assert len(set(ids))==len(ids)
+          if mode=="focused-exact":assert len(ids)==126 and ids==expected
+          (out/"inventory.json").write_text(json.dumps(ids,indent=2))
+          with (out/"tests.jsonl").open("w") as events:
+           class Result(unittest.TextTestResult):
+              def record(self,event,test):print(json.dumps(dict(event=event,test=test.id().removeprefix("tests."))),file=events,flush=True)
+              def startTest(self,test):self.record("start",test);super().startTest(test)
+              def stopTest(self,test):self.record("stop",test);super().stopTest(test)
+              def addError(self,test,err):self.record("error",test);super().addError(test,err)
+              def addFailure(self,test,err):self.record("failure",test);super().addFailure(test,err)
+              def addSkip(self,test,reason):self.record("skip",test);super().addSkip(test,reason)
+           result=unittest.TextTestRunner(verbosity=2,resultclass=Result).run(suite)
+          rootcg=Path("/sys/fs/cgroup")
+          event=dict(row.split() for row in (rootcg/"memory.events").read_text().splitlines())
+          d=dict(commit=head,tree=tree,dirty=status(),observed_at=datetime.now(timezone.utc).isoformat(),tests=result.testsRun,
+                 failures=len(result.failures),errors=len(result.errors),skipped=len(result.skipped),
+                 passed=result.wasSuccessful() and not result.skipped and not status(),memory_limit=int((rootcg/"memory.max").read_text()),peak=int((rootcg/"memory.peak").read_text()),events=event,location="github-hosted")
+          (out/"result.json").write_text(json.dumps(d,indent=2)+"\n")
+          print("DTOS_TESTS",mode,d,flush=True)
+          assert d["passed"] and result.testsRun==len(ids)
+
+          PY
+          cat > "$harness_dir/populations.json" <<'JSON'
+          {"source-preservation":["tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_concurrent_new_publication_wins_over_old_recovery","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_failed_unavailable_and_malformed_are_not_empty_or_data_loss_and_cool_down","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_foreign_source_identity_is_never_authority_to_recover","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_legacy_missing_week_zero_recovers_only_zero_and_preserves_unknown_old_clocks","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_only_missing_buckets_are_requested_and_valid_zero_empty_is_not_missing","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_ordinary_cache_reads_and_warm_metadata_do_not_call_source_or_decode_again","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_rendered_history_updates_coverage_and_keeps_supporting_events","tests.test_history_period_recovery.HistoryPeriodRecoveryTests.test_source_bounds_and_refresh_failure_preserve_original_archive","tests.test_scoped_source_health.ScopedSourceHealthTests.test_aging_and_failed_refresh_preserve_value_and_original_clocks","tests.test_scoped_source_health.ScopedSourceHealthTests.test_capability_without_context_has_unknown_coverage_and_no_invented_clock","tests.test_scoped_source_health.ScopedSourceHealthTests.test_default_and_connected_restore_report_same_native_result_coverage","tests.test_scoped_source_health.ScopedSourceHealthTests.test_foreign_league_season_scoring_and_generation_are_not_admitted","tests.test_scoped_source_health.ScopedSourceHealthTests.test_one_supported_player_never_marks_another_player_or_catalog_complete","tests.test_scoped_source_health.ScopedSourceHealthTests.test_partial_native_scores_and_auxiliary_usage_remain_independent","tests.test_scoped_source_health.ScopedSourceHealthTests.test_prepared_projection_and_actuals_do_not_claim_disabled_or_waiting","tests.test_scoped_source_health.ScopedSourceHealthTests.test_rendered_api_uses_same_scoped_health_without_refresh_or_mutation","tests.test_scoped_source_health.ScopedSourceHealthTests.test_rendered_dossier_preserves_supported_actual_results","tests.test_scoped_source_health.ScopedSourceHealthTests.test_settings_uses_scoped_checked_empty_failed_and_missing_source_evidence","tests.test_scoped_source_health.ScopedSourceHealthTests.test_zero_negative_missing_and_placeholder_only_projection_remain_distinct","tests.test_plain_english_preservation_final"]}
+          JSON
+          cp "$harness_dir/"{focused.py,populations.json} "$result_dir/"
+          test "$(git -C ../baseline rev-parse 'HEAD^{tree}')" = "a5404e00090987500ba43b22701e889c77f4e912"
+          for path in tools/validation/regression_batches.py .github/workflows/product-browser.yml .github/workflows/linux-market-lifecycle.yml .github/workflows/validation-tooling.yml tools/validation/containers/browser.Dockerfile; do
+            cmp "$path" "$GITHUB_WORKSPACE/baseline/$path"
+            sha256sum "$path"
+          done |tee "$result_dir/unchanged-harness.sha256"
+          git ls-tree -r HEAD >"$result_dir/candidate-files"
+          git -C ../baseline ls-tree -r HEAD >"$result_dir/baseline-files"
+          python - "$result_dir" <<'PY'
+          from pathlib import Path
+          import json,sys
+          out=Path(sys.argv[1])
+          def read(name):
+           return dict((file,entry) for entry,file in [x.split('\t',1) for x in (out/name).read_text().splitlines()])
+          a,b=read("baseline-files"),read("candidate-files")
+          files=[k for k in sorted(a.keys()|b.keys()) if a.get(k)!=b.get(k)]
+          print("SOURCE_DIFF",files)
+          protected=[f for f in files if f.startswith((".github/","tools/release/","tools/validation/"))]
+          import hashlib
+          expected={'.github/workflows/canonical-release-recovery.yml': '6dd01bcf120c1ca9abed9975b6f9a4a5cb2fbdb25eb413f836a4c2eab4ef26d7', 'tools/validation/canonical.lock': 'ed3f6599c981677f3843474bd9ee2cc36d6063973b7cf3888a4d50cab3a8eff3', 'tools/validation/release_pair.py': '9b172131905abc37cef788b560dd75510ea628835c159c5200582af712312d53', 'tools/validation/release_stages.py': '1b45902ffbe4ecfce1ec207d715b53d23718fc6cecc8898b315e2e58a34e954e'}
+          assert protected==sorted(expected),protected
+          for name,h in expected.items():
+           assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==h,name
+          (out/"authorized-tooling.json").write_text(json.dumps(expected,sort_keys=True))
+          (out/"source-diff.json").write_text(json.dumps(files,indent=2)+"\n")
+          PY
+          diff -u "$GITHUB_WORKSPACE/baseline/.github/workflows/canonical-release-recovery.yml" .github/workflows/canonical-release-recovery.yml >"$result_dir/regression-runner-diff.patch" || test "$?" = 1
+          rm "$result_dir/"{candidate-files,baseline-files}
+          export APP_MOUNT_MODE=rw
+          run_bounded source-preservation "$result_dir/source-preservation" python /harness/focused.py source-preservation
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: 2371-source-preservation-final
+          retention-days: 14
+          path: results/
+          if-no-files-found: error
