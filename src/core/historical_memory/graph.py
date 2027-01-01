@@ -98,7 +98,7 @@ class HistoricalAssetGraph:
         self._exact_lineages = {}
         self._transaction_archive_cache: list[dict[str, Any]] | None = None
         self._coverage_cache: dict[str, Any] | None = None
-        self._player_dossiers: OrderedDict[tuple[str, str, str, str, int], dict[str, Any]] = OrderedDict()
+        self._player_dossiers: OrderedDict[tuple[str, str, str, int, str], dict[str, Any]] = OrderedDict()
         self._player_dossier_build_count = 0
         self._player_dossier_hits = 0
         self._cache_metadata: dict[str, Any] = {}
@@ -519,8 +519,8 @@ class HistoricalAssetGraph:
             self.league_id,
             str(self._cache_metadata.get("dataset_version") or "unversioned"),
             HISTORICAL_ASSET_GRAPH_SCHEMA_VERSION,
-            canonical_id,
             _open_scoring_season(),
+            canonical_id,
         )
         with self._index_lock:
             cached = self._player_dossiers.get(cache_key)
