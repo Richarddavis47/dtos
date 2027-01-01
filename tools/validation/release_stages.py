@@ -169,8 +169,29 @@ def launch(plan, folder):
     print(head, {k: v["next"] for k, v in result.items()})
 
 
+def restore_plan(folder, src):
+    """Reattach after a lost scratch volume. Never execute scripts from the remote branch."""
+    build = src["build"]
+    ref = f"refs/heads/release/{build}-independent-{src['source'][:12]}"
+    remote = output("git", "ls-remote", "--heads", "origin", ref)
+    require(bool(remote), "no remote plan, run the local preflight")
+    head = remote.split()[0]
+    output("git", "fetch", "--no-tags", "origin", ref)
+    require(output("git", "rev-parse", head + "^") == src["source"], "unexpected workflow parent")
+    path = f".github/release-plans/{build}-execution.json"
+    record = json.loads(output("git", "show", head + ":" + path))
+    plan = record["plan"]
+    require(eligible(plan, src) != "local", "no eligible independent plan")
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "execution-plan.json").open("x") as stream:
+        json.dump(plan, stream, indent=2)
+    # launch() also regenerates and checks the complete remote tree before reuse.
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
     folder = parser.parse_args().folder.resolve()
+    if not (folder / "execution-plan.json").exists():
+        restore_plan(folder, binding())
     launch(json.loads((folder/"execution-plan.json").read_text()), folder)

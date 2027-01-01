@@ -49,7 +49,10 @@ The two canonical jobs have 160-minute timeouts. Three supplemental jobs have
 55-minute timeouts. Count normal PR checks, visual review, assembly and both
 publisher jobs separately. Inspect retained bytes, queue and Actions limits.
 
-Repeat the command after interruption to record registration, progress and
+After interruption run the stages command again, even with a new empty output
+directory. It recovers the sealed remote plan for the selected source before
+validating the branch tree. Do not generate another fallback plan for an active
+source. This records registration, progress and
 terminal transitions. Keep the external content-addressed receipts with the
 source-bound evidence. A remote branch with the same parent and tree is reused.
 A different tree, failures, missing artifacts or an incompatible runtime require

@@ -127,8 +127,11 @@ main.dt8 .season-matchup .matchup-card-link {padding:0}
 .dt8 .lb-power details[open] summary:after {content:"−"}
 .dt8 .lb-rank,.dt8 .lb-power strong {color:var(--brand)}
 .dt8 .lb-power details {border-top:1px solid var(--rule)}
-.dt8 .lb-week {justify-content:space-between}
-.dt8 .lb-week strong {color:var(--brand);font-size:1.65rem}
+.dt8 .lb-week {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));align-items:end;text-align:center}
+.dt8 .lb-week span {display:grid;gap:2px;font-size:.88rem;line-height:1.25}
+.dt8 .lb-week :is(strong,b) {font-size:1.45rem;font-variant-numeric:tabular-nums}
+.dt8 .lb-week [data-score] {white-space:nowrap;font-size:clamp(1.12rem,5vw,1.5rem)}
+.dt8 .lb-week strong {color:var(--brand)}
 .dt8 .lb-profile {text-align:left}
 .dt8 .lb-profile .lb-mark {width:54px}
 .dt8 .lb-profile :is(p,h2),.dt8 .fois-leader :is(p,h3) {margin:1px 0}
@@ -154,7 +157,6 @@ main.dt8 .fois-leader.card {display:grid;grid-template-columns:1fr auto;gap:6px;
   .dt8 .league-team .lb-mark {display:none}
   .dt8 .league-score-pair>div {flex-direction:column}
   .dt8 .lb-links a {font-size:.8rem}
-  .dt8 .lb-week {flex-wrap:wrap}
 }
 @media(min-width:900px){
   .dt8 .league-hub {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:10px 20px}

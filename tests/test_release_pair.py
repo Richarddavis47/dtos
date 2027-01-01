@@ -74,3 +74,23 @@ class ReleasePairTests(unittest.TestCase):
         run["artifacts"][0]["digest"] = "invalid"
         with self.assertRaises(ValueError):
             decide(run)
+
+    def test_lost_workspace_reattaches_to_direct_child_and_never_overwrites(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from tools.validation.release_stages import restore_plan
+        last = self.observation | {"controllers": "1"}
+        saved = dict(repo=REPO, binding=self.source, pr=11, mode="independent", reason="controllers",
+                     probes=[last | {"observed_at": last["observed_at"] - 1}, last])
+        calls = ["c"*40, "", self.source["source"], json.dumps({"plan": saved})]
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root)
+            with patch("tools.validation.release_stages.output", side_effect=calls):
+                restore_plan(folder, self.source)
+            with patch("tools.validation.release_stages.output", side_effect=calls), self.assertRaises(FileExistsError):
+                restore_plan(folder, self.source)
+            with patch("tools.validation.release_stages.output", side_effect=calls[:2] + ["d"*40]), self.assertRaises(ValueError):
+                restore_plan(folder, self.source)
+            self.assertEqual(json.loads((folder / "execution-plan.json").read_text()), saved)

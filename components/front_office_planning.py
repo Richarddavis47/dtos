@@ -412,8 +412,9 @@ def coaching(data, ctx, query):
                      "One week alone cannot establish a roster weakness.</p>")
     body += link("/teams/" + str(rid), "Review roster depth" if report["automatic"] else "Check upcoming byes and availability")
     against_label = n(against, "Unconfirmed")
-    lead = (f'<div class="lb-week"><span>Week {week} · {"Playoff component" if report.get("playoff_week") else "Official points"}</span>'
-            f'<strong>{actual:.2f}</strong><span>Opponent · {against_label}</span></div>')
+    opponent = f'<b data-score>{against_label}</b>' if against is not None else f'<b>{against_label}</b>'
+    lead = (f'<div class="lb-week"><span>Week {week} · {"Playoff component" if report.get("playoff_week") else "Official points"}'
+            f'<strong data-score>{actual:.2f}</strong></span><span>Opponent{opponent}</span></div>')
     return choose + lead + card(title, body)
 
 
