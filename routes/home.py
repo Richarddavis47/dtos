@@ -267,11 +267,13 @@ def create_home_router(
                 body = body.replace('<!--home-pick-movement-->',
                     '<section class="card"><h2>Pick Watch</h2><ul>' + items + '</ul>'
                     '<p>Pick movement describes draft position. Market prices are separate.</p></section>')
-            from src.core.intelligence.trade_window import trade_window_reason
-            if closed := trade_window_reason(data.get('league') or {}, data.get('week')):
-                notice = f'<p role="status">{escape(closed)} <a href="/trades/calculator?front_office={int(rid)}">Open Trade Calculator</a></p>'
-                body = body.replace('id="home-opportunities"', f'id="home-opportunities" data-closed-window="{escape(closed, quote=True)}"', 1)
+            from src.core.intelligence.trade_window import discovery_restriction, trade_planning_notice
+            league = data.get('league') or {}
+            if restriction := discovery_restriction(league):
+                body = body.replace('id="home-opportunities"', f'id="home-opportunities" data-closed-window="{escape(restriction, quote=True)}"', 1)
                 body = body.replace('id="home-find-ideas"', 'id="home-find-ideas" disabled', 1)
+            if planning := trade_planning_notice(league, data.get('week')):
+                notice = f'<p role="status">{escape(planning)} <a href="/trades?front_office={int(rid)}">Open Trade Center</a></p>'
                 body = body.replace('<!--home-trade-window-->', notice, 1)
         if rid:
             from services.trade_workspace_context import workspace_context

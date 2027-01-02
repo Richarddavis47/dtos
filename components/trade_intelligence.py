@@ -232,14 +232,31 @@ def trade_center(view: dict, *, search_paused: bool = False) -> str:
     )
     if view.get('search_state') == 'not_started' and not view.get('canonical_results'):
         name = escape(str(active.get("team_name") or active.get("owner") or "Unassigned Franchise"))
-        return f'''{TRADE_CSS}<section class="tw-lobby tw-studio">
-        <header><div><span class="identity-kicker">Trade Center</span><h2>{name}</h2></div>
-        <form class="ti-selector" method="get"><label>Your team<select name="front_office" onchange="this.form.submit()">{options}</select></label></form></header>
-        {entry_actions}<h3>Build an offer</h3><nav class="ti-workflows" aria-label="Other Trade workflows">{workflows}</nav>
-        <h3>Continue planning</h3><nav class="tw-library" aria-label="Saved trade tools">
-        <a href="/front-offices/shortlist"><b>Saved trades</b><span>Reopen an assessment or compare offers</span></a>
-        <a href="/front-offices/scenarios"><b>Scenarios</b><span>Plan roster changes together</span></a></nav>
-        <p class="muted">No recommendation search has run. Searches are explicit, and every offer remains hypothetical.</p></section>'''
+        manager = escape(str(active.get('owner') or ''))
+        mark = (view.get('marks') or {}).get(active_id, '')
+        notice = view.get('planning_notice')
+        timing = f'<p class="tw-planning-notice" role="status">{escape(notice)}</p>' if notice else ''
+        switch = (f'<details class="tw-switch"><summary>Change franchise view</summary>'
+                  f'<form class="ti-selector" method="get"><label>Your team<select name="front_office">'
+                  f'{options}</select></label><button type="submit">Open team</button></form></details>')
+        return f'''{TRADE_CSS}<link rel="stylesheet" href="/static/css/trade_workspace.css">
+        <section class="tw-lobby tw-studio">
+        <header class="tw-franchise-hero"><div class="tw-franchise-identity">{mark}<div>
+        <span class="identity-kicker">Your trade workspace</span><h2>{name}</h2><p>{manager}</p></div></div></header>
+        {timing}
+        <nav class="tw-lobby-actions" aria-label="Primary Trade purpose">
+        <a class="tw-feature" href="/trades/calculator?front_office={active_id}"><span aria-hidden="true">⇄</span>
+        <div><b>Build a Trade</b><small>Choose a partner, compare prices and evaluate an offer</small></div></a>
+        <a class="tw-feature" href="/trades/recommended?front_office={active_id}"><span aria-hidden="true">⌕</span>
+        <div><b>{search_label}</b><small>{search_hint}</small></div></a>
+        </nav>
+        <nav class="tw-shortcuts" aria-label="Target an asset or continue planning">
+        <a href="/trades/trade-for?front_office={active_id}"><span aria-hidden="true">↓</span><div><b>Trade For</b><small>Choose an asset you want</small></div></a>
+        <a href="/trades/shop?front_office={active_id}"><span aria-hidden="true">↑</span><div><b>Shop an Asset</b><small>See what you could get back</small></div></a>
+        <a href="/front-offices/shortlist"><span aria-hidden="true">▤</span><div><b>Saved Trades</b><small>Review and compare offers</small></div></a>
+        <a href="/front-offices/scenarios"><span aria-hidden="true">≡</span><div><b>Scenarios</b><small>Plan a series of moves</small></div></a></nav>
+        <details class="tw-switch"><summary>More trade tools</summary><a class="ds-action" href="/trades/create?front_office={active_id}">Evaluate Trade · full workspace</a>{switch}</details>
+        <p class="tw-lobby-note">Explore offers without making any changes in Sleeper.</p></section>'''
     cards = "".join(_canonical_card({**row, "active_team_name": active.get("team_name") or row.get("active_team_name") or "Your franchise"}) for row in view.get("canonical_results", ()))
     if not cards:
         cards = '<div class="card ti-empty"><div><div class="ds-eyebrow">No clean trade right now</div><h3>No offer meets both teams’ requirements.</h3><p>DTOS checked neutral market value, roster effects, package quality, counterparty fit, and evidence confidence. Try building a proposal or targeting a specific asset.</p><div class="ti-actions"><a class="ti-action" href="/trades/create">Build a Trade</a><a class="ti-action" href="/trades/trade-for">Trade For a Player</a></div></div></div>'

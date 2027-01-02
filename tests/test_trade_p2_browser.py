@@ -52,9 +52,9 @@ class TradeP2BrowserTests(unittest.TestCase):
                 self.assertIn("BUF", row.inner_text())
                 self.assertIn("you send", row.get_attribute("aria-label"))
                 pick = page.locator('#trade-sent-chips button[data-asset-id="2029-R1-1"]')
-                self.assertIn("2029", pick.inner_text())
-                self.assertIn("Round 1", pick.inner_text())
-                self.assertIn("Original", pick.inner_text())
+                self.assertEqual(pick.locator("b").inner_text(), "2029 1st")
+                self.assertIn("Via Team 1", pick.inner_text())
+                self.assertIn("2029 Round 1", pick.get_attribute("aria-label"))
                 self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
 
     def test_balance_complete_offer_before_concise_reason_and_no_raw_floats(self):
@@ -298,9 +298,9 @@ class TradeP2BrowserTests(unittest.TestCase):
             self.assertGreaterEqual(player.locator("b").bounding_box()["width"], 100)
             self.assertIn("Market price missing", player.inner_text())
             self.assertNotIn("Market 0", player.inner_text())
-            self.assertIn("2028", pick.inner_text())
-            self.assertIn("Round 1", pick.inner_text())
-            self.assertIn("Original", pick.inner_text())
+            self.assertEqual(pick.locator("b").inner_text(), "2028 1st")
+            self.assertIn("Via origin unverified", pick.inner_text())
+            self.assertIn("2028 Round 1", pick.get_attribute("aria-label"))
             self.assertGreaterEqual(pick.bounding_box()["height"], 44)
             self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
 

@@ -11,7 +11,7 @@ from services.team_assessment_presentation import positional_display_rows
 from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
 from src.core.historical_memory.graph import canonical_pick_id
 from src.core.intelligence.pick_context import assess_pick_range
-from src.core.intelligence.trade_window import trade_window_reason
+from src.core.intelligence.trade_window import discovery_restriction, trade_window_reason
 from src.core.valuation.calibration import cached_market_facts
 from src.ui.badges import official_ranks
 
@@ -297,6 +297,7 @@ def league_context(data, rid):
         results=results,
         scoring=scoring,
         closed=trade_window_reason(league, data.get("week")),
+        discovery_restriction=discovery_restriction(league),
         week=data.get("week"),
     )
 
@@ -426,7 +427,7 @@ def portfolio(data, ctx, personal):
         fact = facts.get(pid)
         row["value"] = fact.value if fact else None
         row["action"] = None
-        if not ctx["closed"] and row["role"] in ("Consider moving", "Monitor"):
+        if not ctx["discovery_restriction"] and row["role"] in ("Consider moving", "Monitor"):
             action = player_action(index.resolve(pid, ctx["rid"]), pid, ctx["rid"])
             if action[0]:
                 row["action"] = action

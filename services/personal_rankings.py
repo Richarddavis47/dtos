@@ -792,7 +792,7 @@ def resolve_personal_context(data, payload, *, store=None, market_reader=None, a
         raise PersonalRankingError('rankings_not_started', 'Initialize your complete Custom Rankings first.', 409)
     universe = build_universe(data, market_reader, requested_ids=doc['order'])
     if require_revision and payload.get('personal_market_generation') != universe['generation']:
-        raise PersonalRankingError('personal_market_changed', 'The personal price curve changed with Market evidence. Reload before evaluating.', 409)
+        raise PersonalRankingError('personal_market_changed', 'Prices changed while you were building this trade. Review updated prices before continuing.', 409)
     result = personal_values(doc, universe)
     if not (result['available'] or result.get('partial_available')):
         raise PersonalRankingError('personal_evidence_unavailable', result['reason'], 409)

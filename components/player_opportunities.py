@@ -191,7 +191,7 @@ def card(row, ctx, q, doc=None, *, brief=False):
             body += "<p>Check waiver rules and room on your roster in Sleeper.</p>"
         elif owner.get("owner"):
             label, href = player_action(owner, pid, ctx["rid"])
-            if ctx["closed"]:
+            if ctx.get("discovery_restriction"):
                 links.append(
                     link(
                         f"/trades/calculator?front_office={ctx['rid']}",
@@ -252,7 +252,9 @@ def render(rows, ctx, q, watch):
         "<p>Neutral prices guide these reviews. Check a full offer before acting.</p>"
     )
     if ctx["closed"]:
-        body += f"<p>{e(ctx['closed'])} The Calculator remains open for planning.</p>"
+        note = (" You can still explore deals and plan future trades."
+                if not ctx.get("discovery_restriction") else "")
+        body += f"<p>{e(ctx['closed'])}{note}</p>"
     if ctx.get("strategy"):
         body += "<p>" + e(ctx["strategy"]) + "</p>"
     if ctx.get("custom_error"):

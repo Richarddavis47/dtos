@@ -1,3 +1,10 @@
+## v1.22.160 / build 2375 — Year-round Trade Center
+
+- Explore hypothetical deals after your league deadline. Completed weeks and unavailable projections still limit what the analysis can establish.
+- Start with the proposal and replace individual assets or clear both sides while keeping the partner, strategy and valuation mode.
+- Review updated prices after a Market or ranking change and continue with the exact players and picks already selected.
+- Compare compact draft rights, both teams’ effects and the supporting evidence. My Team distinguishes a modeled depth option from an available lineup move.
+
 ## v1.22.159 / build 2374 — My Team and lineup checks
 
 - See season points ranks within the measured player pool, weekly projections and availability together on your roster.

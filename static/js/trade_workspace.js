@@ -215,6 +215,103 @@
     const reload = node('button', 'Reload current facts'); reload.type = 'button'; reload.onclick = () => location.reload();
     el('trade-result').append(reload);
   }
+  const pricingConflicts = new Set(['personal_market_changed', 'personal_revision_changed', 'personal_context_changed', 'personal_market_incompatible']);
+  const workspaceURL = () => '/api/trades/workspace?front_office=' + active + (marketEditor ? '&mode=calculator' : '');
+
+  function requirePriceReview() {
+    personalRevisionStale = true;
+    session.previewProposal = null;
+    lastOffers = null;
+    displayedSearch = null;
+    if (session.currentAssessment) staleAssessment('Prices or personal preferences changed. This assessment shows the original prices.');
+    persist();
+    paintValuationHelp();
+    renderPriceRecovery();
+  }
+
+  function renderPriceRecovery() {
+    const panel = el('trade-price-recovery');
+    if (!panel) return;
+    panel.hidden = false;
+    panel.replaceChildren(node('strong', 'Prices changed while you were building this trade.'),
+      node('p', 'Your offer is still here.'));
+    const review = node('button', 'Review updated prices');
+    review.type = 'button';
+    review.onclick = () => refreshPrices(panel, review);
+    panel.append(review);
+  }
+
+  async function refreshPrices(panel, button) {
+    if (button.disabled || busy || departed) return;
+    const requestRevision = revision;
+    const binding = workspace.workspace_context.binding;
+    const basis = valuationMode;
+    const compared = [...new Set([...selected.sent, ...selected.received,
+      session.requiredOutgoingAsset, session.requiredIncomingAsset].filter(Boolean))];
+    const prices = (source, id) => {
+      const available = source.teams.flatMap(t => t.assets).find(a => a.asset_id === id);
+      return {name: available && label(available), neutral: available?.trade_value,
+        custom: source.personalization?.values?.[id]};
+    };
+    const before = new Map(compared.map(id => [id, prices(workspace, id)]));
+    const currentView = () => !departed && revision === requestRevision && valuationMode === basis
+      && workspace.workspace_context.binding === binding && panel.contains(button);
+    button.disabled = true;
+    panel.querySelector('p').textContent = 'Checking prices and ownership…';
+    try {
+      const reply = await fetch(workspaceURL(), {credentials: 'same-origin', cache: 'no-store'});
+      if (!reply.ok) throw Error('Price review could not load. Try again from this workspace.');
+      const next = await reply.json();
+      if (!currentView()) return;
+      if (next.workspace_context?.binding !== binding || next.active_front_office !== active) {
+        throw Error('This workspace belongs to a different session, league or franchise. Open Trade Center to check your current context.');
+      }
+      if (!next.personalization || !Array.isArray(next.teams)) throw Error('Price evidence is still being prepared.');
+      if (basis === 'custom' && next.personalization.available !== true) {
+        throw Error('Custom prices need more Market evidence. Your offer is still here. Try again when those prices are ready.');
+      }
+      const rows = node('ul', null, 'tw-refreshed-prices');
+      for (const id of compared) {
+        const old = before.get(id), latest = prices(next, id);
+        const expected = selected.sent.includes(id) || id === session.requiredOutgoingAsset ? active
+          : selected.received.includes(id) ? partner() : null;
+        const holder = next.teams.find(t => t.assets.some(a => a.asset_id === id));
+        const oldHolder = targetOwner(id)?.roster_id;
+        const reasons = [];
+        if (!holder || (expected !== null && holder.roster_id !== expected) ||
+            (id === session.requiredIncomingAsset && holder.roster_id !== oldHolder))
+          reasons.push('Ownership changed. Check this asset before running another analysis.');
+        for (const key of basis === 'custom' ? ['custom', 'neutral'] : ['neutral']) {
+          const amount = value => Number.isFinite(value) ? displayMarket(value) : 'Unavailable';
+          if (old[key] !== latest[key] || !Number.isFinite(latest[key]))
+            reasons.push((key === 'custom' ? 'Custom' : 'Market') + ' ' + amount(old[key]) + ' → ' + amount(latest[key]));
+        }
+        if (reasons.length) rows.append(node('li', (latest.name || old.name || 'Selected asset') + ' · ' + reasons.join(' · ')));
+      }
+      const accept = node('button', 'Use updated prices');
+      accept.type = 'button';
+      accept.onclick = () => {
+        if (!panel.contains(accept) || departed || revision !== requestRevision || valuationMode !== basis) return;
+        workspace = {...workspace, ...next, personalization: Object.assign(workspace.personalization, next.personalization)};
+        personalRevisionStale = false;
+        revision++;
+        paintValuationHelp();
+        persist();
+        paint();
+        panel.replaceChildren(node('p', 'Prices reviewed. Choose Evaluate, Even out the price or Find offers to run another analysis.'));
+        el(marketEditor ? 'trade-run' : 'trade-find')?.focus();
+      };
+      panel.querySelector('p').textContent = rows.childElementCount
+        ? 'Review the changes before running another analysis.' : 'Selected prices are unchanged. Review the current evidence before continuing.';
+      button.after(rows, accept);
+      accept.focus();
+    } catch (error) {
+      if (currentView()) panel.querySelector('p').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function checkPersonalRevision() {
     if (!workspace?.personalization || checkingPersonal || departed || document.hidden || window.dtosNavigation?.checking) return;
     checkingPersonal = true;
@@ -231,9 +328,15 @@
       if (!response.ok || state.revision !== p.revision || (state.generation && p.market_generation && state.generation !== p.market_generation) ||
           (state.context && (state.context.league_id !== workspace.workspace_context.league_id || Number(state.context.roster_id) !== active))) {
         personalRevisionStale = true; activeRequest?.abort(); activeRequest = null; balanceRequest = null; revision++; runSequence++; busy = false;
-        session.previewProposal = null; lastOffers = null; p.values = {};
-        if (session.currentAssessment) staleAssessment('Personal ranking revision or source changed');
-        paintValuationHelp(); persist(); paint(); personalChangedNotice();
+        if (response.ok && (!state.context || (state.context.league_id === workspace.workspace_context.league_id
+            && Number(state.context.roster_id) === active))) {
+          requirePriceReview();
+          paint();
+        } else {
+          session.previewProposal = null; lastOffers = null;
+          if (session.currentAssessment) staleAssessment('Personal ranking revision or source changed');
+          paintValuationHelp(); persist(); paint(); personalChangedNotice();
+        }
       }
     } catch (_) { /* A later explicit request still performs server-side admission and final revision checks. */ }
     finally { checkingPersonal = false; }
@@ -463,11 +566,33 @@
   }
   // Use only an admitted workspace portrait. Stored reviews supply identity
   // and prices, never arbitrary image URLs or a current replacement quote.
+  function teamPortrait(franchise) {
+    const badge = node('span', franchise?.team_name?.trim().substring(0, 1) || '–', 'tw-franchise-mark');
+    badge.setAttribute('aria-hidden', 'true');
+    if (/^https:\/\/sleepercdn\.com\/(uploads|avatars)\/(?:thumbs\/)?[A-Za-z0-9_.-]+$/.test(franchise?.avatar_url || '')) {
+      const image = node('img');
+      image.alt = ''; image.width = 32; image.height = 32;
+      image.loading = 'lazy'; image.decoding = 'async';
+      image.onerror = () => { image.hidden = true; };
+      image.src = franchise.avatar_url;
+      badge.append(image);
+    }
+    return badge;
+  }
+  function pickMeta(a) {
+    const estimate = /^(early|mid|late)$/i.test(a.projected_range || '') ? a.projected_range.toLowerCase() + ' estimate' : null;
+    const roundPrice = a.pick_market_evidence?.quote?.pick_type === 'generic_round' ? 'round price' : null;
+    return ['Via ' + (team(a.original_roster_id)?.team_name || 'origin unverified'),
+      a.exact_slot ? 'Slot ' + a.exact_slot : estimate || 'Slot unconfirmed', roundPrice].filter(Boolean).join(' · ');
+  }
   function portrait(a) {
     const pick = a?.kind === 'pick';
     const box = node('span', null, pick ? 'tw-ticket' : 'club-photo player-portrait tw-face');
     box.setAttribute('aria-hidden', 'true');
-    if (pick) return box;
+    if (pick) {
+      const origin = team(a.original_roster_id);
+      return origin?.avatar_url ? teamPortrait(origin) : box;
+    }
     box.append(node('span', null, 'player-headshot-fallback'));
     const id = String(a?.asset_id || '').replace(/^player:/, '');
     if (a?.kind === 'player' && /^[1-9]\d*$/.test(id) &&
@@ -508,15 +633,15 @@
     const box = node(insideAction ? 'span' : 'div', null, 'tw-identity');
     box.append(portrait(a));
     const position = node('span', a.position, 'ds-position'); position.dataset.position = a.position;
-    const origin = a.kind === 'pick' ? team(a.original_roster_id)?.team_name : null;
-    const title = a.kind === 'pick' ? label(a).replace(/ \(Unknown\)$/, '') : label(a);
-    box.append(node('b', title), ...(a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position) ? [position] : []), node('small', a.kind === 'pick' ? [a.season, 'Round ' + a.round, 'Original: ' + (origin || (a.original_roster_id ? 'Franchise #' + a.original_roster_id + ' · name not recorded' : 'franchise not recorded'))].join(' · ') : [['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team, a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ')));
-    if (a.kind === 'pick') {
-      const estimate = /^(early|mid|late)$/i.test(a.projected_range) ? a.projected_range.toLowerCase() + ' estimate' : null;
-      const tier = a.exact_slot ? 'Confirmed slot ' + a.exact_slot : a.pick_tier_label || estimate;
-      box.append(node('small', [!tier || /^unknown$/i.test(tier) ? 'No verified draft slot or early, middle or late estimate.' : tier,
-        a.pick_price_label].filter(Boolean).join(' · ')));
-    }
+    const round = Number(a.round), year = a.year || a.season;
+    const title = a.kind === 'pick' && year && round
+      ? year + ' ' + round + (['', 'st', 'nd', 'rd'][round] || 'th') : label(a);
+    box.append(node('b', title));
+    if (a.kind === 'player' && ['QB','RB','WR','TE'].includes(a.position)) box.append(position);
+    const role = a.kind === 'pick' ? pickMeta(a) : [
+      ['QB','RB','WR','TE'].includes(a.position) ? null : a.position, a.nfl_team,
+      a.positional_rank ? 'Market rank ' + a.positional_rank : null].filter(Boolean).join(' · ');
+    if (role) box.append(node('small', role));
     if (roleBadge(a)) box.append(node('small', roleBadge(a), 'tw-status'));
     const protection = lockDetail(a.asset_id);
     if (protection) {
@@ -643,6 +768,14 @@
       searchFeedback = null; el('recommendation-status').textContent = ''; el('trade-operation-announcement').textContent = ''; delete el('recommendation-status').dataset.state;
     }
     board('sent'); board('received');
+    if (el('trade-clear-all')) el('trade-clear-all').disabled = !(
+      selected.sent.length || selected.received.length || session.currentAssessment || session.previewProposal
+      || session.protectedAssets.length || session.excludedAssets.length);
+    for (const [id, rid] of [['tw-send-team', active], ['tw-receive-team', partner()]]) {
+      const target = el(id), franchise = team(rid);
+      if (target) target.replaceChildren(...(franchise ? [teamPortrait(franchise)] : []),
+        node('span', franchise?.team_name || 'Choose partner'));
+    }
     el('trade-clear-package').hidden = !session.requiredOutgoingAsset && !session.requiredIncomingAsset;
     root.querySelectorAll('[data-side]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.side === side)));
     const targetBox = el('trade-target'), cardTarget = targeted ? targetId() : session.requiredIncomingAsset || session.requiredOutgoingAsset, target = asset(cardTarget);
@@ -684,7 +817,7 @@
     el('trade-run').disabled = busy || !selected.sent.length || !selected.received.length;
     root.querySelectorAll('[data-reevaluate]').forEach(button => { button.disabled = el('trade-run').disabled; });
     root.querySelectorAll('[data-better-offer-action]').forEach(button => { button.disabled = busy; });
-    el('trade-find').disabled = busy || entryBlocked || Boolean(workspace?.closed_trade_window || el('trade-window-closed'));
+    el('trade-find').disabled = busy || entryBlocked || Boolean(workspace?.discovery_restriction || el('trade-window-closed'));
     el('trade-find').setAttribute('aria-busy', String(busy && activeRequest !== null));
     el('trade-cancel').hidden = !busy;
     el('trade-apply-adjust').disabled = busy;
@@ -802,7 +935,7 @@
     };
     if (recorded) line('Saved terms', 'Based on that evaluation only. Check current ownership and prices before negotiating.');
     line('When to stop', guide.stop);
-    if (!recorded && !compact && !workspace?.closed_trade_window && e.generated_trade_eligible === false
+    if (!recorded && !compact && e.generated_trade_eligible === false
         && e.legality?.execution_status === 'NO IDENTIFIED OWNERSHIP OR CAPACITY BLOCKER'
         && e.dimensions?.counterparty_plausibility?.assessment === 'LOW')
       line('Before offering', 'Do not send these terms. Test a different return for the other team and check both lineups again.');
@@ -881,7 +1014,7 @@
     const goal = decision.strategy?.resolved;
     const verdict = node('p');
     const terms = e.offer_comparison?.version === 'offer_terms_v1' && decision.final_decision?.qualified
-      && !decision.franchise_decision && (retained || !workspace?.closed_trade_window) ? e.offer_comparison : null;
+      && !decision.franchise_decision ? e.offer_comparison : null;
     const grade = verdictLabel(finalVerdict(e));
     const headline = terms?.title ? (compact ? terms.title : terms.title + ' · ' + grade) : grade;
     verdict.append(node('strong', headline, 'tw-offer-verdict'));
@@ -1141,6 +1274,14 @@
     // Exact decimal arithmetic over the prepared canonical numbers, never
     // provider normalization, a fairness probability or strategic repricing.
     const rows = ['sent', 'received'].map(which => selected[which].map(asset));
+    const empty = rows.every(side => !side.length);
+    root.classList.toggle('tw-empty-proposal', empty);
+    const actions = el('trade-draft-actions');
+    if (actions) {
+      const board = el('trade-board'), calculator = root.querySelector('.tw-calculator');
+      if (empty && board.nextElementSibling !== actions) board.after(actions);
+      if (!empty && actions.parentElement !== calculator) el('trade-draft-decision').after(actions);
+    }
     const parts = a => marketParts(a.trade_value);
     const known = rows.flat().filter(a => a && typeof a.trade_value === 'number' && Number.isFinite(a.trade_value));
     const scale = Math.max(0, ...known.map(a => parts(a).scale));
@@ -1150,15 +1291,6 @@
     const complete = rows.every(r => r.length && r.every(a => known.includes(a)));
     const ownershipInvalid = ['sent', 'received'].some(which => selected[which].some(id => !team(which === 'sent' ? active : partner())?.assets.some(a => a.asset_id === id)));
     const box = el('trade-balance'); box.replaceChildren();
-    const draft = box.closest('.tw-calculator');
-    if (draft) {
-      // Start with the picker visible near the partner. Once both packages
-      // have assets, bring the draft controls forward in reading and tab order.
-      const board = el('trade-board');
-      const hasBothPackages = rows.every(row => row.length);
-      if (hasBothPackages && board.nextElementSibling === draft) board.before(draft);
-      if (!hasBothPackages && draft.nextElementSibling === board) board.after(draft);
-    }
     const both = rows.every(r => r.length);
     const amounts = rows.map((r, i) => r.length && r.every(a => known.includes(a)) ? shown(totals[i])
       : r.some(a => known.includes(a)) ? 'Partial · known subtotal ' + shown(totals[i]) : 'Unavailable');
@@ -1258,14 +1390,12 @@
         const owner = workspace.teams.find(t => t.assets.some(item => item.asset_id === id));
         const identity = node('span', null, 'tw-calculator-identity');
         identity.append(a?.kind === 'player' ? dossierLink(a, assetName(id)) : node('b', assetName(id)));
-        const role = a?.kind === 'pick' ? 'Original franchise: ' + franchiseName(a.original_roster_id)
+        const role = a?.kind === 'pick' ? pickMeta(a)
           : [a?.position || 'Position unavailable', a?.nfl_team, roleBadge(a)].filter(Boolean).join(' · ');
         identity.append(node('small', role), node('strong', playerPrice(id, a)));
         if (!owner || owner.roster_id !== (which === 'sent' ? active : partner())) {
           identity.append(node('small', owner?.team_name || 'Owner unavailable', 'tw-status'));
         }
-        if (a?.kind === 'pick') identity.append(node('small',
-          [a.exact_slot, a.pick_tier_label, a.pick_price_label].filter(Boolean).join(' · ')));
         row.append(portrait(a), identity);
         const remove = node('button', '×', 'tw-remove'); remove.type = 'button'; remove.disabled = busy; remove.setAttribute('aria-label', 'Remove ' + assetName(id) + ' from calculator'); remove.onclick = () => toggle(which, id); row.append(remove); const protection = lockDetail(id); if (protection) row.append(protection); list.append(row);
         const evidence = marketEvidence(a);
@@ -2284,17 +2414,32 @@
     const summary = node('p', parts.join(' · ') + '.', 'diagnostic-source-summary');
     const detail = node('details', '', 'diagnostic-source-provenance');
     detail.append(node('summary', 'Detailed source provenance'), node('p', 'Original source observations; retrieval and refresh attempts do not reset source age. Fresh before 1 hour; Aging from 1 hour; Stale from 6 hours.'));
-    const scroll = node('div'); scroll.style.cssText = 'max-height:24rem;overflow:auto;overflow-wrap:anywhere'; scroll.tabIndex = 0; scroll.setAttribute('role','region'); scroll.setAttribute('aria-label','Complete source observations');
-    const list = node('ul');
-    for (const stamp of original) {
-      if (!Number.isFinite(Date.parse(stamp))) continue;
-      const time = node('time', window.dtosEasternTime(stamp));
-      time.dateTime = stamp;
-      const row = node('li');
-      row.append(time);
-      list.append(row);
-    }
-    scroll.append(list.children.length ? list : node('p','No source observation times could be verified.')); detail.append(scroll);
+    const observations = node('div', null, 'tw-source-observations');
+    observations.setAttribute('aria-label', 'Complete source observations');
+    detail.append(observations);
+    detail.addEventListener('toggle', () => {
+      if (!detail.open || observations.childElementCount) return;
+      const dated = original.filter(stamp => Number.isFinite(Date.parse(stamp)));
+      if (!dated.length) observations.append(node('p', 'No source observation times could be verified.'));
+      for (let i = 0; i < dated.length; i += 12) {
+        const group = node('details'), slice = dated.slice(i, i + 12);
+        group.append(node('summary', 'Observations ' + (i + 1) + '–' + (i + slice.length)));
+        observations.append(group);
+        group.addEventListener('toggle', () => {
+          if (!group.open || group.querySelector('ol')) return;
+          const list = node('ol');
+          list.start = i + 1;
+          for (const stamp of slice) {
+            const time = node('time', window.dtosEasternTime(stamp));
+            time.dateTime = stamp;
+            const row = node('li');
+            row.append(time, node('code', stamp));
+            list.append(row);
+          }
+          group.append(list);
+        });
+      }
+    });
     detail.append(node('p', 'Sleeper projection evidence.'));
     for (const limitation of evidence.limitations || []) detail.append(node('p', limitation));
     return {summary, detail};
@@ -2721,8 +2866,12 @@
     if (row.exploration) card.append(node('p', e.package_adjustment?.partner?.counterparty_direction_unconfirmed
       ? 'It’s unclear how this helps the other team.' : 'Exploratory only · not a recommendation', 'tw-drawback'));
     if (retained) card.append(node('p', 'Retained assessment · NOT REVALIDATED', 'tw-drawback'));
-    const partnerName = context.identity?.counterparty || (retained ? 'Franchise #' + row.proposal.partner_roster_id + ' · recorded name unavailable' : team(row.proposal.partner_roster_id)?.team_name || 'the selected partner');
-    card.append(node('h3', partnerName, 'tw-offer-partner'));
+    const partnerTeam = team(row.proposal.partner_roster_id);
+    const partnerName = context.identity?.counterparty || (retained ? 'Recorded franchise name unavailable' : partnerTeam?.team_name || 'the selected partner');
+    const partnerHeading = node('h3', null, 'tw-offer-partner');
+    if (!retained && partnerTeam) partnerHeading.append(teamPortrait(partnerTeam));
+    partnerHeading.append(node('span', partnerName));
+    card.append(partnerHeading);
     if (balance && !preview) card.append(node('p', verdictLabel(finalVerdict(e)), 'tw-offer-verdict'));
     if (preview) card.append(evaluationOverview(e, row.proposal, row.proposal_presentation || row.proposal.preview_presentation, retained,
       retained || session.originWorkflow !== 'trade_for' ? null : betterOfferControl(e, row.proposal, context),
@@ -3166,9 +3315,12 @@
   }
   async function run(path, extra = {}, options = {}) {
     interruptedNavigation = false;
-    if (personalRevisionStale) return personalChangedNotice();
+    if (personalRevisionStale) {
+      if (el('trade-price-recovery')?.hidden !== false) return personalChangedNotice();
+      return el('trade-price-recovery').querySelector('button')?.focus();
+    }
     if (busy || !workspace) return;
-    if (path === 'generate' && (entryBlocked || workspace.closed_trade_window || el('trade-window-closed'))) return;
+    if (path === 'generate' && (entryBlocked || workspace.discovery_restriction || el('trade-window-closed'))) return;
     if (path === 'generate' && ((flow === 'shop' && !session.requiredOutgoingAsset && selected.sent.length !== 1) || (flow === 'trade_for' && !session.requiredIncomingAsset && selected.received.length !== 1))) return message('Choose one target asset for this search. Multi-asset proposals can still be evaluated directly.', true);
     if (path === 'generate' && flow === 'shop') {
       session.requiredOutgoingAsset = session.requiredOutgoingAsset || selected.sent[0]; session.requiredIncomingAsset = null; session.originWorkflow = 'shop';
@@ -3241,7 +3393,8 @@
     try {
       let body;
       try { body = await post(path, requestPayload, controller?.signal); } catch (error) {
-        if (error.code !== 'canonical_evidence_changed' || started !== revision) throw error;
+        if (error.code !== 'canonical_evidence_changed' || started !== revision ||
+            (path === 'balance' && workspace.personalization)) throw error;
         message('Evidence refreshed. Checking the same request once more… Your proposal stays intact.');
         body = await post(path, requestPayload, controller?.signal);
       }
@@ -3323,6 +3476,14 @@
         showOffers(body, path === 'balance', context);
       }
     } catch (error) { if (started === revision) {
+      if (pricingConflicts.has(error.code)) {
+        requirePriceReview();
+        operationStatus('Review updated prices before running another analysis.', 'error');
+        if (path === 'balance') balanceStatus('Prices changed. Your offer is still here.', started, startedRun);
+        if (!session.currentAssessment) el('trade-result').hidden = true;
+        el('trade-price-recovery')?.querySelector('button')?.focus();
+        return;
+      }
       const feedback = timedOut ? (path === 'balance' ? 'Balancing' : 'Search') + ' timed out. Your offer is unchanged. Try again.' : error instanceof TypeError ? 'Could not connect. Your offer is unchanged. Try again.' : error.message;
       if (path === 'balance') balanceStatus(feedback, started, startedRun);
       const capacityDeferred = error.code === 'trade_capacity_deferred';
@@ -3349,9 +3510,15 @@
       }
       if (path === 'evaluate') { el('trade-result').dataset.assessmentState = 'failed'; reevaluateAction(el('trade-result')); }
       if (path === 'balance' && error.code === 'canonical_evidence_changed') {
-        message('Market evidence changed. Your offer and exact protections are intact. Reload Market facts before balancing.', true);
-        const reload = node('button', 'Reload Market facts'); reload.type = 'button'; reload.onclick = () => location.reload();
-        el('trade-result').append(reload);
+        if (workspace.personalization) {
+          requirePriceReview();
+          el('trade-result').hidden = Boolean(!session.currentAssessment);
+        } else {
+          const reload = node('button', 'Reload Market facts');
+          reload.type = 'button';
+          reload.onclick = () => location.reload();
+          el('trade-result').append(reload);
+        }
       }
       if (['workspace_context_changed', 'unauthorized_league', 'unauthorized_franchise'].includes(error.code)) {
         const link = node('a', 'Open current Trade Center'); link.href = '/trades';
@@ -3363,7 +3530,8 @@
         if (balanceRequest === controller) balanceRequest = null;
         if (activeRequest === controller) activeRequest = null;
         busy = false; paint();
-        if (started === revision && !el('trade-result').hidden && options.focusOnCompletion !== false) focusResult();
+        if (started === revision && !el('trade-result').hidden && options.focusOnCompletion !== false
+            && el('trade-price-recovery')?.hidden !== false) focusResult();
       }
     }
   }
@@ -3394,7 +3562,8 @@
     el('calculator-protect').onclick = () => { el('trade-assist').hidden = false; el('trade-constraint-asset').focus(); };
     el('calculator-lock').onclick = () => { if (busy) return; const exact = el('trade-constraint-asset').value; if (!exact) return message('Choose an exact owned player or pick to protect.', true); addLock('protectedAssets', exact); revision++; clearBalancePreview(); persist(); paint(); message('Exact outgoing protection added. Original offer retained; remove this asset if it is currently outgoing.'); };
   }
-  function clearDraft() {
+  function clearDraft(keepPartner = false) {
+    const existingPartner = keepPartner ? partner() : 0;
     session.recommendationProtectedAssets = [];
     cancelBalance(); revision++; runSequence++; busy = false;
     selected.sent = []; selected.received = []; selected.partner = 0;
@@ -3415,8 +3584,20 @@
     el('trade-instruction').value = ''; el('trade-constraint-asset').value = '';
     el('trade-result').replaceChildren(); el('trade-result').hidden = true;
     el('trade-assist').hidden = true; el('trade-review').hidden = true;
-    setPartner(0); syncLocks(); persist(); paint();
+    el('trade-evaluation-retained')?.remove();
+    delete el('trade-result').dataset.assessment;
+    delete el('trade-result').dataset.assessmentFreshness;
+    el('trade-result').dataset.assessmentState = 'not_evaluated';
+    if (personalRevisionStale && el('trade-price-recovery')?.hidden === false) renderPriceRecovery();
+    setPartner(existingPartner); syncLocks(); persist(); paint();
   }
+  if (el('trade-clear-all')) el('trade-clear-all').onclick = () => {
+    if (!workspace || !confirm('Clear all assets and temporary locks from this offer? Your partner, strategy and valuation mode stay selected.')) return;
+    clearDraft(true);
+    el('calculator-balance-status').textContent = 'Offer cleared.';
+    el('trade-operation-announcement').textContent = 'Offer cleared. Partner, strategy and valuation are retained.';
+    root.querySelector('[data-add-side="sent"]')?.focus();
+  };
   el('trade-clear-package').onclick = () => {
     if (!workspace) return;
     cancelBalance(); revision++; runSequence++;
@@ -3526,7 +3707,7 @@
     }
   });
   matchMedia('(max-width:760px)').addEventListener('change', () => { if (workspace) paint(); });
-  fetch('/api/trades/workspace?front_office=' + active + (marketEditor ? '&mode=calculator' : ''), {credentials: 'same-origin'}).then(async response => { if (!response.ok) throw new Error('Unable to load this authorized workspace.'); return response.json(); }).then(data => {
+  fetch(workspaceURL(), {credentials: 'same-origin'}).then(async response => { if (!response.ok) throw new Error('Unable to load this authorized workspace.'); return response.json(); }).then(data => {
     workspace = data;
     if (data.personalization) {
       const p = data.personalization;
@@ -3581,7 +3762,9 @@
       el('trade-intent-controls').append(panel);
       select.onchange = () => {
         activeRequest?.abort(); activeRequest = null; balanceRequest = null; revision++; runSequence++; busy = false;
-        valuationMode = select.value; paintValuationHelp(); clearBalancePreview(); lastOffers = null; excludedFamilies.clear(); searchExhausted = false; hasDiscovered = false; displayedFamilies = [];
+        valuationMode = select.value;
+        if (personalRevisionStale && el('trade-price-recovery')?.hidden === false) renderPriceRecovery();
+        paintValuationHelp(); clearBalancePreview(); lastOffers = null; excludedFamilies.clear(); searchExhausted = false; hasDiscovered = false; displayedFamilies = [];
         if (session.currentAssessment) staleAssessment('Valuation mode changed. Reevaluate this exact proposal.');
         comparison?.refresh();
         el('trade-result').hidden = true;
@@ -3603,6 +3786,38 @@
         picker.append(group);
       }
       picker.onchange = () => chooseTarget(picker.value);
+      const query = el('trade-target-query'), matches = el('trade-target-matches');
+      query.oninput = () => {
+        matches.replaceChildren();
+        const term = query.value.trim();
+        matches.hidden = !term;
+        if (!term) return;
+        const groups = workspace.teams.filter(t => (t.roster_id === active) === (flow === 'shop'));
+        const found = [];
+        for (const owner of groups) {
+          for (const item of pickerAssets(owner.assets)) {
+            if (matchesAsset(item, term)) found.push({item, owner});
+            if (found.length >= 12) break;
+          }
+          if (found.length >= 12) break;
+        }
+        for (const {item, owner} of found) {
+          const option = node('button'); option.type = 'button'; option.disabled = busy;
+          option.append(identity(item, true), node('small', owner.team_name));
+          option.onclick = () => {
+            if (busy) return;
+            chooseTarget(item.asset_id);
+            query.value = ''; matches.replaceChildren(); matches.hidden = true;
+            picker.focus();
+          };
+          matches.append(option);
+        }
+        if (!found.length) matches.append(node('p', 'Try another player, position, or pick.'));
+      };
+      query.onkeydown = event => {
+        if (event.key !== 'Escape' || matches.hidden) return;
+        query.value = ''; matches.replaceChildren(); matches.hidden = true;
+      };
     }
     pickerOptions(el('trade-constraint-asset'), team(active)?.assets || []);
     loadOffseasonControl();
@@ -3787,13 +4002,13 @@
       const capacityText = {ready: 'You can start a search.', deferred: 'DTOS is busy preparing league data. Try the search again shortly.', unknown: 'DTOS will check whether it can start a search when you select Generate.'};
       el('trade-search-readiness').textContent = [data.lineup_preparation?.state === 'prepared' ? 'Lineup projections are ready.' : 'Lineup projections are still needed to estimate points. You can compare Market prices.', capacityText[data.search_readiness.state] || data.search_readiness.message].filter(Boolean).join(' ');
       el('trade-search-readiness').dataset.state = data.search_readiness.state;
-      if (data.closed_trade_window) {
-        el('trade-search-readiness').textContent = 'Manual analysis remains available.';
+      if (data.discovery_restriction) {
+        el('trade-search-readiness').textContent = data.discovery_restriction;
         el('trade-search-readiness').dataset.state = 'closed';
       }
     }
     if (flow === 'recommended') searchStatus(data.search_readiness && data.search_readiness.state !== 'ready' ? 'Search capacity is temporarily unconfirmed. Generate rechecks it before searching eligible teams; no search has run.' : 'Choose Generate to search eligible teams; choosing a goal is optional.', data.search_readiness && data.search_readiness.state !== 'ready' ? 'deferred' : 'ready');
-    if (flow === 'create') operationStatus('Choose assets to evaluate below.', 'ready');
+    if (flow === 'create') operationStatus('', 'ready');
     comparison = window.DTOSOfferComparison.create({node, points: displayPoints, market: displayMarket,
       tray: el('trade-comparison-tray'), panel: el('trade-comparison'),
       getEntries: () => session.comparisonOffers || [], setEntries: rows => {session.comparisonOffers = rows; persist();},
@@ -3811,8 +4026,8 @@
       }});
     if (flow === 'trade_for') searchStatus('Review the goal and target, then choose Find offers.', 'ready');
     if (flow === 'shop') { el('trade-find').textContent = 'Find offers'; searchStatus('Not started. Find offers searches the selected teams; a goal does not fill missing projections.', 'not_started'); }
-    if (data.closed_trade_window && ['shop', 'trade_for', 'recommended'].includes(flow))
-      searchStatus(data.closed_trade_window, 'closed');
+    if (data.discovery_restriction && ['shop', 'trade_for', 'recommended'].includes(flow))
+      searchStatus(data.discovery_restriction, 'closed');
     if (session.currentAssessment && !entryBlocked) showEvaluation(session.currentAssessment.evaluation || {}, session.currentAssessment.opportunity, session.currentAssessment);
     if (session.previewProposal && !entryBlocked) previewOffer({proposal: session.previewProposal});
     if (interruptedNavigation && !entryBlocked) operationStatus('The previous operation stopped when you left. Your exact workspace is retained; Generate or Evaluate explicitly to continue.', 'cancelled');

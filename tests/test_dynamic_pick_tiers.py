@@ -175,7 +175,7 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
         from urllib.parse import urlsplit
         from unittest.mock import AsyncMock, patch
         from fastapi.testclient import TestClient
-        from playwright.sync_api import sync_playwright
+        from playwright.sync_api import expect, sync_playwright
         from routes.draft import create_draft_router
         from routes.historical_assets import create_historical_assets_router
         from routes.hq import create_hq_router
@@ -283,7 +283,7 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
                         receive = page.locator(f'#trade-received-board [data-asset-id="2027-R1-{rid}"]')
                         self.assertIn(str(prices[rid]),receive.inner_text())
                         if not baseline:
-                            self.assertIn(tier+' estimate',receive.inner_text())
+                            self.assertIn((tier+' estimate').casefold(),receive.inner_text().casefold())
                         self.assertNotIn('/api/trades/generate',reqs)
                         # The workspace includes the exact Market quote and tier used by the builder, even before discovery.
                         payload=fixture.client.get('/api/trades/workspace?front_office=1').json()
@@ -324,8 +324,15 @@ class DynamicPickTierBrowserTests(unittest.TestCase):
                             if view == 'my-dtos':
                                 page.locator('#personal-search').fill('2028')
                             row_text = page.locator(row_selector).inner_text()
-                            self.assertIn(label, row_text)
-                            self.assertIn('generic round price', row_text)
+                            if view == 'trade':
+                                self.assertIn('Via Chase Bank · mid estimate · round price', row_text)
+                                details = page.locator(row_selector).locator('..').locator('details')
+                                details.locator('summary').click()
+                                expect(details).to_contain_text(label)
+                                expect(details).to_contain_text('generic round price')
+                            else:
+                                self.assertIn(label, row_text)
+                                self.assertIn('generic round price', row_text)
                             self.assertIn(price_text, row_text)
                             capture(f'{view}-2028-transferred')
                     page.close()

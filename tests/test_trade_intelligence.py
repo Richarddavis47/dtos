@@ -260,7 +260,8 @@ class TradeIntelligenceTests(unittest.TestCase):
         page = client.get("/trades?front_office=1")
         self.assertIn("Build a Trade", page.text)
         self.assertIn("Trade For", page.text)
-        self.assertIn("Shop / Trade Away", page.text)
+        self.assertIn("Shop an Asset", page.text)
+        self.assertIn('href="/trades/shop?front_office=1"', page.text)
         self.assertIn("Recommended Trades", page.text)
         for route, marker in (("/trades/calculator", "calculator"), ("/trades/create", "create"), ("/trades/trade-for", "trade-for"), ("/trades/shop", "shop"), ("/trades/recommended", "recommended")):
             workflow_page = client.get(f"{route}?front_office=1")

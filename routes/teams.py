@@ -357,8 +357,10 @@ def _draft_capital(view: dict[str, Any], watched=None, market_data=None, *, own_
             if range_note and _present_label(identity.get('projected_range_confidence')):
                 range_note += ' · ' + str(identity['projected_range_confidence'])
             if identity.get('pick_tier_label'):
-                range_note = ' · ' + identity['pick_tier_label']
-            price_detail = (f'<details><summary>Price basis</summary>{escape(pick_price_text(market))}</details>'
+                range_note = (' · Slot ' + str(identity['exact_slot']) if identity.get('exact_slot')
+                              else ' · ' + str(identity['projected_range']).lower().title() + ' estimate'
+                              if str(identity.get('projected_range') or '').upper() in ('EARLY', 'MID', 'LATE') else '')
+            price_detail = (f'<details><summary>Pick and price details</summary><p>{escape(identity["pick_tier_label"])}</p>{escape(pick_price_text(market))}</details>'
                             if identity.get('pick_tier_label') else '')
             change = pick.get('watch_change')
             if change and ' → ' in change and (market.get('quote') or {}).get('pick_type') == 'generic_round':
@@ -436,7 +438,7 @@ def _positional_depth(view):
             starting += f' · {points} Sleeper-projected points'
         reserve = (f'<p>Backup projections: <b>{facts["reserve_covered"]}/{facts["reserve_expected"]}</b> covered.'
                    + (f' Best supported backup: {backup} points.' if number(facts.get('best_reserve_points')) is not None else '') + '</p>') if facts['reserve_expected'] else ''
-        rows.append(f'<article class="thq-kpi"><h3>{position}</h3>{team_hub.replacements(diagnostic, view.get('lineup_people') or view['team'].get('players') or [], view.get('locked') or set())}{lead_html}{qualification_html}<p>{starting}</p>{reserve}{"<p>Review before moving: " + escape(expendable) + "</p>" if expendable else ""}<details><summary>Replacement options and calculations</summary><p>{escape(explanation)}</p><p>{facts["required_slots"]} required slots · {facts["eligible_flex_slots"]} eligible flex slots · {escape(facts["availability"])}</p><p>Current-week evidence; not a sale recommendation or long-term value grade. Scenarios must not be summed.</p>{details}</details></article>')
+        rows.append(f'<article class="thq-kpi"><h3>{position}</h3>{team_hub.replacements(diagnostic, view.get('lineup_people') or view['team'].get('players') or [], view.get('depth_locks') or set())}{lead_html}{qualification_html}<p>{starting}</p>{reserve}{"<p>Review before moving: " + escape(expendable) + "</p>" if expendable else ""}<details><summary>Replacement options and calculations</summary><p>{escape(explanation)}</p><p>{facts["required_slots"]} required slots · {facts["eligible_flex_slots"]} eligible flex slots · {escape(facts["availability"])}</p><p>Current-week evidence; not a sale recommendation or long-term value grade. Scenarios must not be summed.</p>{details}</details></article>')
     return '<div class="thq-cards">' + ''.join(rows) + '</div>' + shared_html
 
 
@@ -717,6 +719,13 @@ def create_teams_router(
             if lineup_alert or lineup_fallback:
                 lineup_assets = ('<link rel="stylesheet" href="/static/css/matchups.css">'
                                  '<script src="/static/lineup-review.js" defer></script>')
+        # Submitted slots and modeled depth can contain different players.
+        # Use the same verified kickoff logic for the entire prepared roster.
+        from datetime import datetime, timezone
+        from src.core.intelligence.team_strength import compatible_profile
+        depth_profile = compatible_profile(data, view['projection_snapshot']) or {}
+        depth_side = {'lineup': [{**p, 'player_id': str(p['id'])} for p in team_players if p.get('id')]}
+        view['depth_locks'] = club.locked_starters(data, depth_side, depth_profile, view['projection_snapshot'], datetime.now(timezone.utc))
         view['locked'] = locked
         starter_label = "Submitted starter" if format_ == "manual" else "Sleeper scoring slot"
         lineup_title = "Submitted Starting Lineup" if format_ == "manual" else "Sleeper Starting Slots"

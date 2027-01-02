@@ -76,11 +76,17 @@ def replacements(diagnostic, players, locked):
         link = f'<details><summary>Linked slots · {len(scenario["linked_moves"])}</summary><ul>{moves}</ul></details>' if moves else ''
         if 'replacement_ids' not in scenario:
             link = '<small>Slot changes unverified</small>'
-        warning = ' · Check reserve cover' if not scenario.get('preserves_disjoint_reserve') else ''
+        warnings = []
+        if pid in locked or any(pid in locked for pid in ids):
+            warnings.append('Locked player · hypothetical only')
+        if not scenario.get('preserves_disjoint_reserve'):
+            warnings.append('Check reserve cover')
+        warning = ' · '.join(warnings)
         rows.append((loss if loss is not None else float('inf'),
                      f'<div class="absence"><div>{identity(pid, who)}<b>→</b>{incoming}</div>'
                      f'<strong>{change}</strong><small>{warning}</small>{link}</div>'))
-    return ('<div class="team-depth"><div><span>If absent</span><span>Enters lineup</span></div>'
+    return ('<div class="team-depth"><div><span>If absent</span><span>Modeled replacement</span></div>'
+            + '<p class="muted">Tests depth in a hypothetical lineup. Use the lineup review for available moves.</p>'
             + ''.join(t for _, t in sorted(rows, key=lambda r: -r[0])) + '</div>') if rows else ''
 
 

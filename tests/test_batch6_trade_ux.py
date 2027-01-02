@@ -84,7 +84,7 @@ class TradeUXTests(unittest.TestCase):
                             self.assertEqual(page.locator('#trade-builder').get_attribute('aria-busy'), 'false')
                             self.assertEqual(page.evaluate('document.activeElement.id'), 'trade-result')
                             card = page.locator('.tw-offer')
-                            self.assertEqual(card.locator('h3.tw-offer-partner').inner_text(), 'Team 2')
+                            self.assertTrue(card.get_by_role('heading', name='Team 2', exact=True).is_visible())
                             self.assertEqual(card.locator('.tw-offer-verdict').inner_text(), offer['evaluation']['recommendation'] or 'Recommendation unavailable')
                             self.assertEqual(card.locator(':scope > .tw-lineup-details').count(), 0)
                             self.assertEqual(card.locator('.tw-draft-capital').count(), 0)

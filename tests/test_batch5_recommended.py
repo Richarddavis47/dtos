@@ -51,7 +51,11 @@ class RecommendedBoundaryTests(unittest.TestCase):
         with patch('src.core.intelligence.orchestrator.intelligence_orchestrator.analyze', side_effect=AssertionError('search on navigation')):
             result = build_trade_center(fixture_data(), 1)
         self.assertEqual(result['search_state'], 'not_started')
-        self.assertIn('No recommendation search has run', trade_center(result))
+        page = trade_center(result)
+        self.assertIn('Find Recommended Trades', page)
+        self.assertIn('href="/trades/recommended?front_office=1"', page)
+        self.assertNotIn('No offer qualified in this search', page)
+        self.assertNotIn('data-dtos-component="recommendation"', page)
 
     def test_recommended_rejects_wrong_league_and_midsearch_change(self):
         from types import SimpleNamespace

@@ -614,7 +614,7 @@ def create_fois_router(
             if current_profile:
                 from datetime import datetime, timezone
                 from src.core.gm_behavioral_intelligence.negotiation import quarterback_format, repeated_patterns
-                from src.core.intelligence.trade_window import trade_window_reason
+                from src.core.intelligence.trade_window import discovery_restriction
                 from services.trade_workspace_context import workspace_binding
 
                 league = data.get("league") or {}
@@ -627,7 +627,7 @@ def create_fois_router(
                 body_link = f'<a class="ds-action" href="/teams/{int(roster_id)}">Review their roster and picks</a>'
                 own = account.membership if account else None
                 if (own and own.league_id == selected_league and own.roster_id != int(roster_id)
-                        and not trade_window_reason(league, data.get("week"))):
+                        and not discovery_restriction(league)):
                     params = urlencode(dict(front_office=own.roster_id, partner=roster_id,
                                             partner_league=selected_league,
                                             partner_context=workspace_binding(selected_league, own.roster_id)))

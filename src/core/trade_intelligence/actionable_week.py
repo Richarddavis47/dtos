@@ -11,7 +11,7 @@ from src.core.intelligence.lineup_review import (
     MAX_REVIEW_AGE, METHOD, manual_substitutions_supported, player_kickoff, timestamp,
 )
 from src.core.intelligence.season_calendar import season_calendar
-from src.core.intelligence.trade_window import trade_window_reason
+from src.core.intelligence.trade_window import trade_window_reason, DEADLINE_PASSED
 from src.core.trade_intelligence.lineup import BENCH_SLOTS
 from src.core.projection_intelligence.service import projection_row_compatible
 
@@ -104,7 +104,30 @@ def resolve_weeks(data, proposal, profile, weekly, service, *, now):
                 'reason': 'Trade processing or lineup locks could not be verified. These lineup effects are conditional.'}
         result['sides'][label] = side
         if closed:
-            side.update(week=None, state='closed', reason=closed)
+            # A past deadline excludes this week's execution. A later complete
+            # comparison can still describe a hypothetical planning period.
+            def supported_future(week):
+                if (type(completed) is int and week <= completed
+                        or prepared_week(week, roster_id).get('postseason') in {'bye', 'eliminated'}
+                        or (weekly.get(label, {}).get(week) or {}).get('delta') is None):
+                    return False
+                observed_week = prepared_week(week)
+                seen = timestamp(observed_week.get('observed_at'))
+                if seen and seen <= now and assets.intersection(observed_week.get('played') or ()):
+                    return False
+                publication = service.week_snapshot(week, generation_snapshot=snapshot) if schedule_ok else None
+                rows = (publication or {}).get('players') or {}
+                dates = [kickoff(week, pid, rows, publication or {}) for pid in assets]
+                return not any(date is not None and date <= now for date in dates)
+
+            planned = next((week for week in later if supported_future(week)), None)
+            if (closed == DEADLINE_PASSED and planned is not None
+                    and league.get('status') != 'complete'
+                    and prepared_week(current, roster_id).get('postseason') != 'eliminated'):
+                side.update(week=planned, state='future_planning',
+                            reason=f'{closed} Week {planned} is a hypothetical lineup comparison for future planning.')
+            else:
+                side.update(week=None, state='closed', reason=closed)
             continue
         rounds = calendar.get('playoff_rounds')
         if league.get('status') == 'complete' or (rounds and current > rounds[-1][-1]):

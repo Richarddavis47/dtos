@@ -14,6 +14,7 @@ from src.core.accounts import trade_shortlist as saved
 from src.core.request_execution import run_manager_read
 from src.platform.account_context import current_account
 from src.ui.customer_experience import plain_reason, readable_time, trade_verdict
+from src.ui.club import portrait
 
 
 def _account():
@@ -62,8 +63,13 @@ def _card(record, account):
         fact = next((row for row in facts if row.get('asset_id') == identifier), {})
         price = fact.get('personal_value' if is_custom else 'market_value')
         display = str(price) if type(price) in (int, float) else 'Unavailable'
-        return (f'<li data-asset-id="{escape(identifier)}">{escape(label)}'
-                f'<strong>{"Custom" if is_custom else "Market"} {display}</strong></li>')
+        pick = fact.get('kind') == 'pick' or re.fullmatch(r'(?:pick:)?[0-9]{4}[-:]R?[0-9]+[-:][0-9]+', identifier)
+        image = ('<span class="tw-ticket" aria-hidden="true"></span>' if pick else
+                 portrait(identifier.removeprefix('player:')))
+        origin = fact.get('original_franchise_name')
+        note = f'<small>Via {escape(origin)}</small>' if pick and isinstance(origin, str) and origin else ''
+        return (f'<li data-asset-id="{escape(identifier)}" class="tw-saved-asset">{image}'
+                f'<span>{escape(label)}{note}</span><strong>{"Custom" if is_custom else "Market"} {display}</strong></li>')
 
     assets = "".join(
         f'<section><h3>{title}</h3><ul>' + "".join(
@@ -125,7 +131,7 @@ def create_trade_shortlist_router(*, store, page):
                     + '<p>Saved evaluations keep their original evidence. Open one to compare or request a fresh review.</p>'
                     '<nav class="tw-library"><a href="/front-offices">Front Office</a>'
                     '<a href="/front-offices/scenarios">Scenarios</a></nav><div class="tw-saved-grid">'
-                    + (cards or '<p>No saved offers in this league. Save a completed offer from Trade For.</p>')
+                    + (cards or '<p>No saved offers in this league.</p><a class="ds-action" href="/trades/trade-for">Find an offer to save</a>')
                     + '</div></section>')
 
     @router.post("/api/trade-shortlist", status_code=201)

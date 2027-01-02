@@ -154,7 +154,11 @@ class CalculatorBrowserTests(unittest.TestCase):
             with self.subTest(width=width), self.fixture.page(width, workspace=data, api=evaluate) as (page, requests):
                 self.fixture.ready(page, '/trades/calculator?front_office=1')
                 page.select_option('#trade-partner', '2')
-                self.assertEqual(page.locator('#trade-board + .tw-calculator').count(), 1)
+                self.assertEqual(page.locator('.tw-calculator + #trade-board').count(), 1)
+                clear = page.get_by_role('button', name='Clear All', exact=True)
+                self.assertTrue(clear.is_visible())
+                self.assertTrue(clear.is_disabled())
+                self.assertLess(clear.bounding_box()['y'], page.locator('#trade-board').bounding_box()['y'])
                 empty = page.locator('#trade-balance').inner_text()
                 self.assertIn('Add players or picks to both sides to compare.', empty)
                 self.assertNotIn('Unavailable', empty)

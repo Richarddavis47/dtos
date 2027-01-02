@@ -145,7 +145,12 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
             page.goto("https://dtos.test/trades")
             primary = page.get_by_role("navigation", name="Primary Trade purpose")
             self.assertEqual(primary.locator("a").count(), 2)
-            self.assertEqual(page.locator('.ti-workflows > a').count(), 3)
+            secondary = page.get_by_role("navigation", name="Target an asset or continue planning")
+            self.assertEqual(secondary.get_by_role("link").count(), 4)
+            self.assertEqual(
+                secondary.get_by_role("link").evaluate_all("links=>links.map(a=>a.pathname)"),
+                ["/trades/trade-for", "/trades/shop", "/front-offices/shortlist", "/front-offices/scenarios"],
+            )
             recommended = page.locator('a[href^="/trades/recommended"]')
             self.assertEqual(recommended.count(), 1)
             self.assertTrue(recommended.is_visible())
@@ -182,6 +187,9 @@ class SimpleTradeJourneyBrowserTests(unittest.TestCase):
             selected_pick = page.locator("#calculator-sent").inner_text()
             self.assertIn("2028", selected_pick)
             self.assertIn("Round 1", selected_pick)
+            self.assertEqual(page.locator('#calculator-sent .tw-calculator-identity').last.get_by_text(
+                'Via origin unverified', exact=False
+            ).count(), 1)
             self.assertNotEqual(
                 page.locator("#trade-balance").inner_text(),
                 market_before_pick,

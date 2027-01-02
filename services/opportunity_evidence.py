@@ -99,13 +99,14 @@ def football_context(data, rid, service, requested=None):
     from src.core.intelligence.roster_diagnostics import player_removal_effects
     from services.player_week_evidence import player_projection, known_byes
     from src.core.projection_intelligence.sleeper_provider import freshness_state
-    from src.core.intelligence.trade_window import trade_window_reason
+    from src.core.intelligence.trade_window import discovery_restriction, trade_window_reason
 
     league = data["league"]
     week = data.get("week")
     closed = trade_window_reason(league, week)
     notes = dict(
         closed=closed,
+        discovery_restriction=discovery_restriction(league),
         week=week,
         reason="No matching fresh lineup projections for this league.",
         fit={},

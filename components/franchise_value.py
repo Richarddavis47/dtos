@@ -806,12 +806,12 @@ def context(data, rid, s, old, viewer):
                 "Review Market",
             )
         )
-    if not ctx["closed"]:
+    if not ctx["discovery_restriction"]:
         text += link(
             f"/trades/recommended?front_office={viewer}", "Review trade options"
         )
     if ctx["closed"]:
-        text += "<p>" + e(ctx["closed"]) + " Use the Calculator for planning only.</p>"
+        text += "<p>" + e(ctx["closed"]) + "</p>"
     text += "".join(f"<p>{e(t)}</p>" + link(url, title) for t, url, title in tasks[:3])
     return card(
         "Value and results",
@@ -931,9 +931,9 @@ def render_value(data, viewer, query, personal, reader):
     if len(selected) > 1 and not previous:
         body += "<p>These observations use separate seasons or pricing methods. A direct change would be misleading.</p>"
     actions = {}
-    from src.core.intelligence.trade_window import trade_window_reason
+    from src.core.intelligence.trade_window import discovery_restriction
 
-    if not trade_window_reason(data["league"], data.get("week")):
+    if not discovery_restriction(data["league"]):
         from src.core.player_ownership import PlayerOwnershipIndex
         from src.ui.player_actions import player_action
 

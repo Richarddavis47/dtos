@@ -238,8 +238,11 @@ def decision_context(result, *, incoming=(), outgoing=(), _admissions=None, _lin
         or strategy.get('projection_coverage_complete') is False
         or market_incomplete
     ):
+        comparison_scope = (f"Week {active_timing['week']} is a hypothetical comparison for future planning. "
+                            if active_timing.get('state') == 'future_planning'
+                            else "This week's lineup comparison uses the available current-week projections; it is not a complete trade recommendation. ")
         coverage_explanation = (
-            "This week's lineup comparison uses the available current-week projections; it is not a complete trade recommendation. "
+            comparison_scope
             + ("Projections or legal-lineup evidence for other requested periods are incomplete. "
                if strategy.get('projection_coverage_complete') is False else '')
             + ("Missing Market prices prevent a complete cost comparison. " if market_incomplete else '')
