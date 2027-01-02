@@ -1,0 +1,246 @@
+{
+  "method": "Same full prepared input bytes, independent bounded containers, no provider network in scoring",
+  "baseline_commit": "7ab2e4a6dc2a7410c2239a1346bebe899d305326",
+  "source": "8e79753fd3ee0fbf44c7944c79ecfa746324e872",
+  "release_candidate": "53ea9ca9f1f14d7a8a65b9f567b2fe69710bd8cd",
+  "engine_source_reconciliation": [
+    "components/franchise_value.py",
+    "components/player_opportunities.py",
+    "components/trade_workspace.py",
+    "services/franchise_planning.py",
+    "services/opportunity_evidence.py",
+    "static/css/trade_workspace.css",
+    "static/js/trade_workspace.js",
+    "tests/test_00_trade_simple_browser.py",
+    "tests/test_batch5_recommended.py",
+    "tests/test_batch6_trade_ux.py",
+    "tests/test_contextual_back.py",
+    "tests/test_dynamic_pick_tiers.py",
+    "tests/test_franchise_planning.py",
+    "tests/test_league_sync_status.py",
+    "tests/test_market_opportunities.py",
+    "tests/test_personal_rankings_availability_browser.py",
+    "tests/test_personal_trade_browser.py",
+    "tests/test_source_evidence_browser.py",
+    "tests/test_team_hub.py",
+    "tests/test_trade_intelligence.py",
+    "tests/test_trade_p2_browser.py",
+    "tests/test_trade_picker_order.py"
+  ],
+  "run": 53253089133,
+  "artifact": 18449387422,
+  "artifact_sha256": "c57016dab8215ea7145d165b75e41249f2af455a77aaa3d787079591b1a0d703",
+  "artifact_bytes": 9474455,
+  "artifact_expires": "2027-01-16T06:01:50Z",
+  "matched_input_sha256": {
+    "market.json": "726198b087d333217e746f48a8614977d0b30305c406b0be2c14748fa3b11a85",
+    "players.json": "7b5763a9193a0421003c6a42056770fcb2499f056f647edf3530dd46fd273080",
+    "weeks.json": "a3284cad52e851c25581cc969fbe1630d41c6aa2ff0838628c127cded9bdd3e2"
+  },
+  "resource_limits": {
+    "bytes": 2147483648,
+    "swap": 0,
+    "cpus": 2
+  },
+  "before": {
+    "cpu": 2593.26972742,
+    "elapsed": 2597.357623969,
+    "errors": [],
+    "events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "head": "baseline",
+    "input_sha": {
+      "market.json": "726198b087d333217e746f48a8614977d0b30305c406b0be2c14748fa3b11a85",
+      "players.json": "7b5763a9193a0421003c6a42056770fcb2499f056f647edf3530dd46fd273080",
+      "weeks.json": "a3284cad52e851c25581cc969fbe1630d41c6aa2ff0838628c127cded9bdd3e2"
+    },
+    "memory_max": 2147483648,
+    "peak": 506986496,
+    "preparation": {
+      "Arkham Asylum": {
+        "cpu": 1.3989843240001392,
+        "input_players": 273,
+        "known_picks": 120,
+        "wall": 1.4374061599999095
+      },
+      "Day Traders": {
+        "cpu": 0.8597736450000002,
+        "input_players": 303,
+        "known_picks": 120,
+        "wall": 0.8962469479999982
+      },
+      "Dynasty Best Ball": {
+        "cpu": 0.9201464980001219,
+        "input_players": 299,
+        "known_picks": 90,
+        "wall": 0.9513105839998843
+      },
+      "Granite Gridiron": {
+        "cpu": 1.0870516429999952,
+        "input_players": 327,
+        "known_picks": 108,
+        "wall": 1.1256413180000209
+      }
+    },
+    "swap_max": 0
+  },
+  "after": {
+    "cpu": 2595.8355246300002,
+    "elapsed": 2600.069377118,
+    "errors": [],
+    "events_after": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "events_before": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "head": "candidate",
+    "input_sha": {
+      "market.json": "726198b087d333217e746f48a8614977d0b30305c406b0be2c14748fa3b11a85",
+      "players.json": "7b5763a9193a0421003c6a42056770fcb2499f056f647edf3530dd46fd273080",
+      "weeks.json": "a3284cad52e851c25581cc969fbe1630d41c6aa2ff0838628c127cded9bdd3e2"
+    },
+    "memory_max": 2147483648,
+    "peak": 507015168,
+    "preparation": {
+      "Arkham Asylum": {
+        "cpu": 1.1992437310000241,
+        "input_players": 273,
+        "known_picks": 120,
+        "wall": 1.2955709180000667
+      },
+      "Day Traders": {
+        "cpu": 0.8722470329999998,
+        "input_players": 303,
+        "known_picks": 120,
+        "wall": 0.9060252369999944
+      },
+      "Dynasty Best Ball": {
+        "cpu": 0.9249002459998792,
+        "input_players": 299,
+        "known_picks": 90,
+        "wall": 0.9521051419999367
+      },
+      "Granite Gridiron": {
+        "cpu": 1.0708223240000052,
+        "input_players": 327,
+        "known_picks": 108,
+        "wall": 1.1056870730000128
+      }
+    },
+    "swap_max": 0
+  },
+  "families": {
+    "historical-primary": {
+      "before": {
+        "searches": 102,
+        "evaluations": 13510,
+        "qualified": 81,
+        "primary": 39,
+        "alternatives": 6,
+        "exploratory": 214,
+        "empty": 86,
+        "provider_requests": 0,
+        "seconds": 1122.1541418509992,
+        "cpu_seconds": 1121.89663222,
+        "max_worker_rss": 424800256
+      },
+      "after": {
+        "searches": 102,
+        "evaluations": 13510,
+        "qualified": 81,
+        "primary": 39,
+        "alternatives": 6,
+        "exploratory": 214,
+        "empty": 86,
+        "provider_requests": 0,
+        "seconds": 1124.6004281939986,
+        "cpu_seconds": 1124.3745219099999,
+        "max_worker_rss": 424624128
+      }
+    },
+    "win-now-designated": {
+      "before": {
+        "searches": 54,
+        "evaluations": 7998,
+        "qualified": 23,
+        "primary": 19,
+        "alternatives": 2,
+        "exploratory": 113,
+        "empty": 46,
+        "provider_requests": 0,
+        "seconds": 722.5616255289988,
+        "cpu_seconds": 722.4210598799999,
+        "max_worker_rss": 424800256
+      },
+      "after": {
+        "searches": 54,
+        "evaluations": 7998,
+        "qualified": 23,
+        "primary": 19,
+        "alternatives": 2,
+        "exploratory": 113,
+        "empty": 46,
+        "provider_requests": 0,
+        "seconds": 725.5170754279995,
+        "cpu_seconds": 725.3883622189994,
+        "max_worker_rss": 424624128
+      }
+    },
+    "expanded": {
+      "before": {
+        "searches": 148,
+        "evaluations": 20430,
+        "qualified": 317,
+        "primary": 148,
+        "alternatives": 27,
+        "exploratory": 286,
+        "empty": 102,
+        "provider_requests": 0,
+        "seconds": 1743.0078053979994,
+        "cpu_seconds": 1742.6286194299994,
+        "max_worker_rss": 424800256
+      },
+      "after": {
+        "searches": 148,
+        "evaluations": 20430,
+        "qualified": 317,
+        "primary": 148,
+        "alternatives": 27,
+        "exploratory": 286,
+        "empty": 102,
+        "provider_requests": 0,
+        "seconds": 1749.4203179750007,
+        "cpu_seconds": 1749.0874799959997,
+        "max_worker_rss": 424624128
+      }
+    }
+  },
+  "fixed_changed": 0,
+  "custom_curve_checks": [
+    {
+      "fixture": "candidate-arithmetic0.json",
+      "exact": true,
+      "prices": 422
+    },
+    {
+      "fixture": "candidate-arithmetic1.json",
+      "exact": true,
+      "prices": 398
+    },
+    {
+      "fixture": "candidate-arithmetic2.json",
+      "exact": true,
+      "prices": 392
+    },
+    {
+      "fixture": "candidate-arithmetic3.json",
+      "exact": true,
+      "prices": 386
+    }
+  ],
+  "unchanged": 148,
+  "altered": 0,
+  "added": 0,
+  "removed": 0,
+  "individual_differences": 0,
+  "named_cases": 14,
+  "historical_fixed_cases": 347,
+  "checked_at": "2027-01-02T07:36:04.772872+00:00"
+}
