@@ -545,3 +545,9 @@ main:has(.tw-studio) {background:var(--pitch,#030304);color:var(--ink,#f9f9fa);f
 .tw-lobby-actions a:focus-visible, .tw-shortcuts a:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px}
 .tw-workspace:has(.tw-calculator) #trade-board {scroll-margin-top: 1rem}
 .tw-workspace:has(.tw-calculator) #trade-balancing {min-height: 0}
+
+/* Keep the empty proposal and its shortcuts above the first selectable assets. */
+.tw-studio.tw-empty-proposal .tw-calculator :is(#trade-balance:not(:has(details)),#trade-balancing) {display:none}
+.tw-studio.tw-empty-proposal .tw-draft-packages :is(#calculator-sent,#calculator-received) {display:none}
+.tw-studio.tw-empty-proposal #recommendation-status:empty {display:none}
+.tw-studio.tw-empty-proposal #trade-context {margin:2px 0;line-height:1.15;font-size:.85rem}

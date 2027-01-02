@@ -1273,6 +1273,11 @@
     // Exact decimal arithmetic over the prepared canonical numbers, never
     // provider normalization, a fairness probability or strategic repricing.
     const rows = ['sent', 'received'].map(which => selected[which].map(asset));
+    const empty = rows.every(side => !side.length);
+    root.classList.toggle('tw-empty-proposal', empty);
+    const actions = el('trade-draft-actions'), board = el('trade-board'), calculator = root.querySelector('.tw-calculator');
+    if (empty && board.nextElementSibling !== actions) board.after(actions);
+    if (!empty && actions.parentElement !== calculator) el('trade-draft-decision').after(actions);
     const parts = a => marketParts(a.trade_value);
     const known = rows.flat().filter(a => a && typeof a.trade_value === 'number' && Number.isFinite(a.trade_value));
     const scale = Math.max(0, ...known.map(a => parts(a).scale));
@@ -3999,7 +4004,7 @@
       }
     }
     if (flow === 'recommended') searchStatus(data.search_readiness && data.search_readiness.state !== 'ready' ? 'Search capacity is temporarily unconfirmed. Generate rechecks it before searching eligible teams; no search has run.' : 'Choose Generate to search eligible teams; choosing a goal is optional.', data.search_readiness && data.search_readiness.state !== 'ready' ? 'deferred' : 'ready');
-    if (flow === 'create') operationStatus('Choose assets to evaluate below.', 'ready');
+    if (flow === 'create') operationStatus('', 'ready');
     comparison = window.DTOSOfferComparison.create({node, points: displayPoints, market: displayMarket,
       tray: el('trade-comparison-tray'), panel: el('trade-comparison'),
       getEntries: () => session.comparisonOffers || [], setEntries: rows => {session.comparisonOffers = rows; persist();},

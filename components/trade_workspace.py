@@ -43,8 +43,8 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 <header class="tw-draft-header"><h3>Your proposal</h3><button id="trade-clear-all" type="button" disabled>Clear All</button></header>
 <div class="tw-draft-packages"><section><p class="tw-side-identity" id="tw-send-team"></p><h3>You send<span id="tw-total-sent"></span></h3><div id="calculator-sent"></div><button type="button" class="tw-add-asset" data-add-side="sent" aria-label="Add asset to send">+ Add asset</button></section>
 <section><p class="tw-side-identity" id="tw-receive-team"></p><h3>You receive<span id="tw-total-received"></span></h3><div id="calculator-received"></div><button type="button" class="tw-add-asset" data-add-side="received" aria-label="Add asset to receive">+ Add asset</button></section></div>
-{market_panel}<p id="trade-draft-decision" class="tw-draft-pending" hidden></p><div class="tw-primary-actions"><button id="trade-run" class="tw-primary-action" type="button" disabled>Evaluate Trade</button></div>
-{balance_controls}<button id="calculator-protect" type="button">Protect assets</button></section>''' if market_editor else '')
+{market_panel}<p id="trade-draft-decision" class="tw-draft-pending" hidden></p>
+<div id="trade-draft-actions" class="tw-primary-actions"><button id="trade-run" class="tw-primary-action" type="button" disabled>Evaluate Trade</button><button id="calculator-protect" type="button">Protect assets</button></div>{balance_controls}</section>''' if market_editor else '')
     market_detail = '' if market_editor else f'<details class="tw-market-detail"><summary>Market Balance · acquisition-price evidence</summary>{market_panel}</details>'
     calculator_link = '' if calculator else f'<a class="ti-action" href="/trades/calculator?front_office={active}">Open this workspace in Calculator</a>'
     protect_control = '<button id="calculator-lock" type="button">Do not trade selected exact asset</button>' if market_editor else ''
