@@ -1,0 +1,16 @@
+2027-01-02T09:28:02.7232658Z shell: /usr/bin/bash -e {0}
+2027-01-02T09:28:02.7233046Z env:
+2027-01-02T09:28:02.7235274Z   GH_TOKEN: ***
+2027-01-02T09:28:02.7235514Z   PYTHONDONTWRITEBYTECODE: 1
+2027-01-02T09:28:02.7235760Z   DTOS_DRAFT_ID: 507440773
+2027-01-02T09:28:02.7236024Z ##[endgroup]
+2027-01-02T09:28:28.3467112Z Traceback (most recent call last):
+2027-01-02T09:28:28.3467614Z   File "/home/runner/work/dtos/dtos/staging/seal.py", line 270, in <module>
+2027-01-02T09:28:28.3468174Z     seal()
+2027-01-02T09:28:28.3468473Z   File "/home/runner/work/dtos/dtos/staging/seal.py", line 244, in seal
+2027-01-02T09:28:28.3469771Z     "prior": writer(prior, prior_items(), "prior-manifest.json", {k:source[k] for k in ("candidate","tree")} | {"scope":"prior-attempts-only"}),
+2027-01-02T09:28:28.3470391Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2027-01-02T09:28:28.3470922Z   File "/home/runner/work/dtos/dtos/staging/transport.py", line 74, in writer
+2027-01-02T09:28:28.3471302Z     raw.decode()
+2027-01-02T09:28:28.3471663Z UnicodeDecodeError: 'utf-8' codec can't decode byte 0x8b in position 1: invalid start byte
+2027-01-02T09:28:28.3663948Z ##[error]Process completed with exit code 1.
