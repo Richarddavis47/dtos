@@ -1,0 +1,16 @@
+2027-01-02T09:26:18.3279519Z   File "/home/runner/work/dtos/dtos/staging/seal.py", line 270, in <module>
+2027-01-02T09:26:18.3280306Z     seal()
+2027-01-02T09:26:18.3280848Z   File "/home/runner/work/dtos/dtos/staging/seal.py", line 201, in seal
+2027-01-02T09:26:18.3282389Z     visual = compose_visual(source, canonical, standing_path)
+2027-01-02T09:26:18.3283490Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2027-01-02T09:26:18.3284472Z   File "/home/runner/work/dtos/dtos/staging/seal.py", line 143, in compose_visual
+2027-01-02T09:26:18.3285730Z     findings = ref("data-findings.json", (EVIDENCE / "data-findings.json").read_bytes())
+2027-01-02T09:26:18.3286857Z                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2027-01-02T09:26:18.3287391Z   File "/usr/lib/python3.12/pathlib.py", line 1021, in read_bytes
+2027-01-02T09:26:18.3289196Z     with self.open(mode='rb') as f:
+2027-01-02T09:26:18.3289684Z          ^^^^^^^^^^^^^^^^^^^^
+2027-01-02T09:26:18.3290180Z   File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+2027-01-02T09:26:18.3291058Z     return io.open(self, mode, buffering, encoding, errors, newline)
+2027-01-02T09:26:18.3291768Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2027-01-02T09:26:18.3292640Z FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/dtos/dtos/input/staged/data-findings.json'
+2027-01-02T09:26:18.3493749Z ##[error]Process completed with exit code 1.
