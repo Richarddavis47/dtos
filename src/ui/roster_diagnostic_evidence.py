@@ -31,20 +31,17 @@ def evidence_html(diagnostic, players, source_identity=None):
         )
         replacements = scenario.get("replacement_names") or []
         change = (
-            (" Supported replacement: " + ", ".join(replacements) + ".")
-            if replacements
-            else " No starting-lineup substitution is required."
-            if scenario.get("preserves_lineup")
-            else " No additional usable replacement is established."
+            "Enters · " + ", ".join(replacements) if replacements
+            else "No lineup change" if scenario.get("preserves_lineup")
+            else "No additional usable replacement is established."
         )
-        support = (
-            " Starter and reserve support preserved."
-            if scenario.get("preserves_lineup")
-            and scenario.get("preserves_disjoint_reserve")
-            else " Starter or reserve support changes; this is not established expendable depth."
-        )
+        support = ("Starter and reserve support preserved." if scenario.get("preserves_lineup")
+                   and scenario.get("preserves_disjoint_reserve")
+                   else "Starter or reserve support changes. Check depth before trading.")
         rows.append(
-            f"<li><strong>{escape(names.get(pid, 'Player name unavailable'))}</strong>: removing this player costs {escape(impact)}.{escape(change + support)}</li>"
+            f'<li class="absence-cost"><strong>{escape(names.get(pid, "Player name unavailable"))}</strong>'
+            f'<b>Loss · <span class="club-reader">removing this player costs </span>{escape(impact)}</b>'
+            f'<span>{escape(change)}</span><small>{escape(support)}</small></li>'
         )
     visible = "".join(rows[:2])
     rest = (

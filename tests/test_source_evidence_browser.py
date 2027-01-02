@@ -15,6 +15,15 @@ from src.core.intelligence import roster_diagnostics as diagnostics
 
 class SourceEvidenceBrowserTests(unittest.TestCase):
     def assert_observation_clocks(self, panel, expected, *, trade=False):
+        if not trade:
+            # The technical clock list now has a second, bounded disclosure.
+            # Read every original via its visible text, including the last page.
+            groups = panel.locator("details")
+            self.assertGreater(groups.count(), 1)
+            for size in groups.evaluate_all("aa => aa.map(d => d.querySelectorAll('time').length)"):
+                self.assertGreater(size, 0)
+                self.assertLessEqual(size, 12)
+            groups.evaluate_all("aa => aa.forEach(d => { d.open = true; })")
         clocks = panel.locator("time").evaluate_all("rows => rows.map(t => [t.dateTime, t.innerText])")
         by_instant = dict(clocks)
         for stamp in expected:
@@ -26,6 +35,8 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
                 fraction = local.strftime(".%f") if local.microsecond else ""
                 label = f"{local:%Y-%m-%d} {local.hour % 12 or 12}:{local:%M:%S}{fraction} {local:%p %Z}"
             self.assertEqual(by_instant[stamp], label)
+        if not trade:
+            groups.evaluate_all("aa => aa.forEach(d => { d.open = false; })")
 
     def test_high_cardinality_phone_and_desktop(self):
         captures = json.loads(

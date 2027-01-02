@@ -77,17 +77,39 @@ def playoff_lead(view):
     for issue in check['unresolved']:
         if status := issue.get('watch'):
             pid = issue['player_id']
-            reason = 'No verified backup. Check status in Sleeper.' if issue.get('slot_lock_at') else 'Check status and kickoff in Sleeper.'
+            reason = issue.get('reason') or ''
+            if 'complete submitted lineup' in reason or 'submitted slots' in reason:
+                reason = 'Lineup incomplete. Verify the submitted starters before checking cover.'
+            elif 'No eligible player' in reason:
+                reason = 'No eligible backup or legal slot change was found.'
+            elif 'projection' in reason:
+                reason = 'Recheck projections before relying on cover.'
+            elif 'already locked' not in reason:
+                reason = 'No verified backup plan yet. Check eligibility and game times in Sleeper.'
             add(pid, starters[pid]['name'], status, reason, issue.get('slot_lock_at'))
     if not rows:
         return ''
     deadline = 'First lock · ' + local_check_time(min(deadlines)) if deadlines else 'Confirm lock times in Sleeper'
     heading = 'Check your starters' if check['actions'] else 'Watch before kickoff'
     expiry = escape(min(expiries + deadlines))
-    return (f'<div data-checklist-until="{expiry}" data-verified="{escape(check["verified_at"])}">'
+    watch = (view.get('submitted') or {}).get('open_watch') or {}
+    through = escape(watch.get('watch_until') or '')
+    return (f'<div data-watch-until="{through}" data-checklist-until="{expiry}" data-verified="{escape(check["verified_at"])}">'
             f'<h3>{heading}</h3><p>{deadline}</p>' + ''.join(row for _, row in sorted(rows, key=lambda pair: pair[0]))
             + f'<a class="ux-primary-action" data-dtos-action="primary" href="{escape(view["checklist_href"])}">'
             f'Review Week {view["week"]} checklist</a></div>')
+
+
+def recheck_lead(view):
+    if not view or view.get('state') not in {'confirmed', 'pending'} or not view.get('checklist_href'):
+        return ''
+    watch = (view.get('submitted') or {}).get('open_watch')
+    if not watch:
+        return ''
+    return (f'<div data-needs-recheck data-watch-until="{escape(watch.get("watch_until") or "")}" '
+            f'data-verified="{escape(watch["verified_at"])}"><h3>{escape(watch["title"])}</h3>'
+            f'<p>{escape(watch["reason"])}</p><a class="ux-primary-action" data-dtos-action="primary" '
+            f'href="{escape(view["checklist_href"])}">Review Week {view["week"]} checklist</a></div>')
 
 
 def value_panel(data, rid):
@@ -191,6 +213,12 @@ def comparisons(teams, directory, owner, marks):
     shared = next(iter(common)) if len(common) == 1 else ''
     if 'legal lineup is incomplete' in shared or any(view.get('weekly') for view in directory.values()):
         shared = ''
+    recurring = {}
+    for view in directory.values():
+        if view.get('weekly'):
+            _, _, qualification = (view.get('weekly_comparison') or '').partition('overall franchise quality.')
+            if qualification:
+                recurring[qualification] = recurring.get(qualification, 0) + 1
     maximum = max([1] + [view['weekly']['points'] for view in directory.values() if view.get('weekly')])
     for team in teams:
         rid = int(team['roster_id'])
@@ -205,6 +233,9 @@ def comparisons(teams, directory, owner, marks):
             score = f'<small>{qualifier}#{facts["rank"]} of {facts["count"]} comparable · {facts["covered"]}/{facts["expected"]} slots'
             bar = (f'<b>{points:.2f}</b><meter min="0" max="{maximum}" value="{points}" aria-label="Projected points"></meter>'
                    if points >= 0 else f'<b>{points:.2f}</b>')
+            for qualification, count in recurring.items():
+                if count > 1 and note.endswith(qualification):
+                    note = note.removesuffix(qualification) + ' See shared limits below.'
             note = note.replace('This compares analytical lineups, not submitted Sleeper starters or overall franchise quality.', '')
         name = escape(canonical_team_name(team))
         you = ' · You' if rid == owner else ''
@@ -215,6 +246,7 @@ def comparisons(teams, directory, owner, marks):
         rows.append(f'<details class="hq-compare" data-own="{int(bool(you))}"><summary>{marks.get(rid, "")}'
                     f'<span>{name}{you}{score} · Details</small></span>{bar}</summary>'
                     f'<p><a href="/teams/{rid}">{name}</a>: {escape(note)}</p></details>')
+    rows.extend(f'<p>Shared limit · {count} teams · {escape(note)}</p>' for note, count in recurring.items() if count > 1)
     if shared:
         rows.insert(0, f'<p>{escape(shared)}</p>')
     return (''.join(rows) + '<p>These are optimized weekly projections, separate from submitted Sleeper starters, '

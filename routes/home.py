@@ -228,7 +228,7 @@ def create_home_router(
         if owner_home and active is not None:
             readiness = playoff_readiness(data, viewer, active.projection, now=now)
             body = body.replace('<!--home-playoff-readiness-->', render_playoff_readiness(readiness))
-            if not stale and selected and (lead := hq.playoff_lead(readiness)):
+            if not stale and selected and (lead := hq.playoff_lead(readiness) or hq.recheck_lead(readiness)):
                 start = body.index('<!--home-brief-start-->')
                 end = body.index('<!--home-brief-end-->')
                 body = body[:start] + lead + body[end:]

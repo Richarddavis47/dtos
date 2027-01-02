@@ -20,7 +20,12 @@
   let priorityExpiry, displayedPriority;
   // The checklist and the brief have different preparation lifecycles.
   // Never let a later inventory suggestion erase an open lineup concern.
-  const watch = priority?.querySelector('[data-checklist-until]');
+  const watch = priority?.querySelector('[data-checklist-until],[data-needs-recheck]');
+  // Keep the risk separate from its expiring DOM and from async brief markup.
+  // Only a newly rendered Home, a changed scope or the last known lock clears it.
+  let recheck = watch?.hasAttribute('data-needs-recheck') || false;
+  let endOfWatch = Date.parse(watch?.dataset.watchUntil) - Date.parse(watch?.dataset.verified);
+  let scopeChanged = false;
   const duration = Date.parse(watch?.dataset.checklistUntil) - Date.parse(watch?.dataset.verified);
   const elapsed = () => Math.max(performance.now(), Date.now() - performance.timeOrigin);
   function expireWatch() {
@@ -28,15 +33,23 @@
     showPriority(null, 'expired');
     document.querySelectorAll('.home-playoff [data-live-watch]').forEach(e => e.hidden = true);
   }
-  if (watch) {
+  if (recheck && Number.isFinite(endOfWatch)) {
+    priorityExpiry = setTimeout(() => showPriority(null, 'ready'), Math.max(0, endOfWatch - elapsed() + 5));
+  }
+  if (watch && !recheck) {
     setTimeout(expireWatch, Math.max(0, duration - elapsed()));
     addEventListener('pageshow', expireWatch);
     document.addEventListener('visibilitychange', expireWatch);
   }
   function showPriority(item, state, requestStartedAt, gap) {
     if (!priority) return;
-    if (watch?.isConnected && !['context_changed','source_changed','expired'].includes(state)) {
-      if (elapsed() < duration) return;
+    if (state === 'context_changed' || state === 'source_changed') {
+      scopeChanged = true;
+      recheck = false;
+    }
+    if (!scopeChanged && watch?.isConnected && state !== 'expired') {
+      if (!recheck && elapsed() < duration) return;
+      if (recheck && (!Number.isFinite(endOfWatch) || elapsed() < endOfWatch)) return;
       state = 'expired';
       item = null;
     }
@@ -50,9 +63,24 @@
       item = null;
       state = 'expired';
     }
+    if (!scopeChanged && (state === 'expired' || item?.recheck)) {
+      recheck = true;
+      if (item?.recheck) endOfWatch = Date.parse(item.watch_until) - Date.parse(item.verified_at) + requestStartedAt;
+    }
+    if (recheck && Number.isFinite(endOfWatch) && elapsed() >= endOfWatch) {
+      recheck = false;
+      if (item?.recheck || state === 'expired') {item = null; state = 'ready';}
+    } else if (recheck && !item?.recheck) {
+      item = null;
+      state = 'expired';
+    }
+    if (recheck) document.querySelectorAll('.home-playoff [data-live-watch]').forEach(e => e.hidden = true);
     clearTimeout(priorityExpiry);
     if (item && remaining !== null) priorityExpiry = setTimeout(
       () => showPriority(null, 'expired'), remaining);
+    if (recheck && Number.isFinite(endOfWatch) && endOfWatch > elapsed()) {
+      priorityExpiry = setTimeout(() => showPriority(null, 'ready'), endOfWatch - elapsed() + 5);
+    }
     const nextPriority = JSON.stringify([item?.title, item?.lineup_pair, item?.reason, item?.action, item?.href, item?.context, item?.kickoff_at, state, gap]);
     if (nextPriority === displayedPriority) return;
     displayedPriority = nextPriority;
@@ -60,13 +88,13 @@
     const link = document.createElement('a');
     const [title, explanation] = priorityMessages[state] || priorityMessages.ready;
     const section = priority.closest('.home-first');
-    section?.classList.toggle('hq-routine', !item?.kickoff_at && state !== 'expired');
+    section?.classList.toggle('hq-routine', !item?.kickoff_at && !recheck && state !== 'expired');
     const label = document.getElementById('home-first-heading');
     if (label) label.textContent = item ? 'Do this first' : 'Team brief';
     heading.textContent = item?.title || title;
     reason.textContent = item?.reason || (state === 'insufficient_evidence' && gap) || explanation;
     link.textContent = item?.action || 'Open My Team';
-    link.href = item?.href || teamUrl;
+    link.href = item?.href || teamUrl + (state === 'expired' ? '#team-lineup' : '');
     link.className = 'ux-primary-action';
     link.dataset.dtosAction = 'primary';
     const focused = priority.contains(document.activeElement);
@@ -166,6 +194,10 @@
         document.dispatchEvent(new Event('dtos:home-brief'));
       }
       showPriority(body.priority, body.priority_state, requestStartedAt, body.priority_limit);
+      if (recheck || watch?.isConnected) {
+        const caption = cards.querySelector('.home-brief-insight .identity-kicker');
+        if (caption?.textContent === 'Next action') caption.textContent = 'Also worth reviewing';
+      }
       // Keep the pick evidence in the brief, with a single route to the picks
       // when that exact action has already been promoted to the top of Home.
       const primary = priority?.querySelector('a');
@@ -180,6 +212,7 @@
       status.textContent = body.count ? 'Recently completed search · matches the current team and data. These offers have not been submitted.' : body.retained ? (body.reason || 'No supported opportunities in this bounded search.') : 'No current matching search has been completed. Find Trade Ideas when ready.';
       if (!body.source_identity) status.textContent = 'Trade prices are unavailable or changing. Your roster facts are still shown separately. Review My Team or try again shortly.';
       else if (!body.brief_count && 'brief_count' in body) status.textContent = 'No clear move stands out in the team information available. Review My Team or choose Find Trade Ideas. Other trades may still help.';
+      if (root.dataset.closedWindow) status.textContent = root.dataset.closedWindow;
       root.dataset.state = body.state;
       root.dataset.presentation = body.brief_count ? 'prepared' : 'empty';
     } catch (error) { if (run === revision && !departed && error.name !== 'AbortError') {

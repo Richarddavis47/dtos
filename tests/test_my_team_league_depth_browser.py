@@ -41,6 +41,17 @@ class MyTeamLeagueDepthBrowserTests(unittest.TestCase):
                         response = page.goto('https://dtos.test/teams/1')
                         self.assertEqual(response.status, 200)
                         page.locator('#full-roster .thq-player').first.wait_for(state='visible')
+                        # A WR on BUF used to be found by joining the two fields into WRBUF.
+                        field = page.locator('.club-search input')
+                        all_rows = page.locator('#full-roster .thq-player')
+                        total = all_rows.count()
+                        expected = page.locator('#full-roster .ds-position[data-position="RB"]').count()
+                        self.assertGreater(expected, 0)
+                        field.fill(' rb ')
+                        self.assertEqual(page.locator('#full-roster .thq-player:visible').count(), expected)
+                        self.assertEqual(page.locator('#full-roster .thq-player:visible [data-position="RB"]').count(), expected)
+                        field.fill('')
+                        self.assertEqual(page.locator('#full-roster .thq-player:visible').count(), total)
                         tabs = page.get_by_role('navigation', name='My Team sections')
                         tabs.get_by_role('link', name='Lineup').tap()
                         label = 'Sleeper Starting Slots' if name == 'Dynasty Best Ball' else 'Submitted Starting Lineup'

@@ -89,12 +89,18 @@ def stats(sample, projection):
             f'<span class="club-stat"><span class="club-reader">{escape(status)} </span>{escape(projected)}</span>')
 
 
-def stat_notes(players, averages, week):
+def stat_notes(players, averages, week, ranks=None):
     lines = ''.join(f'<li>{escape(str(p.get("name") or "Unknown player"))} · {escape(averages[str(p["id"])][1])}</li>'
                     for p in players if str(p.get('id')) in averages)
+    measured = ''.join(f'<li>{escape(str(p.get("name") or "Unknown player"))} · {escape(rank.detail)}</li>'
+                       for p in players if (rank := (ranks or {}).get(str(p.get('id')))))
     period = f'Week {int(week)}' if week else 'weekly'
     return ('<details class="club-notes"><summary>About PPG and PROJ</summary>'
-            '<p>PPG averages available completed NFL games scored under this league’s rules this season. '
+            '<p>* Season points by primary position in this league’s measured sample. Players on other teams count. '
+            'The sample can miss free agents and players with missing scores. One completed game qualifies if all recorded appearances have scores. '
+            'Equal totals at two decimals share a place. The next rank skips tied places.</p>'
+            + (f'<ul>{measured}</ul>' if measured else '<p>No comparable season totals for these players.</p>')
+            + '<p>PPG averages available completed NFL games scored under this league’s rules this season. '
             'Sleeper scores are matched to recorded NFL games. Missing scores are excluded. It can cover fewer games than a full season. '
             'Byes and missing weeks add no games. A submitted roster spot alone does not establish a game played.</p>'
             f'<p>PROJ shows the {period} Sleeper projection. A dash means we cannot verify the figure. Zero is a score.</p>'
@@ -137,7 +143,18 @@ def substitution_board(review, board=''):
         from src.ui.lineup_review import lineup_change_text
         people = lineup_change_text(review)
         if people:
-            return (totals + f'<p class="club-personnel">{escape(people)}</p>' + note
+            # Set differences, never zip entrants to departures. The solver
+            # verified the entire assignment, not individual gains.
+            personnel = []
+            for key, other, label in [('out', 'in', 'Leaving'), ('in', 'out', 'Entering')]:
+                retained = {move[other].get('player_id') for move in changes}
+                for move in changes:
+                    player = move[key]
+                    if player.get('player_id') and player['player_id'] not in retained:
+                        personnel.append(f'<span class="team-move">{portrait(player["player_id"])}'
+                                         f'<span><small>{label}</small>{escape(player["name"])}</span></span>')
+            return (totals + '<div class="team-personnel">' + ''.join(personnel) + '</div>'
+                    + f'<p class="club-personnel">{escape(people)}</p>' + note
                     + f'<details><summary>Review all {len(rows)} linked slots</summary>'
                     + ''.join(rows) + '</details>' + board)
     return totals + ''.join(rows) + note + board
@@ -158,20 +175,22 @@ def replacement(diagnostic, names):
 
 
 
-def lineup_list(title, rows, projections, averages):
+def lineup_list(title, rows, projections, averages, ranks=None):
     """Read-only identities in a short disclosure, separate from submitted slots."""
     if not rows:
         return ''
     board = []
     for slot, pid, label in rows:
         display = escape(str(label))
+        if rank := (ranks or {}).get(str(pid)):
+            display += f' <span class="ds-position" title="{escape(rank.detail)}">{escape(rank.position)}{rank.rank}*</span>'
         metrics = stats(averages.get(str(pid)), projections.get(str(pid)))
         board.append(f'<div class="club-line"><div>{portrait(pid)}<span>{display}<small>{escape(slot)}</small></span></div>{metrics}</div>')
     return (f'<details class="club-list"><summary>{escape(title)} · {len(board)}</summary>'
             + stat_head() + ''.join(board) + '</details>')
 
 
-def suggested_slots(side, projections, averages):
+def suggested_slots(side, projections, averages, ranks=None):
     """Bind the reviewed permutation to actual slot occurrences, including repeats."""
     review = side.get('lineup_review') or {}
     if not review.get('actionable') or review.get('absence') or review.get('empty_slots'):
@@ -188,7 +207,7 @@ def suggested_slots(side, projections, averages):
         if not pid or not player.get('name') or any(row[1] == pid for row in slots):
             return ''
         slots.append((lineup_slot_label(source['slot']), pid, player['name']))
-    return '' if changes else lineup_list('Suggested lineup', slots, projections, averages)
+    return '' if changes else lineup_list('Suggested lineup', slots, projections, averages, ranks)
 
 
 def locked_starters(data, side, profile, snapshot, now):

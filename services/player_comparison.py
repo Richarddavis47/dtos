@@ -4,7 +4,7 @@ import re
 import unicodedata
 from heapq import nsmallest
 from services.personal_rankings import build_universe, personal_values, PersonalRankingError
-from services.player_statistics import game_samples, scoring_ranks
+from services.player_statistics import game_samples, scoring_ranks, season_ranks
 from src.core.accounts.personal_store import load_personal
 from src.core.intelligence_memory import intelligence_checkpoint_store
 from src.core.market_trends import MarketTrendService
@@ -55,6 +55,7 @@ def _custom(data, store, market):
 
 def player_views(data, reports, projections, store, market_reader):
     samples = game_samples(data)
+    ranks = season_ranks(data, samples)
     market = market_reader() if market_reader else None
     if market and str((market.data.get("league") or {}).get("league_id")) != str(data["league"]["league_id"]):
         market = None
@@ -74,7 +75,7 @@ def player_views(data, reports, projections, store, market_reader):
         player = data["players"][pid]
         status = player.get("injury_status") or player.get("status") or "Status unknown"
         result.append(dict(pid=pid, profile=report.profile, sample=samples.get(pid),
-                           ranks=scoring_ranks(data, samples, pid), status=status,
+                           season_rank=ranks.get(pid), ranks=scoring_ranks(data, samples, pid), status=status,
                            projection=projections[pid], price=price, custom=custom.get(asset),
                            trend=movement, season=data["league"].get("season")))
     return result

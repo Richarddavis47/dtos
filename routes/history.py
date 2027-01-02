@@ -362,6 +362,16 @@ def create_history_router(
         roster_id = franchise_id.rsplit(':', 1)[-1]
         timeline_view = franchise_timeline(model, roster_id, page=events_page, season=season or None)
         if not snapshots["count"] and not identities["count"] and not timeline_view['total'] and not timeline_view['attempts_total']:
+            # A newly connected team can exist before the first history import.
+            # Preserve the 404 for absent, foreign and historical identities.
+            if (season is None and events_page == 1
+                    and str((facts.get('league') or {}).get('league_id')) == str(selected)
+                    and any(str(t.get('roster_id')) == roster_id for t in facts.get('teams') or [])):
+                return page('Franchise History',
+                            '<section class="card"><h1>Franchise History</h1>'
+                            '<p>No history is recorded yet for this team. Its current roster is still available.</p>'
+                            f'<a class="ds-action" href="/teams/{roster_id}">Open team</a> '
+                            '<a class="ds-action" href="/history">League History</a></section>')
             raise HTTPException(404, "No historical franchise observations are available.")
         names = "".join(
             f'<li>{row["season"]}: {escape(str(row["payload"].get("dtos_display_name")))}</li>'

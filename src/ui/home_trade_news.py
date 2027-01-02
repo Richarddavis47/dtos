@@ -440,7 +440,9 @@ def render_news(model, *, viewer=None, compact=False, marks=None):
         + _safe(model["ranking_policy"])
         + "</p><p>"
         + str(model["eligible_count"])
-        + " time-qualified trades in prepared evidence · up to 6 cards, first 2 open to view; additional cards under More completed trades. No full historical archive is fetched on this page.</p><p>Time eligibility uses completed transactions’ supported status-update clocks, not creation time. Trades expire individually after 168 hours. Missing periods do not mean zero trades.</p>"
+        + (" verified in the past seven days. We show up to six deals, with the first two here.</p>"
+           "<p>Each trade stays for 168 hours after its recorded completion update. Gaps in league history can hide deals.</p>"
+           if compact else " time-qualified trades in prepared evidence · up to 6 cards, first 2 open to view; additional cards under More completed trades. No full historical archive is fetched on this page.</p><p>Time eligibility uses completed transactions’ supported status-update clocks, not creation time. Trades expire individually after 168 hours. Missing periods do not mean zero trades.</p>")
         + limits
         + "</details></section>"
     )

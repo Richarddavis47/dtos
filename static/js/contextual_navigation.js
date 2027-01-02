@@ -21,7 +21,7 @@
   const sections = new Set(['#full-roster','#positional-depth','#draft-capital','#my-team-advanced','#upcoming-byes']);
   for (const section of ['roster', 'lineup', 'byes', 'picks']) sections.add('#team-' + section);
   for (const fragment of ['#bye-week-details', '#lineup-action', '#lineup-recheck', '#my-team-submitted',
-    '#my-team-activity', '#my-team-outlook', '#my-team-strategy', '#season-so-far']) sections.add(fragment);
+    '#win-now-targets', '#my-team-activity', '#my-team-outlook', '#my-team-strategy', '#season-so-far']) sections.add(fragment);
   const byeWeekId = id => typeof id === 'string' && /^bye-week-(?:[1-9]|1[0-8])$/.test(id);
   const teamHash = hash => sections.has(hash) || byeWeekId(hash.slice(1));
   const decisions = '/front-offices/decisions';
@@ -147,6 +147,10 @@
         entries:x.entries.map(e=>({id:e.id,pos:e.pos,url:e.url,
           scroll:Number.isFinite(e.scroll)?Math.max(0,Math.min(1000000,e.scroll)):0,
           focusId:typeof e.focusId==='string'?e.focusId.slice(0,80):'',focusHref:safeUrl(e.focusHref),
+          selector:e.selector && /^\d+$/.test(e.selector.id) && Number.isFinite(e.selector.y)
+            ? {id:e.selector.id, y:e.selector.y} : null,
+          teamFilter:typeof e.teamFilter === 'string' ? e.teamFilter.slice(0,96) : '',
+          teamFolds:Array.isArray(e.teamFolds) ? e.teamFolds.filter(Number.isSafeInteger).slice(0,128) : [],
           homeAnchor:e.homeAnchor && safeUrl(e.homeAnchor.href) && Number.isFinite(e.homeAnchor.y)
             && Number.isSafeInteger(e.homeAnchor.index) && e.homeAnchor.index >= 0
             ? {href:safeUrl(e.homeAnchor.href),index:e.homeAnchor.index,y:e.homeAnchor.y} : null,
@@ -176,7 +180,8 @@
     let value = '';
     for (let parent = node; parent; parent = parent.parentElement?.closest('details')) {
       const item = parent.closest('[data-news-trade],[id^="standing-evidence-"]');
-      value += (item?.dataset.newsTrade || item?.id || '') + '/' +
+      const card = parent.closest('#positional-depth article, .thq-pick, [data-own]');
+      value += (card?.querySelector('h3,b')?.textContent.trim() || '') + (item?.dataset.newsTrade || item?.id || '') + '/' +
         (parent.id || parent.querySelector(':scope > summary')?.textContent.trim() || '');
     }
     let key = 0;
@@ -211,6 +216,11 @@
     entry.focusHref = active?.closest('a[href]') ? safeUrl(active.closest('a[href]').href) : null;
     const home = document.querySelector('.franchise-home');
     if (home) entry.homeFolds = Array.from(document.querySelectorAll('.franchise-home details[open], details[data-fois-availability][open]'), homeKey).slice(0,64);
+    const team = document.querySelector('[data-my-team-sections]');
+    if (team) {
+      entry.teamFilter = team.querySelector('.club-search input')?.value.slice(0,96) || '';
+      entry.teamFolds = Array.from(team.querySelectorAll('details[open]:not([data-bye-week])'), homeKey).slice(0,128);
+    }
     const valueFolds = document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details');
     if (valueFolds.length) entry.valueFolds = Array.from(valueFolds, (d,i)=>d.open ? i : -1).filter(i=>i>=0).slice(0,64);
     entry.openByeWeeks = Array.from(document.querySelectorAll('details[data-bye-week][open]'), d => d.id)
@@ -260,6 +270,21 @@
       if (restoreByeOnReturn) {
         restoreByeOnReturn = false;
         restoreHome(document.querySelector('.franchise-home'));
+        const picker = document.querySelector('.franchise-home #front-office');
+        if (picker && entry.selector && [...picker.options].some(o => o.value === entry.selector.id)) {
+          for (let node = picker.parentElement; node; node = node.parentElement) {
+            if (node.tagName === 'DETAILS') node.open = true;
+          }
+          picker.value = entry.selector.id;
+        }
+        const field = document.querySelector('[data-my-team-sections] .club-search input');
+        if (field && entry.teamFilter) {
+          field.value = entry.teamFilter;
+          field.dispatchEvent(new Event('input'));
+        }
+        document.querySelectorAll('[data-my-team-sections] details:not([data-bye-week])').forEach(d => {
+          if (entry.teamFolds?.includes(homeKey(d))) d.open = true;
+        });
         if (entry.valueFolds) document.querySelectorAll('details[data-value-fold], [data-scenario-planner] details, [data-franchise-planning] details').forEach((d,i)=>{ d.open=entry.valueFolds.includes(i); });
         if (entry.openByeWeeks) for (const details of document.querySelectorAll('details[data-bye-week]')) {
           details.open = entry.openByeWeeks.includes(details.id);
@@ -271,8 +296,9 @@
       if (!focus && entry.focusHref) focus=[...document.querySelectorAll('a[href]')].find(a=>safeUrl(a.href)===entry.focusHref);
       // Anchor the tapped Home link across async brief and table-height changes.
       // Counts disambiguate repeated links without persisting customer text.
-      const saved = entry.homeAnchor;
-      const origin = saved && document.querySelector('.franchise-home') && homeLinks(saved.href)[saved.index];
+      const picker = entry.selector && document.querySelector('.franchise-home #front-office');
+      const saved = picker ? entry.selector : entry.homeAnchor;
+      const origin = picker || (saved && document.querySelector('.franchise-home') && homeLinks(saved.href)[saved.index]);
       const found = origin && origin.getClientRects().length;
       if (found) focus = origin;
       if (focus && !focus.disabled && focus.getClientRects().length) {lastRestoredFocus=focus;focus.focus({preventScroll:true});}
@@ -350,6 +376,7 @@
     if(event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     const a=event.target.closest('a[href]');if(!a||a===back||a.download||a.target&&a.target!=='_self')return;
     const to=safeUrl(a.href);if(!to)return;
+    delete entry.selector;
     if (a.closest('.franchise-home, details[data-fois-availability]') && document.querySelector('.franchise-home')) {
       entry.homeAnchor={href:to,index:homeLinks(to).indexOf(a),y:a.getBoundingClientRect().top};
     } else delete entry.homeAnchor;
@@ -364,6 +391,12 @@
   });
   document.addEventListener('submit',event=>{
     if(event.defaultPrevented)return;
+    const select = event.target.querySelector('.franchise-home #front-office');
+    if (select && entry && /^\d+$/.test(select.value)) {
+      delete entry.homeAnchor;
+      entry.selector = {id:select.value, y:select.getBoundingClientRect().top};
+      ledger.pending = {from:entry.id, to:'/teams/'+select.value, until:now()+30000};
+    }
     record();dispatchEvent(new Event('dtos:navigation-leave'));
   });
   addEventListener('pagehide',()=>{

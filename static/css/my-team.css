@@ -244,3 +244,58 @@
  .dt8 .thq-content nav[aria-label="Roster sections"]:has(a:nth-child(5)) {gap:3px}
  .dt8 .thq-content nav[aria-label="Roster sections"]:has(a:nth-child(5)) a {font-size:.8125rem}
 }
+
+/* Keep the same numerical rhythm from roster coverage to franchise history. */
+.thq-content .lb-mark {display:inline-grid;place-items:center;flex:none;width:32px;height:36px;vertical-align:middle;margin-right:5px}
+.thq-content .lb-mark>* {grid-area:1/1;width:100%;height:100%;object-fit:contain}
+.thq-content .lb-mark img {border-radius:50%;height:auto;background:var(--surface)}
+.thq-content .lb-mark img[hidden] {display:none}
+.thq-content .thq-header .lb-mark {width:48px;height:52px}
+.dt8 .thq-header .thq-name-row {column-gap:8px}
+.dt8 .thq-title h1 {display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.dt8 .thq-content summary {min-height:44px;align-content:center;cursor:pointer;line-height:1.28}
+.dt8 .team-facts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));gap:6px;margin:9px 0}
+.dt8 .team-facts span {background:#ffffff08;border-radius:9px;display:flex;flex-direction:column;padding:9px 6px;line-height:1.25;font-size:.8rem;color:var(--copy);text-align:center;overflow-wrap:anywhere}
+.dt8 .team-facts b {order:-1;font-size:1.2rem;color:var(--ink);line-height:1.18;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.dt8 .thq-lineup-headline .team-facts span:first-child b,.dt8 .team-move .take {color:#61f78e}
+.dt8 .thq-lineup-headline small,.dt8 .team-rule,.dt8 #my-team-roster>small {display:block;color:var(--hint);font-size:.85rem;line-height:1.4}
+.dt8 .team-read {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:10px;border-bottom:1px solid var(--rule);padding:9px 0;font-size:.9rem;line-height:1.32}
+.dt8 .team-read strong {font-size:.82rem;color:var(--hint)}
+.dt8 #team-roster .fo-links,.dt8 #team-roster .thq-evidence-body .thq-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:8px}
+.dt8 #team-roster .fo-links a {margin:0;padding:9px 10px;min-height:52px;height:auto;display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left;white-space:normal;line-height:1.2;overflow-wrap:anywhere;border:1px solid var(--rule);border-radius:11px;font-size:.92rem;background:var(--surface);color:var(--ink)}
+.dt8 #team-roster .fo-links a::after {content:"";flex:none;width:.38rem;height:.38rem;border:solid #61f78e;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.dt8 #team-roster :is(.gm-observations,.team-history,#win-now-targets,#my-team-advanced,.thq-team-goal,#season-so-far) {padding:12px;border:1px solid var(--rule);border-radius:13px;background:var(--surface);margin:14px 0;overflow-wrap:anywhere}
+.dt8 #team-roster :is(.gm-observations,.team-history,#win-now-targets,.thq-team-goal) :is(h2,h3),.dt8 .report-title {margin:0 0 8px;font-size:1.15rem}
+.dt8 #team-roster .report-title {margin-top:20px}
+.dt8 .thq-content :is(.thq-evidence-body,.team-history,.gm-observations) p {line-height:1.35;font-size:.9rem;margin:7px 0}
+.dt8 #team-roster .thq-future-grid,.dt8 #team-roster .thq-performance {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:6px}
+.dt8 #team-roster .thq-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:5px}
+.dt8 .team-depth {margin:8px 0;line-height:1.25}
+.dt8 .team-depth>div:first-child {display:flex;justify-content:space-between;color:var(--hint);font-size:.82rem}
+.dt8 .absence {padding:6px 0 10px;text-align:center;border-bottom:1px solid var(--rule)}
+.dt8 .absence>div {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px}
+.dt8 .absence>div>span {display:grid;justify-items:center;font-size:.96rem;overflow-wrap:anywhere}
+.dt8 .absence>div>b {font-size:1.6rem;color:var(--hint)}
+.dt8 .absence>strong {display:inline-block;padding-top:7px;color:var(--risk)}
+.dt8 .absence small,.dt8 .team-move small {display:block;font-size:.79rem;color:var(--hint)}
+.dt8 .team-personnel {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.dt8 .team-move,.dt8 .bye-player {display:flex;align-items:center;gap:7px;min-height:40px;color:var(--ink);overflow-wrap:anywhere}
+.dt8 .team-move .give {color:#ff949a}
+.dt8 .thq-content .team-move b {font-size:1.25rem}
+.dt8 .thq-content :is(.team-move,.bye-player) .club-photo {width:34px;height:34px;flex:0 0 34px}
+.dt8 #team-roster .thq-event {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:10px 0;border-block-end:1px solid var(--rule)}
+.dt8 #team-roster .thq-event :is(time,.thq-event-assets) {grid-column:1}
+.dt8 #team-roster .thq-event-type {grid-column:1;grid-row:1;font-weight:750}
+.dt8 #team-roster .thq-event>a {grid-row:1/4;grid-column:2;align-self:center;min-height:44px;align-content:center;min-width:44px}
+.dt8 .thq-content :is(.diagnostic-source-summary,.diagnostic-source-provenance) {font-size:.84rem}
+.dt8 .thq-content .diagnostic-source-provenance time {overflow-wrap:anywhere}
+.dt8 .thq-content #win-now-targets .club-photo {display:inline-flex;vertical-align:middle;margin-right:7px}
+.dt8 .thq-content .club-tag {white-space:nowrap}
+@media(max-width:540px){
+  .dt8 .team-facts {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dt8 #team-roster .fo-links {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dt8 .team-facts b {font-size:1.06rem}
+}
+.dt8 #my-team-outlook .thq-lineup-headline {background:none;border:0;border-bottom:1px solid var(--rule);padding:0 0 4px}
+.dt8 #my-team-outlook .thq-lineup-headline h2 {font-size:1rem;color:var(--brand)}
+.absence-cost{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--border)}.absence-cost b{color:var(--gold)}.absence-cost small{color:var(--muted)}

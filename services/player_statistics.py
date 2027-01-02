@@ -26,6 +26,8 @@ class GameSample:
             return f"{self.season} · {count} games · through Week {self.through}"
         source = "Sleeper scores"
         extra = f" · {self.unmatched} games without scores" if self.unmatched else ""
+        if self.unmatched == 1:
+            extra = " · 1 game without a score"
         return f"{self.season} · {count} games · through Week {self.through} · {source}{extra}"
 
 
@@ -129,4 +131,47 @@ def scoring_ranks(data, samples, pid):
     result = {"Overall": (1 + ahead, total)} if total > 1 else {}
     if peers > 1:
         result[position] = (1 + higher, peers)
+    return result
+
+
+@dataclass(frozen=True)
+class SeasonRank:
+    position: str
+    rank: int
+    size: int
+    points: str
+    through: int
+    season: str
+
+    @property
+    def detail(self):
+        return (f"{self.position}{self.rank} of {self.size} measured · {self.points} pts · "
+                f"{self.season} through Week {self.through}")
+
+
+def season_ranks(data, samples):
+    """Competition ranks in a partial pool, never infer a complete NFL leaderboard.
+
+    Start with the publication, not franchise membership. Count one primary
+    position per player. Require an actual for every recorded appearance,
+    including zero and negative games. Pre-native averages cannot supply totals.
+    """
+    catalog = data.get("players") or {}
+    groups = {}
+    for pid, sample in samples.items():
+        pos = (catalog.get(pid) or {}).get("position")
+        if pos not in ("QB", "RB", "WR", "TE", "K", "DEF") or not sample.games or sample.unmatched:
+            continue
+        score = actual_display(fsum(value for _, value in sample.games))
+        groups.setdefault((pos, sample.season, sample.through), []).append((float(score), pid, score))
+    result = {}
+    for (pos, season, through), pool in groups.items():
+        if len(pool) < 2:
+            continue
+        previous = None
+        for index, (total, pid, points) in enumerate(sorted(pool, reverse=True), 1):
+            if total != previous:
+                rank = index
+            result[pid] = SeasonRank(pos, rank, len(pool), points, through, season)
+            previous = total
     return result

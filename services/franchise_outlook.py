@@ -102,7 +102,8 @@ def franchise_outlook(data, result, *, players=(), strategy='', overview=None):
         firsts = [p for p in picks if p[1] == 1]
         own = sum(p[2] == assessment.roster_id for p in firsts)
         years = ', '.join(map(str, inventory['seasons']))
-        outlook['future'] = (f'{len(picks)} owned picks in {years}, including {len(firsts)} first-round picks '
+        unit = 'pick' if len(firsts) == 1 else 'picks'
+        outlook['future'] = (f'{len(picks)} owned {"pick" if len(picks) == 1 else "picks"} in {years}, including {len(firsts)} first-round {unit} '
                              f'({own} originally yours). This is future trade flexibility, not a forecast of future production.')
     else:
         outlook['future'] = inventory['reason']
@@ -111,6 +112,7 @@ def franchise_outlook(data, result, *, players=(), strategy='', overview=None):
     outlook['future_summary'] = outlook['future'] if inventory['complete'] else 'Draft-pick totals unknown.'
     # Home must not restore an unqualified total through its older capital card.
     # Reuse this independently reconciled family, not assessment price coverage.
+    roster_names = {str(t.get('roster_id')): t.get('team_name') for t in data.get('teams') or ()}
     recorded = []
     capital = assessment.team.future_capital_evidence or {}
     if (not inventory.get('invalid') and capital.get('league_id') == assessment.league_id
@@ -130,7 +132,7 @@ def franchise_outlook(data, result, *, players=(), strategy='', overview=None):
                 continue
             seen.add(key)
             round_label = 'first' if round_number == 1 else f'round {round_number}'
-            original_label = pick.get('original_team') or f'original franchise {original}'
+            original_label = roster_names.get(str(original)) or pick.get('original_team') or f'original franchise {original}'
             recorded.append((f'Recorded {year} {round_label} · {original_label} · owned by your team',
                              f'{year} round {round_number} · original {original} · owner {owner}'))
     outlook['capital_action'] = dict(

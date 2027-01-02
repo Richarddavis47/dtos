@@ -5,7 +5,16 @@ from src.ui.home_trade_opportunities import cards as offer_cards
 from src.ui.customer_experience import plain_reason
 
 
-def cards(items):
+def cards(items, *, names=None):
+    def detail(text):
+        import re
+        match = re.fullmatch(r'(\d{4} round \d+) · original (\d+) · owner (\d+)', text)
+        if match and names:
+            label, original, owner = match.groups()
+            if names.get(original) and names.get(owner):
+                return f'{label} · From {names[original]} · Held by {names[owner]}'
+        return text
+
     output = []
     for item in items:
         if item['family'] == 'offer':
@@ -16,7 +25,7 @@ def cards(items):
             output.append(offer_cards([row], item['roster_id']))
             continue
         visible_reasons = {plain_reason(item['reason']), plain_reason(item['drawback'])}
-        details = ''.join('<p>' + escape(plain_reason(line)) + '</p>'
+        details = ''.join('<p>' + escape(plain_reason(detail(line))) + '</p>'
                           for line in dict.fromkeys(item['details'])
                           if line and plain_reason(line) not in visible_reasons)
         label = ('Evidence limit' if item['family'] == 'attention' else

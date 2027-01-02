@@ -110,3 +110,48 @@ def checklist(data, side, snapshot, strength, *, week, observed_at, retained_pro
     result['ready'] = not any(result[key] for key in ('actions', 'unresolved', 'locked', 'fallback'))
     result['valid_until'] = expiry.isoformat()
     return result
+
+
+def open_watch(data, side, snapshot, strength, week, *, now=None):
+    """Risk can outlive advice. Never return a substitute or infer an open slot.
+
+    This is called only on a current manual submitted side. A missing kickoff
+    warrants verification, never permission to move a player.
+    """
+    from src.core.intelligence.lineup_review import player_game
+    from src.core.intelligence.season_calendar import ACTIVE_LEAGUE_STATES
+
+    league = data.get('league') or {}
+    completed = (league.get('settings') or {}).get('last_scored_leg')
+    if (week != data.get('week') or league.get('status') not in ACTIVE_LEAGUE_STATES
+            or type(completed) is int and completed >= week):
+        return None
+    now = now or datetime.now(timezone.utc)
+    schedule = (strength or {}).get('lineup_review_schedule') or {}
+    if schedule.get('method') != METHOD or schedule.get('season') != (snapshot or {}).get('season'):
+        schedule = {}
+    known = (snapshot or {}).get('players') or {}
+    names, deadlines = [], []
+    for player in side['lineup']:
+        if player.get('actual') not in (None, 0):
+            continue
+        pid = player['player_id']
+        catalog = (data.get('players') or {}).get(pid) or {}
+        status = player_availability(catalog, None)
+        if not (player.get('participation_gap') in ('absent', 'bye')
+                or player.get('status') in UNCERTAIN or status in UNCERTAIN
+                or status in {'out', 'ir', 'suspended', 'pup', 'inactive'}):
+            continue
+        game, _ = player_game(data, schedule, week, pid, known.get(pid) or {}, catalog)
+        when = timestamp(game.get('kickoff'))
+        if (when and when <= now) or game.get('status') in {'final', 'completed', 'in_progress', 'live'}:
+            continue
+        names.append(player['name'] if player.get('identity_available') else player['slot'])
+        if when:
+            deadlines.append(when)
+    if not names:
+        return None
+    last = max(deadlines).isoformat() if len(deadlines) == len(names) else None
+    return dict(title='Lineup advice needs a recheck', recheck=True, watch_until=last,
+                reason=f'Week {week} · Check ' + ', '.join(names) + '. Verify availability and locks in Sleeper.',
+                verified_at=now.isoformat(), action='Review lineup', href=f'/teams/{side["roster_id"]}#team-lineup')

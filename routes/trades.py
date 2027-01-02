@@ -270,7 +270,7 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
             attention = attention_state(data, rid, reader.snapshot(), change_rows=changes, change_coverage=coverage)
             items = select_insights(facts, attention['items'], result['rows'])
             priority = prepared_first_action(data, rid, facts.get('strength'), reader, items)
-            rendered = brief_cards(items)
+            rendered = brief_cards(items, names={str(t['roster_id']): t.get('team_name') for t in data.get('teams') or ()})
             if facts.get('outlook'):
                 from html import escape
                 outlook = facts['outlook']
