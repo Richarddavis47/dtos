@@ -40,8 +40,9 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     market_panel = '<section id="trade-balance" class="ti-market-balance" aria-live="polite" tabindex="-1"></section>'
     balance_controls = '<section id="trade-balancing" aria-label="Ways to even out the price"><h3>Ways to even out the price</h3><button id="trade-balance-offer" type="button" disabled aria-describedby="calculator-balance-status">Even out the price · preview options</button><p id="calculator-balance-status" class="tw-balance-status" role="status" aria-live="polite" aria-atomic="true"></p></section>'
     calculator_panel = (f'''<section class="tw-calculator" aria-label="Editable trade draft">
-<div class="tw-draft-packages"><section><h3>You send<span id="tw-total-sent"></span></h3><div id="calculator-sent"></div><button type="button" class="tw-add-asset" data-add-side="sent" aria-label="Add asset to send">+ Add asset</button></section>
-<section><h3>You receive<span id="tw-total-received"></span></h3><div id="calculator-received"></div><button type="button" class="tw-add-asset" data-add-side="received" aria-label="Add asset to receive">+ Add asset</button></section></div>
+<header class="tw-draft-header"><h3>Your proposal</h3><button id="trade-clear-all" type="button" disabled>Clear All</button></header>
+<div class="tw-draft-packages"><section><p class="tw-side-identity" id="tw-send-team"></p><h3>You send<span id="tw-total-sent"></span></h3><div id="calculator-sent"></div><button type="button" class="tw-add-asset" data-add-side="sent" aria-label="Add asset to send">+ Add asset</button></section>
+<section><p class="tw-side-identity" id="tw-receive-team"></p><h3>You receive<span id="tw-total-received"></span></h3><div id="calculator-received"></div><button type="button" class="tw-add-asset" data-add-side="received" aria-label="Add asset to receive">+ Add asset</button></section></div>
 {market_panel}<p id="trade-draft-decision" class="tw-draft-pending" hidden></p><div class="tw-primary-actions"><button id="trade-run" class="tw-primary-action" type="button" disabled>Evaluate Trade</button></div>
 {balance_controls}<button id="calculator-protect" type="button">Protect assets</button></section>''' if market_editor else '')
     market_detail = '' if market_editor else f'<details class="tw-market-detail"><summary>Market Balance · acquisition-price evidence</summary>{market_panel}</details>'
@@ -72,9 +73,9 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
     heading = f'<div class="tw-heading"><h2>{escape(title)}</h2></div>'
     if stale := view.get('stale_search'):
         heading += f'<p role="status" id="trade-window-closed">{escape(stale)} The Calculator remains available.</p>'
-    elif closed := view.get('closed_trade_window'):
-        heading += (f'<p role="status" id="trade-window-closed">{escape(closed)} '
-                    'You can still compare players and picks in the Calculator and plan for a future trading window.</p>')
+    elif notice := view.get('planning_notice'):
+        blocked = ' id="trade-window-closed"' if view.get('search_blocked') else ''
+        heading += f'<p role="status" class="tw-planning-notice"{blocked}>{escape(notice)}</p>'
     discovery = ('<button id="trade-find" class="tw-primary-action" type="button" disabled>Generate Trades</button>' if workflow == 'recommended' else '<button id="trade-find" class="tw-primary-action" type="button" disabled>Find offers</button>' if workflow in ('shop', 'trade-for') else '')
     partner_controls = f'<div class="tw-partner-controls"><label for="trade-partner">Trade partner</label><select id="trade-partner"><option value="">{partner_placeholder}</option></select>{partner_help}</div>'
     scoped_partner = view.get('recommendation_partner')
@@ -91,7 +92,10 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
         optional_search = (f'<details id="trade-search-options"><summary id="recommendation-protection-count">Protect assets &amp; options · none</summary>{search_protections}{recommended_controls}{pick_options}</details>'
             '<section id="recommendation-protection-selection" class="tw-search-protections" aria-label="Selected outgoing protections" hidden><ul id="recommendation-protection-list" aria-label="Temporary outgoing protections"></ul><button id="recommendation-protection-clear" type="button" hidden disabled>Clear search protections</button></section>')
     intent_nav = trade_tabs(active, 'find' if is_discovery else 'calculator')
-    target_control = ('<div class="tw-partner-controls"><label for="trade-search-target">Search target</label>'
+    target_control = ('<div class="tw-target-controls"><label for="trade-target-query">Find a player or pick</label>'
+                      '<input type="search" id="trade-target-query" placeholder="Name, position, or pick" autocomplete="off">'
+                      '<div id="trade-target-matches" class="tw-target-matches" hidden></div>'
+                      '<label for="trade-search-target">Search target</label>'
                       '<select id="trade-search-target" disabled><option value="">Choose player or pick</option></select></div>'
                       if workflow in ('shop', 'trade-for') else '')
     if is_discovery:
@@ -122,6 +126,7 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 {heading}
 {intent_nav}
 <p id="trade-context" class="muted">Loading current league assets…</p>
+<section id="trade-price-recovery" class="tw-planning-notice" aria-live="polite" hidden></section>
 {"" if is_discovery else intent_controls}
 {position_controls}
 {optional_search}
@@ -138,9 +143,9 @@ def trade_workspace(view: dict, workflow: str, asset_id=None, owner_roster_id=No
 {tray}
 {'<details id="trade-asset-options"><summary>Players, picks and protections · optional</summary>' if workflow == 'recommended' else ''}
 {partner_controls}
+{calculator_panel}
 <div id="trade-board"><div class="tw-side-tabs" role="group" aria-label="Asset side"><button type="button" data-side="sent" aria-pressed="true">My assets</button><button type="button" data-side="received" aria-pressed="false">Their assets</button></div>
 <div class="tw-boards"><section id="trade-sent-board"></section><section id="trade-received-board"></section></div></div>
-{calculator_panel}
 {'</details>' if workflow == 'recommended' else ''}
 <div id="trade-workspace-tools"><a href="/trades?front_office={active}" aria-label="All Trade Workflows">All workflows</a><button id="trade-start-new" type="button">Start New Trade</button><button id="trade-clear-package" type="button" hidden>Clear package · keep objective and protections</button></div>
 <section id="trade-review" tabindex="-1" hidden><h3>Your proposal</h3><div class="tw-packages"><section><h4>You send</h4><div id="trade-sent-chips"></div></section><section><h4>You receive</h4><div id="trade-received-chips"></div></section></div></section>

@@ -1,6 +1,19 @@
 """Shared Sleeper evidence for a confirmed closed trade window."""
 
 DEADLINE_PASSED = 'This league’s trade deadline has passed.'
+TRADING_DISABLED = 'Trading is disabled in this league.'
+
+
+def discovery_restriction(league):
+    return TRADING_DISABLED if (league.get('settings') or {}).get('disable_trades') == 1 else None
+
+
+def trade_planning_notice(league, week):
+    if restriction := discovery_restriction(league):
+        return restriction
+    if trade_deadline_passed(league, week):
+        return f'{DEADLINE_PASSED} You can still explore deals and plan future trades.'
+    return None
 
 
 def trade_deadline_passed(league, week):
@@ -15,8 +28,8 @@ def trade_deadline_passed(league, week):
 
 
 def trade_window_reason(league, week):
-    if (league.get('settings') or {}).get('disable_trades') == 1:
-        return 'Trading is disabled in this league.'
+    if restriction := discovery_restriction(league):
+        return restriction
     return DEADLINE_PASSED if trade_deadline_passed(league, week) else None
 
 

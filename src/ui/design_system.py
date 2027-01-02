@@ -97,7 +97,7 @@ def page_header(title: str, *, league_name: str, last_updated: str | None) -> st
         return f'<header class="ds-page-header ds-overview-header" data-dtos-component="page-header" data-design-system="{DESIGN_SYSTEM_VERSION}"><h1>Home</h1><span class="ds-context">{escape(league_name)}</span></header>'
     presentation = _presentation(title)
     actions = f'<div class="ds-header-side"><div class="ds-actions"><a class="ds-action primary" href="{escape(presentation.primary_href)}">{escape(presentation.primary_label)}</a><a class="ds-action" href="{escape(presentation.secondary_href)}">{escape(presentation.secondary_label)}</a></div></div>'
-    task_first = presentation.variant in {"search", "identity"}
+    task_first = presentation.variant in {"search", "identity"} or title in {"Trade Center", "Trade Intelligence"}
     freshness = ""
     if last_updated is not None:
         detail = cx.exact_time(last_updated)

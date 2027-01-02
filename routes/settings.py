@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
 from app_metadata import BUILD_NUMBER, PRODUCT_VERSION
+from config import SYNC_MINUTES
 from src.core.history_context.coverage import list_state
 from src.core.history_context.transaction_periods import admitted_metadata, compatible
 from src.core.sync_status import league_update
@@ -165,6 +166,7 @@ def create_settings_router(
 {league_status_summary(update, details=True)}{previous}
 <details class="card" id="sync-status"{' open' if focus_status else ''}><summary>Sync Status</summary>
   <h2>{escape(update.league_name)}</h2>
+  <p>Automatic league updates run every {SYNC_MINUTES} minutes while the service is active. Check prices and projections for their own update times.</p>
   <h3>What you can use</h3>
   <ul>
     <li><b>League views.</b> {'You can review saved rosters, lineups and results where evidence is available.' if update.has_data else 'DTOS needs a usable league update to show rosters, lineups and results.'}</li>

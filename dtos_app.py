@@ -991,7 +991,8 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
             error_html = ""
         elif title == "Trade Center":
             # Keep the offer and search controls within easy reach on a phone.
-            body += summary
+            body += ('<details class="card cx-evidence"><summary>League data and freshness</summary>'
+                     + summary + error_html + '</details>')
             error_html = ""
         else:
             error_html = summary
@@ -1115,6 +1116,8 @@ def page(title: str, body: str, commissioner_chrome: bool = False) -> HTMLRespon
         footer = (f'<footer class="footer"><details class="cx-evidence"><summary>Update schedule</summary>'
                   f'<p>DTOS schedules automatic league updates every {SYNC_MINUTES} minutes while the service is active. '
                   'Projections, results and Market prices each have their own source dates.</p></details></footer>')
+    if title in {'Trade Center', 'Trade Intelligence'}:
+        footer = '<footer class="footer"><a href="/settings?view=sync#sync-status">League update details</a></footer>'
     club_style = f'<style>{club.SHELL}</style>' if signed_shell else ''
     if signed_shell and any(key in body for key in ('league-hub', 'season-week-nav', 'fois-profile', 'gm-rankings',
                                    'lb-', 'weekly-report', 'foi-hero', 'playoff-checklist')):

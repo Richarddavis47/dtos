@@ -11,7 +11,7 @@ from services.team_assessment_presentation import positional_display_rows
 from src.core.data_platform.pick_quotes import canonical_pick_market, pick_price_text
 from src.core.historical_memory.graph import canonical_pick_id
 from src.core.intelligence.pick_context import assess_pick_range
-from src.core.intelligence.trade_window import trade_window_reason
+from src.core.intelligence.trade_window import discovery_restriction
 from src.core.valuation.calibration import cached_market_facts
 from src.ui.badges import official_ranks
 
@@ -296,7 +296,7 @@ def league_context(data, rid):
         playoffs=playoffs,
         results=results,
         scoring=scoring,
-        closed=trade_window_reason(league, data.get("week")),
+        closed=discovery_restriction(league),
         week=data.get("week"),
     )
 

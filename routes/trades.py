@@ -28,7 +28,7 @@ from src.ui.home_trade_opportunities import cards as opportunity_cards
 from services.trade_calculator import calculate_trade_market, balance_trade_market, market_generation
 
 from src.core.intelligence.league_clock import saved_week
-from src.core.intelligence.trade_window import trade_window_reason
+from src.core.intelligence.trade_window import discovery_restriction, trade_planning_notice, trade_window_reason
 
 
 def _closed_window(data):
@@ -38,7 +38,7 @@ def _closed_window(data):
 def _discovery_limit(data):
     if stale := saved_week(data):
         return 'league_week_outdated', stale.message
-    if reason := _closed_window(data):
+    if reason := discovery_restriction(data.get('league') or {}):
         return 'trade_window_closed', reason
     return None
 
@@ -321,17 +321,20 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
     async def trades_page(front_office: int | None = None) -> HTMLResponse:
         await ensure_fresh()
         if front_office is None:
-            return page("Trade Intelligence", manager_context_selection(list(require_data().get("teams") or [])))
+            return page("Trade Center", manager_context_selection(list(require_data().get("teams") or [])))
         data = require_data()
         limit = _discovery_limit(data)
-        notice = (f'<p role="status">{escape(limit[1])} You can still analyze an offer in the Calculator.</p>' if limit else '')
-        return page("Trade Intelligence", notice + trade_center(await view(front_office), search_paused=bool(limit)))
+        center = await view(front_office)
+        from src.ui.home_dashboard import team_marks
+        center['marks'] = team_marks(data)
+        center['planning_notice'] = limit[1] if limit else trade_planning_notice(data.get('league') or {}, data.get('week'))
+        return page("Trade Center", trade_center(center, search_paused=bool(limit)))
 
     async def workflow_page(workflow: str, front_office: int | None, asset_id: str | None = None, owner_roster_id: int | None = None, team_need: str | None = None, *, partner: int | None = None, partner_league: str | None = None, partner_context: str | None = None, offseason: bool = False) -> HTMLResponse:
         await ensure_fresh()
         if front_office is None:
             data = require_data()
-            window = _closed_window(data)
+            window = trade_planning_notice(data.get("league") or {}, data.get("week"))
             notice = (f'<p role="status">{escape(window)} You can still analyze an offer in the Calculator.</p>' if window else '')
             return page("Trade Center", notice + manager_context_selection(list(data.get("teams") or []), workflow=workflow))
         try:
@@ -339,7 +342,9 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
             search_workflow = workflow in {"shop", "trade-for", "recommended", "partners"}
             limit = _discovery_limit(require_data()) if search_workflow else None
             context["stale_search"] = limit[1] if limit and limit[0] == "league_week_outdated" else None
-            context["closed_trade_window"] = _closed_window(require_data())
+            league_data = require_data()
+            context["planning_notice"] = trade_planning_notice(league_data.get('league') or {}, league_data.get('week'))
+            context["search_blocked"] = bool(limit)
             context["offseason_search"] = offseason
             if workflow == 'recommended':
                 from services.team_trade_need import prepared_need, supported_positions
@@ -449,16 +454,21 @@ def create_trades_router(*, ensure_fresh: EnsureFresh, require_data: RequireData
         if not league_name and membership and str(membership.league_id) == str(workspace['manager_context'].league_id):
             league_name = str(membership.league_name or '').strip()
         from src.core.intelligence.trade_window import planning_window
+        from src.ui.home_dashboard import team_avatar_urls
+        avatars = team_avatar_urls(data)
         payload = {
             "trade_timing": planning_window(data.get("league") or {}, data.get("week"))[1],
             "active_front_office": workspace["active_roster_id"],
             "league_name": league_name,
             "closed_trade_window": _closed_window(data),
+            "discovery_restriction": (limit[1] if (limit := _discovery_limit(data)) else None),
+            "planning_notice": trade_planning_notice(source_league, data.get('week')),
             "workflows": workspace["workflows"],
             "teams": [
                 {
                     "roster_id": int(team.get("roster_id") or 0),
                     "team_name": str(team.get("team_name") or team.get("owner") or "Unassigned Franchise"),
+                    "avatar_url": avatars.get(int(team['roster_id'])),
                     "assets": [
                         {
                             **asdict(asset),

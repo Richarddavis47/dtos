@@ -140,7 +140,9 @@ class ActionableTradeWeekTests(unittest.TestCase):
 
     def test_missing_timing_is_conditional_and_rollover_closes_deadline(self):
         f = self.fixture(played=False, kickoff=False, current=14)
-        self.assertEqual(self.evaluate(f)['decision_context']['lineup_timing']['sides']['active']['state'], 'closed')
+        expired = self.evaluate(f)['decision_context']['lineup_timing']['sides']['active']
+        self.assertIn(expired['state'], {'closed', 'future_planning'})
+        self.assertTrue(expired['week'] is None or expired['week'] > f.data['week'])
         f.data['league']['settings']['trade_deadline'] = 16
         unknown = self.evaluate(f)
         self.assertEqual(unknown['decision_context']['lineup_timing']['sides']['active']['state'], 'unverified')

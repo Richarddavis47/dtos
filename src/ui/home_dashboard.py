@@ -15,30 +15,37 @@ from src.ui.lineup_review import local_check_time
 CSS = (Path(__file__).resolve().parents[2] / 'static/css/home.css').read_text(encoding='utf-8')
 
 
-def team_marks(data):
-    """Use only the current league user, never a manager from another league."""
+def team_avatar_urls(data):
+    """Resolve league-specific Sleeper images before generic user avatars."""
     users = {str(u['user_id']): u for u in data.get('owners') or () if isinstance(u, dict) and u.get('user_id')}
-    marks = {}
+    urls = {}
     for team in data.get('teams') or ():
+        rid = int(team['roster_id'])
         owner = users.get(str(team.get('owner_id')), {})
-        result = mark(team)
         for source in (team, owner):
             metadata = source.get('metadata') or {}
             if not isinstance(metadata, dict):
                 continue
             value = str(source.get('franchise_avatar') or metadata.get('avatar') or metadata.get('team_avatar') or '')
             if re.fullmatch(r'[a-zA-Z0-9_-]{1,128}', value):
-                result = mark({**team, 'avatar': value})
+                urls[rid] = 'https://sleepercdn.com/avatars/thumbs/' + value
                 break
-            # League-specific uploads may be absolute. Never forward a URL
-            # from a manager-controlled field to an arbitrary host.
             if re.fullmatch(r'https://sleepercdn\.com/(?:uploads|avatars)/(?:thumbs/)?[a-zA-Z0-9_-]{1,128}(?:\.(?:png|jpg|jpeg|webp))?', value):
-                result = (f'<span class="lb-mark" aria-hidden="true">{crest(canonical_team_name(team))}'
-                          f'<img src="{value}" alt="" loading="lazy" decoding="async" width="38" height="38" '
-                          'onerror="this.hidden=true"></span>')
+                urls[rid] = value
                 break
-        marks[int(team['roster_id'])] = result
-    return marks
+        else:
+            avatar = str(team.get('avatar') or owner.get('avatar') or '')
+            if re.fullmatch(r'[a-zA-Z0-9_-]{1,128}', avatar):
+                urls[rid] = 'https://sleepercdn.com/avatars/thumbs/' + avatar
+    return urls
+
+
+def team_marks(data):
+    urls = team_avatar_urls(data)
+    return {rid: (f'<span class="lb-mark" aria-hidden="true">{crest(canonical_team_name(team))}'
+                  f'<img src="{urls[rid]}" alt="" loading="lazy" decoding="async" width="38" height="38" '
+                  'onerror="this.hidden=true"></span>' if rid in urls else mark(team))
+            for team in data.get('teams') or () for rid in [int(team['roster_id'])]}
 
 
 def playoff_lead(view):

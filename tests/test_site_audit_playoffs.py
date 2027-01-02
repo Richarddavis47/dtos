@@ -24,35 +24,43 @@ from types import SimpleNamespace
 
 
 class SiteAuditPlayoffTests(unittest.TestCase):
-    def test_window_contract_and_server_rejects_before_discovery(self):
-        from tests.test_trade_workspace_batch1 import AuthenticatedTradeBoundaryTests
-        fixture = AuthenticatedTradeBoundaryTests()
-        fixture.setUp()
-        self.addCleanup(fixture.doCleanups)
-        data = fixture.data
-        league = data['league']
-        data['week'] = 14
-        league.update(status='post_season', settings={
-            'trade_deadline': 13, 'last_scored_leg': 13, 'trade_review_days': 0, 'disable_trades': 0})
-        workspace = fixture.client.get('/api/trades/workspace').json()
+    def test_deadline_banner_and_actual_postseason_discovery(self):
+        from tests.test_trade_actionable_week import ActionableTradeWeekTests, BIJAN, BURROW
+        case = ActionableTradeWeekTests()
+        self.addCleanup(case.doCleanups)
+        fixture = case.fixture(current=14, deadline=13, played=False)
+        league = fixture.data['league']
+        league['status'] = 'post_season'
+        http = fixture.auth.client
+        workspace = http.get('/api/trades/workspace?front_office=1').json()
         self.assertEqual(workspace['closed_trade_window'], DEADLINE_PASSED)
-        landing = fixture.client.get('/trades?front_office=1')
+        self.assertIsNone(workspace['discovery_restriction'])
+        landing = http.get('/trades?front_office=1')
         self.assertEqual(landing.status_code, 200)
         self.assertIn(DEADLINE_PASSED, landing.text)
-        self.assertLess(landing.text.index('Evaluate Trade'), landing.text.index('Review search limits'))
-        self.assertNotIn('Find Recommended Trades', landing.text)
-        payload = dict(fixture.payload, workspace_context=workspace['workspace_context'])
-        headers = {'X-CSRF-Token': fixture.csrf}
-        with patch('routes.trades.run_trade_operation', side_effect=AssertionError('Discovery started')) as expensive:
-            for name, workflow in (('recommended', 'recommended'), ('trade-for', 'trade_for'), ('shop', 'shop')):
-                page = fixture.client.get(f'/trades/{name}?front_office=1')
+        self.assertIn('Find Recommended Trades', landing.text)
+        payload = dict(active_roster_id=1, partner_roster_id=0, strategy='WIN NOW',
+                       workspace_context=workspace['workspace_context'])
+        headers = {'X-CSRF-Token': fixture.auth.csrf}
+        for name, workflow, target in (
+            ('recommended', 'recommended', None), ('trade-for', 'trade_for', BURROW), ('shop', 'shop', BIJAN),
+        ):
+            with self.subTest(workflow=workflow):
+                page = http.get(f'/trades/{name}?front_office=1')
                 self.assertIn(DEADLINE_PASSED, page.text)
-                rejected = fixture.client.post('/api/trades/generate', json=dict(payload, workflow=workflow), headers=headers)
-                self.assertEqual(rejected.json()['detail']['code'], 'trade_window_closed', rejected.text)
-                self.assertEqual(rejected.json()['detail']['message'], DEADLINE_PASSED)
-            expensive.assert_not_called()
+                self.assertNotIn('id="trade-window-closed"', page.text)
+                result = http.post('/api/trades/generate', json=dict(payload, workflow=workflow, asset_id=target), headers=headers)
+                self.assertEqual(result.status_code, 200, result.text[:600])
+                body = result.json()
+                self.assertTrue(body['search_evidence']['bounded'])
+                self.assertGreater(body['search_evidence']['full_evaluations'], 0)
+                self.assertEqual(body['provider_requests'], 0)
         league['settings']['disable_trades'] = 1
         self.assertEqual(trade_window_reason(league, 14), 'Trading is disabled in this league.')
+        with patch('routes.trades.run_trade_operation', side_effect=AssertionError('Discovery started')) as expensive:
+            refused = http.post('/api/trades/generate', json=dict(payload, workflow='recommended'), headers=headers)
+            self.assertEqual(refused.json()['detail']['code'], 'trade_window_closed')
+            expensive.assert_not_called()
         for phase, deadline in [('post_season', 16), ('in_season', 16), ('post_season', None)]:
             league.update(status=phase)
             league['settings'].update(disable_trades=0, trade_deadline=deadline)
@@ -139,12 +147,13 @@ class SiteAuditPlayoffTests(unittest.TestCase):
         home = fixture.auth.client.get('/')
         front = fixture.auth.client.get('/front-offices?front_office=1')
         self.assertIn(DEADLINE_PASSED, home.text)
-        self.assertIn('id="home-find-ideas" disabled', home.text)
+        self.assertIn('id="home-find-ideas"', home.text)
+        self.assertNotIn('id="home-find-ideas" disabled', home.text)
         self.assertIn(DEADLINE_PASSED, front.text)
         for width in (320, 390, 1280):
             with fixture.browser(width, 844) as page:
                 fixture.ready(page, '/trades/calculator?front_office=1')
-                self.assertIn(DEADLINE_PASSED, page.locator('#trade-window-closed').inner_text())
+                self.assertIn(DEADLINE_PASSED, page.locator('.tw-planning-notice').first.inner_text())
                 page.select_option('#trade-partner', '2')
                 fixture.select(page, 'sent', 'g' if width == 390 else trade_fixture.BIJAN)
                 fixture.select(page, 'received', trade_fixture.BURROW)

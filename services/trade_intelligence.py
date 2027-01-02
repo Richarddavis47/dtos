@@ -168,7 +168,9 @@ def _personal_evaluation(evaluation, proposal, context, *, active_team, partner_
         (a.trade_value is None or neutral_prices.get(a.asset_id) is None or
          not isclose(float(a.trade_value), float(neutral_prices[a.asset_id]), rel_tol=0, abs_tol=1e-8))]
     if mismatched:
-        raise TradeInputError('personal_evidence_unavailable', 'Personal and neutral Market evidence are incompatible. Restart or refresh rankings.', tuple(mismatched))
+        raise TradeInputError('personal_market_incompatible',
+                              'Neutral and Custom prices are from different Market updates. Review updated prices before continuing.',
+                              tuple(mismatched))
     personal_proposal = replace(proposal,
         assets_sent=tuple(replace(a, trade_value=values.get(a.asset_id)) for a in proposal.assets_sent),
         assets_received=tuple(replace(a, trade_value=values.get(a.asset_id)) for a in proposal.assets_received))
@@ -513,6 +515,10 @@ def evaluate_trade_request(
             evaluation['why_you_would_do_it'] = (evaluation.get('why_you_would_do_it') or '') + ' ' + projection_evidence_summary(evidence, concise=True)
         if same_opening_week['partner']:
             evaluation['counterparty_summary'] = (evaluation.get('counterparty_summary') or '') + ' ' + partner_diagnostic['summary']
+    except TradeInputError as exc:
+        if exc.code == 'personal_market_incompatible':
+            raise
+        raise RuntimeError("Canonical trade evaluation unavailable") from exc
     except Exception as exc:
         # Once input/ownership checks passed, an evaluator exception is not a
         # stale proposal and must not expose internal exception text to users.
@@ -1798,12 +1804,12 @@ def generate_trade_workflow(data: dict[str, Any], payload: dict[str, Any]) -> di
     target_asset = next(a for a in workspace['pools'][ownership[target]] if a.asset_id == target)
     if (workflow == 'shop' and target in protected | excluded) or (workflow == 'trade_for' and target in excluded):
         objective = 'required outgoing Shop asset' if workflow == 'shop' else 'required incoming Trade For target'
-        explanation = f'Your exact lock on {target_asset.label} ({target}) conflicts with the {objective}. No package was evaluated for this conflicting request.'
+        explanation = f'Your exact lock on {target_asset.label} conflicts with the {objective}. No package was evaluated for this conflicting request.'
         return {'workflow': workflow, 'target_asset_id': target, 'count': 0, 'results': [],
                 'state': 'CONSTRAINT_CONFLICT', 'result_state': 'CONSTRAINT CONFLICT',
                 'quiet_state': explanation, 'conflict_explanation': explanation,
                 'blocking_asset_ids': [target],
-                'smallest_optional_relaxation': f'Remove the conflicting exact lock on {target_asset.label} ({target}), or explicitly choose a different trade objective.',
+                'smallest_optional_relaxation': f'Remove the conflicting exact lock on {target_asset.label}, or explicitly choose a different trade objective.',
                 'constraints': {'protected_assets': sorted(protected), 'excluded_assets': sorted(excluded)},
                 'search_completed': False, 'search_evidence': {'full_evaluations': 0, 'bounded': True},
                 **({'markets': []} if workflow == 'shop' else {}), 'provider_requests': 0}
