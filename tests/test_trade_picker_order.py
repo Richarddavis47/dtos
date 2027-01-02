@@ -180,9 +180,15 @@ class TradePickerOrderTests(unittest.TestCase):
                     self.assertTrue(
                         board.get_by_text("Draft picks", exact=True).is_visible()
                     )
+                    teams = {team["roster_id"]: team["team_name"] for team in expected["teams"]}
                     for a in [a for a in assets if a["kind"] == "pick"]:
-                        self.assertIn(str(a["season"]), board.inner_text())
-                        self.assertIn("Round " + str(a["round"]), board.inner_text())
+                        pick = board.locator('button[data-asset-id="' + a["asset_id"] + '"]')
+                        with self.subTest(width=width, pick=a["asset_id"]):
+                            self.assertEqual(pick.count(), 1)
+                            round_ = a["round"]
+                            suffix = {1: "st", 2: "nd", 3: "rd"}.get(round_, "th")
+                            self.assertEqual(pick.locator("b").inner_text(), f'{a["season"]} {round_}{suffix}')
+                            self.assertIn(f'Via {teams[a["original_roster_id"]]}', pick.inner_text())
                     self.assertFalse(
                         page.evaluate("document.documentElement.scrollWidth>innerWidth")
                     )

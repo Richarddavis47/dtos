@@ -51,6 +51,12 @@ class TeamHubTests(TestCase):
         for text in ['/1.jpg', '/2.jpg', 'Locked', '+0.00', 'Linked slots', 'Check reserve cover']:
             self.assertIn(text, html)
         self.assertNotIn('-0.00', html)
+        # A reserve can already be locked even when the modeled starter is free.
+        self.assertNotIn('Locked player · hypothetical only', replacements(diagnostics, people, set()))
+        locked_backup = replacements(diagnostics, people, {'2'})
+        self.assertIn('/2.jpg', locked_backup)
+        self.assertIn('Locked player · hypothetical only', locked_backup)
+        self.assertIn('Use the lineup review for available moves.', locked_backup)
         self.assertEqual(availability(dict(roster_slot='Bench'), 'IR',
             dict(participation_note='Listed IR at preparation', participation_label='Injured reserve'), False), ('IR', ''))
         self.assertIn('Check submitted starter', availability(dict(roster_slot='Starter'), 'Out', None, False)[1])

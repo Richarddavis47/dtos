@@ -501,7 +501,10 @@ class ContextualBackTests(unittest.TestCase):
                 p.wait_for_url("**/market")
                 p.locator('.manager-nav a[href="/trades"]').click()
                 p.wait_for_url("**/trades")
-                p.locator('.tw-entry-actions a[href*="/trades/calculator"]').click()
+                p.get_by_role('navigation', name='Primary Trade purpose').get_by_role(
+                    'link', name='Build a Trade', exact=False
+                ).click()
+                p.wait_for_url('**/trades/calculator?front_office=1')
                 p.locator("#trade-partner").wait_for()
                 p.wait_for_function(
                     "!document.querySelector('#trade-context').textContent.includes('Loading')"

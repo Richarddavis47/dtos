@@ -1275,9 +1275,12 @@
     const rows = ['sent', 'received'].map(which => selected[which].map(asset));
     const empty = rows.every(side => !side.length);
     root.classList.toggle('tw-empty-proposal', empty);
-    const actions = el('trade-draft-actions'), board = el('trade-board'), calculator = root.querySelector('.tw-calculator');
-    if (empty && board.nextElementSibling !== actions) board.after(actions);
-    if (!empty && actions.parentElement !== calculator) el('trade-draft-decision').after(actions);
+    const actions = el('trade-draft-actions');
+    if (actions) {
+      const board = el('trade-board'), calculator = root.querySelector('.tw-calculator');
+      if (empty && board.nextElementSibling !== actions) board.after(actions);
+      if (!empty && actions.parentElement !== calculator) el('trade-draft-decision').after(actions);
+    }
     const parts = a => marketParts(a.trade_value);
     const known = rows.flat().filter(a => a && typeof a.trade_value === 'number' && Number.isFinite(a.trade_value));
     const scale = Math.max(0, ...known.map(a => parts(a).scale));
