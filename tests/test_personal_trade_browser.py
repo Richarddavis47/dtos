@@ -284,6 +284,15 @@ class PersonalTradeBrowserTests(unittest.TestCase):
             finally:
                 browser.close()
 
+    def publish_updated_market(self, fixture):
+        market = fixture.editor.market
+        market.generation = 'Market-B'
+        market.semantic_generation = 'semantic-B'
+        fixture.editor.data['market_data']['providers']['FantasyCalc']['c']['value'] = 600 * 12
+        for row in market.rows:
+            if row['asset_id'] == 'player:c':
+                row['values']['market_value'] = 600
+
     def test_even_trade_refreshes_prices_without_replaying_or_replacing_exact_assets(self):
         fixture = self.fixture()
         self.addCleanup(fixture.doCleanups)
@@ -293,13 +302,7 @@ class PersonalTradeBrowserTests(unittest.TestCase):
             self.edit_rankings_in_browser(page)
             self.choose_package(page, 'calculator')
             expected = self.draft(page)
-            market = fixture.editor.market
-            market.generation = 'Market-B'
-            market.semantic_generation = 'semantic-B'
-            fixture.editor.data['market_data']['providers']['FantasyCalc']['c']['value'] = 600 * 12
-            for row in market.rows:
-                if row['asset_id'] == 'player:c':
-                    row['values']['market_value'] = 600
+            self.publish_updated_market(fixture)
             with page.expect_response(lambda response: response.url.endswith('/api/trades/balance')) as failed:
                 page.locator('#trade-balance-offer').click()
             self.assertEqual(failed.value.status, 409)

@@ -36,6 +36,17 @@ class CanonicalPersonalTradeBrowserTests(trade_browser.PersonalTradeBrowserTests
         editor.market = AssetMarketCache().get(editor.data, {'data': editor.data}, store, 'league-1')
         return fixture
 
+    def publish_updated_market(self, fixture):
+        editor = fixture.editor
+        editor.data['market_data']['providers']['FantasyCalc']['c']['value'] = 600 * 12
+        prior = editor.data['valuation_intelligence']
+        editor.data['valuation_intelligence'] = {
+            **prior,
+            'semantic_generation': 'canonical-browser-B',
+            'assets': {**prior['assets'], 'player:c': _brain_asset('player:c', 600, None, None)},
+        }
+        editor.market = AssetMarketCache().get(editor.data, {'data': editor.data}, editor.market.store, 'league-1')
+
     def test_pending_retry_ready_saved_reload_and_error_recovery_at_all_widths(self):
         measurements = []
         with sync_playwright() as pw:
