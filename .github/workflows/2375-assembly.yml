@@ -1,0 +1,93 @@
+name: Assemble sealed build 2375 evidence
+on:
+  push:
+    branches: [release/2375-assembly]
+    paths: [.github/workflows/2375-assembly.yml, .github/2375-assembly/**]
+permissions:
+  contents: write
+  actions: read
+  checks: read
+  pull-requests: read
+concurrency:
+  group: dtos-2375-evidence-assembly
+  cancel-in-progress: false
+jobs:
+  seal:
+    if: github.actor == 'Richarddavis47' && github.repository == 'Richarddavis47/dtos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: controls
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .github/2375-assembly
+      - uses: actions/checkout@v4
+        with:
+          path: candidate-evidence
+          ref: dbbc5da8ed23cc080c339bd7fb34ec58d2888aae
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: .task-evidence/phase-8h3-2375/candidate
+      - uses: actions/checkout@v4
+        with:
+          path: publisher
+          ref: release/2375-actions-publisher
+          fetch-depth: 1
+          sparse-checkout: |
+            tools/release
+            .github/release-plans/2375-execution.json
+            tests/test_release_publisher.py
+            tests/test_publisher_2375.py
+            .github/workflows/canonical-release-recovery.yml
+          sparse-checkout-cone-mode: false
+      - name: Verify, assemble and seal exact-source evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: "1"
+          DTOS_DRAFT_ID: '507440773'
+        run: |
+          set -euo pipefail
+          test "$GITHUB_ACTOR" = Richarddavis47
+          test "$GITHUB_REPOSITORY" = Richarddavis47/dtos
+          test "$(git -C publisher rev-parse HEAD)" = de09972929b697bea9675c50e9953ed3991d194f
+          test -z "$(git -C publisher status --porcelain)"
+          base="$PWD"
+          export DTOS_EVIDENCE_INPUT="$base/input"
+          export DTOS_ASSEMBLY="$base/staging"
+          export PYTHONPATH="$base/publisher"
+          mkdir -p input staging results
+          ln -s "$base/candidate-evidence/.task-evidence/phase-8h3-2375/candidate" input/staged
+          ln -s "$base/publisher" staging/tooling
+          cp "$base/controls/.github/2375-assembly/"*.* staging/
+          cd staging
+          cmp 2375-execution.json tooling/.github/release-plans/2375-execution.json
+          cmp release_pair.py tooling/tools/release/release_pair.py
+          mkdir -p .github/release-plans
+          cp 2375-execution.json .github/release-plans/2375-execution.json
+          python seal.py
+          cp records/*.json "$base/results/"
+          cd "$base/publisher"
+          python -m unittest discover -v -s tests -p 'test_*publisher*.py' 2>&1 | tee "$base/results/publisher-regression-original.log"
+          python -m compileall -q tools/release tests/test_release_publisher.py tests/test_publisher_2375.py
+          git diff --check
+          python "$base/staging/verify.py" "$base/results"
+          cp .github/release-plans/2375.json "$base/results/final-plan.json"
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --sparse -- .github/release-plans/2375.json .github/release-plans/2375-*.part tools/release/guard_2375.py
+          git diff --cached --check -- tools/release/guard_2375.py .github/release-plans/2375.json
+          git diff --cached --numstat -- '.github/release-plans/*.part' | tee "$base/results/transport-binary-classification.tsv"
+          awk 'BEGIN{count=0} {if ($1!="-" || $2!="-") exit 1; count++} END{if (count<2) exit 1}' "$base/results/transport-binary-classification.tsv"
+          git commit -m 'Seal build 2375 exact-source release evidence'
+          git push origin HEAD:refs/heads/release/2375-actions-publisher
+          git rev-parse HEAD | tee "$base/results/publisher-head.txt"
+      - name: Preserve assembly and regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-2375-sealed-results
+          path: results/
+          if-no-files-found: error
+          retention-days: 14

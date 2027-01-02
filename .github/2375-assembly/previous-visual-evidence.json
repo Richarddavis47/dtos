@@ -1,0 +1,1981 @@
+{
+  "comprehension": [
+    {
+      "action": "Review league",
+      "answer": "Connected fixture",
+      "context": "/account",
+      "details": "Phase 8H.2 standing fixture and route record for account.",
+      "family": "account",
+      "risk": "Account verification"
+    },
+    {
+      "action": "Review rules",
+      "answer": "Changes since last view",
+      "context": "/commissioner",
+      "details": "Phase 8H.2 standing fixture and route record for commissioner.",
+      "family": "commissioner",
+      "risk": "Coverage"
+    },
+    {
+      "action": "Retry or use Neutral",
+      "answer": "Rankings cannot load",
+      "context": "/account/my-dtos",
+      "details": "Phase 8H.2 standing fixture and route record for custom_rankings.",
+      "family": "custom_rankings",
+      "risk": "Private data"
+    },
+    {
+      "action": "Open a profile",
+      "answer": "Identify supported category grades and their scope",
+      "context": "Manager cohort",
+      "details": "Phase 8H.2 standing fixture and route record for fois.",
+      "family": "fois",
+      "risk": "Missing observations do not justify a negative grade"
+    },
+    {
+      "action": "Review season or coaching",
+      "answer": "Read the primary takeaway and the observed sample",
+      "context": "Franchise reports",
+      "details": "Phase 8H.2 standing fixture and route record for front_office.",
+      "family": "front_office",
+      "risk": "Hindsight is not verified pre-lock advice"
+    },
+    {
+      "action": "Inspect trades",
+      "answer": "Sparse franchise record",
+      "context": "/history/team/100:franchise:1",
+      "details": "Phase 8H.2 standing fixture and route record for history.",
+      "family": "history",
+      "risk": "Unrecorded activity"
+    },
+    {
+      "action": "Review exact draft capital",
+      "answer": "Known picks with incomplete inventory",
+      "context": "/",
+      "details": "Phase 8H.2 standing fixture and route record for home.",
+      "family": "home",
+      "risk": "No complete pick count"
+    },
+    {
+      "action": "Open matchup or standings evidence",
+      "answer": "Review your opponent and the supported table order",
+      "context": "Weekly matchups and league standings",
+      "details": "Phase 8H.2 standing fixture and route record for league.",
+      "family": "league",
+      "risk": "A playoff cut line does not establish qualification"
+    },
+    {
+      "action": "Review ownership",
+      "answer": "Sparse values",
+      "context": "/market",
+      "details": "Phase 8H.2 standing fixture and route record for market.",
+      "family": "market",
+      "risk": "Missing comparison"
+    },
+    {
+      "action": "Inspect the matchup and player rows",
+      "answer": "Find the applicable actual or projected score and supported assignment gaps",
+      "context": "Selected scoring week",
+      "details": "Phase 8H.2 standing fixture and route record for matchups.",
+      "family": "matchups",
+      "risk": "A full projection is separate from an in-progress score"
+    },
+    {
+      "action": "Search the roster or switch to Lineup",
+      "answer": "Roster grouped by position",
+      "context": "/teams/1",
+      "details": "Phase 8H.2 standing fixture and route record for my_team.",
+      "family": "my_team",
+      "risk": "No reliable submitted projection total in this state"
+    },
+    {
+      "action": "Inspect My Team or the unconfirmed transfer",
+      "answer": "No established current transfers",
+      "context": "/picks",
+      "details": "Phase 8H.2 standing fixture and route record for picks.",
+      "family": "picks",
+      "risk": "Separate historical transfer"
+    },
+    {
+      "action": "Check sync",
+      "answer": "Price with no weekly projection",
+      "context": "/players/1-QB-0",
+      "details": "Phase 8H.2 standing fixture and route record for player.",
+      "family": "player",
+      "risk": "Missing production"
+    },
+    {
+      "action": "Inspect scoring",
+      "answer": "Active rules",
+      "context": "/settings",
+      "details": "Phase 8H.2 standing fixture and route record for settings.",
+      "family": "settings",
+      "risk": "League scope"
+    },
+    {
+      "action": "Inspect the partner objection or open the available comparison or negotiation path",
+      "answer": "Verdict, terms, Market comparison and both projected lineup effects",
+      "context": "Current league and the two trading franchises",
+      "details": "Phase 8H.2 standing fixture and route record for trade.",
+      "family": "trade",
+      "risk": "A raw Even comparison can leave a substantial disadvantage for the partner"
+    },
+    {
+      "action": "Filter activity",
+      "answer": "Weekly activity",
+      "context": "/transactions",
+      "details": "Phase 8H.2 standing fixture and route record for transactions.",
+      "family": "transactions",
+      "risk": "Incomplete exchange"
+    },
+    {
+      "action": "Follow the underlying matchups",
+      "answer": "Inspect the scoring week and its leading result",
+      "context": "Selected weekly report",
+      "details": "Phase 8H.2 standing fixture and route record for weekly_report.",
+      "family": "weekly_report",
+      "risk": "Partial and completed periods must stay separate"
+    },
+    {
+      "action": "Sign in or register",
+      "answer": "Illustrative demonstration",
+      "context": "/welcome",
+      "details": "Phase 8H.2 standing fixture and route record for welcome.",
+      "family": "welcome",
+      "risk": "Sample values"
+    }
+  ],
+  "data_findings_scope": "Existing scoring, price, recommendation and saved-review contracts retained. Season points are ranked within the scored sample. Expired advice leaves an unresolved starter check in view.",
+  "data_findings_unchanged": true,
+  "issues": [
+    {
+      "conditions": "Retained and reviewed standing fixture at 390 CSS pixels. The 76-pair review and targeted My Team and Home expiry journeys are included.",
+      "evidence": {
+        "path": "customer-acceptance/account-390.json",
+        "sha256": "2cea9d9a0c6955ef83b405b3af25e0d0ef9bc5f24a1d5ff6caa69c1de3a69b27"
+      },
+      "id": "account_wrapping",
+      "limitation": "Prepared Chromium evidence. Production customer and physical Safari acceptance are separate.",
+      "status": "not_reproduced"
+    },
+    {
+      "conditions": "Retained and reviewed standing fixture at 390 CSS pixels. The 76-pair review and targeted My Team and Home expiry journeys are included.",
+      "evidence": {
+        "path": "customer-acceptance/trade-390.json",
+        "sha256": "c17db2eea4b01ed891aaa9ba60f1c9595bbcda717d6ee545ca55b84273a7c15b"
+      },
+      "id": "trade_owner_collision",
+      "limitation": "Prepared Chromium evidence. Production customer and physical Safari acceptance are separate.",
+      "status": "not_reproduced"
+    },
+    {
+      "conditions": "Retained and reviewed standing fixture at 390 CSS pixels. The 76-pair review and targeted My Team and Home expiry journeys are included.",
+      "evidence": {
+        "path": "customer-acceptance/trade-390.json",
+        "sha256": "c17db2eea4b01ed891aaa9ba60f1c9595bbcda717d6ee545ca55b84273a7c15b"
+      },
+      "id": "trade_language",
+      "limitation": "Prepared Chromium evidence. Production customer and physical Safari acceptance are separate.",
+      "status": "not_reproduced"
+    },
+    {
+      "conditions": "Retained and reviewed standing fixture at 390 CSS pixels. The 76-pair review and targeted My Team and Home expiry journeys are included.",
+      "evidence": {
+        "path": "customer-acceptance/players-1-QB-0-390.json",
+        "sha256": "93db6301ed6ef3112b031106ad0986040af48e084e31bc23d2ba636366941e1f"
+      },
+      "id": "player_warnings",
+      "limitation": "Prepared Chromium evidence. Production customer and physical Safari acceptance are separate.",
+      "status": "not_reproduced"
+    },
+    {
+      "conditions": "Retained and reviewed standing fixture at 390 CSS pixels. The 76-pair review and targeted My Team and Home expiry journeys are included.",
+      "evidence": {
+        "path": "customer-acceptance/front-offices-390.json",
+        "sha256": "30693e1febba24f29dc1e31c9a437be256bd2be66b6a1752d1e390c465b4d230"
+      },
+      "id": "front_office_repetition",
+      "limitation": "Prepared Chromium evidence. Production customer and physical Safari acceptance are separate.",
+      "status": "not_reproduced"
+    },
+    {
+      "conditions": "Retained and reviewed standing fixture at 390 CSS pixels. The 76-pair review and targeted My Team and Home expiry journeys are included.",
+      "evidence": {
+        "path": "customer-acceptance/teams-1-390.json",
+        "sha256": "541f2dc6377066b366f33c20ef579146a50eaa68059a641f4059ec8761f8a3c9"
+      },
+      "id": "team_demo_language",
+      "limitation": "Prepared Chromium evidence. Production customer and physical Safari acceptance are separate.",
+      "status": "not_reproduced"
+    }
+  ],
+  "navigation_evidence": {
+    "path": "customer-acceptance/navigation-evidence.json",
+    "sha256": "cf47d5fccd8d9edfd5995d192cb7656cd3ffde883351beb3529c2a0191bd9de5"
+  },
+  "no_new_heavy_work_on_navigation": true,
+  "not_a_user_study": true,
+  "physical_safari": false,
+  "schema": 1,
+  "scope": "deterministic_prepared_fixtures",
+  "screenshots": [
+    {
+      "body_font_px": 16.0,
+      "family": "account",
+      "image": {
+        "path": "customer-acceptance/account-320.png",
+        "sha256": "65bb45f47cee3d45aac51f1c4ec659bb73a54fc7a492ebe0651a5ee66719fa7e"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/account-320.json",
+        "sha256": "e0b82a3aeb9189049c441853ba2d555cd33c0f5a57797cff3ac385934e6ab9c2"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/account-320-source.json",
+        "sha256": "0f29d0b0cf0a775252c672ff4e2ebb1e4ed62f2fc13991e78841d7f6ac20c53e"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "account",
+      "image": {
+        "path": "customer-acceptance/account-375.png",
+        "sha256": "fb29ead8ca508d714b800d32e767bb5e71c186ef2dae64f5516a07268e8b86a5"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/account-375.json",
+        "sha256": "fd18e55c25c80ead165c7e52054fc50c439e37d6301f2c8bb92b0a4192849d22"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/account-375-source.json",
+        "sha256": "17ef02b3895bcc920fce1da344626e01590e66185a887184f0dcc0df6a493730"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "account",
+      "image": {
+        "path": "customer-acceptance/account-390.png",
+        "sha256": "a14f7c6c997ff538af87d024d01b466fac622902a2cf1aea20fcadee6d1cf124"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/account-390.json",
+        "sha256": "2cea9d9a0c6955ef83b405b3af25e0d0ef9bc5f24a1d5ff6caa69c1de3a69b27"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/account-390-source.json",
+        "sha256": "331b1f62cf4b9e6e03cd4b1494bf22cf064e58c803463e669211b820b25d224c"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "account",
+      "image": {
+        "path": "customer-acceptance/account-1280.png",
+        "sha256": "211fdf33285cb64d9a137817f4f69d76f538c067a83e0be6c52518f76b721e48"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/account-1280.json",
+        "sha256": "fd8a369b276082fda33440bc000a6ef62d3733f067196eaadc27f98a01fcc285"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/account-1280-source.json",
+        "sha256": "1f4f817045ffd7e8f873d84136da503854949f26c093942fdaae440fe5aaba58"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "commissioner",
+      "image": {
+        "path": "customer-acceptance/commissioner-320.png",
+        "sha256": "68d482fbcee82ddf52e5c2b606d4709fa2d5c96de4c151ea015ef54b194ee8e7"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/commissioner-320.json",
+        "sha256": "a569139ddb983f1ae109037d761ed735094e5582ed3a4c089187b2a3ce098f4c"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/commissioner-320-source.json",
+        "sha256": "61497d12ac4dadf9467743d0caab17744ce18e8cf98c7bba5ed9fdd44e98ecb6"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "commissioner",
+      "image": {
+        "path": "customer-acceptance/commissioner-375.png",
+        "sha256": "220a267cd0e7352aa8670899de4c083360c40acadc36aa91f67a78d8eb0330e7"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/commissioner-375.json",
+        "sha256": "874849183fa7aafbca98514073172d24ae5697211cb411d6a99629e1e0e74e69"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/commissioner-375-source.json",
+        "sha256": "4783e2a61028616c760ec2e2781ad345e1dcf38ff39db670c41879908890c9e7"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "commissioner",
+      "image": {
+        "path": "customer-acceptance/commissioner-390.png",
+        "sha256": "995e73d762f2f15e9d21af10d271edd2797e12787b32a66b3ac9af8feafbdbf6"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/commissioner-390.json",
+        "sha256": "952b59c563fd41c89ad17adeb93a68d0df632ece4eaf981cccaf77ebd5785979"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/commissioner-390-source.json",
+        "sha256": "075bb7ff0bdf77ed3611cf8e6aa3ce16c931cfd573c3eb5ed106f2220eb847a4"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "commissioner",
+      "image": {
+        "path": "customer-acceptance/commissioner-1280.png",
+        "sha256": "3fcfa72dfa6f5250d0e90126c14acb2e89cca28b74cb12dc9127bebdb106cf66"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/commissioner-1280.json",
+        "sha256": "88bf29d3215a39942d961f8f45a2addc8ae3d7697cf796d793e463c71942296c"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/commissioner-1280-source.json",
+        "sha256": "ec20f5f06e07e50a42726f18624f03b3fbe91c860a4d81c98f2b118e03f04598"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "custom_rankings",
+      "image": {
+        "path": "customer-acceptance/custom_rankings-320.png",
+        "sha256": "95bb892907e8848d09e85b993405957a1a11abae2bc627ae36383763efbceadc"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/custom_rankings-320.json",
+        "sha256": "32af9015dd8ec1dfce9c2beb14e91043458e0b91e60fcec99a8a2807a3fe54f3"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/custom_rankings-320-source.json",
+        "sha256": "bac051e4f3d9be1721e813a3280a34dbeef03faa6836e868ce3731ddf20e97ae"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "custom_rankings",
+      "image": {
+        "path": "customer-acceptance/custom_rankings-375.png",
+        "sha256": "ba3fe5517d8838d3d48ef1194bbabb67259af5f3e9e91ffb5ad97c898c5d7159"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/custom_rankings-375.json",
+        "sha256": "cb16da1c91851ccd0d0abbdd216adb3526440255e3c3af0821a7694df0c05c02"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/custom_rankings-375-source.json",
+        "sha256": "bfa2f64327b022920a2dfa5de8ae31eb380b3cdb8b5270864632ac398b4e4ed6"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "custom_rankings",
+      "image": {
+        "path": "customer-acceptance/custom_rankings-390.png",
+        "sha256": "6dc49a3e7dd2dfe1fd9f59ca7959257347467e7b51eb174592b5350e6e60ed66"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/custom_rankings-390.json",
+        "sha256": "b38aad533bd40de07876a11f7797ef4fea71c554a078b09e0ea69fe4e02d828d"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/custom_rankings-390-source.json",
+        "sha256": "e8897249cd2f6397361c6ce831602b2a006e2ef4dae93392aff60165e5cf2e78"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "custom_rankings",
+      "image": {
+        "path": "customer-acceptance/custom_rankings-1280.png",
+        "sha256": "46690279fc7610216f169b06e66e2c51a08eb98d647c9c859a23a96f62ee822e"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/custom_rankings-1280.json",
+        "sha256": "e5d12d6e2b12170f0ddaa94a32307b11e7d6d15ad5de3672c452b983bbd9c8bc"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/custom_rankings-1280-source.json",
+        "sha256": "0bc1b35f2a83926e8e8bf0d66a541e1e56c45ff5de50372b191b78b74b74703b"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "fois",
+      "image": {
+        "path": "customer-acceptance/fois-320.png",
+        "sha256": "bc09ec5e7ca4b8efbd8959a6ca4d6b703b42c48605071b1f751a411e5e241bf8"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/fois-320.json",
+        "sha256": "4ad71719bdca1147160857c23a9944f7a34836b276e4899483c7d0af278d5afa"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/fois-320-source.json",
+        "sha256": "bda19f39f282983289397c493bf1632bc5bc4643b27c6914377a418f3ff0593c"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "fois",
+      "image": {
+        "path": "customer-acceptance/fois-375.png",
+        "sha256": "27532e753dc5e6ddb10d53455b57ae1d2810960a9897ef403d6d3408dfbee69d"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/fois-375.json",
+        "sha256": "eef10855195f111da70c43483e4573371df8eff711293176a9078177eaab5c28"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/fois-375-source.json",
+        "sha256": "ab13460af9b4e4e5822977ca047f34ce116013848dc019c2e70030d8080fcd0a"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "fois",
+      "image": {
+        "path": "customer-acceptance/fois-390.png",
+        "sha256": "3df3a201318e9a13e9d92be93a50f06f2c6c5bdd7d4c6acecadcc38a60262ded"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/fois-390.json",
+        "sha256": "f8089b8b2fdc772d0973c8c6eb0b3e6ef9f9a6b3eb93b3f87011acc211e33a38"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/fois-390-source.json",
+        "sha256": "4c47c1bcdfe87238c8aa082a91fc48d136a9c1de13cbc219fc970cf3ab242eb9"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "fois",
+      "image": {
+        "path": "customer-acceptance/fois-1280.png",
+        "sha256": "2c283c550753bd0a5c94d27209af4b663eb5b7bbb4c98012548b4b0217c16df9"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/fois-1280.json",
+        "sha256": "005d779d7b563e42b522212aec31f37c0701b928c54cfa8d489d6c2b9bf83e78"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/fois-1280-source.json",
+        "sha256": "afa560e35a2860512eaf28f559d7244e4b287ff6cfa999094b79df3c87b6b27b"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "front_office",
+      "image": {
+        "path": "customer-acceptance/front-offices-320.png",
+        "sha256": "16a2e6b24fc12b1087884f23da1173b20a25f99c0245911a2cc5e84b7bce741b"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/front-offices-320.json",
+        "sha256": "75724f7ca8511bea471e6568459887e2f514e0082babcb371d837c33463d8e37"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/front-offices-320-source.json",
+        "sha256": "432aae7dd6cf8a44184b583efad0eb3f72aadf70d1663e3eb789326787c59ca6"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "front_office",
+      "image": {
+        "path": "customer-acceptance/front-offices-375.png",
+        "sha256": "72bbf1a492b8832816363ddc9c268addb5187f4e4af5ba011e9bf6aa832f6cd6"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/front-offices-375.json",
+        "sha256": "481f27b65ae7f45002eb8baa5e748cddd2a0ca0f4424c627332fef055426b028"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/front-offices-375-source.json",
+        "sha256": "12fb2bd69667bf1ef59038ff8c72f4bd1821134d6acc4ad074143178c7f9ae03"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "front_office",
+      "image": {
+        "path": "customer-acceptance/front-offices-390.png",
+        "sha256": "b8105a0855a6dd06f83892d0cb8d11bff5e69c4f1307dd4d8cb1d6b9b6be1c84"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/front-offices-390.json",
+        "sha256": "30693e1febba24f29dc1e31c9a437be256bd2be66b6a1752d1e390c465b4d230"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/front-offices-390-source.json",
+        "sha256": "32f9642ff9756855c8c82a00e27162a5612a4535462efa72bbb4d3b0d7b2c6b4"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "front_office",
+      "image": {
+        "path": "customer-acceptance/front-offices-1280.png",
+        "sha256": "f6ec41c6b0c7295e1322a5b322a401aa5323e88e395f7e49f127b7421e77dd97"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/front-offices-1280.json",
+        "sha256": "20e63266a3a3087474c4f1e475665bb7ac76c7a2d182d32e7be19de7fcb62388"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/front-offices-1280-source.json",
+        "sha256": "7b1205b97e0d8c3501439d105a192a61f9c0929a1153f7774289bd5480c6fc2a"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "history",
+      "image": {
+        "path": "customer-acceptance/history-320.png",
+        "sha256": "79b013758bd6791c07916bee60823ab5e8603882020be879b477a9ea7bcc93e0"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/history-320.json",
+        "sha256": "68eb6078f608bec77b64984fda36339bc9a00f42599bd9a34ef5b85ab6116941"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/history-320-source.json",
+        "sha256": "a3906f194e6f9179f238b92801f7a1e3ee5f2934bd4dde8582e02a003920ea4c"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "history",
+      "image": {
+        "path": "customer-acceptance/history-375.png",
+        "sha256": "4facde55772fcf5888e3bd13be1287d404c6f5f4f8dacd8abb6f92885542410f"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/history-375.json",
+        "sha256": "d38f06deb74cf5ce5156cb793c93735c3a0b5b5903978b5fb7941ea24ac7ee55"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/history-375-source.json",
+        "sha256": "c1a5cfb81fdf17bd770c258afc9b5ed0a17f55802149768ab51fd279910fa808"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "history",
+      "image": {
+        "path": "customer-acceptance/history-390.png",
+        "sha256": "dcafe32746b6361db5462d0b1ca8166943837d679f30e090b0cee0b4c32ba2eb"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/history-390.json",
+        "sha256": "a92351069850c07e0af7d38cee71132dc9f039166fb7939ae3d8bfd32849bb43"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/history-390-source.json",
+        "sha256": "329cc1df9ed3465f1d1acbba03c404a8c3f055e2de94b0f57c62016737f3b0a8"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "history",
+      "image": {
+        "path": "customer-acceptance/history-1280.png",
+        "sha256": "41c71a69f809bf976ad0c72d2d6d6d1809e457c7f29b2a3e4c743179cd16d1f6"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/history-1280.json",
+        "sha256": "1e6b18043f2401bbd545335dd2f3ec642e43064c11a758323cfe2344a526ad83"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/history-1280-source.json",
+        "sha256": "9f7e6d54b5c05e10f59800c7ea7e1e0b49f076d1ad22a09e91a1cc63d8ebbcb0"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "home",
+      "image": {
+        "path": "customer-acceptance/home-320.png",
+        "sha256": "7591af49aad1e00ca1d0ccbf0e17f934afe1bd152838c5489ceb2320d5c2670b"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/home-320.json",
+        "sha256": "b7e9e223104bbc12caac9907980cf4ab5697d58e9d32dfb50eceecb5bd04fae2"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/home-320-source.json",
+        "sha256": "e04ce1b4ca209682d55a873ec676da9682ac697b2e0a39fc6a4c02e1aaae938d"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "home",
+      "image": {
+        "path": "customer-acceptance/home-375.png",
+        "sha256": "ff83540c3e1b00b3382d276c194976ca87bad4d1d50a4591138661f776dc5b62"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/home-375.json",
+        "sha256": "2442ad06ab9da22db74c8d1be48847d3a42ef139daaa99f06309d759c600d551"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/home-375-source.json",
+        "sha256": "41d4d58577d31e2891d78049b7b677aa1a756c9594b46687425e730d322f6bbf"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "home",
+      "image": {
+        "path": "customer-acceptance/home-390.png",
+        "sha256": "fcb6c710d09129c8ae20cd636acf9a90d5c84a8bfa50cb61f10c1cd9de600646"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/home-390.json",
+        "sha256": "9690488ea86d5be9ec332ad3bcbd951cd5b998f9c04bb8cd12289c5404da86f5"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/home-390-source.json",
+        "sha256": "1cbb456749674c42bd02a3c5fdf691c37b93619879495771a6f1ecde16ea6521"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "home",
+      "image": {
+        "path": "customer-acceptance/home-1280.png",
+        "sha256": "7a196e33b0be5e7a4be1d3a9119d09ae37a97050d5539a40c5b4ff1e4f0dbbf1"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/home-1280.json",
+        "sha256": "30977bc846c97d0458e263df7259785954011866c539ebaa081872f62d4ac045"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/home-1280-source.json",
+        "sha256": "3b6fc9b461c41d166c184e22a5dde44a5b2bb8281c4af15796697da25195aa9e"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "league",
+      "image": {
+        "path": "customer-acceptance/league-320.png",
+        "sha256": "8efba5eb026dcab3715df3ed52bce56118644fe8fdd2b86f62eab0305ca725a7"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/league-320.json",
+        "sha256": "e9534dc5ea675c8f127e2f686d450c46648f2481c5be25c7f53f20e19156324c"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/league-320-source.json",
+        "sha256": "a06de1f6e390669fe5f7cadaa594dbf47bf0d48f8c18d2c37254076d9c20103d"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "league",
+      "image": {
+        "path": "customer-acceptance/league-375.png",
+        "sha256": "2dd4ea065885eeb1009e60479d071b904019a9984f9d533cd729a2257869dde5"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/league-375.json",
+        "sha256": "88c104af1c3f93348ae4e6deeeff193956c75280f6d197ae59f41b2812270f09"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/league-375-source.json",
+        "sha256": "402c60b826c83d942c1b156904c9d6b0775fac4d78e6eec82df20a333704148d"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "league",
+      "image": {
+        "path": "customer-acceptance/league-390.png",
+        "sha256": "55611202334b0d1cc9bf7b852acca46544271d8fef74e7de22a06011e81db5aa"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/league-390.json",
+        "sha256": "ba5b39b74b6bf0478ba5eb312f84a83a734f089e55512b0695c1fae2d137bb04"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/league-390-source.json",
+        "sha256": "c08bb3ceb3216b8c9d08f004858e3609d434730ff2458df90c55911f7b4b34d4"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "league",
+      "image": {
+        "path": "customer-acceptance/league-1280.png",
+        "sha256": "bea41b779a2e5d7cd99c2f2c5071373bdffb41e35120b9e28627ddfa98bfb66b"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/league-1280.json",
+        "sha256": "4f787292dc46b8764d38c5eab19c7aa286d53d61b4d454561eb8b349df4e8790"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/league-1280-source.json",
+        "sha256": "63d656ddd75294df6db28b4a9d3141a417e8d6e83e03986d395bcc39e068d6a5"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "market",
+      "image": {
+        "path": "customer-acceptance/market-320.png",
+        "sha256": "fd6d127f3b339db82b18901b16336e0072b2e69fa22b7f54e26a69186b39b640"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/market-320.json",
+        "sha256": "1cab7ae716f3f342d8dae9ec73fd82051b912786f789f8e8ca6c00f828e89cae"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/market-320-source.json",
+        "sha256": "1d3a116760330361e1305265f98bf7363d2ac2e4d24517f5bbfc81fb60f9e22b"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "market",
+      "image": {
+        "path": "customer-acceptance/market-375.png",
+        "sha256": "9ec61b2e551c57b06023500cbe3cff8cc0060c3683fab5b0e9e508797d7f4a43"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/market-375.json",
+        "sha256": "a048251907e012bc39a172598a6b1e08e8f183d85b02f7aa60a85c0961c48c75"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/market-375-source.json",
+        "sha256": "65d0728125398ffc585a26a283022bc96c6ba512842bc5b4157897be2bda3f35"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "market",
+      "image": {
+        "path": "customer-acceptance/market-390.png",
+        "sha256": "7f9ebaa918bc34253a8fb4fc116f23d1694069801bad2684683499d4e24b53bb"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/market-390.json",
+        "sha256": "3e32a0da40338bd4e7f8f66ab079b0654b7353cce7cd54a5b6a13d671709be18"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/market-390-source.json",
+        "sha256": "304e7c9536fc1d4ba08794355203ca114acb5e63f08be8f54bf2c718413fe28b"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "market",
+      "image": {
+        "path": "customer-acceptance/market-1280.png",
+        "sha256": "2d8c7db918156fe28765224bc337d2379d0e6162411762fdfb4b608fd32249af"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/market-1280.json",
+        "sha256": "c8a50be9d4117aa26ace33e8bfeba5e3a59248cf9bb46237e0c4ad891f78675a"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/market-1280-source.json",
+        "sha256": "c1bf7db8b59691c5ed70c1bd61fa51f1876af0f1c154db2535f0b2a7d010fccf"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "matchups",
+      "image": {
+        "path": "customer-acceptance/matchups-320.png",
+        "sha256": "86c051d1fcfd5b69a71500fa4caa375b6a943a8ae0921fbc1f91943c9603bc32"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/matchups-320.json",
+        "sha256": "40dc7e168ddd1827d29c98b6a7421bd5a789ef28c3131c3621565795053f92fd"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/matchups-320-source.json",
+        "sha256": "5560ea74660b60c27cb67058509b81b9cef316829e229ab784de99d6a78419be"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "matchups",
+      "image": {
+        "path": "customer-acceptance/matchups-375.png",
+        "sha256": "adff61c7b9c4d251d98964bbb7ebbed54859889b82d8db0c7d2dd6cc05352f92"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/matchups-375.json",
+        "sha256": "f828a5add572691719f08cf4a9a4246cc9d65f78e80c8e03d138202ecfb3de85"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/matchups-375-source.json",
+        "sha256": "5685f331bcc4966a0cf168731c860b61d9aba032c862e9c09cf87460110ef0ac"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "matchups",
+      "image": {
+        "path": "customer-acceptance/matchups-390.png",
+        "sha256": "02acc5b76e6c547cbe59551cf00f275335f26552ae93fe000fc7565af61e337c"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/matchups-390.json",
+        "sha256": "0a970b412dcebced44cd4515811d3b39dce10a9658b3cd94ee54133fe536b557"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/matchups-390-source.json",
+        "sha256": "ad8be8be2d84785e10b4da63a77939db5817dbd53a44b7c4e0bdc82894e73946"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "matchups",
+      "image": {
+        "path": "customer-acceptance/matchups-1280.png",
+        "sha256": "654eea8a00cc0ba155124259251d9e219c7075a426ba1e28c7a51b72a2bd2ac6"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/matchups-1280.json",
+        "sha256": "7b1559f81bb90cfac8b51e4d6c4b4c5a5e623c76980ac421ca1b537f6953a8d2"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/matchups-1280-source.json",
+        "sha256": "bb4820cb56c1bceb7771f432a1c30bdd9dce4008521d1ced3374fc8441f95d96"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "my_team",
+      "image": {
+        "path": "customer-acceptance/teams-1-320.png",
+        "sha256": "02dd9d4e6a09023e929d6b7b00660e291c883548ab417e6b7c4016995bd8dc28"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/teams-1-320.json",
+        "sha256": "8e42fe48794fac19344b735efa29eb80ec425dec06e6f99d239bceefe1dd90aa"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/teams-1-320-source.json",
+        "sha256": "b400229e0b5746c0a2737773249fe50113ac27fe3819e23d6f28436dc637bec1"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "my_team",
+      "image": {
+        "path": "customer-acceptance/teams-1-375.png",
+        "sha256": "7a720105ff6347ebb0b87298bef9b5dc728fcb2a2876577551cc8d12f014b391"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/teams-1-375.json",
+        "sha256": "4eb45a34f019f26f14423ec67e48023727e0e1521a46d34d02e4cc86c3b358ec"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/teams-1-375-source.json",
+        "sha256": "112e20fcb362c447115a1c3abdba613c266d25443ac28b22537c9e38292ef08c"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "my_team",
+      "image": {
+        "path": "customer-acceptance/teams-1-390.png",
+        "sha256": "b09a7f5bbe06be69b7f48560516623bc673fb04e000516cc61dec100cc6ebd7e"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/teams-1-390.json",
+        "sha256": "541f2dc6377066b366f33c20ef579146a50eaa68059a641f4059ec8761f8a3c9"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/teams-1-390-source.json",
+        "sha256": "afb0d7153c00fa26ad756fa256607d5b934ab648d4c177016ff18882addbc48b"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "my_team",
+      "image": {
+        "path": "customer-acceptance/teams-1-1280.png",
+        "sha256": "58b9ba01720d42f6e9911d117c235811930abfc23792ce96c654f1b2ae2ae7d5"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/teams-1-1280.json",
+        "sha256": "a6e5a38ebc33ea6287c5e753e0390f68e66820f41e4f25eaf524fa7e077f36a3"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/teams-1-1280-source.json",
+        "sha256": "f564c9a666c5a862510428f4b650f88447787aeff858d10a6e8b2a0174924345"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "picks",
+      "image": {
+        "path": "customer-acceptance/picks-320.png",
+        "sha256": "eac8ce4361b98c3d7474402153e2df701e5d1cb54b2ad26672b3d4050f908250"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/picks-320.json",
+        "sha256": "4dbf933780b615a97430125ea149b24eeb00a2577ecb959552ea9d6f7d2b5ea3"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/picks-320-source.json",
+        "sha256": "f25af3b4b9fd474007f33ddfb8c27b8290f1eba47cd0513533c70ae60a62dbcc"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "picks",
+      "image": {
+        "path": "customer-acceptance/picks-375.png",
+        "sha256": "2871394159ff6de9299411a2a33cbfeb58275252c33062b434d0ceaeb11e50a3"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/picks-375.json",
+        "sha256": "02f3e32116bdfe75993daea656effb726e85e2ec918810b893ccda28d1459659"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/picks-375-source.json",
+        "sha256": "1a5f09c7adc757b567f38d368287f2f753fda99464088d202005b1ee85b5530e"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "picks",
+      "image": {
+        "path": "customer-acceptance/picks-390.png",
+        "sha256": "507217af49d246bf5257e932e9e16359bff27ea4b2ac2ba11425df7ca1f106a7"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/picks-390.json",
+        "sha256": "cb9cd6ba92c06cd55da94b1943104e87a313f687c69f9736e0b8189f06dffec8"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/picks-390-source.json",
+        "sha256": "3d96ec6a3c2c59b0a4d6b0d9fea4b0cbee8478f4f607bf68c16bc9891f08dc56"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "picks",
+      "image": {
+        "path": "customer-acceptance/picks-1280.png",
+        "sha256": "5b24a4de7ee52cbb1a039403ce6c8487ded1a3b9bc7b0a6d815ad4c1fd653a79"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/picks-1280.json",
+        "sha256": "81c080a40f66407f20a34e4a6fc437e71ddb057c5066eb19732184f308c570bb"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/picks-1280-source.json",
+        "sha256": "e130b7600d41762dcdab0975006f91bd66f64ff64bf2da4aa6bc53a5126823f6"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "player",
+      "image": {
+        "path": "customer-acceptance/players-1-QB-0-320.png",
+        "sha256": "e9927da7e869b2127023f48b55c4a0147458e03afa8f6f2e89b551d9a218709e"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/players-1-QB-0-320.json",
+        "sha256": "d6b695b454e11290a0686cd02da1d2a65e5365ac3e84dff0cb7884fe5dfe845d"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/players-1-QB-0-320-source.json",
+        "sha256": "fde06ad77931af9fc2a6c7efcadf1f3e02f2521360698b89945153dce13bf2fc"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "player",
+      "image": {
+        "path": "customer-acceptance/players-1-QB-0-375.png",
+        "sha256": "32f5da78bf4880e1d9a477369a36fc79ab3c1daefac6a9d90e2880bc9efebdfb"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/players-1-QB-0-375.json",
+        "sha256": "30f5b0ed611f0c5fc6efc43027062ac580efff33dc29026a7db224db67fed6ab"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/players-1-QB-0-375-source.json",
+        "sha256": "4656d2ca2ab951adaedfe1e7ccaf70f784a23153811fb5313242814fd18dfd7e"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "player",
+      "image": {
+        "path": "customer-acceptance/players-1-QB-0-390.png",
+        "sha256": "df7a1ee5dcb399ef547307398e331de6839ee580843deb1e37bc89811fcb86f4"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/players-1-QB-0-390.json",
+        "sha256": "93db6301ed6ef3112b031106ad0986040af48e084e31bc23d2ba636366941e1f"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/players-1-QB-0-390-source.json",
+        "sha256": "8c969c3ef723f889a1ff5b462642dfba3cd4f5af985035d78c6143e7ff93acb3"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "player",
+      "image": {
+        "path": "customer-acceptance/players-1-QB-0-1280.png",
+        "sha256": "e087f02a963b272784c9213bab28ef7d45c1b7e1f07a68932b269899c8bdb19b"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/players-1-QB-0-1280.json",
+        "sha256": "7589d185fda530174a071d177b36676faa8518b0cdac7d4e5d8f5b20b5d21541"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/players-1-QB-0-1280-source.json",
+        "sha256": "3a43195cfd4918c9903a7be0050b997fd99ce1a37090adc0de35b16605ca991b"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "settings",
+      "image": {
+        "path": "customer-acceptance/settings-320.png",
+        "sha256": "c49b60c7cd63c78a83b4acaa599d1ce2a477237052ef59cc18cf3578e8496c7c"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/settings-320.json",
+        "sha256": "6e8ae749efa4e0177f58e94edcf5a5052dd7c7901487ab2dc7701d08c2ce8d42"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/settings-320-source.json",
+        "sha256": "da80fa79dda1bbbe701331b288165582bb8882afa5e7d921193109e9cb4c93f6"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "settings",
+      "image": {
+        "path": "customer-acceptance/settings-375.png",
+        "sha256": "32e1a45c04557cd5ff24efcd5bf97a7d818c4f0847a6d28f27db01b59e57a0ad"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/settings-375.json",
+        "sha256": "43dcda04748c092a3151193e68b204b3be721346a5449fd2e6ac8ad830f440e1"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/settings-375-source.json",
+        "sha256": "62e06c87938f0c27139286f0994c9c7de1195d2b57212f324c0dd11f0c07cd02"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "settings",
+      "image": {
+        "path": "customer-acceptance/settings-390.png",
+        "sha256": "d33643b1ba0adff62cfe99df03d84044c2594154ce75021cd84c9b00943b7ad8"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/settings-390.json",
+        "sha256": "ad9701642320ef8c2c97ab0b3f6b3355e5c1884c109d5d179f2259a561107391"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/settings-390-source.json",
+        "sha256": "875b51c82f78a6bd172c974253ce0656b9021b931ba0b31638ac47de4f1ead95"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "settings",
+      "image": {
+        "path": "customer-acceptance/settings-1280.png",
+        "sha256": "262991d1ee3f354651ce9e5f5ac69cdf52096a150687edbfd4eccb387d6a1093"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/settings-1280.json",
+        "sha256": "ad992ce69e9651ead8c2b0fd842e01cda0da2e059b317b2aa425d8838453675b"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/settings-1280-source.json",
+        "sha256": "1f0b40cd0a077d5dc6d9684ca578816d792838fe6b2a7139d32b25d78609ccf8"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-320.png",
+        "sha256": "5baa19c7b24a062548a0dd68169f469375f2606e3a5ac66aa41022344e4622e9"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-320.json",
+        "sha256": "66ece6703508e385092f272e8ad353c6eae797c7001808969bb999be3fce3eaa"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-320-source.json",
+        "sha256": "c28c698c91dd0e154785a29e0769d597955227f349c0b091f54cb56cfc6885b6"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-expanded-320.png",
+        "sha256": "bb9ba98203e6fd069389779b1d7d64fb818146dede75cfe05fbc0b6335f1ec8c"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "expanded",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-expanded-320.json",
+        "sha256": "fd5b88c24391d0041bfaa12686c24c0b7f6fb1cac29fbccd926021034c1ef96b"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-expanded-320-source.json",
+        "sha256": "94553e892e628b52570b8b488af5093d094ed04074a84100d24302d09661b50c"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-375.png",
+        "sha256": "15c6f30b1c8ab076f461ad5287cfb896cae500d599174b006c38f1a55eba2ebb"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-375.json",
+        "sha256": "fa229491234c11d9932c3252457c76f06038dc199058622d94b5d483ed09688b"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-375-source.json",
+        "sha256": "8c629c099c8df22f2af9d067f3e96b0e8d82899a851c3f47bda3d71463dd8dfd"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-expanded-375.png",
+        "sha256": "6c5183c0f78cbb36c52deb330a9edc960eaf7c04c56c1f4dd80d0de46619c221"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "expanded",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-expanded-375.json",
+        "sha256": "b1d703581dadb9758215f8aadafd8393e82462b6850dca2718bf6d4ed415caad"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-expanded-375-source.json",
+        "sha256": "5ea2ef2af51fef40ee2c7d4cb555a3da6aa715ee4b8ecc96babc25e714438c4a"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-390.png",
+        "sha256": "a5e18fff0ff61628c46caca2ce932e840bef4050b335c0842e360c15440f7756"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-390.json",
+        "sha256": "c17db2eea4b01ed891aaa9ba60f1c9595bbcda717d6ee545ca55b84273a7c15b"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-390-source.json",
+        "sha256": "cf9dd38adc4bb0532e78ab08a93d1dc82125ea4c9880c884d90876db9f662234"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-expanded-390.png",
+        "sha256": "8532acce6c06b1fb9ac964ca1a8032fcb6e133510477f511b3699539a016558f"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "expanded",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-expanded-390.json",
+        "sha256": "aab415297eb57d3c6266ca560edc18245f893b0f61124c06fbcabf4f60cad3a2"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-expanded-390-source.json",
+        "sha256": "73a4aaa587c4151f1a8b24b76b30b86651fbccbe8d297947bfa7ec4d255426c9"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-1280.png",
+        "sha256": "ca697d0055b39a49efce58678d17c898b140684ac91f365ce889576607d044a0"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-1280.json",
+        "sha256": "25cb626aa9f842390f7336ab7236e141f56e0fd5ea2b67528c00b771203d1693"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-1280-source.json",
+        "sha256": "0eb4673bbb2cf8abd05d7e32d087bbe4363cd5b02390822a0cfc571ebbfbe401"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "trade",
+      "image": {
+        "path": "customer-acceptance/trade-expanded-1280.png",
+        "sha256": "e974758b8212d1ec9dafeee0dcbd9bb8f477b85e1aa92ea2a55df32acdabb01f"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "expanded",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/trade-expanded-1280.json",
+        "sha256": "40b1103a816d77789a60a2547145363390d2b679bd1ab0acb04da5cf2893f29b"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/trade-expanded-1280-source.json",
+        "sha256": "4efa0a715f8b1fa4b7b319b309cc17176f039ac5aa4a386120570ab5c1996112"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "transactions",
+      "image": {
+        "path": "customer-acceptance/transactions-320.png",
+        "sha256": "1689ea08d454aa409e5b9b3eceddc626f1ecf8cea990be390ceb3ef2d23246b0"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/transactions-320.json",
+        "sha256": "e71b4d95f79a4ef5393ca4d4a04ef17528c35fcfeb27213d28abaaeb36c64340"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/transactions-320-source.json",
+        "sha256": "d1317c66a140ab67d1d1f414f528b31044b8f9f68c557eba22292d2512e86432"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "transactions",
+      "image": {
+        "path": "customer-acceptance/transactions-375.png",
+        "sha256": "6490ca45176e911556200b7a6997481c0cd2d9c83e7883702498ac639d8d7a1d"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/transactions-375.json",
+        "sha256": "29eac2adc9f787e379d11e3facc48867ffe63800f2ab7bf8e7bd4a365ea9988d"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/transactions-375-source.json",
+        "sha256": "8236f8fc2a95c681f5d66acdb388869ddca58a590ec6593be4334f034ff92525"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "transactions",
+      "image": {
+        "path": "customer-acceptance/transactions-390.png",
+        "sha256": "877130c41f80dadaecb255a0ac4b01938889a4d4ed95ffe89515624897e11ee1"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/transactions-390.json",
+        "sha256": "50255212bdb1c62f844c454778e7b07977b8136901afe1f6d9ba9b24a980d54f"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/transactions-390-source.json",
+        "sha256": "0d9622bedf3866ba30df1ed653ec35d00b6d2bc1259c43f8f7703d3702e21785"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "transactions",
+      "image": {
+        "path": "customer-acceptance/transactions-1280.png",
+        "sha256": "7d0e0596e69373a9abbfa5043549c1a6c3d65f67993c29cbb71061b1744a9ed6"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/transactions-1280.json",
+        "sha256": "1ef1f996fec77c5a25bf3d8cf5a66830a18f86fc3903b497c2ddca63f2e12dea"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/transactions-1280-source.json",
+        "sha256": "2e04da4b612d2692d65931ff1d3b11f27ebd835d3fa33840b371ebba9b39cfc8"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "weekly_report",
+      "image": {
+        "path": "customer-acceptance/weekly_report-320.png",
+        "sha256": "415295389bb0cf06b8e39e9760c7094fc6cc9a0f17ac5c3276e4834cd8ff96bd"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/weekly_report-320.json",
+        "sha256": "d3b43ba614ba66da961103e7c3bfb599cf3acb0cf3109001d11efc011848ed10"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/weekly_report-320-source.json",
+        "sha256": "67041d325890c8609731cbb206abb665ab3e7c34a34291f391265e142ff53abf"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "weekly_report",
+      "image": {
+        "path": "customer-acceptance/weekly_report-375.png",
+        "sha256": "e650543aa6f00582776fe8cb19c75f27cc263f17eb00c608e771d0a4151a2a84"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/weekly_report-375.json",
+        "sha256": "95640f5ee67134caa4134867955514fb0b0946a1f21932142e9601c6d6321565"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/weekly_report-375-source.json",
+        "sha256": "ffe3c230628930be3e3d03d07687f1f72e75dee689567bc777a9912284cdef85"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "weekly_report",
+      "image": {
+        "path": "customer-acceptance/weekly_report-390.png",
+        "sha256": "a57a318bdc1f1b17148ebf867f82f93324888622e05affebae674dfa252cbbd0"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/weekly_report-390.json",
+        "sha256": "298ea2a2813d893bd4799ce551d46e330e3156733b40df4f880e054c28333653"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/weekly_report-390-source.json",
+        "sha256": "518640adc8df2b12dbb9e14a59bb3b082e2b7b22c41ee459aa9378d338508cbc"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 14.0,
+      "family": "weekly_report",
+      "image": {
+        "path": "customer-acceptance/weekly_report-1280.png",
+        "sha256": "160aa6debe8173cbeb4b2b898dba6178881410753958bef83fc8ce0ad91391ce"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/weekly_report-1280.json",
+        "sha256": "1bdd2aac278d8e86311460ab3a0f92bbc3d83bcb0bc3d4277b8772886015420a"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/weekly_report-1280-source.json",
+        "sha256": "a05556954d8420fc2c712c041c98d85caf9a2b8b62a497d517d69d47ad46a304"
+      },
+      "width": 1280
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "welcome",
+      "image": {
+        "path": "customer-acceptance/welcome-320.png",
+        "sha256": "46325af03690211433d8d870855556aa460f2a30d30479f1310c3d6068cccf06"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/welcome-320.json",
+        "sha256": "b4e71cfa3fbba369a554cf6349474b514ab7dbb24cadd73220ad8d4a21f31292"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/welcome-320-source.json",
+        "sha256": "fad4457f7395a63efe45ff1ec6a8dfbd27a2d0387843b3c5ca5550ac6f611539"
+      },
+      "width": 320
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "welcome",
+      "image": {
+        "path": "customer-acceptance/welcome-375.png",
+        "sha256": "bb8568409641a219e57c047c8baa756d411d199d6b7cc01c8b26dbe294d8a9fb"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/welcome-375.json",
+        "sha256": "3c06ab1ad5553290f7b50bc4664015f961ab072e65348a33b4344f6c7e510c00"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/welcome-375-source.json",
+        "sha256": "d508541664bc199b11b0c103f2bc6296b3909222cd42663ac944d9c187f377ab"
+      },
+      "width": 375
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "welcome",
+      "image": {
+        "path": "customer-acceptance/welcome-390.png",
+        "sha256": "70f527edea01238b759b3638aa069fd3338e1b36cf3f851a926a664098da38fd"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/welcome-390.json",
+        "sha256": "5ee88b9ed1a65e2de28d6a93d7857074a4f1f74b1be93772c655deaab26dcea0"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/welcome-390-source.json",
+        "sha256": "f7619b13e909e3852b67c397bedd7a90a68ff6a1f20c0696a7c094461f1884d1"
+      },
+      "width": 390
+    },
+    {
+      "body_font_px": 16.0,
+      "family": "welcome",
+      "image": {
+        "path": "customer-acceptance/welcome-1280.png",
+        "sha256": "90ed640ddcde93b142bc734166813563c04d3d086f838c74f9ec64b59989a8d6"
+      },
+      "manual_review": {
+        "path": "customer-acceptance/manual.json",
+        "sha256": "c1e5df1e894334a44bd961855d41b0995fde0afbb6c483982cc89bc29c6573d1"
+      },
+      "mode": "default",
+      "no_overflow": true,
+      "record": {
+        "path": "customer-acceptance/welcome-1280.json",
+        "sha256": "27637e19d9a12fc94cce16997622635df5de7cde558c4e8d99b6cdcdd17602b9"
+      },
+      "source_receipt": {
+        "path": "customer-acceptance/welcome-1280-source.json",
+        "sha256": "e3a4c45186fe3cca7336d0508a9e08082ec6c8055d923099e42267d06aa06921"
+      },
+      "width": 1280
+    }
+  ],
+  "source": {
+    "baseline": "3c269a5cda98e80b80a847197f159cafbcb5794e",
+    "baseline_tree": "de9f8a1a64d5ea3d91a9962264999e297eeff3d8",
+    "candidate": "e9ac72eb0700836d53650e2bb38932779860e1ec",
+    "tree": "205f62e1dd1bdeeaeb6abb29bd7f8783ab97cf9f"
+  },
+  "source_findings": {
+    "path": "customer-acceptance/data-findings.json",
+    "sha256": "c9aa6cb286340330800042a7e36ccc38a15a1648c3f2acfc94efe7e45a901b37"
+  }
+}
