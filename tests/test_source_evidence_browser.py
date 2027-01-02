@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from tools.validation.browser_runtime import launch_chromium
 from tests import test_source_evidence_presentation as fixtures
 from src.core.intelligence import roster_diagnostics as diagnostics
@@ -15,7 +15,19 @@ from src.core.intelligence import roster_diagnostics as diagnostics
 
 class SourceEvidenceBrowserTests(unittest.TestCase):
     def assert_observation_clocks(self, panel, expected, *, trade=False):
-        if not trade:
+        if trade:
+            groups = panel.locator(".tw-source-observations > details")
+            self.assertGreater(groups.count(), 1)
+            self.assertEqual(panel.locator("time").count(), 0)
+            groups.first.locator("summary").press("Enter")
+            expect(groups.first.locator("time")).to_have_count(12)
+            self.assertEqual(panel.locator("time").count(), 12)
+            groups.evaluate_all("aa => aa.forEach(d => { d.open = true; })")
+            expect(panel.locator("time")).to_have_count(len(set(expected)))
+            for size in groups.evaluate_all("aa => aa.map(d => d.querySelectorAll('time').length)"):
+                self.assertGreater(size, 0)
+                self.assertLessEqual(size, 12)
+        else:
             # The technical clock list now has a second, bounded disclosure.
             # Read every original via its visible text, including the last page.
             groups = panel.locator("details")
