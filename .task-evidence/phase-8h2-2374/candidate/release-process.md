@@ -1,0 +1,9 @@
+# Build 2374 validation and release path
+
+The initial infrastructure check found zero storage available for the pinned runtime on the managed Docker volume. Two fresh preflight readings for the final source also placed usable scratch below the established 8 GiB threshold. Neither had started an application test. The standing policy in tools/validation/release_stages.py selected the independent GitHub location. Application failures required correction and a fresh source. No build-specific permission, reduced gate or paid capacity was used.
+
+PR #464 binds e9ac72eb0700836d53650e2bb38932779860e1ec and tree 205f62e1dd1bdeeaeb6abb29bd7f8783ab97cf9f. Both original and second executions use the same source with different envelopes. The second envelope is e9d4b2763db715b9fa78e2cc1e78106d70d97a41. The visual workflow is d192e8f9c3ecf82e6e81f979b2173385096b1d2f. The lock SHA-256 is ed3f6599c981677f3843474bd9ee2cc36d6063973b7cf3888a4d50cab3a8eff3. See controls/execution-plan.json, controls/canonical.lock and the two checked runtime receipts. Previous source attempts in prior/ are diagnostic records only. The planner reattached existing jobs on the same head.
+
+A dedicated publisher verifies the original archives, both complete execution inventories, checks, supplemental resource constraints, visual records and rollback source. Preparation must pass before the exact tree can be merged. The signed-in acceptance uses an existing authorized session with read-only requests, excluding discovery, manual synchronization and account changes. Live state and production certificates are recorded separately after publication.
+
+The rollback release is v1.22.158, build 2373, commit 3c269a5cda98e80b80a847197f159cafbcb5794e, tree de9f8a1a64d5ea3d91a9962264999e297eeff3d8, validated alias 587b7a3342ab46fb9f6fe59a4fa597f60248622e. The two publisher operations retrieve both references. No rollback deployment or customer-data mutation is part of this validation.

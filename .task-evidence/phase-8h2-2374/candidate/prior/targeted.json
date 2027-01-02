@@ -1,0 +1,86 @@
+[
+  {
+    "run": 53217103357,
+    "sha256": "f73048fb221b176b58019f50dd18ffbe78dfe085d8869407044d23693327ada4",
+    "artifact": 18432412493,
+    "revision": "c788f642e210418a68dbd6e3eca5865c6b1470a5",
+    "attempt": 1,
+    "outcome": {
+      "controls": {
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "cpu.max": "200000 100000"
+      },
+      "observed": {
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "638140416"
+      },
+      "tests": 6,
+      "success": true
+    },
+    "note": "Six browser controls including all three previously failing cases passed on c45cfad."
+  },
+  {
+    "run": 53213763710,
+    "sha256": "4ef5a780df390d16499e7d726976f742054cff11f384bc4f029ae912113a9f49",
+    "artifact": 18431007395,
+    "revision": "c829cfe21d83244ac9449766413766bb4731cd4f",
+    "attempt": 1,
+    "outcome": {
+      "controls": {
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "cpu.max": "200000 100000"
+      },
+      "observed": {
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "1332547584"
+      },
+      "tests": 117,
+      "success": false
+    },
+    "note": "Read-only .validation scratch, original time hidden in an unopened subgroup, and lost depth qualification. Supply disposable scratch, expand and check every group, restore qualification."
+  },
+  {
+    "run": 53214846994,
+    "sha256": "6358963b24a287cbcc6e4bc4ce2e2412c2182d4d995837cd2ac2a7798e0d9659",
+    "artifact": 18431543628,
+    "revision": "8c5ccf1545a7ca87eff739f3447815a8ff3a1184",
+    "attempt": 1,
+    "outcome": {
+      "controls": {
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "cpu.max": "200000 100000"
+      },
+      "observed": {
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "678350848"
+      },
+      "tests": 41,
+      "success": false
+    },
+    "note": "Two identical disclosure summaries made the control ambiguous. Merged the two entry points and kept the material limitation visible."
+  },
+  {
+    "run": 53215224163,
+    "sha256": "03829c5bbcbd669425e948f6b1ccac09c629a6621c69b20a2eb1eadbc463136e",
+    "artifact": 18431921654,
+    "revision": "cfb9ae76a6f4466abd6eee03036e9d281fe02c57",
+    "attempt": 1,
+    "outcome": {
+      "controls": {
+        "memory.max": "2147483648",
+        "memory.swap.max": "0",
+        "cpu.max": "200000 100000"
+      },
+      "observed": {
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+        "memory.peak": "885669888"
+      },
+      "tests": 53,
+      "success": true
+    },
+    "note": "Focused checks on the corrected predecessor, superseded for admission by the two exact runs."
+  }
+]
