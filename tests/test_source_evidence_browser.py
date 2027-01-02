@@ -17,13 +17,17 @@ class SourceEvidenceBrowserTests(unittest.TestCase):
     def assert_observation_clocks(self, panel, expected, *, trade=False):
         if trade:
             groups = panel.locator(".tw-source-observations > details")
-            self.assertGreater(groups.count(), 1)
+            observations = len(set(expected))
+            self.assertGreater(observations, 12)
+            # Chromium dispatches the parent disclosure's lazy toggle after
+            # opening it. Check the exact groups once that event has rendered.
+            expect(groups).to_have_count((observations + 11) // 12)
             self.assertEqual(panel.locator("time").count(), 0)
             groups.first.locator("summary").press("Enter")
             expect(groups.first.locator("time")).to_have_count(12)
             self.assertEqual(panel.locator("time").count(), 12)
             groups.evaluate_all("aa => aa.forEach(d => { d.open = true; })")
-            expect(panel.locator("time")).to_have_count(len(set(expected)))
+            expect(panel.locator("time")).to_have_count(observations)
             for size in groups.evaluate_all("aa => aa.map(d => d.querySelectorAll('time').length)"):
                 self.assertGreater(size, 0)
                 self.assertLessEqual(size, 12)
