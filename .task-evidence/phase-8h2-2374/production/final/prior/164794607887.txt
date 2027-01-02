@@ -1,0 +1,18 @@
+2027-01-01T23:31:28.8885839Z FAIL: test_team_clock_and_incoming_package_evidence (tests.test_roster_diagnostic_aging_browser.DiagnosticAgingBrowserTests.test_team_clock_and_incoming_package_evidence)
+2027-01-01T23:31:28.8887959Z Traceback (most recent call last):
+2027-01-01T23:31:28.8900092Z   File "/home/runner/work/dtos/dtos/tests/test_roster_diagnostic_aging_browser.py", line 79, in test_team_clock_and_incoming_package_evidence
+2027-01-01T23:31:28.8901350Z     self.assertEqual(clock.inner_text(), expected_label)
+2027-01-01T23:31:28.8902289Z AssertionError: '' != '2027-01-01 6:31:02 PM EST'
+2027-01-01T23:31:28.8904898Z FAIL: test_actual_two_league_routes_disclosures_and_trade_scripts (tests.test_league_gm_diagnostics_browser.LeagueGMDiagnosticBrowserTests.test_actual_two_league_routes_disclosures_and_trade_scripts)
+2027-01-01T23:31:28.8907139Z Traceback (most recent call last):
+2027-01-01T23:31:28.8908385Z   File "/home/runner/work/dtos/dtos/tests/test_league_gm_diagnostics_browser.py", line 75, in test_actual_two_league_routes_disclosures_and_trade_scripts
+2027-01-01T23:31:28.8909921Z     self.assertIn(f'{trade_count} observed trades', row.inner_text())
+2027-01-01T23:31:28.8913571Z AssertionError: '5 observed trades' not found in 'Completed trade activity\nObserved franchise history · Managers can change\n5\nTrades\n—\nPicks in\n—\nPicks out\n—\nWaivers won\n—\nFailed claims\n5\nAdds\n—\nDrops\n\nHistory is partial or unavailable; low counts do not prove low trading activity.\n\nWaivers and trade patterns\nObserved facts and coverage'
+2027-01-01T23:31:28.8917760Z FAIL: test_two_league_source_failures_and_consideration_are_readable_and_recover (tests.test_league_gm_integrity_browser.LeagueGMIntegrityBrowserTests.test_two_league_source_failures_and_consideration_are_readable_and_recover)
+2027-01-01T23:31:28.8920413Z Traceback (most recent call last):
+2027-01-01T23:31:28.8921755Z   File "/home/runner/work/dtos/dtos/tests/test_league_gm_integrity_browser.py", line 65, in test_two_league_source_failures_and_consideration_are_readable_and_recover
+2027-01-01T23:31:28.8923158Z     self.assertIn('incomplete', section.inner_text())
+2027-01-01T23:31:28.8926754Z AssertionError: 'incomplete' not found in 'Completed trade activity\nObserved franchise history · Managers can change\n3\nTrades\n—\nPicks in\n—\nPicks out\n—\nWaivers won\n—\nFailed claims\n—\nAdds\n1\nDrops\n\nHistory is partial or unavailable; low counts do not prove low trading activity. 1 retained season source unavailable; independently valid evidence remains included.\n\nWaivers and trade patterns\nObserved facts and coverage'
+2027-01-01T23:31:28.8930474Z Ran 255 tests in 286.314s
+2027-01-01T23:31:28.8930867Z FAILED (failures=3)
+2027-01-01T23:31:29.1798952Z ##[error]Process completed with exit code 1.

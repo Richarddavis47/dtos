@@ -1,0 +1,199 @@
+{
+  "plan": {
+    "binding": {
+      "build": 2374,
+      "inputs": {
+        ".github/workflows/canonical-release-recovery.yml": "6dd01bcf120c1ca9abed9975b6f9a4a5cb2fbdb25eb413f836a4c2eab4ef26d7",
+        "requirements-validation.txt": "eb4e9e510dbedd26e08f4f373f4a4c548748ddfd0a675501b8d3bd5136502e71",
+        "requirements.txt": "c04dccfe831c55a08a17256f0fec9aade6f6e91c58e30fe33fe42e38b4c91367",
+        "tools/validation/canonical.lock": "ed3f6599c981677f3843474bd9ee2cc36d6063973b7cf3888a4d50cab3a8eff3",
+        "tools/validation/generate_sanitized_market_fixture.py": "2c6b845694bb63b1ae70d5d8ee02a974fa503e03890223f605cfa97212f02b4f",
+        "tools/validation/validate_release.py": "a30f9c8c9fd7769f34b26f74035dd86c067fe567b8c0c03bb178aacee085f39a"
+      },
+      "repo": "Richarddavis47/dtos",
+      "source": "e9ac72eb0700836d53650e2bb38932779860e1ec",
+      "tree": "205f62e1dd1bdeeaeb6abb29bd7f8783ab97cf9f",
+      "version": "1.22.159"
+    },
+    "mode": "independent",
+    "pr": 464,
+    "probes": [
+      {
+        "application_started": false,
+        "controllers": "2",
+        "daemon": true,
+        "docker": 0,
+        "image": "sha256:b4157def8fcddc11980e2809c3b26372db9004555e7d06786085a3a3a8602687",
+        "image_bytes": 1146814470,
+        "image_size": 1146814470,
+        "observed_at": 1798851733,
+        "scratch": 8258039808,
+        "stage": "preflight"
+      },
+      {
+        "application_started": false,
+        "controllers": "2",
+        "daemon": true,
+        "docker": 0,
+        "image": "sha256:b4157def8fcddc11980e2809c3b26372db9004555e7d06786085a3a3a8602687",
+        "image_bytes": 1146814470,
+        "image_size": 1146814470,
+        "observed_at": 1798851735,
+        "scratch": 8258039808,
+        "stage": "preflight"
+      }
+    ],
+    "reason": "scratch",
+    "repo": "Richarddavis47/dtos"
+  },
+  "stages": {
+    ".github/workflows/2374-focused-final.yml": {
+      "next": "verify-original",
+      "runs": [
+        {
+          "artifacts": [
+            {
+              "digest": "sha256:1de8011cee7ed64bb842eb16ae1943b70da4cea273811ab1182b5d7fdb0c3b06",
+              "expired": false,
+              "expires_at": "2027-01-16T01:20:34Z",
+              "id": 18436654777,
+              "name": "2374-focused-final",
+              "size_in_bytes": 26897709,
+              "workflow_run": {
+                "head_branch": "release/2374-independent-e9ac72eb0700",
+                "head_repository_id": 1303175701,
+                "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+                "id": 53227723387,
+                "repository_id": 1303175701
+              }
+            }
+          ],
+          "conclusion": "success",
+          "created_at": "2027-01-02T01:11:28Z",
+          "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+          "id": 53227723387,
+          "path": ".github/workflows/2374-focused-final.yml",
+          "run_attempt": 1,
+          "run_started_at": "2027-01-02T01:11:28Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T01:20:38Z"
+        }
+      ]
+    },
+    ".github/workflows/2374-independent.yml": {
+      "next": "recover-original",
+      "runs": [
+        {
+          "artifacts": [
+            {
+              "digest": "sha256:a98a44f54dbf96feb243519bb503f32e7169c7bb048a3ed381aab579514bd5a8",
+              "expired": false,
+              "expires_at": "2027-01-16T04:29:18Z",
+              "id": 18446100499,
+              "name": "independent-2374-2g-python314",
+              "size_in_bytes": 102382536,
+              "workflow_run": {
+                "head_branch": "release/2374-independent-e9ac72eb0700",
+                "head_repository_id": 1303175701,
+                "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+                "id": 53227723377,
+                "repository_id": 1303175701
+              }
+            },
+            {
+              "digest": "sha256:e06e69841b897d83f3aee3280abe331bb67850eb8bf937e738a79e9c5fa63c0c",
+              "expired": false,
+              "expires_at": "2027-01-16T02:59:02Z",
+              "id": 18441533480,
+              "name": "independent-2374-2g-python314",
+              "size_in_bytes": 103815378,
+              "workflow_run": {
+                "head_branch": "release/2374-independent-e9ac72eb0700",
+                "head_repository_id": 1303175701,
+                "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+                "id": 53227723377,
+                "repository_id": 1303175701
+              }
+            }
+          ],
+          "conclusion": "success",
+          "created_at": "2027-01-02T01:11:28Z",
+          "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+          "id": 53227723377,
+          "path": ".github/workflows/2374-independent.yml",
+          "run_attempt": 2,
+          "run_started_at": "2027-01-02T03:01:18Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T04:29:26Z"
+        }
+      ]
+    },
+    ".github/workflows/2374-runtime.yml": {
+      "next": "verify-original",
+      "runs": [
+        {
+          "artifacts": [
+            {
+              "digest": "sha256:efe6848a1266c149c6b9676fcc5fbcaaf295ebf6f4fcd78b6a058d0980f0a712",
+              "expired": false,
+              "expires_at": "2027-01-16T01:18:08Z",
+              "id": 18435759450,
+              "name": "2374-runtime",
+              "size_in_bytes": 22086310,
+              "workflow_run": {
+                "head_branch": "release/2374-independent-e9ac72eb0700",
+                "head_repository_id": 1303175701,
+                "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+                "id": 53227723358,
+                "repository_id": 1303175701
+              }
+            }
+          ],
+          "conclusion": "success",
+          "created_at": "2027-01-02T01:11:28Z",
+          "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+          "id": 53227723358,
+          "path": ".github/workflows/2374-runtime.yml",
+          "run_attempt": 1,
+          "run_started_at": "2027-01-02T01:11:28Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T01:18:13Z"
+        }
+      ]
+    },
+    ".github/workflows/2374-source-preservation-final.yml": {
+      "next": "verify-original",
+      "runs": [
+        {
+          "artifacts": [
+            {
+              "digest": "sha256:38154f1f3ba1d8568fb1b722d55f7f09c40e4358b14232999cb4f53291b545cb",
+              "expired": false,
+              "expires_at": "2027-01-16T01:12:21Z",
+              "id": 18437385078,
+              "name": "2374-source-preservation-final",
+              "size_in_bytes": 34122,
+              "workflow_run": {
+                "head_branch": "release/2374-independent-e9ac72eb0700",
+                "head_repository_id": 1303175701,
+                "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+                "id": 53227723389,
+                "repository_id": 1303175701
+              }
+            }
+          ],
+          "conclusion": "success",
+          "created_at": "2027-01-02T01:11:28Z",
+          "head_sha": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41",
+          "id": 53227723389,
+          "path": ".github/workflows/2374-source-preservation-final.yml",
+          "run_attempt": 1,
+          "run_started_at": "2027-01-02T01:11:28Z",
+          "status": "completed",
+          "updated_at": "2027-01-02T01:12:26Z"
+        }
+      ]
+    }
+  },
+  "workflow_head": "e9d4b2763db715b9fa78e2cc1e78106d70d97a41"
+}
