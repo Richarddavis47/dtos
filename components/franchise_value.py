@@ -806,12 +806,12 @@ def context(data, rid, s, old, viewer):
                 "Review Market",
             )
         )
-    if not ctx["closed"]:
+    if not ctx["discovery_restriction"]:
         text += link(
             f"/trades/recommended?front_office={viewer}", "Review trade options"
         )
     if ctx["closed"]:
-        text += "<p>" + e(ctx["closed"]) + " Use the Calculator for planning only.</p>"
+        text += "<p>" + e(ctx["closed"]) + "</p>"
     text += "".join(f"<p>{e(t)}</p>" + link(url, title) for t, url, title in tasks[:3])
     return card(
         "Value and results",

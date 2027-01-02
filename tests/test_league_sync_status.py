@@ -182,6 +182,10 @@ class LeagueSyncStatusTests(unittest.TestCase):
                             page.get_by_role("group", name=f"League update for {name}").wait_for()
                         for label, path in (("home", "/"), ("trade", "/trades"), ("market", "/market")):
                             page.goto(f"http://testserver{path}")
+                            if label == "trade":
+                                details = page.get_by_text("League data and freshness", exact=True)
+                                self.assertFalse(details.evaluate("element => element.parentElement.open"))
+                                details.click()
                             summary = page.get_by_role("group", name=f"League update for {name}")
                             self.assertEqual(summary.get_attribute("data-league-update"), status)
                             self.assertEqual(summary.locator("time").get_attribute("datetime"),

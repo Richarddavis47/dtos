@@ -248,7 +248,12 @@ class Intelligence(unittest.TestCase):
                 ):
                     blocked = football_context(f.data, 1, f.f.reader)
                 self.assertIn("passed", blocked["closed"])
+                self.assertIsNone(blocked["discovery_restriction"])
                 self.assertNotIn(replay.BURROW, blocked["fit"])
+                f.data["league"]["settings"]["disable_trades"] = 1
+                disabled = football_context(f.data, 1, f.f.reader)
+                self.assertIn("disabled", disabled["discovery_restriction"])
+                self.assertFalse(any(row.get("gain") for row in disabled["fit"].values()))
 
     def test_real_checkpoint_current_and_history_cutoff(self):
         from tests.test_market_history_coverage import MarketHistoryFixture
@@ -682,6 +687,23 @@ class AccountJourneys(unittest.TestCase):
                     page.wait_for_url("**/market/opportunities?**")
                     self.assertIn("position=QB", page.url)
                     page.wait_for_selector("#op-d details[open]")
+                league = ed.data["league"]
+                league["status"] = "in_season"
+                rules = league.setdefault("settings", {})
+                rules.update(trade_deadline=1, last_scored_leg=1, disable_trades=0)
+                page.goto(path + "?owner=other&position=QB&sort=price")
+                page.get_by_text("You can still explore deals", exact=False).wait_for()
+                page.locator("#op-d").get_by_role("link", name="Trade For", exact=True).click()
+                page.wait_for_url("**/trades/trade-for?**")
+                self.assertIn("asset_id=d", page.url)
+                page.wait_for_function(
+                    "history.state?.dtosTrade?.draft?.requiredIncomingAsset === 'd'"
+                )
+                rules["disable_trades"] = 1
+                page.goto(path + "?owner=other&position=QB&sort=price")
+                target = page.locator("#op-d")
+                target.get_by_role("link", name="Open Calculator").wait_for()
+                self.assertEqual(target.get_by_role("link", name="Trade For", exact=True).count(), 0)
                 self.assertFalse(
                     [
                         t

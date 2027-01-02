@@ -319,6 +319,10 @@ class PlanningTests(unittest.TestCase):
                 ctx["results"][count]["peer_record"]["wins"], 4 * (count - 1)
             )
             self.assertIn("deadline", ctx["closed"])
+            self.assertIsNone(ctx["discovery_restriction"])
+            data["league"]["settings"]["disable_trades"] = 1
+            self.assertIn("disabled", planning.league_context(data, count)["discovery_restriction"])
+            data["league"]["settings"]["disable_trades"] = 0
             self.assertIn("4–4–0", season(data, ctx, {}))
             data["league"]["settings"]["trade_deadline"] = 8
             self.assertIsNone(planning.league_context(data, count)["closed"])

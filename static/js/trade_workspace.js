@@ -581,8 +581,9 @@
   }
   function pickMeta(a) {
     const estimate = /^(early|mid|late)$/i.test(a.projected_range || '') ? a.projected_range.toLowerCase() + ' estimate' : null;
+    const roundPrice = a.pick_market_evidence?.quote?.pick_type === 'generic_round' ? 'round price' : null;
     return ['Via ' + (team(a.original_roster_id)?.team_name || 'origin unverified'),
-      a.exact_slot ? 'Slot ' + a.exact_slot : estimate || 'Slot unconfirmed'].join(' · ');
+      a.exact_slot ? 'Slot ' + a.exact_slot : estimate || 'Slot unconfirmed', roundPrice].filter(Boolean).join(' · ');
   }
   function portrait(a) {
     const pick = a?.kind === 'pick';
